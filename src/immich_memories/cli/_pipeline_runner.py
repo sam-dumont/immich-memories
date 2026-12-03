@@ -88,6 +88,101 @@ def _stops_before_rendering(*, dry_run: bool, no_render: bool) -> bool:
     return dry_run or no_render
 
 
+def _merge_stored_album_exclusions(
+    config: Config, owner_excluded_asset_ids: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Exclusions every future selection must honour, on top of the explicit ones.
+
+    Every `--create-album` run recorded the assets its cut picked. Those pictures
+    must never be picked for another album: a picture that belongs to one album
+    is not reused for a different one. The row dies with its run, so the exclusion
+    dies with it too.
+    """
+    try:
+        from immich_memories.db import open_store
+        from immich_memories.tracking import RunDatabase
+
+        stored = RunDatabase(open_store(config)).album_run_asset_ids()
+    except Exception:  # WHY: a failed exclusion read must not take the run down
+        logger.warning(
+            "Could not load stored album exclusion set; using explicit ones only", exc_info=True
+        )
+        return owner_excluded_asset_ids
+    if not stored:
+        return owner_excluded_asset_ids
+    merged = dict.fromkeys((*owner_excluded_asset_ids, *sorted(stored)))
+    if len(merged) > len(owner_excluded_asset_ids):
+        logger.info(
+            "Excluding %d picture(s) already picked for a `--create-album` run",
+            len(merged) - len(owner_excluded_asset_ids),
+        )
+    return tuple(merged)
+
+
+def _add_selected_to_album(
+    *,
+    client,
+    config: Config,
+    run_id: str,
+    title: str,
+    memory_key: str | None,
+    asset_ids: list[str],
+) -> str:
+    """Create (or join) the cut's album of the selected pictures and record it.
+
+    This is what `--create-album` promises: the pictures the cut picked live in an Immich
+    album, the run is marked completed with a synthetic output path marker (so the memory
+    is not suggested again), and the asset ids are remembered so no later selection picks
+    them for another album.
+    """
+    from immich_memories.db import open_store
+    from immich_memories.tracking import RunDatabase
+
+    if not asset_ids:
+        print_info("No pictures were picked to add to an album.")
+        return ""
+
+    # Find an album with this name already, or create one. Creating on every run would
+    # make a duplicate album each time; joining is the same shape for repeat cut-titling.
+    album_id = None
+    try:
+        for album in client.get_albums():
+            if isinstance(album, dict) and album.get("albumName") == title:
+                album_id = album.get("id")
+                break
+        if album_id is None:
+            album_id = client.create_album(title)
+    except Exception as exc:
+        print_error(f"Could not create album {title!r}: {exc}")
+        sys.exit(1)
+
+    try:
+        client.add_assets_to_album(album_id, asset_ids)
+    except Exception as exc:
+        print_error(f"Could not add pictures to album {title!r}: {exc}")
+        sys.exit(1)
+
+    db = RunDatabase(open_store(config))
+    db.record_album_run(
+        run_id=run_id,
+        album_name=title,
+        album_id=album_id,
+        asset_ids=asset_ids,
+        memory_key=memory_key,
+    )
+    # Mark the run completed with a synthetic output path so the memory is not suggested
+    # again (get_generated_memory_keys requires a completed run with a non-empty output).
+    try:
+        db.update_run_status(run_id, status="completed", output_path=f"album:{title}")
+    except Exception:
+        logger.warning(
+            "Could not mark run %s complete with synthetic album marker", run_id, exc_info=True
+        )
+
+    print_success(f"Album: {title} ({len(asset_ids)} pictures)")
+    return album_id
+
+
 def _finish_without_rendering(
     *,
     pipeline_result: PipelineResult,
@@ -109,6 +204,8 @@ def _finish_without_rendering(
     subtitle: str | None,
     cut_run: dict,
     preset_params: dict | None = None,
+    create_album: bool = False,
+    album_client=None,
 ) -> tuple[Path, bool, str | None]:
     """Print the resolved plan, keep the cut as a run, and return without rendering.
 
@@ -176,6 +273,23 @@ def _finish_without_rendering(
             f"Kept the cut as run {run_id}: `runs story {run_id}` reads it, "
             f"`runs render {run_id}` renders it."
         )
+    if create_album:
+        if run_id:
+            selected_asset_ids = [clip.asset.id for clip in selected_clips]
+            _add_selected_to_album(
+                client=album_client,
+                config=config,
+                run_id=run_id,
+                title=title or template[0],
+                memory_key=cut_run.get("memory_key"),
+                asset_ids=selected_asset_ids,
+            )
+        else:
+            print_warning(
+                "--create-album asked for an album but no run could be recorded "
+                "(no cut retained), so the album could not be created and its "
+                "pictures were not remembered."
+            )
     print_cut_ending(_attempt_dir_of(pipeline_result), run_id)
     return output_path, should_upload, album_name
 
@@ -301,6 +415,7 @@ def run_pipeline_and_generate(
     automation_attempt_id: str | None = None,
     dry_run: bool = False,
     no_render: bool = False,
+    create_album: bool = False,
     accept_any_provenance: bool = False,
     owner_required_asset_ids: tuple[str, ...] = (),
     owner_excluded_asset_ids: tuple[str, ...] = (),
@@ -404,13 +519,16 @@ def run_pipeline_and_generate(
         duration=duration,
         transition=transition,
     )
-    _runner_logger.info(
+    logger.info(
         "Selection timeline: %.1fs content + %.1fs titles - %.1fs transition overlap = %.1fs target",
         timeline_plan.content_budget,
         timeline_plan.title_budget,
         timeline_plan.transition_budget,
         timeline_plan.target_duration,
     )
+
+    # Pictures an earlier `--create-album` run picked: never the same pictures twice.
+    owner_excluded_asset_ids = _merge_stored_album_exclusions(config, owner_excluded_asset_ids)
 
     editorial_context = build_editorial_context(
         resolved=resolved,
@@ -600,6 +718,8 @@ def run_pipeline_and_generate(
                 "source": source,
             },
             preset_params=resolved.preset_params,
+            create_album=create_album,
+            album_client=client,
         )
 
     progress.reset(task, total=None)
@@ -679,7 +799,7 @@ def run_pipeline_and_generate(
     progress.reset(task, total=100)
     progress.update(task, completed=100)
 
-    _runner_logger.info(
+    logger.info(
         "Full pipeline timing (%d clips, %.1fs total): "
         "analysis=%.1fs (%.0f%%), generation=%.1fs (%.0f%%)",
         len(selected_clips),

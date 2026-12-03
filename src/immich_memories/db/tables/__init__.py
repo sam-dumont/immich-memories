@@ -39,6 +39,7 @@ from immich_memories.db.tables.model_answers import (
     text_completion_failures,
 )
 from immich_memories.db.tables.operations import (
+    album_runs,
     asset_scores,
     attempt_phase_events,
     automation_attempts,
@@ -64,6 +65,7 @@ from immich_memories.db.tables.timing import run_diagnostics, run_spans
 
 __all__ = [
     "SCHEMA",
+    "album_runs",
     "annotation_assets",
     "asset_flags",
     "asset_people",
@@ -113,3 +115,5 @@ __all__ = [
     "text_completion_failures",
     "vote_bank_entries",
 ]
+
+# docs update

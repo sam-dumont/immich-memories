@@ -203,6 +203,7 @@ def register_generate_commands(main: click.Group) -> None:
         original_audio: bool,
         dry_run: bool,
         no_render: bool,
+        create_album: bool,
         trace_selection: Path | None,
         include_asset: tuple[str, ...],
         exclude_asset: tuple[str, ...],
@@ -448,6 +449,11 @@ def register_generate_commands(main: click.Group) -> None:
                 special_event_id=(special_day or {}).get("event_id"),
             )
         refuse_unfinishable_run(config, output_path, dry_run=dry_run, no_render=no_render)
+        if create_album and not no_render:
+            print_error(
+                "--create-album only makes sense with --no-render: the album is the cut's output, not a video."
+            )
+            sys.exit(1)
 
         if not quiet:
             console.print()
@@ -600,6 +606,7 @@ def register_generate_commands(main: click.Group) -> None:
                             owner_required_asset_ids=include_asset,
                             owner_excluded_asset_ids=exclude_asset,
                             no_render=no_render,
+                            create_album=create_album,
                             subject=subject,
                             curated=curated,
                         )
@@ -649,6 +656,7 @@ def register_generate_commands(main: click.Group) -> None:
                             automation_attempt_id=automation_attempt_id,
                             dry_run=dry_run,
                             no_render=no_render,
+                            create_album=create_album,
                             accept_any_provenance=accept_any_provenance,
                         )
                         return
@@ -833,6 +841,7 @@ def register_generate_commands(main: click.Group) -> None:
                         automation_attempt_id=automation_attempt_id,
                         dry_run=dry_run,
                         no_render=no_render,
+                        create_album=create_album,
                         accept_any_provenance=accept_any_provenance,
                         owner_required_asset_ids=include_asset,
                         owner_excluded_asset_ids=exclude_asset,

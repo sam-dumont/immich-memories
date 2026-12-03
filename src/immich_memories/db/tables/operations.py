@@ -193,3 +193,17 @@ special_days = Table(
     Column("position", Integer, primary_key=True, autoincrement=False),
     Column("record", JSON, nullable=False),
 )
+
+# Which album each selection-only run built, and the assets that run chose: the running
+# exclusion a future selection reads instead of re-choosing the same pictures. Deleted with
+# its run, so the exclusion is permanent only as long as the run it came from exists.
+album_runs = Table(
+    "album_runs",
+    metadata,
+    Column("run_id", String(), primary_key=True),
+    Column("album_name", Text, nullable=False),
+    Column("album_id", String(), nullable=True),
+    Column("asset_ids", JSON, nullable=False),
+    Column("memory_key", String(), nullable=True),
+    Column("created_at", DateTime, nullable=False, index=True),
+)

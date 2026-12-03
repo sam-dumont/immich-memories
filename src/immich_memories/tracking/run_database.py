@@ -17,9 +17,10 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from immich_memories.db import Store, open_store, to_db
+from immich_memories.db import Store, now_db, open_store, to_db
 from immich_memories.db.leases import Lease
 from immich_memories.db.tables import (
+    album_runs,
     attempt_phase_events,
     automation_attempts,
     phase_stats,
@@ -48,6 +49,7 @@ logger = logging.getLogger(__name__)
 _CHUNK = 900
 
 _RUNS = pipeline_runs.c
+_ALBUM_RUNS = album_runs.c
 _COMPLETION_ORDER = (
     sa.func.coalesce(_RUNS.completed_at, _RUNS.created_at).desc(),
     _RUNS.created_at.desc(),
@@ -169,9 +171,80 @@ class RunDatabase:
             )
 
     def delete_run(self, run_id: str) -> bool:
-        """Delete a run and its stats."""
-        with self.store.begin() as conn:
-            result = conn.execute(sa.delete(pipeline_runs).where(_RUNS.run_id == run_id))
+        """Delete a run, its stats, and any album it built."""
+        with self.store.begin() as session:
+            result = session.execute(sa.delete(pipeline_runs).where(_RUNS.run_id == run_id))
+            session.execute(sa.delete(album_runs).where(_ALBUM_RUNS.run_id == run_id))
+        return result.rowcount > 0
+
+    def record_album_run(
+        self,
+        *,
+        run_id: str,
+        album_name: str,
+        album_id: str | None,
+        asset_ids: Iterable[str],
+        memory_key: str | None = None,
+        created_at: datetime | None = None,
+    ) -> None:
+        """Record the album a selection-only run built and the assets its cut chose.
+
+        Deleting the run removes the row, so the exclusion is permanent for the life of the
+        run and nothing more.
+        """
+        ids = [str(asset_id) for asset_id in asset_ids]
+        with self.store.begin() as session:
+            session.execute(sa.delete(album_runs).where(_ALBUM_RUNS.run_id == run_id))
+            if ids:
+                session.execute(
+                    sa.insert(album_runs),
+                    {
+                        "run_id": run_id,
+                        "album_name": album_name,
+                        "album_id": album_id,
+                        "asset_ids": ids,
+                        "memory_key": memory_key,
+                        "created_at": to_db(created_at or now_db()),
+                    },
+                )
+
+    def album_run_asset_ids(self) -> frozenset[str]:
+        """Every asset id a selection-only run chose for an album.
+
+        Future selections read this and pass it as `owner_excluded_asset_ids`, so the same
+        pictures are never picked for two different albums.
+        """
+        with self.store.connect() as session:
+            rows = list(session.execute(sa.select(_ALBUM_RUNS.asset_ids)).scalars())
+        assets: set[str] = set()
+        for row in rows:
+            if isinstance(row, list):
+                assets.update(str(asset_id) for asset_id in row)
+            elif isinstance(row, str):
+                # defensive: the store always writes a list, never a bare string
+                assets.add(row)
+        return frozenset(assets)
+
+    def album_run_for_run(self, run_id: str) -> dict | None:
+        """One run's album-run record, for the CLI to report or re-use."""
+        query = sa.select(album_runs).where(_ALBUM_RUNS.run_id == run_id)
+        with self.store.connect() as session:
+            row = session.execute(query).mappings().first()
+        if row is None:
+            return None
+        return {
+            "run_id": row["run_id"],
+            "album_name": row["album_name"],
+            "album_id": row["album_id"],
+            "asset_ids": list(row["asset_ids"] or []),
+            "memory_key": row["memory_key"],
+            "created_at": row["created_at"],
+        }
+
+    def delete_album_run(self, run_id: str) -> bool:
+        """Drop the album row for one run; the run record stays."""
+        with self.store.begin() as session:
+            result = session.execute(sa.delete(album_runs).where(_ALBUM_RUNS.run_id == run_id))
         return result.rowcount > 0
 
     def update_run_status(

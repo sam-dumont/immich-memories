@@ -297,6 +297,15 @@ def run_options(command: FC) -> FC:
             ),
         ),
         click.option(
+            "--create-album",
+            is_flag=True,
+            help=(
+                "After selection (and --no-render), create or join an Immich album of the "
+                "pictures this cut picked and remember them so no later cut picks them again "
+                "(album name: the cut's title)"
+            ),
+        ),
+        click.option(
             "--trace-selection",
             type=click.Path(dir_okay=False, path_type=Path),
             help="Write a stage-by-stage report of how the clips were chosen",

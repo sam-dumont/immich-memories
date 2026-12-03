@@ -234,6 +234,7 @@ def handle_trip_generation(
     orientation: str = "auto",
     dry_run: bool = False,
     no_render: bool = False,
+    create_album: bool = False,
     accept_any_provenance: bool = False,
     explicit_output: bool = False,
 ) -> None:
@@ -362,6 +363,7 @@ def handle_trip_generation(
             automation_attempt_id=automation_attempt_id,
             dry_run=dry_run,
             no_render=no_render,
+            create_album=create_album,
             accept_any_provenance=accept_any_provenance,
         )
 
