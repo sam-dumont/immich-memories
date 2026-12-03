@@ -212,8 +212,15 @@ def widen_for_reasoning(key: tuple[str, str], *, reasoning_tokens: int, answered
     with room for both, a cut-off answer is a cut-off answer and more tokens
     only buy a longer one.
     """
-    if reasoning_tokens <= 0:
+    if reasoning_tokens <= 0 and answered:
+        # No reasoning reported and something written: the caller's budget is
+        # the whole truth here, and more room only buys a longer answer.
         return False
+    # A reply that filled its budget with nothing written is thinking, whatever
+    # the server reports for reasoning tokens: Inkling bills the thinking
+    # inside the same completion budget and reports reasoning as 0, so the
+    # learned ledger this function exists to maintain never fires on its
+    # own. Treat the empty answer as the evidence instead.
     granted = _REASONING_HEADROOM.get(key)
     if granted is None:
         _REASONING_HEADROOM[key] = REASONING_HEADROOM_TOKENS
@@ -555,6 +562,11 @@ def openai_answer_content(message: dict) -> str | None:
         # Older compatible servers sometimes inline the reasoning channel.
         # The final close marker is the boundary; only what follows is an answer.
         content = content.rsplit("</think>", 1)[1].lstrip()
+    if content and content.lstrip().startswith("<think>"):
+        # No close marker: the content channel is a thinking block, never an
+        # answer. Returning it would let half a thought reach the caller as
+        # if it were the answer; the caller treats an absent answer correctly.
+        content = ""
     return content
 
 
