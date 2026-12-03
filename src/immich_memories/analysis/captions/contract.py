@@ -11,16 +11,17 @@ SCHEMA_VERSION = "asset-description-v3-compact"
 PROMPT_VERSION = "asset-description-prompt-v3-compact"
 TILE_VERSION = "asset-description-tile-400px-jpeg-q90-v1"
 DESCRIPTION_SOURCE = "public-envelope-v3-compact"
-DESCRIPTION_MAX_CHARS = 120
+DESCRIPTION_MAX_CHARS = 200  # local: Qwen3.8-27B writes ~150-char sentences; the 120 cap measured on smolvlm2-500m failed closed
 SETTING_MAX_CHARS = 32
-MAX_OUTPUT_TOKENS = 140
+MAX_OUTPUT_TOKENS = 600  # Inkling-2-Mini reasoning model needs the budget to answer under json_schema
 REPETITION_PENALTY = 1.1
 SETTING_HEDGE = "insufficient evidence"
 
 PROMPT = (
     "Return only JSON matching the schema. Describe only plainly visible facts in one "
     "concise sentence. Do not infer an event, purpose, exact place, or relationship. "
-    "Use setting only for a short visible scene type; otherwise say insufficient evidence."
+    "Use setting only for a short visible scene type; otherwise say insufficient evidence. "
+    "Write both fields in Dutch."  # local: film locale is nl
 )
 
 RESPONSE_SCHEMA: dict[str, Any] = {
@@ -49,8 +50,14 @@ def validate_envelope(value: object) -> DescriptionEnvelope:
     raw_setting = value["setting"]
     description = _one_line(value["description"])
     setting = _one_line(raw_setting)
-    if not description or len(description) > DESCRIPTION_MAX_CHARS:
-        raise ValueError("compact description is blank or over its wire cap")
+    if not description:
+        raise ValueError("compact description is blank")
+    if len(description) > DESCRIPTION_MAX_CHARS:
+        # local: larger reader models write longer sentences; fit at a word
+        # boundary instead of failing closed (keeps the producer key stable)
+        description = (
+            description[:DESCRIPTION_MAX_CHARS].rsplit(" ", 1)[0].rstrip(",;:")
+        )
     if len(setting) > SETTING_MAX_CHARS:
         raise ValueError("compact setting exceeds its wire cap")
     if not _setting_is_usable(setting, raw_chars=len(raw_setting)):
