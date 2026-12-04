@@ -473,9 +473,9 @@ fastapi 0.165.0
   License: MIT
   URL: https://github.com/fastapi/fastapi
 
-filelock 4.2.4
+filelock 4.3.0
   License: MIT
-  URL: https://github.com/tox-dev/py-filelock
+  URL: https://github.com/tox-dev/filelock
 
 flatbuffers 25.12.19
   License: Apache-2.0
