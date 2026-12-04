@@ -152,6 +152,7 @@ _NO_PEOPLE_BY_LOCALE = {
     "pt-BR": ("paisagens sem pessoas", "people"),
     "pt-PT": ("paisagens sem pessoas", "people"),
     "pl": ("krajobrazy bez ludzi", "people"),
+    "cs": ("krajiny, žádní lidé", "people"),
     "sv": ("landskap utan människor", "people"),
     "ru": ("пейзажи без людей", "people"),
     "ja": ("風景、人間なし", "people"),

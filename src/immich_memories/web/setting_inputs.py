@@ -26,6 +26,7 @@ _LOCALES = {
     "pt-BR": "Portuguese (Brazil)",
     "pt-PT": "Portuguese (Portugal)",
     "pl": "Polish",
+    "cs": "Czech",
     "sv": "Swedish",
     "ru": "Russian",
     "ja": "Japanese",

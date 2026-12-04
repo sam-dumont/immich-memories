@@ -302,6 +302,7 @@ class TitleScreenConfig(BaseModel):
         "pt-BR",
         "pt-PT",
         "pl",
+        "cs",
         "sv",
         "ru",
         "ja",

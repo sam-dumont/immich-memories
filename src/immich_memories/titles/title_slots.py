@@ -38,6 +38,7 @@ _DANGLING_WORDS: dict[str, frozenset[str]] = {
     ),
     "pt": _words("em no na nos nas a ao à aos às de do da dos das com e o os as um uma por para"),
     "pl": _words("w we na z ze do i oraz u od po przy dla o"),
+    "cs": _words("v ve na z ze do a u od po při pro o s se k ke"),
     "sv": _words("i på vid av från med och till en ett för under"),
     "ru": _words("в во на с со и у из от по к для о"),
 }
