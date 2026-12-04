@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import os
+import re
 import subprocess
 import tempfile
 import time
@@ -481,18 +482,20 @@ def video_stream_digest(path: Path) -> str | None:
         result = subprocess.run(  # noqa: S603, S607
             [
                 "ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
-                "-map", "0:v:0", "-c", "copy", "-f", "streamhash", "-hash", "sha256", "-",
+                "-map", "0:v:0", "-c", "copy", "-f", "hash", "-hash", "sha256", "-",
             ],
             capture_output=True, text=True, timeout=_STREAM_DIGEST_TIMEOUT_SECONDS, check=False,
         )  # fmt: skip
     except (OSError, subprocess.SubprocessError):
         return None
     digest = result.stdout.strip()
-    return digest if result.returncode == 0 and "SHA256=" in digest else None
+    return (
+        digest if result.returncode == 0 and re.fullmatch(r"SHA256=[0-9a-f]{64}", digest) else None
+    )
 
 
 def carried_verification(
-    path: Path, verified: OutputProbe | None, video_digest: str
+    path: Path, verified: OutputProbe | None, video_digest: str | None
 ) -> OutputProbe | None:
     """An earlier decode of the film, still vouching for it after a remux that copied its video.
 
@@ -500,7 +503,7 @@ def carried_verification(
     earlier decode read (``video_digest``), that decode stands for the new file;
     anything else is decoded again.
     """
-    if verified is None or verified.decoded_frames is None:
+    if video_digest is None or verified is None or verified.decoded_frames is None:
         return None
     if video_stream_digest(path) != video_digest:
         return None

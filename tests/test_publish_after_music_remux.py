@@ -87,3 +87,10 @@ def test_a_re_encoded_video_stream_is_decoded_again(film):
 
 def test_without_an_earlier_decode_there_is_nothing_to_carry(film):
     assert carried_verification(film, None, "0,v,SHA256=00") is None
+
+
+def test_two_missing_digests_cannot_carry_an_earlier_decode(film):
+    worker = validate_output(film, PLAN)
+    film.write_bytes(b"unreadable remux")
+
+    assert carried_verification(film, worker, None) is None
