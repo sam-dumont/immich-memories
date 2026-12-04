@@ -5,6 +5,7 @@ Run with: make test-integration-processing
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,37 @@ import pytest
 from tests.integration.conftest import requires_ffmpeg
 
 pytestmark = [pytest.mark.integration, requires_ffmpeg]
+
+
+def test_only_the_first_video_stream_counts_for_remux_verification(
+    no_audio_clip, portrait_clip, tmp_path
+):
+    from immich_memories.processing.output_contract import video_stream_digest
+
+    combined = tmp_path / "two-videos.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(no_audio_clip),
+            "-i",
+            str(portrait_clip),
+            "-map",
+            "0:v:0",
+            "-map",
+            "1",
+            "-c",
+            "copy",
+            str(combined),
+        ],
+        check=True,
+        timeout=30,
+    )
+    expected = video_stream_digest(no_audio_clip)
+    assert expected is not None
+    assert video_stream_digest(combined) == expected
 
 
 def _make_prober():
