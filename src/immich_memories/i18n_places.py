@@ -47,6 +47,11 @@ def codes_by_english_name() -> dict[str, str]:
             "state of palestine": "PS",
             "czech republic": "CZ",
             "russian federation": "RU",
+            # CLDR renamed these in Babel 2.19. Stored labels can use either spelling.
+            "french southern territories": "TF",
+            "french southern and antarctic lands": "TF",
+            "heard & mcdonald islands": "HM",
+            "heard island & mcdonald islands": "HM",
         }
     )
     # GeoNames' countryInfo.txt short names (immich-app/immich#30199 rewrites
