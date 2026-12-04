@@ -71,9 +71,10 @@ def test_a_place_takes_its_own_preposition(label, kind, english, french):
 
 
 def test_the_article_is_given_to_exactly_the_country_names_that_take_it():
+    territories = Locale("en").territories
     takes_the = {
         name
-        for code, name in Locale("en").territories.items()
+        for code, name in territories.items()
         if len(code) == 2 and code.isalpha()
         if place_phrase("en", Place(name, "country")) == f"in the {name}"
     }
@@ -92,9 +93,9 @@ def test_the_article_is_given_to_exactly_the_country_names_that_take_it():
         "Dominican Republic",
         "Falkland Islands",
         "Faroe Islands",
-        "French Southern Territories",
+        territories["TF"],
         "Gambia",
-        "Heard & McDonald Islands",
+        territories["HM"],
         "Isle of Man",
         "Maldives",
         "Marshall Islands",

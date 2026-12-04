@@ -11,6 +11,7 @@ _THE = frozenset(
         "Big Island",
         "Caribbean Netherlands",
         "Comoros",
+        "French Southern and Antarctic Lands",
         "Gambia",
         "Isle of Man",
         "Maldives",

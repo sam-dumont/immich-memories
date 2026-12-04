@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from babel import Locale
 
 from immich_memories.i18n_places import country_code, localise_country, localise_place, place_label
 
@@ -295,6 +296,9 @@ class TestCountryNames:
             ("United States of America", "fr", "États-Unis"),
             ("United States of America", "en", "United States"),
             ("Czech Republic", "fr", "Tchéquie"),
+            ("Heard & McDonald Islands", "en", Locale("en").territories["HM"]),
+            ("Heard Island & McDonald Islands", "en", Locale("en").territories["HM"]),
+            ("French Southern and Antarctic Lands", "en", Locale("en").territories["TF"]),
             ("Middle Earth", "fr", "Middle Earth"),
             ("Cyprus", "not-a-locale", "Cyprus"),
         ],
