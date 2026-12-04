@@ -124,16 +124,17 @@ in the web UI opens on "DEUX SEMAINES EN CRÈTE, GRÈCE, ÉTÉ 2025", exactly as
 | Portuguese (Brazil) | `pt-BR` | full: "na Itália", "nos Estados Unidos" |
 | Portuguese (Portugal) | `pt-PT` | full: "em França", "no Japão" |
 | Polish | `pl` | full for the places it lists, the fallback design for the rest |
+| Czech | `cs` | fallback design |
 | Swedish | `sv` | full: "på Kreta", "i Italien" |
 | Russian | `ru` | fallback design |
 | Japanese | `ja` | fallback design |
 | Chinese (Simplified) | `zh-Hans` | fallback design |
 | Korean | `ko` | fallback design |
 
-:::caution[Twelve of these catalogues were drafted by an AI]
+:::caution[Thirteen of these catalogues were drafted by an AI]
 Month and weekday names come from CLDR for the selected locale. The rest of the wording lives in one
 catalogue per language under `src/immich_memories/locales/`. English and French are written by hand. The
-other twelve catalogues, and the preposition rules for Dutch, German, Spanish, Italian, Portuguese, Polish
+other thirteen catalogues, and the preposition rules for Dutch, German, Spanish, Italian, Portuguese, Polish
 and Swedish, were drafted by an AI and checked by tests, not yet by native speakers. Each file says so at the
 top. A fix is a one-line pull request.
 :::

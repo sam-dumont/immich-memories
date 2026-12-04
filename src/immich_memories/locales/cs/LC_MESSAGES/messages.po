@@ -1,0 +1,343 @@
+# Czech film text for Immich Memories: titles, trip cards, holidays.
+# AI-DRAFTED. Native-speaker corrections are welcome.
+# Month and weekday names come from CLDR (Babel), not from this file.
+# Placeholders in braces are filled by the code; keep them as they are.
+
+msgid ""
+msgstr ""
+"Project-Id-Version: immich-memories\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 1 ? 0 : n >= 2 && n <= 4 ? 1 : 2);\n"
+
+msgid "season.spring"
+msgstr "Jaro"
+
+msgid "season.summer"
+msgstr "Léto"
+
+msgid "season.autumn"
+msgstr "Podzim"
+
+msgid "season.winter"
+msgstr "Zima"
+
+msgid "ordinal"
+msgstr "{n}."
+
+msgid "title.year_ordinal"
+msgstr "{ordinal} rok"
+
+msgid "title.month_year"
+msgstr "{month} {year}"
+
+msgid "title.month_range_same_year"
+msgstr "{start_month} – {end_month_lc} {year}"
+
+msgid "title.month_range_different_year"
+msgstr "{start_month} {start_year} – {end_month_lc} {end_year}"
+
+msgid "title.season_year"
+msgstr "{season} {year}"
+
+msgid "title.season_year_span"
+msgstr "{season} {start_year}–{end_year_short}"
+
+msgid "title.on_this_day"
+msgstr "{day}. {month_of}"
+
+msgid "title.on_this_day_subtitle"
+msgstr "V průběhu let"
+
+msgid "title.person_spotlight_subtitle"
+msgstr "{person} · Společný rok"
+
+msgid "trip.day"
+msgstr "Jeden den"
+
+msgid "trip.weekend"
+msgstr "Víkend"
+
+msgid "trip.week"
+msgstr "Týden"
+
+msgid "trip.two_weeks"
+msgstr "Dva týdny"
+
+msgid "trip.three_weeks"
+msgstr "Tři týdny"
+
+msgid "trip.month"
+msgstr "Měsíc"
+
+msgid "trip.days"
+msgid_plural "trip.days"
+msgstr[0] "{n} den"
+msgstr[1] "{n} dny"
+msgstr[2] "{n} dní"
+
+msgid "holiday.new_year"
+msgstr "Nový rok"
+
+msgid "holiday.valentines"
+msgstr "Valentýn"
+
+msgid "holiday.easter"
+msgstr "Velikonoce"
+
+msgid "holiday.mothers_day"
+msgstr "Den matek"
+
+msgid "holiday.fathers_day"
+msgstr "Den otců"
+
+msgid "holiday.halloween"
+msgstr "Halloween"
+
+msgid "holiday.thanksgiving"
+msgstr "Den díkůvzdání"
+
+msgid "holiday.christmas_eve"
+msgstr "Štědrý den"
+
+msgid "holiday.christmas"
+msgstr "Vánoce"
+
+msgid "holiday.new_years_eve"
+msgstr "Silvestr"
+
+msgid "title.day_in_place_with"
+msgstr "Den {phrase}"
+
+msgid "title.day_in_place_neutral"
+msgstr "{place} · Jeden den"
+
+# A special day a close family member was born on (#2667).
+msgid "title.birth"
+msgstr "Narození: {name}"
+
+msgid "summary.then"
+msgstr "{earlier}, potom {later}"
+
+# Story names (#2486): what the rules call a day, a stay, a trip or an
+# occasion.
+msgid "story.weekday_date"
+msgstr "{weekday}, {date}"
+
+msgid "story.span_same_month"
+msgstr "{start}.–{end}. {month}"
+
+msgid "story.span"
+msgstr "{first} – {last}"
+
+msgid "story.place_when"
+msgstr "{place}, {when}"
+
+msgid "story.home_day_purpose"
+msgstr "Den doma, {day}"
+
+msgid "story.home_days"
+msgstr "Dny doma, {span}"
+
+msgid "story.home_days_purpose"
+msgstr "Všední dny doma"
+
+msgid "story.day_out"
+msgstr "Den na výletě"
+
+msgid "story.days_out"
+msgstr "Dny na výletech"
+
+msgid "story.head_when"
+msgstr "{head}, {when}"
+
+msgid "story.across"
+msgstr "{head}: {places}"
+
+msgid "story.more_places"
+msgid_plural "story.more_places"
+msgstr[0] "{places} a {n} další místo"
+msgstr[1] "{places} a {n} další místa"
+msgstr[2] "{places} a {n} dalších míst"
+
+msgid "story.trip_to"
+msgstr "Výlet: {place}"
+
+msgid "story.trip_away"
+msgstr "Výlet"
+
+msgid "story.leg"
+msgstr "{first} – {last}"
+
+msgid "story.days_away"
+msgid_plural "story.days_away"
+msgstr[0] "Den mimo domov"
+msgstr[1] "{n} dny mimo domov"
+msgstr[2] "{n} dní mimo domov"
+
+msgid "story.from_to"
+msgstr "{head}, {first} – {last}"
+
+msgid "story.in_place"
+msgstr "{head}: {place}"
+
+msgid "story.birthday"
+msgstr "Narozeniny: {name}"
+
+msgid "story.turns"
+msgid_plural "story.turns"
+msgstr[0] "{name} slaví {age}. narozeniny"
+msgstr[1] "{name} slaví {age}. narozeniny"
+msgstr[2] "{name} slaví {age}. narozeniny"
+
+msgid "story.visit"
+msgstr "Návštěva: {names}"
+
+msgid "story.comes_over"
+msgid_plural "story.comes_over"
+msgstr[0] "{names} přichází na návštěvu"
+msgstr[1] "{names} přicházejí na návštěvu"
+msgstr[2] "{names} přicházejí na návštěvu"
+
+# The word a birthday film's title must carry, or the stem every form of it
+# shares.
+msgid "title.birthday_word"
+msgstr "narozenin"
+
+# The film type a birthday or birthdays film is filed under, as a tag.
+msgid "film_type.birthday"
+msgstr "Narozeniny"
+
+# Notifications and operational warnings (#1962). A warning is stored as a
+# code and
+# its params; the code's template here words it where it is read.
+msgid "warning.not_uploaded"
+msgstr "Nahrávání se nezdařilo. Klíči chybí oprávnění {permissions}."
+
+msgid "warning.delivery_incomplete"
+msgstr "Doručení není úplné. Klíči chybí oprávnění {permissions}."
+
+msgid "warning.previous_kept_key"
+msgstr "Předchozí verze zůstala zachována. Klíči chybí oprávnění {permission}."
+
+msgid "warning.previous_kept_incomplete"
+msgstr "Předchozí verze zůstala zachována, protože doručení není úplné."
+
+msgid "warning.previous_kept_error"
+msgstr "Předchozí verze zůstala zachována: {detail}"
+
+msgid "warning.no_provenance_key"
+msgstr "Film se nahrál bez údaje o původu. Klíči chybí oprávnění {permissions}."
+
+msgid "warning.provenance_unverified"
+msgstr "Film se nahrál, ale štítek s údajem o původu se neuložil."
+
+msgid "warning.provenance_error"
+msgstr "Film se nahrál, ale původ se nepodařilo ověřit: {detail}"
+
+msgid "warning.label_unverified_error"
+msgstr "Film se nahrál, ale popis a štítky se nepodařilo ověřit: {detail}"
+
+msgid "warning.no_story_tags_key"
+msgstr "Film se nahrál bez štítků příběhu. Klíči chybí oprávnění {permissions}."
+
+msgid "warning.no_description_key"
+msgstr "Film se nahrál bez popisu. Klíči chybí oprávnění {permission}."
+
+msgid "warning.album_not_created_key"
+msgstr "Album se nepodařilo vytvořit. Klíči chybí oprávnění {permission}."
+
+msgid "warning.album_not_added_key"
+msgstr "Film se nepodařilo přidat do alba. Klíči chybí oprávnění {permission}."
+
+msgid "warning.album_not_added_error"
+msgstr "Film se nepodařilo přidat do alba: {detail}"
+
+msgid "warning.description_not_kept"
+msgstr "Popis nahraného filmu se neuložil."
+
+msgid "warning.tags_not_kept"
+msgstr "Štítky nahraného filmu se neuložily."
+
+msgid "warning.gave_up"
+msgstr "Doručení do Immich se nezdařilo. Počet pokusů: {attempts}. Podrobnosti: {detail}"
+
+msgid "warning.gave_up_no_error"
+msgstr "Doručení do Immich se nezdařilo. Počet pokusů: {attempts}. Chyba se nezaznamenala."
+
+msgid "warning.low_space_output"
+msgstr "Na disku pro výstup zbývá {free_gb} GB, méně než nastavených {min_gb} GB. Uvolněte místo příkazem `immich-memories runs delete` nebo zapněte nahrávání, aby se hotové filmy automaticky mazaly."
+
+msgid "warning.low_space_cache"
+msgstr "Na disku pro mezipaměť zbývá {free_gb} GB, méně než nastavených {min_gb} GB. Uvolněte místo příkazem `immich-memories runs delete` nebo zapněte nahrávání, aby se hotové filmy automaticky mazaly."
+
+msgid "warning.selection_short"
+msgstr "Pro film o délce {requested} s bylo vybráno {selected} s fotek a videa. Na obsah připadá {budget} s. Další použitelný materiál mohl zůstat stranou."
+
+msgid "warning.selection_stopped_early"
+msgstr "Výběr skončil předčasně. Pro film o délce {requested} s bylo vybráno {selected} s fotek a videa. Na obsah připadá {budget} s. Další použitelný materiál mohl zůstat stranou."
+
+msgid "warning.film_over_budget"
+msgstr "Hotový film trvá {actual} s. Plánovanou délku {budget} s překročil o {over} s."
+
+msgid "warning.worker_length_off"
+msgstr "Film z vykreslovacího procesu trvá {actual} s. Plán byl {expected} s, rozdíl činí {delta} s."
+
+msgid "warning.optional_music_failed"
+msgstr "Volitelnou hudbu se nepodařilo přidat: {detail}"
+
+msgid "warning.music_skipped"
+msgstr "Generovaná hudba byla vynechána: {detail}"
+
+msgid "warning.music_used_bundled"
+msgstr "místo ní se použila přibalená skladba"
+
+msgid "warning.music_used_own"
+msgstr "místo ní se použila skladba z vaší hudební složky"
+
+msgid "warning.music_none_bundled"
+msgstr "v přibalené knihovně není dostupná skladba, film je bez hudby"
+
+msgid "warning.music_none_own"
+msgstr "ve vaší hudební složce není skladba, film je bez hudby"
+
+msgid "warning.music_host_unified"
+msgstr "Tento počítač má {gib} GB sdílené paměti. Model XL potřebuje 64 GB sdílené paměti nebo GPU s 16 GB, proto hraje hudba z přibalené knihovny."
+
+msgid "warning.music_host_gpu"
+msgstr "GPU na tomto počítači má {gib} GB paměti. Model XL potřebuje 64 GB sdílené paměti nebo GPU s 16 GB, proto hraje hudba z přibalené knihovny."
+
+msgid "warning.music_host_none"
+msgstr "Tento počítač nemá GPU ani použitelnou sdílenou paměť. Model XL potřebuje 64 GB sdílené paměti nebo GPU s 16 GB, proto hraje hudba z přibalené knihovny."
+
+msgid "warning.music_server_unknown"
+msgstr "Model na serveru ACE-Step se nepodařilo zjistit. Server je nedostupný nebo v /health chybí loaded_model. Hraje hudba z přibalené knihovny. Pokud server používá XL, nastavte model_variant na 'xl-turbo'."
+
+msgid "warning.music_server_not_xl"
+msgstr "Server ACE-Step používá model {model} místo XL, proto hraje hudba z přibalené knihovny."
+
+msgid "notify.title.ready"
+msgstr "Film je hotový: {name}"
+
+msgid "notify.title.failed"
+msgstr "Film se nepodařilo vytvořit: {name}"
+
+msgid "notify.body.type"
+msgstr "Typ: {type}"
+
+msgid "notify.body.duration"
+msgstr "Doba zpracování: {minutes} min {seconds:02d} s"
+
+msgid "notify.body.output"
+msgstr "Výstup: {path}"
+
+msgid "notify.body.watch"
+msgstr "Přehrát v Immich: {url}"
+
+msgid "notify.body.error"
+msgstr "Chyba: {error}"
+
+msgid "notify.body.warning"
+msgstr "Upozornění: {warning}"

@@ -42,54 +42,19 @@ def _folded(words: Iterable[str]) -> frozenset[str]:
 # who it names. One locale per line in `i18n.SUPPORTED_LOCALES`'s order.
 _NEGATION: frozenset[str] = _folded(
     {
-        "no",
-        "not",
-        "without",
-        "none",
-        "except",
-        "excluding",  # en
-        "sans",
-        "pas",
-        "aucun",
-        "aucune",
-        "sauf",
-        "excepte",
-        "hormis",  # fr
-        "zonder",
-        "geen",  # nl
-        "ohne",
-        "kein",
-        "keine",
-        "keinen",
-        "ausser",  # de
-        "sin",
-        "ningun",
-        "ninguna",
-        "ninguno",
-        "excepto",  # es
-        "senza",
-        "nessun",
-        "nessuna",
-        "nessuno",
-        "tranne",  # it
-        "sem",
-        "nenhum",
-        "nenhuma",  # pt-BR, pt-PT
-        "bez",
-        "zadnych",
-        "zadnego",
-        "nie",
-        "oprocz",  # pl
-        "utan",
-        "ingen",
-        "inga",
-        "behalve",  # sv (and nl)
-        "без",
-        "нет",
-        "никаких",
-        "кроме",  # ru
+        "no", "not", "without", "none", "except", "excluding",  # en
+        "sans", "pas", "aucun", "aucune", "sauf", "excepte", "hormis",  # fr
+        "zonder", "geen",  # nl
+        "ohne", "kein", "keine", "keinen", "ausser",  # de
+        "sin", "ningun", "ninguna", "ninguno", "excepto",  # es
+        "senza", "nessun", "nessuna", "nessuno", "tranne",  # it
+        "sem", "nenhum", "nenhuma",  # pt-BR, pt-PT
+        "bez", "zadnych", "zadnego", "nie", "oprocz",  # pl (bez also in cs)
+        "kromě", "žádný", "žádná", "žádné", "žádní", "žádných", "žádného",  # cs
+        "utan", "ingen", "inga", "behalve",  # sv (and nl)
+        "без", "нет", "никаких", "кроме",  # ru
     }
-)
+)  # fmt: skip
 # Dual-role words: an absolute negative pronoun that is both a negation marker AND the
 # company word itself ("il n'y a personne": nobody; "nessuno" alone: nobody), so each is
 # always read as `people`, never cancelled by another negation marker in the same clause
@@ -199,6 +164,8 @@ _BARE_PEOPLE_WORDS: frozenset[str] = _folded(
         "ludzie",
         "ludzi",
         "osoby",  # pl (nominative and the genitive "bez ludzi" takes)
+        "lidé",
+        "lidí",  # cs
         "manniskor",
         "personer",  # sv
         "люди",

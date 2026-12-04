@@ -149,6 +149,7 @@ def test_no_title_leaks_a_catalogue_key(locale: str) -> None:
         ("pt-BR", ["3º ano", "Julho de 2024", "UMA SEMANA", "VERÃO DE 2024", "Natal"]),
         ("pt-PT", ["3º ano", "Julho de 2024", "UMA SEMANA", "VERÃO DE 2024", "Natal"]),
         ("pl", ["3. rok", "Lipiec 2024", "TYDZIEŃ", "LATO 2024", "Boże Narodzenie"]),
+        ("cs", ["3. rok", "Červenec 2024", "TÝDEN", "LÉTO 2024", "Vánoce"]),
         ("sv", ["År 3", "Juli 2024", "EN VECKA", "SOMMAR 2024", "Juldagen"]),
         ("ru", ["3-й год", "Июль 2024", "НЕДЕЛЯ", "ЛЕТО 2024", "Рождество"]),
         ("ja", ["3年目", "2024年7月", "1週間", "2024年の夏", "クリスマス"]),
@@ -172,6 +173,8 @@ def test_the_fixed_phrases_in_each_language(locale: str, expected: list[str]) ->
     ("locale", "days", "expected"),
     [
         ("pl", 5, "5 DNI"),
+        ("cs", 4, "4 DNY"),
+        ("cs", 5, "5 DNÍ"),
         ("ru", 4, "4 ДНЯ"),
         ("ru", 5, "5 ДНЕЙ"),
         ("ru", 22, "22 ДНЯ"),

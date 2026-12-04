@@ -792,7 +792,7 @@ fetches it while a film is being made.
 ```yaml
 title_screens:
   enabled: true                  # Opening title, month dividers and ending screen
-  locale: "auto"                 # en fr nl de es it pt-BR pt-PT pl sv ru ja zh-Hans ko, or auto
+  locale: "auto"                 # en fr nl de es it pt-BR pt-PT pl cs sv ru ja zh-Hans ko, or auto
   style_mode: "auto"             # auto (mood-based), random, or a named preset
   # Named presets: modern_warm, elegant_minimal, vintage_charm, playful_bright, soft_romantic
   fade_color: "white"            # white or black at the opening and closing

@@ -574,6 +574,7 @@ class TestTripPlaceName:
         "it": None,
         "pt-BR": None,
         "pt-PT": None,
+        "cs": None,
         "sv": None,
         "ru": None,
         "ja": None,
