@@ -67,7 +67,10 @@
     "tinypool": "^2.2.0",
     "katex": "^0.18.2",
     "postcss-selector-parser": "^7.1.6",
-    "cookie": "^0.7.2"
+    "cookie": "^0.7.2",
+    "sockjs": {
+      "websocket-driver": "^0.8.3"
+    }
   },
   "engines": {
     "node": ">=20.0"
