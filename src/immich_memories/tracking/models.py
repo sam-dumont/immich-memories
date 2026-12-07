@@ -174,6 +174,8 @@ class RunMetadata:
     delivery_error: str | None = None
     immich_asset_id: str | None = None
     delivery_album: str | None = None
+    # The album the cut was made into (`runs album`), by id: never looked up by name.
+    immich_album_id: str | None = None
     warnings: list[str] = field(default_factory=list)
 
     # Statistics
@@ -248,6 +250,7 @@ class RunMetadata:
             "delivery_error": self.delivery_error,
             "immich_asset_id": self.immich_asset_id,
             "delivery_album": self.delivery_album,
+            "immich_album_id": self.immich_album_id,
             "warnings": self.warnings,
             "title_source": self.title_source,
             "film_timeline": self.film_timeline,
@@ -303,6 +306,7 @@ class RunMetadata:
             delivery_error=data.get("delivery_error"),
             immich_asset_id=data.get("immich_asset_id"),
             delivery_album=data.get("delivery_album"),
+            immich_album_id=data.get("immich_album_id"),
             warnings=list(data.get("warnings") or []),
             title_source=data.get("title_source"),
             film_timeline=data.get("film_timeline"),

@@ -65,6 +65,10 @@ With delivery enabled:
 4. Add it to the configured album (create the album if needed).
 5. Move a recognised previous render of the same recipe to trash, if the API key permits it.
 
+Making an album of a cut (`runs album`, `generate --create-album`, **Make an album**) is the
+other write, and only on that command, flag or button: it creates one album per run and adds the
+cut's pictures to it. The pictures themselves are not changed.
+
 `immich-memories config test` only checks authentication/API compatibility.
 
 ## Geocoding and maps

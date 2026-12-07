@@ -978,6 +978,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/album": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Run Album
+         * @description Make the cut's album in Immich, or add what is new to the one this run already made.
+         */
+        post: operations["make_run_album_api_v1_runs__run_id__album_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/child-output": {
         parameters: {
             query?: never;
@@ -1541,6 +1561,14 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** AlbumRequest */
+        AlbumRequest: {
+            /**
+             * Photos Only
+             * @default false
+             */
+            photos_only: boolean;
         };
         /** AliasBind */
         AliasBind: {
@@ -2162,6 +2190,25 @@ export interface components {
             /** Target Id */
             target_id: string;
         };
+        /** MadeAlbum */
+        MadeAlbum: {
+            /** Added */
+            added: number;
+            /** Album Id */
+            album_id: string;
+            /** Album Url */
+            album_url: string | null;
+            /** Already There */
+            already_there: number;
+            /** Created */
+            created: boolean;
+            /** Film Included */
+            film_included: boolean;
+            /** Name */
+            name: string;
+            /** Refused */
+            refused: number;
+        };
         /** Messages */
         Messages: {
             /** Languages */
@@ -2685,6 +2732,10 @@ export interface components {
             film_available: boolean;
             /** Has Cut */
             has_cut: boolean;
+            /** Immich Album Id */
+            immich_album_id?: string | null;
+            /** Immich Album Url */
+            immich_album_url?: string | null;
             /** Immich Asset Id */
             immich_asset_id: string | null;
             /** Immich Asset Url */
@@ -4674,6 +4725,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_run_album_api_v1_runs__run_id__album_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MadeAlbum"];
                 };
             };
             /** @description Validation Error */

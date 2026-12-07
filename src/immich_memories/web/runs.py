@@ -111,6 +111,8 @@ def read_run(run_id: str, config: Annotated[Config, Depends(current_config)]) ->
         delivery_error=worded_for(config, record.delivery_error) if record.delivery_error else None,
         immich_asset_id=record.immich_asset_id,
         immich_asset_url=config.immich.asset_url(record.immich_asset_id),
+        immich_album_id=record.immich_album_id,
+        immich_album_url=config.immich.album_url(record.immich_album_id),
         warnings=[worded_for(config, warning) for warning in record.warnings],
         phases=[
             PhaseTiming(

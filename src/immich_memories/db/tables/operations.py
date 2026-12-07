@@ -58,6 +58,7 @@ pipeline_runs = Table(
     Column("delivery_attempts", Integer, nullable=False),
     Column("delivery_error", Text, nullable=True),
     Column("immich_asset_id", String(), nullable=True),
+    # The name of the album an upload is filed in.
     Column("delivery_album", Text, nullable=True),
     Column("warnings", JSON, nullable=False),
     Column("llm_metrics", JSON, nullable=True),
@@ -68,6 +69,8 @@ pipeline_runs = Table(
     Column("person_names", JSON, nullable=True),
     # The release that made the run, as uploaded films are tagged; NULL on older rows.
     Column("app_version", String(), nullable=True),
+    # The Immich album the run's cut was made into (`runs album`); a second time adds to it by id.
+    Column("immich_album_id", String(), nullable=True),
     Index(None, "delivery_status", "source", "status"),
 )
 

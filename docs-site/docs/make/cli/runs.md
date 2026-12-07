@@ -76,6 +76,28 @@ Each run is reported as one of: `written`, `unchanged` (the label already matche
 
 The run page has the same action: **Update the Immich label**, for a delivered run.
 
+## Make an album of a cut
+
+A photo frame that can't play video still wants the pictures the app picked. `runs album` puts a cut's pictures in an Immich album:
+
+```bash
+immich-memories runs story RUN_ID
+immich-memories runs album RUN_ID
+immich-memories runs album RUN_ID --photos-only
+```
+
+Read the cut with `runs story` first, then make the album. It holds the cut's pictures in the order they were taken, plus the film when the run delivered one to Immich. `--photos-only` leaves every video out, the film included; a Live Photo always goes in as its photo.
+
+The album is named after the film's title, in the film's language, the same title its Immich description starts with. With `title_screens.llm_titles: true` the film's one-sentence summary becomes the album's description.
+
+The album's id is kept on the run. Running `runs album` again adds to that album, and only what isn't there yet goes in: a second run on an unchanged cut adds 0 items. An album you made yourself with the same name is never joined or filled. If you delete the run's album in Immich, the next `runs album` makes a new one.
+
+An album changes nothing else: its pictures stay available to every later film and album, and the memory still counts as not made until a film of it exists, so automation can still suggest it.
+
+`generate --create-album` does the same at the end of a run, with or without `--no-render`. With a film uploaded in the same run (`--upload-to-immich` or `upload.enabled`), the film goes into the album next to its pictures; a film kept local stays out. `--photos-only` works there too.
+
+The key needs `album.read`, `album.create` and `albumAsset.create`. When Immich refuses, the error names the album step, the run stays as it was, and running the command again picks up from there. The run page has the same action: **Make an album**.
+
 ## Storage and deletion
 
 ```bash

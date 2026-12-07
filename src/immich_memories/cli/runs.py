@@ -12,6 +12,7 @@ from rich.table import Table
 
 from immich_memories.cli._helpers import console, print_error, print_info, print_success
 from immich_memories.cli._runs_reading import register_reading_commands
+from immich_memories.cli.runs_album import register_album_command
 from immich_memories.cli.runs_label import register_label_command
 from immich_memories.cli.runs_render import register_render_command
 from immich_memories.cli.runs_upload import register_upload_command
@@ -134,6 +135,8 @@ def _print_run_details_table(run, format_duration, immich: ImmichConfig) -> None
         table.add_row("Errors", f"[red]{run.errors_count}[/red]")
 
     _add_delivery_rows(table, run, immich)
+    if run.immich_album_id:
+        table.add_row("Cut Album", immich.album_url(run.immich_album_id) or run.immich_album_id)
     console.print(table)
 
 
@@ -420,6 +423,7 @@ def register_runs_commands(main: click.Group) -> None:
     register_render_command(runs)
     register_upload_command(runs)
     register_label_command(runs)
+    register_album_command(runs)
 
     @runs.command("stats")
     def runs_stats() -> None:

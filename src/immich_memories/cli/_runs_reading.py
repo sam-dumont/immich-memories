@@ -21,7 +21,7 @@ from immich_memories.db import open_store
 from immich_memories.operations.candidate_fates import read_trace
 from immich_memories.operations.caption_origins import caption_origin_note
 from immich_memories.operations.editorial_attempt import window_origin_note
-from immich_memories.operations.film_storyboard import film_storyboard
+from immich_memories.operations.film_storyboard import film_edits_of_run, film_storyboard
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run, sharing_line
 from immich_memories.operations.storyboard import (
@@ -149,12 +149,8 @@ def _review_edit_note(config, attempt: Path, asset_id: str) -> str:
 
 def _film_edits(db, run_id: str, attempt: Path) -> dict | None:
     """The review edits a film run was rendered with; None for a cut or a film of the cut."""
-    from immich_memories.store.owner_edits import owner_edits_of_film
-
     run = db.get_run(run_id)
-    if run is None or not run.output_path:
-        return None
-    return owner_edits_of_film(db.store, attempt.name, Path(run.output_path).stem)
+    return film_edits_of_run(db.store, run, attempt) if run is not None else None
 
 
 def _wrapped(text: str, columns: int) -> str:

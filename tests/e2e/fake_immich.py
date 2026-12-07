@@ -268,6 +268,16 @@ ALBUMS = (
 )
 
 
+def _made_album_payload(album: dict[str, Any]) -> dict[str, Any]:
+    """An album made on the service, as Immich lists it."""
+    return {
+        "id": album["id"],
+        "albumName": album["albumName"],
+        "description": album["description"],
+        "assetCount": len(album["assets"]),
+    }
+
+
 # Every place the library was photographed at, and the fixture home.
 _PLACES = {
     picture.place for picture in (*ALL_PICTURES, *PARTNER_PICTURES) if picture.place is not None
@@ -497,6 +507,8 @@ class FakeImmichServer:
         self.source_video = source_video
         self.photo_paths = photo_paths
         self.uploads = uploads
+        # Albums made on this service (POST /albums), by id, each with the ids it holds.
+        self.made_albums: dict[str, dict[str, Any]] = {}
         # What `start(media_of=...)` lends a second service; `start` fills them in.
         self._video_paths: dict[str, Path] = {}
         self._thumbnail_paths: dict[str, Path] = {}
@@ -554,11 +566,20 @@ class FakeImmichServer:
         media = video_paths | photo_paths
         uploads: list[RecordedUpload] = []
         refused: list[str] = []
+        made_albums: dict[str, dict[str, Any]] = {}
         wire = Wire()
         httpd = ThreadingHTTPServer(
             (host, port),
             _handler_type(
-                media, thumbnail_paths, uploads, upload_commit_delay, refused, wire, held, faces
+                media,
+                thumbnail_paths,
+                uploads,
+                upload_commit_delay,
+                refused,
+                wire,
+                held,
+                faces,
+                made_albums,
             ),
         )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -577,6 +598,7 @@ class FakeImmichServer:
         server._video_paths = video_paths
         server._thumbnail_paths = thumbnail_paths
         server._faces = faces
+        server.made_albums = made_albums
         return server
 
     @contextlib.contextmanager
@@ -963,9 +985,11 @@ def _handler_type(
     wire: Wire | None = None,
     held: tuple[Picture, ...] = (),
     faces: dict[str, Path] | None = None,
+    made_albums: dict[str, dict[str, Any]] | None = None,
 ) -> type[BaseHTTPRequestHandler]:
     upload_lock = threading.Lock()
     faces = faces or {}
+    made = made_albums if made_albums is not None else {}
     # The primary account's pictures on this service: the library and any held ones.
     held_assets = tuple(_asset_payload(picture) for picture in held)
     by_id = _BY_ID | {picture.asset_id: picture for picture in held}
@@ -1061,6 +1085,11 @@ def _handler_type(
             if path == "/api/albums":
                 holding = query.get("assetId", [None])[0]
                 albums = [a for a in ALBUMS if holding is None or holding in ALBUM_ASSETS]
+                albums += [
+                    _made_album_payload(album)
+                    for album in made.values()
+                    if holding is None or holding in album["assets"]
+                ]
                 self._send_json(200, albums)
                 return
             if path == "/api/people":
@@ -1182,6 +1211,20 @@ def _handler_type(
                 return
             partner = key == FakeImmichServer.partner_api_key
             path = urlsplit(self.path).path
+            if path == "/api/albums" and not partner:
+                payload = self._read_json()
+                if self._refused(path, {}, payload):
+                    return
+                with upload_lock:
+                    album_id = f"album-made-{len(made) + 1}"
+                    made[album_id] = {
+                        "id": album_id,
+                        "albumName": payload.get("albumName"),
+                        "description": payload.get("description") or "",
+                        "assets": [],
+                    }
+                self._send_json(201, _made_album_payload(made[album_id]))
+                return
             if path == "/api/search/metadata":
                 payload = self._read_json()
                 if self._refused(path, {}, payload):
@@ -1234,6 +1277,20 @@ def _handler_type(
                 # A film added to the library's album: answered per id, as Immich does.
                 ids = list(payload.get("ids") or ())
                 self._send_json(200, [{"id": asset_id, "success": True} for asset_id in ids])
+                return
+            album_id = path.removeprefix("/api/albums/").removesuffix("/assets")
+            if path.endswith("/assets") and album_id in made:
+                # Answered per id as Immich does: one already in the album is a duplicate.
+                with upload_lock:
+                    held_ids = made[album_id]["assets"]
+                    answers = []
+                    for asset_id in payload.get("ids") or ():
+                        if asset_id in held_ids:
+                            answers.append({"id": asset_id, "success": False, "error": "duplicate"})
+                        else:
+                            held_ids.append(asset_id)
+                            answers.append({"id": asset_id, "success": True})
+                self._send_json(200, answers)
                 return
             if path == "/api/tags":
                 # Upsert by value, answered with the tags as Immich returns them.

@@ -708,8 +708,8 @@ class ImmichClient:
     async def create_album(self, name: str, description: str | None = None) -> str:
         return await self.albums.create_album(name, description)
 
-    async def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> None:
-        await self.albums.add_assets_to_album(album_id, asset_ids)
+    async def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> list[dict]:
+        return await self.albums.add_assets_to_album(album_id, asset_ids)
 
     async def upload_memory(
         self,

@@ -204,6 +204,18 @@ class RunDatabase:
         with self.store.begin() as conn:
             conn.execute(sa.update(pipeline_runs).where(_RUNS.run_id == run_id).values(values))
 
+    def record_album(self, run_id: str, album_id: str) -> None:
+        """Keep the Immich album the run's cut was made into; status and output stay as they are.
+
+        An album is not a film: the run's `output_path` keeps meaning a file.
+        """
+        with self.store.begin() as conn:
+            conn.execute(
+                sa.update(pipeline_runs)
+                .where(_RUNS.run_id == run_id)
+                .values(immich_album_id=album_id)
+            )
+
     def run_lease(self, run_id: str) -> Lease:
         """The lease a run's owning process holds while the run is `running`.
 

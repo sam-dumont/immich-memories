@@ -355,8 +355,11 @@ class AlbumService:
         )
         return {"id": found["id"]} if found and found.get("id") else None
 
-    async def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> None:
-        await self._request("PUT", f"/albums/{album_id}/assets", json={"ids": asset_ids})
+    async def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> list[dict]:
+        """Add assets to an album; Immich's answer per id (`success`, else an `error` such as
+        `duplicate` for one already there), or an empty list when it gives none."""
+        data = await self._request("PUT", f"/albums/{album_id}/assets", json={"ids": asset_ids})
+        return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
 
     async def get_albums(self) -> list[dict]:
         return await self._request("GET", "/albums")

@@ -406,8 +406,8 @@ class SyncImmichClient:
     def create_album(self, name: str, description: str | None = None) -> str:
         return self._run(self._async_client.create_album(name, description))
 
-    def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> None:
-        self._run(self._async_client.add_assets_to_album(album_id, asset_ids))
+    def add_assets_to_album(self, album_id: str, asset_ids: list[str]) -> list[dict]:
+        return self._run(self._async_client.add_assets_to_album(album_id, asset_ids))
 
     def upload_memory(
         self,

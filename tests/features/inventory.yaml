@@ -483,6 +483,24 @@ features:
     covers: ["cli:runs label", "cli:runs label --all"]
     tests:
       - tests/integration/features/test_runs_render_and_upload.py::test_runs_label_rewrites_a_delivered_film_and_drops_only_the_apps_stale_tags
+  - id: runs.album
+    promise: "runs album makes an Immich album of a saved cut's pictures, named after the film and kept on the run; running it again adds only what is new to that album and never touches an album of the same name."
+    doc: make/cli/runs.md#make-an-album-of-a-cut
+    covers: ["cli:runs album"]
+    tests:
+      - tests/integration/immich_gate/test_cut_album.py::test_a_cut_becomes_one_album_and_making_it_again_adds_only_what_is_new
+  - id: runs.album-photos-only
+    promise: "--photos-only leaves videos out of the cut's album, for frames that can't play them; a Live Photo goes in as its photo."
+    doc: make/cli/runs.md#make-an-album-of-a-cut
+    covers: ["cli:runs album --photos-only", "cli:generate --photos-only"]
+    tests:
+      - tests/integration/immich_gate/test_cut_album.py::test_a_cut_becomes_one_album_and_making_it_again_adds_only_what_is_new
+  - id: generate.create-album
+    promise: "generate --create-album makes the album of the cut the run keeps, with or without --no-render; an uploaded film goes in next to its pictures."
+    doc: make/cli/runs.md#make-an-album-of-a-cut
+    covers: ["cli:generate --create-album"]
+    tests:
+      - tests/integration/immich_gate/test_cut_album.py::test_a_cut_becomes_one_album_and_making_it_again_adds_only_what_is_new
   - id: runs.delete
     promise: "runs delete removes the run record and its output after confirmation; --keep-output keeps the film and --yes skips the question."
     doc: make/cli/runs.md#storage-and-deletion
@@ -1280,6 +1298,11 @@ features:
       - tests/e2e/test_cut_editor.py::test_an_added_clip_plays_in_the_cut_in_capture_order_and_its_trim_saves
       - tests/e2e/test_cut_editor.py::test_a_trim_and_an_earlier_addition_survive_choosing_more_from_the_pool
       - tests/e2e/test_cut_editor.py::test_render_saves_unsaved_edits_as_a_revision_before_it_starts
+  - id: web.make-an-album
+    promise: "Make an album on a cut's run page puts its pictures in an Immich album, Photos only leaves videos out, and pressing it again adds nothing new to the same album."
+    doc: make/web-ui.mdx#find-a-finished-film
+    tests:
+      - tests/e2e/test_cut_album.py::test_make_an_album_puts_the_cuts_photos_in_one_album_and_a_second_press_adds_nothing
   - id: web.find-and-download
     promise: "Runs lists cuts and renders newest first; a local film plays on the page and Download film fetches it, even after delivery."
     doc: make/web-ui.mdx#find-a-finished-film

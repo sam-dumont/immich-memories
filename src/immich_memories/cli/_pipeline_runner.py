@@ -34,6 +34,7 @@ from immich_memories.cli._run_timeline import configure_timeline, final_timeline
 from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.film_length import copy_checks, sized_film
+from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
@@ -109,6 +110,8 @@ def _finish_without_rendering(
     subtitle: str | None,
     cut_run: dict,
     preset_params: dict | None = None,
+    client: Any = None,
+    cut_album: AlbumRequest | None = None,
 ) -> tuple[Path, bool, str | None]:
     """Print the resolved plan, keep the cut as a run, and return without rendering.
 
@@ -176,6 +179,8 @@ def _finish_without_rendering(
             f"Kept the cut as run {run_id}: `runs story {run_id}` reads it, "
             f"`runs render {run_id}` renders it."
         )
+    if cut_album is not None:
+        album_after_generate(config, client, run_id, cut_album)
     print_cut_ending(_attempt_dir_of(pipeline_result), run_id)
     return output_path, should_upload, album_name
 
@@ -301,6 +306,7 @@ def run_pipeline_and_generate(
     automation_attempt_id: str | None = None,
     dry_run: bool = False,
     no_render: bool = False,
+    cut_album: AlbumRequest | None = None,
     accept_any_provenance: bool = False,
     owner_required_asset_ids: tuple[str, ...] = (),
     owner_excluded_asset_ids: tuple[str, ...] = (),
@@ -600,6 +606,8 @@ def run_pipeline_and_generate(
                 "source": source,
             },
             preset_params=resolved.preset_params,
+            client=client,
+            cut_album=cut_album,
         )
 
     progress.reset(task, total=None)
@@ -712,6 +720,7 @@ def run_pipeline_and_generate(
         highlight=False,
         soft_wrap=True,
     )
+    _album_after_film(config, client, attempt_dir, cut_album)
 
     _send_notification(
         config,
@@ -723,6 +732,16 @@ def run_pipeline_and_generate(
     )
 
     return result_path, should_upload, album_name
+
+
+def _album_after_film(
+    config: Config, client: Any, attempt_dir: Path | None, cut_album: AlbumRequest | None
+) -> None:
+    """`--create-album` after a render: past the upload, so a film Immich holds goes in too."""
+    if cut_album is None:
+        return
+    run_id = run_id_for_attempt(attempt_dir) if attempt_dir else None
+    album_after_generate(config, client, run_id, cut_album)
 
 
 def _attempt_dir_of(pipeline_result: Any) -> Path | None:

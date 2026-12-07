@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     from immich_memories.api.album_service import AlbumRef
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.cli._live_display import ProgressDisplay
+    from immich_memories.cli.runs_album import AlbumRequest
     from immich_memories.config.loader import Config
 
 
@@ -111,6 +112,7 @@ def handle_album_generation(
     automation_attempt_id: str | None = None,
     dry_run: bool = False,
     no_render: bool = False,
+    cut_album: AlbumRequest | None = None,
     accept_any_provenance: bool = False,
     owner_required_asset_ids: tuple[str, ...] = (),
     owner_excluded_asset_ids: tuple[str, ...] = (),
@@ -206,6 +208,7 @@ def handle_album_generation(
         automation_attempt_id=automation_attempt_id,
         dry_run=dry_run,
         no_render=no_render,
+        cut_album=cut_album,
         accept_any_provenance=accept_any_provenance,
         owner_required_asset_ids=owner_required_asset_ids,
         owner_excluded_asset_ids=owner_excluded_asset_ids,

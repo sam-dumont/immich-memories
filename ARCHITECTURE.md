@@ -1161,6 +1161,7 @@ src/immich_memories/
 │   │                           # print + save the trace, then a RunScope (pool as album, or special day)
 │   ├── runs_render.py          # `runs render`: a saved cut or revision → generate_saved_cut
 │   ├── runs_upload.py          # `runs upload`: send a finished run's film to Immich, no new render
+│   ├── runs_album.py           # `runs album`, `generate --create-album`: a saved cut as an Immich album
 │   ├── _trip_generation.py     # Trip detection, selection, per-trip generation
 │   ├── _trip_display.py        # Trip table formatting & selection logic
 │   ├── _date_resolution.py     # Date range resolution for memory types
@@ -1183,6 +1184,7 @@ src/immich_memories/
 │   ├── request_checks.py       # Host allow-list, cross-site writes, body caps and CSP with built-client hashes
 │   ├── runs.py                 # GET /api/v1/runs[/{id}[/child-output]]: RunDatabase, run index, transcripts
 │   ├── run_upload.py           # POST /api/v1/runs/{id}/upload: a finished film to Immich, capability-checked
+│   ├── run_album.py            # POST /api/v1/runs/{id}/album: the run page's Make an album
 │   ├── run_label.py            # POST /api/v1/runs/{id}/label: re-label a delivered film in Immich
 │   ├── cut.py                  # /runs/{id}/cut (storyboard + trace + polish + siblings), /story, /revisions
 │   ├── pool.py                 # /runs/{id}/pool and /pictures/{id}/decision (Never use, Clear hold)
@@ -1492,6 +1494,7 @@ src/immich_memories/
 │   ├── candidate_fates.py       # Saved pool outcomes + decision-log reader shared with runs why
 │   ├── cut_review.py           # The model polish record per shot (swaps, protections, refused offers)
 │   ├── cut_revisions.py        # Owner edits to a saved cut (incl. pool additions) as numbered revisions
+│   ├── cut_album.py            # A saved cut as one Immich album per run, kept by id (never by name)
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
 │   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits it was rendered with
