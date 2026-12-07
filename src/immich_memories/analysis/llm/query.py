@@ -261,6 +261,7 @@ async def query_llm(
     total_timeout = float(timeout_seconds)
     if effective_thinking:
         total_timeout = max(total_timeout, float(THINKING_MIN_TIMEOUT_SECONDS))
+    measured = None
     try:
         with (
             span("reader.call") as measured,
@@ -298,7 +299,8 @@ async def query_llm(
     finally:
         # In `finally` so a failed call still shows the time it burned; a run
         # that spent four minutes on a dead server should not read as free.
-        llm_metrics.record_wall(measured.duration)
+        if measured is not None:
+            llm_metrics.record_wall(measured.duration)
     if key is not None:
         _remember(judgments, key, answer)
     return answer

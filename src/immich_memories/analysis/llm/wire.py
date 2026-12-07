@@ -212,7 +212,7 @@ def widen_for_reasoning(key: tuple[str, str], *, reasoning_tokens: int, answered
     with room for both, a cut-off answer is a cut-off answer and more tokens
     only buy a longer one.
     """
-    if reasoning_tokens <= 0:
+    if reasoning_tokens <= 0 and answered:
         return False
     granted = _REASONING_HEADROOM.get(key)
     if granted is None:
@@ -555,6 +555,8 @@ def openai_answer_content(message: dict) -> str | None:
         # Older compatible servers sometimes inline the reasoning channel.
         # The final close marker is the boundary; only what follows is an answer.
         content = content.rsplit("</think>", 1)[1].lstrip()
+    if content and content.lstrip().startswith("<think>"):
+        return ""
     return content
 
 

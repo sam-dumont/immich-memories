@@ -511,3 +511,53 @@ async def test_an_explicit_num_predict_wins_over_the_computed_one():
         await query_llm("read this sheet", config, max_tokens=120)
 
     assert post.call_args[1]["json"]["options"]["num_predict"] == 8000
+
+
+@pytest.mark.asyncio
+async def test_empty_length_reply_with_zero_reasoning_tokens_widens_for_next_call():
+    with patch(
+        "httpx.AsyncClient.post",
+        side_effect=[
+            _reply(content="", finish_reason="length", completion_tokens=140, reasoning_tokens=0),
+            _reply(
+                content='{"ok": true}',
+                finish_reason="stop",
+                completion_tokens=50,
+                reasoning_tokens=0,
+            ),
+        ],
+    ) as post:
+        answer = await query_llm("first", _hosted(), max_tokens=140, require_complete=True)
+
+    assert answer == '{"ok": true}'
+    first, second = (call[1]["json"] for call in post.call_args_list)
+    assert first["max_tokens"] == 140
+    assert second["max_tokens"] == 140 + REASONING_HEADROOM_TOKENS
+
+
+def test_widen_for_reasoning_does_not_widen_when_answered_and_zero_reasoning():
+    assert (
+        llm_wire.widen_for_reasoning(
+            ("https://api.example.test/v1", "reasoner"), reasoning_tokens=0, answered=True
+        )
+        is False
+    )
+
+
+def test_openai_answer_content_treats_unclosed_think_block_as_empty():
+    assert llm_wire.openai_answer_content({"content": "<think>still thinking"}) == ""
+
+
+@pytest.mark.asyncio
+async def test_query_llm_raises_span_entry_error_without_unbound_local_error():
+    class _SpanBoom(RuntimeError):
+        pass
+
+    def _boom(_name: str):
+        raise _SpanBoom("span failed")
+
+    with (
+        patch("immich_memories.analysis.llm.query.span", side_effect=_boom),
+        pytest.raises(_SpanBoom, match="span failed"),
+    ):
+        await query_llm("hello", _hosted())
