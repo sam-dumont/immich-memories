@@ -195,6 +195,10 @@ msgstr[0] "{names}が遊びに来る"
 msgid "title.birthday_word"
 msgstr "誕生日"
 
+# The word a special day's title names a birth by, or the stem every form of it shares.
+msgid "title.birth_word"
+msgstr "誕生"
+
 # The film type a birthday or birthdays film is filed under, as a tag.
 msgid "film_type.birthday"
 msgstr "誕生日"
