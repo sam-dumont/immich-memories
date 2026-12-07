@@ -13,17 +13,17 @@ being remarkable on its own.
 from __future__ import annotations
 
 import collections
-import itertools
+import copy
 import logging
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
+from immich_memories.analysis.corpus.picture_copies import picture_copies, starred_keepers
 from immich_memories.analysis.judgments.reader_concurrency import iter_reader_jobs
 from immich_memories.analysis.llm.providers import reader_concurrency
 from immich_memories.analysis.places.trip_detection import detect_trips, haversine_km
 from immich_memories.analysis.sources.event_scope import SpecialEventAdmission
-from immich_memories.analysis.special_days.day_facts import DayFactsReader, birthdays_on
 from immich_memories.analysis.special_days.detection import (
     SpecialDay,
     active_hours,
@@ -44,11 +44,7 @@ from immich_memories.analysis.special_days.sequence import (
     filmable_seconds,
     read_in_sequence,
 )
-from immich_memories.analysis.special_days.title import (
-    birth_named_on_its_date,
-    honest_title,
-    plain_title,
-)
+from immich_memories.analysis.special_days.title import honest_title
 from immich_memories.analysis.special_days.vocabulary import (
     YearWords,
     crowded_out,
@@ -57,7 +53,6 @@ from immich_memories.analysis.special_days.vocabulary import (
     year_vocabulary,
 )
 from immich_memories.automation.special_day_facts import ranked_occasions
-from immich_memories.automation.special_day_pictures import one_file_per_picture, shot_here
 from immich_memories.config.models.analysis import AnalysisConfig
 from immich_memories.config.models.automation import TripsConfig
 from immich_memories.config.models.render import PhotoConfig
@@ -125,6 +120,65 @@ def holidays_in(year: int, extra: Iterable[str] = (), *, country: str = "US") ->
         except ValueError:
             logger.debug("Not a holiday this build knows: %r", name)
     return covered
+
+
+def _one_file_per_picture(assets: list) -> list:
+    """Each picture once, from its full-size file, with a star any of its files carries.
+
+    A shared album stores a curated picture twice, the camera's file and a smaller copy under
+    the same name at the same instant, and discovery counted both: a day looked twice its size.
+    The fold is the editor's own (`corpus.picture_copies`); a file with no name is never folded.
+    """
+    named = [asset for asset in assets if getattr(asset, "original_file_name", None)]
+    copies = picture_copies(named)
+    if not copies:
+        return assets
+    starred = starred_keepers(copies, named)
+    logger.info(
+        "%d of %d files are other files of a picture; each counts once", len(copies), len(assets)
+    )
+    return [
+        _with_star(asset) if asset.id in starred else asset
+        for asset in assets
+        if asset.id not in copies
+    ]
+
+
+def _with_star(asset: Any) -> Any:
+    starred = copy.copy(asset)
+    starred.is_favorite = True
+    return starred
+
+
+def _shot_here(assets: list, analysis_config: Any) -> tuple[list, list]:
+    """Whatever of this year the library's own camera made, and the pictures forwarded to it.
+
+    Forwarded pictures (sent by someone else, or saved) are what a messaging app or a race's
+    photographers left behind. They are evidence of a day the camera already made, never a day
+    of their own: their time is when they were saved, and a film cannot use them. Screen
+    recordings and the other excluded sources are neither.
+    """
+    from immich_memories.analysis.corpus.name_filter import from_an_excluded_source, not_shot_here
+
+    if analysis_config is None:
+        return assets, []
+    patterns = getattr(analysis_config, "exclude_filename_patterns", ())
+    stills_need_a_camera = getattr(analysis_config, "exclude_stills_without_camera_exif", False)
+    kept: list = []
+    forwarded: list = []
+    for asset in assets:
+        if not not_shot_here(asset, patterns=patterns, stills_need_a_camera=stills_need_a_camera):
+            kept.append(asset)
+        elif not from_an_excluded_source(getattr(asset, "original_file_name", None), patterns):
+            forwarded.append(asset)
+    if len(kept) < len(assets):
+        logger.info(
+            "Source filter: %d of %d assets were not shot here; %d forwarded kept as evidence",
+            len(assets) - len(kept),
+            len(assets),
+            len(forwarded),
+        )
+    return kept, forwarded
 
 
 # Three or more files stamped with one exact second were saved together: the stamp is when they
@@ -202,10 +256,8 @@ def scan_year(
 
     Every run of activity off a trip is read, a month at a time and in order, and the reader
     says which were occasions (`special_days.sequence`); no bar decides what it may see. Each
-    occasion a film could be cut from is then named from its own pictures' lines. What drops it
-    is the code's rule, not the day question's verdict: a small day at home with only the
-    household on it and no occasion the library knows of (`DayFacts.is_ordinary`). A title
-    names a birth or a birthday only on a day a birth date backs. A month the
+    occasion a film could be cut from is then confirmed and named from its own pictures' lines.
+    A negative day-level verdict drops it, even when the month proposed it. A month the
     reader could not read raises `YearNotRead` so the year is scanned again, not recorded
     half-read; the months it did read are banked and cost nothing the second time.
 
@@ -232,8 +284,8 @@ def scan_year(
     if not assets:
         return []
 
-    assets = one_file_per_picture(assets)
-    assets, forwarded = shot_here(assets, analysis_config)
+    assets = _one_file_per_picture(assets)
+    assets, forwarded = _shot_here(assets, analysis_config)
     if not assets:
         return []
 
@@ -291,14 +343,6 @@ def scan_year(
     # The no-model tier walks its occasions strongest first and stops at the year's few; the
     # model tier names every one it read.
     limit = per_year if reader == "rules" else len(occasions)
-    facts = DayFactsReader(
-        home,
-        roles=close_family or {},
-        births=births or {},
-        holidays=holidays,
-        captions=captions,
-        activities=activities or {},
-    )
     judge = _Judge(
         reader=reader,
         llm_config=llm_config,
@@ -312,14 +356,22 @@ def scan_year(
         clip_seconds=clip_seconds,
         locale=locale,
         births=born,
-        facts=facts,
         facts_title=None
         if llm_config is None
-        else FactsTitle(llm_config, judgments, locale, facts),
+        else FactsTitle(
+            llm_config,
+            judgments,
+            locale,
+            home,
+            roles=close_family or {},
+            births=births or {},
+            holidays=holidays,
+            captions=captions,
+            activities=activities or {},
+        ),
     )
     found = _judged_days(judge, occasions, off_trip, limit=limit, llm_config=llm_config)
-    birthdays = [entry.day for entry in found if birthdays_on(entry.day, births or {})]
-    return sorted(_thinned(found, words, [*born, *birthdays]), key=lambda entry: entry.day)
+    return sorted(_thinned(found, words, born), key=lambda entry: entry.day)
 
 
 def _judged_days(
@@ -445,8 +497,7 @@ def _thinned(
 ) -> list[DiscoveredDay]:
     """The confirmed days, less those that only repeat the crowd of confirmed days around them.
 
-    A birth or a close family birthday (`born`) is never one of them, however much the baby days
-    around it say the same: a newborn's year thinned the owner's own birthday.
+    A birth is never one of them, however much the baby days around it say the same.
     """
     exempt = [*words.standing, *born]
     crowd = crowded_out([entry.day for entry in found], words.said, exempt=exempt)
@@ -475,17 +526,11 @@ class _Judge:
     clip_seconds: float
     locale: str = "en"
     births: Mapping[date, tuple[str, ...]] = field(default_factory=dict)
-    facts: DayFactsReader = field(default_factory=DayFactsReader)
     facts_title: FactsTitle | None = None
 
     def day(self, day: date, items: list, what: str) -> DiscoveredDay | None:
-        """The day's row, or None when it cannot be filmed, is ordinary, or was the holiday it
-        fell on.
-
-        Ordinary is the code's call (`DayFacts.is_ordinary`), never the reader's: the day
-        question called a house move and trip days abroad ordinary. Its verdict still names the
-        day and finds its window; a day it calls ordinary is named from its facts instead.
-        """
+        """The day's row, or None when it cannot be filmed, is not an occasion, or was the
+        holiday it fell on."""
         if filmable_seconds(items, still_seconds=self.stills, clip_seconds=self.clip_seconds) < (
             MIN_FILM_SECONDS
         ):
@@ -496,7 +541,7 @@ class _Judge:
             title = honest_title(items, what=what, evidence="", locale=self.locale)
             verdict = SpecialDay(special=True, title=title, what=what)
             birth = the_birth_of(verdict, born, self.locale)
-            return self._kept(day, items, birth, what)
+            return _day_from(day, items, birth, what, self.locale)
         ask = _Ask(
             self.llm_config,
             self.captions,
@@ -506,40 +551,13 @@ class _Judge:
             born,
         )
         verdict, whole_day = _read_the_day(items, ask)
-        if not verdict.judged:
-            return _day_from(day, items, verdict, what, self.locale)
-        if not verdict.special:
-            # A holiday kept at home that the reader saw nothing else in is the holiday's own.
-            if day in self.holidays:
-                return None
-            verdict = replace(verdict, special=True, title="")
-        elif self._was_the_holiday(day, verdict):
+        if verdict.special and self._was_the_holiday(day, verdict):
             return None
         # A birth is named by whose it was, never by the hours its words gather in.
-        elif whole_day and not born:
+        if verdict.special and whole_day and not born:
             verdict = self._named_by_its_moment(items, verdict, ask)
-        if not born and self.facts_title is not None:
+        if verdict.special and verdict.title and not born and self.facts_title is not None:
             verdict = self.facts_title(day, items, verdict)
-        if not verdict.title:
-            verdict = replace(verdict, title=plain_title(items, self.locale))
-        return self._kept(day, items, verdict, what)
-
-    def _kept(self, day: date, items: list, verdict: SpecialDay, what: str) -> DiscoveredDay | None:
-        """The day's row, unless the day is ordinary; its title names a birth or a birthday only
-        on a day a birth date backs."""
-        kept = self.facts.kept(items, verdict.window)
-        facts = self.facts.facts_of(day, kept)
-        if facts.is_ordinary():
-            logger.info("%s is ordinary: a small day at home with the household", day)
-            return None
-        if not birth_named_on_its_date(
-            verdict.title,
-            whose=[*facts.born, *facts.birthday],
-            people=[*facts.who, *itertools.chain.from_iterable(self.facts.births.values())],
-            locale=self.locale,
-        ):
-            logger.info("%s: its title names a birth no birth date backs", day)
-            verdict = replace(verdict, title=plain_title(kept or items, self.locale))
         return _day_from(day, items, verdict, what, self.locale)
 
     def _named_by_its_moment(self, items: list, verdict: SpecialDay, ask: _Ask) -> SpecialDay:

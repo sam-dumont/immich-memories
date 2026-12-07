@@ -142,18 +142,15 @@ def test_a_description_longer_than_asked_is_cut_not_a_reason_to_drop_the_day(tmp
     assert not verdict.what.endswith(" ")
 
 
-def test_a_negative_day_verdict_no_longer_vetoes_the_months_proposed_occasion(tmp_path):
-    """The day question called a house move and trip days abroad ordinary (#2667): its verdict
-    names the day, and the code's rule decides whether it is kept."""
+def test_a_valid_negative_day_verdict_vetoes_the_months_proposed_occasion(tmp_path):
     assets, captions = _a_real_day(captioned=30)
     config = LLMConfig(
         enabled=True, base_url="http://localhost:11434", model="day-reader", provider="ollama"
     )
-    # WHY: simulate the external model's month proposal, its day rejection and the title.
+    # WHY: simulate the external model's month proposal and independent day rejection.
     replies = [
         _verdict_response('{"occasions":[{"run":"R1","what":"A race"}]}'),
         _verdict_response('{"special":false}'),
-        _verdict_response('{"title":"A race"}'),
     ]
     with patch("httpx.AsyncClient.post", side_effect=replies) as post:
         found = scan_year(
@@ -164,5 +161,5 @@ def test_a_negative_day_verdict_no_longer_vetoes_the_months_proposed_occasion(tm
             judgments=annotation_store(),
         )
 
-    assert [entry.title for entry in found] == ["A race"]
-    assert post.call_count == 3
+    assert found == []
+    assert post.call_count == 2

@@ -17,9 +17,9 @@ from unittest.mock import patch
 
 import pytest
 
-from immich_memories.analysis.special_days.day_facts import DayFacts
 from immich_memories.analysis.special_days.facts_title import (
     TITLE_VERSION,
+    DayFacts,
     facts_text,
     title_prompt,
 )
@@ -222,7 +222,6 @@ class TestTheScanTitlesFromTheFacts:
             close_family={"kit": "daughter"},
             activities={p.id: "celebration" for p in day},
             captions={day[0].id: "a cake with six candles"},
-            births={date(2016, 5, 14): ("Kit Example",)},
         )
 
         assert titles == {_DAY: "Anniversaire de Kit"}

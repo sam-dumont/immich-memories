@@ -195,10 +195,6 @@ msgstr[0] "{names} 방문"
 msgid "title.birthday_word"
 msgstr "생일"
 
-# The word a special day's title names a birth by, or the stem every form of it shares.
-msgid "title.birth_word"
-msgstr "탄생"
-
 # The film type a birthday or birthdays film is filed under, as a tag.
 msgid "film_type.birthday"
 msgstr "생일"

@@ -4,7 +4,6 @@ from datetime import timedelta
 from functools import partial
 from types import SimpleNamespace
 
-from immich_memories.analysis.special_days.day_facts import DayFactsReader
 from immich_memories.analysis.special_days.detection import SpecialDay, ask_if_special
 from immich_memories.analysis.special_days.facts_title import FactsTitle
 from immich_memories.analysis.special_days.holiday import was_the_holiday
@@ -37,8 +36,7 @@ def occasion(llm: LLMConfig, *, captioned: bool) -> str:
 
 def title(llm: LLMConfig) -> str:
     assets = race_assets()
-    facts = DayFactsReader(captions={asset.id: asset.llm_description for asset in assets})
-    titled = FactsTitle(llm, None, facts=facts)(
+    titled = FactsTitle(llm, None, captions={asset.id: asset.llm_description for asset in assets})(
         assets[0].file_created_at.date(), assets, SpecialDay(special=True, title="A day out")
     )
     assert any(word in titled.title.lower() for word in ("race", "cycling", "cyclist")), (
