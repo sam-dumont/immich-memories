@@ -227,3 +227,32 @@ def test_a_french_cut_and_render_show_every_progress_heading_in_french(
     assert any(h.startswith(("Lecture des dates", "Encodage", "Préparation")) for h in headings), (
         headings
     )
+
+
+def test_a_slow_answer_for_an_earlier_choice_does_not_replace_the_command(
+    browser: Browser, launch_app_url: str
+):
+    """The command shown follows the latest choice, even when an older request answers last."""
+    with browser.new_context(locale="en-US") as context:
+        page = context.new_page()
+        first = []
+
+        def hold_first(route):
+            if first:
+                route.continue_()
+                return
+            first.append(route)  # answered only after the later choice has been answered
+
+        page.route("**/api/v1/cuts/command", hold_first)
+        page.goto(launch_app_url + "/app/create")
+        with page.expect_request("**/api/v1/cuts/command"):
+            page.get_by_text("Monthly Highlights", exact=True).click()
+        page.get_by_label("Year", exact=True).fill(str(YEAR))
+        page.get_by_label("Month", exact=True).select_option(str(MONTH))
+        command = page.get_by_label("Command")
+        expect(command).to_contain_text(f"--month={MONTH}")
+        assert first, "the first command request was meant to be held"
+        with page.expect_response("**/api/v1/cuts/command"):
+            first[0].continue_()
+        expect(command).to_contain_text(f"--month={MONTH}")
+        expect(command).not_to_contain_text("--month=11")

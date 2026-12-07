@@ -178,11 +178,16 @@
   // The command is the server's own reading of the brief, so what the page shows is what runs.
   $effect(() => {
     const body = brief;
+    let stale = false;
     const timer = setTimeout(async () => {
       const { body: shownCommand } = await post<{ command: string }>('/cuts/command', body);
-      command = shownCommand.command ?? '';
+      // A slower answer to an earlier brief must not overwrite the newer one.
+      if (!stale) command = shownCommand.command ?? '';
     }, 150);
-    return () => clearTimeout(timer);
+    return () => {
+      stale = true;
+      clearTimeout(timer);
+    };
   });
 
   // Without a trip chosen, `generate` only lists the year's trips: the form lists them here instead.
