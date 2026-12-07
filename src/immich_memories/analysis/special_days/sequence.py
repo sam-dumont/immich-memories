@@ -50,9 +50,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 SEQUENCE_VERSION = "special-day-sequence-v1-occasions-in-order"
-# A catalogue from before this contract did not honour the day-level rejection; one from before
-# the title question wrote its titles with the day question (#2667).
-SCAN_VERSION = f"{SEQUENCE_VERSION}+{PROMPT_VERSION}+confirmed-v1+{TITLE_VERSION}"
+# A catalogue from before this contract dropped the days the day question called ordinary, not
+# the ones the code's rule does, and could title a day after a birth no birth date backs; one
+# from before the title question wrote its titles with the day question (#2667).
+SCAN_VERSION = f"{SEQUENCE_VERSION}+{PROMPT_VERSION}+ordinary-by-facts-v1+{TITLE_VERSION}"
 
 # Owner, 2026-09-18: a day is kept only if a film of it can run this long.
 MIN_FILM_SECONDS = 30.0

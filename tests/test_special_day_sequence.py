@@ -97,7 +97,10 @@ def test_a_day_under_every_bar_is_found_by_what_it_was(reader):
     assert "summer camp" in reader.prompts[0] and "cat asleep" in reader.prompts[0]
 
 
-def test_the_days_own_evidence_must_confirm_the_proposed_occasion(reader, monkeypatch):
+def test_the_day_question_calling_a_proposed_occasion_ordinary_does_not_drop_it(
+    reader, monkeypatch
+):
+    """It called a house move and trip days abroad ordinary (#2667); the code's rule decides."""
     assets, captions = _library()
     # WHY: the day-level model disagrees with the month-level model's proposed occasion.
     monkeypatch.setattr(
@@ -108,7 +111,7 @@ def test_the_days_own_evidence_must_confirm_the_proposed_occasion(reader, monkey
     found = scan_year(assets, llm_config=None, home=None, captions=captions)
 
     assert len(reader.prompts) == 1
-    assert found == []
+    assert [d.day for d in found] == [CAMP.date()]
 
 
 def test_an_occasion_a_film_cannot_be_cut_from_is_dropped_at_the_end(reader, caplog):
@@ -618,7 +621,8 @@ def test_a_moment_never_makes_an_ordinary_day_an_occasion(monkeypatch):
 
     found = scan_year(everyday + morning + evening, llm_config=None, home=None, captions=captions)
 
-    assert date(2024, 10, 3) not in {d.day for d in found}
+    # Kept by the code's rule and named by its place, never by the moment.
+    assert {d.day: d.title for d in found}.get(date(2024, 10, 3)) == "A day in Home"
     assert 30 not in asked
 
 

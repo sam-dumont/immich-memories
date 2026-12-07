@@ -17,15 +17,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections import Counter
-from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.facts.line_fields import DOING
 from immich_memories.analysis.judgments.strict_json import final_json_object
 from immich_memories.analysis.llm.failures import stop_if_this_is_our_bug
-from immich_memories.analysis.places.home_radius import near_home_of
-from immich_memories.analysis.special_days import detection
+from immich_memories.analysis.special_days.day_facts import DayFacts, DayFactsReader
 from immich_memories.analysis.special_days.title import (
     honest_title,
     title_language,
@@ -58,25 +56,7 @@ _TIMEOUT_SECONDS = 300
 _PEOPLE = 4
 _TOWNS = 2
 _DOING_SHOWN = 3
-_CAPTIONS = 4
 _CAPTION_CHARS = 140
-
-
-@dataclass(frozen=True)
-class DayFacts:
-    """What the title of one day is written from."""
-
-    pictures: int
-    hours: int
-    near_home: bool | None
-    towns: Counter[str]
-    who: Counter[str]
-    role_of: Mapping[str, str]
-    born: Sequence[str]
-    birthday: Sequence[str]
-    holiday: str
-    acts: Counter[str]
-    said: Sequence[str]
 
 
 def facts_text(facts: DayFacts) -> str:
@@ -124,31 +104,19 @@ def title_prompt(facts: DayFacts, locale: str) -> str:
 
 @dataclass(frozen=True)
 class FactsTitle:
-    """Writes a confirmed day's title from its facts: what the library records beyond the
-    day's own pictures, and the reader that is asked."""
+    """Writes a confirmed day's title from its facts (`day_facts`), and the reader that is
+    asked."""
 
     llm_config: Any
     judgments: Store | None
     locale: str = "en"
-    home: tuple[float, float] | None = None
-    # Immich person id -> close family role, and close family birth dates -> who.
-    roles: Mapping[str, str] = field(default_factory=dict)
-    births: Mapping[date, Sequence[str]] = field(default_factory=dict)
-    holidays: Mapping[date, str] = field(default_factory=dict)
-    captions: Mapping[str, str] | None = None
-    # Asset id -> the activity head's label.
-    activities: Mapping[str, str] = field(default_factory=dict)
+    facts: DayFactsReader = field(default_factory=DayFactsReader)
 
     def __call__(self, day: date, items: list, verdict: SpecialDay) -> SpecialDay:
         """The verdict with the title written from the day's facts, or as it was when the
         reader gives nothing usable."""
-        window = detection.window_that_holds_the_day(
-            verdict.window or detection.event_window(items), items
-        )
-        kept = (
-            [a for a in items if window[0] <= a.file_created_at <= window[1]] if window else items
-        )
-        facts = self.facts_of(day, kept)
+        kept = self.facts.kept(items, verdict.window)
+        facts = self.facts.facts_of(day, kept)
         evidence = facts_text(facts)
         written = self._written(title_prompt(facts, self.locale))
         if not written:
@@ -157,55 +125,6 @@ class FactsTitle:
             written, kept, evidence=evidence, locale=self.locale
         ) or honest_title(kept, what=written, evidence=evidence, locale=self.locale)
         return replace(verdict, title=title) if title else verdict
-
-    def facts_of(self, day: date, kept: list) -> DayFacts:
-        """The facts of a day from the pictures a film of it is cut from."""
-        who, role_of = self._who(kept)
-        exifs = [exif for a in kept if (exif := getattr(a, "exif_info", None))]
-        located = [
-            (e.latitude, e.longitude) for e in exifs if getattr(e, "latitude", None) is not None
-        ]
-        captions = self.captions or {}
-        described = [a for a in kept if captions.get(a.id)]
-        return DayFacts(
-            pictures=len(kept),
-            hours=len({detection.capture_clock(a).hour for a in kept}),
-            near_home=near_home_of(self.home, located),
-            towns=Counter(city for e in exifs if (city := getattr(e, "city", None))),
-            who=who,
-            role_of=role_of,
-            born=tuple(self.births.get(day, ())),
-            birthday=self._birthdays(day),
-            holiday=self.holidays.get(day, ""),
-            acts=Counter(label for a in kept if (label := self.activities.get(a.id))),
-            said=tuple(
-                captions[a.id] for a in detection.sample_across_day(described, count=_CAPTIONS)
-            ),
-        )
-
-    def _who(self, kept: list) -> tuple[Counter[str], dict[str, str]]:
-        """Who is on how many of the pictures, and the close family role of those who have one."""
-        who: Counter[str] = Counter()
-        role_of: dict[str, str] = {}
-        for asset in kept:
-            for person in getattr(asset, "people", None) or []:
-                if not (name := getattr(person, "name", "")):
-                    continue
-                who[name] += 1
-                if (role := self.roles.get(getattr(person, "id", ""))) is not None:
-                    role_of[name] = role
-        return who, role_of
-
-    def _birthdays(self, day: date) -> list[str]:
-        """Close family born on this day of an earlier year."""
-        return sorted(
-            {
-                name
-                for born, names in self.births.items()
-                if (born.month, born.day) == (day.month, day.day) and born.year < day.year
-                for name in names
-            }
-        )
 
     def _written(self, prompt: str) -> str:
         """The title the reader wrote, or nothing when it could not be asked or read."""

@@ -41,6 +41,15 @@ A day one of your close family was born on is their birth: its title says so ("N
 install), on every tier, whatever else the pictures show. The date comes from the birth date in the people
 registry, the same people that count as close family above. Such a day is always proposed and never thinned.
 
+A title says birth or birthday ("Naissance", "Anniversaire de Kit") only when a birth date in the people
+registry matches that day, or that day of an earlier year, for the person it names. Otherwise the day gets
+its place as its title ("Une journée à Anytown"). A wrong birthday is worse than a plain title.
+
+On every tier, a day is ordinary and not kept when all four hold: fewer than 30 pictures, taken at home,
+with nobody on them but you, your partner and your children, and no occasion the library knows of (a birth
+or birthday from the registry, a public holiday, or a celebration or performance on a fifth of the
+pictures). A big day, a day away, a day with a grandparent or a friend on it is kept.
+
 **On Full tier** (optional), every run of activity is read a month at a time as one line of recorded facts
 (time, place, counts, who Immich recognised, close family by role, up to three captions), and the model names
 distinct occasions rather than recurring everyday activity. It can miss a day that matters to you: pass
@@ -51,11 +60,12 @@ asked for once more, then the day is dropped.
 Once a day is confirmed, its title is written again from a short list of its facts: how many pictures over
 how many hours and where, who is on the most pictures (close family by role), a birthday or public holiday
 the library knows of, what the pictures show people doing, and four of its captions. That title goes through
-the same checks. When the reader gives nothing usable, the day keeps the title the check gave it. A birth
-day keeps its birth title.
+the same checks. When the reader gives nothing usable, the day keeps the title the check gave it, or its
+place when the check gave none. A birth day keeps its birth title.
 
-Each proposed occasion is checked against that day's own evidence. An ordinary-day verdict drops it. An
-empty or unreadable answer is asked once more; a day still without a verdict stays unjudged, and the scan
+Each proposed occasion is checked against that day's own evidence. The check names the day and finds its
+window, but its "ordinary" verdict no longer drops the day: it called a house move and days abroad
+ordinary. The rule above decides. An empty or unreadable answer is asked once more; a day still without a verdict stays unjudged, and the scan
 prints why (nothing written about its pictures, the reader failed, or its answer could not be read). A
 missing subtitle doesn't void a confirmation, and valid cached answers are reused.
 
@@ -80,7 +90,7 @@ of it has to show what the days before it did not: at least half its captions mu
 repeats and that no earlier day within those fifteen days writes. Only earlier days count, so the day a
 run starts from stays: the birth itself writes the same baby as the weeks after it, but nothing before it
 does. A day with nothing around it is never thinned (a pregnancy test is two pictures of an ordinary
-day), nor is a day that stands out from its year.
+day), nor is a day that stands out from its year, nor a birth or a close family birthday.
 
 A picture stored as several files counts once. A shared album keeps the camera's file and a smaller copy
 under the same name at the same instant; discovery reads the full-size one, with a star either file
@@ -94,7 +104,7 @@ as forwarded. A day the month reading proposed is judged on its own pictures. Fi
 batch (three or more stamped with one exact second) count only inside the hours your own camera
 was out that day, since their time is when they were saved.
 A day that contains its occasion (most of its pictures at one place, a stretch the rest of the day
-only frames) is asked once more about that stretch before an ordinary verdict drops it, and a
+only frames) is asked once more about that stretch when the whole day reads ordinary, and a
 description longer than asked for is cut at a word rather than voiding the answer.
 
 Either way a day is kept only if a film of it can run 30 seconds, and a day can carry a window (the stretch at

@@ -151,6 +151,46 @@ def birth_title(born: Sequence[str], locale: str) -> str:
     return elide_french(named) if locale == "fr" else named
 
 
+def birth_named_on_its_date(
+    title: str, *, whose: Sequence[str], people: Sequence[str], locale: str
+) -> bool:
+    """Whether a title that names a birth or a birthday has the birth date to back it.
+
+    `whose` were born on this day, or on this day of an earlier year, as the people registry
+    records it; `people` is everyone the title could name. A title names a birth or a birthday
+    when it carries the word the app's own catalogue uses for one, in the title's language or in
+    English. It may only when someone's birth date matches the day, and when it names someone,
+    it names one of them. Asked from a list of facts with no birthday in it, the title prompt
+    wrote "Anniversaire de <someone on the pictures>" on 25 of 115 days, most of them wrong: a
+    wrong title is worse than a plain one.
+    """
+    folded = _fold(title)
+    if not any(word in folded for word in _birth_words(locale)):
+        return True
+    if not whose:
+        return False
+    words = set(re.findall(_WORD, folded))
+    named = {_fold(word) for name in people for word in re.findall(_WORD, name)} & words
+    theirs = {_fold(word) for name in whose for word in re.findall(_WORD, name)}
+    return not named or bool(named & theirs)
+
+
+@lru_cache(maxsize=16)
+def _birth_words(locale: str) -> tuple[str, ...]:
+    """The words a birth or a birthday is named by, in `locale`'s language and in English,
+    folded: the stems the app's own catalogue carries for its birthday and birth titles."""
+    keys = ("title.birthday_word", "title.birth_word")
+    return tuple(
+        {_fold(film_text(key, language)) for key in keys for language in (locale, "en")} - {""}
+    )
+
+
+def plain_title(assets: list, locale: str) -> str:
+    """The day's place as its title ("Une journée à Anytown"), or nothing when it has none."""
+    found = place_and_kind_from_assets(assets)
+    return day_in_place(*found, locale) if found else ""
+
+
 def day_in_place(place_name: str, kind: str, locale: str) -> str:
     """ "A day in {place}" with the right preposition, never a wrong one.
 

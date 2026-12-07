@@ -2,6 +2,7 @@
 
 # The modules other packages may import; `make private-imports` holds every import to it.
 __all__ = [
+    "day_facts",
     "detection",
     "facts_title",
     "holiday",
