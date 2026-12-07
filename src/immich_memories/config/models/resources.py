@@ -204,6 +204,12 @@ class ImmichConfig(ImmichConnection):
             return None
         return f"{self.link_base}/photos/{asset_id}"
 
+    def album_url(self, album_id: str | None) -> str | None:
+        """A link straight to one album in Immich's web app, or None without an address."""
+        if not album_id or not self.link_base:
+            return None
+        return f"{self.link_base}/albums/{album_id}"
+
     def person_url(self, person_id: str) -> str | None:
         """A link straight to one person in Immich's web app, or None without an address."""
         if not person_id or not self.link_base:

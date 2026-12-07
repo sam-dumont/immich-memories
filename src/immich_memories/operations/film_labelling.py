@@ -329,6 +329,40 @@ def title_for_run(config: Config, run: RunMetadata, *, store: Store) -> str | No
         return None
 
 
+@dataclass(frozen=True)
+class AlbumWords:
+    """What an album made of a run's cut is called, and what it says about itself."""
+
+    name: str
+    description: str | None
+
+
+def album_words_for_run(config: Config, run: RunMetadata, *, store: Store) -> AlbumWords:
+    """The film's title as its upload is described, in the film's language, and its summary.
+
+    The summary is the one sentence the description of an uploaded film carries; a run with
+    none (model-written text off, or another language) gets no description. A run whose title
+    cannot be read is named by its dates.
+    """
+    from immich_memories.operations.run_index import attempt_dir_for_run
+
+    attempt_dir = attempt_dir_for_run(run.run_id, store=store)
+    start, end = _as_date(run.date_range_start), _as_date(run.date_range_end)
+    cut = _read_cut(
+        config,
+        memory_type=run.memory_type,
+        start=start,
+        end=end,
+        attempt_dir=attempt_dir,
+        title=None,
+        person_name=run.person_name,
+        preset_params=None,
+    )
+    summary = _summary_in(cut.story, cut.locale, model_text=config.title_screens.llm_titles)
+    dates = " to ".join(dict.fromkeys(d.isoformat() for d in (start, end) if d))
+    return AlbumWords(name=cut.title or dates or "Immich Memories", description=summary or None)
+
+
 def _shown_as(
     label: FilmLabel | None,
     config: Config,

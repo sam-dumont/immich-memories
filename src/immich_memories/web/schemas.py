@@ -163,6 +163,9 @@ class RunDetail(RunSummary):
     delivery_error: str | None
     immich_asset_id: str | None
     immich_asset_url: str | None
+    # The album the cut was made into (Make an album), when it has one.
+    immich_album_id: str | None = None
+    immich_album_url: str | None = None
     warnings: list[str]
     phases: list[PhaseTiming]
     clips_selected: int

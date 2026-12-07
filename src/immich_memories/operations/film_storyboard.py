@@ -24,6 +24,8 @@ from immich_memories.operations.storyboard import (
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Asset
+    from immich_memories.db import Store
+    from immich_memories.tracking.models import RunMetadata
 
 ADDED_REASON = "Added by you"
 
@@ -34,6 +36,32 @@ def film_storyboard(attempt_dir: Path, edits: Mapping[str, Any] | None) -> Story
     `edits` is the record `project_editorial_owner_edits` built for the film; None reads the
     cut as chosen. None comes back when the attempt left no plan.
     """
+    revised = _film_plan(attempt_dir, edits)
+    return storyboard_from_plan(*revised) if revised is not None else None
+
+
+def film_carriers(attempt_dir: Path, edits: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """The plan rows of what the film plays, in capture order; empty when there is no plan.
+
+    A row keeps the plan's `kind` and, for a Live Photo burst, the `members` it stitches.
+    """
+    revised = _film_plan(attempt_dir, edits)
+    rows = (revised[0].get("carriers") or ()) if revised is not None else ()
+    return sorted((dict(row) for row in rows), key=lambda row: str(row.get("taken") or ""))
+
+
+def film_edits_of_run(store: Store, run: RunMetadata, attempt_dir: Path) -> dict | None:
+    """The review edits a film run was rendered with; None for a cut or a film of the cut."""
+    from immich_memories.store.owner_edits import owner_edits_of_film
+
+    if not run.output_path:
+        return None
+    return owner_edits_of_film(store, Path(attempt_dir).name, Path(run.output_path).stem)
+
+
+def _film_plan(
+    attempt_dir: Path, edits: Mapping[str, Any] | None
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
     plan_path = Path(attempt_dir) / PLAN_FILE
     if not plan_path.is_file():
         return None
@@ -42,7 +70,7 @@ def film_storyboard(attempt_dir: Path, edits: Mapping[str, Any] | None) -> Story
     projection = json.loads(projection_path.read_text()) if projection_path.is_file() else {}
     if edits:
         plan, projection = _revised(Path(attempt_dir), plan, projection, edits)
-    return storyboard_from_plan(plan, projection)
+    return plan, projection
 
 
 def _revised(

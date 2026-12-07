@@ -352,6 +352,8 @@ immich-memories generate [OPTIONS]
 | `--sharing` | choice: `just-us` \| `family` \| `shareable` | - | Who the film is for: just-us (the household), family (default: defaults.sharing) or shareable (anyone) |
 | `--upload-to-immich`, `--no-upload-to-immich` | boolean | - | Upload the film to Immich, or keep it local for this run (default: upload.enabled) |
 | `--album` | text | - | Immich album name for uploaded video |
+| `--create-album` | boolean | false | Make an Immich album of the cut's pictures, with or without --no-render; an uploaded film goes in next to them |
+| `--photos-only` | boolean | false | With --create-album: leave videos out, for frames that can't play them |
 | `--add-date`, `--no-add-date` | boolean | - | Caption each clip with its date (default: defaults.add_date, on) |
 | `--add-place`, `--no-add-place` | boolean | - | Caption each clip with its place (default: defaults.add_place, on) |
 | `--keep-intermediates` | boolean | false | Keep intermediate files for debugging |
@@ -777,6 +779,26 @@ Browse and manage pipeline run history.
 ```bash
 immich-memories runs [OPTIONS] COMMAND [ARGS]...
 ```
+
+### `runs album`
+
+Make an Immich album of RUN_ID's cut: the pictures it picked, and its film once uploaded.
+
+`runs story RUN_ID` reads the cut first. The album is named after the film's title and
+kept on the run: running this again adds to the same album, and only what is new goes
+in. An album of your own with the same name is never touched, and the pictures stay
+free for every later film and album.
+
+```bash
+immich-memories runs album [OPTIONS] RUN_ID
+```
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--photos-only` | boolean | false | Leave videos out of the album, for frames that can't play them |
+
+**Arguments:**
+- `run_id` (text; required)
 
 ### `runs delete`
 

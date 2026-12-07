@@ -209,6 +209,8 @@ def register_generate_commands(main: click.Group) -> None:
         sharing: str | None,
         upload_to_immich: bool | None,
         album: str | None,
+        create_album: bool,
+        photos_only: bool,
         from_album: str | None,
         subject: str | None,
         ask: str | None,
@@ -256,6 +258,9 @@ def register_generate_commands(main: click.Group) -> None:
           --start 2024-01-01 --period 6m        Period from start
         """
         arm_selection_trace(trace_selection)
+        from immich_memories.cli.runs_album import album_request
+
+        cut_album = album_request(create_album, photos_only, dry_run=dry_run)
 
         from immich_memories.cli._live_display import LiveDisplay, ProgressDisplay, QuietDisplay
 
@@ -600,6 +605,7 @@ def register_generate_commands(main: click.Group) -> None:
                             owner_required_asset_ids=include_asset,
                             owner_excluded_asset_ids=exclude_asset,
                             no_render=no_render,
+                            cut_album=cut_album,
                             subject=subject,
                             curated=curated,
                         )
@@ -649,6 +655,7 @@ def register_generate_commands(main: click.Group) -> None:
                             automation_attempt_id=automation_attempt_id,
                             dry_run=dry_run,
                             no_render=no_render,
+                            cut_album=cut_album,
                             accept_any_provenance=accept_any_provenance,
                         )
                         return
@@ -833,6 +840,7 @@ def register_generate_commands(main: click.Group) -> None:
                         automation_attempt_id=automation_attempt_id,
                         dry_run=dry_run,
                         no_render=no_render,
+                        cut_album=cut_album,
                         accept_any_provenance=accept_any_provenance,
                         owner_required_asset_ids=include_asset,
                         owner_excluded_asset_ids=exclude_asset,

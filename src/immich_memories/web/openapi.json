@@ -161,6 +161,17 @@
         "title": "AlbumChoice",
         "type": "object"
       },
+      "AlbumRequest": {
+        "properties": {
+          "photos_only": {
+            "default": false,
+            "title": "Photos Only",
+            "type": "boolean"
+          }
+        },
+        "title": "AlbumRequest",
+        "type": "object"
+      },
       "AliasBind": {
         "properties": {
           "account": {
@@ -1866,6 +1877,61 @@
         "title": "LinkAnswer",
         "type": "object"
       },
+      "MadeAlbum": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "album_id": {
+            "title": "Album Id",
+            "type": "string"
+          },
+          "album_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Url"
+          },
+          "already_there": {
+            "title": "Already There",
+            "type": "integer"
+          },
+          "created": {
+            "title": "Created",
+            "type": "boolean"
+          },
+          "film_included": {
+            "title": "Film Included",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "refused": {
+            "title": "Refused",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "album_id",
+          "album_url",
+          "name",
+          "created",
+          "added",
+          "already_there",
+          "refused",
+          "film_included"
+        ],
+        "title": "MadeAlbum",
+        "type": "object"
+      },
       "Messages": {
         "properties": {
           "languages": {
@@ -3298,6 +3364,28 @@
           "has_cut": {
             "title": "Has Cut",
             "type": "boolean"
+          },
+          "immich_album_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Immich Album Id"
+          },
+          "immich_album_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Immich Album Url"
           },
           "immich_asset_id": {
             "anyOf": [
@@ -6757,6 +6845,59 @@
           }
         },
         "summary": "Read Run",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/album": {
+      "post": {
+        "description": "Make the cut's album in Immich, or add what is new to the one this run already made.",
+        "operationId": "make_run_album_api_v1_runs__run_id__album_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AlbumRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MadeAlbum"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Run Album",
         "tags": [
           "runs"
         ]

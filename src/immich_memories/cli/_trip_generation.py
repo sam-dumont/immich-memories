@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from immich_memories.api.immich import SyncImmichClient
     from immich_memories.api.models import Asset
     from immich_memories.cli._live_display import ProgressDisplay
+    from immich_memories.cli.runs_album import AlbumRequest
     from immich_memories.config.loader import Config
     from immich_memories.timeperiod import DateRange
 
@@ -234,6 +235,7 @@ def handle_trip_generation(
     orientation: str = "auto",
     dry_run: bool = False,
     no_render: bool = False,
+    cut_album: AlbumRequest | None = None,
     accept_any_provenance: bool = False,
     explicit_output: bool = False,
 ) -> None:
@@ -362,6 +364,7 @@ def handle_trip_generation(
             automation_attempt_id=automation_attempt_id,
             dry_run=dry_run,
             no_render=no_render,
+            cut_album=cut_album,
             accept_any_provenance=accept_any_provenance,
         )
 

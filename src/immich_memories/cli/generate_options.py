@@ -20,6 +20,8 @@ from immich_memories.memory_types.registry import OFFERED_MEMORY_TYPES
 
 FC = TypeVar("FC", bound=Callable[..., Any])
 
+PHOTOS_ONLY_HELP = "With --create-album: leave videos out, for frames that can't play them"
+
 
 def _apply(command: Any, options: list[Any]) -> Any:
     """Apply option decorators so `--help` lists them in the order written here.
@@ -331,6 +333,14 @@ def run_options(command: FC) -> FC:
         click.option(
             "--album", type=str, default=None, help="Immich album name for uploaded video"
         ),
+        click.option(
+            "--create-album",
+            is_flag=True,
+            default=False,
+            help="Make an Immich album of the cut's pictures, with or without --no-render; "
+            "an uploaded film goes in next to them",
+        ),
+        click.option("--photos-only", is_flag=True, default=False, help=PHOTOS_ONLY_HELP),
         click.option(
             "--add-date/--no-add-date",
             default=None,

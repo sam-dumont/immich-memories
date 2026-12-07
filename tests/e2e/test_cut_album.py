@@ -1,0 +1,89 @@
+"""Make an album on the run page: the cut's pictures become an Immich album, once (#3011)."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from immich_memories.analysis.sources.snapshot import SNAPSHOT_NAME, source_payload
+from immich_memories.api.models import Asset
+from immich_memories.operations.run_index import record_run_attempt
+from immich_memories.operations.storyboard import PLAN_FILE
+from immich_memories.tracking import RunDatabase
+from immich_memories.tracking.models import RunMetadata
+from tests.e2e.fake_immich import FakeImmichServer, _asset_payload
+from tests.e2e.fake_library import LIBRARY
+
+pytestmark = pytest.mark.e2e
+
+_BY_ID = {picture.asset_id: picture for picture in LIBRARY}
+_STILLS = ("home-0702-kit-stuffie", "north-0712-0012", "trip-0712-bike-harbour")
+_CLIP = "north-clip-0712-0"
+
+
+def _seed(workspace, run_id: str) -> None:
+    """A saved cut of three stills and a clip, never rendered."""
+    RunDatabase(workspace.store()).save_run(
+        RunMetadata(
+            run_id=run_id,
+            created_at=datetime.now(UTC),
+            status="completed",
+            memory_type="monthly_highlights",
+        )
+    )
+    attempt = workspace.cache_dir / "editorial-runs" / run_id / "attempts" / "a1"
+    attempt.mkdir(parents=True)
+    assets = {
+        asset_id: Asset.model_validate(_asset_payload(_BY_ID[asset_id]))
+        for asset_id in (*_STILLS, _CLIP)
+    }
+    carriers = [
+        {
+            "asset_id": asset_id,
+            "taken": asset.local_taken_at.isoformat(),
+            "story_episode": "july",
+            "kind": "video" if asset_id == _CLIP else "photo",
+            "seconds": 3.0,
+            "why": "July: a day",
+        }
+        for asset_id, asset in assets.items()
+    ]
+    plan = {"story": {"thesis": "July.", "episodes": [{"episode": "july", "title": "July"}]}}
+    (attempt / PLAN_FILE).write_text(json.dumps({**plan, "carriers": carriers}))
+    (attempt / SNAPSHOT_NAME).write_text(
+        json.dumps(source_payload(list(assets.values())), default=str)
+    )
+    record_run_attempt(run_id, attempt, attempt / "film.mp4", store=workspace.store())
+
+
+@pytest.mark.feature("web.make-an-album")
+def test_make_an_album_puts_the_cuts_photos_in_one_album_and_a_second_press_adds_nothing(
+    page: Page, launch_app_url: str, launch_workspace, fake_immich_server: FakeImmichServer
+) -> None:
+    run = "20250731_cut_album"
+    _seed(launch_workspace, run)
+    before = set(fake_immich_server.made_albums)
+    page.goto(f"{launch_app_url}/app/runs/{run}")
+    panel = page.get_by_test_id("make-album")
+
+    panel.get_by_label("Photos only").check()
+    panel.get_by_role("button", name="Make an album").click()
+
+    expect(panel.get_by_role("status")).to_contain_text("made: 3 new.")
+    (made,) = set(fake_immich_server.made_albums) - before
+    album = fake_immich_server.made_albums[made]
+    assert sorted(album["assets"]) == sorted(_STILLS)
+    assert _CLIP not in album["assets"]
+
+    panel.get_by_role("button", name="Make an album").click()
+
+    expect(panel.get_by_role("status")).to_contain_text("Added to album")
+    expect(panel.get_by_role("status")).to_contain_text("0 new.")
+    assert set(fake_immich_server.made_albums) - before == {made}
+    page.reload()
+    expect(page.get_by_role("link", name="Open the album in Immich")).to_have_attribute(
+        "href", f"{fake_immich_server.base_url}/albums/{made}"
+    )
