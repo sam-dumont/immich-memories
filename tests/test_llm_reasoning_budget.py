@@ -511,3 +511,75 @@ async def test_an_explicit_num_predict_wins_over_the_computed_one():
         await query_llm("read this sheet", config, max_tokens=120)
 
     assert post.call_args[1]["json"]["options"]["num_predict"] == 8000
+
+
+@pytest.mark.asyncio
+async def test_a_budget_filled_with_nothing_written_widens_even_when_no_reasoning_is_reported():
+    # Some servers count the thinking inside the budget and report reasoning_tokens=0.
+    starved = _reply(content="", finish_reason="length", completion_tokens=140)
+    # WHY: the provider's HTTP endpoint is the one boundary these tests replace.
+    with patch(
+        "httpx.AsyncClient.post", side_effect=[starved, _reply(content="a caption")]
+    ) as post:
+        answer = await query_llm("caption", _hosted(), max_tokens=140, require_complete=True)
+
+    assert answer == "a caption"
+    asked = [call[1]["json"]["max_tokens"] for call in post.call_args_list[:2]]
+    assert asked == [140, 140 + REASONING_HEADROOM_TOKENS]
+
+
+@pytest.mark.asyncio
+async def test_the_widened_room_is_remembered_for_the_next_call():
+    starved = _reply(content="", finish_reason="length", completion_tokens=140)
+    # WHY: the provider's HTTP endpoint is the one boundary these tests replace.
+    with patch(
+        "httpx.AsyncClient.post",
+        side_effect=[starved, _reply(content="one"), _reply(content="two")],
+    ) as post:
+        await query_llm("a", _hosted(), max_tokens=140, require_complete=True)
+        await query_llm("b", _hosted(), max_tokens=140, require_complete=True)
+
+    assert post.call_args_list[2][1]["json"]["max_tokens"] == 140 + REASONING_HEADROOM_TOKENS
+
+
+@pytest.mark.asyncio
+async def test_a_written_answer_with_no_reasoning_reported_does_not_widen():
+    cut_off = _reply(content="half a capt", finish_reason="length", completion_tokens=140)
+    # WHY: the provider's HTTP endpoint is the one boundary these tests replace.
+    with (
+        patch("httpx.AsyncClient.post", side_effect=[cut_off]) as post,
+        pytest.raises(LLMIncompleteResponse),
+    ):
+        await query_llm("caption", _hosted(), max_tokens=140, require_complete=True)
+
+    assert post.call_count == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("finish_reason", ["stop", "length"])
+@pytest.mark.parametrize("require_complete", [True, False])
+async def test_an_unclosed_thinking_block_is_never_an_answer(finish_reason, require_complete):
+    unclosed = _reply(content="<think>let me see, the photo", finish_reason=finish_reason)
+    # WHY: the provider's HTTP endpoint is the one boundary these tests replace.
+    with patch("httpx.AsyncClient.post", side_effect=[unclosed, unclosed, unclosed, unclosed]):
+        try:
+            answer = await query_llm(
+                "caption", _hosted(), max_tokens=140, require_complete=require_complete
+            )
+        except (LLMIncompleteResponse, ValueError) as exc:
+            assert "think" not in str(exc)
+        else:
+            assert answer == ""
+
+
+@pytest.mark.asyncio
+async def test_a_span_that_fails_on_entry_raises_its_own_error():
+    class _Boom(RuntimeError):
+        pass
+
+    # WHY: the timing span is a collaborator; its failure on entry is the case.
+    with (
+        patch("immich_memories.analysis.llm.query.span", side_effect=_Boom("span broke")),
+        pytest.raises(_Boom, match="span broke"),
+    ):
+        await query_llm("x", _hosted(), max_tokens=140)
