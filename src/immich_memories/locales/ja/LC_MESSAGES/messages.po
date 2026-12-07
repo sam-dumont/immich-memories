@@ -107,12 +107,6 @@ msgstr "クリスマス"
 msgid "holiday.new_years_eve"
 msgstr "大晦日"
 
-msgid "title.day_in_place_with"
-msgstr "{phrase}での一日"
-
-msgid "title.day_in_place_neutral"
-msgstr "{place} · 一日"
-
 # A special day a close family member was born on (#2667).
 msgid "title.birth"
 msgstr "{name}の誕生"

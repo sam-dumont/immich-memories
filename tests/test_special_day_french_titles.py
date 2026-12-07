@@ -1,10 +1,9 @@
-"""A French day's title survives the title guard, and a day's title is written from its facts (#2667).
+"""A French title survives the title guard, and an event's title is written from its facts (#2667).
 
 On a French catalogue the guard dropped every possessive title: "Anniversaire de Kit" read as a
 claim that the day was in a place called Kit. Its word lists were English, so "Noël" and "Dimanche"
-were inventions too. And the day question's own titles were generic ("The Gathering") or English;
-a title written from a short list of the day's facts named the occasion and the person instead.
-Every name and place below is made up.
+were inventions too. An event's title is asked from a short list of what its pictures record, with
+nobody's name in it. Every name and place below is made up.
 """
 
 from __future__ import annotations
@@ -13,19 +12,17 @@ import json
 from collections import Counter
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 
-from immich_memories.analysis.special_days.facts_title import (
-    TITLE_VERSION,
-    DayFacts,
+from immich_memories.analysis.special_days.event_title import (
+    EVENT_TITLE_VERSION,
+    EventFacts,
     facts_text,
     title_prompt,
 )
 from immich_memories.analysis.special_days.title import title_the_day_can_keep
 from immich_memories.automation.special_day_scan import scan_year
-from immich_memories.config.models.llm import LLMConfig
 from tests.picture_fake import PictureFake
 
 _DAY = date(2022, 5, 14)
@@ -119,157 +116,85 @@ class TestEnglishTitlesAsBefore:
         assert _keep("Le réveillon de Noël", _day(), locale="en") == ""
 
 
-def _facts(**changes) -> DayFacts:
-    facts = DayFacts(
+def _facts(**changes) -> EventFacts:
+    facts = EventFacts(
         pictures=42,
         hours=6,
-        near_home=True,
-        towns=Counter({"Anytown": 40, "Someplace": 2}),
-        who=Counter({"Kit Example": 30, "Pat Example": 12}),
-        role_of={"Kit Example": "daughter"},
-        born=(),
-        birthday=("Kit Example",),
-        holiday="",
+        near_home=False,
+        towns=Counter({"Racetown": 40, "Someplace": 2}),
         acts=Counter({"celebration": 9, "eating-drinking": 4, "posing": 20}),
-        said=("children around a table with a cake", "a garden with balloons"),
+        said=("cyclists crossing a finish line", "a podium with flowers"),
     )
-    return DayFacts(**{**facts.__dict__, **changes})
+    return EventFacts(**{**facts.__dict__, **changes})
 
 
 class TestTheFactsList:
-    def test_the_facts_say_the_day_who_the_occasion_and_what_it_showed(self) -> None:
+    def test_the_facts_say_the_event_where_and_what_it_showed_and_nobody(self) -> None:
         assert facts_text(_facts()) == "\n".join(
             [
-                "THE DAY: 42 pictures over 6 hours, at home.",
-                "WHERE: Anytown; Someplace",
-                "WHO, on the most pictures: Kit (daughter); Pat",
-                "THE OCCASION: the birthday of Kit",
+                "THE EVENT: 42 pictures over 6 hours, away from home.",
+                "WHERE: Racetown; Someplace",
                 "WHAT THE PICTURES SHOW: a celebration (9), a meal (4)",
                 "SOME OF THEM, in order:",
-                "- children around a table with a cake",
-                "- a garden with balloons",
+                "- cyclists crossing a finish line",
+                "- a podium with flowers",
             ]
         )
 
-    def test_a_crowd_is_counted_and_an_unplaced_day_says_so(self) -> None:
-        who = Counter({f"Person{n} Example": 10 - n for n in range(6)})
-        text = facts_text(
-            _facts(who=who, role_of={}, near_home=None, towns=Counter(), birthday=(), said=())
-        )
+    def test_an_unplaced_event_says_so(self) -> None:
+        text = facts_text(_facts(near_home=None, towns=Counter(), said=()))
 
-        assert "THE DAY: 42 pictures over 6 hours, place not recorded." in text
-        assert "WHO, on the most pictures: Person0; Person1; Person2; Person3; and 2 others" in text
-        assert "WHERE" not in text and "OCCASION" not in text and "SOME OF THEM" not in text
+        assert "THE EVENT: 42 pictures over 6 hours, place not recorded." in text
+        assert "WHERE" not in text and "SOME OF THEM" not in text
 
     def test_the_prompt_carries_its_version_the_facts_and_the_language(self) -> None:
         prompt = title_prompt(_facts(), "fr")
 
         first, *rest = prompt.splitlines()
-        assert first.endswith(TITLE_VERSION)
+        assert first.endswith(EVENT_TITLE_VERSION)
         assert facts_text(_facts()) in prompt
-        assert "Write its title in French, at most 6 words" in prompt
-        assert prompt.rstrip().endswith('JSON only: {"title":"..."}')
+        assert "its title in French, at most 6 words" in prompt
+        assert prompt.rstrip().endswith('JSON only: {"event":"yes or no","title":"..."}')
 
 
-class _Reader:
-    """The text model: the day question calls the day an occasion with a generic English
-    title; the facts title prompt gets `title`."""
+class TestTheScanNamesAnEventFromItsFacts:
+    def test_the_events_title_is_written_from_its_facts(self, monkeypatch) -> None:
+        from tests.test_special_day_occasions import _HOME, _LLM, _a_race
 
-    # WHY: the text model is the one external boundary; it records what it was asked.
-    def __init__(self, title: str = "Anniversaire de Kit") -> None:
-        self.title = title
-        self.prompts: list[str] = []
+        prompts: list[str] = []
 
-    def __call__(self, prompt: str, *_args, **_kwargs) -> str:
-        self.prompts.append(prompt)
-        if TITLE_VERSION in prompt:
-            return json.dumps({"title": self.title})
-        return json.dumps(
-            {"special": True, "title": "The Gathering", "subtitle": "", "what": "a party"}
-        )
+        def reader(prompt: str, *_a, **_k) -> str:
+            prompts.append(prompt)
+            return json.dumps({"event": "yes", "title": "Course cycliste"})
 
-    @property
-    def title_prompts(self) -> list[str]:
-        return [p for p in self.prompts if TITLE_VERSION in p]
-
-
-def _scanned(reader, monkeypatch, *, library: list | None = None, **kwargs) -> dict:
-    # WHY: the month reading is a model call; it proposes the one run of the library.
-    monkeypatch.setattr(
-        "immich_memories.analysis.special_days.sequence._read",
-        lambda *_a, **_k: json.dumps({"occasions": [{"run": "R1", "what": "a party"}]}),
-    )
-    # WHY: the day question and the title question go to the text model; `reader` answers both.
-    with (
-        patch("immich_memories.analysis.special_days.detection._ask", side_effect=reader),
-        patch("immich_memories.analysis.special_days.facts_title._ask", side_effect=reader),
-    ):
+        # WHY: the event title is the scan's one text-model call.
+        monkeypatch.setattr("immich_memories.analysis.special_days.event_title._ask", reader)
+        race = _a_race(_DAY)
         found = scan_year(
-            library or _day(), llm_config=LLMConfig(), home=None, locale="fr", **kwargs
-        )
-    return {entry.day: entry.title for entry in found}
-
-
-class TestTheScanTitlesFromTheFacts:
-    def test_the_days_title_is_written_from_its_facts(self, monkeypatch) -> None:
-        reader = _Reader()
-        day = _day()
-
-        titles = _scanned(
-            reader,
-            monkeypatch,
-            library=day,
-            close_family={"kit": "daughter"},
-            activities={p.id: "celebration" for p in day},
-            captions={day[0].id: "a cake with six candles"},
+            race,
+            llm_config=_LLM,
+            home=_HOME,
+            locale="fr",
+            activities={p.id: "celebration" for p in race},
+            captions={p.id: "a podium with flowers" for p in race},
         )
 
-        assert titles == {_DAY: "Anniversaire de Kit"}
-        prompt = reader.title_prompts[0]
-        assert "THE DAY: 16 pictures over 8 hours, place not recorded." in prompt
-        assert "WHERE: Anytown" in prompt
-        assert "WHO, on the most pictures: Kit (daughter)" in prompt
-        assert "WHAT THE PICTURES SHOW: a celebration (16)" in prompt
-        assert "SOME OF THEM, in order:\n- a cake with six candles" in prompt
+        assert [(entry.day, entry.title) for entry in found] == [(_DAY, "Course cycliste")]
+        assert "THE EVENT: 21 pictures over 7 hours, away from home." in prompts[0]
+        assert "WHERE: Racetown" in prompts[0]
+        assert "WHAT THE PICTURES SHOW: a celebration (21)" in prompts[0]
+        assert "- a podium with flowers" in prompts[0]
 
-    def test_a_birthday_from_the_registry_is_among_the_facts(self, monkeypatch) -> None:
-        reader = _Reader()
+    def test_an_invented_place_leaves_the_event_unnamed_and_the_day_out(self, monkeypatch) -> None:
+        from tests.test_special_day_occasions import _HOME, _LLM, _a_race
 
-        _scanned(reader, monkeypatch, births={date(2015, 5, 14): ("Kit",)})
+        # WHY: the event title is the scan's one text-model call.
+        monkeypatch.setattr(
+            "immich_memories.analysis.special_days.event_title._ask",
+            lambda *_a, **_k: json.dumps({"event": "yes", "title": "Course à Farplace"}),
+        )
 
-        assert "THE OCCASION: the birthday of Kit" in reader.title_prompts[0]
-
-    def test_the_written_title_goes_through_the_guard(self, monkeypatch) -> None:
-        """An invented place is refused, and the day's own place names it instead."""
-        titles = _scanned(_Reader("Fête à Farplace"), monkeypatch)
-
-        assert titles == {_DAY: "Une journée à Anytown"}
-
-    def test_a_birth_day_keeps_its_birth_title(self, monkeypatch) -> None:
-        reader = _Reader()
-        library = _day(_BORN)
-
-        titles = _scanned(reader, monkeypatch, library=library, births={_BORN: ("Kit",)})
-
-        assert titles == {_BORN: "Naissance de Kit"}
-        assert reader.title_prompts == []
-
-    def test_no_answer_keeps_the_day_questions_title(self, monkeypatch) -> None:
-        def reader(prompt: str, *_args, **_kwargs) -> str:
-            if TITLE_VERSION in prompt:
-                raise TimeoutError("the reader is away")
-            return json.dumps(
-                {"special": True, "title": "Une fête au jardin", "subtitle": "", "what": "a party"}
-            )
-
-        assert _scanned(reader, monkeypatch) == {_DAY: "Une fête au jardin"}
-
-    def test_without_a_model_the_title_is_the_days_place(self) -> None:
-        starred = [PictureFake(**{**p.__dict__, "is_favorite": True}) for p in _day()]
-
-        found = scan_year(starred, llm_config=None, home=None, reader="rules", locale="fr")
-
-        assert [entry.title for entry in found] == ["Une journée à Anytown"]
+        assert scan_year(_a_race(_DAY), llm_config=_LLM, home=_HOME, locale="fr") == []
 
 
 class TestTheActivityHeadsReachTheScan:

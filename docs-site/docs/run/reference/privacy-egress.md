@@ -17,7 +17,7 @@ gets the prompts.
 | Your Immich server | always | metadata, previews and source media; with upload on, the film, its description (title and story summary), its tags and its album | upload off |
 | `llm.base_url` (reader) | an enabled model reads a period | text only: your memory brief/owner sentence, candidate annotations, capture dates/times, places, people and their relationships, and Immich album names holding those pictures. Never a picture | `llm.enabled: false`: no call; blank URL with `openai-compatible` or `ollama` runs locally |
 | `llm.base_url` (titles) | a special day's opening title, with an enabled reader; trips only with `--llm-title`. Period, people, birthday, holiday and "on this day" titles never call it | text only: first names, birth dates and ages, recorded relationships, the date span, places by day (up to 30), and the album/occasion name. A special day's prompt adds the cut's story names and its summary; a trip's adds up to 10 clip captions | `--no-llm-title` or `--title` |
-| `llm.base_url` (music, special days) | music selection and special-day scans, with a model | text only: the cut's story labels and captions; for a day, capture times, places, coordinates and recognised names | disabled reader: no call |
+| `llm.base_url` (music, special days) | music selection and special-day scans, with a model | text only: the cut's story labels and captions; for an event day, its picture count and hours, near home or away, its towns, what the activity heads saw and four captions. No names | disabled reader: no call |
 | A hosted reader endpoint | an enabled reader uses a hosted provider or explicit remote `llm.base_url` | the reader rows above, with configured provider credentials | `openai`, `anthropic`, `zai` supply their preset URL when blank; blank `openai-compatible` or `ollama` runs locally |
 | `caption_base_url` | GPU and Full with the default SmolVLM provider, for selected shots and actual candidates; a wider scope only with an explicit `prepare` job | a 400 px JPEG per picture; a strip of three keyframes per video and per playing Live Photo; `caption_api_key` as a bearer token if set | `localhost:8092`; Basic does not call it |
 | `llm.base_url` (caption provider) | explicit `advanced.editorial.preparation.caption_provider: llm`, on any tier | synthetic schema controls, then missing picture tiles and candidate video frame strips; configured LLM credentials | off; existing valid SmolVLM captions are reused first |
@@ -76,8 +76,8 @@ on Basic without captions.
 Two features ask a reader something besides the editor, and both send text only. Music
 selection reads the cut's text (thesis, story titles, ingest captions) and the film's facts (memory
 type, main stories, season, how many shots move), and falls back to a mood those facts pick; `music add` on a standalone video takes `--mood` or plays calm, and sends
-nothing. A special-day scan uses prepared captions for a day with at least 20 described pictures
-over 6 hours of the clock, and the day's recorded facts below that.
+nothing. A special-day scan asks only about events: four of the event's prepared captions and its
+recorded facts, with nobody's name.
 
 
 ## Fonts

@@ -9,9 +9,6 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-import pytest
-
-from immich_memories.analysis.special_days.sequence import SCAN_VERSION
 from immich_memories.automation.catalogue import (
     entries_from,
     judged_by_this_build,
@@ -20,23 +17,7 @@ from immich_memories.automation.catalogue import (
     rows_outside,
     save_catalogue,
 )
-from immich_memories.automation.special_day_scan import DiscoveredDay
-
-
-def _a_busy_day() -> list:
-    """Assets enough to clear the scan's structural bar: 20 pictures over 6 hours."""
-    from types import SimpleNamespace
-
-    return [
-        SimpleNamespace(
-            id=f"a-{hour}-{minute}",
-            file_created_at=datetime(2024, 8, 9, hour, minute, tzinfo=UTC),
-            exif_info=SimpleNamespace(city="Somewhere", country="Belgium"),
-            people=[],
-        )
-        for hour in range(9, 18)
-        for minute in (0, 20, 40)
-    ]
+from immich_memories.automation.special_day_scan import SCAN_VERSION, DiscoveredDay
 
 
 def _a_day(day: date = date(2024, 8, 9), **kwargs) -> DiscoveredDay:
@@ -54,20 +35,16 @@ def _a_day(day: date = date(2024, 8, 9), **kwargs) -> DiscoveredDay:
     )
 
 
-def test_a_day_the_scan_judged_says_which_scan_judged_it(tmp_path, monkeypatch) -> None:
+def test_a_day_the_scan_judged_says_which_scan_judged_it(tmp_path) -> None:
     """Both stamps, written by the scan and read back off the row."""
     from immich_memories import __version__
-    from immich_memories.analysis.special_days.detection import SpecialDay
     from immich_memories.automation.special_day_scan import scan_year
+    from tests.test_special_day_occasions import _KIT, _KIT_BIRTH, _KIT_BORN, _at_home
 
-    # WHY: ask_if_special is the live model call; the stamp on its result is the subject.
-    monkeypatch.setattr(
-        "immich_memories.automation.special_day_scan.ask_if_special",
-        lambda *_a, **_k: SpecialDay(special=True, title="Music by the lake", what="a festival"),
+    found = scan_year(
+        _at_home(_KIT_BORN, people=[_KIT]), llm_config=None, home=None, births=_KIT_BIRTH
     )
-    save_catalogue(
-        [record_for(day) for day in scan_year(_a_busy_day(), llm_config=None, home=None)]
-    )
+    save_catalogue([record_for(day) for day in found])
 
     entry = entries_from(load_catalogue())[0]
 
@@ -110,7 +87,3 @@ def test_rebuilding_a_period_keeps_everything_outside_it() -> None:
 
     assert dropped == 3
     assert kept == [rows[0], rows[4]]
-
-
-# Which runs the sequence reader names is not these tests' subject (#1093).
-pytestmark = pytest.mark.usefixtures("every_run_an_occasion")

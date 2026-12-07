@@ -104,6 +104,7 @@ def record_for(entry: DiscoveredDay) -> dict:
             "window_photos": entry.window_photos,
         }
         | ({"locale": entry.locale} if entry.locale else {})
+        | ({"occasion": entry.occasion.as_record()} if entry.occasion else {})
         | stamp
     )
 
@@ -118,13 +119,19 @@ def scope_window(entry: DiscoveredDay) -> tuple[datetime, datetime] | None:
     day, and forty minutes of a twelve-hour one. Both were cut from a sliver
     and one was refused outright for want of material.
 
-    The count the scan now records is what decides it. Rows written before
+    The count the scan now records is what decides it, for rows written before the
+    occasion-first scan; a row with an occasion carries the stretch the event happened in,
+    and that is its scope whatever share of the day it holds. Rows written before
     #1067 have none and are taken as written rather than second-guessed;
     `discover-days --replace` is what repairs those.
     """
     from immich_memories.analysis.special_days.detection import window_holds_enough
 
     if entry.window is None or not entry.window_photos or not entry.photos:
+        return entry.window
+    if entry.occasion is not None:
+        # The scan chose this stretch as the event and checked a film of it can run (#2772):
+        # the film is that stretch, however little of the day it holds.
         return entry.window
     return entry.window if window_holds_enough(entry.window_photos, entry.photos) else None
 
@@ -216,7 +223,7 @@ def judged_by_this_build(entry: DiscoveredDay) -> bool:
     judged against let a pleasant afternoon at home into one real catalogue.
     They read as stale, which is the only honest reading of an unstamped row.
     """
-    from immich_memories.analysis.special_days.sequence import SCAN_VERSION
+    from immich_memories.automation.special_day_scan import SCAN_VERSION
 
     return entry.prompt_version == SCAN_VERSION
 
@@ -264,6 +271,7 @@ def _entry_from_record(raw: dict) -> DiscoveredDay | None:
         SpecialEventAdmission,
         validate_special_event_scope,
     )
+    from immich_memories.analysis.special_days.occasion import Occasion
     from immich_memories.automation.special_day_scan import DiscoveredDay
 
     event_id = raw.get("event_id")
@@ -296,6 +304,7 @@ def _entry_from_record(raw: dict) -> DiscoveredDay | None:
         prompt_version=raw.get("prompt_version", ""),
         app_version=raw.get("app_version", ""),
         locale=raw.get("locale", ""),
+        occasion=Occasion.from_record(raw.get("occasion")),
     )
 
 

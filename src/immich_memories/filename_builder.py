@@ -123,7 +123,7 @@ def build_title_person_name(
     Returns:
         Formatted person name string, or None.
     """
-    names = _title_cast_names(preset_params, use_first_name_only)
+    names = title_cast_names(preset_params, use_first_name_only)
     grouped = preset_params.get("person_expression") is not None
     if (memory_type == "multi_person" or grouped) and len(names) >= 2:
         # A film of pictures with either person is still about both of them. A group or
@@ -136,7 +136,8 @@ def build_title_person_name(
     return person_name.split()[0] if use_first_name_only else person_name
 
 
-def _title_cast_names(preset_params: dict, use_first_name_only: bool) -> list[str]:
+def title_cast_names(preset_params: dict, use_first_name_only: bool) -> list[str]:
+    """The names a title shows for a film's people: first names unless the install says not."""
     display = preset_params.get("person_display_names")
     if display is not None:
         names = [name for name in display.values() if name]

@@ -22,6 +22,7 @@ from immich_memories.automation.catalogue import (
 from immich_memories.cli._helpers import console, print_error, print_success
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.special_days.occasion import Born
     from immich_memories.automation.special_day_scan import DiscoveredDay
     from immich_memories.config import Config
     from immich_memories.db import Store
@@ -48,7 +49,7 @@ def _register_discover(main: click.Group) -> None:
         "--also-skip",
         multiple=True,
         metavar="HOLIDAY",
-        help="A holiday name or MM-DD this library keeps that the defaults miss",
+        help="Another holiday name or MM-DD to keep out, as the holidays are",
     )
     @click.option(
         "--rescan",
@@ -74,13 +75,13 @@ def _register_discover(main: click.Group) -> None:
         catalogue is a memory nobody asked for (five years to the day since
         the wedding), and that needs the days found in advance.
 
-        Days inside a trip are skipped, since a trip memory already tells that
-        story. On Basic and GPU tiers, holidays spent at home are skipped too.
-        Other days count when one recorded fact stands out (away from home,
-        three favourites, mostly video, or a long day with close family), and
-        each year keeps its strongest few. On Full tier, days are read a month
-        at a time. A separate occasion on a holiday can qualify; the holiday
-        celebration itself belongs to a holiday memory.
+        Days inside a trip and holidays are skipped, since the trip and holiday
+        memories already tell those stories. A day is kept only when the library
+        knows what it was the occasion of: a close family birth or birthday from
+        the people registry, with that person on the day's pictures, or an event
+        its pictures show (most of them at one place, or away from home). With a model reader, an event is titled from
+        its pictures; without one, only births and birthdays can be named, and
+        each year keeps its strongest few.
 
         Resumes by default: years already in the catalogue are not scanned
         again, which matters for a command that runs for hours. --rescan
@@ -261,7 +262,7 @@ def _scan_one_year(
     home: tuple[float, float] | None,
     config: Config,
 ) -> None:
-    """Ask about one year's standout days, appending each answer to the catalogue."""
+    """Find one year's occasions, appending each to the catalogue."""
     from immich_memories.analysis.preparation.prepared_captions import prepared_captions
     from immich_memories.automation.special_day_scan import scan_year
     from immich_memories.cache.judgment_cache import judgment_bank
@@ -282,11 +283,12 @@ def _scan_one_year(
         judgments=judgments,
         still_seconds=config.photos.duration,
         reader=reader,
-        close_family=_close_family(),
         per_year=config.automation.special_days_per_year,
         locale=resolve_film_locale(config.title_screens.locale),
         births=_close_family_births(),
         activities=_activities(assets, judgments, config) if reader == "model" else None,
+        household_holidays=config.automation.extra_holidays,
+        first_names=config.title_screens.use_first_name_only,
     ):
         found.append(record_for(day))
         if day.judged:
@@ -297,19 +299,10 @@ def _scan_one_year(
 
     # One write per year, the days with their marker. `scan_year` hands back the whole year
     # at once, so a write per day only rewrote the catalogue as many times as the year has
-    # days. The marker goes in only with every month read and asked about: a year interrupted
-    # or partly refused says nothing, and gets scanned again rather than standing as half an
-    # answer.
+    # days. An interrupted year writes no marker, and is scanned again rather than standing as
+    # half an answer; a day the reader could not be asked about is recorded unjudged.
     found.append({"scanned": year})
     save_catalogue(found)
-
-
-def _close_family() -> dict[str, str]:
-    """The owner's close family by Immich person id, as the people registry confirms it."""
-    from immich_memories.analysis.special_days.sequence import close_family_roles
-    from immich_memories.people.context import load_people_prompt_context
-
-    return close_family_roles(load_people_prompt_context())
 
 
 def _activities(assets: list, store: Store | None, config: Config) -> dict[str, str]:
@@ -325,9 +318,9 @@ def _activities(assets: list, store: Store | None, config: Config) -> dict[str, 
     return {asset_id: fact.label for asset_id, fact in facts.items()}
 
 
-def _close_family_births() -> dict[date, tuple[str, ...]]:
+def _close_family_births() -> dict[date, tuple[Born, ...]]:
     """The days the owner's close family were born on, and who, from the people registry."""
-    from immich_memories.analysis.special_days.sequence import close_family_births
+    from immich_memories.analysis.special_days.occasion import close_family_births
     from immich_memories.people.context import load_people_prompt_context
 
     return close_family_births(load_people_prompt_context())
@@ -348,7 +341,6 @@ def _scan_library(
     """
     from immich_memories.analysis.corpus.name_filter import owned_by
     from immich_memories.api.sync_client import SyncImmichClient
-    from immich_memories.automation.special_day_scan import YearNotRead
     from immich_memories.config import get_config
 
     config = get_config()
@@ -368,11 +360,7 @@ def _scan_library(
                 found.append({"scanned": year})
                 continue
             console.print(f"[dim]{year}: {len(assets)} assets[/dim]")
-            try:
-                _scan_one_year(year, assets, found, also_skip, home, config)
-            except YearNotRead as exc:
-                # The months it did read are banked; the next run asks only the rest.
-                console.print(f"[yellow]{exc}; left for the next run[/yellow]")
+            _scan_one_year(year, assets, found, also_skip, home, config)
     return found
 
 

@@ -264,64 +264,26 @@ def test_a_special_days_catalogue_title_is_reworded_by_the_model_not_shown_verba
     assert "Someone's first strike" in seen["facts"].occasion_name
 
 
-def test_a_special_day_with_no_model_falls_back_to_the_place_in_french() -> None:
-    """With no reader configured, the catalogue's English title cannot be
-    reworded, so the film opens on where the day was instead, with the
-    year it would otherwise lose riding in the subtitle. The 1st of the
-    month takes the French ordinal ("1er"), not the plain cardinal."""
+def test_a_special_day_with_no_model_gets_no_place_filler() -> None:
+    """With no reader configured, an event's title in another language cannot be reworded, and
+    no "a day in <town>" stands in for it: the template names the film."""
     called = []
 
-    title, subtitle, source = resolve_film_title(
+    title, _subtitle, source = resolve_film_title(
         enabled=None,
-        title_override="A day in Paris",
+        title_override="Bowling night",
         subtitle_override="",
         clips=[_clip_in("Paris")],
         config=Config(tier="basic", title_screens={"locale": "fr"}),
         memory_type="special_day",
         date_range=_RANGE,
         person_names=[],
-        memory_preset_params={"title": "A day in Paris", "subtitle": ""},
+        memory_preset_params={"title": "Bowling night", "subtitle": ""},
         ask=lambda **kwargs: called.append(kwargs),
     )
 
-    assert (title, subtitle) == ("Une journée à Paris", "1er juillet 2025")
-    assert source is not None and source.value == "fallback"
+    assert (title, source) == (None, None)
     assert called == []
-
-
-def test_the_french_subtitle_date_takes_no_ordinal_past_the_first() -> None:
-    """Only the 1st of the month is "1er"; the 14th is plainly "14"."""
-    title, subtitle, _source = resolve_film_title(
-        enabled=None,
-        title_override="A day in Paris",
-        subtitle_override="",
-        clips=[_clip_in("Paris")],
-        config=Config(tier="basic", title_screens={"locale": "fr"}),
-        memory_type="special_day",
-        date_range=DateRange(start=datetime(2025, 7, 14), end=datetime(2025, 7, 14)),
-        person_names=[],
-        memory_preset_params={"title": "A day in Paris", "subtitle": ""},
-        ask=lambda **_kwargs: (_ for _ in ()).throw(AssertionError("no model is configured")),
-    )
-
-    assert title == "Une journée à Paris"
-    assert subtitle == "14 juillet 2025"
-
-
-def test_an_english_date_keeps_the_plain_cardinal_for_day_one() -> None:
-    """Only French needs a different word for the first of the month
-    (#1985 review); an English date stays the plain cardinal.
-
-    Through `resolve_film_title` directly: an English film keeps its
-    catalogue title verbatim and never reaches this subtitle builder at
-    all (see the English-film test above), so this date-formatting rule
-    is exercised at its own seam instead.
-    """
-    from immich_memories.titles.film_title import _ordinal_day
-
-    assert _ordinal_day(1, "en") == "1"
-    assert _ordinal_day(1, "fr") == "1er"
-    assert _ordinal_day(14, "fr") == "14"
 
 
 def test_an_english_film_keeps_the_catalogues_english_title_verbatim() -> None:
@@ -348,25 +310,30 @@ def test_an_english_film_keeps_the_catalogues_english_title_verbatim() -> None:
 
 
 @pytest.mark.parametrize("locale", [loc for loc in SUPPORTED_LOCALES if loc != "en"])
-def test_a_special_day_with_no_model_is_placed_in_every_non_english_locale(locale: str) -> None:
-    """The rules path never shows the catalogue's English title, in any of
-    the 13 other supported film languages, and always keeps the year."""
-    title, subtitle, source = resolve_film_title(
+def test_a_birthday_is_named_in_every_non_english_locale_with_no_model(locale: str) -> None:
+    """A birth or a birthday is named by the app in the film's language, by first name: the
+    catalogue's English title is never shown, and no model is needed."""
+    title, _subtitle, source = resolve_film_title(
         enabled=None,
-        title_override="A day in Lisbon",
+        title_override="Kit's birthday",
         subtitle_override="",
         clips=[_clip_in("Lisbon")],
         config=Config(tier="basic", title_screens={"locale": locale}),
         memory_type="special_day",
         date_range=_RANGE,
         person_names=[],
-        memory_preset_params={"title": "A day in Lisbon", "subtitle": ""},
-        ask=lambda **_kwargs: (_ for _ in ()).throw(AssertionError("no model is configured")),
+        memory_preset_params={
+            "title": "Kit's birthday",
+            "subtitle": "",
+            "day": _RANGE.start.date(),
+            "occasion": {"kind": "birthday", "people": ["Kit Example"]},
+        },
+        ask=lambda **_kwargs: (_ for _ in ()).throw(AssertionError("no model is asked")),
     )
 
-    assert title is not None and title != "A day in Lisbon"
-    assert subtitle  # the year the title's own words no longer carry
-    assert source is not None and source.value == "fallback"
+    assert title and title != "Kit's birthday"
+    assert "Kit" in title and "Example" not in title
+    assert source is not None and source.value == "occasion"
 
 
 def test_an_explicit_cli_title_still_wins_verbatim_on_a_special_day() -> None:
@@ -419,13 +386,14 @@ def test_the_occasion_fact_keeps_both_the_catalogues_title_and_its_description()
     assert "an afternoon at a themed bowling alley" in seen["facts"].occasion_name
 
 
-def test_a_model_failure_falls_back_to_the_place_not_the_month_year_template() -> None:
-    """An exception from the reader must not drop the occasion for a date card."""
+@pytest.mark.parametrize("answer", [RuntimeError("boom"), None])
+def test_a_model_that_fails_or_refuses_leaves_the_template_not_a_place(answer) -> None:
+    def ask(**_kwargs):
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
 
-    def failing_ask(**_kwargs):
-        raise RuntimeError("boom")
-
-    title, subtitle, source = resolve_film_title(
+    title, _subtitle, source = resolve_film_title(
         enabled=None,
         title_override="A day at the bowling alley",
         subtitle_override="",
@@ -435,87 +403,10 @@ def test_a_model_failure_falls_back_to_the_place_not_the_month_year_template() -
         date_range=_RANGE,
         person_names=[],
         memory_preset_params={"title": "A day at the bowling alley", "subtitle": ""},
-        ask=failing_ask,
+        ask=ask,
     )
 
-    assert title == "Une journée à Paris"
-    assert subtitle
-    assert source is not None and source.value == "fallback"
-
-
-def test_a_refused_title_falls_back_to_the_place_not_the_month_year_template() -> None:
-    """The reader answering with nothing (a year-guard rejection, or simply
-    no answer) must not drop the occasion for a date card either."""
-    title, subtitle, source = resolve_film_title(
-        enabled=None,
-        title_override="A day at the bowling alley",
-        subtitle_override="",
-        clips=[_clip_in("Paris")],
-        config=_config_with_llm_locale("fr"),
-        memory_type="special_day",
-        date_range=_RANGE,
-        person_names=[],
-        memory_preset_params={"title": "A day at the bowling alley", "subtitle": ""},
-        ask=lambda **_kwargs: None,
-    )
-
-    assert title == "Une journée à Paris"
-    assert subtitle
-    assert source is not None and source.value == "fallback"
-
-
-@pytest.mark.parametrize(
-    ("exif_field", "place_value", "expected_title"),
-    [
-        ("city", "Paris", "Une journée à Paris"),
-        ("state", "Bavaria", "Une journée en Bavière"),
-        ("country", "France", "Une journée en France"),
-    ],
-)
-def test_the_place_title_grammar_in_french(
-    exif_field: str, place_value: str, expected_title: str
-) -> None:
-    """A city, a region and a country each take their own French preposition
-    (#1985 review): none of them is "à", and a hard-coded one was the bug."""
-    title, _subtitle, _source = resolve_film_title(
-        enabled=None,
-        title_override="A day somewhere",
-        subtitle_override="",
-        clips=[_clip_at(**{exif_field: place_value})],
-        config=Config(tier="basic", title_screens={"locale": "fr"}),
-        memory_type="special_day",
-        date_range=_RANGE,
-        person_names=[],
-        memory_preset_params={"title": "A day somewhere", "subtitle": ""},
-        ask=lambda **_kwargs: (_ for _ in ()).throw(AssertionError("no model is configured")),
-    )
-
-    assert title == expected_title
-
-
-@pytest.mark.parametrize("locale", [loc for loc in SUPPORTED_LOCALES if loc not in {"en", "fr"}])
-def test_a_country_place_title_is_localised_in_every_supported_locale(locale: str) -> None:
-    """A country name is never left in English (other than for the English
-    film, which keeps the catalogue verbatim and never reaches this fallback
-    at all -- see the English-film test, and French, which is covered by the
-    French grammar test above and happens to spell "France" the English way):
-    either a grammatically inflected phrase ("we Francji") or the plain CLDR
-    name in the neutral form."""
-    title, _subtitle, _source = resolve_film_title(
-        enabled=None,
-        title_override="A day somewhere",
-        subtitle_override="",
-        clips=[_clip_at(country="France")],
-        config=Config(tier="basic", title_screens={"locale": locale}),
-        memory_type="special_day",
-        date_range=_RANGE,
-        person_names=[],
-        memory_preset_params={"title": "A day somewhere", "subtitle": ""},
-        ask=lambda **_kwargs: (_ for _ in ()).throw(AssertionError("no model is configured")),
-    )
-
-    assert title is not None
-    assert "France" not in title
+    assert (title, source) == (None, None)
 
 
 def test_the_album_the_cut_sits_in_reaches_the_facts() -> None:

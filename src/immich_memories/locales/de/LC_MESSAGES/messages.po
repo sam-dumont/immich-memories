@@ -108,12 +108,6 @@ msgstr "Weihnachten"
 msgid "holiday.new_years_eve"
 msgstr "Silvester"
 
-msgid "title.day_in_place_with"
-msgstr "Ein Tag {phrase}"
-
-msgid "title.day_in_place_neutral"
-msgstr "{place} · Ein Tag"
-
 # A special day a close family member was born on (#2667).
 msgid "title.birth"
 msgstr "Geburt von {name}"

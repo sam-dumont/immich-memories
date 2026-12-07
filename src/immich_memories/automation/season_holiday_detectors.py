@@ -294,22 +294,33 @@ def _filmed_holiday_ends(generated_keys: Collection[str]) -> set[date]:
     return ends
 
 
+def holiday_film_days(
+    year: int, country: str | None, extra_holidays: Collection[str]
+) -> dict[date, tuple[str, str]]:
+    """The days a holiday film is made for in ``year``: (the argument `generate --holiday` takes,
+    the name) by date. The celebrated holidays, the home country's calendar, and the household's
+    own (`automation.extra_holidays`, "MM-DD: name")."""
+    found: dict[date, tuple[str, str]] = {}
+    for key in CELEBRATED_HOLIDAYS:
+        found[resolve_holiday(key, year, country=country or "US")] = (key, holiday_name(key))
+    if country:
+        for day, name in holidays_of(year, country).items():
+            found.setdefault(day, (name, name))
+    for entry in extra_holidays:
+        month_day, _, name = entry.partition(":")
+        # 29 February falls on the 28th in a year without one, as `generate --holiday` reads it.
+        day = same_day_in_year(date(2000, int(month_day[:2]), int(month_day[3:5])), year)
+        found[day] = (month_day.strip(), name.strip() or month_day.strip())
+    return found
+
+
 def _occurrences(
     today: date, country: str | None, extra_holidays: Collection[str]
 ) -> list[tuple[date, str, str]]:
     """(day, the argument `generate --holiday` takes, the name) for each holiday in the last year."""
     found: dict[date, tuple[str, str]] = {}
     for year in (today.year - 1, today.year):
-        for key in CELEBRATED_HOLIDAYS:
-            found[resolve_holiday(key, year, country=country or "US")] = (key, holiday_name(key))
-        if country:
-            for day, name in holidays_of(year, country).items():
-                found.setdefault(day, (name, name))
-        for entry in extra_holidays:
-            month_day, _, name = entry.partition(":")
-            # 29 February falls on the 28th in a year without one, as `generate --holiday` reads it.
-            day = same_day_in_year(date(2000, int(month_day[:2]), int(month_day[3:5])), year)
-            found[day] = (month_day.strip(), name.strip() or month_day.strip())
+        found |= holiday_film_days(year, country, extra_holidays)
     return sorted(
         (day, arg, name)
         for day, (arg, name) in found.items()

@@ -251,13 +251,13 @@ Meant to run occasionally rather than per generation: the point of a
 catalogue is a memory nobody asked for (five years to the day since
 the wedding), and that needs the days found in advance.
 
-Days inside a trip are skipped, since a trip memory already tells that
-story. On Basic and GPU tiers, holidays spent at home are skipped too.
-Other days count when one recorded fact stands out (away from home,
-three favourites, mostly video, or a long day with close family), and
-each year keeps its strongest few. On Full tier, days are read a month
-at a time. A separate occasion on a holiday can qualify; the holiday
-celebration itself belongs to a holiday memory.
+Days inside a trip and holidays are skipped, since the trip and holiday
+memories already tell those stories. A day is kept only when the library
+knows what it was the occasion of: a close family birth or birthday from
+the people registry, with that person on the day's pictures, or an event
+its pictures show (most of them at one place, or away from home). With a model reader, an event is titled from
+its pictures; without one, only births and birthdays can be named, and
+each year keeps its strongest few.
 
 Resumes by default: years already in the catalogue are not scanned
 again, which matters for a command that runs for hours. --rescan
@@ -278,7 +278,7 @@ immich-memories discover-days [OPTIONS]
 | --- | --- | --- | --- |
 | `--since` | integer | 2007 | First year to scan |
 | `--until` | integer | current year | Last year to scan |
-| `--also-skip` | text | - | A holiday name or MM-DD this library keeps that the defaults miss (repeatable) |
+| `--also-skip` | text | - | Another holiday name or MM-DD to keep out, as the holidays are (repeatable) |
 | `--rescan` | boolean | false | Start over, ignoring and replacing the existing catalogue |
 | `--replace` | boolean | false | Re-scan --since..--until and replace every row those years already hold, dropping days that no longer qualify. Rows outside the period are kept. |
 

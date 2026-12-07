@@ -376,17 +376,18 @@ immich-memories days-due          # what falls within three days of today
 immich-memories generate --memory-type special_day --day 2016-06-12
 ```
 
-[`discover-days`](special-days.md#discover-days) walks the library a month at a time. On Basic, a day is
-kept when one recorded fact stands out: it was spent away from home, it holds three or more
-favourites, it is mostly video, or it ran long (20 pictures over 6 hours or more) with close family
-in it. Each year keeps its strongest `advanced.automation.special_days_per_year` (6), away days first. The
-title comes from the day's own place.
+[`discover-days`](special-days.md#discover-days) proposes a day only when it has an occasion: a close
+family birth or birthday from the people registry, or an event its pictures show. Holidays and trips are
+never special days: their own films own those dates. Births and birthdays are named by the app, by first
+name; the reader names events. On Basic, events are skipped and each year keeps at most
+`advanced.automation.special_days_per_year` (6), births first.
 
 The catalogue lives in the [store](../run/database.md); `days-export` writes it to a JSON file you can
 edit and `days-import` reads it back. A film covers the day's **run**, the stretch
 of pictures the occasion left, split at five hours of silence rather than at midnight, so a long
 night out is not cut at 00:00. It never reaches past its own first and last picture, and a run longer
-than 48 hours is not one occasion. `window_origin` in the run record says what bounded the film.
+than 48 hours is not one occasion. An event's film is narrower still: only the stretch the event happened
+in. `window_origin` in the run record says what bounded the film.
 
 Three routes bring a day back: `auto run` offers anniversaries within 3 days (round ones first, a
 decade before a seventh), the **Special day** type on the Memory page offers the whole catalogue, and

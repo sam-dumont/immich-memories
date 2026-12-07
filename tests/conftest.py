@@ -942,30 +942,6 @@ def pytest_collection_modifyitems(items) -> None:
             item.add_marker("integration")
 
 
-@pytest.fixture()
-def every_run_an_occasion(monkeypatch):
-    """A day-sequence reader that names every run it is offered as an occasion.
-
-    For the special-day tests whose subject is what happens to a day after it is found:
-    which runs the reader picks is `test_special_day_sequence.py`'s subject, not theirs.
-    """
-    import json
-    import re
-
-    # WHY: the sequence reader is a text-model call; these tests are about what follows it.
-    monkeypatch.setattr(
-        "immich_memories.analysis.special_days.sequence._read",
-        lambda prompt, *_a, **_k: json.dumps(
-            {
-                "occasions": [
-                    {"run": run, "what": "an occasion"}
-                    for run in re.findall(r"^(R\d+) \|", prompt, re.MULTILINE)
-                ]
-            }
-        ),
-    )
-
-
 @pytest.fixture(autouse=True)
 def _hardware_probe_advice_fresh():
     """Probe advice is given once per process; each test starts as if it were the first."""

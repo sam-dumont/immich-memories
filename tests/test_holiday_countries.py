@@ -45,13 +45,13 @@ def test_without_a_country_the_dates_are_the_ones_they_always_were():
 
 def test_discovery_skips_the_holidays_the_home_country_keeps():
     """The race on the American Father's Day was skipped as a holiday a Belgian family keeps."""
-    from immich_memories.automation.special_day_scan import holidays_in
+    from immich_memories.automation.special_day_scan import holiday_dates
 
-    belgian = holidays_in(2023, country="BE")
+    belgian = holiday_dates(2023, country="BE")
 
-    assert belgian[date(2023, 6, 11)] == "Father's Day"
+    assert date(2023, 6, 11) in belgian
     assert date(2023, 6, 18) not in belgian
-    assert "Thanksgiving" not in belgian.values()
+    assert date(2023, 11, 23) not in belgian
 
 
 def test_a_year_holds_its_country_s_public_holidays_and_the_family_days():

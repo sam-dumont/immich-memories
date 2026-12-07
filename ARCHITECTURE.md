@@ -611,7 +611,7 @@ module outside a stage imports only the modules that stage lists in its `__all__
 | `stories` | The period account read into weighed stories, by a model or the rules reader | `period_account`, `rule_reader`, `weighing` |
 | `film` | The brief, the intent and the conserved planning input and wall | `contract`, `material`, `intent` |
 | `audience` | Who may see a picture: holds, exposure chains, the audience reader, Laya | `shareability`, `verdicts` |
-| `special_days` | Which days had something happen, and their names | `detection`, `sequence` |
+| `special_days` | Which days had an occasion, and their names | `occasion`, `detection` |
 | `reading` | Annotation lines, episode readings, moment cards and period catalogues | `annotation_lines`, `episode_reader` |
 | `preparation` | The facts each picture owes, produced and banked before a film is read | `acquire`, `detectors`, `scope` |
 | `captions` | The optional caption producer and its contract | `requests`, `contract`, `identity` |
@@ -806,13 +806,12 @@ src/immich_memories/
 │   │   ├── shareability.py     # Shareability rules shared by the production structure editor and matrix adapter.
 │   │   ├── tiers.py            # Audience evidence policy for reduced preparation tiers
 │   │   └── verdicts.py         # Who may see a picture: the audience verdict per candidate, banked by its evidence key.
-│   ├── special_days/           # Which days had something happen on them, and what each one may be called.
-│   │   ├── detection.py        # Every run of activity, and a found day named from its own lines
-│   │   ├── facts_title.py      # A confirmed day's title, written from a short list of its facts
-│   │   ├── holiday.py          # Whether a special day was the holiday it fell on, or something else that happened that day.
-│   │   ├── sequence.py         # Days read a month at a time in order (close family by role on each line); 30 s film floor
-│   │   ├── title.py            # What a day may be called: the grounding guard (in the title's language), the re-ask, the fallback
-│   │   └── vocabulary.py       # Days whose own words stand out from their year, proposed to the day check.
+│   ├── special_days/           # Which days had an occasion, and what each one may be called.
+│   │   ├── occasion.py         # What a run was the occasion of: a close family birth or birthday, or an
+│   │   │                       # event its pictures show; none means it is not proposed; 30 s film floor
+│   │   ├── detection.py        # Runs of activity, the dates trips own, the stretch of a day an event filled
+│   │   ├── event_title.py      # An event's title, asked from a short list of its pictures' facts, naming no one
+│   │   └── title.py            # What a day may be called: the grounding guard (in the title's language)
 │   ├── reading/                # Banked facts read into text: annotation lines, dated episodes, moments and period accounts.
 │   │   ├── annotation_lines.py # Render one complete, stable text line from live source and stored annotations.
 │   │   ├── case.py             # The editorial case and text-request contracts the story-first planner and runtime share.
@@ -1456,8 +1455,7 @@ src/immich_memories/
 │   ├── material.py             # Window picture counts the detectors above read
 │   ├── discovery_extras.py     # The Immich reads behind them, each failure a note
 │   ├── extra_detectors.py      # Runs the five new detectors over one snapshot
-│   ├── special_day_scan.py     # Scheduled scan for days worth resurfacing (skips holidays and trips)
-│   ├── special_day_facts.py    # No-model day scan: one loud fact per day, ranked, a few a year
+│   ├── special_day_scan.py     # Scheduled scan for days with an occasion (skips trips, holidays), titled per occasion
 │   ├── variety.py              # Cadence and rotation rules for candidates
 │   ├── failure_backoff.py      # Failure waits and readable labels for skipped films
 │   ├── models.py               # Typed values returned/persisted by automation
