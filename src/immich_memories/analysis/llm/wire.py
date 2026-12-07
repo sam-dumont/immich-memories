@@ -66,6 +66,12 @@ def shape_for_provider(payload: dict, config: LLMConfig) -> None:
     payload.update(config.extra_params)
 
 
+def final_answer(text: str) -> str:
+    """What follows the last thinking block; an unclosed block holds no answer at all."""
+    text = text.rsplit("</think>", 1)[-1].lstrip()
+    return "" if text.startswith("<think>") else text
+
+
 class LLMIncompleteResponse(ValueError):
     """A provider-confirmed output limit, with only the partial final-answer channel.
 
@@ -83,9 +89,7 @@ class LLMIncompleteResponse(ValueError):
         completion_tokens: int = 0,
         reasoning_tokens: int = 0,
     ):
-        self.raw = raw.rsplit("</think>", 1)[-1].lstrip() if isinstance(raw, str) else ""
-        if self.raw.startswith("<think>"):
-            self.raw = ""  # A truncated reasoning block contains no final-answer evidence.
+        self.raw = final_answer(raw) if isinstance(raw, str) else ""
         self.finish_reason = finish_reason
         self.completion_tokens = completion_tokens
         self.reasoning_tokens = reasoning_tokens
@@ -210,9 +214,10 @@ def widen_for_reasoning(key: tuple[str, str], *, reasoning_tokens: int, answered
     spent thinking and an answer cut off mid-object. One that already had the
     room gets the larger allowance once, and only when nothing was written —
     with room for both, a cut-off answer is a cut-off answer and more tokens
-    only buy a longer one.
+    only buy a longer one. Nothing written at the ceiling is evidence of thinking
+    by itself: some servers count the thinking in the budget and report none.
     """
-    if reasoning_tokens <= 0:
+    if reasoning_tokens <= 0 and answered:
         return False
     granted = _REASONING_HEADROOM.get(key)
     if granted is None:
@@ -551,10 +556,11 @@ def openai_answer_content(message: dict) -> str | None:
         raise TypeError("OpenAI response content is not text")
     if reasoning is not None and not isinstance(reasoning, str):
         raise TypeError("OpenAI response reasoning_content is not text")
-    if content and "</think>" in content:
+    if content and "<think>" in content or content and "</think>" in content:
         # Older compatible servers sometimes inline the reasoning channel.
-        # The final close marker is the boundary; only what follows is an answer.
-        content = content.rsplit("</think>", 1)[1].lstrip()
+        # The final close marker is the boundary; only what follows is an answer,
+        # and a block that never closes is all reasoning.
+        content = final_answer(content)
     return content
 
 
