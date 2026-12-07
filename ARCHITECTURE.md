@@ -808,7 +808,6 @@ src/immich_memories/
 │   │   └── verdicts.py         # Who may see a picture: the audience verdict per candidate, banked by its evidence key.
 │   ├── special_days/           # Which days had something happen on them, and what each one may be called.
 │   │   ├── detection.py        # Every run of activity, and a found day named from its own lines
-│   │   ├── day_facts.py        # What the library records about a day, and whether it is ordinary
 │   │   ├── facts_title.py      # A confirmed day's title, written from a short list of its facts
 │   │   ├── holiday.py          # Whether a special day was the holiday it fell on, or something else that happened that day.
 │   │   ├── sequence.py         # Days read a month at a time in order (close family by role on each line); 30 s film floor
@@ -1459,7 +1458,6 @@ src/immich_memories/
 │   ├── extra_detectors.py      # Runs the five new detectors over one snapshot
 │   ├── special_day_scan.py     # Scheduled scan for days worth resurfacing (skips holidays and trips)
 │   ├── special_day_facts.py    # No-model day scan: one loud fact per day, ranked, a few a year
-│   ├── special_day_pictures.py # Which files the day scan reads: each picture once, shot here
 │   ├── variety.py              # Cadence and rotation rules for candidates
 │   ├── failure_backoff.py      # Failure waits and readable labels for skipped films
 │   ├── models.py               # Typed values returned/persisted by automation

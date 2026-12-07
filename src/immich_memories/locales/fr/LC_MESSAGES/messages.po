@@ -204,10 +204,6 @@ msgstr[1] "{names} passent"
 msgid "title.birthday_word"
 msgstr "anniversaire"
 
-# The word a special day's title names a birth by, or the stem every form of it shares.
-msgid "title.birth_word"
-msgstr "naissance"
-
 # The film type a birthday or birthdays film is filed under, as a tag.
 msgid "film_type.birthday"
 msgstr "Anniversaire"

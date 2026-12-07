@@ -147,15 +147,6 @@ CLOSE_FAMILY_KINDS = frozenset(
         "daughter-of",
     }
 )
-# The owner, their partner and their children: the people a day at home is spent with anyway. A
-# day with anyone else on it (a parent of the owner included) is a visit.
-HOUSEHOLD_ROLES = frozenset(
-    {"owner"}
-    | {
-        _OWNER_ROLE[kind]
-        for kind in ("partner-of", "spouse-of", "child-of", "son-of", "daughter-of")
-    }
-)
 _CLOSE_FAMILY_WORDS = frozenset(
     {_OWNER_ROLE[kind] for kind in CLOSE_FAMILY_KINDS}
     | {f"{relationship_label(kind)} library owner" for kind in CLOSE_FAMILY_KINDS}
