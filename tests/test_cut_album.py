@@ -166,7 +166,9 @@ def test_an_album_removed_in_immich_is_made_again(tmp_path):
 
 
 def test_an_uploaded_film_goes_in_next_to_its_pictures_but_not_with_photos_only(tmp_path):
-    config, _ = _cut(tmp_path, immich_asset_id="film-asset")
+    config, attempt = _cut(tmp_path, immich_asset_id="film-asset")
+    # Photos alone: a video's still for a photos-only album is tests/test_album_stills.py's.
+    (attempt / PLAN_FILE).write_text(json.dumps({**PLAN, "carriers": [PLAN["carriers"][1]]}))
     client = _immich()
 
     full = make_cut_album(config, RUN, photos_only=False, client=client)
@@ -174,7 +176,7 @@ def test_an_uploaded_film_goes_in_next_to_its_pictures_but_not_with_photos_only(
     photos = make_cut_album(config, RUN, photos_only=True, client=client)
 
     first, second = (call.args[1] for call in client.add_assets_to_album.mock_calls)
-    assert first == ["garden-1", "lake-1", "film-asset"]
+    assert first == ["garden-1", "film-asset"]
     assert second == ["garden-1"]
     assert (full.film_included, photos.film_included) == (True, False)
 
@@ -204,12 +206,12 @@ def test_pictures_immich_will_not_take_are_counted_not_hidden(tmp_path):
     assert (album.added, album.refused) == (1, 1)
 
 
-def test_a_cut_with_only_videos_has_no_photos_for_an_album(tmp_path):
+def test_a_cut_with_no_pictures_has_nothing_for_an_album(tmp_path):
     config, attempt = _cut(tmp_path)
-    (attempt / PLAN_FILE).write_text(json.dumps({**PLAN, "carriers": [PLAN["carriers"][0]]}))
+    (attempt / PLAN_FILE).write_text(json.dumps({**PLAN, "carriers": []}))
     client = _immich()
 
-    with pytest.raises(AlbumStepError, match="no photos"):
+    with pytest.raises(AlbumStepError, match="no pictures"):
         make_cut_album(config, RUN, photos_only=True, client=client)
 
     client.create_album.assert_not_called()

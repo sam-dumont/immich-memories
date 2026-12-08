@@ -176,6 +176,9 @@ class SyncImmichClient:
     def get_stacks(self) -> list[Stack]:
         return self._run(self._async_client.get_stacks())
 
+    def create_stack(self, asset_ids: Sequence[str]) -> str:
+        return self._run(self._async_client.create_stack(asset_ids))
+
     def get_duplicate_groups(self) -> list[tuple[str, ...]]:
         return self._run(self._async_client.get_duplicate_groups())
 

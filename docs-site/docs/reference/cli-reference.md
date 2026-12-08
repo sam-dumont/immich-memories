@@ -353,7 +353,7 @@ immich-memories generate [OPTIONS]
 | `--upload-to-immich`, `--no-upload-to-immich` | boolean | - | Upload the film to Immich, or keep it local for this run (default: upload.enabled) |
 | `--album` | text | - | Immich album name for uploaded video |
 | `--create-album` | boolean | false | Make an Immich album of the cut's pictures, with or without --no-render; an uploaded film goes in next to them |
-| `--photos-only` | boolean | false | With --create-album: leave videos out, for frames that can't play them |
+| `--photos-only` | boolean | false | With --create-album: photos only, for frames that can't play video; each video goes in as a still, stacked under it in Immich |
 | `--add-date`, `--no-add-date` | boolean | - | Caption each clip with its date (default: defaults.add_date, on) |
 | `--add-place`, `--no-add-place` | boolean | - | Caption each clip with its place (default: defaults.add_place, on) |
 | `--keep-intermediates` | boolean | false | Keep intermediate files for debugging |
@@ -787,7 +787,8 @@ Make an Immich album of RUN_ID's cut: the pictures it picked, and its film once 
 `runs story RUN_ID` reads the cut first. The album is named after the film's title and
 kept on the run: running this again adds to the same album, and only what is new goes
 in. An album of your own with the same name is never touched, and the pictures stay
-free for every later film and album.
+free for every later film and album. With --photos-only each video becomes one still,
+uploaded once and stacked under its video.
 
 ```bash
 immich-memories runs album [OPTIONS] RUN_ID
@@ -795,7 +796,7 @@ immich-memories runs album [OPTIONS] RUN_ID
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--photos-only` | boolean | false | Leave videos out of the album, for frames that can't play them |
+| `--photos-only` | boolean | false | Photos only, for frames that can't play video: each video goes in as a still, stacked under it in Immich |
 
 **Arguments:**
 - `run_id` (text; required)

@@ -161,6 +161,23 @@ class TestUploadAsset:
         assert request.kwargs["files"]["assetData"][2] == "video/quicktime"
 
     @pytest.mark.asyncio
+    async def test_a_videos_still_uploads_as_a_jpeg(self, tmp_path: Path) -> None:
+        # A photos-only album's still of a video (#3022).
+        still_path = tmp_path / "IMG_0042-still.jpg"
+        still_path.write_bytes(b"\xff\xd8jpeg")
+        client = ImmichClient(_TEST_URL, _TEST_KEY, api_version="v3")
+        client._client = AsyncMock()
+        client._client.is_closed = False
+        client._client.request = AsyncMock(
+            return_value=_json_response({"id": "asset-still", "status": "created"})
+        )
+
+        assert await client.upload_asset(still_path) == "asset-still"
+
+        request = client._client.request.await_args
+        assert request.kwargs["files"]["assetData"][2] == "image/jpeg"
+
+    @pytest.mark.asyncio
     async def test_upload_rejects_unsupported_suffix_before_transport(self, tmp_path: Path) -> None:
         video_path = tmp_path / "holiday.mkv"
         video_path.write_bytes(b"matroska")

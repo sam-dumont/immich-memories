@@ -1027,10 +1027,12 @@ def _handler_type(
         created = upload.fields.get("fileCreatedAt", "")
         return {
             "id": asset_id,
-            "type": "VIDEO",
+            # A film, or a video's still for a photos-only album.
+            "type": "IMAGE" if upload.filename.lower().endswith(".jpg") else "VIDEO",
             "originalFileName": upload.filename,
             "fileCreatedAt": created,
             "fileModifiedAt": upload.fields.get("fileModifiedAt", created),
+            "updatedAt": upload.fields.get("fileModifiedAt", created),
             # Immich's metadata job has read the file: what a fresh upload waits for.
             "exifInfo": {
                 "modifyDate": upload.fields.get("fileModifiedAt", created),
@@ -1242,6 +1244,21 @@ def _handler_type(
                 self._send_json(
                     200,
                     {"total": len(_assets_for_search(payload, searched(partner, payload), by_id))},
+                )
+                return
+            if path == "/api/stacks" and not partner:
+                # A video's still stacked under it; the fixture library itself stacks nothing.
+                payload = self._read_json()
+                if self._refused(path, {}, payload):
+                    return
+                ids = list(payload.get("assetIds") or ())
+                self._send_json(
+                    201,
+                    {
+                        "id": f"stack-{ids[0]}",
+                        "primaryAssetId": ids[0],
+                        "assets": [{"id": asset_id} for asset_id in ids],
+                    },
                 )
                 return
             if path == "/api/assets" and not partner:

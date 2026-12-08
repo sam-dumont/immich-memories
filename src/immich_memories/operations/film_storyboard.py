@@ -50,6 +50,19 @@ def film_carriers(attempt_dir: Path, edits: Mapping[str, Any] | None) -> list[di
     return sorted((dict(row) for row in rows), key=lambda row: str(row.get("taken") or ""))
 
 
+def film_intervals(
+    attempt_dir: Path, edits: Mapping[str, Any] | None
+) -> dict[str, tuple[float, float]]:
+    """The stretch of each source the film plays, in the source's seconds, the owner's trims in."""
+    revised = _film_plan(attempt_dir, edits)
+    intervals = (revised[1].get("intervals") or {}) if revised is not None else {}
+    return {
+        str(asset_id): (float(bounds[0]), float(bounds[1]))
+        for asset_id, bounds in intervals.items()
+        if isinstance(bounds, list | tuple) and len(bounds) == 2
+    }
+
+
 def film_edits_of_run(store: Store, run: RunMetadata, attempt_dir: Path) -> dict | None:
     """The review edits a film run was rendered with; None for a cut or a film of the cut."""
     from immich_memories.store.owner_edits import owner_edits_of_film

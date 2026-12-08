@@ -20,7 +20,10 @@ from immich_memories.memory_types.registry import OFFERED_MEMORY_TYPES
 
 FC = TypeVar("FC", bound=Callable[..., Any])
 
-PHOTOS_ONLY_HELP = "With --create-album: leave videos out, for frames that can't play them"
+PHOTOS_ONLY_HELP = (
+    "With --create-album: photos only, for frames that can't play video; each video goes in "
+    "as a still, stacked under it in Immich"
+)
 
 
 def _apply(command: Any, options: list[Any]) -> Any:

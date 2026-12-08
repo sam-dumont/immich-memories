@@ -637,6 +637,9 @@ class ImmichClient:
     async def get_stacks(self) -> list[Stack]:
         return await self.assets.get_stacks()
 
+    async def create_stack(self, asset_ids: Sequence[str]) -> str:
+        return await self.assets.create_stack(asset_ids)
+
     async def get_duplicate_groups(self) -> list[tuple[str, ...]]:
         return await self.assets.get_duplicate_groups()
 

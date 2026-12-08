@@ -2208,6 +2208,8 @@ export interface components {
             name: string;
             /** Refused */
             refused: number;
+            /** Stills */
+            stills: number;
         };
         /** Messages */
         Messages: {

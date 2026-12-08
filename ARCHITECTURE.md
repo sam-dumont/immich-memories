@@ -1493,6 +1493,7 @@ src/immich_memories/
 │   ├── cut_review.py           # The model polish record per shot (swaps, protections, refused offers)
 │   ├── cut_revisions.py        # Owner edits to a saved cut (incl. pool additions) as numbered revisions
 │   ├── cut_album.py            # A saved cut as one Immich album per run, kept by id (never by name)
+│   ├── album_stills.py         # Photos-only album: each video as one still of its shot, stacked under it, reused
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
 │   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits it was rendered with

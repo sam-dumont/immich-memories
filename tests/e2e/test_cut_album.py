@@ -1,4 +1,5 @@
-"""Make an album on the run page: the cut's pictures become an Immich album, once (#3011)."""
+"""Make an album on the run page: the cut's pictures become an Immich album, once (#3011);
+with Photos only, the clip goes in as one still stacked under it (#3022)."""
 
 from __future__ import annotations
 
@@ -72,17 +73,24 @@ def test_make_an_album_puts_the_cuts_photos_in_one_album_and_a_second_press_adds
     panel.get_by_label("Photos only").check()
     panel.get_by_role("button", name="Make an album").click()
 
-    expect(panel.get_by_role("status")).to_contain_text("made: 3 new.")
+    expect(panel.get_by_role("status")).to_contain_text("made: 4 new.")
     (made,) = set(fake_immich_server.made_albums) - before
     album = fake_immich_server.made_albums[made]
-    assert sorted(album["assets"]) == sorted(_STILLS)
+    (still,) = set(album["assets"]) - set(_STILLS)
     assert _CLIP not in album["assets"]
+    assert fake_immich_server.uploads[int(still.removeprefix("uploaded-")) - 1].filename.endswith(
+        "-still.jpg"
+    )
+    assert fake_immich_server.wire.requests.count(("POST", "/api/stacks")) == 1
 
     panel.get_by_role("button", name="Make an album").click()
 
     expect(panel.get_by_role("status")).to_contain_text("Added to album")
     expect(panel.get_by_role("status")).to_contain_text("0 new.")
     assert set(fake_immich_server.made_albums) - before == {made}
+    # The second press reused the still: no second upload, no second stack.
+    assert fake_immich_server.wire.requests.count(("POST", "/api/stacks")) == 1
+    assert sorted(fake_immich_server.made_albums[made]["assets"]) == sorted((*_STILLS, still))
     page.reload()
     expect(page.get_by_role("link", name="Open the album in Immich")).to_have_attribute(
         "href", f"{fake_immich_server.base_url}/albums/{made}"

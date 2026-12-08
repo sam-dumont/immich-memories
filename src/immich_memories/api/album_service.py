@@ -27,6 +27,8 @@ ApiVersionFn = Callable[[], Awaitable[ResolvedApiVersion]]
 _UPLOAD_MEDIA_TYPES = {
     ".mov": "video/quicktime",
     ".mp4": "video/mp4",
+    # A video's still for a photos-only album (operations/album_stills.py).
+    ".jpg": "image/jpeg",
 }
 
 # The device identity the V2 upload stamps on its own assets. Read back by the
