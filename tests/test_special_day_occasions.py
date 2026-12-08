@@ -25,6 +25,7 @@ from immich_memories.analysis.special_days.occasion import (
     Occasion,
     close_family_births,
     occasion_of,
+    with_its_occasion,
 )
 from immich_memories.automation.catalogue import (
     entries_from,
@@ -33,6 +34,7 @@ from immich_memories.automation.catalogue import (
     save_catalogue,
 )
 from immich_memories.automation.special_day_scan import DiscoveredDay, scan_year
+from immich_memories.cli._editorial_context import with_the_days_occasion
 from immich_memories.cli.generate_resolution import resolve_special_day
 from immich_memories.config.loader import Config
 from immich_memories.config.models.automation import TripsConfig
@@ -534,6 +536,17 @@ class TestTheFilmTitle:
 
         assert title == "Kit's birthday"
 
+    def test_a_birthday_retitled_by_hand_in_the_films_language_keeps_its_title(self) -> None:
+        params = {
+            "title": "Kit turns three",
+            "title_locale": "en",
+            "occasion": {"kind": "birthday", "people": ["Kit Example"]},
+        }
+
+        title, _subtitle, _source = self._title("en", params)
+
+        assert title == "Kit turns three"
+
     def test_an_event_reworded_by_the_model_hears_of_nobody_from_the_pictures(self) -> None:
         asked: dict = {}
 
@@ -560,3 +573,107 @@ class TestTheFilmTitle:
         title, _subtitle, _source = self._title("en", params, clips=[clip])
 
         assert title is None
+
+
+class TestARowFromBeforeOccasions:
+    """A row an older scan wrote has no occasion record; the film reads it from its pictures."""
+
+    def _read(self, params: dict, items: list) -> dict:
+        return with_its_occasion(params, items, births=_KIT_BIRTH, home=_HOME, away_km=50.0)
+
+    def _title(self, locale: str, params: dict, title: str | None) -> str | None:
+        def no_model(**_kwargs):
+            raise AssertionError("a birth's title never goes to the model")
+
+        resolved, _subtitle, _source = resolve_film_title(
+            enabled=None,
+            title_override=title,
+            clips=[],
+            config=Config(title_screens={"locale": locale}),
+            memory_type="special_day",
+            date_range=DateRange(
+                start=datetime.combine(params["day"], datetime.min.time()),
+                end=datetime.combine(params["day"], datetime.max.time()),
+            ),
+            person_names=[],
+            memory_preset_params=params,
+            ask=no_model,
+        )
+        return resolved
+
+    def test_an_old_english_row_on_a_birth_day_is_titled_as_the_birth(self) -> None:
+        row = {"day": _KIT_BORN, "title": "First Moments", "subtitle": "", "title_locale": "en"}
+
+        params = self._read(row, _at_home(_KIT_BORN, people=[_KIT]))
+
+        assert params["occasion"] == {"kind": "birth", "people": ["Kit Example"]}
+        assert self._title("fr", params, "First Moments") == "Naissance de Kit"
+        assert self._title("en", params, "First Moments") == "The birth of Kit"
+
+    def test_a_day_the_catalogue_never_held_is_titled_by_its_birthday(self) -> None:
+        day = date(2024, 7, 3)
+        uncatalogued = {"day": day, "title": "", "subtitle": ""}
+
+        params = self._read(uncatalogued, _at_home(day, people=[_KIT]))
+
+        assert self._title("fr", params, None) == "Anniversaire de Kit"
+
+    def test_a_birthday_whose_person_is_not_on_the_pictures_is_not_read_into_the_row(self) -> None:
+        day = date(2024, 7, 3)
+        row = {"day": day, "title": "Garden party", "title_locale": "en"}
+
+        params = self._read(row, _at_home(day, people=[_PAT]))
+
+        assert "occasion" not in params
+        assert self._title("en", params, "Garden party") == "Garden party"
+
+    def test_an_event_a_person_curated_keeps_its_title_on_a_birthday(self) -> None:
+        day = date(2024, 7, 3)
+        curated = {"day": day, "title": "The party", "event_id": "evt-1", "title_locale": "en"}
+
+        params = self._read(curated, _at_home(day, people=[_KIT]))
+
+        assert "occasion" not in params
+        assert self._title("en", params, "The party") == "The party"
+
+    def test_a_recorded_occasion_is_never_read_again(self) -> None:
+        row = {"day": _KIT_BORN, "title": "Course cycliste", "occasion": {"kind": "event"}}
+
+        params = self._read(row, _at_home(_KIT_BORN, people=[_KIT]))
+
+        assert params["occasion"] == {"kind": "event"}
+
+    def test_a_typed_title_still_wins_over_the_birth(self) -> None:
+        row = {"day": _KIT_BORN, "title": "First Moments", "occasion": {"kind": "birth"}}
+        row["occasion"]["people"] = ["Kit Example"]
+
+        assert self._title("en", row, "Our first day") == "Our first day"
+
+    def test_the_run_reads_the_birth_from_the_people_registry(self) -> None:
+        seed_people(
+            {
+                "owner": {"person_id": "owner", "name": "Sam Example", "identified": "account"},
+                "people": [
+                    {"ids": ["owner"], "name": "Sam Example"},
+                    {
+                        "ids": ["kit"],
+                        "name": "Kit Example",
+                        "birth_date": _KIT_BORN.isoformat(),
+                        "confirmed": {"role": "daughter", "links": []},
+                    },
+                ],
+            }
+        )
+        pictures = _at_home(_KIT_BORN, people=[_KIT])
+
+        params = with_the_days_occasion(
+            "special_day", {"day": _KIT_BORN, "title": "First Moments"}, (pictures, None), Config()
+        )
+
+        assert params is not None
+        assert params["occasion"] == {"kind": "birth", "people": ["Kit Example"]}
+
+    def test_other_films_are_left_as_they_came(self) -> None:
+        given = {"day": _KIT_BORN}
+
+        assert with_the_days_occasion("on_this_day", given, ([], None), Config()) is given

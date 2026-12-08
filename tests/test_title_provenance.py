@@ -164,6 +164,23 @@ def test_no_title_yet_leaves_the_source_to_the_template_layers():
     assert (title, source) == (None, None)
 
 
+def test_a_trip_is_titled_by_its_place_so_its_cut_keeps_the_title():
+    from datetime import date
+
+    params = {
+        "location_name": "Spain",
+        "location_kind": "country",
+        "trip_start": date(2025, 7, 1),
+        "trip_end": date(2025, 7, 14),
+    }
+    config = Config()
+    config.title_screens.locale = "fr"
+
+    title, _subtitle, source = _resolve(memory_type="trip", preset_params=params, config=config)
+
+    assert (title, source) == ("DEUX SEMAINES EN ESPAGNE, JUILLET 2025", "place")
+
+
 def test_the_run_logs_and_records_which_source_titled_the_film(tmp_path, caplog):
     import logging
 

@@ -222,6 +222,9 @@ msgstr "Předchozí verze zůstala zachována, protože doručení není úplné
 msgid "warning.previous_kept_error"
 msgstr "Předchozí verze zůstala zachována: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Předchozí verze nahrazena a přesunuta do koše Immich: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Film se nahrál bez údaje o původu. Klíči chybí oprávnění {permissions}."
 

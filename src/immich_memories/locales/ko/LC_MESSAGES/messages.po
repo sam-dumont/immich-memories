@@ -210,6 +210,9 @@ msgstr "이전 버전 유지: 전달이 완료되지 않음"
 msgid "warning.previous_kept_error"
 msgstr "이전 버전 유지: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "이전 버전 교체, Immich 휴지통으로 이동: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "출처 정보 없이 업로드됨: 키에 권한이 없습니다({permissions})"
 

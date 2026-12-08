@@ -215,6 +215,9 @@ msgstr "Tidigare version behölls: leveransen ofullständig"
 msgid "warning.previous_kept_error"
 msgstr "Tidigare version behölls: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Tidigare version ersatt och flyttad till Immichs papperskorg: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Uppladdad utan ursprung: nyckeln saknar {permissions}"
 

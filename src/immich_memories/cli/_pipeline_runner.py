@@ -20,6 +20,7 @@ from immich_memories.cli._editorial_context import (
     build_editorial_context,
     narrow_to_special_event,
     resolve_editorial_pool,
+    with_the_days_occasion,
 )
 from immich_memories.cli._helpers import (
     console,
@@ -332,6 +333,9 @@ def run_pipeline_and_generate(
         assets=assets,
         photo_assets=photo_assets,
         memory_preset_params=memory_preset_params,
+    )
+    memory_preset_params = with_the_days_occasion(
+        memory_type, memory_preset_params, (assets, photo_assets), config
     )
 
     resolved = ResolvedRunInputs.from_arguments(

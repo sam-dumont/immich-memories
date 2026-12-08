@@ -215,6 +215,9 @@ msgstr "Versión anterior conservada: entrega incompleta"
 msgid "warning.previous_kept_error"
 msgstr "Versión anterior conservada: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Versión anterior sustituida y movida a la papelera de Immich: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Subido sin procedencia: a la clave le falta {permissions}"
 

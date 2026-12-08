@@ -196,6 +196,32 @@ async def test_a_re_render_trashes_the_earlier_upload(version, film):
 
 
 @pytest.mark.asyncio
+async def test_a_re_render_names_each_render_it_moved_to_the_trash(film, caplog):
+    import logging
+
+    from immich_memories.operational_warnings import render_warning
+
+    library = FakeLibrary("v2")
+    first = await deliver(library, film)
+    film.write_bytes(b"second render, re-encoded")
+    client = ImmichClient("https://immich.test", "key", api_version=library.version)
+    client._client = httpx.AsyncClient(
+        base_url="https://immich.test", transport=httpx.MockTransport(library)
+    )
+
+    with caplog.at_level(logging.INFO, logger="immich_memories.api.album_service"):
+        async with client:
+            result = await client.upload_memory(film, "Memories")
+
+    assert result["delivery_complete"] is True
+    assert [render_warning(w) for w in result["warnings"]] == [
+        "previous version replaced, moved to the Immich trash: june_a1b2c3d4.mp4"
+    ]
+    trashed = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+    assert any(first in line and "june_a1b2c3d4.mp4" in line for line in trashed), trashed
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("version", ["v2", "v3"])
 async def test_a_video_the_user_filed_under_the_same_name_is_kept(version, film):
     library = FakeLibrary(version)

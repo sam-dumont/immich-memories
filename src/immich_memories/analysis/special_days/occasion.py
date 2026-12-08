@@ -38,6 +38,8 @@ from immich_memories.people.relationships import is_close_family
 OccasionKind = Literal["birth", "birthday", "event"]
 # The kinds whose title the app writes itself, in any language, with no model.
 NAMED_BY_THE_APP: frozenset[str] = frozenset({"birth", "birthday"})
+# The parameter marking an occasion read from a film's pictures rather than its catalogue row.
+OCCASION_FROM_PICTURES = "occasion_from_pictures"
 
 # Owner, 2026-09-18: a day is kept only if a film of it can run this long.
 MIN_FILM_SECONDS = 30.0
@@ -101,6 +103,35 @@ def occasion_of(
     if home is not None and spent_away_from_home(items, home, away_km):
         return Occasion("event")
     return None
+
+
+def with_its_occasion(
+    params: Mapping[str, Any],
+    items: list,
+    *,
+    births: Mapping[date, tuple[Born, ...]],
+    home: tuple[float, float] | None,
+    away_km: float,
+) -> dict[str, Any]:
+    """A special day's parameters with what the day was the occasion of.
+
+    A row the occasion-first scan wrote records its occasion. A row an older scan wrote, or a
+    day the catalogue never held, records none, and the film read it as an ordinary day: a
+    birth day was titled by its month. Its occasion is read here from the film's own pictures
+    by the scan's own rule (`occasion_of`), so the film is titled as a fresh scan would title
+    it, whatever age the row is. A recorded occasion is never read again, and neither is an
+    event a person curated (one with an `event_id`, which no scan writes): it is an event by
+    their word. An occasion read here is marked (`OCCASION_FROM_PICTURES`), since the row's
+    own title was not written for it.
+    """
+    unread = params.get("occasion") is None is params.get("event_id")
+    day = unread and params.get("day")
+    if not isinstance(day, date):
+        return dict(params)
+    occasion = occasion_of(day, items, births=births, home=home, away_km=away_km)
+    if occasion is None:
+        return dict(params)
+    return {**params, "occasion": occasion.as_record(), OCCASION_FROM_PICTURES: True}
 
 
 def birthdays_on(day: date, births: Mapping[date, tuple[Born, ...]]) -> tuple[Born, ...]:

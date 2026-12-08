@@ -210,6 +210,9 @@ msgstr "以前のバージョンを保持：配信が未完了"
 msgid "warning.previous_kept_error"
 msgstr "以前のバージョンを保持：{detail}"
 
+msgid "warning.previous_replaced"
+msgstr "以前のバージョンを置き換え、Immichのゴミ箱に移動：{names}"
+
 msgid "warning.no_provenance_key"
 msgstr "出所情報なしでアップロード：キーに権限がありません（{permissions}）"
 

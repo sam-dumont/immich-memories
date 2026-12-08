@@ -49,18 +49,23 @@ def shown_film_name(
     type_label: str | None,
     people: str | None,
     locale: str,
+    place: str | None = None,
 ) -> str:
     """The disk name's own parts with the type and the people in the film's language.
 
     `camille_year_in_review_2024_a1b2c3d4.mp4` shows as `Camille Année en revue 2024 a1b2c3d4.mp4`.
     A film with no memory type (`all_memories_20250101-20250331.mp4`) is shown under
-    `type_label` too. English, a custom file name and a name the builder did not make come
-    back unchanged, and the recipe hash that ends a name always survives a cap.
+    `type_label` too. A trip has no people in its name (`trip_spain_2025-05-01_…`): it
+    shows its type and `place`, where it went as its title names it, else the place its file
+    name holds. English, a custom file name and a name the builder did not make come back
+    unchanged, and the recipe hash that ends a name always survives a cap.
     """
     stem, dot, suffix = disk_name.rpartition(".")
     if not dot or locale == "en" or not type_label:
         return disk_name
-    parts = _shown_parts(stem, memory_type=memory_type, type_label=type_label, people=people)
+    parts = _shown_parts(
+        stem, memory_type=memory_type, type_label=type_label, people=people, place=place
+    )
     if parts is None:
         return disk_name
     head, tail = parts
@@ -71,13 +76,22 @@ def shown_film_name(
 
 
 def _shown_parts(
-    stem: str, *, memory_type: str | None, type_label: str, people: str | None
+    stem: str, *, memory_type: str | None, type_label: str, people: str | None, place: str | None
 ) -> tuple[list[str], str] | None:
     """The shown name's leading parts (people, type) and the disk name's own ending, or None
     for a stem the builder did not make."""
     album = re.fullmatch(r"album(?:_(?P<slug>.+))?", stem) if memory_type == "album" else None
     if album:
         return [type_label, (album.group("slug") or "").replace("_", _SEPARATOR)], ""
+    # `trip_output_path`'s name: the place's slug, then the first day.
+    trip = (
+        re.fullmatch(r"trip_(?P<slug>.+?)_(?P<rest>\d{4}-\d{2}-\d{2}(?:_.+)?)", stem)
+        if memory_type == "trip"
+        else None
+    )
+    if trip:
+        where = place or trip.group("slug").replace("_", _SEPARATOR)
+        return [type_label, where], trip.group("rest").replace("_", _SEPARATOR)
     built = re.fullmatch(
         rf"(?P<who>.+?)_(?P<type>{re.escape(memory_type or _DATE_RANGE_SLUG)}(?:_or)?)"
         r"_(?P<rest>.+)",
@@ -115,7 +129,18 @@ def shown_film_name_for(
             memory_type, params, person_name, use_first_name_only=False, locale=locale
         ),
         locale=locale,
+        place=_trip_place(memory_type, params, locale),
     )
+
+
+def _trip_place(memory_type: str | None, params: Mapping[str, Any], locale: str) -> str | None:
+    """Where a trip went, in the film's language; None for another film or an unknown place."""
+    location = params.get("location_name")
+    if memory_type != "trip" or not location:
+        return None
+    from immich_memories.titles._trip_titles import trip_place_name
+
+    return trip_place_name(str(location), locale, params.get("location_kind") or None)
 
 
 def content_disposition(shown: str, fallback: str) -> str:

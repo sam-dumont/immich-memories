@@ -215,6 +215,9 @@ msgstr "vorige versie behouden: levering onvolledig"
 msgid "warning.previous_kept_error"
 msgstr "vorige versie behouden: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "vorige versie vervangen, verplaatst naar de prullenbak van Immich: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "geüpload zonder herkomst: de sleutel mist {permissions}"
 

@@ -10,7 +10,7 @@ from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 if TYPE_CHECKING:
     from immich_memories.api.permissions import ApiKeyCapabilities
@@ -700,10 +700,11 @@ class AlbumService:
         album_id = await self._album_delivery(asset_id, album_name, allows, warnings)
         complete = not warnings
         warnings.extend(label_notes)
-        if kept := await self._retire_previous_renders(
-            asset_id, album_id, video_path.name, shown_name, allows, complete=complete
-        ):
-            warnings.append(kept)
+        warnings.extend(
+            await self._retire_previous_renders(
+                asset_id, album_id, video_path.name, shown_name, allows, complete=complete
+            )
+        )
         for warning in warnings:
             logger.warning("%s", render_warning(warning))
         return {
@@ -723,14 +724,15 @@ class AlbumService:
         allows: Callable[[str], bool],
         *,
         complete: bool,
-    ) -> str | None:
-        """Retire the earlier renders this film replaces; the warning when they stay."""
+    ) -> list[str]:
+        """Retire the earlier renders this film replaces: the note naming the ones moved to the
+        trash, so the owner knows what to restore, or the warning when they stay."""
         if not allows("asset.delete"):
-            return coded("previous_kept_key", permission="asset.delete")
+            return [coded("previous_kept_key", permission="asset.delete")]
         if not complete:
-            return coded("previous_kept_incomplete")
+            return [coded("previous_kept_incomplete")]
         try:
-            await supersede_previous_renders(
+            trashed = await supersede_previous_renders(
                 self,
                 album_id=album_id,
                 filename=filename,
@@ -738,8 +740,10 @@ class AlbumService:
                 shown_name=shown_name,
             )
         except (OSError, RuntimeError, ValueError, KeyError) as exc:
-            return coded("previous_kept_error", detail=exc)
-        return None
+            return [coded("previous_kept_error", detail=exc)]
+        if not trashed:
+            return []
+        return [coded("previous_replaced", names=", ".join(r.file_name for r in trashed))]
 
     async def _mark_delivery(
         self,
@@ -855,6 +859,13 @@ async def _tagged_ids(client) -> frozenset[str]:
         return frozenset()
 
 
+class TrashedRender(NamedTuple):
+    """An earlier render moved to Immich's trash: its asset id and the file name it shows."""
+
+    asset_id: str
+    file_name: str
+
+
 async def supersede_previous_renders(
     client,
     *,
@@ -862,7 +873,7 @@ async def supersede_previous_renders(
     filename: str,
     keep_asset_id: str,
     shown_name: str | None = None,
-) -> list[str]:
+) -> list[TrashedRender]:
     """Trash earlier uploads of the same recipe, keeping the one just uploaded.
 
     The filename carries a hash of the recipe -- the memory type, range, duration
@@ -881,7 +892,8 @@ async def supersede_previous_renders(
     trash is recoverable, so this is reversible by the user.
 
     A film uploaded under its shown name (`shown_name`) or under its disk name, as
-    earlier releases sent it, is the same recipe.
+    earlier releases sent it, is the same recipe. Each render moved to the trash is logged
+    with its id and file name, and returned, so the run can say what to restore.
     """
     if not album_id:
         return []
@@ -899,8 +911,16 @@ async def supersede_previous_renders(
         else frozenset()
     )
     superseded = [
-        asset["id"] for asset in same_recipe if _is_our_upload(asset) or asset["id"] in tagged
+        TrashedRender(asset["id"], str(asset.get("originalFileName")))
+        for asset in same_recipe
+        if _is_our_upload(asset) or asset["id"] in tagged
     ]
     if superseded:
-        await client.trash_assets(superseded)
+        await client.trash_assets([render.asset_id for render in superseded])
+    for render in superseded:
+        logger.info(
+            "Moved an earlier render of this film to the Immich trash: asset=%s, file=%s",
+            render.asset_id,
+            render.file_name,
+        )
     return superseded

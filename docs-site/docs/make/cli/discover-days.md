@@ -36,6 +36,8 @@ immich-memories discover-days --replace --since 2024 --until 2024
 ```
 
 This can remove old entries. Export the catalogue first if you want a copy of what it held.
+Without a text model the scan can only judge births and birthdays, so `--replace` keeps that year's
+other entries (events, days you added by hand) and says how many it kept.
 
 ## Edit the catalogue
 

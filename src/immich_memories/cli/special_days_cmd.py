@@ -15,9 +15,11 @@ from immich_memories.automation.catalogue import (
     entries_from,
     judged_by_this_build,
     load_catalogue,
+    needs_a_reader,
     record_for,
     rows_outside,
     save_catalogue,
+    without_rows_on,
 )
 from immich_memories.cli._helpers import console, print_error, print_success
 
@@ -60,7 +62,8 @@ def _register_discover(main: click.Group) -> None:
         "--replace",
         is_flag=True,
         help="Re-scan --since..--until and replace every row those years already hold, "
-        "dropping days that no longer qualify. Rows outside the period are kept.",
+        "dropping days that no longer qualify. Rows outside the period are kept, and so are "
+        "the period's events when no text model can judge them again.",
     )
     def discover_days(
         since: int,
@@ -90,7 +93,8 @@ def _register_discover(main: click.Group) -> None:
         --replace re-scans the years between --since and --until and replaces
         their catalogue rows with the newly qualifying days. It says how many rows it
         will replace before it starts, and it never touches a year outside the
-        period.
+        period. Without a text model it judges births and birthdays only, so it keeps
+        the period's other rows as they were and says how many.
 
         The catalogue lives in the store; `days-export` writes it to a file.
         """
@@ -233,24 +237,37 @@ def _homebase(config: object) -> tuple[float, float] | None:
     the year is swallowed before a single day is considered — so no home
     means no trip exclusion, not a stand-in for somebody else's.
     """
-    trips = config.trips  # type: ignore[attr-defined]
-    if trips.homebase_latitude == trips.homebase_longitude == 0.0:
-        return None
-    return (trips.homebase_latitude, trips.homebase_longitude)
+    return config.trips.home  # type: ignore[attr-defined]
 
 
-def _carried_forward(since: int, until: int, *, rescan: bool, replace: bool) -> list[dict]:
-    """What survives this run, and a word to the operator about what does not."""
+def _carried_forward(
+    since: int, until: int, *, rescan: bool, replace: bool, reads_events: bool = True
+) -> list[dict]:
+    """What survives this run, and a word to the operator about what does not.
+
+    A replace with no text model to judge events (`reads_events` off) re-judges births and
+    birthdays only, so it keeps every other row of the period as it was, and says so: one
+    replace without a model once turned a year's 21 rows into 2.
+    """
     if rescan:
         return []
     existing = load_catalogue()
     if not replace:
         return existing
-    kept, dropped = rows_outside(existing, since, until)
+    outside, _ = rows_outside(existing, since, until)
+    kept, dropped = rows_outside(
+        existing, since, until, keep=None if reads_events else needs_a_reader
+    )
     console.print(
         f"[yellow]--replace: re-scanning {since}-{until} and replacing the {dropped} "
-        f"row(s) those years hold; {len(kept)} row(s) outside the period are kept.[/yellow]"
+        f"row(s) those years hold; {len(outside)} row(s) outside the period are kept.[/yellow]"
     )
+    if held := len(kept) - len(outside):
+        console.print(
+            f"[yellow]--replace with no text model: {held} event row(s) of {since}-{until} "
+            "are kept as they were, since only a model can judge events again. A birth or a "
+            "birthday the scan finds on one of their days replaces that row.[/yellow]"
+        )
     return kept
 
 
@@ -290,6 +307,7 @@ def _scan_one_year(
         household_holidays=config.automation.extra_holidays,
         first_names=config.title_screens.use_first_name_only,
     ):
+        found[:] = without_rows_on(found, day.day)
         found.append(record_for(day))
         if day.judged:
             console.print(f"  [green]{day.day}[/green]  {day.title or day.what}")
@@ -345,7 +363,13 @@ def _scan_library(
 
     config = get_config()
     home = _homebase(config)
-    found = _carried_forward(since, until, rescan=rescan, replace=replace)
+    found = _carried_forward(
+        since,
+        until,
+        rescan=rescan,
+        replace=replace,
+        reads_events=config.editorial.resolve_reader(config.llm.model) == "model",
+    )
     already = _years_in(found)
 
     with SyncImmichClient(base_url=config.immich.url, api_key=config.immich.api_key) as client:
