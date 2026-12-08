@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/v1/runs", tags=["runs"])
 
 
 class AlbumRequest(BaseModel):
-    # Leave videos out, for frames that cannot play them.
+    # Photos only, for frames that cannot play video: each video goes in as a still.
     photos_only: bool = False
 
 
@@ -29,6 +29,8 @@ class MadeAlbum(BaseModel):
     already_there: int
     refused: int
     film_included: bool
+    # The cut's videos in the album as stills, stacked under each video in Immich.
+    stills: int
 
 
 @router.post("/{run_id}/album", response_model=MadeAlbum)
@@ -53,4 +55,5 @@ def make_run_album(
         already_there=album.already_there,
         refused=album.refused,
         film_included=album.film_included,
+        stills=album.stills_made + album.stills_reused,
     )

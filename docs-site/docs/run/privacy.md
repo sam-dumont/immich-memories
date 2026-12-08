@@ -67,7 +67,9 @@ With delivery enabled:
 
 Making an album of a cut (`runs album`, `generate --create-album`, **Make an album**) is the
 other write, and only on that command, flag or button: it creates one album per run and adds the
-cut's pictures to it. The pictures themselves are not changed.
+cut's pictures to it. The pictures themselves are not changed. With photos only, it also
+uploads one still per video in the cut and stacks it under that video; a later run reuses the
+same still.
 
 `immich-memories config test` only checks authentication/API compatibility.
 

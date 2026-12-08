@@ -16,11 +16,13 @@ from immich_memories.api.immich import ImmichAPIError
 from immich_memories.cli import _pipeline_runner
 from immich_memories.cli.runs_album import AlbumRequest
 from immich_memories.db import open_store
+from immich_memories.operations.album_stills import STILLS_FILE
 from immich_memories.operations.run_index import RUN_FILE
 from immich_memories.processing.output_canvas import OutputCanvas
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking import RunDatabase
+from tests.conftest import make_asset
 from tests.immich_fakes import fake_immich_client
 from tests.web_api_fixtures import PLAN, config_in, save_run
 
@@ -78,15 +80,22 @@ def test_runs_album_makes_the_album_and_a_second_run_adds_nothing(tmp_path):
     client.create_album.assert_called_once()
 
 
-def test_runs_album_photos_only_leaves_the_video_out(tmp_path):
+def test_runs_album_photos_only_puts_the_videos_still_in_place_of_the_video(tmp_path):
     config = config_in(tmp_path)
-    save_run(config, RUN)
+    attempt = save_run(config, RUN)
+    # A still made by an earlier photos-only album: tests/test_album_stills.py makes one.
+    (attempt / STILLS_FILE).write_text(
+        json.dumps({RUN: {"lake-1": {"still": "still-kept", "stacked": True}}})
+    )
     client = _immich()
+    client.get_asset.return_value = make_asset("still-kept")
 
     result = _invoke(config, client, "runs", "album", RUN, "--photos-only")
 
     assert result.exit_code == 0, result.output
-    client.add_assets_to_album.assert_called_once_with("album-new", ["garden-1"])
+    client.add_assets_to_album.assert_called_once_with("album-new", ["garden-1", "still-kept"])
+    assert "1 video as a still, stacked under the video, kept from before" in result.output
+    client.upload_asset.assert_not_called()
 
 
 def test_runs_album_failure_exits_one_naming_the_album_step(tmp_path):
@@ -183,10 +192,10 @@ def tmp_output(config) -> Path:
     return config.output.output_path / "june.mp4"
 
 
-def _attempt(tmp_path: Path) -> Path:
+def _attempt(tmp_path: Path, plan: dict = PLAN) -> Path:
     attempt = tmp_path / "attempt"
     attempt.mkdir()
-    (attempt / "plan.private.json").write_text(json.dumps(PLAN))
+    (attempt / "plan.private.json").write_text(json.dumps(plan))
     return attempt
 
 
@@ -194,12 +203,14 @@ def _attempt(tmp_path: Path) -> Path:
 def test_no_render_with_create_album_makes_the_album_of_the_kept_cut(tmp_path, photos_only):
     config = config_in(tmp_path)
     client = _immich()
+    # Photos alone: what a photos-only album does with a video is tests/test_album_stills.py's.
+    photos = {**PLAN, "carriers": [PLAN["carriers"][1]]}
 
     _finish_without_rendering(
-        config, client, _attempt(tmp_path), AlbumRequest(photos_only=photos_only)
+        config, client, _attempt(tmp_path, photos), AlbumRequest(photos_only=photos_only)
     )
 
-    expected = ["garden-1"] if photos_only else ["garden-1", "lake-1"]
+    expected = ["garden-1"]
     client.add_assets_to_album.assert_called_once_with("album-new", expected)
     (run,) = RunDatabase(open_store(config)).list_runs(limit=5, status=None)
     assert (run.immich_album_id, run.output_path) == ("album-new", None)

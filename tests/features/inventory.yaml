@@ -490,11 +490,12 @@ features:
     tests:
       - tests/integration/immich_gate/test_cut_album.py::test_a_cut_becomes_one_album_and_making_it_again_adds_only_what_is_new
   - id: runs.album-photos-only
-    promise: "--photos-only leaves videos out of the cut's album, for frames that can't play them; a Live Photo goes in as its photo."
+    promise: "--photos-only makes the cut's album photos only, for frames that can't play video: each video goes in as one still of its shot, stacked under the video in Immich and reused on the next run; a Live Photo goes in as its photo."
     doc: make/cli/runs.md#make-an-album-of-a-cut
     covers: ["cli:runs album --photos-only", "cli:generate --photos-only"]
     tests:
       - tests/integration/immich_gate/test_cut_album.py::test_a_cut_becomes_one_album_and_making_it_again_adds_only_what_is_new
+      - tests/integration/immich_gate/test_cut_album.py::test_a_photos_only_album_keeps_each_video_as_one_still_stacked_under_it
   - id: generate.create-album
     promise: "generate --create-album makes the album of the cut the run keeps, with or without --no-render; an uploaded film goes in next to its pictures."
     doc: make/cli/runs.md#make-an-album-of-a-cut

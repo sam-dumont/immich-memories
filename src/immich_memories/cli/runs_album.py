@@ -44,6 +44,16 @@ def print_album(config: Config, album: CutAlbum) -> None:
         + (f", {album.already_there} already there" if album.already_there else ""),
         highlight=False,
     )
+    if stills := album.stills_made + album.stills_reused:
+        reused = album.stills_reused
+        kept = (
+            ""
+            if not reused
+            else ", kept from before"
+            if reused == stills
+            else f", {reused} kept from before"
+        )
+        print_info(f"{_count(stills, 'video')} as a still, stacked under the video{kept}")
     if link := config.immich.album_url(album.album_id):
         click.echo(link)
     if album.refused:
@@ -87,7 +97,10 @@ def register_album_command(runs: click.Group) -> None:
         "--photos-only",
         is_flag=True,
         default=False,
-        help="Leave videos out of the album, for frames that can't play them",
+        help=(
+            "Photos only, for frames that can't play video: each video goes in as a still, "
+            "stacked under it in Immich"
+        ),
     )
     def runs_album(run_id: str, photos_only: bool) -> None:
         """Make an Immich album of RUN_ID's cut: the pictures it picked, and its film once uploaded.
@@ -95,7 +108,8 @@ def register_album_command(runs: click.Group) -> None:
         `runs story RUN_ID` reads the cut first. The album is named after the film's title and
         kept on the run: running this again adds to the same album, and only what is new goes
         in. An album of your own with the same name is never touched, and the pictures stay
-        free for every later film and album.
+        free for every later film and album. With --photos-only each video becomes one still,
+        uploaded once and stacked under its video.
         """
         from immich_memories.cli._runs_reading import RunNotFound, resolve_attempt
         from immich_memories.cli.runs_upload import immich_client

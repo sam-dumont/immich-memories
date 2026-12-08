@@ -9,7 +9,9 @@
   found by name is never joined, so a person's own album with the same title is left alone;
 - nothing is excluded: a picture in this album can be picked for any later film or album;
 - an album is not a film, so the run's `output_path` and what counts as made stay as they are;
-- Immich already holding a picture in the album makes adding it again a no-op.
+- Immich already holding a picture in the album makes adding it again a no-op;
+- a video goes in as itself; with `photos_only` it goes in as a still, stacked under the video
+  (`operations.album_stills`).
 """
 
 from __future__ import annotations
@@ -24,6 +26,13 @@ import httpx
 from immich_memories.api.immich import ImmichAPIError
 from immich_memories.api.models import AssetType
 from immich_memories.db import open_store
+from immich_memories.operations.album_stills import (
+    AlbumStills,
+    StillRefused,
+    VideoShot,
+    album_stills,
+    video_shots,
+)
 from immich_memories.operations.cut_revisions import pool_assets
 from immich_memories.operations.film_labelling import AlbumWords, album_words_for_run
 from immich_memories.operations.film_storyboard import film_carriers, film_edits_of_run
@@ -58,6 +67,9 @@ class CutAlbum:
     # Pictures Immich would not take, such as another account's that this key cannot reach.
     refused: int
     film_included: bool
+    # Stills uploaded for the cut's videos this time, and ones uploaded before and reused.
+    stills_made: int = 0
+    stills_reused: int = 0
 
 
 def album_asset_ids(
@@ -65,8 +77,9 @@ def album_asset_ids(
 ) -> list[str]:
     """The cut's pictures in the order they were taken, each once.
 
-    A Live Photo goes in as its photo: the burst a shot stitches, every photo of it. With
-    `photos_only`, videos stay out, for frames that cannot play them.
+    A Live Photo goes in as its photo: the burst a shot stitches, every photo of it. A video
+    goes in as the original asset; with `photos_only` it stays out, and `make_cut_album` puts
+    its still in instead.
     """
     pool = pool_assets(attempt_dir)
     picked: dict[str, None] = {}
@@ -96,7 +109,8 @@ def make_cut_album(
 ) -> CutAlbum:
     """Make the run's album in Immich, or add to the one it already has, and keep its id.
 
-    The uploaded film goes in next to its pictures unless `photos_only`. Raises
+    The uploaded film goes in next to its pictures unless `photos_only`, which also puts a still
+    of each video in, stacked under it in Immich. Raises
     `AlbumStepError` for an unknown run, a run with no cut, a cut with nothing to add, or
     an Immich that refused; the message names the album step and no setting.
     """
@@ -107,18 +121,16 @@ def make_cut_album(
     attempt = attempt_dir_for_run(run_id, store=db.store)
     if attempt is None:
         raise AlbumStepError(f"Run {run_id} left no cut to make an album of.")
-    wanted = album_asset_ids(
-        attempt, film_edits_of_run(db.store, run, attempt), photos_only=photos_only
-    )
+    edits = film_edits_of_run(db.store, run, attempt)
+    wanted = album_asset_ids(attempt, edits, photos_only=photos_only)
+    shots = video_shots(attempt, edits) if photos_only else []
     film = run.immich_asset_id if run.immich_asset_id and not photos_only else None
     if film and film not in wanted:
         wanted.append(film)
-    if not wanted:
-        raise AlbumStepError(
-            "The cut has no photos to put in an album."
-            if photos_only
-            else "The cut has no pictures to put in an album."
-        )
+    if not wanted and not shots:
+        raise AlbumStepError("The cut has no pictures to put in an album.")
+    stills = _stills(config, client, attempt, run_id, shots)
+    wanted += [still for still in stills.ids if still not in wanted]
     words = album_words_for_run(config, run, store=db.store)
     try:
         album_id, created = _the_runs_album(client, run.immich_album_id, words)
@@ -137,7 +149,38 @@ def make_cut_album(
         already_there=already,
         refused=refused,
         film_included=film is not None,
+        stills_made=stills.made,
+        stills_reused=stills.reused,
     )
+
+
+def _stills(
+    config: Config, client: Any, attempt: Path, run_id: str, shots: Sequence[VideoShot]
+) -> AlbumStills:
+    """The videos' stills, before any album: a failure here leaves Immich's albums untouched."""
+    if not shots:
+        return AlbumStills(ids=(), made=0, reused=0)
+    try:
+        return album_stills(config, client, attempt, run_id, shots)
+    except StillRefused as refused:
+        raise AlbumStepError(
+            f"The album step failed: {refused}, so its still was not made. Try again.", 502
+        ) from refused
+    except (ImmichAPIError, httpx.HTTPError) as error:
+        if getattr(error, "status_code", None) == _HTTP_FORBIDDEN:
+            raise AlbumStepError(
+                "The album step failed: the Immich key may not make the stills of the cut's "
+                "videos (a photos-only album needs asset.download, asset.upload and "
+                "stack.create).",
+                502,
+            ) from error
+        raise AlbumStepError(_refusal(error), 502) from error
+    except (OSError, ValueError) as error:
+        raise AlbumStepError(
+            "The album step failed: a still of the cut's videos could not be made "
+            f"({type(error).__name__}). Try again.",
+            502,
+        ) from error
 
 
 def _the_runs_album(client: Any, stored: str | None, words: AlbumWords) -> tuple[str, bool]:

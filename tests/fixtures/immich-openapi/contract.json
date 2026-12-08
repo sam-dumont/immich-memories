@@ -1022,6 +1022,20 @@
    "path": {},
    "query": {}
   },
+  "POST /stacks": {
+   "body": {
+    "assetIds": {
+     "items": {
+      "format": "uuid",
+      "type": "string"
+     },
+     "required": true,
+     "type": "array"
+    }
+   },
+   "path": {},
+   "query": {}
+  },
   "PUT /albums/{id}/assets": {
    "body": {
     "ids": {
@@ -6198,6 +6212,21 @@
      ],
      "required": false,
      "type": "string"
+    }
+   },
+   "path": {},
+   "query": {}
+  },
+  "POST /stacks": {
+   "body": {
+    "assetIds": {
+     "items": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+      "type": "string"
+     },
+     "required": true,
+     "type": "array"
     }
    },
    "path": {},
@@ -11449,6 +11478,21 @@
      ],
      "required": false,
      "type": "string"
+    }
+   },
+   "path": {},
+   "query": {}
+  },
+  "POST /stacks": {
+   "body": {
+    "assetIds": {
+     "items": {
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+      "type": "string"
+     },
+     "required": true,
+     "type": "array"
     }
    },
    "path": {},

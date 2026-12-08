@@ -5,7 +5,8 @@ Two sets, both public, never anyone's library:
 * The July 2025 household of ``tests/e2e/fake_library.py``: every still is the
   library's own file carrying a camera and its capture time and offset in EXIF
   (selection drops a still that names no camera), every clip the library's own
-  clip stamped with the same instant. Places are set through the API after upload.
+  clip stamped with the same instant and the same camera (a clip that names none reads as a
+  forwarded copy, and no cut would hold a video). Places are set through the API after upload.
 * Two dated sets for the memory types that need a second year on the same days: the
   busiest June day again a year earlier (``ECHO_DAY``, for on this day) and a set on
   25 December in two years (``CHRISTMAS_YEARS``, for the named holiday). Their stills are
@@ -100,13 +101,15 @@ def _write_photo(
 
 
 def _write_video(picture: Picture, target: Path) -> None:
-    """The library's clip as it is, stamped with the instant it was taken."""
+    """The library's clip as it is, stamped with the instant it was taken and its camera."""
     subprocess.run(  # noqa: S603 -- fixed argv, fixture paths only
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-i", str(picture.source), "-c", "copy",
             "-metadata", f"creation_time={picture.taken_at}",
-            "-movflags", "+faststart", str(target),
+            "-metadata", f"com.apple.quicktime.make={CAMERA[0]}",
+            "-metadata", f"com.apple.quicktime.model={CAMERA[1]}",
+            "-movflags", "+faststart+use_metadata_tags", str(target),
         ],
         check=True,
         capture_output=True,

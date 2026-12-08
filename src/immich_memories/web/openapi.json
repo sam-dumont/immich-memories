@@ -1917,6 +1917,10 @@
           "refused": {
             "title": "Refused",
             "type": "integer"
+          },
+          "stills": {
+            "title": "Stills",
+            "type": "integer"
           }
         },
         "required": [
@@ -1927,7 +1931,8 @@
           "added",
           "already_there",
           "refused",
-          "film_included"
+          "film_included",
+          "stills"
         ],
         "title": "MadeAlbum",
         "type": "object"

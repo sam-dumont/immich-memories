@@ -124,6 +124,7 @@ Partner accounts need the read set only.
 | `asset.update` | Writing the film's description (its title and story summary). Without it the film still uploads and replaces its earlier render, with no description |
 | `album.create` | Creating the destination album |
 | `albumAsset.create` | Adding the film to the album |
+| `stack.create` | Stacking a video's still under it, for a photos-only album of a cut ([details](../make/cli/runs.md#make-an-album-of-a-cut)) |
 
 `asset.delete` is separate and optional. It lets the app move a previous render of the same
 recipe to Immich's trash after the replacement succeeds. It never authorizes a hard delete

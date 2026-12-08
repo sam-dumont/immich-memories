@@ -86,7 +86,9 @@ immich-memories runs album RUN_ID
 immich-memories runs album RUN_ID --photos-only
 ```
 
-Read the cut with `runs story` first, then make the album. It holds the cut's pictures in the order they were taken, plus the film when the run delivered one to Immich. `--photos-only` leaves every video out, the film included; a Live Photo always goes in as its photo.
+Read the cut with `runs story` first, then make the album. It holds the cut's pictures in the order they were taken, plus the film when the run delivered one to Immich. A video goes in as itself, the original asset, so a frame that plays video shows the whole clip. A Live Photo always goes in as its photo.
+
+`--photos-only` is for frames that can't play video. The film stays out, and each video in the cut becomes one still: the frame the film picked for that shot (the frame it holds when it shows the video as a still, otherwise the middle of the stretch it plays). The still goes up to Immich with the video's capture time and zone, and is stacked under its video, so the timeline shows one moment instead of a video plus a loose copy. A later film folds the still into its video like any other stack. Its id is kept with the run: running the command again reuses the same still and adds no second copy. A still you delete or trash in Immich is made again next time.
 
 The album is named after the film's title, in the film's language, the same title its Immich description starts with. With `title_screens.llm_titles: true` the film's one-sentence summary becomes the album's description.
 
@@ -96,7 +98,7 @@ An album changes nothing else: its pictures stay available to every later film a
 
 `generate --create-album` does the same at the end of a run, with or without `--no-render`. With a film uploaded in the same run (`--upload-to-immich` or `upload.enabled`), the film goes into the album next to its pictures; a film kept local stays out. `--photos-only` works there too.
 
-The key needs `album.read`, `album.create` and `albumAsset.create`. When Immich refuses, the error names the album step, the run stays as it was, and running the command again picks up from there. The run page has the same action: **Make an album**.
+The key needs `album.read`, `album.create` and `albumAsset.create`. A photos-only album of a cut with videos also needs `asset.download` (to read the video), `asset.upload` (for the still) and `stack.create`. When Immich refuses, the error names the album step, the run stays as it was, and running the command again picks up from there. The run page has the same action: **Make an album**.
 
 ## Storage and deletion
 

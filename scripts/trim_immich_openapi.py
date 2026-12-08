@@ -55,6 +55,7 @@ ENDPOINTS: tuple[tuple[str, str], ...] = (
     ("GET", "/server/ping"),
     ("GET", "/server/version"),
     ("GET", "/stacks"),
+    ("POST", "/stacks"),
     ("GET", "/tags"),
     ("PUT", "/tags"),
     ("PUT", "/tags/assets"),

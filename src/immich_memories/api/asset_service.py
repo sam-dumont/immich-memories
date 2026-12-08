@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 from typing import Any, TypeVar
 
@@ -94,6 +94,14 @@ class AssetService:
         """Every stack this account's key can see; needs `stack.read`, checked by the caller."""
         data = await self._request("GET", "/stacks")
         return [Stack(**row) for row in data] if isinstance(data, list) else []
+
+    async def create_stack(self, asset_ids: Sequence[str]) -> str:
+        """Stack these assets, the first on top, and return the stack's id; needs `stack.create`.
+
+        An asset already in a stack brings that stack along: Immich merges them into this one.
+        """
+        data = await self._request("POST", "/stacks", json={"assetIds": list(asset_ids)})
+        return str(data.get("id") or "") if isinstance(data, dict) else ""
 
     async def get_duplicate_groups(self) -> list[tuple[str, ...]]:
         """Immich's own duplicate groups, each as its assets' ids: one picture stored as
