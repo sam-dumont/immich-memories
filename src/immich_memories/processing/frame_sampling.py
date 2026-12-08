@@ -38,7 +38,9 @@ def even_timestamps(duration: float, count: int) -> list[float]:
     return [usable * i / (count + 1) for i in range(1, count + 1)]
 
 
-def _extract_one(video: Path, timestamp: float, width: int, out_path: Path) -> bool:
+def _extract_one(
+    video: Path, timestamp: float, width: int, out_path: Path, video_filter: str = ""
+) -> bool:
     """One frame at one timestamp. -ss before -i so ffmpeg seeks instead of decoding."""
     try:
         subprocess.run(  # noqa: S603 - fixed argv, paths are not shell-interpreted
@@ -54,7 +56,7 @@ def _extract_one(video: Path, timestamp: float, width: int, out_path: Path) -> b
                 "-q:v",
                 "2",
                 "-vf",
-                f"scale={width}:-1",
+                f"{video_filter},scale={width}:-1" if video_filter else f"scale={width}:-1",
                 str(out_path),
             ],
             capture_output=True,
@@ -73,12 +75,17 @@ def extract_frame_at(
     timestamp: float,
     width: int,
     output_path: Path,
+    video_filter: str = "",
 ) -> Path | None:
-    """Decode exactly one requested timestamp through the shared FFmpeg path."""
+    """Decode exactly one requested timestamp through the shared FFmpeg path.
+
+    `video_filter` runs before the scale: a still that goes to a picture, not to analysis,
+    passes the video's tone map (`hdr_utilities.still_sdr_filter`). Empty keeps the raw decode.
+    """
     if timestamp < 0 or width <= 0 or not _usable_video(video):
         return None
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    return output_path if _extract_one(video, timestamp, width, output_path) else None
+    return output_path if _extract_one(video, timestamp, width, output_path, video_filter) else None
 
 
 def sample_frames(

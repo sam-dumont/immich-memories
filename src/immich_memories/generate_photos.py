@@ -126,6 +126,7 @@ def render_video_frame_as_clip(
 ) -> AssemblyClip | None:
     """Sample one chosen video frame and render it through the photo pipeline."""
     from immich_memories.processing.frame_sampling import extract_frame_at
+    from immich_memories.processing.hdr_utilities import still_sdr_filter
 
     photo_dir = output_dir / "photos"
     photo_dir.mkdir(exist_ok=True)
@@ -135,6 +136,7 @@ def render_video_frame_as_clip(
         timestamp=frame_seconds,
         width=clip.width or target_w,
         output_path=photo_dir / f"{clip.asset.id}_editorial-frame.jpg",
+        video_filter=still_sdr_filter(video_path),
     )
     if frame_path is None:
         logger.warning("Failed to sample editorial still for %s", clip.asset.id)
