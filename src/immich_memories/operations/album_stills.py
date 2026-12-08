@@ -174,13 +174,21 @@ def _video_file(config: Config, client: Any, video: Asset, scratch: Path) -> Pat
 def _decode_frame(source: Path, seconds: float, still: Path) -> bool:
     """One full-size frame at `seconds`, as the film's own video stills decode it."""
     from immich_memories.processing.frame_sampling import extract_frame_at
+    from immich_memories.processing.hdr_utilities import still_sdr_filter
     from immich_memories.processing.probe_cache import ProbeCache, ProbeError
 
     try:
         width = (ProbeCache().get(source).resolution or (0, 0))[0]
     except (ProbeError, ValueError):
         width = 0
-    return extract_frame_at(source, timestamp=seconds, width=width, output_path=still) is not None
+    frame = extract_frame_at(
+        source,
+        timestamp=seconds,
+        width=width,
+        output_path=still,
+        video_filter=still_sdr_filter(source),
+    )
+    return frame is not None
 
 
 _EXIF_IFD, _DATETIME_ORIGINAL, _OFFSET_TIME_ORIGINAL = 0x8769, 0x9003, 0x9011

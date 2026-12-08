@@ -22,6 +22,7 @@ __all__ = [
     "detect_hdr_type",
     "detect_color_primaries",
     "get_colorspace_filter",
+    "still_sdr_filter",
     "get_hdr_conversion_filter",
     "get_clip_hdr_types",
     "resolve_clip_hdr",
@@ -445,6 +446,23 @@ def get_hdr_conversion_filter(
         return _get_sdr_to_hdr_filter(target_type, source_primaries, has_zscale)
 
     return _get_hdr_to_hdr_filter(normalized_source, target_type, has_zscale)
+
+
+def still_sdr_filter(video_path: Path) -> str:
+    """The film's HDR-to-SDR tone map for one still frame, or "" for an SDR video.
+
+    A JPEG carries no HDR, so a frame decoded raw from an HLG or PQ video comes out washed
+    out. Same detection and same filter as the film's own conversion; without zscale the
+    frame is decoded as it was before, never refused.
+    """
+    hdr_type = detect_hdr_type(video_path)
+    if hdr_type is None:
+        return ""
+    try:
+        return get_hdr_conversion_filter(hdr_type, "sdr").lstrip(",")
+    except RuntimeError:
+        logger.warning("No zscale in this FFmpeg: a still from an HDR video is not tone-mapped")
+        return ""
 
 
 def get_clip_hdr_types(clips: list, *, probe_cache: ProbeCache | None = None) -> list[str | None]:
