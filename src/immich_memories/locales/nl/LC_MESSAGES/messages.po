@@ -108,12 +108,6 @@ msgstr "Kerstmis"
 msgid "holiday.new_years_eve"
 msgstr "Oudejaarsavond"
 
-msgid "title.day_in_place_with"
-msgstr "Een dag {phrase}"
-
-msgid "title.day_in_place_neutral"
-msgstr "{place} · Een dag"
-
 # A special day a close family member was born on (#2667).
 msgid "title.birth"
 msgstr "Geboorte van {name}"

@@ -402,7 +402,7 @@ features:
     doc: make/cli/discover-days.md#build-the-catalogue
     covers: ["cli:discover-days", "cli:discover-days --since", "cli:discover-days --until", "cli:discover-days --also-skip", "cli:discover-days --replace"]
     tests:
-      - tests/integration/features/test_special_days.py::test_discover_days_catalogues_the_days_away_resumes_and_replaces_one_year
+      - tests/integration/features/test_special_days.py::test_discover_days_catalogues_named_occasions_resumes_and_replaces_one_year
   - id: special-days.rescan-with-reader
     promise: "discover-days --rescan rechecks catalogue entries with the text reader."
     doc: reference/film-types.mdx#with-a-model

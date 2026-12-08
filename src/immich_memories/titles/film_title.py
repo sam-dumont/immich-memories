@@ -5,7 +5,8 @@ titled by what it is and when, as the app writes it: "Kit's birthday · 2026". N
 writes it: a model asked for a birthday's title put a day of the year before under the
 birthday's year. Under it goes a typed subtitle, else, with model-written text on, a few
 words the reader writes from the period thesis (`film_subtitle`), else nothing. A special
-day is still named by the model, from what the catalogue saw. Trips keep their own
+day opens on what the catalogue named it; a birth, a birthday or a holiday is named again by
+the app in another language, and an event is reworded by the model. Trips keep their own
 prompt and their own opt-in, and `--no-llm-title` pins the template.
 """
 
@@ -18,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from collections.abc import Callable, Collection
 
+    from immich_memories.analysis.special_days.occasion import Occasion
     from immich_memories.config.loader import Config
     from immich_memories.timeperiod import DateRange
     from immich_memories.titles.film_stories import FilmStories
@@ -37,9 +39,6 @@ __all__ = [
     "template_title",
     "years_spanned",
 ]
-
-# The people a special day's title may name, when the run named none: the most present.
-_MOST_PEOPLE = 4
 
 
 def _descriptions(clips: list[Any]) -> list[str]:
@@ -84,19 +83,6 @@ def _places_by_day(clips: list[Any]) -> list[str]:
     return [f"{day}: {' / '.join(places)}" for day, places in sorted(by_day.items())]
 
 
-def _people_in_pictures(clips: list[Any]) -> list[str]:
-    """The named people the cut's pictures show most, most present first."""
-    from collections import Counter
-
-    seen = Counter(
-        person.name
-        for clip in clips
-        for person in (getattr(getattr(clip, "asset", None), "people", None) or [])
-        if getattr(person, "name", "")
-    )
-    return [name for name, _count in seen.most_common(_MOST_PEOPLE)]
-
-
 def film_hemisphere(
     config: Config, memory_type: str | None, preset_params: dict | None
 ) -> str | None:
@@ -110,74 +96,6 @@ def film_hemisphere(
     return config.trips.hemisphere
 
 
-def _place_and_kind_from_clips(clips: list[Any]) -> tuple[str, str] | None:
-    """The place the film's own selected pictures name most often, and its kind.
-
-    Reuses the special-day scan's own reading of EXIF rather than re-scanning
-    anything: the film already has these clips in hand, and a day's place does
-    not change between the scan that found it and the film that shows it.
-    """
-    from immich_memories.analysis.special_days.title import place_and_kind_from_assets
-
-    assets = [asset for c in clips if (asset := getattr(c, "asset", None))]
-    return place_and_kind_from_assets(assets)
-
-
-def _ordinal_day(day: int, locale: str) -> str:
-    """The day of the month as a date names it: French says "1er juillet",
-    not "1 juillet", for the first of the month.
-
-    A catalogue key of its own (`date.ordinal_1`), read through the same
-    `film_text` machinery `i18n.get_ordinal` uses -- not `get_ordinal`
-    itself, whose `ordinal.1` is bound to "année" (feminine, "1ère Année")
-    and would be the wrong gender here.
-    """
-    from immich_memories.i18n import film_text
-
-    if locale == "fr" and day == 1:
-        return film_text("date.ordinal_1", locale)
-    return str(day)
-
-
-def _special_day_place_title(
-    clips: list[Any], config: Config, date_range: DateRange
-) -> tuple[str, str] | None:
-    """(title, subtitle) naming a special day after its place, in the film's
-    language, for when there is no model to reword the catalogue's title.
-
-    A catalogue title in another language than the film's (#1959) cannot be
-    reworded without one; naming the day after where it was still beats an
-    English headline or losing the occasion to the generic month-and-year
-    card. The day's own date rides in the subtitle so the film never drops
-    the year just because the title names the place instead of the calendar.
-    """
-    from immich_memories.i18n import month_name_forms
-
-    if (found := _place_and_kind_from_clips(clips)) is None:
-        return None
-    place_name, kind = found
-    locale = resolve_film_locale(config.title_screens.locale if config.title_screens else "en")
-    day = date_range.start.date()
-    month = month_name_forms(day.month, locale)["month_of"]
-    subtitle = f"{_ordinal_day(day.day, locale)} {month} {day.year}"
-    from immich_memories.analysis.special_days.title import day_in_place
-
-    return day_in_place(place_name, kind, locale), subtitle
-
-
-def _special_day_fallback(
-    memory_type: str | None, clips: list[Any], config: Config, date_range: DateRange
-) -> tuple[str, str] | None:
-    """A special day named after its place when nothing else names it.
-
-    Catalogued or not: a day the scan never found is still one day somewhere, and the
-    month-and-year card ("July 2025") says nothing about it.
-    """
-    if memory_type != "special_day":
-        return None
-    return _special_day_place_title(clips, config, date_range)
-
-
 def _title_override_result(
     title_override: str,
     subtitle_override: str | None,
@@ -185,22 +103,51 @@ def _title_override_result(
     memory_type: str | None,
     memory_preset_params: dict | None,
     locale: str,
+    first_names: bool = True,
 ) -> tuple[str, str | None, TitleSource] | None:
     """The (title, subtitle, source) to return for ``title_override``, or ``None``.
 
-    ``None`` means this override is a special day's catalogue title written in
-    another language than the film's, so the caller clears it and falls through
-    to the model and its template below instead of showing it verbatim. The scan
-    writes a row's title in the install's language and records which (#2667); a
-    row with no language is from an older scan, which wrote English (#1959). A
-    row already in the film's language is its title: rerouting it would only
-    risk a model mangling it or a place fallback discarding it (#1985 review).
+    A special day's catalogue title is written in the install's language, and the row records
+    which (#2667); a row with no language is from an older scan, which wrote English (#1959). A
+    row already in the film's language is its title. In another language, a birth or a
+    birthday is named again by the app (`occasion_title`), and anything else is ``None``:
+    the caller clears it and the model rewords it, with no one from the pictures to name.
     """
-    source = override_source(title_override, memory_type, memory_preset_params)
-    written_in = (memory_preset_params or {}).get("title_locale") or "en"
-    if source is TitleSource.OCCASION and memory_type == "special_day" and written_in != locale:
+    params = memory_preset_params or {}
+    source = override_source(title_override, memory_type, params)
+    written_in = params.get("title_locale") or "en"
+    if source is not TitleSource.OCCASION or memory_type != "special_day" or written_in == locale:
+        return title_override, subtitle_override, source
+    from immich_memories.analysis.special_days.occasion import NAMED_BY_THE_APP, Occasion
+
+    occasion = Occasion.from_record(params.get("occasion"))
+    if occasion is None or occasion.kind not in NAMED_BY_THE_APP:
         return None
-    return title_override, subtitle_override, source
+    return (
+        occasion_title(occasion, locale=locale, first_names=first_names),
+        None,
+        TitleSource.OCCASION,
+    )
+
+
+def occasion_title(occasion: Occasion, *, locale: str, first_names: bool = True) -> str:
+    """A birth or a birthday named in ``locale``'s language; "" for an event.
+
+    "Naissance de Kit", "Anniversaire de Kit": the occasion and the people it is about, from the
+    registry, never from a model, each by first name unless the install titles full names
+    (`title_screens.use_first_name_only`, the person films' own rule).
+    """
+    from immich_memories.filename_builder import title_cast_names
+    from immich_memories.i18n import spoken_list
+
+    names = title_cast_names({"person_names": list(occasion.people)}, first_names)
+    if occasion.kind == "birth":
+        from immich_memories.analysis.special_days.title import birth_title
+
+        return birth_title(names, locale)
+    if occasion.kind == "birthday":
+        return birthday_words(spoken_list(names, locale), locale)
+    return ""
 
 
 def _model_suggested_title(
@@ -225,8 +172,6 @@ def _model_suggested_title(
     display = (memory_preset_params or {}).get("person_display_names")
     if display is not None:
         person_names = [name for name in display.values() if name]
-    if not person_names and memory_type == "special_day":
-        person_names = _people_in_pictures(clips)
     facts = replace(memory_title_facts(memory_preset_params), stories=stories)
     if facts.album_name is None and memory_type != "album":
         facts = replace(facts, album_name=_album_of_the_cut(album_lookup))
@@ -379,10 +324,10 @@ def resolve_film_title(
 
     A special day's catalogue title travels through this same ``title_override``
     slot (see ``title_source.override_source``). Written in another language
-    than the film's (an older scan wrote English, #1959), it is cleared here
-    rather than returned verbatim, so the model gets to reword it -- or, with
-    no model, the film falls back to a template in its own language instead
-    of a headline in another one.
+    than the film's, a birth or a birthday is named again by the app
+    (`occasion_title`); an event is cleared so the model gets to reword it -- or,
+    with no model, the film falls back to a template in its own language instead
+    of a headline in another one. No place-named stand-in replaces it.
     """
     locale = resolve_film_locale(config.title_screens.locale if config.title_screens else "en")
 
@@ -393,6 +338,7 @@ def resolve_film_title(
             memory_type=memory_type,
             memory_preset_params=memory_preset_params,
             locale=locale,
+            first_names=config.title_screens.use_first_name_only if config.title_screens else True,
         )
         if override_result is not None:
             return override_result
@@ -422,11 +368,9 @@ def resolve_film_title(
         memory_type=memory_type,
         configured=bool(llm_config.enabled and llm_config.model),
     ):
-        if fallback := _special_day_fallback(memory_type, clips, config, date_range):
-            return fallback[0], fallback[1], TitleSource.FALLBACK
         return None, subtitle_override, None
 
-    model_result = _model_suggested_title(
+    return _model_suggested_title(
         ask=ask,
         memory_type=memory_type,
         config=config,
@@ -439,11 +383,6 @@ def resolve_film_title(
         subtitle_override=subtitle_override,
         stories=stories,
     )
-    if model_result[0] is None and (
-        fallback := _special_day_fallback(memory_type, clips, config, date_range)
-    ):
-        return fallback[0], fallback[1], TitleSource.FALLBACK
-    return model_result
 
 
 def holiday_title(

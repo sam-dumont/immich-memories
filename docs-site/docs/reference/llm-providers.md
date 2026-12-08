@@ -252,7 +252,7 @@ in the prompt instead, because oMLX can stall on their nested schema; the owned 
 and hosted endpoints keep the schema. `advanced.llm.structured_output` forces it on or off for
 the endpoint.
 
-Occasion discovery, holiday checks and special-day decisions request JSON object mode.
+A special-day event title requests JSON object mode.
 Native Ollama receives `format: "json"` for these calls. Plain-text requests do not inherit
 that mode from an earlier decision.
 

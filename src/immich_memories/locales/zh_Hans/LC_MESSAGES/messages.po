@@ -107,12 +107,6 @@ msgstr "圣诞节"
 msgid "holiday.new_years_eve"
 msgstr "跨年夜"
 
-msgid "title.day_in_place_with"
-msgstr "{phrase}的一天"
-
-msgid "title.day_in_place_neutral"
-msgstr "{place} · 一天"
-
 # A special day a close family member was born on (#2667).
 msgid "title.birth"
 msgstr "{name}的诞生"

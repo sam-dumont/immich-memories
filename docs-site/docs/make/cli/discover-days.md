@@ -61,4 +61,4 @@ docker compose exec immich-memories immich-memories days-import --from /app/outp
 `--to days.json` would write inside the container. The shipped output mount makes the edited
 host file available at `/app/output/days.json`.
 
-[Special-day discovery rules](../../reference/special-days.md) covers windows, evidence, reader confirmation and repetition checks. [CLI reference](../../reference/cli-reference.md#discover-days) lists the options.
+[Special-day discovery rules](../../reference/special-days.md) covers what counts as an occasion (births, birthdays, events), which dates stay out (trips, holidays) and how each is named. [CLI reference](../../reference/cli-reference.md#discover-days) lists the options.

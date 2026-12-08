@@ -33,6 +33,24 @@ in `config.yaml`). That checks at most once a day, shows a banner you can dismis
 line to the run log. It is off by default because it is a call to GitHub; the
 [request](../reference/privacy-egress.md#update-check) carries nothing about your install.
 
+## From 1.0 to 1.1.0
+
+### A special day needs an occasion
+
+`discover-days` proposes a day only when it was a close family birth or birthday (from the people
+registry, with that person recognised on the day's pictures) or an event its pictures show. A busy ordinary day is no longer proposed, and no title
+falls back to "a day in `town`". Holidays are never special days anymore: the holiday film owns
+those dates, the way the trip film owns a trip's, so a race on a holiday goes in the holiday film.
+Titles name only the people the occasion is about, by first name ("Anniversaire de Kit"): whose
+birthday, whose birth, nobody for an event. See [Special-day discovery](../../reference/special-days.md).
+
+On Basic, with no reader to name events, only births and birthdays are found, so the catalogue
+stays empty until the people registry holds birth dates.
+
+Your catalogue still reads, and `days-due` counts every row from an older scan as judged by an older
+scan. `immich-memories discover-days --rescan` rebuilds it, or `--replace --since YEAR --until YEAR`
+one year. That replaces rows you added or edited by hand too, so `days-export` them first.
+
 ## From 1.0.0-rc.10 to 1.0.0
 
 ### Upload follows `upload.enabled` everywhere

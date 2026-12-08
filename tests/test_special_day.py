@@ -11,11 +11,24 @@ from datetime import UTC, date, datetime
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from immich_memories.analysis.special_days.detection import (  # noqa: F401
-    ask_if_special,
-    candidate_days,
-    sample_across_day,
-)
+from immich_memories.analysis.special_days.detection import candidate_days, sample_across_day
+from immich_memories.analysis.special_days.event_title import EventTitle
+from immich_memories.config.models.llm import LLMConfig
+
+_LLM = LLMConfig(enabled=True, model="fixture", base_url="http://localhost:43210/v1")
+
+
+def _named(day: list, payload: str) -> str:
+    """The event's title when the reader answers `payload`: the guard's verdict on it."""
+    for n, picture in enumerate(day):
+        picture.id = getattr(picture, "id", None) or f"p{n}"
+    # WHY: the model is the boundary; this pins what we accept back from it.
+    with patch("immich_memories.analysis.special_days.event_title._ask", return_value=payload):
+        return EventTitle(_LLM, None)(day)
+
+
+def _title(day: list, title: str) -> str:
+    return _named(day, f'{{"event": "yes", "title": "{title}"}}')
 
 
 def _asset(hour: int, minute: int = 0, day: int = 4) -> SimpleNamespace:
@@ -83,32 +96,6 @@ def test_the_sample_leans_on_the_hours_the_day_was_spent_in() -> None:
     assert sampled == sample_across_day(day, count=8)
 
 
-def test_an_unreachable_model_is_not_a_verdict() -> None:
-    """A failed question must not silently mark every day special."""
-    # WHY: the LLM is the external boundary; here it is simply down.
-    with patch(
-        "immich_memories.analysis.llm.query.query_llm", side_effect=OSError("no route to host")
-    ):
-        verdict = ask_if_special([_asset(10)], llm_config=SimpleNamespace())
-
-    assert verdict.special is False
-    assert verdict.title == ""
-
-
-def test_a_model_that_answers_with_nothing_is_not_a_verdict() -> None:
-    """A null content is documented mlx-vlm behaviour — llm_query retries it.
-
-    The JSON search sat outside the guard, so a None answer raised a
-    TypeError that travelled all the way out of a multi-hour scan.
-    """
-    # WHY: the LLM is the external boundary; here it answered with nothing.
-    with patch("immich_memories.analysis.special_days.detection._ask", return_value=None):
-        verdict = ask_if_special([_asset(10)], llm_config=SimpleNamespace())
-
-    assert verdict.special is False
-    assert verdict.title == ""
-
-
 class TestTitlesStayGrounded:
     """A title card is the wrong place for a plausible invention.
 
@@ -139,38 +126,35 @@ class TestTitlesStayGrounded:
             for hour in range(8, 16)
         ]
 
-    def _answer(self, day: list, payload: str) -> object:
-        # WHY: the model is the boundary; this pins what we do with its answer.
-        with patch("immich_memories.analysis.special_days.detection._ask", return_value=payload):
-            return ask_if_special(day, llm_config=SimpleNamespace())
+    def _answer(self, day: list, payload: str) -> str:
+        return _named(day, payload)
 
     def test_a_place_nobody_mentioned_is_dropped(self) -> None:
         day = self._day_with(city=None, names=["First Person", "Second Person"])
 
         result = self._answer(
-            day, '{"special": true, "title": "Two names at Someplace", "subtitle": ""}'
+            day, '{"event": "yes", "title": "Two names at Someplace", "subtitle": ""}'
         )
 
-        assert result.special is True, "the day is still an occasion"
-        assert result.title == "", "but it cannot be named after a place nobody was in"
+        assert result == "", "a day cannot be named after a place nobody was in"
 
     def test_a_place_that_is_in_the_data_survives(self) -> None:
         day = self._day_with(city="Someplace", names=["First Person"])
 
         result = self._answer(
-            day, '{"special": true, "title": "A name at Someplace", "subtitle": ""}'
+            day, '{"event": "yes", "title": "A name at Someplace", "subtitle": ""}'
         )
 
-        assert result.title == "A name at Someplace"
+        assert result == "A name at Someplace"
 
     def test_ordinary_words_do_not_need_grounding(self) -> None:
         day = self._day_with(city=None, names=[])
 
         result = self._answer(
-            day, '{"special": true, "title": "A long Saturday morning", "subtitle": ""}'
+            day, '{"event": "yes", "title": "A long Saturday morning", "subtitle": ""}'
         )
 
-        assert result.title == "A long Saturday morning"
+        assert result == "A long Saturday morning"
 
     def test_coordinates_let_the_model_name_what_it_sees(self) -> None:
         """With GPS the model may read the pictures and the map.
@@ -183,10 +167,10 @@ class TestTitlesStayGrounded:
 
         result = self._answer(
             day,
-            '{"special": true, "title": "Audi R8 V10 Track Day at Nearby", "subtitle": ""}',
+            '{"event": "yes", "title": "Audi R8 V10 Track Day at Nearby", "subtitle": ""}',
         )
 
-        assert result.title == "Audi R8 V10 Track Day at Nearby"
+        assert result == "Audi R8 V10 Track Day at Nearby"
 
     def test_a_guessed_brand_name_is_dropped_when_the_day_is_unplaced(self) -> None:
         """Told twice not to name an event it could not read, it still guessed.
@@ -206,19 +190,19 @@ class TestTitlesStayGrounded:
         day = self._day_with(city=None, names=[], gps=False)
 
         result = self._answer(
-            day, '{"special": true, "title": "Attending GitLab All-Hands", "subtitle": ""}'
+            day, '{"event": "yes", "title": "Attending GitLab All-Hands", "subtitle": ""}'
         )
 
-        assert result.title == ""
+        assert result == ""
 
     def test_a_car_the_model_can_see_is_not_a_guessed_brand(self) -> None:
         day = self._day_with(city="Someplace", names=[], gps=True)
 
         result = self._answer(
-            day, '{"special": true, "title": "Driving an R8 at Someplace", "subtitle": ""}'
+            day, '{"event": "yes", "title": "Driving an R8 at Someplace", "subtitle": ""}'
         )
 
-        assert result.title == "Driving an R8 at Someplace"
+        assert result == "Driving an R8 at Someplace"
 
 
 class TestATitleHasToBeATitle:
@@ -245,35 +229,26 @@ class TestATitleHasToBeATitle:
             for hour in range(9, 17)
         ]
 
-    def _answer(self, day: list, title: str) -> object:
-        # WHY: the model is the boundary; this pins what we accept from it.
-        with patch(
-            "immich_memories.analysis.special_days.detection._ask",
-            return_value=f'{{"special": true, "title": "{title}", "what": "something"}}',
-        ):
-            return ask_if_special(day, llm_config=SimpleNamespace())
+    def _answer(self, day: list, title: str) -> str:
+        return _title(day, title)
 
     def test_a_date_is_not_a_title(self) -> None:
-        """Asked again and answered with the date again, so the day is left
-        with the plainest thing its own pictures recorded."""
-        assert self._answer(self._day([]), "Monday 13 August 2007").title == "A day in Anytown"
+        assert self._answer(self._day([]), "Monday 13 August 2007") == ""
 
     def test_a_persons_name_is_not_a_title(self) -> None:
         day = self._day(["Third Person"])
 
-        assert self._answer(day, "Third Person").title == "A day in Anytown"
+        assert self._answer(day, "Third Person") == ""
+
+    def test_nobody_on_the_pictures_reaches_an_events_title(self) -> None:
+        day = self._day(["Third Person"])
+
+        assert self._answer(day, "Scout camp with Third") == ""
 
     def test_saying_what_happened_is(self) -> None:
         day = self._day(["Third Person"])
 
-        assert self._answer(day, "Scout camp at Anytown").title == "Scout camp at Anytown"
-
-    def test_rejecting_a_title_does_not_reject_the_day(self) -> None:
-        """A day with a useless title is still a day something happened on."""
-        verdict = self._answer(self._day([]), "Monday 13 August 2007")
-
-        assert verdict.title == "A day in Anytown"
-        assert verdict.special is True
+        assert self._answer(day, "Scout camp at Anytown") == "Scout camp at Anytown"
 
 
 class TestAPlaceHasToBeSomewhereTheDayWas:
@@ -300,23 +275,18 @@ class TestAPlaceHasToBeSomewhereTheDayWas:
             for hour in range(8, 16)
         ]
 
-    def _answer(self, day: list, title: str) -> object:
-        # WHY: the model is the boundary; this pins what we accept back.
-        with patch(
-            "immich_memories.analysis.special_days.detection._ask",
-            return_value=f'{{"special": true, "title": "{title}", "subtitle": ""}}',
-        ):
-            return ask_if_special(day, llm_config=SimpleNamespace())
+    def _answer(self, day: list, title: str) -> str:
+        return _title(day, title)
 
     def test_a_circuit_the_day_never_visited_is_dropped(self) -> None:
         day = self._day(["Someplace", "Nearby"])
 
-        assert self._answer(day, "A drive day at Circuit de a place").title == ""
+        assert self._answer(day, "A drive day at Circuit de a place") == ""
 
     def test_the_place_it_was_actually_at_survives(self) -> None:
         day = self._day(["Someplace", "Nearby"])
 
-        assert self._answer(day, "A drive day at Someplace").title == "A drive day at Someplace"
+        assert self._answer(day, "A drive day at Someplace") == "A drive day at Someplace"
 
     def test_the_other_spelling_of_a_local_place_survives(self) -> None:
         """EXIF carries the local spelling; the model writes the English one.
@@ -327,7 +297,7 @@ class TestAPlaceHasToBeSomewhereTheDayWas:
         """
         day = self._day(["Gantvile", "Othertown"])
 
-        assert self._answer(day, "A Sunday morning run in Ghantville").title == (
+        assert self._answer(day, "A Sunday morning run in Ghantville") == (
             "A Sunday morning run in Ghantville"
         )
 
@@ -355,13 +325,8 @@ class TestTheGroundingFilterKeepsWhatItPromised:
             for hour in range(8, 16)
         ]
 
-    def _answer(self, day: list, title: str) -> object:
-        # WHY: the model is the boundary; this pins what we accept back.
-        with patch(
-            "immich_memories.analysis.special_days.detection._ask",
-            return_value=f'{{"special": true, "title": "{title}", "subtitle": ""}}',
-        ):
-            return ask_if_special(day, llm_config=SimpleNamespace())
+    def _answer(self, day: list, title: str) -> str:
+        return _title(day, title)
 
     def test_an_infinitive_is_not_a_place_the_day_never_visited(self) -> None:
         """ "A Day to Remember" read "Remember" as somewhere it had not been.
@@ -371,7 +336,7 @@ class TestTheGroundingFilterKeepsWhatItPromised:
         """
         day = self._day(["Someplace", "Nearby"])
 
-        assert self._answer(day, "A Day to Remember").title == "A Day to Remember"
+        assert self._answer(day, "A Day to Remember") == "A Day to Remember"
 
     def test_a_guessed_conference_dies_at_a_place_the_day_does_know(self) -> None:
         """Both recorded inventions happened at located venues.
@@ -383,7 +348,7 @@ class TestTheGroundingFilterKeepsWhatItPromised:
         """
         day = self._day(["Someplace", "Nearby"])
 
-        assert self._answer(day, "Attending GitLab All-Hands").title == ""
+        assert self._answer(day, "Attending GitLab All-Hands") == ""
 
     def test_a_destination_the_day_never_reached_is_still_checked(self) -> None:
         """ "to" introduces a destination as readily as it introduces a verb.
@@ -393,13 +358,13 @@ class TestTheGroundingFilterKeepsWhatItPromised:
         """
         day = self._day(["Someplace", "Nearby"])
 
-        assert self._answer(day, "Road Trip to Faraway").title == ""
+        assert self._answer(day, "Road Trip to Faraway") == ""
 
     def test_a_guessed_name_still_dies_on_a_day_with_no_location(self) -> None:
         """The failure the check exists for: a hall of lanyards, named."""
         day = self._day([None], gps=False)
 
-        assert self._answer(day, "Attending KubeCon").title == ""
+        assert self._answer(day, "Attending KubeCon") == ""
 
     def test_the_english_name_of_a_local_city_is_the_same_place(self) -> None:
         """EXIF carries the local spelling and the model writes the English one.
@@ -410,7 +375,7 @@ class TestTheGroundingFilterKeepsWhatItPromised:
         """
         day = self._day(["Bruxelles"])
 
-        assert self._answer(day, "A long lunch in Brussels").title == ("A long lunch in Brussels")
+        assert self._answer(day, "A long lunch in Brussels") == ("A long lunch in Brussels")
 
 
 class TestADayEndsWhenThePhotographsDo:
@@ -502,121 +467,26 @@ class TestANumberIsAClaimLikeAnyOther:
             for hour in range(8, 16)
         ]
 
-    def _answer(self, described: str, title: str, subtitle: str = "") -> object:
-        # WHY: the model is the boundary; this pins what we accept back from it.
-        with patch(
-            "immich_memories.analysis.special_days.detection._ask",
-            return_value=f'{{"special": true, "title": "{title}", "subtitle": "{subtitle}"}}',
-        ):
-            return ask_if_special(self._day(described), llm_config=SimpleNamespace())
+    def _answer(self, described: str, title: str) -> str:
+        return _title(self._day(described), title)
 
     def test_a_distance_nothing_recorded_is_not_a_title(self) -> None:
         result = self._answer("a crowd of runners in numbered bibs", "The 10K at Anytown")
 
-        assert result.special is True, "the day is still an occasion"
-        assert result.title == "", "but nothing on it said how far anybody ran"
+        assert result == "", "nothing on the day said how far anybody ran"
 
     def test_the_distance_the_pictures_actually_show_survives(self) -> None:
         result = self._answer("runners passing the 20K marker", "The 20K at Anytown")
 
-        assert result.title == "The 20K at Anytown"
+        assert result == "The 20K at Anytown"
 
     def test_the_same_distance_written_differently_is_the_same_distance(self) -> None:
         """ "20 km" in a description and "20km" in a title are one claim."""
         result = self._answer("runners passing the 20 km marker", "A 20km morning at Anytown")
 
-        assert result.title == "A 20km morning at Anytown"
+        assert result == "A 20km morning at Anytown"
 
     def test_a_race_the_pictures_never_showed_is_not_a_title(self) -> None:
         result = self._answer("a crowd of runners in numbered bibs", "Marathon day at Anytown")
 
-        assert result.title == ""
-
-    def test_the_line_under_the_title_is_held_to_the_same_rule(self) -> None:
-        result = self._answer(
-            "a crowd of runners in numbered bibs",
-            "A morning of running",
-            subtitle="Twenty thousand of us over 10 miles",
-        )
-
-        assert result.title == "A morning of running"
-        assert result.subtitle == ""
-
-
-def test_the_prompt_grounds_every_specific_and_not_only_places() -> None:
-    """One affirmative rule rather than a list of things not to say.
-
-    The rule it replaces was scoped to places, so a made-up distance was
-    never addressed by it at all — and answering that by appending another
-    prohibition is a game with no end.
-    """
-    from immich_memories.analysis.special_days.detection import _PROMPT
-
-    guidance = _PROMPT.split("{lines}")[0]
-
-    assert "distance" in guidance and "count" in guidance
-
-
-def _answers(monkeypatch, *replies):
-    from immich_memories.analysis.special_days import detection as special_day
-
-    asked = []
-
-    # WHY: the model call is the network boundary; each reply is what it sent back.
-    def _reply(prompt, _llm_config, _timeout, thinking=False):
-        asked.append(prompt)
-        return replies[min(len(asked), len(replies)) - 1]
-
-    monkeypatch.setattr(special_day, "_ask", _reply)
-    return asked
-
-
-def test_an_answer_that_cannot_be_read_is_asked_again(monkeypatch) -> None:
-    """A small model sometimes answers a day in prose. That is not a verdict on the day."""
-    asked = _answers(
-        monkeypatch,
-        "It looks like a lovely day out.",
-        '{"special": true, "title": "Race day", "subtitle": null, "what": "a race", "window": null}',
-    )
-    day = [_asset(h, m) for h in range(9, 15) for m in (0, 30)]
-
-    verdict = ask_if_special(day, llm_config=SimpleNamespace())
-
-    assert len(asked) == 2
-    assert verdict.judged and verdict.special and verdict.title == "Race day"
-
-
-def test_a_day_left_unjudged_says_why(monkeypatch) -> None:
-    _answers(monkeypatch, "It looks like a lovely day out.")
-    day = [_asset(h, m) for h in range(9, 15) for m in (0, 30)]
-
-    verdict = ask_if_special(day, llm_config=SimpleNamespace())
-
-    assert not verdict.judged
-    assert "could not be read" in verdict.unjudged_because
-
-
-def test_the_day_question_hears_what_was_sent_from_the_day_marked_as_sent(monkeypatch) -> None:
-    from immich_memories.analysis.special_days import detection as special_day
-
-    seen = {}
-
-    # WHY: the model call is the network boundary; the prompt it is handed is under test.
-    def _capture(prompt, _llm_config, _timeout, thinking=False):
-        seen["prompt"] = prompt
-        return '{"special": false, "title": "", "subtitle": null, "what": "", "window": null}'
-
-    monkeypatch.setattr(special_day, "_ask", _capture)
-    own = [_asset(h, m) for h in range(9, 15) for m in (0, 30)]
-    sent = [_asset(h, 5) for h in range(9, 14)]
-    for n, asset in enumerate(own + sent):
-        asset.id = f"p{n}"
-    captions = {a.id: "a runner on a path" for a in own} | {
-        a.id: "runners in an obstacle race" for a in sent
-    }
-
-    ask_if_special(own, llm_config=SimpleNamespace(), captions=captions, forwarded=sent)
-
-    forwarded = seen["prompt"].split("forwarded", 1)[1]
-    assert "obstacle race" in forwarded
-    assert "obstacle race" not in seen["prompt"].split("forwarded", 1)[0]
+        assert result == ""

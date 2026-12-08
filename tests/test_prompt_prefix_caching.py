@@ -222,13 +222,15 @@ def _title_prompts() -> tuple[str, str]:
 
 
 def _special_day_prompts() -> tuple[str, str]:
-    from immich_memories.analysis.special_days.detection import _PROMPT
+    from collections import Counter
 
-    # The install's language is the same on every call, so it belongs to the shared head.
-    return (
-        _PROMPT.format(lines="09:00 a river", language="French"),
-        _PROMPT.format(lines="10:00 a park\n11:00 a beach", language="French"),
-    )
+    from immich_memories.analysis.special_days.event_title import EventFacts, title_prompt
+
+    def facts(town: str) -> EventFacts:
+        return EventFacts(12, 3, False, Counter({town: 12}), Counter(), ("a race",))
+
+    # A small prompt: only its first line, with the version, is the same on every call.
+    return title_prompt(facts("Racetown"), "fr"), title_prompt(facts("Faraway"), "fr")
 
 
 # Byte floors for the head each stage hands a server on every call. Lower bounds on what
@@ -244,7 +246,7 @@ STAGES = [
     ("story-pick", _pick_prompts, 900),
     ("episode-read", _episode_read_prompts, 800),
     ("title", _title_prompts, 1500),
-    ("special-day", _special_day_prompts, 900),
+    ("special-day", _special_day_prompts, 100),
 ]
 
 

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
-from immich_memories.analysis.special_days.detection import SpecialDay
+from immich_memories.analysis.special_days.occasion import Born
 from immich_memories.api.models import AssetType
 from immich_memories.automation.catalogue import entries_from, load_catalogue, save_catalogue
 from immich_memories.automation.special_day_scan import (
@@ -38,8 +38,13 @@ def _asset(hour: int, minute: int = 0, day: int = 13) -> SimpleNamespace:
         id=f"a-{day:02d}-{hour:02d}-{minute:02d}",
         file_created_at=datetime(2021, 4, day, hour, minute, tzinfo=UTC),
         exif_info=SimpleNamespace(city="Someplace", country="Belgium"),
-        people=[],
+        # Kit, whose birth makes the day an occasion with no reader, is on every picture.
+        people=[SimpleNamespace(id="kit", name="Kit")],
     )
+
+
+# A close family birth on the day the tests photograph: an occasion that needs no reader.
+_BORN_THAT_DAY = {date(2021, 4, 13): (Born("Kit", ("kit",)),)}
 
 
 def _a_full_day() -> list[SimpleNamespace]:
@@ -75,64 +80,29 @@ def _home_config() -> TripsConfig:
     return TripsConfig(homebase_latitude=_HOME[0], homebase_longitude=_HOME[1])
 
 
-class TestAHolidayIsOnlySkippedWhenTheDayLooksLikeOne:
-    """The date alone was enough to drop a day, and dates collide.
-
-    A track-day excursion fell on a holiday: 133 photographs, seven active
-    hours, 67 km from home. It would have ranked third in its year and never
-    reached the ranking at all, because the calendar said the holiday memory
-    already had that date covered.
-    """
+class TestAHolidayIsTheHolidayFilms:
+    """A track-day excursion fell on a holiday: 133 photographs, seven active hours, 67 km from
+    home. The holiday film is cut from that date, so the special-day scan leaves it alone,
+    whatever the pictures show, the way it leaves a trip's dates to the trip film."""
 
     @pytest.fixture(autouse=True)
-    def _a_model_that_says_yes(self, monkeypatch) -> None:
-        # WHY: ask_if_special is the LLM call; which days reach it is the subject.
+    def _a_reader_that_would_name_the_event(self, monkeypatch) -> None:
+        # WHY: the event title is the LLM call; no holiday date may reach it.
         monkeypatch.setattr(
-            "immich_memories.automation.special_day_scan.ask_if_special",
-            lambda *_a, **_k: SpecialDay(
-                special=True, title="A day", subtitle="", what="out", window=None
-            ),
-        )
-        self.the_holiday: bool | None = False
-        # WHY: the holiday question is the same text boundary; each test says what it answers.
-        monkeypatch.setattr(
-            "immich_memories.automation.special_day_scan.was_the_holiday",
-            lambda *_a, **_k: self.the_holiday,
+            "immich_memories.analysis.special_days.event_title._ask",
+            lambda *_a, **_k: pytest.fail("a holiday date reached the reader"),
         )
 
-    def test_a_holiday_spent_away_from_home_still_reaches_the_model(self) -> None:
-        found = scan_year(
-            _christmas_day(_AWAY),
-            llm_config=None,
-            home=_HOME,
-            trips_config=_home_config(),
+    def _scan(self, assets: list) -> list:
+        from tests.test_special_day_occasions import _LLM
+
+        return scan_year(
+            assets, llm_config=_LLM, home=_HOME, trips_config=_home_config(), country="BE"
         )
 
-        assert [d.day for d in found] == [date(2021, 12, 25)]
-
-    def test_a_holiday_kept_at_home_is_skipped_when_its_occasion_was_the_holiday(self) -> None:
-        """The holiday memory does cover this one, which is why the skip exists."""
-        self.the_holiday = True
-        found = scan_year(
-            _christmas_day(_HOME),
-            llm_config=None,
-            home=_HOME,
-            trips_config=_home_config(),
-        )
-
-        assert found == []
-
-    def test_a_holiday_the_reader_could_not_answer_for_is_skipped_as_before(self) -> None:
-        """No answer contradicts the holiday, so the date stands as it always did."""
-        self.the_holiday = None
-        unplaced = _christmas_day(_HOME)
-        for asset in unplaced:
-            asset.exif_info.latitude = None
-            asset.exif_info.longitude = None
-
-        found = scan_year(unplaced, llm_config=None, home=_HOME, trips_config=_home_config())
-
-        assert found == []
+    @pytest.mark.parametrize("where", [_AWAY, _HOME], ids=["away", "at home"])
+    def test_a_holiday_is_never_a_special_day(self, where) -> None:
+        assert self._scan(_christmas_day(where)) == []
 
 
 def test_trip_detection_runs_with_the_thresholds_this_library_configured(monkeypatch) -> None:
@@ -149,11 +119,6 @@ def test_trip_detection_runs_with_the_thresholds_this_library_configured(monkeyp
         return []
 
     monkeypatch.setattr("immich_memories.automation.special_day_scan.detect_trips", _record)
-    # WHY: ask_if_special is the LLM call, and no day needs to reach it here.
-    monkeypatch.setattr(
-        "immich_memories.automation.special_day_scan.ask_if_special",
-        lambda *_a, **_k: SpecialDay(special=False, title="", subtitle="", what="", window=None),
-    )
 
     scan_year(
         _a_full_day(),
@@ -195,13 +160,6 @@ def test_without_a_homebase_the_scan_excludes_no_days(monkeypatch) -> None:
     Guessing a home is worse than having none: every day at the real home
     reads as away, and the catalogue comes back empty.
     """
-    # WHY: ask_if_special is the LLM call; the verdict is not what this tests.
-    monkeypatch.setattr(
-        "immich_memories.automation.special_day_scan.ask_if_special",
-        lambda *_a, **_k: SpecialDay(
-            special=True, title="A day", subtitle="", what="out", window=None
-        ),
-    )
     # WHY: detect_trips reverse-geocodes over the network, and without a home
     # there is nothing for it to measure against — it must not run at all.
     monkeypatch.setattr(
@@ -209,38 +167,9 @@ def test_without_a_homebase_the_scan_excludes_no_days(monkeypatch) -> None:
         lambda *_a, **_k: pytest.fail("trip detection ran without a homebase"),
     )
 
-    found = scan_year(_a_full_day(), llm_config=None, home=None)
+    found = scan_year(_a_full_day(), llm_config=None, home=None, births=_BORN_THAT_DAY)
 
     assert [d.day for d in found] == [date(2021, 4, 13)]
-
-
-def test_the_prompt_lines_are_the_day_sampled_once(monkeypatch) -> None:
-    """One sample, in the order the pictures were taken.
-
-    Sampling twice, at two different counts, is what made the prompt read one
-    picture's time, place and names against another's, and the grounding filter
-    then judged a title built on that.
-    """
-    from immich_memories.analysis.special_days import detection as special_day
-    from immich_memories.analysis.special_days.detection import ask_if_special, sample_across_day
-
-    day = [_asset(h, m) for h in range(9, 15) for m in (0, 30)]
-    seen: dict = {}
-
-    # WHY: the model call is the network boundary; the prompt it is handed is the
-    # whole point of the test.
-    def _capture(prompt, _llm_config, _timeout, thinking=False):
-        seen["prompt"] = prompt
-        return '{"special": false}'
-
-    monkeypatch.setattr(special_day, "_ask", _capture)
-
-    ask_if_special(day, llm_config=SimpleNamespace())
-
-    import re
-
-    times = re.findall(r"^  (\d\d:\d\d)", seen["prompt"], re.MULTILINE)
-    assert times == [a.file_created_at.strftime("%H:%M") for a in sample_across_day(day)]
 
 
 def test_the_catalogue_records_how_long_the_day_stayed_awake(monkeypatch) -> None:
@@ -250,17 +179,9 @@ def test_the_catalogue_records_how_long_the_day_stayed_awake(monkeypatch) -> Non
     threw the number away, so nothing downstream could size a memory by how
     long the day actually ran.
     """
-    # WHY: ask_if_special is the LLM call; the day's own hours are the subject.
-    monkeypatch.setattr(
-        "immich_memories.automation.special_day_scan.ask_if_special",
-        lambda *_a, **_k: SpecialDay(
-            special=True, title="A long evening out", subtitle="", what="out", window=None
-        ),
-    )
-
     evening = [_asset(h, m) for h in range(17, 23) for m in (0, 15, 30, 45)]
 
-    found = scan_year(evening, llm_config=None, home=None)
+    found = scan_year(evening, llm_config=None, home=None, births=_BORN_THAT_DAY)
 
     assert [d.active_hours for d in found] == [6]
 
@@ -273,17 +194,10 @@ def test_a_run_that_crossed_midnight_is_measured_as_the_one_night_it_was(monkeyp
     three of its six hours, and a memory scoped to that date ends at
     midnight, halfway through the thing that happened.
     """
-    # WHY: ask_if_special is the LLM call; where the night's hours fall is the subject.
-    monkeypatch.setattr(
-        "immich_memories.automation.special_day_scan.ask_if_special",
-        lambda *_a, **_k: SpecialDay(
-            special=True, title="A long evening out", subtitle="", what="out", window=None
-        ),
-    )
     evening = [_asset(h, m, day=13) for h in (21, 22, 23) for m in (0, 15, 30, 45)]
     small_hours = [_asset(h, m, day=14) for h in (0, 1, 2) for m in (0, 15, 30, 45)]
 
-    found = scan_year(evening + small_hours, llm_config=None, home=None)
+    found = scan_year(evening + small_hours, llm_config=None, home=None, births=_BORN_THAT_DAY)
 
     assert [(d.day, d.active_hours) for d in found] == [(date(2021, 4, 13), 6)]
     assert found[0].run_start == datetime(2021, 4, 13, 21, 0, tzinfo=UTC)
@@ -517,15 +431,6 @@ def test_media_the_camera_never_shot_is_gone_before_the_day_is_counted(monkeypat
     its active hours toward the thresholds, and they could be sampled into the
     prompt — so the model narrated pictures the owner never took.
     """
-    seen: list[list] = []
-
-    # WHY: ask_if_special is the LLM call; what reaches it is the whole subject here.
-    def _name(items, *_a, **_k):
-        seen.append(items)
-        return SpecialDay(special=True, title="A day", subtitle="", what="out")
-
-    monkeypatch.setattr("immich_memories.automation.special_day_scan.ask_if_special", _name)
-
     shot = []
     for hour in range(9, 12):
         for minute in (0, 20, 40):
@@ -541,11 +446,17 @@ def test_media_the_camera_never_shot_is_gone_before_the_day_is_counted(monkeypat
             asset.type = AssetType.IMAGE
             received.append(asset)
 
-    found = scan_year(shot + received, llm_config=None, home=None, analysis_config=AnalysisConfig())
+    found = scan_year(
+        shot + received,
+        llm_config=None,
+        home=None,
+        analysis_config=AnalysisConfig(),
+        births=_BORN_THAT_DAY,
+        still_seconds=5.0,
+    )
 
-    # The day is the nine the camera shot; the other twenty-seven never reach a reader.
+    # The day is the nine the camera shot; the other twenty-seven never count.
     assert [d.photos for d in found] == [9]
-    assert [len(items) for items in seen] == [9]
 
 
 def test_december_does_not_reach_into_the_next_year() -> None:
@@ -598,7 +509,3 @@ def test_the_catalogue_never_defaults_into_the_working_directory():
             default = Path(param.default)
             assert default.is_absolute(), f"{command_name} --{param.name} defaults to CWD"
             assert Path.home() in default.parents
-
-
-# Which runs the sequence reader names is not these tests' subject (#1093).
-pytestmark = pytest.mark.usefixtures("every_run_an_occasion")

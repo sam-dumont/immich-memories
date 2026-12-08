@@ -1,23 +1,15 @@
-"""What a day may be called, and what to call it when the model's answer cannot be.
+"""What a day may be called.
 
-The model writes the title; this decides whether the day can support it. Asked
+The model writes an event's title; this decides whether the day can support it. Asked
 about a night out with no city and no GPS anywhere in it, the model answered
 with three names and a town — the names real, the town invented — and a title
-card is the wrong place for a plausible invention.
-
-Dropping the invention is only half the job. A 2010 scan put days in the
-catalogue titled "Six images captured between 07:32 and 16:06, tracing a route
-from weathered apar": the day's own description, cut at eighty characters and
-wearing a title's hat, because the drop left nothing else to show. So a dropped
-title is asked for once more, and what is kept after that is the plainest true
-thing the day still knows — where it was, or what it was. There is no
-date-derived last resort here on purpose: the date is already on the card, and
-a day nothing can name is a day the catalogue is better off not keeping.
+card is the wrong place for a plausible invention. A title the day cannot support
+is dropped, and an event nothing can name is not kept: there is no fallback title
+made of the place or the date, which are already on the card.
 """
 
 from __future__ import annotations
 
-import collections
 import logging
 import re
 import unicodedata
@@ -112,33 +104,6 @@ def title_the_day_can_keep(written: str, assets: list, *, evidence: str, locale:
     )
 
 
-def line_the_day_can_keep(written: str, assets: list, *, evidence: str, locale: str = "en") -> str:
-    """The line under the title, held to the same rule as the title."""
-    return _only_if_grounded(written, assets, evidence, locale)
-
-
-def honest_title(assets: list, *, what: str, evidence: str, locale: str = "en") -> str:
-    """What to call a day whose own title was dropped, or nothing.
-
-    The place comes before `what` because it is the checked signal: it is read
-    off the day's own EXIF, while `what` is another line of the same answer the
-    guard just refused. And `what` is only a title when it reads as one — the
-    model writes that field as a caption as readily as a name, and the
-    description it wrote for a day in 2010 is what put a truncated sentence on
-    a title card in the first place.
-
-    Nothing at all is a valid answer. A day the library cannot name honestly is
-    refused rather than rendered under a generic date, here as everywhere else.
-    """
-    if not what:
-        return ""
-    if found := place_and_kind_from_assets(assets):
-        return day_in_place(*found, locale)
-    if not _reads_as_a_title(what):
-        return ""
-    return title_the_day_can_keep(what, assets, evidence=evidence, locale=locale)
-
-
 def birth_title(born: Sequence[str], locale: str) -> str:
     """The day these people were born, as the film's language names a birth, or nothing.
 
@@ -151,108 +116,12 @@ def birth_title(born: Sequence[str], locale: str) -> str:
     return elide_french(named) if locale == "fr" else named
 
 
-def day_in_place(place_name: str, kind: str, locale: str) -> str:
-    """ "A day in {place}" with the right preposition, never a wrong one.
-
-    Reuses the trip machinery (`place_phrases`): a language with a rule for
-    this place's kind gets a proper phrase ("en France", "we Włoszech"); a
-    language or a place with none (Polish/Russian/Japanese/Chinese/Korean do
-    not cover every city and region, and some locales have no module at all)
-    gets the neutral form with no preposition at all, place first -- the same
-    rule the trip title follows (see `_trip_titles.generate_trip_title`).
-    """
-    from immich_memories.i18n_places import localise_country, localise_place
-    from immich_memories.place_phrases import Place, place_phrase
-
-    if phrase := place_phrase(locale, Place(place_name, kind)):
-        return film_text("title.day_in_place_with", locale, phrase=phrase)
-    localised = (
-        localise_country(place_name, locale)
-        if kind == "country"
-        else (localise_place(place_name, locale) or place_name)
-    )
-    return film_text("title.day_in_place_neutral", locale, place=localised)
-
-
 def title_language(locale: str) -> str:
     """The language a day's title is asked for in, as the title prompts name it."""
     return LANGUAGE_NAMES.get(locale, LANGUAGE_NAMES["en"])
 
 
-def retitle_prompt(lines: str, *, rejected: str, assets: list, locale: str = "en") -> str:
-    """Ask again for a title, saying what the last one claimed and what a title may claim.
-
-    Told once, positively, rather than handed the growing list of things not to
-    say: the model usually can write a grounded title on a second try, and the
-    thing it got wrong is worth naming because it is the thing it is otherwise
-    about to write again.
-    """
-    unplaced = (
-        ""
-        if _knows_where_it_was(assets)
-        else "\nNothing on this day records where it was, so no place name can be right.\n"
-    )
-    return _RETITLE_PROMPT.format(
-        lines=lines, rejected=rejected, unplaced=unplaced, language=title_language(locale)
-    )
-
-
-# The day's lines and the rejected title are last, so the instruction above them is one
-# byte-identical prefix across every retitle (#981).
-_RETITLE_PROMPT = """The same day again, one line per picture, in the order they were taken.
-
-Write another title for it. A first one was written and put aside because it claims
-something the lines do not show. Every specific in the new one — a place, a distance, a
-count, a name — comes from those lines: write what they show, as concretely as they show
-it, and nothing more. Not the date and not a name on its own; both are already on the card.
-Write it in {language}.
-
-Answer with STRICT JSON only, no prose:
-{{"title": "<a few words>"}}
-{unplaced}
-PUT ASIDE: "{rejected}"
-
-{lines}"""
-
-
-# A title is a few words; the day's description is a sentence. The model writes
-# `what` as either, and the sentence is what reached the catalogue as a title:
-# "Six images captured between 07:32 and 16:06, tracing a route from weathered
-# apar" is the day described, truncated, and it is 12 words with a clock in it.
-_TITLE_WORDS = 6
 _A_CLOCK = re.compile(r"\d{1,2}:\d{2}")
-
-
-def _reads_as_a_title(text: str) -> bool:
-    words = text.split()
-    return bool(words) and len(words) <= _TITLE_WORDS and not _A_CLOCK.search(text)
-
-
-# A day's EXIF field, and the `place_phrases.Place` kind the same word names:
-# a city is a city, a state is the closest thing EXIF has to a region, and a
-# bare country name is a country -- so the film-time fallback can pick the
-# right preposition instead of guessing one from the string alone.
-_EXIF_PLACE_KINDS = (("city", "city"), ("state", "region"), ("country", "country"))
-
-
-def place_and_kind_from_assets(assets: list) -> tuple[str, str] | None:
-    """The place the day's own pictures name most often, and what kind it is.
-
-    Coordinates are not a place name: a day with GPS and no city has nowhere
-    this can name, and inventing one from the numbers is the failure the guard
-    above exists for. Public because the film-time title falls back to the same
-    reading of a day's own EXIF when no model is there to translate the catalogue's
-    English title (see ``titles.film_title``).
-    """
-    for attr, kind in _EXIF_PLACE_KINDS:
-        names = collections.Counter(
-            str(value)
-            for asset in assets
-            if (value := getattr(getattr(asset, "exif_info", None), attr, None))
-        )
-        if names:
-            return names.most_common(1)[0][0], kind
-    return None
 
 
 def _named_people(assets: list) -> set[str]:
@@ -262,6 +131,16 @@ def _named_people(assets: list) -> set[str]:
         for person in (getattr(asset, "people", None) or [])
         if getattr(person, "name", "")
     }
+
+
+def names_someone(text: str, assets: list) -> bool:
+    """Whether a title names one of the people on the day's pictures, by any word of their name.
+
+    Only the title's capitalised words are read: a name is written that way, and the small words
+    some names share with a title ("de", "la", "van") are not.
+    """
+    named = {_fold(word) for word in _people_words(assets)}
+    return any(_fold(word) in named for word in re.findall(_WORD, text) if word[:1].isupper())
 
 
 def _people_words(assets: list) -> set[str]:

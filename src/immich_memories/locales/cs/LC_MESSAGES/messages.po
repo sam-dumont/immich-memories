@@ -108,12 +108,6 @@ msgstr "Vánoce"
 msgid "holiday.new_years_eve"
 msgstr "Silvestr"
 
-msgid "title.day_in_place_with"
-msgstr "Den {phrase}"
-
-msgid "title.day_in_place_neutral"
-msgstr "{place} · Jeden den"
-
 # A special day a close family member was born on (#2667).
 msgid "title.birth"
 msgstr "Narození: {name}"
