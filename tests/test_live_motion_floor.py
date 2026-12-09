@@ -405,3 +405,17 @@ def test_a_burst_that_falls_short_at_render_plays_its_photo(tmp_path, monkeypatc
     assert held == [None]
     assert [clip.is_photo for clip in result] == [True]
     assert [clip.duration for clip in result] == [config.photos.duration]
+
+
+@pytest.mark.parametrize(
+    ("seconds", "shown"),
+    [(2.47, "2.4 s"), (2.4999999, "2.4 s"), (2.3, "2.3 s"), (1.21, "1.2 s")],
+)
+def test_a_clip_just_under_the_floor_never_reads_as_reaching_it(tmp_path, seconds, shown):
+    captured, shutters = library(tmp_path, [LONE_SHORT])
+    rendering = replace(the_rendering(captured, true_gaps(shutters)), duration_seconds=seconds)
+
+    reason = rendering.still_reason
+
+    assert reason is not None
+    assert f"only {shown}, under the 2.5 s motion needs" in reason

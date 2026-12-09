@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from decimal import ROUND_DOWN, Decimal
 from math import isfinite
 from typing import Any, cast
 
@@ -81,8 +82,10 @@ class MotionRendering:
         clip = (
             "its Live Photo clip runs" if recordings == 1 else f"{recordings} Live Photos stitch to"
         )
+        # Rounded down, never to nearest: a 2.47 s clip read "2.5 s, under the 2.5 s" (#3033).
+        shown = Decimal(repr(self.duration_seconds)).quantize(Decimal("0.1"), rounding=ROUND_DOWN)
         return (
-            f"Shown as a still: {clip} only {self.duration_seconds:.1f} s, "
+            f"Shown as a still: {clip} only {shown} s, "
             f"under the {self.minimum_seconds:g} s motion needs"
         )
 
