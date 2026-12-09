@@ -100,8 +100,7 @@ def _register_discover(main: click.Group) -> None:
         """
         found = _scan_library(since, until, also_skip, rescan=rescan, replace=replace)
         _write_catalogue(found, rescan=rescan or replace)
-        days = sum(1 for entry in found if entry.get("day"))
-        print_success(f"{days} special days in the catalogue")
+        print_success(f"{len(entries_from(found))} special days in the catalogue")
 
 
 def _register_due(main: click.Group) -> None:
@@ -255,16 +254,18 @@ def _carried_forward(
     if not replace:
         return existing
     outside, _ = rows_outside(existing, since, until)
-    kept, dropped = rows_outside(
-        existing, since, until, keep=None if reads_events else needs_a_reader
-    )
+    kept, _ = rows_outside(existing, since, until, keep=None if reads_events else needs_a_reader)
+    # Counted in days, as `days-due` and the closing line count them: the year markers and the
+    # unjudged days are rows too, and counting rows made kept + found miss the total.
+    days_outside = len(entries_from(outside))
     console.print(
-        f"[yellow]--replace: re-scanning {since}-{until} and replacing the {dropped} "
-        f"row(s) those years hold; {len(outside)} row(s) outside the period are kept.[/yellow]"
+        f"[yellow]--replace: re-scanning {since}-{until} and replacing the "
+        f"{len(entries_from(existing)) - days_outside} special day(s) those years hold; "
+        f"{days_outside} special day(s) outside the period are kept.[/yellow]"
     )
-    if held := len(kept) - len(outside):
+    if held := len(entries_from(kept)) - days_outside:
         console.print(
-            f"[yellow]--replace with no text model: {held} event row(s) of {since}-{until} "
+            f"[yellow]--replace with no text model: {held} event day(s) of {since}-{until} "
             "are kept as they were, since only a model can judge events again. A birth or a "
             "birthday the scan finds on one of their days replaces that row.[/yellow]"
         )

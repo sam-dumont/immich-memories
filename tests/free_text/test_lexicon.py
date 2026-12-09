@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,66 @@ def test_a_corpus_that_is_not_the_pinned_one_is_refused(tmp_path: Path) -> None:
 
     with pytest.raises(WordNetUnavailable, match="not the pinned WordNet corpus"):
         load_wordnet(corpus)
+
+
+_POSIX = pytest.mark.skipif(os.name != "posix", reason="file ownership is POSIX")
+
+
+def _corpus_with_mode(tmp_path: Path, mode: int) -> tuple[Path, str]:
+    corpus = tmp_path / "wordnet" / "wordnet.zip"
+    digest = write_corpus(corpus, {"cat": ("noun.animal",)})
+    corpus.chmod(mode)
+    return corpus, digest
+
+
+@_POSIX
+def test_a_corpus_this_account_owns_is_read(tmp_path: Path) -> None:
+    corpus, digest = _corpus_with_mode(tmp_path, 0o644)
+
+    assert load_wordnet(corpus, sha256=digest).noun_file("cat") == "noun.animal"
+
+
+@_POSIX
+def test_a_corpus_group_writable_by_this_process_own_group_is_read(tmp_path: Path) -> None:
+    # Kubernetes' fsGroup: the volume's files belong to the pod's group and carry its write bit,
+    # and the app runs in that group. Nobody outside the pod can write them (#3031).
+    corpus, digest = _corpus_with_mode(tmp_path, 0o664)
+    assert corpus.stat().st_gid in {os.getegid(), *os.getgroups()}
+
+    assert load_wordnet(corpus, sha256=digest).noun_file("cat") == "noun.animal"
+
+
+@_POSIX
+def test_a_corpus_group_writable_by_a_foreign_group_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus, digest = _corpus_with_mode(tmp_path, 0o664)
+    # WHY: a file in a group this account is not in needs root to make; the ids stand in.
+    monkeypatch.setattr(os, "getegid", lambda: corpus.stat().st_gid + 1)
+    monkeypatch.setattr(os, "getgroups", lambda: [corpus.stat().st_gid + 1])
+
+    with pytest.raises(WordNetUnavailable, match="group-writable"):
+        load_wordnet(corpus, sha256=digest)
+
+
+@_POSIX
+def test_a_world_writable_corpus_is_refused(tmp_path: Path) -> None:
+    corpus, digest = _corpus_with_mode(tmp_path, 0o666)
+
+    with pytest.raises(WordNetUnavailable, match="world-writable"):
+        load_wordnet(corpus, sha256=digest)
+
+
+@_POSIX
+def test_a_corpus_another_account_owns_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    corpus, digest = _corpus_with_mode(tmp_path, 0o644)
+    # WHY: a file another account owns needs root to make; this account's id stands in.
+    monkeypatch.setattr(os, "geteuid", lambda: corpus.stat().st_uid + 1)
+
+    with pytest.raises(WordNetUnavailable, match="owned by another account"):
+        load_wordnet(corpus, sha256=digest)
 
 
 def _people_words(tmp_path: Path) -> WordNetLexicon:

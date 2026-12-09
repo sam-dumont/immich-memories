@@ -190,8 +190,9 @@ docker compose pull                    # Docker installs
 
 NLTK 3.10.3 remains affected by [GHSA-8mgp-746c-j5xp](https://github.com/advisories/GHSA-8mgp-746c-j5xp),
 with no official patched release as of September 30, 2026. The app actively uses NLTK for WordNet:
-it verifies the pinned corpus hash before opening the reader, and request words enter read-only
-dictionary lookups. The supported WordNet and ACE-Step routes do not call the affected model
+it reads the corpus file once, refuses it when another account could have written it, verifies the
+pinned hash on those bytes and gives the reader the same bytes from memory, and request words enter
+read-only dictionary lookups. The supported WordNet and ACE-Step routes do not call the affected model
 save/load APIs. This is a reviewed reachability finding, not a patched package or a blanket
 scanner exception. Keep the advisory tracked and re-audit any new NLTK training or export integration.
 

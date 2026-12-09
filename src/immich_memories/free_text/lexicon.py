@@ -8,10 +8,14 @@ names the command to run.
 from __future__ import annotations
 
 import hashlib
+import os
+import stat
 import warnings
 from dataclasses import dataclass
+from io import BytesIO
 from pathlib import Path
 from typing import Any, Protocol
+from zipfile import ZipFile
 
 import nltk
 from nltk.corpus.reader.wordnet import ADJ, NOUN, VERB, WordNetCorpusReader
@@ -292,14 +296,26 @@ class WordNetLexicon:
 
 
 def load_wordnet(path: Path, *, sha256: str = WORDNET_SHA256) -> WordNetLexicon:
-    """Open the corpus zip at `path`; refuse a missing file or any other corpus."""
+    """Open the corpus zip at `path`; refuse a missing file, a file another account could have
+    written, or any other corpus.
+
+    The file is read once, judged on the opened descriptor and checked against its digest, and
+    nltk reads those same bytes from memory: what was checked is what is loaded, and nothing
+    reopens the path afterwards.
+    """
     corpus = path.expanduser().resolve()
     if not corpus.is_file():
         raise WordNetUnavailable(
             f"the WordNet corpus is missing at {corpus}. Run immich-memories models fetch"
         )
     with corpus.open("rb") as handle:
-        digest = hashlib.file_digest(handle, "sha256").hexdigest()
+        if refusal := _written_by_another_account(os.fstat(handle.fileno())):
+            raise WordNetUnavailable(
+                f"{corpus}: {refusal}, so a planted file would be read. Make this account its "
+                "owner and drop that write bit"
+            )
+        data = handle.read()
+    digest = hashlib.sha256(data).hexdigest()
     if digest != sha256:
         raise WordNetUnavailable(
             f"{corpus}: digest {digest[:12]} is not the pinned WordNet corpus. "
@@ -308,11 +324,33 @@ def load_wordnet(path: Path, *, sha256: str = WORDNET_SHA256) -> WordNetLexicon:
     # Security review (SECURITY.md, Reviewed NLTK advisory): this reads only the corpus whose
     # digest was just checked. The advisory's model save/load APIs (TransitionParser,
     # AveragedPerceptron, PerceptronTagger, maxent) are never called; keep it that way.
-    # nltk reads data only from directories on its own path list.
+    # nltk still names each entry by the corpus path and reads only under its own path list.
     if str(corpus.parent) not in nltk.data.path:
         nltk.data.path.append(str(corpus.parent))
+    archive = ZipFile(BytesIO(data))
+    archive.filename = str(corpus)
     with warnings.catch_warnings():
         # The multilingual data is not loaded, and nltk says so on every open.
         warnings.simplefilter("ignore", UserWarning)
-        reader = _EnglishWordNet(ZipFilePathPointer(str(corpus), "wordnet/"), None)
+        reader = _EnglishWordNet(ZipFilePathPointer(archive, "wordnet/"), None)
     return WordNetLexicon(reader)
+
+
+def _written_by_another_account(st: os.stat_result) -> str | None:
+    """Why another account could have planted or rewritten this file, or None when none could.
+
+    nltk's own rule refuses any group write bit, which refuses every Kubernetes volume mounted
+    with `fsGroup`: there the files belong to the pod's group and are group-writable by design.
+    A group this process is itself in is not another account, so its write bit is allowed; a
+    foreign owner, a foreign group's write bit and a world write bit are not. Root's files are
+    trusted like this account's own. POSIX only.
+    """
+    if os.name != "posix":
+        return None
+    if st.st_uid not in (os.geteuid(), 0):
+        return f"it is owned by another account (uid {st.st_uid})"
+    if st.st_mode & stat.S_IWOTH:
+        return "it is world-writable"
+    if st.st_mode & stat.S_IWGRP and st.st_gid not in {os.getegid(), *os.getgroups()}:
+        return f"it is group-writable by a group this account is not in (gid {st.st_gid})"
+    return None

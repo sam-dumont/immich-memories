@@ -94,7 +94,7 @@ def test_a_replace_with_no_model_keeps_the_events_it_cannot_judge_and_says_so() 
         "2025-09-20": "Bike race",
         "2025-03-11": "Pat's birthday",
     }
-    assert "no text model: 3 event row(s) of 2025-2025 are kept as they were" in output
+    assert "no text model: 3 event day(s) of 2025-2025 are kept as they were" in output
 
 
 def test_a_replace_with_a_model_judges_every_row_again() -> None:
@@ -104,3 +104,24 @@ def test_a_replace_with_a_model_judges_every_row_again() -> None:
 
     assert _titles() == {"2024-05-01": "Older year", "2025-03-11": "Pat's birthday"}
     assert "kept as they were" not in output
+
+
+def test_a_replace_counts_days_so_kept_plus_found_is_the_catalogue() -> None:
+    # The year markers are rows but no days: counted as kept, the sum came out a marker per
+    # year above the catalogue it printed last (#3032).
+    save_catalogue(_catalogue())
+
+    output = _replace(Config(tier="full", llm={"enabled": True, "model": "fixture"}))
+
+    assert "replacing the 4 special day(s) those years hold" in output
+    assert "1 special day(s) outside the period are kept" in output
+    assert "2 special days in the catalogue" in output
+
+
+def test_a_replace_with_no_model_counts_the_days_it_keeps() -> None:
+    save_catalogue(_catalogue())
+
+    output = _replace(Config())
+
+    assert "1 special day(s) outside the period are kept" in output
+    assert "4 special days in the catalogue" in output
