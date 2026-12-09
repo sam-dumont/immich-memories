@@ -266,7 +266,8 @@ starts over.
 --replace re-scans the years between --since and --until and replaces
 their catalogue rows with the newly qualifying days. It says how many rows it
 will replace before it starts, and it never touches a year outside the
-period.
+period. Without a text model it judges births and birthdays only, so it keeps
+the period's other rows as they were and says how many.
 
 The catalogue lives in the store; `days-export` writes it to a file.
 
@@ -280,7 +281,7 @@ immich-memories discover-days [OPTIONS]
 | `--until` | integer | current year | Last year to scan |
 | `--also-skip` | text | - | Another holiday name or MM-DD to keep out, as the holidays are (repeatable) |
 | `--rescan` | boolean | false | Start over, ignoring and replacing the existing catalogue |
-| `--replace` | boolean | false | Re-scan --since..--until and replace every row those years already hold, dropping days that no longer qualify. Rows outside the period are kept. |
+| `--replace` | boolean | false | Re-scan --since..--until and replace every row those years already hold, dropping days that no longer qualify. Rows outside the period are kept, and so are the period's events when no text model can judge them again. |
 
 ## `generate`
 

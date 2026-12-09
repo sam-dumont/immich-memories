@@ -220,6 +220,9 @@ msgstr "Zachowano poprzednią wersję: dostarczenie niepełne"
 msgid "warning.previous_kept_error"
 msgstr "Zachowano poprzednią wersję: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Zastąpiono poprzednią wersję i przeniesiono do kosza Immich: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Przesłano bez źródła pochodzenia: kluczowi brakuje uprawnień ({permissions})"
 

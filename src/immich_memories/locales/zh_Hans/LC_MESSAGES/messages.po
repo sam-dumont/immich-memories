@@ -210,6 +210,9 @@ msgstr "已保留旧版本：交付未完成"
 msgid "warning.previous_kept_error"
 msgstr "已保留旧版本：{detail}"
 
+msgid "warning.previous_replaced"
+msgstr "已替换旧版本，并移至 Immich 回收站：{names}"
+
 msgid "warning.no_provenance_key"
 msgstr "上传时缺少来源信息：密钥缺少权限（{permissions}）"
 

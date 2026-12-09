@@ -215,6 +215,9 @@ msgstr "Vorherige Version behalten: Übertragung unvollständig"
 msgid "warning.previous_kept_error"
 msgstr "Vorherige Version behalten: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Vorherige Version ersetzt und in den Immich-Papierkorb verschoben: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Ohne Herkunftsangabe hochgeladen: dem Schlüssel fehlt {permissions}"
 

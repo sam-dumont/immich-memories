@@ -26,7 +26,7 @@ from immich_memories.db import open_store
 from immich_memories.db.tables import special_days
 
 if TYPE_CHECKING:
-    from collections.abc import Container
+    from collections.abc import Callable, Container
 
     from immich_memories.automation.special_day_scan import DiscoveredDay
     from immich_memories.db import Store
@@ -228,16 +228,53 @@ def judged_by_this_build(entry: DiscoveredDay) -> bool:
     return entry.prompt_version == SCAN_VERSION
 
 
-def rows_outside(rows: list[dict], since: int, until: int) -> tuple[list[dict], int]:
+def rows_outside(
+    rows: list[dict],
+    since: int,
+    until: int,
+    *,
+    keep: Callable[[dict], bool] | None = None,
+) -> tuple[list[dict], int]:
     """The catalogue with a period lifted out of it, and how many rows that was.
 
     Everything the period covers goes: judged days, unjudged days and the year
     markers that would otherwise make a resumed scan skip the very years it was
     asked to redo. Rows outside are untouched, including the canonical event
-    records, which no scan writes.
+    records, which no scan writes. A row inside that `keep` holds stays where it is.
     """
-    kept = [row for row in rows if not _inside(row, since, until)]
+    kept = [
+        row for row in rows if not _inside(row, since, until) or (keep is not None and keep(row))
+    ]
     return kept, len(rows) - len(kept)
+
+
+def needs_a_reader(row: dict) -> bool:
+    """Whether only a scan with a text model can judge this row again.
+
+    A scan with no model names births and birthdays alone (`special_day_scan.scan_year`). Every
+    other day it never judges: an event, a day a reader could not judge, a day added by hand,
+    or a row from before occasions, which may have been either. A year marker is no day.
+    """
+    from immich_memories.analysis.special_days.occasion import NAMED_BY_THE_APP
+
+    if not (row.get("day") or row.get("unjudged")):
+        return False
+    occasion = row.get("occasion")
+    return not (isinstance(occasion, dict) and occasion.get("kind") in NAMED_BY_THE_APP)
+
+
+def without_rows_on(rows: list[dict], day: date) -> list[dict]:
+    """The catalogue with the scan's own rows for `day` taken out, before a new one goes in.
+
+    A row kept through a replace the scan could not judge is replaced by what the scan finds
+    on its day. A canonical event, which a person curated, is never one of them.
+    """
+    written = day.isoformat()
+    return [
+        row
+        for row in rows
+        if row.get("event_id") is not None or written not in (row.get("day"), row.get("unjudged"))
+    ]
 
 
 def _inside(row: object, since: int, until: int) -> bool:

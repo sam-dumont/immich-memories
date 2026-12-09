@@ -121,4 +121,4 @@ async def test_a_render_sent_under_its_shown_name_is_replaced_like_one_sent_unde
         shown_name="Camille Moments du mois 2025 a1b2c3d4.mp4",
     )
 
-    assert sorted(superseded) == ["disk", "shown"]
+    assert sorted(render.asset_id for render in superseded) == ["disk", "shown"]

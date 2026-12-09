@@ -49,7 +49,10 @@ stays empty until the people registry holds birth dates.
 
 Your catalogue still reads, and `days-due` counts every row from an older scan as judged by an older
 scan. `immich-memories discover-days --rescan` rebuilds it, or `--replace --since YEAR --until YEAR`
-one year. That replaces rows you added or edited by hand too, so `days-export` them first.
+one year. That replaces rows you added or edited by hand too, so `days-export` them first. With no
+text model, `--replace` judges births and birthdays only and keeps the year's other rows. A film of
+an older row is titled by what the day was: a birth or a birthday is read from the people registry
+and the day's pictures, as a new scan would.
 
 ## From 1.0.0-rc.10 to 1.0.0
 

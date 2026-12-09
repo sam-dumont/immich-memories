@@ -450,11 +450,15 @@ def label_for_run(config: Config, run: RunMetadata, *, store: Store) -> FilmLabe
         made_with=run.app_version,
         made_on=(run.completed_at or run.created_at).astimezone().date(),
     )
+    from immich_memories.processing.render_inputs import read_cut_titles
+
+    kept = read_cut_titles(attempt_dir) if attempt_dir is not None else None
     return _shown_as(
         label,
         config,
         run.output_path,
         memory_type=run.memory_type,
         person_name=run.person_name,
-        preset_params=None,
+        # A trip's place is in its cut's parameters, not on the run.
+        preset_params=kept.preset_params if kept else None,
     )

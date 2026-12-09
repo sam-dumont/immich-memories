@@ -76,8 +76,9 @@ Either way a day is kept only if a film of it can run 30 seconds.
 
 The scan resumes by default: years already in the catalogue are skipped. `--rescan` starts over.
 `--replace --since 2024 --until 2024` re-scans those years and replaces what they hold, which is how you clean
-rows `days-due` marks `stale` (found by an older version of the scan, including every row from before occasions). Without either flag the scan only
-ever adds to the catalogue.
+rows `days-due` marks `stale` (found by an older version of the scan, including every row from before occasions). With no text model,
+only births and birthdays are judged again: the period's other rows stay as they were, unless the scan finds a
+birth or a birthday on the same day. Without either flag the scan only ever adds to the catalogue.
 
 ```bash
 immich-memories days-due              # anniversaries within three days, roundest first

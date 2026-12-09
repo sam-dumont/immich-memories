@@ -287,3 +287,29 @@ def test_the_label_carries_the_name_through_a_french_run(tmp_path):
     assert isinstance(label, FilmLabel)
     assert label.file_name and label.file_name != DISK
     assert json.dumps(label.file_name, ensure_ascii=False).count("a1b2c3d4") == 1
+
+
+TRIP = "trip_spain_2025-05-01_a1b2c3d4.mp4"
+_TRIP_PARAMS = {"location_name": "Spain", "location_kind": "country"}
+
+
+def test_a_french_trip_is_shown_by_its_type_and_its_place_in_french():
+    shown = _shown("fr", TRIP, memory_type="trip", person_name=None, preset_params=_TRIP_PARAMS)
+
+    assert shown == "Voyage Espagne 2025-05-01 a1b2c3d4.mp4"
+
+
+def test_a_trip_whose_place_is_not_known_shows_the_place_its_file_name_holds():
+    shown = _shown("fr", TRIP, memory_type="trip", person_name=None)
+
+    assert shown == "Voyage spain 2025-05-01 a1b2c3d4.mp4"
+
+
+def test_an_english_trip_keeps_its_disk_name():
+    assert _shown("en", TRIP, memory_type="trip", preset_params=_TRIP_PARAMS) == TRIP
+
+
+def test_a_trip_written_to_a_typed_output_keeps_that_name():
+    typed = "summer-spain_2025-05-01_a1b2c3d4.mp4"
+
+    assert _shown("fr", typed, memory_type="trip", preset_params=_TRIP_PARAMS) == typed

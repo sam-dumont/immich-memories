@@ -117,11 +117,16 @@ def test_discover_days_catalogues_named_occasions_resumes_and_replaces_one_year(
     # A second scan resumes: the year is not read again and the catalogue stays as it was.
     assert "2025: already scanned" in resumed
     assert after_resume == catalogue
-    # --replace rescans 2025 alone: its rows become the scan's (none, with 07-05 kept out),
-    # and 2024 is never touched.
+    # --replace rescans 2025 alone: its birthday is judged again (and gone, with 07-05 kept
+    # out), and 2024 is never touched. Basic has no model to judge the day added by hand, so
+    # that row is kept as it was, and the run says so.
     assert re.search(r"--replace: re-scanning 2025-2025 and replacing the \d+ row", replaced)
     assert "1 row(s) outside the period are kept" in replaced, replaced
-    assert after_replace == {"2024-12-24": "The night before"}
+    assert "no text model: 1 event row(s) of 2025-2025 are kept" in replaced, replaced
+    assert after_replace == {
+        "2024-12-24": "The night before",
+        "2025-07-02": "Kit learns to ride",
+    }
 
 
 @pytest.mark.feature("special-days.due")

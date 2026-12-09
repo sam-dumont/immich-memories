@@ -210,6 +210,9 @@ msgstr "previous version kept: delivery incomplete"
 msgid "warning.previous_kept_error"
 msgstr "previous version kept: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "previous version replaced, moved to the Immich trash: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "uploaded without provenance: the key lacks {permissions}"
 

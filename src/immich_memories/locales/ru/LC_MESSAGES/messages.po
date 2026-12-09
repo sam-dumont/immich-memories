@@ -220,6 +220,9 @@ msgstr "Предыдущая версия сохранена: доставка �
 msgid "warning.previous_kept_error"
 msgstr "Предыдущая версия сохранена: {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "Предыдущая версия заменена и перемещена в корзину Immich: {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "Загружено без сведений о происхождении: у ключа нет прав ({permissions})"
 

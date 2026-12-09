@@ -53,6 +53,39 @@ def narrow_to_special_event(
     return narrowed, list(select_source_members(photo_assets, members))
 
 
+def with_the_days_occasion(
+    memory_type: str | None,
+    memory_preset_params: dict | None,
+    pools: tuple[list, list | None],
+    config: Config,
+) -> dict | None:
+    """A special day's parameters with its occasion, read from its pictures when its row has none.
+
+    Read before anything titles the film, so a birth day from an older scan's row is not titled
+    by its month. ``pools`` are the run's videos and photos. The close family's birth dates
+    come from the people registry, as the scan reads them (`occasion.with_its_occasion`); any
+    other film comes back as it came.
+    """
+    if memory_type != "special_day" or memory_preset_params is None:
+        return memory_preset_params
+    if memory_preset_params.get("occasion") is not None:
+        return memory_preset_params
+    from immich_memories.analysis.special_days.occasion import (
+        close_family_births,
+        with_its_occasion,
+    )
+    from immich_memories.people.context import load_people_prompt_context
+
+    videos, photos = pools
+    return with_its_occasion(
+        memory_preset_params,
+        [*videos, *(photos or [])],
+        births=close_family_births(load_people_prompt_context()),
+        home=config.trips.home,
+        away_km=config.trips.min_distance_km,
+    )
+
+
 def build_editorial_context(
     *,
     resolved: ResolvedRunInputs,

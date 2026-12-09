@@ -216,6 +216,9 @@ msgstr "version précédente conservée : livraison incomplète"
 msgid "warning.previous_kept_error"
 msgstr "version précédente conservée : {detail}"
 
+msgid "warning.previous_replaced"
+msgstr "version précédente remplacée, mise dans la corbeille d'Immich : {names}"
+
 msgid "warning.no_provenance_key"
 msgstr "envoyé sans provenance : la clé d'API n'a pas le droit {permissions}"
 

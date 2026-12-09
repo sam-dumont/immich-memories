@@ -63,7 +63,7 @@ With delivery enabled:
    film. Only new uploads and re-renders get these. An API key without `asset.update` or the
    tag permissions still uploads the film, with a warning that the label didn't land.
 4. Add it to the configured album (create the album if needed).
-5. Move a recognised previous render of the same recipe to trash, if the API key permits it.
+5. Move a recognised previous render of the same recipe to trash, if the API key permits it, and name it in the run's output and log, so you know what to restore.
 
 Making an album of a cut (`runs album`, `generate --create-album`, **Make an album**) is the
 other write, and only on that command, flag or button: it creates one album per run and adds the

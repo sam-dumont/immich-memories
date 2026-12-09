@@ -32,6 +32,13 @@ class TripsConfig(BaseModel):
             return None
         return "south" if self.homebase_latitude < 0 else "north"
 
+    @property
+    def home(self) -> tuple[float, float] | None:
+        """The home base as (latitude, longitude); None while it is unset (0,0)."""
+        if self.homebase_latitude == self.homebase_longitude == 0.0:
+            return None
+        return (self.homebase_latitude, self.homebase_longitude)
+
     def validate_homebase(self) -> None:
         """Raise if homebase is still at Null Island (0,0)."""
         if self.homebase_latitude == self.homebase_longitude == 0.0:

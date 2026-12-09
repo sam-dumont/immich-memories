@@ -77,6 +77,11 @@ def _localised(place: Place, locale: str) -> str:
     return localise_trip_place(place.english, place.kind, locale)
 
 
+def trip_place_name(location_name: str, locale: str, kind: str | None = None) -> str:
+    """The place a trip went to, in the film's language, as its title names it ("Espagne")."""
+    return _localised(Place(location_name, kind or infer_place_kind(location_name)), locale)
+
+
 def generate_trip_title(
     location_name: str,
     start_date: date,
