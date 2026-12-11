@@ -433,7 +433,7 @@ colorama 0.4.6
   License: BSD
   URL: https://github.com/tartley/colorama
 
-cryptography 50.0.2
+cryptography 51.0.1
   License: Apache-2.0 OR BSD-3-Clause
   URL: https://github.com/pyca/cryptography
 
