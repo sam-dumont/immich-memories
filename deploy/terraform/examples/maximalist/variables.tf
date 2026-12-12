@@ -19,7 +19,7 @@ variable "namespace" {
 variable "image_tag" {
   description = "Container image tag (no `v` prefix)"
   type        = string
-  default     = "1.0.0"
+  default     = "1.1.0-rc.1"
 }
 
 # Immich
