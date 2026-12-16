@@ -22,8 +22,10 @@ def client(tmp_path):
     recorder = tmp_path / "argv.json"
     fake = tmp_path / "immich-memories"
     fake.write_text(
-        f"#!{sys.executable}\nimport json, sys\n"
-        f"open({str(recorder)!r}, 'w').write(json.dumps(sys.argv[1:]))\n"
+        f"#!{sys.executable}\nimport json, os, sys\n"
+        # WHY: tests poll for the file and read it at once; a rename never shows it half-written.
+        f"open({str(recorder)!r} + '.tmp', 'w').write(json.dumps(sys.argv[1:]))\n"
+        f"os.replace({str(recorder)!r} + '.tmp', {str(recorder)!r})\n"
     )
     fake.chmod(0o755)
     client = api_client(config)
