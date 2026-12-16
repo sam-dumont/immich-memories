@@ -54,6 +54,12 @@ text model, `--replace` judges births and birthdays only and keeps the year's ot
 an older row is titled by what the day was: a birth or a birthday is read from the people registry
 and the day's pictures, as a new scan would.
 
+### Intel Macs are not supported
+
+macOS means Apple Silicon. The Intel Mac install the 1.0 docs described has not installed since 1.0.0:
+the app needs onnxruntime 1.31 or newer, and onnxruntime's last macOS x86_64 build is 1.23.2. The docs
+no longer list it.
+
 ## From 1.0.0-rc.10 to 1.0.0
 
 ### Upload follows `upload.enabled` everywhere

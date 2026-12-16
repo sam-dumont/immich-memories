@@ -8,8 +8,9 @@ import SetupBuilder from '@site/src/components/SetupBuilder';
 
 # Native Mac or Linux
 
-Run the app directly on your machine. Apple Silicon uses Metal for GPU and Full; Docker on a
-Mac cannot use Metal. Linux can run Basic locally or use a separate NVIDIA inference service.
+Run the app directly on your machine. Macs need Apple Silicon (Intel Macs are not supported); it
+uses Metal for GPU and Full, which Docker on a Mac cannot. Linux can run Basic locally or use a
+separate NVIDIA inference service.
 You need Python 3.11–3.13 and FFmpeg with the `zscale` filter.
 
 ## Apple Silicon {#apple-silicon}
@@ -29,18 +30,13 @@ with your [scoped Immich key](./docker.md#the-api-key), then run the remaining c
 When preflight passes, open the localhost URL and make [your first film](../get-started/first-film.mdx).
 Keep the terminal running while using the app.
 
-## Linux or Intel Mac {#install}
+## Linux {#install}
 
 ### 1. Install the package
 
-On Debian/Ubuntu, install FFmpeg with `sudo apt install ffmpeg`. On an Intel Mac:
-
-```bash
-brew install uv ffmpeg
-```
-
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then use the
-Linux / Intel Mac command below. It installs Python 3.12 and the packaged app:
+On Debian/Ubuntu, install FFmpeg with `sudo apt install ffmpeg`. Install
+[uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then use the
+command below. It installs Python 3.12 and the packaged app:
 
 <InstallationFiles kind="native" />
 

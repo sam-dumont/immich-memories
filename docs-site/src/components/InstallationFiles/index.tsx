@@ -18,8 +18,8 @@ export default function InstallationFiles({kind = 'compose', tier = 'basic'}: {k
       For source builds, use <Link to="/docs/contribute/development-setup">contributor setup</Link>.</p>
     <p>Stop here if you need a prebuilt first installation; the remaining steps require those assets.</p>
   </aside>;
-  if (kind === 'native') return <CodeBlock language="bash" title={`Install ${version}: choose your platform`}>
-    {`# Linux / Intel Mac\n${nativeInstallCommand(version, 'all')}\n# Apple Silicon: use this instead\n${nativeInstallCommand(version, 'all-mac')}`}
+  if (kind === 'native') return <CodeBlock language="bash" title={`Install ${version}`}>
+    {nativeInstallCommand(version, 'all')}
   </CodeBlock>;
   if (kind === 'unraid') return <CodeBlock language="bash" title={`Install the ${version} template`}>
     {unraidTemplateCommands(version)}

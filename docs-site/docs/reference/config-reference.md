@@ -696,7 +696,7 @@ nothing. Just-us
 and family films are unchanged. Turning it off does not let a caption clear an exposure flag.
 
 On `tier: gpu` and `tier: full`, a local Laya model answers the sharing question; and `immich-memories models fetch` downloads it.
-Apple Silicon uses `laya-mlx`; Linux, Windows and Intel Macs use the portable ONNX checkpoint with the appropriate editorial runtime.
+Apple Silicon uses `laya-mlx`; Linux and Windows use the portable ONNX checkpoint with the appropriate editorial runtime.
 
 | Platform default | Checkpoint under `~/.immich-memories/models/laya/` | Hold threshold |
 |---|---|---|
