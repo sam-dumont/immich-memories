@@ -13,12 +13,13 @@ from __future__ import annotations
 
 import re
 from collections import deque
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from immich_memories.people.account_ids import entry_ids
 from immich_memories.people.companion import people_entries
-from immich_memories.people.family_tree_layout import Household, bar_lanes, place
+from immich_memories.people.family_tree_layout import Household, bar_lanes, knots, place
 from immich_memories.people.kinship import (
     Fact,
     Suggestion,
@@ -47,6 +48,9 @@ class TreeChild:
     person_id: str
     # A sibling's family, not a recorded parent, puts them here: the line is drawn dashed.
     through_sibling: bool
+    # Here under a couple whose second parent is only suggested: the child's own leg is the
+    # suggestion, drawn dotted, and confirming it changes nothing else.
+    suggested: bool = False
 
 
 @dataclass(frozen=True)
@@ -57,6 +61,9 @@ class TreeFamily:
     # The height the line to the children runs at, 0 lowest: families whose lines would meet
     # on one row get different heights.
     lane: int = 0
+    # Where the family hangs from, along the parents' row: the middle of two parents, a stub
+    # beside a single parent who has a partner, the parent, or the middle of parentless siblings.
+    knot: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -128,7 +135,9 @@ def family_tree(document: dict[str, Any]) -> FamilyTree:
     drawn = ties.people() & set(known)
     owners = {pid for pid in known if pid in owner_ids(document)}
     born = {pid: _year(known[pid].get("birth_date")) for pid in drawn}
+    implied = suggest_relationships(facts, declined)
     families = _families(ties, born, known)
+    families = _under_couples(families, _dotted(implied, families), ties.partners, born, known)
     generation, components = _rows(ties, drawn, owners)
     couples = tuple(sorted(ties.partners))
     household = Household(
@@ -138,6 +147,7 @@ def family_tree(document: dict[str, Any]) -> FamilyTree:
     )
     x = place(household, components)
     lanes = bar_lanes(household, x)
+    hung = knots(household, x)
     people = tuple(
         sorted(
             (
@@ -158,9 +168,10 @@ def family_tree(document: dict[str, Any]) -> FamilyTree:
         people=people,
         couples=couples,
         families=tuple(
-            TreeFamily(f.parents, f.children, lane) for f, lane in zip(families, lanes, strict=True)
+            TreeFamily(f.parents, f.children, lane, knot)
+            for f, lane, knot in zip(families, lanes, hung, strict=True)
         ),
-        suggestions=_dotted(suggest_relationships(facts, declined), families),
+        suggestions=_dotted(implied, families),
         left_out=len(known) - len(drawn),
     )
 
@@ -185,15 +196,70 @@ def _families(
         key = homes[0] if homes else ((), orphans[0])
         groups.setdefault(key, []).extend(TreeChild(p, through_sibling=True) for p in orphans)
 
-    def eldest_first(child: TreeChild) -> tuple[int, str, str]:
-        year = born[child.person_id]
-        name = str(known[child.person_id].get("name") or "")
-        return (year if year is not None else 10_000, name, child.person_id)
-
+    eldest_first = _eldest_first(born, known)
     return [
         TreeFamily(parents, tuple(sorted(children, key=eldest_first)))
         for (parents, _), children in sorted(groups.items())
     ]
+
+
+def _eldest_first(
+    born: dict[str, int | None], known: dict[str, dict[str, Any]]
+) -> Callable[[TreeChild], tuple[int, str, str]]:
+    def key(child: TreeChild) -> tuple[int, str, str]:
+        year = born[child.person_id]
+        name = str(known[child.person_id].get("name") or "")
+        return (year if year is not None else 10_000, name, child.person_id)
+
+    return key
+
+
+def _under_couples(
+    families: list[TreeFamily],
+    suggestions: tuple[TreeSuggestion, ...],
+    partners: set[tuple[str, str]],
+    born: dict[str, int | None],
+    known: dict[str, dict[str, Any]],
+) -> list[TreeFamily]:
+    """A single parent's child whose suggested other parent is that parent's partner stands
+    with the couple's children, marked `suggested`: where confirming it will put them."""
+    suggested = {(s.source, s.target) for s in suggestions if s.kind == "parent-of"}
+    moved: dict[tuple[str, ...], list[TreeChild]] = {}
+    kept: list[TreeFamily] = []
+    for family in families:
+        stays = []
+        for child in family.children:
+            couple = _couple_of(family.parents, child, suggested, partners)
+            if couple:
+                moved.setdefault(couple, []).append(replace(child, suggested=True))
+            else:
+                stays.append(child)
+        if stays:
+            kept.append(replace(family, children=tuple(stays)))
+    eldest_first = _eldest_first(born, known)
+    for couple, children in moved.items():
+        own = next((f for f in kept if f.parents == couple), None)
+        joined = (*(own.children if own else ()), *children)
+        if own:
+            kept.remove(own)
+        kept.append(TreeFamily(couple, tuple(sorted(joined, key=eldest_first))))
+    return sorted(kept, key=lambda f: (f.parents, f.children[0].person_id))
+
+
+def _couple_of(
+    parents: tuple[str, ...],
+    child: TreeChild,
+    suggested: set[tuple[str, str]],
+    partners: set[tuple[str, str]],
+) -> tuple[str, ...] | None:
+    if len(parents) != 1 or child.through_sibling:
+        return None
+    (parent,) = parents
+    for a, b in sorted(partners):
+        other = b if a == parent else a if b == parent else None
+        if other is not None and (other, child.person_id) in suggested:
+            return tuple(sorted((parent, other)))
+    return None
 
 
 def _connected(pairs: set[tuple[str, str]]) -> list[list[str]]:

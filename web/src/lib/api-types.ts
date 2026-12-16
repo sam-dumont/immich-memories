@@ -3106,6 +3106,8 @@ export interface components {
         TreeChild: {
             /** Person Id */
             person_id: string;
+            /** Suggested */
+            suggested: boolean;
             /** Through Sibling */
             through_sibling: boolean;
         };
@@ -3113,6 +3115,8 @@ export interface components {
         TreeFamily: {
             /** Children */
             children: components["schemas"]["TreeChild"][];
+            /** Knot */
+            knot: number;
             /** Lane */
             lane: number;
             /** Parents */

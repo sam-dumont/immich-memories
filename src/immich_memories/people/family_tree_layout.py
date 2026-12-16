@@ -1,14 +1,20 @@
 """Where each person of the family tree sits along their row (#2797).
 
-Rows are generations, decided before this runs. Partners sit side by side as one block. A
-family's children stand together under their parents' knot. When a couple joins two families,
-the two families stand side by side with the couple at the seam, each partner on their own
-family's side; a partner whose parents aren't in the tree stands on the outside of their
-spouse. Placement is a few sweeps down and up the rows: going down, each block asks for the
-place under its parents; going up, each block asks for the place over its children. The row
-then keeps its blocks apart while moving them as little as it can, which is an isotonic
-regression solved by pooling adjacent violators. Same input, same places: nothing here is
-random or depends on dict order.
+Rows are generations, decided before this runs. Partners sit side by side as one block. Every
+family hangs from one knot (`knots`): the middle of its parents, a short stub on the outer side
+of a single parent who has a partner on the row (the usual mark of a parent the tree doesn't
+know), or the middle of the children when no parent is in the tree. A family's children stand
+together under their knot. When a couple joins two families, the two families stand side by side
+with the couple at the seam, each partner on their own family's side; a partner whose parents
+aren't in the tree stands on the outside of their spouse.
+
+Placement is a few sweeps down and up the rows. In each, a block asks for the place under its
+parents' knot and over its children's, the two weighed together; a lone child and its knot hold
+each other hardest, so lone drops come out straight. The row then keeps its blocks apart while
+moving them as little as it can, which is an isotonic regression solved by pooling adjacent
+violators. A last pass up and down stands every lone child exactly under its knot where the
+row has room. Same input, same places: nothing here is random
+or depends on dict order.
 
 Where families still overlap (cousins who married, several couples between two families), their
 lines to the children go on different heights: `bar_lanes`.
@@ -26,7 +32,17 @@ BLOCK_GAP = 1.25
 COMPONENT_GAP = 2.0
 # Two families' lines to their children closer than this along the row read as one line.
 BAR_GAP = 0.3
-_SWEEPS = 6
+# How far out a partnered single parent's stub reaches: as far out as the couple's knot is in,
+# and enough further that the two families' children stand a block apart.
+STUB = BLOCK_GAP - PARTNER_STEP / 2
+# How hard a lone child and its knot hold each other in line; a family's children centred under
+# their knot weigh 1, and the children standing close together a little.
+LONE = 8.0
+CLOSE = 0.25
+_SWEEPS = 60
+# Straightening may nudge a neighbour by this much, far less than a face: a hair, not a move.
+NUDGE = 0.05
+_STRAIGHTEN_ROUNDS = 3
 
 Family = tuple[tuple[str, ...], tuple[str, ...]]
 """(parents, children eldest first); no parents for siblings whose parents aren't in the tree."""
@@ -53,18 +69,24 @@ def place(household: Household, components: Sequence[Sequence[str]]) -> dict[str
     return x
 
 
+def knots(household: Household, x: Mapping[str, float]) -> tuple[float, ...]:
+    """Where each family's knot sits along its parents' row, per family."""
+    beside = _row_partners(household)
+    return tuple(_knot(family, x, beside) for family in household.families)
+
+
 def bar_lanes(household: Household, x: Mapping[str, float]) -> tuple[int, ...]:
     """The height each family's line to its children is drawn at, per family; 0 is the lowest.
 
-    The line runs from the knot over the parents to the outermost child. On one row, lines that
-    would overlap or touch go on different heights. The narrowest line takes the lowest free
-    height, so a wide line passes above the short ones rather than through their children's
-    drop lines.
+    The line runs from the knot to the outermost child. On one row, lines that would overlap or
+    touch go on different heights. The narrowest line takes the lowest free height, so a wide
+    line passes above the short ones rather than through their children's drop lines.
     """
     bars = []
-    for index, (parents, children) in enumerate(household.families):
+    for index, ((_, children), knot) in enumerate(
+        zip(household.families, knots(household, x), strict=True)
+    ):
         xs = [x[child] for child in children]
-        knot = _mean([x[parent] for parent in parents] if parents else xs)
         left, right = min(knot, *xs), max(knot, *xs)
         row = min(household.generation[child] for child in children)
         bars.append((row, right - left, left, right, index))
@@ -82,19 +104,49 @@ def bar_lanes(household: Household, x: Mapping[str, float]) -> tuple[int, ...]:
     return tuple(lanes)
 
 
+def _row_partners(household: Household) -> dict[str, list[str]]:
+    """Each person's partners on their own row."""
+    beside: dict[str, list[str]] = {}
+    for a, b in household.partners:
+        if household.generation.get(a) == household.generation.get(b) is not None:
+            beside.setdefault(a, []).append(b)
+            beside.setdefault(b, []).append(a)
+    return beside
+
+
+def _knot(family: Family, x: Mapping[str, float], beside: Mapping[str, Sequence[str]]) -> float:
+    parents, children = family
+    if not parents:
+        return _mean([x[child] for child in children])
+    if len(parents) > 1:
+        return _mean([x[parent] for parent in parents])
+    (parent,) = parents
+    partners = [x[other] for other in beside.get(parent, ()) if other in x]
+    if not partners:
+        return x[parent]
+    return x[parent] + _sign(x[parent] - _mean(partners)) * STUB
+
+
+Ask = tuple[float, float]
+"""A place asked for along the row, and how hard."""
+
+
 class _Placement:
     """One connected household, placed by sweeps."""
 
     def __init__(self, household: Household, members: Sequence[str]) -> None:
         inside = set(members)
         self._families = [f for f in household.families if inside.intersection(f[1])]
-        self._rows = _blocks(members, household.generation, household.partners)
-        self._partners = {
-            person: [other for other in block if other != person]
-            for blocks in self._rows.values()
-            for block in blocks
-            for person in block
+        # Start from the families' own order, eldest first, not from the order the household
+        # was walked in: confirming a link changes the walk, and must not reorder siblings.
+        start = {
+            child: (index, at)
+            for index, (_, children) in enumerate(household.families)
+            for at, child in enumerate(children)
         }
+        members = sorted(members, key=lambda p: (start.get(p, (len(start), 0)), p))
+        self._rows = _blocks(members, household.generation, household.partners)
+        self._beside = _row_partners(household)
         self._child_of = {child: f for f in self._families for child in f[1]}
         self._parent_of: dict[str, list[Family]] = {}
         for family in self._families:
@@ -107,18 +159,21 @@ class _Placement:
     def run(self) -> dict[str, float]:
         rows = sorted(self._rows)
         for _ in range(_SWEEPS):
-            for row in rows[1:]:
-                self._settle(row, self._under_parents)
+            for row in chain(rows[1:], reversed(rows[:-1])):
+                self._settle(row, self._wish)
+        # Knots over lone children, then lone children under the knots that couldn't move; a
+        # few rounds, so a hair's nudge on one row is taken up by the next.
+        for _ in range(_STRAIGHTEN_ROUNDS):
             for row in reversed(rows[:-1]):
-                self._settle(row, self._over_children)
-        for row in rows[1:]:
-            self._settle(row, self._under_parents)
+                self._straighten(row, self._lone_over)
+            for row in rows[1:]:
+                self._straighten(row, self._lone_under)
         return self.x
 
-    def _settle(self, row: int, wish: Callable[[str], float | None]) -> None:
+    def _settle(self, row: int, wish: Callable[[str], Ask | None]) -> None:
         blocks = self._rows[row]
         wishes = {person: wish(person) for block in blocks for person in block}
-        where = {person: self.x[person] if w is None else w for person, w in wishes.items()}
+        where = {person: self.x[person] if w is None else w[0] for person, w in wishes.items()}
         for block in blocks:
             # Stable: partners who want the same place keep the order they had.
             block.sort(key=where.__getitem__)
@@ -137,6 +192,38 @@ class _Placement:
         desired = [self._desired(block, wishes) for block in blocks]
         lefts = [left for left, _ in desired]
         self._assign(blocks, _pack(lefts, blocks, [weight for _, weight in desired]))
+
+    def _straighten(self, row: int, wish: Callable[[str], list[float]]) -> None:
+        """Each block whose lone lines all ask one place moves there, as far as the free room
+        between its neighbours allows, give or take a nudge: nothing straight comes undone."""
+        blocks = self._rows[row]
+        # Both ways along the row, so a block a neighbour was waiting on has moved first.
+        for index in chain(range(len(blocks)), reversed(range(len(blocks)))):
+            block = blocks[index]
+            asks = [
+                wanted - at * PARTNER_STEP
+                for at, person in enumerate(block)
+                for wanted in wish(person)
+            ]
+            if not asks or max(asks) - min(asks) > 1e-9:
+                continue
+            low, high = -float("inf"), float("inf")
+            if index:
+                before = blocks[index - 1]
+                low = self.x[before[0]] + _span(before) + BLOCK_GAP - NUDGE
+            if index + 1 < len(blocks):
+                high = self.x[blocks[index + 1][0]] - _span(block) - BLOCK_GAP + NUDGE
+            self._assign([block], [min(max(asks[0], low), high)])
+            self._make_room(blocks, index)
+
+    def _make_room(self, blocks: list[list[str]], index: int) -> None:
+        """Push the blocks either side of `index` just far enough to keep them apart."""
+        lefts = [self.x[block[0]] for block in blocks]
+        for i in range(index + 1, len(blocks)):
+            lefts[i] = max(lefts[i], lefts[i - 1] + _span(blocks[i - 1]) + BLOCK_GAP)
+        for i in reversed(range(index)):
+            lefts[i] = min(lefts[i], lefts[i + 1] - _span(blocks[i]) - BLOCK_GAP)
+        self._assign(blocks, lefts)
 
     def _families_of(self, block: Sequence[str]) -> tuple[Family, ...]:
         """The families the block's members are children of, each once."""
@@ -164,42 +251,71 @@ class _Placement:
         others = [i for i in stands[family] if i != index]
         return _sign(_mean(others) - index) if others else 0
 
-    def _desired(self, block: list[str], wishes: Mapping[str, float | None]) -> tuple[float, float]:
-        """Where the block's left end wants to be, and how hard: one per member who asked.
+    def _desired(self, block: list[str], wishes: Mapping[str, Ask | None]) -> Ask:
+        """Where the block's left end wants to be, and how hard its members asked.
 
         A block nobody in it asked a place for stays put, and gives way to the ones that did.
         """
         asked = [
-            wanted - index * PARTNER_STEP
+            (ask[0] - index * PARTNER_STEP, ask[1])
             for index, person in enumerate(block)
-            if (wanted := wishes[person]) is not None
+            if (ask := wishes[person]) is not None
         ]
         if not asked:
             return self.x[block[0]], 0.5
-        return _mean(asked), float(len(asked))
+        return _weighed(asked)
 
     def _assign(self, blocks: list[list[str]], lefts: list[float]) -> None:
         for block, left in zip(blocks, lefts, strict=True):
             for index, person in enumerate(block):
                 self.x[person] = left + index * PARTNER_STEP
 
-    def _under_parents(self, person: str) -> float | None:
+    def _wish(self, person: str) -> Ask | None:
+        """Under the person's parents' knot and over their children's, weighed together."""
+        asks = [self._over(family, person) for family in self._parent_of.get(person, ())]
         family = self._child_of.get(person)
-        if family is None:
-            return None
-        order = self._facing(family)
-        middle = (len(order) - 1) / 2
-        return self._knot(family) + (order.index(person) - middle) * BLOCK_GAP
+        if family is not None:
+            asks.extend(self._under(family, person))
+        return _weighed(asks) if asks else None
 
-    def _over_children(self, person: str) -> float | None:
-        families = self._parent_of.get(person)
-        if not families:
-            return None
-        return _mean([_mean([self.x[c] for c in children]) for _, children in families])
+    def _lone_under(self, person: str) -> list[float]:
+        family = self._child_of.get(person)
+        return [self._knot(family)] if family is not None and self._lone(family) else []
+
+    def _lone_over(self, person: str) -> list[float]:
+        return [
+            self._over(family, person)[0]
+            for family in self._parent_of.get(person, ())
+            if self._lone(family)
+        ]
+
+    def _under(self, family: Family, person: str) -> list[Ask]:
+        """The middle of the family's children under its knot; weakly, the children close."""
+        knot = self._knot(family)
+        children = family[1]
+        middle = _mean([self.x[child] for child in children])
+        order = self._facing(family)
+        close = knot + (order.index(person) - (len(order) - 1) / 2) * BLOCK_GAP
+        if not family[0]:
+            # Siblings with no parent here hang from their own middle: only closeness holds them.
+            return [(close, CLOSE)]
+        return [self._held(family, self.x[person] + knot - middle), (close, CLOSE)]
+
+    def _over(self, family: Family, person: str) -> Ask:
+        """Where the person stands when the family's knot is over the middle of its children."""
+        middle = _mean([self.x[child] for child in family[1]])
+        return self._held(family, self.x[person] + middle - self._knot(family))
 
     def _knot(self, family: Family) -> float:
-        parents, children = family
-        return _mean([self.x[p] for p in parents or children])
+        return _knot(family, self.x, self._beside)
+
+    def _held(self, family: Family, wanted: float) -> Ask:
+        """`wanted`, as hard as the family's children and knot pull on each other: hardest when
+        a lone child hangs from it."""
+        return wanted, LONE if self._lone(family) else 1.0
+
+    def _lone(self, family: Family) -> bool:
+        return bool(family[0]) and len(family[1]) == 1
 
     def _facing(self, family: Family) -> list[str]:
         """The children in the order they stand: married ones toward their partner's side."""
@@ -207,7 +323,7 @@ class _Placement:
         children = family[1]
 
         def side(child: str) -> int:
-            anchors = [self._anchor(partner) for partner in self._partners[child]]
+            anchors = [self._anchor(partner) for partner in self._beside.get(child, ())]
             if not anchors:
                 return 0
             pull = _mean(anchors) - knot
@@ -368,6 +484,11 @@ def _nondecreasing(values: list[float], weights: list[float]) -> list[float]:
                 [(mean_a * weight_a + mean_b * weight_b) / total, total, count_a + count_b]
             )
     return [mean for mean, _, count in pools for _ in range(int(count))]
+
+
+def _weighed(asks: Sequence[Ask]) -> Ask:
+    total = sum(weight for _, weight in asks)
+    return sum(value * weight for value, weight in asks) / total, total
 
 
 def _mean(values: Sequence[float]) -> float:

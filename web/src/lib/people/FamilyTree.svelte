@@ -14,6 +14,8 @@
   let tree = $state<FamilyTree | null>(null);
   let failed = $state(false);
   let svg = $state<SVGSVGElement>();
+  let box = $state<HTMLDivElement>();
+  let room = $state(0);
 
   let loadVersion = 0;
   $effect(() => {
@@ -30,6 +32,16 @@
   });
 
   const drawing = $derived(tree ? draw(tree) : null);
+  // A tree wider than the panel shrinks to fit, but no smaller than names stay readable at;
+  // past that the panel scrolls sideways, from the owner's circle.
+  const MIN_SCALE = 0.7;
+  const scale = $derived(drawing && room ? Math.min(1, Math.max(MIN_SCALE, room / drawing.width)) : 1);
+  $effect(() => {
+    const owner = drawing?.nodes.find((node) => node.owner);
+    if (!box || !drawing || box.scrollWidth <= box.clientWidth) return;
+    const at = owner ? (owner.cx - drawing.left) * scale : box.scrollWidth / 2;
+    box.scrollLeft = at - box.clientWidth / 2;
+  });
   const label = (kind: string) => roster.relationships.find((c) => c.kind === kind)?.label ?? kind.replaceAll('-', ' ');
   // The chain the suggestion follows, as the person's card words it.
   const why = (line: Dotted) =>
@@ -70,10 +82,11 @@
     {:else}
       <Text size="small" color="muted">{t('Drawn from the relationships you confirmed. A dotted line is a suggestion: its tick confirms it. Click someone to open their card.')}</Text>
       {#if tree.left_out}<Text size="small" color="muted"><span data-testid="tree-left-out">{tn('{n} person with no family link is left out.', '{n} people with no family link are left out.', tree.left_out)}</span></Text>{/if}
-      <div class="max-w-full overflow-x-auto">
-        <svg bind:this={svg} width={drawing.width} height={drawing.height} viewBox={`0 0 ${drawing.width} ${drawing.height}`} class="mx-auto block text-gray-900 dark:text-gray-100" role="group" aria-label={t('Family tree')} font-family="Inter, ui-sans-serif, system-ui, sans-serif">
+      <div bind:this={box} bind:clientWidth={room} class="tree-scroll max-w-full overflow-x-auto pb-1">
+        <svg bind:this={svg} width={drawing.width * scale} height={drawing.height * scale} viewBox={`${drawing.left} ${drawing.top} ${drawing.width} ${drawing.height}`} class="mx-auto block text-gray-900 dark:text-gray-100" role="group" aria-label={t('Family tree')} font-family="Inter, ui-sans-serif, system-ui, sans-serif">
           <defs><clipPath id="tree-face" clipPathUnits="objectBoundingBox"><circle cx="0.5" cy="0.5" r="0.5" /></clipPath></defs>
-          <g data-export="skip">
+          <!-- The dotted lines stay in a saved file, so a child under a suggested couple still hangs from it; only the ticks are left out. -->
+          <g>
             {#each drawing.dotted as line (`${line.source.person_id}:${line.target.person_id}`)}
               <path d={line.d} fill="none" class="stroke-primary" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round" data-testid="tree-suggestion" />
             {/each}
@@ -121,3 +134,19 @@
     {/if}
   {/if}
 </section>
+
+<style>
+  /* A scrollbar that shows even where the system hides them until you scroll, so a tree wider
+     than the panel never looks cut off. */
+  .tree-scroll::-webkit-scrollbar {
+    height: 10px;
+  }
+  .tree-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(156 163 175 / 0.7);
+  }
+  .tree-scroll::-webkit-scrollbar-track {
+    background: rgb(156 163 175 / 0.15);
+    border-radius: 9999px;
+  }
+</style>

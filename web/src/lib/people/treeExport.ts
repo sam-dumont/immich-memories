@@ -43,7 +43,9 @@ async function inlineFaces(svg: SVGSVGElement) {
   );
 }
 
-/** The tree as a standalone SVG document: confirmed relationships only, on the page's background. */
+const frame = (svg: SVGSVGElement) => (svg.getAttribute('viewBox') ?? '0 0 0 0').split(' ').map(Number);
+
+/** The whole tree as a standalone SVG document at full size, on the page's background; suggestions stay dotted, without their ticks. */
 export async function treeSvg(svg: SVGSVGElement): Promise<string> {
   const copy = svg.cloneNode(true) as SVGSVGElement;
   const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -52,18 +54,24 @@ export async function treeSvg(svg: SVGSVGElement): Promise<string> {
   copy.querySelectorAll('[data-export="skip"]').forEach((element) => element.remove());
   await inlineFaces(copy);
   const background = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-  background.setAttribute('width', '100%');
-  background.setAttribute('height', '100%');
+  const [left, top, wide, high] = frame(svg);
+  background.setAttribute('x', String(left));
+  background.setAttribute('y', String(top));
+  background.setAttribute('width', String(wide));
+  background.setAttribute('height', String(high));
   background.setAttribute('fill', plain(getComputedStyle(document.body).backgroundColor, probe));
   copy.insertBefore(background, copy.firstChild);
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  // The whole tree at full size, however small the panel shows it.
+  const [, , width, height] = frame(svg);
+  copy.setAttribute('width', String(width));
+  copy.setAttribute('height', String(height));
   return new XMLSerializer().serializeToString(copy);
 }
 
 /** The same drawing as a PNG at twice the page's resolution. */
 export async function treePng(svg: SVGSVGElement): Promise<Blob> {
-  const width = Number(svg.getAttribute('width'));
-  const height = Number(svg.getAttribute('height'));
+  const [, , width, height] = frame(svg);
   const image = new Image();
   image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await treeSvg(svg))}`;
   await image.decode();

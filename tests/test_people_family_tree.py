@@ -189,8 +189,11 @@ def test_the_suggestions_the_tree_implies_come_as_dotted_ties_never_as_drawn_one
         )
     )
 
+    # Luc is only suggested as a parent, and he is Ana's partner: the children stand under the
+    # couple, each marked as hanging from them by a suggestion.
     family = _family(tree, "Eli", "Zoe")
-    assert family.parents == ("id-Ana",), "Luc is only suggested as a parent"
+    assert family.parents == ("id-Ana", "id-Luc")
+    assert all(child.suggested for child in family.children)
     shown = {(s.source, s.kind, s.target) for s in tree.suggestions}
     # One line per pair, said from the parent's side; Eli and Zoe already share a knot.
     assert shown == {("id-Luc", "parent-of", "id-Eli"), ("id-Luc", "parent-of", "id-Zoe")}
@@ -270,7 +273,7 @@ def _bars(tree: FamilyTree) -> list[tuple[int, int, float, float, Any]]:
     row = {person.person_id: person.generation for person in tree.people}
     bars = []
     for family in tree.families:
-        xs = [_knot(tree, family), *(x[c.person_id] for c in family.children)]
+        xs = [family.knot, *(x[c.person_id] for c in family.children)]
         bars.append(
             (min(row[c.person_id] for c in family.children), family.lane, min(xs), max(xs), family)
         )
@@ -295,6 +298,12 @@ def _bars_stay_apart(tree: FamilyTree, *, drops_cross: bool = False) -> None:
                 assert not any(
                     other_left <= x[c.person_id] <= other_right for c in family.children
                 ), (_children(tree, family), _children(tree, other))
+            # The line down from the knot passes no other family's line drawn above its own.
+            if other_lane > lane and family.parents:
+                assert not other_left <= family.knot <= other_right, (
+                    _children(tree, family),
+                    _children(tree, other),
+                )
 
 
 def test_two_families_joined_by_a_couple_each_keep_their_children_together_facing_each_other():
@@ -344,3 +353,155 @@ def test_families_married_into_each_other_twice_draw_their_lines_at_different_he
     # Each couple still stands at the seam, so one family's drop lines cross the other's line.
     _bars_stay_apart(tree, drops_cross=True)
     _no_overlap(tree)
+
+
+# The docs screenshot's household (#3061): Remy is Robin's child only, Nico Sasha's only child,
+# Charlie and Mo siblings whose parents aren't in the tree.
+def _demo_relationships() -> tuple[tuple[str, str, str], ...]:
+    from tests.e2e.family_tree_household import RELATIONSHIPS
+
+    return RELATIONSHIPS
+
+
+def _demo_born() -> dict[str, str | None]:
+    from tests.e2e.family_tree_household import BORN
+
+    return {name: date for name, date in BORN.items() if date}
+
+
+def _demo(declined: tuple[tuple[str, str, str], ...] = ()) -> FamilyTree:
+    return family_tree(
+        _document(_demo_relationships(), born=_demo_born(), owner="Robin", declined=declined)
+    )
+
+
+def _two_families() -> FamilyTree:
+    return family_tree(_document(TWO_FAMILIES, born=TWO_FAMILIES_BORN, owner="Sam"))
+
+
+def _lone_drops(tree: FamilyTree) -> list[tuple[str, float, float]]:
+    """(child, child's place, knot) of every family with parents and one child."""
+    names = {person.person_id: person.name for person in tree.people}
+    x = {person.person_id: person.x for person in tree.people}
+    return [
+        (names[f.children[0].person_id], x[f.children[0].person_id], f.knot)
+        for f in tree.families
+        if f.parents and len(f.children) == 1
+    ]
+
+
+def test_a_child_whose_other_parent_is_suggested_stands_under_the_couple_on_a_dotted_leg():
+    tree = _demo()
+
+    x = _x(tree)
+    couple = _family(tree, "Kit", "Remy")
+    assert set(couple.parents) == {"id-Charlie", "id-Robin"}
+    assert {c.person_id: c.suggested for c in couple.children} == {
+        "id-Kit": False,
+        "id-Remy": True,
+    }
+    assert couple.knot == pytest.approx((x["Robin"] + x["Charlie"]) / 2)
+    assert (x["Kit"] + x["Remy"]) / 2 == pytest.approx(couple.knot, abs=0.05)
+    assert not [f for f in tree.families if f.parents == ("id-Robin",)], "no stub for Robin"
+    # Confirming it changes nothing but the leg: the same places, the child no longer marked.
+    confirmed = family_tree(
+        _document(
+            (*_demo_relationships(), ("Remy", "child-of", "Charlie")),
+            born=_demo_born(),
+            owner="Robin",
+        )
+    )
+    assert _x(confirmed) == pytest.approx(x)
+    assert not any(c.suggested for f in confirmed.families for c in f.children)
+
+
+def test_a_partnered_parent_s_own_child_with_no_suggestion_hangs_from_a_stub_on_their_side():
+    tree = _demo(declined=(("Charlie", "parent-of", "Remy"),))
+
+    x = _x(tree)
+    couple, robin_only = _family(tree, "Kit"), _family(tree, "Remy")
+    assert robin_only.parents == ("id-Robin",)
+    # A short stub on Robin's side away from Charlie, the usual mark of a parent the tree
+    # doesn't know, never from under the couple.
+    away = 1 if x["Robin"] > x["Charlie"] else -1
+    assert (robin_only.knot - x["Robin"]) * away > 0.5
+    assert abs(robin_only.knot - couple.knot) >= 1.25 - 1e-9
+
+
+_HALVES = (
+    ("Ann", "partner-of", "Bob"),
+    *((c, "child-of", p) for c in ("Cat", "Dan") for p in ("Ann", "Bob")),
+    ("Dan", "partner-of", "Ivy"),
+    ("Ivy", "sibling-of", "Hal"),
+    ("Gil", "child-of", "Ann"),
+    ("Fox", "child-of", "Bob"),
+)
+
+
+def test_each_partner_s_child_with_the_other_suggested_stands_under_the_couple():
+    tree = family_tree(_document(_HALVES))
+
+    family = _family(tree, "Cat", "Dan", "Gil", "Fox")
+    assert {c.person_id: c.suggested for c in family.children} == {
+        "id-Cat": False,
+        "id-Dan": False,
+        "id-Gil": True,
+        "id-Fox": True,
+    }
+    # Already children of one couple: no sibling suggestion between the two.
+    assert {(s.source, s.target) for s in tree.suggestions} == {
+        ("id-Bob", "id-Gil"),
+        ("id-Ann", "id-Fox"),
+    }
+    # With no birth years to order them, confirming both still moves nobody.
+    confirmed = family_tree(
+        _document((*_HALVES, ("Gil", "child-of", "Bob"), ("Fox", "child-of", "Ann")))
+    )
+    assert _x(confirmed) == pytest.approx(_x(tree))
+
+
+@pytest.mark.parametrize("tree", [_demo, _two_families], ids=["demo", "two-families"])
+def test_a_lone_child_stands_straight_under_its_knot(tree):
+    drawn = tree()
+
+    # The page draws a person width as 136 pixels: a lone drop jogs by less than one.
+    for child, at, knot in _lone_drops(drawn):
+        assert at == pytest.approx(knot, abs=1 / 136), child
+
+
+@pytest.mark.parametrize(
+    ("tree", "families", "within"),
+    [
+        (_demo, (("Robin", "Sasha"),), 0.05),
+        # Every grandchild row is packed solid here, so a family can sit a little off its knot.
+        (
+            _two_families,
+            (("Sasha", "Sam", "Robin"), ("Kit", "Mia"), ("Ada", "Ben"), ("Dee", "Gus")),
+            0.25,
+        ),
+    ],
+    ids=["demo", "two-families"],
+)
+def test_a_family_s_children_are_centred_under_its_knot(tree, families, within):
+    drawn = tree()
+
+    for children in families:
+        family = _family(drawn, *children)
+        xs = [_x(drawn)[name] for name in _children(drawn, family)]
+        assert (min(xs) + max(xs)) / 2 == pytest.approx(family.knot, abs=within), children
+
+
+def test_siblings_with_no_parent_in_the_tree_have_their_knot_over_them():
+    tree = _demo()
+
+    family = _family(tree, "Charlie", "Mo")
+    x = _x(tree)
+    assert family.knot == pytest.approx((x["Charlie"] + x["Mo"]) / 2)
+
+
+@pytest.mark.parametrize("tree", [_demo, _two_families], ids=["demo", "two-families"])
+def test_no_family_s_line_meets_another_s(tree):
+    drawn = tree()
+
+    _bars_stay_apart(drawn)
+    _no_overlap(drawn)
