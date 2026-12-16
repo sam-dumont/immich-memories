@@ -2,7 +2,7 @@
 # Uses uv for fast Python package management
 export PYTHONUNBUFFERED=1
 
-.PHONY: workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
+.PHONY: workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
 
 # Default target
 help:
@@ -38,6 +38,7 @@ help:
 	@echo "  privacy-gate Scan the staged diff for private terms (denylist lives outside the repo)"
 	@echo "  commitlint   Validate commit messages (conventional commits)"
 	@echo "  pip-audit    Check dependencies for known vulnerabilities"
+	@echo "  install-resolve-check Resolve the documented installs against PyPI (needs network)"
 	@echo "  check        Run all checks (lint + format + type + length + complexity + test)"
 	@echo "  launch-check Run every local launch gate (check + package + docs + E2E)"
 	@echo "  launch-check-ci-postgres  The hermetic launch check with the store on PostgreSQL"
@@ -877,6 +878,23 @@ pip-audit:  ## Audit dev and the all extra shipped in the application image
 	echo "auditing $$COUNT pinned packages"; \
 	set +e; uvx pip-audit -r "$$REQS" --no-deps --disable-pip --timeout 60 --strict > "$$OUT" 2>&1; AUDIT_EXIT=$$?; set -e; \
 	python3 scripts/pip_audit_smart.py --audit-exit "$$AUDIT_EXIT" < "$$OUT"
+
+# The documented installs, resolved against PyPI for the platforms they target. uv.lock only
+# proves the project's own extras agree; the Apple Silicon command adds laya-mlx out of band, and
+# its huggingface-hub ceiling once made that command unsatisfiable while every gate stayed green.
+# The requirement is read from the source the docs and the app's messages are checked against.
+# MACOSX_DEPLOYMENT_TARGET matches the oldest macOS the onnxruntime wheels support.
+install-resolve-check:  ## Resolve the documented installs (Mac all-mac + laya-mlx, Linux all, CUDA editorial)
+	@set -eu; \
+	LAYA=$$(uv run --no-sync python -c 'from immich_memories.laya_checkpoints import LAYA_MLX_REQUIREMENT as r; print(r)'); \
+	resolve() { platform="$$1"; shift; echo "resolving $$* for $$platform"; \
+		printf '%s\n' "$$@" | MACOSX_DEPLOYMENT_TARGET=14.0 uv pip compile - --quiet --no-header \
+			--python-version 3.12 --python-platform "$$platform" >/dev/null; }; \
+	resolve aarch64-apple-darwin '.[all-mac]' "$$LAYA"; \
+	resolve x86_64-manylinux_2_28 '.[all]'; \
+	resolve aarch64-manylinux_2_28 '.[all]'; \
+	resolve x86_64-manylinux_2_28 '.[editorial-cuda]'; \
+	echo "every documented install resolves"
 
 .PHONY: npm-audit npm-audit-strict
 npm-audit: npm-audit-reviewed-docs  ## Client and docs audits; a high advisory passes only under a dated owner review

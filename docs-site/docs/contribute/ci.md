@@ -78,7 +78,7 @@ timed-out or cancelled one does not, and `Immich Gate` fails when the scope said
 run and it didn't. So skipping a job or adding a matrix leg never leaves a required check unreported.
 
 `make ci` runs the same gates locally plus the unit tests; the Makefile is the list. CI adds what
-needs a remote or a diff: commitlint, pip-audit, gitleaks, hadolint.
+needs a remote or a diff: commitlint, pip-audit, install-resolve-check, gitleaks, hadolint.
 
 ## The pre-commit hook
 
@@ -151,6 +151,7 @@ selection miss surfaces on the merge's own run, before any release.
 | Security | Bandit + Semgrep | Common vulnerability patterns |
 | Secrets | Gitleaks | Committed API keys |
 | Dependencies | pip-audit + deptry | Known CVEs; unused, missing or transitive imports |
+| Install commands | `make install-resolve-check` | A documented install (Apple Silicon with `laya-mlx`, Linux, CUDA) that PyPI can no longer resolve |
 | Architecture | import-linter | The core packages (`analysis`, `config`, `processing`, `titles`, `people`, `store`, `triage`, `operations`, `free_text`) must not import `cli`, and neither may `audio`. They plus `cache` and `tracking` must not import the web server (`web`). `web` runs the CLI as a child process and never imports it. Each `analysis` stage imports only the stages below it ([Architecture](./architecture.md#composition-over-inheritance)). The inference service in `services/inference` imports neither `web` nor `cli`, and the app never imports it |
 | Private imports | `make private-imports` | A module importing another module's `_private` names |
 | Compose | `make compose-check` | A `docker-compose.yml` that only parses with the repo beside it |
