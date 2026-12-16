@@ -150,6 +150,7 @@ def _title_of_the_cut(
     config: Config,
     *,
     title: str | None,
+    subtitle: str | None,
     attempt_dir: Path | None,
     memory_type: str | None,
     start: date | None,
@@ -165,7 +166,7 @@ def _title_of_the_cut(
 
     kept = read_cut_titles(attempt_dir) if attempt_dir is not None else None
     if title:
-        return title
+        return _screen(title, subtitle)
     if (
         kept
         and kept.title
@@ -221,6 +222,7 @@ def _read_cut(
     end: date | None,
     attempt_dir: Path | None,
     title: str | None,
+    subtitle: str | None,
     person_name: str | None,
     preset_params: Mapping[str, Any] | None,
 ) -> _Cut:
@@ -241,6 +243,7 @@ def _read_cut(
     screen = _title_of_the_cut(
         config,
         title=title,
+        subtitle=subtitle,
         attempt_dir=attempt_dir,
         memory_type=memory_type,
         start=start,
@@ -263,6 +266,7 @@ def label_for_cut(
     date_end: date | datetime | None,
     attempt_dir: Path | None,
     title: str | None = None,
+    subtitle: str | None = None,
     person_name: str | None = None,
     preset_params: Mapping[str, Any] | None = None,
     made_with: str | None = None,
@@ -282,6 +286,7 @@ def label_for_cut(
             end=end,
             attempt_dir=attempt_dir,
             title=title,
+            subtitle=subtitle,
             person_name=person_name,
             preset_params=preset_params,
         )
@@ -321,6 +326,7 @@ def title_for_run(config: Config, run: RunMetadata, *, store: Store) -> str | No
             end=_as_date(run.date_range_end),
             attempt_dir=attempt_dir,
             title=None,
+            subtitle=None,
             person_name=run.person_name,
             preset_params=None,
         ).title
@@ -355,6 +361,7 @@ def album_words_for_run(config: Config, run: RunMetadata, *, store: Store) -> Al
         end=end,
         attempt_dir=attempt_dir,
         title=None,
+        subtitle=None,
         person_name=run.person_name,
         preset_params=None,
     )
@@ -407,6 +414,7 @@ def label_for_params(params: Any, film_path: Path | None = None) -> FilmLabel | 
             date_end=params.date_end,
             attempt_dir=params.editorial_attempt_dir,
             title=params.title,
+            subtitle=params.subtitle,
             person_name=params.person_name,
             preset_params=params.memory_preset_params,
             # This process made the film, today.

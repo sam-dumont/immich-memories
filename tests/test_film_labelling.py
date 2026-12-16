@@ -469,6 +469,7 @@ def test_a_generate_run_is_labelled_from_its_parameters_and_never_fails_on_them(
         date_end=date(2025, 7, 31),
         editorial_attempt_dir=_attempt(tmp_path),
         title=None,
+        subtitle=None,
         person_name=None,
         memory_preset_params={},
     )
@@ -515,6 +516,7 @@ def test_a_generate_run_tags_its_film_with_this_release_and_today_even_without_f
         date_end=date(2025, 7, 31),
         editorial_attempt_dir=_attempt(tmp_path),
         title=None,
+        subtitle=None,
         person_name=None,
         memory_preset_params={},
     )
@@ -600,3 +602,26 @@ def test_a_runs_title_is_the_one_its_description_starts_with(tmp_path):
     assert title is not None
     assert label is not None and label.description is not None
     assert label.description.startswith(title)
+
+
+def test_a_generated_film_s_description_carries_its_subtitle_like_a_stored_one(tmp_path):
+    # WHY: `generate` passed the bare title, so its upload lost the subtitle that
+    # `runs upload` and `runs label` kept (#3051).
+    from immich_memories.operations.film_labelling import label_for_params
+
+    class Params:
+        config = _summarising()
+        memory_type = "monthly_highlights"
+        date_start = date(2025, 7, 1)
+        date_end = date(2025, 7, 31)
+        editorial_attempt_dir = None
+        title = "July 2025"
+        subtitle = "Lake days and long dinners"
+        person_name = None
+        memory_preset_params = None
+
+    label = label_for_params(Params(), None)
+
+    assert label is not None and label.description is not None
+    assert "July 2025" in label.description
+    assert "Lake days and long dinners" in label.description
