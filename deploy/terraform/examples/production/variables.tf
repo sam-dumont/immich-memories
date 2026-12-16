@@ -25,7 +25,7 @@ variable "environment" {
 variable "image_tag" {
   description = "Container image tag (no `v` prefix)"
   type        = string
-  default     = "1.1.0-rc.1"
+  default     = "1.1.0-rc.2"
 }
 
 variable "timezone" {

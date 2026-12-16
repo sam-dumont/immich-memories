@@ -279,6 +279,7 @@ def test_the_label_carries_the_name_through_a_french_run(tmp_path):
         date_end = None
         editorial_attempt_dir = None
         title = None
+        subtitle = None
         person_name = "Camille"
         memory_preset_params = None
 
