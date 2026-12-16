@@ -4,4 +4,4 @@ patches:
   - path: deployment-sidecar.yaml
 images:
   - name: ghcr.io/sam-dumont/immich-memories
-    newTag: "1.1.0-rc.2"
+    newTag: "1.1.0-rc.3"
