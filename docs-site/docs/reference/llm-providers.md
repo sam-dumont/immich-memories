@@ -74,7 +74,7 @@ No app extra includes `laya-mlx`. In a checkout, use
 a `uv tool` environment. Without the runtime, sharing says it is using the heads and rules alone.
 
 `models fetch` chooses the Apple archive on Apple silicon and the portable ONNX archive on
-Linux, Windows and Intel Macs. ONNX needs the `editorial` extra for CPU or `editorial-cuda` for
+Linux and Windows. ONNX needs the `editorial` extra for CPU or `editorial-cuda` for
 NVIDIA.
 
 | Archive | Download | Default threshold |
