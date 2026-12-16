@@ -13,6 +13,16 @@ runs:
       shell: bash
       run: |
         apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60)
+        # FFmpeg comes from Ubuntu's archive. A third-party list on the runner image
+        # (Microsoft's answered 403, "no longer signed", on 2026-12-16) fails
+        # `apt-get update` for everything, so only Ubuntu's own sources are read. GitHub
+        # images name their Ubuntu mirror through apt-mirrors.txt, not ubuntu.com, so that
+        # counts as Ubuntu's too.
+        sudo mkdir -p /etc/apt/sources.list.d.off
+        for f in /etc/apt/sources.list.d/*; do
+          [ -e "$f" ] || continue
+          grep -q -E 'ubuntu\.com|apt-mirrors\.txt' "$f" || sudo mv "$f" /etc/apt/sources.list.d.off/
+        done
         install_ffmpeg() {
           sudo apt-get update "${apt_opts[@]}" \
             && sudo apt-get install -y --no-install-recommends "${apt_opts[@]}" ffmpeg
@@ -43,6 +53,8 @@ runs:
     - name: Install FFmpeg (Linux, static fallback)
       if: runner.os == 'Linux'
       shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
       run: |
         if command -v ffmpeg >/dev/null 2>&1; then
           exit 0
@@ -50,10 +62,21 @@ runs:
         echo "apt did not produce ffmpeg; downloading a static build"
         # A GitHub-hosted build (zscale included) reaches a runner far more reliably than a
         # third-party host, and its release publishes a SHA-256 for every file: unpack only
-        # a download that matches. 8.1 is the oldest line it keeps; the macOS job already
-        # tests Homebrew's current FFmpeg.
-        name=ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
-        base=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest
+        # a download that matches. The macOS job already tests Homebrew's current FFmpeg.
+        # BtbN's moving `latest` tag disappears while it is rebuilt (2026-12-16), so the
+        # newest dated release that carries the 8.1 Linux build and its checksums is used.
+        release=$(gh api 'repos/BtbN/FFmpeg-Builds/releases?per_page=10' --jq '
+          [.[] | select(any(.assets[]; .name == "checksums.sha256"))
+               | {tag: .tag_name, name: ([.assets[].name
+                   | select(test("^ffmpeg-n8\\.1[^/]*-linux64-gpl-8\\.1\\.tar\\.xz$"))][0])}
+               | select(.name != null)][0] | "\(.tag) \(.name)"')
+        if [ -z "$release" ] || [ "$release" = "null null" ]; then
+          echo "::error::no BtbN release carries an 8.1 Linux build and its checksums"
+          exit 1
+        fi
+        read -r tag name <<< "$release"
+        echo "static FFmpeg: $name from $tag"
+        base="https://github.com/BtbN/FFmpeg-Builds/releases/download/$tag"
         fetch() { curl --fail --silent --show-error --location --max-time 150 "$@"; }
         for attempt in 1 2; do
           if fetch -o "/tmp/$name" "$base/$name" \
