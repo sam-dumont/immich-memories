@@ -243,11 +243,28 @@ jobs:
           make web-client
           uv run python scripts/check_web_brand.py --require-bundle
 
+      # main's tree pins the previous release until this one publishes, and the README is
+      # the package's PyPI description: pin the build tree to the version being released
+      # so its download recipe names this release (#3057). Nothing is committed. A nightly
+      # keeps main's pin: it never reaches PyPI, and the recipe's `v${VERSION}` URL cannot
+      # name the `nightly` prerelease.
+      - name: Pin the build tree to this release
+        if: inputs.channel != 'nightly'
+        env:
+          NEXT_VERSION: ${{ needs.analyze.outputs.next_version }}
+        run: make pin-release VERSION="$NEXT_VERSION"
+
       - name: Build package
         env:
           # The tag is not pushed until this succeeds; pin the candidate version.
           SETUPTOOLS_SCM_PRETEND_VERSION: ${{ needs.analyze.outputs.next_version }}
         run: uv build
+
+      - name: Check the package README pins this release
+        if: inputs.channel != 'nightly'
+        env:
+          NEXT_VERSION: ${{ needs.analyze.outputs.next_version }}
+        run: make package-readme-check VERSION="$NEXT_VERSION" DIST=dist
 
       - name: Show built version
         run: |
