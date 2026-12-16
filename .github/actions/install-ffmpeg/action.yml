@@ -104,12 +104,50 @@ runs:
       if: runner.os == 'macOS'
       shell: bash
       run: |
-        brew install ffmpeg
+        # A killed or hung brew has stalled this step for the whole 40-minute job (every
+        # bottle downloaded, then nothing while pouring). A healthy install takes 2 to 3
+        # minutes, so each attempt gets 10. macOS runners have no GNU timeout: run brew in
+        # its own process group and kill the group when the deadline passes.
+        export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+        limit="${BREW_ATTEMPT_LIMIT:-600}"
+        run_limited() {
+          local seconds=$1 pid watcher rc
+          shift
+          set -m
+          "$@" &
+          pid=$!
+          set +m
+          ( sleep "$seconds"; kill -TERM -- "-$pid" 2>/dev/null; sleep 5; kill -KILL -- "-$pid" 2>/dev/null ) &
+          watcher=$!
+          wait "$pid"
+          rc=$?
+          pkill -P "$watcher" 2>/dev/null || true
+          kill "$watcher" 2>/dev/null || true
+          return "$rc"
+        }
+        brew_install() {
+          local package=$1 attempt
+          for attempt in 1 2; do
+            echo "::group::brew install $package (attempt $attempt)"
+            if run_limited "$limit" brew install "$package"; then
+              echo "::endgroup::"
+              return 0
+            fi
+            echo "::endgroup::"
+            echo "brew install $package did not finish (attempt $attempt)"
+            # A killed brew can leave its locks behind.
+            pkill -f "brew.rb install" 2>/dev/null || true
+            rm -f "$(brew --prefix)"/var/homebrew/locks/* 2>/dev/null || true
+          done
+          echo "::error::brew install $package failed or stalled twice"
+          return 1
+        }
+        brew_install ffmpeg
         if ffmpeg -hide_banner -filters | grep -q zscale; then
           exit 0
         fi
         echo "Homebrew ffmpeg has no zscale; installing ffmpeg-full"
-        brew install ffmpeg-full
+        brew_install ffmpeg-full
         echo "$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"
 
     - name: Verify FFmpeg

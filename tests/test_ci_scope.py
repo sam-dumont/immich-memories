@@ -370,7 +370,11 @@ def test_ci_ffmpeg_follows_the_documented_mac_setup_and_has_zscale():
     verify = next(step["run"] for step in steps if step["name"] == "Verify FFmpeg")
 
     assert "ffmpeg -hide_banner -filters | grep -q zscale" in mac
-    assert "brew install ffmpeg-full" in mac
+    assert "brew_install ffmpeg-full" in mac
+    # A stalled brew must not hold the job for its whole timeout: limited, killed, retried.
+    assert 'run_limited "$limit" brew install "$package"' in mac
+    assert "for attempt in 1 2" in mac
+    assert "HOMEBREW_NO_AUTO_UPDATE=1" in mac
     assert '"$(brew --prefix ffmpeg-full)/bin" >> "$GITHUB_PATH"' in mac
     assert "ffmpeg -version" in verify
     assert "grep zscale" in verify and "exit 1" in verify
