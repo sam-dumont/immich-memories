@@ -150,7 +150,7 @@ Use the `make` targets; they are what CI runs. `make help` lists all of them.
 | Web client E2E | `make e2e` |
 | Style and types | `make lint`, `make format`, `make typecheck` |
 | Structure | `make file-length`, `make complexity`, `make cognitive-complexity`, `make dead-code`, `make duplication`, `make arch-check` |
-| Security | `make security-lint`, `make semgrep`, `make pip-audit`, `make npm-audit-reviewed-docs`, `make privacy-gate` |
+| Security | `make security-lint`, `make semgrep`, `make pip-audit`, `make install-resolve-check`, `make npm-audit-reviewed-docs`, `make privacy-gate` |
 | Docs | `make docs-build`, `make docs-voice`, `make docs-cli-check`, `make docs-config-check`, `make docs-diagrams-check` |
 | Everything | `make ci` (what the pre-commit hook and CI run) |
 | AI-smell audit | `make critique` |
