@@ -1485,10 +1485,14 @@ docs-commands:  ## Statically check documented CLI commands and Make targets
 	uv run python scripts/check_docs_commands.py
 
 include $(dir $(lastword $(MAKEFILE_LIST)))scripts/image-maintenance.mk
-.PHONY: docs-setup docs-setup-check docs-serve pin-release
+.PHONY: docs-setup docs-setup-check docs-serve pin-release package-readme-check
 pin-release:  ## Pin the Unraid template, Compose files, example.env and README to VERSION=X.Y.Z
 	@test -n "$(VERSION)" || { echo "usage: make pin-release VERSION=X.Y.Z"; exit 1; }
 	uv run python scripts/release_pin.py "$(VERSION)"
+
+package-readme-check:  ## Check the built package's README pins VERSION=X.Y.Z (DIST=dist)
+	@test -n "$(VERSION)" || { echo "usage: make package-readme-check VERSION=X.Y.Z [DIST=dist]"; exit 1; }
+	uv run python scripts/check_package_readme.py "$(or $(DIST),dist)" "$(VERSION)"
 
 pin-latest:  ## Pin the setup files to the newest published release (the pre-commit hook runs it)
 	python3 scripts/release_pin.py --latest

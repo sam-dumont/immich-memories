@@ -164,7 +164,11 @@ commit after a release moves every pin to it and stops, like a formatter; stage 
 commit again. The hook reads the tags on `origin`, since CI tags the release and a clone may not
 have it yet. A release refuses to start while main still pins an older one
 (`release_pin.py --check`). The `/dev/` docs are built from a nightly's tree, so the deploy pins
-that tree to the nightly's own images before building; nothing is committed for that. A test
+that tree to the nightly's own images before building; nothing is committed for that. The
+package works the same way: its README is the PyPI page, so a release or candidate pins its build
+tree to its own version before `uv build`, and `make package-readme-check` fails the run if the
+built wheel or sdist names any other release in the download recipe. A nightly keeps main's pin,
+since it never reaches PyPI. A test
 fails if any pinned file says `latest` or the pins disagree. The pin also points the README's
 browser URLs at the host port of the Compose file that release ships. The release assets are
 stamped with their own version regardless.
