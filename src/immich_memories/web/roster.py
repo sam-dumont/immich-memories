@@ -231,10 +231,15 @@ def _tree_view(tree: tree_reading.FamilyTree) -> FamilyTree:
             TreeFamily(
                 parents=list(f.parents),
                 children=[
-                    TreeChild(person_id=c.person_id, through_sibling=c.through_sibling)
+                    TreeChild(
+                        person_id=c.person_id,
+                        through_sibling=c.through_sibling,
+                        suggested=c.suggested,
+                    )
                     for c in f.children
                 ],
                 lane=f.lane,
+                knot=f.knot,
             )
             for f in tree.families
         ],

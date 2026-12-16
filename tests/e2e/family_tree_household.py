@@ -118,3 +118,28 @@ def household(
             for name, date in born.items()
         ],
     }
+
+
+# A wide household: a couple whose children include one of each partner's whose other parent
+# is only suggested, a child married into a sibling group with no parents in the tree, and
+# grandchildren under most of them. No birth years.
+MESSY: tuple[tuple[str, str, str], ...] = (
+    ("Ann", "partner-of", "Bob"),
+    *((c, "child-of", p) for c in ("Cat", "Dan", "Eve") for p in ("Ann", "Bob")),
+    ("Fox", "child-of", "Bob"),
+    ("Gil", "child-of", "Ann"),
+    ("Hal", "sibling-of", "Ivy"),
+    ("Hal", "sibling-of", "Jay"),
+    ("Dan", "partner-of", "Ivy"),
+    *((c, "child-of", p) for c in ("Kai", "Lea") for p in ("Dan", "Ivy")),
+    ("Mae", "child-of", "Cat"),
+    ("Ned", "child-of", "Eve"),
+    ("Oli", "child-of", "Eve"),
+    ("Pia", "child-of", "Jay"),
+)
+
+
+def messy() -> tuple[dict[str, Any], int]:
+    """The wide household, Ann the owner, and how many people it draws."""
+    names = dict.fromkeys(n for r in MESSY for n in (r[0], r[2]))
+    return household(MESSY, dict.fromkeys(names), "Ann"), len(names)

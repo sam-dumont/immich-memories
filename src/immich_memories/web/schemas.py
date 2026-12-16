@@ -589,6 +589,9 @@ class TreeChild(BaseModel):
     person_id: str
     # In the family through a sibling, not a recorded parent: the line is drawn dashed.
     through_sibling: bool
+    # Under a couple whose second parent is only suggested: the child's own leg is the
+    # suggestion, drawn dotted.
+    suggested: bool
 
 
 class TreeFamily(BaseModel):
@@ -598,6 +601,9 @@ class TreeFamily(BaseModel):
     # The height the line to the children runs at, 0 lowest: families whose lines would meet
     # on one row get different heights.
     lane: int
+    # Where the line to the children starts along the parents' row, in person widths: the
+    # middle of two parents, a stub beside a single parent with a partner, or the parent.
+    knot: float
 
 
 class TreeSuggestion(BaseModel):

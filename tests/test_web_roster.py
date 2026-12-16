@@ -277,15 +277,18 @@ def test_the_family_tree_is_drawn_from_the_relationships_the_page_confirmed(tmp_
     assert rows == {"Ana": 0, "Luc": 0, "Eli": 1, "Zoe": 1}
     assert tree["left_out"] == 1, "a friend is no family link"
     assert [sorted(couple) for couple in tree["couples"]] == [sorted([ids["Ana"], ids["Luc"]])]
+    # Zoe's other parent is only implied, and he is her parent's partner: she stands under the
+    # couple, her own leg the suggestion.
     assert {
-        (tuple(f["parents"]), c["person_id"]) for f in tree["families"] for c in f["children"]
+        (tuple(f["parents"]), c["person_id"], c["suggested"])
+        for f in tree["families"]
+        for c in f["children"]
     } == {
-        (tuple(sorted([ids["Ana"], ids["Luc"]])), ids["Eli"]),
-        ((ids["Ana"],), ids["Zoe"]),
+        (tuple(sorted([ids["Ana"], ids["Luc"]])), ids["Eli"], False),
+        (tuple(sorted([ids["Ana"], ids["Luc"]])), ids["Zoe"], True),
     }
-    # Each family's line to its children has a height; these two don't meet, so both run lowest.
-    assert [f["lane"] for f in tree["families"]] == [0, 0]
-    # Zoe's other parent is only implied: a dotted line to confirm, never part of the tree.
+    assert [f["lane"] for f in tree["families"]] == [0]
+    # The suggestion is a dotted line to confirm, never part of the tree.
     assert tree["suggestions"] == [
         {"source": ids["Luc"], "kind": "parent-of", "target": ids["Zoe"]}
     ]

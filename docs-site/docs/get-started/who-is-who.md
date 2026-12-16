@@ -61,15 +61,15 @@ A named person the scan leaves out has fewer pictures than its floor: a tenth of
 
 ## The family tree
 
-Press **Draw the family tree** on the People page and it draws the household from the relationships you confirmed: one row per generation, partners side by side, children under their parents. Siblings whose parents aren't in the registry hang from a dashed knot. Your own circle is ringed. Friends, godparents and anyone else with no parent, child, partner or sibling confirmed are left out, and the tree says how many ("2 people with no family link are left out").
+Press **Draw the family tree** on the People page and it draws the household from the relationships you confirmed: one row per generation, partners side by side, children under their parents. A child of only one partner hangs from a short line on that partner's outer side, the usual mark for a parent the tree doesn't know. When the tree suggests the partner as the other parent, the child already stands with the couple's children, on a dotted leg. Siblings whose parents aren't in the registry share a dashed bracket. Your own circle is ringed. A tree wider than the panel shrinks to fit; past the size names stay readable at, the panel scrolls sideways and opens on your own circle. Friends, godparents and anyone else with no parent, child, partner or sibling confirmed are left out, and the tree says how many ("2 people with no family link are left out").
 
 It's also a quick check of the people graph. Someone floating with no line above them has no parent recorded, a missing birth year reads **birth year?**, and a face Immich can't find shows initials.
 
-A dotted line is a suggestion, the same ones the cards offer. Its tick records it on both people; nothing on the tree counts until you do. Click anyone to jump to their card.
+A dotted line is a suggestion, the same ones the cards offer. Its tick records it on both people, the line turns solid and nothing moves; nothing on the tree counts until you do. Click anyone to jump to their card.
 
-**Save as SVG** and **Save as PNG** make the file in your browser, with the confirmed relationships and the faces inside it. Nothing is uploaded anywhere.
+**Save as SVG** and **Save as PNG** make the file in your browser, with the tree as drawn and the faces inside it. Suggestions stay dotted, without their ticks. Nothing is uploaded anywhere.
 
-<ThemedScreenshot name="people-family-tree" alt="The family tree: two grandparents, their two children in the middle row with a partner and that partner's sibling under a dashed knot, three grandchildren, a dotted suggestion with a tick, and a count of two people left out" />
+<ThemedScreenshot name="people-family-tree" alt="The family tree: two grandparents, their two children in the middle row with a partner and that partner's sibling under a dashed bracket, three grandchildren, one of them on a dotted leg with a tick, and a count of two people left out" />
 
 ## What changes
 

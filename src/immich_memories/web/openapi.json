@@ -4408,6 +4408,10 @@
             "title": "Person Id",
             "type": "string"
           },
+          "suggested": {
+            "title": "Suggested",
+            "type": "boolean"
+          },
           "through_sibling": {
             "title": "Through Sibling",
             "type": "boolean"
@@ -4415,7 +4419,8 @@
         },
         "required": [
           "person_id",
-          "through_sibling"
+          "through_sibling",
+          "suggested"
         ],
         "title": "TreeChild",
         "type": "object"
@@ -4428,6 +4433,10 @@
             },
             "title": "Children",
             "type": "array"
+          },
+          "knot": {
+            "title": "Knot",
+            "type": "number"
           },
           "lane": {
             "title": "Lane",
@@ -4444,7 +4453,8 @@
         "required": [
           "parents",
           "children",
-          "lane"
+          "lane",
+          "knot"
         ],
         "title": "TreeFamily",
         "type": "object"
