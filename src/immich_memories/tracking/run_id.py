@@ -2,23 +2,37 @@
 
 from __future__ import annotations
 
-import hashlib
-import os
+import secrets
+import threading
+from collections import OrderedDict
 from datetime import datetime
+
+# Suffixes already handed out, per timestamp second. Only the latest seconds are kept:
+# a run id older than that cannot collide with a new one drawn now.
+_KEEP_SECONDS = 16
+_SUFFIXES = 16**4
+_issued: OrderedDict[str, set[str]] = OrderedDict()
+_lock = threading.Lock()
+
+
+def _draw_suffix() -> str:
+    return f"{secrets.randbelow(_SUFFIXES):04x}"
 
 
 def generate_run_id(timestamp: datetime | None = None) -> str:
-    """Generate a unique run ID.
+    """Generate a run ID that this process never hands out twice.
 
     Format: YYYYMMDD_HHMMSS_XXXX
     - YYYYMMDD_HHMMSS: Timestamp for human readability and sorting
-    - XXXX: 4-character hash for uniqueness within the same second
+    - XXXX: 4 lowercase hex characters, redrawn when already issued for that second
+
+    Across processes the store refuses a duplicate run, and the tracker redraws.
 
     Args:
         timestamp: Optional timestamp to use. Defaults to now.
 
     Returns:
-        A unique run ID string.
+        A run ID string.
 
     Examples:
         >>> run_id = generate_run_id()
@@ -26,17 +40,20 @@ def generate_run_id(timestamp: datetime | None = None) -> str:
     """
     if timestamp is None:
         timestamp = datetime.now()
-
-    # Format timestamp
     ts_str = timestamp.strftime("%Y%m%d_%H%M%S")
 
-    # Generate 4-char hash from random bytes + timestamp for uniqueness
-    # This handles the case where multiple runs start in the same second
-    random_bytes = os.urandom(8)
-    hash_input = f"{ts_str}{random_bytes.hex()}".encode()
-    hash_suffix = hashlib.sha256(hash_input).hexdigest()[:4]
-
-    return f"{ts_str}_{hash_suffix}"
+    with _lock:
+        used = _issued.setdefault(ts_str, set())
+        _issued.move_to_end(ts_str)
+        while len(_issued) > _KEEP_SECONDS:
+            _issued.popitem(last=False)
+        if len(used) >= _SUFFIXES:
+            raise RuntimeError(f"Every run id for {ts_str} is already in use")
+        suffix = _draw_suffix()
+        while suffix in used:
+            suffix = _draw_suffix()
+        used.add(suffix)
+    return f"{ts_str}_{suffix}"
 
 
 def parse_run_id(run_id: str) -> datetime | None:
