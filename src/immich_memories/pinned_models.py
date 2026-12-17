@@ -65,14 +65,14 @@ LAYA_AUDIENCE_ONNX = PinnedModel(
 LAYA_MAX_BYTES = 1024 * 1024 * 1024
 
 # The generated music library: a plain tar of Opus tracks, one folder per mood. Unpacked by
-# `music_library.install_music_v3` (digest check, path-traversal refusal, atomic install).
-MUSIC_V3 = PinnedModel(
-    "the pinned music-v3 library",
-    "https://github.com/sam-dumont/immich-memories/releases/download/music-v3/"
-    "immich-memories-music-v3-a0e2061f.tar",
-    "a0e2061f003e569af9e7317bad210fa07c61933ba3ad2c43f12bd8ca9cf0c1ea",
+# `music_library.install_music_v4` (digest check, path-traversal refusal, atomic install).
+MUSIC_V4 = PinnedModel(
+    "the pinned music-v4 library",
+    "https://github.com/sam-dumont/immich-memories/releases/download/music-v4/"
+    "immich-memories-music-v4-b22ec4e7.tar",
+    "b22ec4e74919f37bcd7988704c48c86336d50e5c26135d5b06d3731a8f268054",
 )
-MUSIC_V3_MAX_BYTES = 128 * 1024 * 1024
+MUSIC_V4_MAX_BYTES = 128 * 1024 * 1024
 
 _CAPTION_BASE = (
     "https://huggingface.co/ggml-org/SmolVLM2-500M-Video-Instruct-GGUF/resolve/"

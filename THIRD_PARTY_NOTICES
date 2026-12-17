@@ -170,12 +170,15 @@ same licence; no NOTICE file accompanies the upstream checkpoints.
 Bundled music (packages/immich-memories-music)
 ----------------------------------------------
 
-28 tracks generated locally with ACE-Step 1.5 (acestep-v15-xl-turbo), plus the 76
-tracks of the music-v3 library (a GitHub release asset that `models fetch` and the
-Docker build unpack). Nothing is sampled from or trained on third-party recordings;
-the tracks are released under the project's MIT licence. Model, settings, and
-per-track tempo, key and seed are recorded in packages/immich-memories-music/LICENSE-MUSIC
-and in the LICENSE-MUSIC file inside the music-v3 archive.
+28 tracks generated locally with ACE-Step 1.5 (acestep-v15-xl-turbo), released under
+the project's MIT licence, plus the 63 tracks of the music-v4 library (a GitHub release
+asset that `models fetch` and the Docker build unpack), generated locally with ACE Music V1
+Flash. Nothing is sampled from third-party recordings. The music-v4 tracks are under
+MIT-style terms with one added condition: they may not be used to train, distill or
+otherwise improve an AI model (other than ACE Music V1 Flash and models derived from it),
+so they are not plain MIT. Model, settings, and per-track tempo and key are recorded in
+packages/immich-memories-music/LICENSE-MUSIC and in the LICENSE-MUSIC file inside the
+music-v4 archive.
 
 ACE-Step (the generator, not shipped)
   License: Apache-2.0

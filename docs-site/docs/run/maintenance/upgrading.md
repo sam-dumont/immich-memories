@@ -35,6 +35,14 @@ line to the run log. It is off by default because it is a call to GitHub; the
 
 ## From 1.1 to 1.2.0
 
+### The bundled music library is music-v4
+
+The bundled library moves from `music-v3` to `music-v4`: 63 tracks made with ACE Music V1 Flash,
+96 MB, downloaded once by `immich-memories models fetch` (the Docker image already has it). Until
+you run it on a pip install, films play the older, shorter tracks from the `music` extra. The
+tracks are under MIT-style terms that add one condition: no training or improving an AI model with
+them. The `music-v3/` folder is no longer read and is safe to delete.
+
 ### `transition: none` is `cut`
 
 `none` always rendered exactly like `cut`. A config, `--transition none` or a saved cut that says
