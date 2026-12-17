@@ -26,7 +26,7 @@ the build run side by side.
   (`make test-integration-<suite>`). The assembly suite also runs on macOS with Homebrew's current
   FFmpeg, since Ubuntu's FFmpeg 6 hides what newer releases read differently: on a pull request
   that reaches it, and always on `main` and in a release.
-- **Coverage**, once every unit shard passed. The 3.12 Ubuntu shards upload their coverage data;
+- **Coverage**, once every unit shard passed. The 3.13 Ubuntu shards (the Python the images run) upload their coverage data;
   `make coverage-combine` merges it, checks the 65% floor on the whole suite and writes
   `coverage.xml`. On a pull request, diff-cover then checks 80% of the changed lines against it
   plus the integration suites' XMLs, and posts the report on the pull request.

@@ -1,4 +1,7 @@
-"""What this install is allowed to contact outside the network it runs on."""
+"""What this install is allowed to contact outside the network it runs on, and whether the
+scheduled job may still reach the local one."""
+
+from pathlib import Path
 
 from immich_memories.config import Config
 from immich_memories.config.models.network import GEOCODING_HOST, MAP_TILE_HOST
@@ -26,4 +29,24 @@ def outside_call_checks(config: Config) -> list[CheckResult]:
         )
         for switch, host, bought in _OUTSIDE_CALLS
         if getattr(config.network, switch)
+    ]
+
+
+def scheduled_local_network_rows(
+    state_dir: Path | None = None, *, current: str | None = None
+) -> list[CheckResult]:
+    """A warning when the scheduled job's Python is not the one macOS allowed, else nothing.
+
+    `preflight` closes every upgrade, and a native upgrade onto a new Python moves the
+    interpreter macOS granted the Local Network permission to. The row stays until
+    `auto install` checks the new one; only macOS records a check, so elsewhere it never shows.
+    """
+    from immich_memories.automation.local_network_check import interpreter_note
+    from immich_memories.config.loader import config_state_dir
+
+    note = interpreter_note(state_dir or config_state_dir(), current=current)
+    if note is None:
+        return []
+    return [
+        CheckResult(name="Scheduled runs: Local Network", status=CheckStatus.WARNING, message=note)
     ]

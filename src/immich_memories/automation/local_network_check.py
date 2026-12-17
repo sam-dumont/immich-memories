@@ -1,7 +1,7 @@
 """Ask launchd whether a scheduled job can reach a LAN Immich (#2242).
 
 macOS keys the Local Network permission to the resolved interpreter (the uv-managed
-`python3.12`, not Terminal) and applies it when launchd starts the job. A run from Terminal
+`python3.13`, not Terminal) and applies it when launchd starts the job. A run from Terminal
 passes and the 03:00 run fails with "No route to host" (errno 65). So the only honest check is
 one launchd starts itself: a temporary LaunchAgent that runs the same launcher shim with the
 narrowest read-only command that exists (`config test`: authentication and the API version,
@@ -158,8 +158,12 @@ def interpreter_note(state_dir: Path, *, current: str | None = None) -> str | No
     current = current or resolved_interpreter()
     if recorded == current:
         return None
+    # macOS grants the path, so a new Python (3.12 to 3.13, or a uv patch upgrade) starts unallowed.
     return (
-        f"Scheduled runs now use {current}; the Local Network check was made for {recorded}. "
-        "A uv Python upgrade moves it and macOS asks again. "
-        "Run `immich-memories auto install` to check again."
+        f"Scheduled runs now use {current}, but macOS gave the Local Network permission to "
+        f"{recorded}. The permission follows the Python's path, so the next scheduled run cannot "
+        "reach Immich until the new one is allowed. At the Mac, run "
+        f'`immich-memories auto install` and click Allow when macOS asks whether "{Path(current).name}" '
+        f"may find devices on your local network. If the prompt went by, turn on {current} in "
+        f"{SETTINGS_PATH}."
     )

@@ -439,7 +439,13 @@ def test_a_docs_commit_runs_the_docs_gates_and_no_python_gate():
 def test_a_workflow_commit_runs_the_workflow_guard():
     gates = _gates_for([".github/workflows/ci.yml"])
 
-    assert gates == EVERY_COMMIT | {"workflow-guard"}
+    # A workflow can pin a Python, so the version check runs too.
+    assert gates == EVERY_COMMIT | {"workflow-guard", "python-versions-check"}
+
+
+def test_a_dockerfile_or_python_version_commit_runs_the_version_check():
+    assert "python-versions-check" in _gates_for(["docker/Dockerfile.inference"])
+    assert "python-versions-check" in _gates_for([".python-version"])
 
 
 def test_a_build_file_commit_runs_the_python_gates():

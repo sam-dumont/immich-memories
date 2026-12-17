@@ -146,6 +146,13 @@ repos:
         pass_filenames: false
         files: ^((src|services|scripts)/.*\.py|Makefile|\.pre-commit-config\.yaml)$
 
+      - id: python-versions-check
+        name: Shipped and CI Python versions agree
+        entry: make python-versions-check
+        language: system
+        pass_filenames: false
+        files: ^(\.python-version|docker/Dockerfile.*|\.github/(workflows/.*\.ya?ml|actions/.*/action\.yml)|scripts/(check_python_versions|ci_scope)\.py|Makefile|\.pre-commit-config\.yaml)$
+
       - id: duplication
         name: Code duplication (jscpd ≤5%)
         entry: make duplication

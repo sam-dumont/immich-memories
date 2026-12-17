@@ -730,7 +730,7 @@ def test_title_rendering_preflight_names_python_314_as_the_cause() -> None:
     assert result.status is CheckStatus.WARNING
     assert result.message == (
         "Python 3.14 has no GPU title kernels yet (quadrants supports up to 3.13); "
-        "reinstall with --python 3.12 for SDF titles; titles use PIL + FFmpeg (no SDF effects)"
+        "reinstall with --python 3.13 for SDF titles; titles use PIL + FFmpeg (no SDF effects)"
     )
 
 

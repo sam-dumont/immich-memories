@@ -69,7 +69,7 @@ def _resolve_install_target(extra: str) -> subprocess.CompletedProcess[str]:
 
 
 def _marker_environment(
-    sys_platform: str, platform_machine: str, python_version: str = "3.12"
+    sys_platform: str, platform_machine: str, python_version: str = "3.13"
 ) -> dict[str, str]:
     environment = {key: str(value) for key, value in default_environment().items()}
     environment["sys_platform"] = sys_platform

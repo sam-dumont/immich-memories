@@ -50,6 +50,33 @@ moves. A film re-rendered from a saved cut gets the new joins; a year film with 
 changes the most. `defaults.transition: crossfade` or `cut` keeps one join everywhere, and the new
 `dip` dips at every join. See [How shots join](../../make/titles-maps-music.md#how-shots-join).
 
+### The images run Python 3.13
+
+The app image and both inference images (CPU and CUDA) moved from Python 3.11 to 3.13. A container
+you pull and run needs nothing. An image you build on top of ours, or extra packages you install
+into it, need wheels for 3.13.
+
+### Native installs move to Python 3.13
+
+The upgrade command ([uv / pip](#uv--pip)) now says `--python 3.13`, so running it rebuilds the
+app's environment on 3.13. 3.11 and 3.12 still work: change the number in the command to stay on
+one.
+
+On a Mac with a daily schedule and Immich on your local network, macOS ties the Local Network
+permission to the Python's path, and the new Python has a new path. The scheduled job can't reach
+Immich until you allow it once more. `immich-memories preflight` (the last step of the upgrade)
+warns and names the new interpreter. At the Mac:
+
+```bash
+immich-memories auto install
+```
+
+It runs the job's connection check through launchd. Click **Allow** when macOS asks whether
+`python3.13` may find devices on your local network. If you missed the prompt, turn the new
+`python3.13` on in **System Settings > Privacy & Security > Local Network**, then run
+`auto install` again to confirm. See
+[macOS and an Immich on your network](../reference/python-install.md#macos-and-an-immich-on-your-network).
+
 ## From 1.0 to 1.1.0
 
 ### A special day needs an occasion
@@ -857,7 +884,7 @@ docker compose exec immich-memories immich-memories preflight
 Python:
 
 ```bash
-uv tool install --force --python 3.12 "immich-memories[all]==X.Y.Z"
+uv tool install --force --python 3.13 "immich-memories[all]==X.Y.Z"
 ```
 
 Kubernetes/Terraform: restore the old image tag and apply, then restore the old store backup with

@@ -40,7 +40,7 @@ _MARGIN = timedelta(days=1)
 
 def _empty() -> Mapping:
     # A factory, not a shared default: Python 3.11's dataclasses refuse an unhashable
-    # default such as a mappingproxy (3.12 accepts it), and the app image runs 3.11.
+    # default such as a mappingproxy (3.12 accepts it), and 3.11 is still supported.
     return MappingProxyType({})
 
 
