@@ -19,6 +19,7 @@ from immich_memories.processing.hardware import (
 )
 from immich_memories.processing.hardware_detection import (
     _cached_hardware_detection,
+    _detect_apple,
     _detect_apple_chip_info,
     _detect_apple_vram,
     _detect_nvidia,
@@ -107,6 +108,37 @@ class TestDetectAppleVram:
         ):
             _detect_apple_vram(caps)
         assert caps.vram_mb == 0
+
+
+class TestDetectApple:
+    def test_a_mac_is_read_as_apple_silicon_without_asking_for_the_cpu_type(self):
+        answers = {
+            "machdep.cpu.brand_string": "Apple M2 Pro\n",
+            "hw.memsize": "34359738368\n",
+        }
+        asked = []
+
+        def sysctl(argv, **_kwargs):
+            asked.append(argv[-1])
+            return MagicMock(returncode=0, stdout=answers.get(argv[-1], ""))
+
+        mod = "immich_memories.processing.hardware_detection"
+        # WHY: the host OS, FFmpeg build and sysctl are the boundaries; the Mac is faked.
+        with (
+            patch(f"{mod}.platform.system", return_value="Darwin"),
+            patch(f"{mod}.check_ffmpeg_hwaccel", return_value=True),
+            patch(f"{mod}.check_ffmpeg_encoder", return_value=True),
+            patch(f"{mod}.subprocess.run", side_effect=sysctl),
+        ):
+            caps = _detect_apple()
+
+        assert caps is not None
+        assert caps.device_name == "Apple M2 Pro"
+        assert caps.extra_info["chip_variant"] == "Pro"
+        assert caps.vram_mb == 32768
+        # macOS is Apple Silicon only: no arm64 probe, no discrete-GPU lookup.
+        assert "hw.optional.arm64" not in asked
+        assert "SPDisplaysDataType" not in asked
 
 
 # ---------------------------------------------------------------------------

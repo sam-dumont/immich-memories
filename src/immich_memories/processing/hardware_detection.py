@@ -104,8 +104,7 @@ def _detect_apple_chip_info(caps: HWAccelCapabilities) -> None:
 
 
 def _detect_apple_vram(caps: HWAccelCapabilities) -> None:
-    """Detect VRAM for Apple Silicon (unified memory) or Intel Mac (discrete GPU)."""
-    # Apple Silicon has unified memory - get total system memory
+    """Apple Silicon shares system memory with the GPU, so the GPU's memory is the total."""
     result = subprocess.run(
         ["sysctl", "-n", "hw.memsize"],
         capture_output=True,
@@ -115,39 +114,6 @@ def _detect_apple_vram(caps: HWAccelCapabilities) -> None:
     if result.returncode == 0:
         with contextlib.suppress(ValueError):
             caps.vram_mb = int(result.stdout.strip()) // (1024 * 1024)
-
-
-def _detect_apple_intel_gpu(caps: HWAccelCapabilities) -> None:
-    """Detect discrete GPU info on Intel Macs."""
-    import json
-
-    try:
-        result = subprocess.run(
-            ["system_profiler", "SPDisplaysDataType", "-json"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
-        if result.returncode != 0:
-            return
-
-        data = json.loads(result.stdout)
-        displays = data.get("SPDisplaysDataType", [])
-        for display in displays:
-            gpu_name = display.get("sppci_model", "")
-            if gpu_name:
-                caps.device_name = gpu_name
-                break
-            # Check for VRAM
-            vram_str = display.get("spdisplays_vram", "")
-            if vram_str and "MB" in vram_str:
-                with contextlib.suppress(ValueError):
-                    caps.vram_mb = int(vram_str.replace("MB", "").strip())
-            elif vram_str and "GB" in vram_str:
-                with contextlib.suppress(ValueError):
-                    caps.vram_mb = int(float(vram_str.replace("GB", "").strip()) * 1024)
-    except (FileNotFoundError, subprocess.TimeoutExpired, json.JSONDecodeError):
-        pass
 
 
 def _detect_apple() -> HWAccelCapabilities | None:
@@ -180,20 +146,10 @@ def _detect_apple() -> HWAccelCapabilities | None:
         if result.returncode == 0:
             caps.device_name = result.stdout.strip()
 
-        # Check for Apple Silicon
-        result = subprocess.run(
-            ["sysctl", "-n", "hw.optional.arm64"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        if result.returncode == 0 and result.stdout.strip() == "1":
-            caps.extra_info["apple_silicon"] = True
-            _detect_apple_chip_info(caps)
-            _detect_apple_vram(caps)
-        else:
-            # Intel Mac - try to get discrete GPU info if available
-            _detect_apple_intel_gpu(caps)
+        # macOS is supported on Apple Silicon only.
+        caps.extra_info["apple_silicon"] = True
+        _detect_apple_chip_info(caps)
+        _detect_apple_vram(caps)
 
     except (FileNotFoundError, subprocess.TimeoutExpired):
         caps.device_name = "Apple GPU"

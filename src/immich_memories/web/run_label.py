@@ -4,15 +4,13 @@ from __future__ import annotations
 
 from typing import Annotated
 
-import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
 from immich_memories.api.film_relabel import RelabelStatus
-from immich_memories.api.immich import ImmichAPIError
 from immich_memories.config.loader import Config
 from immich_memories.operations.film_relabel import RelabelRefused, relabel_run
 from immich_memories.web.dependencies import current_config
-from immich_memories.web.run_upload import ClientOpener, immich_opener
+from immich_memories.web.run_upload import ClientOpener, immich_opener, immich_step
 from immich_memories.web.schemas import RelabelAnswer
 
 router = APIRouter(prefix="/api/v1/runs", tags=["runs"])
@@ -26,16 +24,8 @@ def relabel_run_film(
 ) -> RelabelAnswer:
     """Write this run's current description and tags to the film Immich holds, and take off
     the app's own tags the label no longer has."""
-    try:
-        with open_client() as client:
-            result = relabel_run(config, run_id, client=client)
-    except RelabelRefused as refusal:
-        raise HTTPException(refusal.status, str(refusal)) from refusal
-    except (ImmichAPIError, httpx.HTTPError) as error:
-        # The error text can carry the Immich address; the type says enough.
-        raise HTTPException(
-            502, f"Immich could not take the label ({type(error).__name__})"
-        ) from error
+    with immich_step("label", RelabelRefused), open_client() as client:
+        result = relabel_run(config, run_id, client=client)
     outcome = result.outcome
     if outcome.status is RelabelStatus.ASSET_GONE:
         raise HTTPException(

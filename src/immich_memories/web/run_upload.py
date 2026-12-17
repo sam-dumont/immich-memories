@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from typing import Annotated, Any
 
 import httpx
@@ -30,6 +30,20 @@ class UploadRefused(Exception):
     def __init__(self, message: str, status: int = 409) -> None:
         super().__init__(message)
         self.status = status
+
+
+@contextmanager
+def immich_step(what: str, refused: type[Exception]) -> Iterator[None]:
+    """Answer a refusal with its own status and an Immich failure with 502 naming only its type:
+    the error text can carry the Immich address."""
+    try:
+        yield
+    except refused as refusal:
+        raise HTTPException(getattr(refusal, "status", 409), str(refusal)) from refusal
+    except (ImmichAPIError, httpx.HTTPError) as error:
+        raise HTTPException(
+            502, f"Immich could not take the {what} ({type(error).__name__})"
+        ) from error
 
 
 class UploadRequest(BaseModel):
@@ -127,15 +141,7 @@ def upload_run_film(
     open_client: Annotated[ClientOpener, Depends(immich_opener)],
 ) -> UploadedFilm:
     """Upload this run's existing film, optionally into an album, under the render-time key check."""
-    try:
-        with open_client() as client:
-            return upload_finished_film(
-                config, run_id, request.album, missing_upload=read_missing(), client=client
-            )
-    except UploadRefused as refusal:
-        raise HTTPException(refusal.status, str(refusal)) from refusal
-    except (ImmichAPIError, httpx.HTTPError) as error:
-        # The error text can carry the Immich address; the type says enough.
-        raise HTTPException(
-            502, f"Immich could not take the upload ({type(error).__name__})"
-        ) from error
+    with immich_step("upload", UploadRefused), open_client() as client:
+        return upload_finished_film(
+            config, run_id, request.album, missing_upload=read_missing(), client=client
+        )
