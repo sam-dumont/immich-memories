@@ -161,3 +161,37 @@ Check every scene in both themes: text and controls must be readable, the cursor
 control it demonstrates, and the UI must match the client. `make demo-ui` extracts frame 65 from each full demo
 as its homepage poster, saved as `demo-poster.jpg` and `dark-demo-poster.jpg` under
 `docs-site/static/demo/`. The fixture film's titles and dates are rendered in English.
+
+## Seeding the demo into a real Immich
+
+The demo pictures ship bare: no camera, no capture time, no GPS. Their dates and places live in
+`library.json`, which only the fake Immich reads. Upload them to a real Immich as they are and every
+film drops them (no camera means the provenance rule reads them as forwarded copies), and with that
+rule off there is still no trip, because nothing has a place.
+
+`scripts/seed_demo_library.py` fixes that. It writes each file the way a phone would have (a camera
+make and model, the capture time and its UTC offset), uploads it, then sets through Immich's API what
+the owner did by hand: the GPS, the household's faces and birth dates, and "The road north" album.
+Point it at an empty Immich:
+
+```bash
+IMMICH_ADMIN_PASSWORD=... uv run python scripts/seed_demo_library.py \
+  --url http://127.0.0.1:2283 --admin-email admin@example.com --out state.json
+```
+
+On a server with no admin yet, the script signs that admin up; otherwise it logs in. It stops before
+uploading anything if the account already holds pictures, so it can't mix the demo into a real
+library. The email and password come from the flags or `IMMICH_ADMIN_EMAIL` and
+`IMMICH_ADMIN_PASSWORD`, and are never printed. `state.json` gets the server, the API key the
+script made (the file is `0600`) and the id Immich gave each demo picture, person and album.
+`--set north` seeds only the road trip's 991 pictures.
+
+The full library takes about 20 seconds against the real-Immich gate's stack
+(`make immich-gate-up`). After that, a trip film with default settings finds the road north
+(12 to 30 July, Denmark to Norway):
+
+```bash
+immich-memories generate --memory-type trip --year 2025 --trip-index 1
+```
+
+Set the home coordinates first: the demo household lives at 50.8417, 4.3624.

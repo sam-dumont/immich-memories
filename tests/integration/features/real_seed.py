@@ -28,7 +28,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 from PIL import Image
@@ -109,24 +109,6 @@ def _stamp_photo(source: Path, target: Path, moment: datetime) -> None:
     target.write_bytes(_SOI + segment + data[2:])
 
 
-def _stamp_video(source: Path, target: Path, moment: datetime) -> None:
-    """The clip with its capture time, zone and camera as a phone writes them, streams copied."""
-    make, model = gate_media.CAMERA
-    # The instant in UTC, and the phone's own wall clock with its offset, as an iPhone writes.
-    stamp = moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3]
-    local = moment.strftime("%Y-%m-%dT%H:%M:%S") + moment.strftime("%z")
-    subprocess.run(  # noqa: S603 -- fixed ffmpeg argv, our own media
-        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
-         "-map", "0", "-c", "copy",
-         "-metadata", f"creation_time={stamp}Z",
-         "-metadata", f"com.apple.quicktime.creationdate={local}",
-         "-metadata", f"com.apple.quicktime.make={make}",
-         "-metadata", f"com.apple.quicktime.model={model}",
-         "-movflags", "use_metadata_tags+faststart", "-f", "mp4", str(target)],
-        capture_output=True, text=True, check=True,
-    )  # fmt: skip
-
-
 def _box(item: Upload, slot: int, width: int, height: int) -> dict[str, int]:
     """Where the face sits: the box the fixture pinned to that person, else one per slot."""
     pinned = [face for face in item.picture.faces if not item.partner]
@@ -181,13 +163,15 @@ def build_uploads(root: Path) -> list[Upload]:
     for picture in (*ALL_PICTURES, *PARTNER_PICTURES):
         file = target / picture.filename
         if picture.is_video:
-            _stamp_video(served[picture.asset_id], file, gate_media.taken_at(picture))
+            gate_media.stamp_video(served[picture.asset_id], file, gate_media.taken_at(picture))
         else:
             _stamp_photo(served[picture.asset_id], file, gate_media.taken_at(picture))
         uploads.append(Upload(picture.asset_id, picture, file, picture.asset_id in partner_ids))
         if picture.live_video_id:
             clip = target / Path(picture.filename).with_suffix(".MOV").name
-            _stamp_video(served[picture.live_video_id], clip, gate_media.taken_at(picture))
+            gate_media.stamp_video(
+                served[picture.live_video_id], clip, gate_media.taken_at(picture)
+            )
             uploads.append(Upload(picture.live_video_id, picture, clip, still_id=picture.asset_id))
     return uploads
 

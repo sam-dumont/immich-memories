@@ -208,6 +208,13 @@ Put these in your store listing, on top of what Immich itself needs:
 
 [Requirements](./requirements.md#hardware) explains where the disk goes.
 
+## Testing a package
+
+To check a package end to end on a real Immich, seed our demo library into an empty one with
+[the seeding script](../contribute/demo-assets.md#seeding-the-demo-into-a-real-immich): it gives
+every picture its capture date, place and camera, so a film made with default settings finds the
+demo's road trip and names its places.
+
 ## Support
 
 Bugs in the app belong in [our tracker](https://github.com/sam-dumont/immich-memories/issues);
