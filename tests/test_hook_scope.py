@@ -508,3 +508,10 @@ def test_the_import_check_imports_a_module_whose_name_starts_with_a_digit(hook_s
     )
 
     assert failures == []
+
+
+def test_a_demucs_requirements_or_lock_commit_runs_the_demucs_locks_check():
+    # The locks take uv.lock's versions as constraints, so a uv.lock bump can stale them too.
+    for path in ("docker/demucs-requirements.in", "docker/demucs-cpu-requirements.txt", "uv.lock"):
+        assert "demucs-locks-check" in _gates_for([path])
+    assert "demucs-locks-check" not in _gates_for(["docker/Dockerfile.inference"])

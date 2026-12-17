@@ -1507,6 +1507,20 @@ demucs-locks:  ## Refresh the Linux inference audio locks without changing Mac d
 	  --python-platform linux --torch-backend cu126 --generate-hashes --no-annotate --no-header \
 	  -o docker/demucs-cuda-requirements.txt
 
+# The locks follow docker/demucs-requirements.in and uv.lock; one edited without the other left
+# `make demucs-locks` failing and the images on versions nothing asked for.
+.PHONY: demucs-locks-check
+ci: demucs-locks-check
+demucs-locks-check:  ## Fail when the demucs locks don't match their .in and uv.lock (needs network)
+	@$(MAKE) --no-print-directory demucs-locks >/dev/null || { \
+		echo "make demucs-locks fails: fix docker/demucs-requirements.in against uv.lock (error above)"; exit 1; }; \
+	if ! git diff --quiet -- docker/demucs-cpu-requirements.txt docker/demucs-cuda-requirements.txt; then \
+		echo "The demucs locks are stale: run 'make demucs-locks' and commit the result"; \
+		git --no-pager diff --stat -- docker/demucs-cpu-requirements.txt docker/demucs-cuda-requirements.txt; \
+		exit 1; \
+	fi; \
+	echo "The demucs locks match docker/demucs-requirements.in and uv.lock"
+
 .PHONY: benchmark-selection
 benchmark-selection:  ## Synthetic cached editorial selection, no media or model requests
 	PYTHONPATH=.:src uv run python scripts/benchmark_selection.py $(SELECTION_BENCH_ARGS)

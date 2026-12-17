@@ -2,7 +2,9 @@ name: Dependabot notices
 
 # Dependabot edits uv.lock but not THIRD_PARTY_NOTICES, so every Python bump failed
 # `make notices-check`. This regenerates the file with `make notices` and pushes it to
-# the Dependabot branch.
+# the Dependabot branch. The Demucs locks take uv.lock's versions as constraints, so
+# `make demucs-locks` runs too (`make demucs-locks-check`); torch stays where
+# docker/demucs-requirements.in pins it, and Dependabot doesn't edit that file.
 #
 # Why `pull_request` and two jobs, not `pull_request_target`:
 # - `pull_request_target` runs with a write token and the repository's secrets. Checking
@@ -11,9 +13,10 @@ name: Dependabot notices
 # - A Dependabot-triggered `pull_request` run gets no Actions secrets and a read-only
 #   token unless `permissions:` raises it, and only for that run.
 # - `regenerate` installs the PR's dependencies and runs `make notices` with a read-only
-#   token and no stored credentials. It hands over one text file as an artifact.
-# - `push` never runs PR code: it checks out the branch, copies that one file in, and
-#   commits it. A tampered file can only change THIRD_PARTY_NOTICES, which the PR diff shows.
+#   token and no stored credentials. It hands over three text files as an artifact.
+# - `push` never runs PR code: it checks out the branch, copies those files in, and
+#   commits them. A tampered file can only change THIRD_PARTY_NOTICES or a Demucs lock,
+#   which the PR diff shows.
 #
 # A push made with GITHUB_TOKEN starts no workflow run of its own, except `pull_request`
 # runs, which wait for someone with write access to click "Approve workflows to run" on
@@ -76,24 +79,31 @@ jobs:
         id: notices
         run: |
           make notices
-          if git diff --quiet -- THIRD_PARTY_NOTICES; then
-            echo "THIRD_PARTY_NOTICES already matches uv.lock"
+          make demucs-locks
+          files="THIRD_PARTY_NOTICES docker/demucs-cpu-requirements.txt docker/demucs-cuda-requirements.txt"
+          # shellcheck disable=SC2086 # three fixed paths, split on purpose
+          if git diff --quiet -- $files; then
+            echo "THIRD_PARTY_NOTICES and the Demucs locks already match uv.lock"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
-            git --no-pager diff --stat -- THIRD_PARTY_NOTICES
+            # shellcheck disable=SC2086
+            git --no-pager diff --stat -- $files
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Hand over the file
+      - name: Hand over the files
         if: steps.notices.outputs.changed == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: third-party-notices
-          path: THIRD_PARTY_NOTICES
+          path: |
+            THIRD_PARTY_NOTICES
+            docker/demucs-cpu-requirements.txt
+            docker/demucs-cuda-requirements.txt
           retention-days: 1
 
   push:
-    name: Push THIRD_PARTY_NOTICES to the branch
+    name: Push the regenerated files to the branch
     needs: regenerate
     if: >-
       github.repository_id == '1174219883' &&
@@ -111,7 +121,7 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref }}
 
-      - name: Download the regenerated file
+      - name: Download the regenerated files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: third-party-notices
@@ -122,15 +132,20 @@ jobs:
         env:
           BRANCH: ${{ github.event.pull_request.head.ref }}
           REGENERATED_FROM: ${{ github.event.pull_request.head.sha }}
-          NOTICES: ${{ runner.temp }}/notices/THIRD_PARTY_NOTICES
+          REGENERATED: ${{ runner.temp }}/notices
         run: |
           if [ "$(git rev-parse HEAD)" != "$REGENERATED_FROM" ]; then
-            echo "The branch moved past $REGENERATED_FROM; its newer run regenerates the file."
+            echo "The branch moved past $REGENERATED_FROM; its newer run regenerates the files."
             exit 0
           fi
-          cp "$NOTICES" THIRD_PARTY_NOTICES
+          cp "$REGENERATED/THIRD_PARTY_NOTICES" THIRD_PARTY_NOTICES
+          cp "$REGENERATED"/docker/demucs-cpu-requirements.txt "$REGENERATED"/docker/demucs-cuda-requirements.txt docker/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add THIRD_PARTY_NOTICES
-          git commit -m "build(deps): regenerate THIRD_PARTY_NOTICES for the new lock"
+          git add THIRD_PARTY_NOTICES docker/demucs-cpu-requirements.txt docker/demucs-cuda-requirements.txt
+          if git diff --cached --quiet; then
+            echo "Nothing differs from the branch."
+            exit 0
+          fi
+          git commit -m "build(deps): regenerate the notices and Demucs locks for the new lock"
           git push origin "HEAD:refs/heads/$BRANCH"
