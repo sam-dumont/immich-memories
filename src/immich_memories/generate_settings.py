@@ -22,6 +22,9 @@ from immich_memories.processing.assembly_config import (
     TitleScreenSettings,
     TransitionType,
 )
+from immich_memories.processing.assembly_config import (
+    transition_type as to_transition_type,
+)
 from immich_memories.processing.encoding_plan import (
     EncodingPlan,
     EncodingRequest,
@@ -82,12 +85,10 @@ def build_assembly_settings(
             certified_intervals.setdefault(clip.asset_id, (0.0, clip.duration))
     config = params.config
 
-    transition_type = {
-        "smart": TransitionType.SMART,
-        "crossfade": TransitionType.CROSSFADE,
-        "cut": TransitionType.CUT,
-        "none": TransitionType.NONE,
-    }.get(params.transition.lower(), TransitionType.CROSSFADE)
+    try:
+        transition_type = to_transition_type(params.transition.lower())
+    except ValueError:
+        transition_type = TransitionType.CROSSFADE
 
     from immich_memories.processing.output_canvas import resolve_generation_canvas
 

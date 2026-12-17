@@ -320,7 +320,10 @@ def test_yearly_divider_gate_accounts_for_transition_overlap() -> None:
 
     assert final.divider_policy == "all"
     assert final.max_dividers == 7
-    assert final.transition_budget == pytest.approx(12.25)
+    # Nine days, each a long fade from the one before (eight), then 18 joins inside a
+    # day known only to its date, each a plain fade. The seven month dividers dip on
+    # seven of the long fades: one long fade and 18 fades overlap, 20 x 0.5 s.
+    assert final.transition_budget == pytest.approx(10.0)
     assert 173.5 + final.title_budget - final.transition_budget <= final.soft_max_duration
 
 

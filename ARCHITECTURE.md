@@ -472,6 +472,7 @@ The four core orchestrators and their composed services:
 - `FFmpegProber` (ffmpeg_prober.py): duration/resolution probing via ffprobe
 - `ClipEncoder` (clip_encoder.py): per-clip trimming and re-encoding
 - `AssemblyEngine` (assembly_engine.py): strategy-based multi-clip assembly
+- `join_policy.py`: the kind of every join (cut, fade, long fade, dip) and the frames it takes; `smart` reads moment, place, day and chapter cards, never chance
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
 - `TitleInserter` (title_inserter.py): title screen concatenation
   - composes `TitleBackgroundRenderer` (title_background_renderer.py) for the pre-rendered
@@ -983,13 +984,14 @@ src/immich_memories/
 ├── processing/                 # Video processing & assembly
 │   ├── video_assembler.py      # VideoAssembler (composes 5 services)
 │   ├── assembly_engine.py      # AssemblyEngine: strategy-based multi-clip assembly
+│   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
 │   ├── assembly_config.py      # Dataclasses: AssemblySettings, AssemblyClip, etc.
 │   ├── streaming_assembler.py  # StreamingEncoder + assemble_streaming(): low-memory 4K assembly
 │   ├── streaming_frame_decoder.py # FrameDecoder / make_decoder(): clip -> normalized raw frames
 │   ├── gpu_frame_graph.py      # GpuFrameGraph: decode-to-canvas on CUDA/VideoToolbox + its probe; hardware_decode_for
 │   ├── hardware_decode_check.py # Hardware decode trusted per codec only when a known clip decodes to the software frames
 │   ├── gpu_transfer.py         # Tone mapping and HDR/SDR conversions as a libplacebo shader of zscale's maths + its probe
-│   ├── streaming_frame_blender.py # FrameBlender: frames -> sink, crossfades, progress/preview; holds the last frame on an underrun
+│   ├── streaming_frame_blender.py # FrameBlender: frames -> sink, crossfades and dips, progress/preview; holds the last frame on an underrun
 │   ├── streaming_audio.py      # Streaming audio processing helpers
 │   ├── ffmpeg_prober.py        # FFmpegProber: ffprobe-based duration/resolution
 │   ├── clip_encoder.py         # ClipEncoder: per-clip trimming/re-encoding

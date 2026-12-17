@@ -77,3 +77,76 @@ def test_audio_overlap_uses_the_video_frame_clock(
     expected_seconds = source_seconds - (clip_count - 1) * expected_overlap
     assert video_seconds == pytest.approx(expected_seconds, abs=0.001)
     assert audio_seconds == pytest.approx(video_seconds, abs=1 / fps)
+
+
+def _frame_at(film: Path, index: int) -> list[int]:
+    """The RGB of the centre pixel of frame `index`."""
+    raw = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(film),
+            "-vf",
+            f"select=eq(n\\,{index}),crop=2:2:32:32",
+            "-fps_mode",
+            "passthrough",
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ],
+        check=True,
+        capture_output=True,
+        timeout=30,
+    ).stdout
+    return list(raw[:3])
+
+
+@pytest.mark.parametrize(
+    "joins, overlap_frames",
+    [
+        (["cut", "cut"], 0),
+        (["fade", "fade"], 2 * 6),
+        (["long_fade", "fade"], 12 + 6),
+        (["dip", "dip"], 0),
+        (["long_fade", "dip"], 12),
+    ],
+)
+def test_every_join_keeps_sound_and_picture_the_same_length(
+    tmp_path: Path, joins: list[str], overlap_frames: int
+) -> None:
+    fps = 30
+    paths = _sources(tmp_path, fps)
+    clips = [AssemblyClip(paths[index % 2], 1.0) for index in range(3)]
+    video, audio, film = (tmp_path / name for name in ("video.mp4", "audio.m4a", "film.mp4"))
+    assemble_streaming(clips, joins, video, 64, 64, fps, fade_duration=0.2)
+    extract_and_mix_audio(clips, joins, audio, fade_duration=0.2, fps=fps, normalize_audio=False)
+    mux_video_audio(video, audio, film)
+    streams = {stream["codec_type"]: stream for stream in ffprobe_json(film)["streams"]}
+    video_seconds = float(streams["video"]["duration"])
+
+    # A long fade overlaps twice a fade's 6 frames; a dip overlaps nothing.
+    assert video_seconds == pytest.approx((3 * fps - overlap_frames) / fps, abs=0.001)
+    assert float(streams["audio"]["duration"]) == pytest.approx(video_seconds, abs=1 / fps)
+
+
+@pytest.mark.parametrize("color, level", [("white", 255), ("black", 0)])
+def test_a_dip_reaches_the_fade_colour_between_its_clips(
+    tmp_path: Path, color: str, level: int
+) -> None:
+    fps = 30
+    blue, red = _sources(tmp_path, fps)
+    clips = [AssemblyClip(blue, 1.0), AssemblyClip(red, 1.0)]
+    film = tmp_path / "video.mp4"
+    assemble_streaming(clips, ["dip"], film, 64, 64, fps, fade_duration=0.2, dip_color=color)
+
+    # The blue clip's last frame is the colour itself; the red one climbs out of it.
+    bottom = _frame_at(film, fps - 1)
+    assert all(abs(value - level) <= 12 for value in bottom), bottom
+    assert _frame_at(film, fps - 7)[2] > 150  # still blue before the dip
+    assert _frame_at(film, fps + 6)[0] > 150  # red once it is out

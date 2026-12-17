@@ -33,6 +33,23 @@ in `config.yaml`). That checks at most once a day, shows a banner you can dismis
 line to the run log. It is off by default because it is a call to GitHub; the
 [request](../reference/privacy-egress.md#update-check) carries nothing about your install.
 
+## From 1.1 to 1.2.0
+
+### `transition: none` is `cut`
+
+`none` always rendered exactly like `cut`. A config, `--transition none` or a saved cut that says
+`none` still renders, as `cut`, with a warning naming `cut`. Write `cut` instead: `none` stops
+loading at the next major release.
+
+### Smart joins read the shots
+
+The default `smart` transition picked a fade or a cut from a hash of the two pictures' ids, blind
+to what was in them. It now reads the two shots: a cut inside one moment, a fade between moments, a fade twice as
+long across days, and a dip to `title_screens.fade_color` around dividers, location cards and map
+moves. A film re-rendered from a saved cut gets the new joins; a year film with month dividers
+changes the most. `defaults.transition: crossfade` or `cut` keeps one join everywhere, and the new
+`dip` dips at every join. See [How shots join](../../make/titles-maps-music.md#how-shots-join).
+
 ## From 1.0 to 1.1.0
 
 ### A special day needs an occasion

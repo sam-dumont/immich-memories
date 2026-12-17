@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 08:50+0100\n"
+"POT-Creation-Date: 2026-12-17 07:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -83,7 +83,7 @@ msgstr "Circa {percent}% in totale"
 msgid "Accept all suggestions"
 msgstr "Accetta tutti i suggerimenti"
 
-#: web/routes/create/+page.svelte:521
+#: web/routes/create/+page.svelte:526
 msgid "Accept forwarded and downloaded media"
 msgstr "Accetta contenuti inoltrati e scaricati"
 
@@ -150,11 +150,11 @@ msgstr "Tempo aggiuntivo non stimato: {phases}."
 msgid "Advanced: type the expression"
 msgstr "Avanzato: scrivi l'espressione"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "After a period"
 msgstr "Dopo un periodo"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:381 web/routes/create/+page.svelte:382
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:386 web/routes/create/+page.svelte:387
 msgid "Album"
 msgstr "Album"
 
@@ -220,7 +220,7 @@ msgstr "Analisi"
 msgid "Animated background"
 msgstr "Sfondo animato"
 
-#: web/routes/create/+page.svelte:396
+#: web/routes/create/+page.svelte:401
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -232,7 +232,7 @@ msgstr ""
 msgid "Annotation database"
 msgstr "Database delle annotazioni"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:373
 msgid "Another day (MM-DD)"
 msgstr "Altro giorno (MM-DD)"
 
@@ -251,7 +251,7 @@ msgstr "Chiunque. Solo immagini senza restrizioni: nessuna segnalazione, nessun 
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:513
+#: web/routes/create/+page.svelte:518
 msgid "As configured"
 msgstr "Come configurato"
 
@@ -335,11 +335,11 @@ msgstr "Richieste minime per batch"
 msgid "Batch mode"
 msgstr "Modalità batch"
 
-#: web/routes/create/+page.svelte:351
+#: web/routes/create/+page.svelte:356
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Compleanno (MM-DD; data di nascita salvata in Immich se vuoto)"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:355
 msgid "Birthday to birthday"
 msgstr "Da compleanno a compleanno"
 
@@ -415,7 +415,7 @@ msgstr "Timeout delle didascalie (secondi)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "Le descrizioni sono state lette; le regole hanno scelto questo montaggio."
 
-#: web/routes/create/+page.svelte:392 web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:402
 msgid "Catalogued days"
 msgstr "Giorni catalogati"
 
@@ -497,7 +497,7 @@ msgstr "Verifica dei fotogrammi video per un pubblico familiare"
 msgid "Checks"
 msgstr "Controlli"
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "Choose an album"
 msgstr "Scegli un album"
 
@@ -505,7 +505,7 @@ msgstr "Scegli un album"
 msgid "Choose the owner"
 msgstr "Scegli il proprietario"
 
-#: web/routes/create/+page.svelte:311
+#: web/routes/create/+page.svelte:316
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -554,7 +554,7 @@ msgstr "Codec"
 msgid "Codec policy"
 msgstr "Criterio del codec"
 
-#: web/routes/create/+page.svelte:526
+#: web/routes/create/+page.svelte:531
 msgid "Command"
 msgstr "Comando"
 
@@ -579,7 +579,7 @@ msgstr "Avvisi di configurazione"
 msgid "Configuration"
 msgstr "Configurazione"
 
-#: web/lib/people/FamilyTree.svelte:106
+#: web/lib/people/FamilyTree.svelte:119
 #, python-brace-format
 msgid "Confirm that {name} is {relationship} {other}"
 msgstr "Conferma che {name} è {relationship} {other}"
@@ -631,7 +631,7 @@ msgstr "Impossibile cercare gli aggiornamenti."
 msgid "Could not check for updates: {reason}"
 msgstr "Impossibile cercare gli aggiornamenti: {reason}"
 
-#: web/lib/people/FamilyTree.svelte:65
+#: web/lib/people/FamilyTree.svelte:77
 msgid "Could not draw the family tree."
 msgstr "Impossibile disegnare l'albero genealogico."
 
@@ -659,7 +659,7 @@ msgstr "Persone da verificare"
 msgid "Custom date range"
 msgstr "Periodo personalizzato"
 
-#: web/routes/create/+page.svelte:529
+#: web/routes/create/+page.svelte:534
 msgid "Cut"
 msgstr "Monta"
 
@@ -683,11 +683,11 @@ msgstr "URL del database"
 msgid "Database file"
 msgstr "File del database"
 
-#: web/routes/create/+page.svelte:348
+#: web/routes/create/+page.svelte:353
 msgid "Day"
 msgstr "Giorno"
 
-#: web/routes/create/+page.svelte:371
+#: web/routes/create/+page.svelte:376
 msgid "Day (MM-DD)"
 msgstr "Giorno (MM-DD)"
 
@@ -767,7 +767,7 @@ msgstr "Rileva i viaggi"
 msgid "Detect years"
 msgstr "Rileva gli anni"
 
-#: web/routes/create/+page.svelte:425
+#: web/routes/create/+page.svelte:430
 msgid "Detecting trips from GPS data..."
 msgstr "Rilevamento dei viaggi dai dati GPS…"
 
@@ -778,6 +778,10 @@ msgstr "Python del rilevatore"
 #: web/lib/settingLabels.ts:210
 msgid "Detector cache folder"
 msgstr "Cartella cache del rilevatore"
+
+#: web/lib/RenderPanel.svelte:192
+msgid "Dip to the fade colour"
+msgstr "Dissolvenza al colore di dissolvenza"
 
 #: web/routes/runs/[run_id]/+page.svelte:324
 msgid "Discard changes"
@@ -852,11 +856,11 @@ msgstr "Download di {name}"
 msgid "Downloading: {name}"
 msgstr "Download: {name}"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Draw the family tree"
 msgstr "Disegna l'albero genealogico"
 
-#: web/lib/people/FamilyTree.svelte:71
+#: web/lib/people/FamilyTree.svelte:83
 msgid ""
 "Drawn from the relationships you confirmed. A dotted line is a suggestion: its tick confirms "
 "it. Click someone to open their card."
@@ -992,7 +996,7 @@ msgstr "Codifica del video…"
 msgid "End here"
 msgstr "Termina qui"
 
-#: web/routes/create/+page.svelte:358
+#: web/routes/create/+page.svelte:363
 msgid "Ends"
 msgstr "Termina"
 
@@ -1027,7 +1031,7 @@ msgstr ""
 "Ogni impostazione e l’origine del suo valore. Le modifiche vengono salvate nel database. "
 "config.yaml e le variabili d’ambiente restano invariati e hanno la precedenza."
 
-#: web/routes/create/+page.svelte:441
+#: web/routes/create/+page.svelte:446
 msgid "Every trip of the year"
 msgstr "Tutti i viaggi dell’anno"
 
@@ -1086,13 +1090,13 @@ msgstr "Non riuscita"
 msgid "Fall back to this machine"
 msgstr "Ripiega su questa macchina"
 
-#: web/routes/create/+page.svelte:514 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:519 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "Famiglia"
 
-#: web/lib/people/FamilyTree.svelte:58 web/lib/people/FamilyTree.svelte:60
-#: web/lib/people/FamilyTree.svelte:74
+#: web/lib/people/FamilyTree.svelte:70 web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:86
 msgid "Family tree"
 msgstr "Albero genealogico"
 
@@ -1128,11 +1132,11 @@ msgstr "Tag del film"
 msgid "Films that may use it"
 msgstr "Film che possono usarla"
 
-#: web/routes/create/+page.svelte:452 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:457 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Cerca un nome"
 
-#: web/routes/create/+page.svelte:374
+#: web/routes/create/+page.svelte:379
 msgid "Find an album"
 msgstr "Trova un album"
 
@@ -1164,7 +1168,7 @@ msgstr "Copie inoltrate se il film è corto"
 msgid "Free text"
 msgstr "Testo libero"
 
-#: web/routes/create/+page.svelte:356
+#: web/routes/create/+page.svelte:361
 msgid "From"
 msgstr "Da"
 
@@ -1201,7 +1205,7 @@ msgstr "Creazione della mappa del viaggio…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Nonni, fratelli e sorelle, chat di gruppo. I momenti privati restano esclusi."
 
-#: web/routes/create/+page.svelte:480
+#: web/routes/create/+page.svelte:485
 msgid "Grouped condition"
 msgstr "Condizione raggruppata"
 
@@ -1226,11 +1230,11 @@ msgstr "Pacchetto head"
 msgid "Held: {reasons}."
 msgstr "Con restrizione: {reasons}."
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "Hemisphere"
 msgstr "Emisfero"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
 msgstr "Nascondi l'albero genealogico"
 
@@ -1238,7 +1242,7 @@ msgstr "Nascondi l'albero genealogico"
 msgid "High"
 msgstr "Alta"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:365
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:370
 msgid "Holiday"
 msgstr "Festività"
 
@@ -1286,7 +1290,7 @@ msgstr "Connessione Immich"
 msgid "Immich Server URL"
 msgstr "URL del server Immich"
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:499
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Account Immich da leggere (solo il principale se nessuno è scelto)"
 
@@ -1309,7 +1313,7 @@ msgstr ""
 "portano quel nome. Assegna questo nome a una sola persona in Immich: questa pagina la seguirà"
 " la prossima volta che la apri."
 
-#: web/routes/create/+page.svelte:315
+#: web/routes/create/+page.svelte:320
 msgid "Immich unreachable"
 msgstr "Immich non raggiungibile"
 
@@ -1329,7 +1333,7 @@ msgstr "Nel montaggio"
 msgid "In the film"
 msgstr "Nel film"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:519
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:524
 msgid "Include Live Photos"
 msgstr "Includi Live Photos"
 
@@ -1337,7 +1341,7 @@ msgstr "Includi Live Photos"
 msgid "Include captions of flagged photos"
 msgstr "Includi le didascalie delle foto segnalate"
 
-#: web/routes/create/+page.svelte:518
+#: web/routes/create/+page.svelte:523
 msgid "Include photos"
 msgstr "Includi foto"
 
@@ -1369,7 +1373,7 @@ msgstr "URL dell'emittente"
 msgid "It did not finish."
 msgstr "L’elaborazione non è stata completata."
 
-#: web/routes/create/+page.svelte:513 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:518 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "Solo noi"
@@ -1428,11 +1432,11 @@ msgstr "Checkpoint Laya"
 msgid "Laya checkpoint URL"
 msgstr "URL del checkpoint Laya"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:513
 msgid "Length and pictures"
 msgstr "Durata e immagini"
 
-#: web/routes/create/+page.svelte:510
+#: web/routes/create/+page.svelte:515
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Durata in minuti (adattata alle immagini se vuota)"
 
@@ -1582,7 +1586,7 @@ msgstr "Media"
 msgid "Memory"
 msgstr "Ricordo"
 
-#: web/routes/create/+page.svelte:325
+#: web/routes/create/+page.svelte:330
 msgid "Memory type"
 msgstr "Tipo di ricordo"
 
@@ -1646,7 +1650,7 @@ msgstr "Variante del modello"
 msgid "Modern warm"
 msgstr "Moderno e caldo"
 
-#: web/routes/create/+page.svelte:338 web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:343 web/routes/create/+page.svelte:344
 msgid "Month"
 msgstr "Mese"
 
@@ -1663,7 +1667,7 @@ msgstr "Momenti del mese"
 msgid "Months to backfill"
 msgstr "Mesi da recuperare"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:382
 msgid "Most pictures"
 msgstr "Più foto"
 
@@ -1707,7 +1711,7 @@ msgstr "Disattivazione dell’audio originale…"
 msgid "Muxing final output..."
 msgstr "Unione del file finale…"
 
-#: web/routes/create/+page.svelte:378
+#: web/routes/create/+page.svelte:383
 msgid "Name"
 msgstr "Nome"
 
@@ -1727,7 +1731,7 @@ msgstr "Rete"
 msgid "Never use"
 msgstr "Non usare mai"
 
-#: web/routes/create/+page.svelte:306 web/routes/create/+page.svelte:310
+#: web/routes/create/+page.svelte:311 web/routes/create/+page.svelte:315
 msgid "New memory"
 msgstr "Nuovo ricordo"
 
@@ -1737,11 +1741,11 @@ msgstr ""
 "Poi: selezionare le immagini e salvare il montaggio. Potrebbero servire altre verifiche "
 "durante la selezione."
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "No album matches"
 msgstr "Nessun album corrispondente"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:415
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1753,7 +1757,7 @@ msgstr ""
 msgid "No child output was retained for this run."
 msgstr "Non è stato conservato un registro di elaborazione per questa esecuzione."
 
-#: web/lib/people/FamilyTree.svelte:69
+#: web/lib/people/FamilyTree.svelte:81
 msgid ""
 "No family links confirmed yet. Give someone a parent, a partner or a sibling below and the "
 "tree draws itself."
@@ -1779,11 +1783,11 @@ msgstr ""
 msgid "No music"
 msgstr "Nessuna musica"
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No name matches."
 msgstr "Nessun nome corrisponde."
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No named people in Immich yet."
 msgstr "Ancora nessuna persona con nome in Immich."
 
@@ -1824,7 +1828,7 @@ msgstr "Nessun gruppo salvato."
 msgid "No suggestions right now."
 msgstr "Nessun suggerimento al momento."
 
-#: web/routes/create/+page.svelte:443
+#: web/routes/create/+page.svelte:448
 msgid "No trips detected for this year."
 msgstr "Nessun viaggio rilevato per quest'anno."
 
@@ -1847,11 +1851,7 @@ msgstr ""
 "quando la analizzi di nuovo. Il selettore di persone di Nuovo ricordo legge direttamente "
 "Immich, quindi può mostrare i nomi prima di questa pagina."
 
-#: web/lib/RenderPanel.svelte:192
-msgid "None"
-msgstr "Nessuna"
-
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "North"
 msgstr "Nord"
 
@@ -1907,7 +1907,7 @@ msgstr "Scarica sulla CPU"
 msgid "On This Day"
 msgstr "In questo giorno"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "On a date"
 msgstr "In una data"
 
@@ -1919,11 +1919,11 @@ msgstr ""
 "Lo stesso nome su due record di persona: un gruppo di volti diviso. Unisci questi record in "
 "Immich, è l’unico posto dove si può sistemare."
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Solo i compleanni, per questi anni indietro (vuoto: l'anno intero)"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:455
 msgid "Only with (optional)"
 msgstr "Solo con (opzionale)"
 
@@ -2006,17 +2006,17 @@ msgstr "Password"
 msgid "Pending"
 msgstr "In attesa"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:450
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:455
 #: web/routes/settings/+page.svelte:108 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Persone"
 
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:486
 msgid "People condition"
 msgstr "Filtro sulle persone"
 
-#: web/routes/create/+page.svelte:363
+#: web/routes/create/+page.svelte:368
 msgid "Period (6m, 1y, 2w)"
 msgstr "Periodo (6m, 1y, 2w)"
 
@@ -2037,7 +2037,7 @@ msgstr "Mese di una persona"
 msgid "Phases"
 msgstr "Fasi"
 
-#: web/routes/create/+page.svelte:520
+#: web/routes/create/+page.svelte:525
 msgid "Photo duration (seconds)"
 msgstr "Durata delle foto (secondi)"
 
@@ -2069,7 +2069,7 @@ msgstr "Immagini appena analizzate"
 msgid "Pictures left after each step"
 msgstr "Immagini rimaste dopo ogni passaggio"
 
-#: web/routes/create/+page.svelte:488
+#: web/routes/create/+page.svelte:493
 msgid "Pictures with"
 msgstr "Immagini con"
 
@@ -2263,7 +2263,7 @@ msgstr "Lettura della tua frase"
 msgid "Recorded alternative"
 msgstr "Alternativa registrata"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refresh"
 msgstr "Aggiorna"
 
@@ -2271,7 +2271,7 @@ msgstr "Aggiorna"
 msgid "Refresh suggestions"
 msgstr "Aggiorna suggerimenti"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refreshing..."
 msgstr "Aggiornamento..."
 
@@ -2440,11 +2440,11 @@ msgstr "Salva configurazione"
 msgid "Save and render"
 msgstr "Salva e renderizza"
 
-#: web/lib/people/FamilyTree.svelte:118
+#: web/lib/people/FamilyTree.svelte:131
 msgid "Save as PNG"
 msgstr "Salva come PNG"
 
-#: web/lib/people/FamilyTree.svelte:117
+#: web/lib/people/FamilyTree.svelte:130
 msgid "Save as SVG"
 msgstr "Salva come SVG"
 
@@ -2466,7 +2466,7 @@ msgid "Saved as revision {number}."
 msgstr "Salvata come revisione {number}."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:467
+#: web/routes/create/+page.svelte:472
 msgid "Saved groups"
 msgstr "Gruppi salvati"
 
@@ -2512,7 +2512,7 @@ msgstr "Ambito"
 msgid "Screen time (seconds)"
 msgstr "Durata sullo schermo (secondi)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:343
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:348
 msgid "Season"
 msgstr "Stagione"
 
@@ -2568,7 +2568,7 @@ msgstr "Impostato in config.yaml come {key}"
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: web/routes/create/+page.svelte:514
+#: web/routes/create/+page.svelte:519
 msgid "Shareable"
 msgstr "Condivisibile"
 
@@ -2641,7 +2641,7 @@ msgstr "Alcune delle sue immagini"
 msgid "Some pictures were edited without descriptions."
 msgstr "Alcune immagini sono state montate senza descrizioni."
 
-#: web/routes/create/+page.svelte:375 web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:380 web/routes/create/+page.svelte:381
 msgid "Sort albums by"
 msgstr "Ordina gli album per"
 
@@ -2655,7 +2655,7 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Worker di preparazione delle sorgenti"
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "South"
 msgstr "Sud"
 
@@ -2818,7 +2818,7 @@ msgstr "Non è stato possibile verificare la connessione."
 msgid "The cut as chosen"
 msgstr "Il montaggio come scelto"
 
-#: web/routes/create/+page.svelte:286
+#: web/routes/create/+page.svelte:291
 msgid "The cut could not start."
 msgstr "Impossibile avviare il montaggio."
 
@@ -2839,7 +2839,7 @@ msgstr ""
 "predefinito. Un'impostazione definita da uno dei primi due appare in grigio: modificala dove "
 "indicato dalla sua etichetta."
 
-#: web/lib/people/FamilyTree.svelte:120
+#: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "I file vengono creati in questo browser. Non viene caricato nulla."
 
@@ -3040,7 +3040,7 @@ msgstr "Stile dei titoli"
 msgid "Titles written by the model"
 msgstr "Titoli scritti dal modello"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:367
 msgid "To"
 msgstr "A"
 
@@ -3076,15 +3076,15 @@ msgstr "Selezione"
 msgid "Trigger token"
 msgstr "Token di attivazione"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:417
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:422
 msgid "Trip"
 msgstr "Viaggio"
 
-#: web/routes/create/+page.svelte:202 web/routes/create/+page.svelte:206
+#: web/routes/create/+page.svelte:207 web/routes/create/+page.svelte:211
 msgid "Trip detection failed."
 msgstr "Rilevamento dei viaggi non riuscito."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:429
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:434
 msgid "Trips"
 msgstr "Viaggi"
 
@@ -3164,7 +3164,7 @@ msgstr "Caricato su Immich."
 msgid "Uploading to Immich..."
 msgstr "Caricamento su Immich…"
 
-#: web/routes/create/+page.svelte:484
+#: web/routes/create/+page.svelte:489
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "Usa i nomi esatti della libreria; ogni immagine deve corrispondere. Sostituisce i nomi sopra."
 
@@ -3302,7 +3302,7 @@ msgstr "Chi"
 msgid "Who is who, their roles and relationships."
 msgstr "Chi è chi, i ruoli e le relazioni."
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:516
 msgid "Who may see it"
 msgstr "Chi può vederlo"
 
@@ -3354,7 +3354,7 @@ msgstr "URL del worker"
 msgid "Worker token"
 msgstr "Token del worker"
 
-#: web/routes/create/+page.svelte:336
+#: web/routes/create/+page.svelte:341
 msgid "Year"
 msgstr "Anno"
 
@@ -3367,11 +3367,11 @@ msgstr "Separatore dell’anno {index} di {count}"
 msgid "Year in Review"
 msgstr "Riepilogo dell’anno"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years back (all when empty)"
 msgstr "Anni indietro (tutti se vuoto)"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years to span"
 msgstr "Anni da coprire"
 
@@ -3419,11 +3419,11 @@ msgstr "una stima: l'intervallo più lungo e più immagini"
 msgid "about {film} of film"
 msgstr "circa {film} di film"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "all of them together"
 msgstr "tutte insieme"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "any of them"
 msgstr "una qualunque di loro"
 
@@ -3439,7 +3439,7 @@ msgstr "zio o zia di"
 msgid "best friend of"
 msgstr "migliore amico o amica di"
 
-#: web/lib/people/FamilyTree.svelte:100
+#: web/lib/people/FamilyTree.svelte:113
 msgid "birth year?"
 msgstr "anno di nascita?"
 
@@ -3769,7 +3769,7 @@ msgstr "{count} immagini preparate"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "Da {date_range_start} a {date_range_end}"
 
-#: web/routes/create/+page.svelte:436
+#: web/routes/create/+page.svelte:441
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} giorni · {count} immagini"
@@ -3804,7 +3804,7 @@ msgstr "{done} di {total} immagini"
 msgid "{first}; {second}"
 msgstr "{first}; {second}"
 
-#: web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:84
 #, python-brace-format
 msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
@@ -3882,7 +3882,7 @@ msgstr "{stage} (fotogramma {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version} è disponibile"
 
-#: web/routes/create/+page.svelte:404
+#: web/routes/create/+page.svelte:409
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years} anni fa"

@@ -27,6 +27,7 @@ __all__ = [
     "AssemblySettings",
     "TitleScreenSettings",
     "TransitionType",
+    "transition_type",
     "get_rotation_filter",
     "standalone_assembly_encoding_plan",
 ]
@@ -47,12 +48,22 @@ def standalone_assembly_encoding_plan(crf: int = 23) -> EncodingPlan:
 
 
 class TransitionType(StrEnum):
-    """Video transition types."""
+    """How the film joins its shots (`processing.join_policy`)."""
 
     CUT = "cut"
     CROSSFADE = "crossfade"
-    SMART = "smart"  # Mix of cut and crossfade for variety
-    NONE = "none"
+    # Joins read from the shots: cuts in a moment, fades between, dips at chapters.
+    SMART = "smart"
+    DIP = "dip"
+
+
+def transition_type(value: str) -> TransitionType:
+    """The mode a stored or requested transition names; the retired `none` is `cut`.
+
+    The config and CLI warn about `none` before it gets here; a saved cut may still
+    carry it.
+    """
+    return TransitionType.CUT if value == "none" else TransitionType(value)
 
 
 @dataclass
@@ -94,10 +105,7 @@ class TitleScreenSettings:
     included_month_dividers: frozenset[tuple[int, int]] | None = None
     show_ending_screen: bool = True
     use_first_name_only: bool = True  # Use only first name for titles
-    # Title background style: "content_backed" (slow-mo blur from clip) or
-    # "gradient" (classic dark gradient with crossfade)
-    title_background: str = "content_backed"
-    animated_background: bool = True  # gradient titles: animate the background
+    animated_background: bool = True  # cards without a clip behind them: animate the background
 
     # LLM-generated title override (bypasses template generation)
     title_override: str | None = None
@@ -163,8 +171,8 @@ class AssemblySettings:
     # Recorded by the assembly engine: the stills that played in a dead clip's slot,
     # by the clip's asset, so the run's cut lists them instead of the motion.
     stood_in: dict[str, AssemblyClip] = field(default_factory=dict)
-    # If provided, these override the automatic transition decisions
-    # Format: list of "fade" or "cut" for each transition between clips
+    # If provided, these override the automatic transition decisions:
+    # one `join_policy` kind ("cut", "fade", "long_fade", "dip") per boundary
     predecided_transitions: list[str] | None = None
     # Audio loudness normalization (EBU R128)
     # Brings all clips to similar perceived loudness while preserving dynamics
@@ -215,14 +223,14 @@ class AssemblyClip:
     latitude: float | None = None
     longitude: float | None = None
     location_name: str | None = None
-    # Audio analysis results for targeted ducking
-    # "fade" = crossfade to next clip, "cut" = hard cut to next clip
-    # None = let assembler decide (title screens always use fade)
+    # The join into the next clip, as a `join_policy` kind; None lets the mode decide
     outgoing_transition: str | None = None
     # Photo clip flag — True when this clip was generated from a still image
     is_photo: bool = False
     # The still carried an HDR gain map (Apple HEIC, UltraHDR JPEG); a plain JPEG did not.
     gain_map_hdr: bool = False
+    # When the picture was taken, RFC 3339 on its own clock: `smart` joins read it
+    captured_at: str | None = None
     # Seek offset: skip this many seconds from the start (used for title trim)
     input_seek: float = 0.0
     # Source audio contains music (PANNs 'music'/'singing'); the added

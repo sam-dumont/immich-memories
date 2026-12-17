@@ -23,6 +23,15 @@ camera roll:
 - **Ending**: a fade to `title_screens.fade_color` (`white` by default, or `black`), no text. Every film
   keeps it; a short film squeezes it to 2 s rather than dropping it.
 
+Under the default `smart` transition, a divider, a location card or a map move is entered and left
+with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
+length, the card fades up from it, and the reverse on the way out. A dip overlaps nothing, so it
+leaves the film's length alone; a fade overlaps its two clips by its length. Between two clips,
+`smart` cuts inside one moment (10 minutes and 2 km, the same rule selection groups moments by),
+fades between moments and fades twice as long when the day changes. The sound follows the picture:
+it crossfades over a fade and dips with a dip. [How shots join](../make/titles-maps-music.md#how-shots-join)
+lists the other styles.
+
 All of this works on a plain NAS. Titles come from templates, the special-day catalogue and your album
 names. A model writes a title only when you opt in ([When a model names the film](#when-a-model-names-the-film)).
 

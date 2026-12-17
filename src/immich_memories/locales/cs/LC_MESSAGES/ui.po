@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 08:50+0100\n"
+"POT-Creation-Date: 2026-12-17 07:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -83,7 +83,7 @@ msgstr "Hotovo přibližně {percent} % od začátku úlohy"
 msgid "Accept all suggestions"
 msgstr "Přijmout všechny návrhy"
 
-#: web/routes/create/+page.svelte:521
+#: web/routes/create/+page.svelte:526
 msgid "Accept forwarded and downloaded media"
 msgstr "Přijímat přeposlaná a stažená média"
 
@@ -150,11 +150,11 @@ msgstr "Čas navíc bez odhadu: {phases}."
 msgid "Advanced: type the expression"
 msgstr "Pokročilé: zadat výraz"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "After a period"
 msgstr "Po uplynutí období"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:381 web/routes/create/+page.svelte:382
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:386 web/routes/create/+page.svelte:387
 msgid "Album"
 msgstr "Album"
 
@@ -220,7 +220,7 @@ msgstr "Analýza"
 msgid "Animated background"
 msgstr "Animované pozadí"
 
-#: web/routes/create/+page.svelte:396
+#: web/routes/create/+page.svelte:401
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -232,7 +232,7 @@ msgstr ""
 msgid "Annotation database"
 msgstr "Databáze anotací"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:373
 msgid "Another day (MM-DD)"
 msgstr "Jiný den (MM-DD)"
 
@@ -251,7 +251,7 @@ msgstr "Pro kohokoli. Jen snímky bez výhrad detektoru a bez soukromých okamž
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:513
+#: web/routes/create/+page.svelte:518
 msgid "As configured"
 msgstr "Podle konfigurace"
 
@@ -335,11 +335,11 @@ msgstr "Minimální počet požadavků v dávce"
 msgid "Batch mode"
 msgstr "Dávkový režim"
 
-#: web/routes/create/+page.svelte:351
+#: web/routes/create/+page.svelte:356
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Narozeniny (MM-DD, prázdné pole převezme datum narození z Immich)"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:355
 msgid "Birthday to birthday"
 msgstr "Od narozenin do narozenin"
 
@@ -415,7 +415,7 @@ msgstr "Časový limit pro popisky (sekundy)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "Popisky byly načteny. O střihu rozhodla pravidla."
 
-#: web/routes/create/+page.svelte:392 web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:402
 msgid "Catalogued days"
 msgstr "Dny v katalogu"
 
@@ -497,7 +497,7 @@ msgstr "Kontrola vhodnosti snímků videa pro rodinu"
 msgid "Checks"
 msgstr "Kontroly"
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "Choose an album"
 msgstr "Vybrat album"
 
@@ -505,7 +505,7 @@ msgstr "Vybrat album"
 msgid "Choose the owner"
 msgstr "Vybrat vlastníka"
 
-#: web/routes/create/+page.svelte:311
+#: web/routes/create/+page.svelte:316
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -554,7 +554,7 @@ msgstr "Kodek"
 msgid "Codec policy"
 msgstr "Pravidla pro výběr kodeku"
 
-#: web/routes/create/+page.svelte:526
+#: web/routes/create/+page.svelte:531
 msgid "Command"
 msgstr "Příkaz"
 
@@ -579,7 +579,7 @@ msgstr "Upozornění ke konfiguraci"
 msgid "Configuration"
 msgstr "Konfigurace"
 
-#: web/lib/people/FamilyTree.svelte:106
+#: web/lib/people/FamilyTree.svelte:119
 #, python-brace-format
 msgid "Confirm that {name} is {relationship} {other}"
 msgstr "Potvrdit vztah: {name} je {relationship} osoby {other}"
@@ -631,7 +631,7 @@ msgstr "Aktualizace se nepodařilo zkontrolovat."
 msgid "Could not check for updates: {reason}"
 msgstr "Aktualizace se nepodařilo zkontrolovat: {reason}"
 
-#: web/lib/people/FamilyTree.svelte:65
+#: web/lib/people/FamilyTree.svelte:77
 msgid "Could not draw the family tree."
 msgstr "Rodokmen se nepodařilo vykreslit."
 
@@ -659,7 +659,7 @@ msgstr "Výběr záběrů"
 msgid "Custom date range"
 msgstr "Vlastní rozsah dat"
 
-#: web/routes/create/+page.svelte:529
+#: web/routes/create/+page.svelte:534
 msgid "Cut"
 msgstr "Střih"
 
@@ -683,11 +683,11 @@ msgstr "URL databáze"
 msgid "Database file"
 msgstr "Soubor databáze"
 
-#: web/routes/create/+page.svelte:348
+#: web/routes/create/+page.svelte:353
 msgid "Day"
 msgstr "Den"
 
-#: web/routes/create/+page.svelte:371
+#: web/routes/create/+page.svelte:376
 msgid "Day (MM-DD)"
 msgstr "Den (MM-DD)"
 
@@ -767,7 +767,7 @@ msgstr "Hledat výlety"
 msgid "Detect years"
 msgstr "Hledat roky"
 
-#: web/routes/create/+page.svelte:425
+#: web/routes/create/+page.svelte:430
 msgid "Detecting trips from GPS data..."
 msgstr "Hledání výletů podle údajů GPS…"
 
@@ -778,6 +778,10 @@ msgstr "Python pro detektory"
 #: web/lib/settingLabels.ts:210
 msgid "Detector cache folder"
 msgstr "Složka mezipaměti detektoru"
+
+#: web/lib/RenderPanel.svelte:192
+msgid "Dip to the fade colour"
+msgstr "Prolnutí do barvy stmívání"
 
 #: web/routes/runs/[run_id]/+page.svelte:324
 msgid "Discard changes"
@@ -852,11 +856,11 @@ msgstr "Stahování souboru {name}"
 msgid "Downloading: {name}"
 msgstr "Stahování: {name}"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Draw the family tree"
 msgstr "Vykreslit rodokmen"
 
-#: web/lib/people/FamilyTree.svelte:71
+#: web/lib/people/FamilyTree.svelte:83
 msgid ""
 "Drawn from the relationships you confirmed. A dotted line is a suggestion: its tick confirms "
 "it. Click someone to open their card."
@@ -989,7 +993,7 @@ msgstr "Kódování videa…"
 msgid "End here"
 msgstr "Ukončit zde"
 
-#: web/routes/create/+page.svelte:358
+#: web/routes/create/+page.svelte:363
 msgid "Ends"
 msgstr "Konec"
 
@@ -1023,7 +1027,7 @@ msgstr ""
 "Všechna nastavení a původ jejich hodnot. Změny na této stránce se ukládají do databáze. "
 "Hodnoty ze souboru config.yaml a z proměnných prostředí mají přednost a zde je přepsat nelze."
 
-#: web/routes/create/+page.svelte:441
+#: web/routes/create/+page.svelte:446
 msgid "Every trip of the year"
 msgstr "Každý výlet v roce"
 
@@ -1082,13 +1086,13 @@ msgstr "Selhalo"
 msgid "Fall back to this machine"
 msgstr "V případě selhání použít tento počítač"
 
-#: web/routes/create/+page.svelte:514 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:519 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "Rodina"
 
-#: web/lib/people/FamilyTree.svelte:58 web/lib/people/FamilyTree.svelte:60
-#: web/lib/people/FamilyTree.svelte:74
+#: web/lib/people/FamilyTree.svelte:70 web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:86
 msgid "Family tree"
 msgstr "Rodokmen"
 
@@ -1124,11 +1128,11 @@ msgstr "Štítky filmu"
 msgid "Films that may use it"
 msgstr "Filmy, které ji mohou použít"
 
-#: web/routes/create/+page.svelte:452 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:457 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Najít jméno"
 
-#: web/routes/create/+page.svelte:374
+#: web/routes/create/+page.svelte:379
 msgid "Find an album"
 msgstr "Najít album"
 
@@ -1160,7 +1164,7 @@ msgstr "Při nedostatku záběrů použít přeposlané kopie"
 msgid "Free text"
 msgstr "Volný text"
 
-#: web/routes/create/+page.svelte:356
+#: web/routes/create/+page.svelte:361
 msgid "From"
 msgstr "Od"
 
@@ -1199,7 +1203,7 @@ msgstr "Vytváření mapy výletu…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Pro prarodiče, sourozence nebo rodinný chat. Soukromé okamžiky se vynechají."
 
-#: web/routes/create/+page.svelte:480
+#: web/routes/create/+page.svelte:485
 msgid "Grouped condition"
 msgstr "Skupinová podmínka"
 
@@ -1224,11 +1228,11 @@ msgstr "Sada detektorů"
 msgid "Held: {reasons}."
 msgstr "Pozastaveno: {reasons}."
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "Hemisphere"
 msgstr "Polokoule"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
 msgstr "Skrýt rodokmen"
 
@@ -1236,7 +1240,7 @@ msgstr "Skrýt rodokmen"
 msgid "High"
 msgstr "Vysoká"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:365
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:370
 msgid "Holiday"
 msgstr "Svátek"
 
@@ -1284,7 +1288,7 @@ msgstr "Připojení k Immich"
 msgid "Immich Server URL"
 msgstr "URL serveru Immich"
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:499
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Účty Immich ke čtení (bez výběru se použije pouze hlavní účet)"
 
@@ -1307,7 +1311,7 @@ msgstr ""
 "nikdo. Přiřaďte toto jméno právě jedné osobě v Immich. Při dalším otevření stránky se "
 "propojení obnoví."
 
-#: web/routes/create/+page.svelte:315
+#: web/routes/create/+page.svelte:320
 msgid "Immich unreachable"
 msgstr "Immich je nedostupný"
 
@@ -1327,7 +1331,7 @@ msgstr "Ve střihu"
 msgid "In the film"
 msgstr "Ve filmu"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:519
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:524
 msgid "Include Live Photos"
 msgstr "Zahrnout Live Photos"
 
@@ -1335,7 +1339,7 @@ msgstr "Zahrnout Live Photos"
 msgid "Include captions of flagged photos"
 msgstr "Zahrnout popisky označených fotek"
 
-#: web/routes/create/+page.svelte:518
+#: web/routes/create/+page.svelte:523
 msgid "Include photos"
 msgstr "Zahrnout fotky"
 
@@ -1367,7 +1371,7 @@ msgstr "URL vydavatele"
 msgid "It did not finish."
 msgstr "Zpracování se nedokončilo."
 
-#: web/routes/create/+page.svelte:513 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:518 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "Jen pro nás"
@@ -1426,11 +1430,11 @@ msgstr "Kontrolní bod Laya"
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:513
 msgid "Length and pictures"
 msgstr "Délka a snímky"
 
-#: web/routes/create/+page.svelte:510
+#: web/routes/create/+page.svelte:515
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Délka v minutách (prázdné pole přizpůsobí délku snímkům)"
 
@@ -1580,7 +1584,7 @@ msgstr "Střední"
 msgid "Memory"
 msgstr "Vzpomínka"
 
-#: web/routes/create/+page.svelte:325
+#: web/routes/create/+page.svelte:330
 msgid "Memory type"
 msgstr "Typ vzpomínky"
 
@@ -1644,7 +1648,7 @@ msgstr "Varianta modelu"
 msgid "Modern warm"
 msgstr "Moderní teplé tóny"
 
-#: web/routes/create/+page.svelte:338 web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:343 web/routes/create/+page.svelte:344
 msgid "Month"
 msgstr "Měsíc"
 
@@ -1661,7 +1665,7 @@ msgstr "To nejlepší z měsíce"
 msgid "Months to backfill"
 msgstr "Počet měsíců ke zpětnému doplnění"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:382
 msgid "Most pictures"
 msgstr "Nejvíce snímků"
 
@@ -1705,7 +1709,7 @@ msgstr "Ztlumení původního zvuku…"
 msgid "Muxing final output..."
 msgstr "Spojování obrazu a zvuku do výsledného souboru…"
 
-#: web/routes/create/+page.svelte:378
+#: web/routes/create/+page.svelte:383
 msgid "Name"
 msgstr "Jméno"
 
@@ -1725,7 +1729,7 @@ msgstr "Síť"
 msgid "Never use"
 msgstr "Nikdy nepoužít"
 
-#: web/routes/create/+page.svelte:306 web/routes/create/+page.svelte:310
+#: web/routes/create/+page.svelte:311 web/routes/create/+page.svelte:315
 msgid "New memory"
 msgstr "Nová vzpomínka"
 
@@ -1733,11 +1737,11 @@ msgstr "Nová vzpomínka"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Dále vyberte snímky a uložte střih. Výběr může vyžadovat další kontroly."
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "No album matches"
 msgstr "Žádné album neodpovídá hledání"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:415
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1749,7 +1753,7 @@ msgstr ""
 msgid "No child output was retained for this run."
 msgstr "Výstup dílčího procesu se pro tento běh neuložil."
 
-#: web/lib/people/FamilyTree.svelte:69
+#: web/lib/people/FamilyTree.svelte:81
 msgid ""
 "No family links confirmed yet. Give someone a parent, a partner or a sibling below and the "
 "tree draws itself."
@@ -1773,11 +1777,11 @@ msgstr "Tento střih neposuzoval model. Všechny snímky vybrala pravidla."
 msgid "No music"
 msgstr "Bez hudby"
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No name matches."
 msgstr "Žádné jméno neodpovídá hledání."
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No named people in Immich yet."
 msgstr "V Immich zatím nejsou žádné pojmenované osoby."
 
@@ -1818,7 +1822,7 @@ msgstr "Zatím tu nejsou žádné uložené skupiny."
 msgid "No suggestions right now."
 msgstr "Nyní nejsou k dispozici žádné návrhy."
 
-#: web/routes/create/+page.svelte:443
+#: web/routes/create/+page.svelte:448
 msgid "No trips detected for this year."
 msgstr "Pro tento rok nebyl nalezen žádný výlet."
 
@@ -1841,11 +1845,7 @@ msgstr ""
 "Výběr osob na stránce Nová vzpomínka čte přímo z Immich, takže se v něm mohou jména objevit "
 "dříve."
 
-#: web/lib/RenderPanel.svelte:192
-msgid "None"
-msgstr "Žádné"
-
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "North"
 msgstr "Sever"
 
@@ -1901,7 +1901,7 @@ msgstr "Přenést výpočty na CPU"
 msgid "On This Day"
 msgstr "V tento den"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "On a date"
 msgstr "K určitému datu"
 
@@ -1913,11 +1913,11 @@ msgstr ""
 "Jedno jméno patří ke dvěma záznamům osob. Rozpoznávání rozdělilo snímky stejného obličeje do "
 "dvou skupin. Záznamy lze sloučit pouze v Immich."
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Pouze narozeniny za tento počet let zpětně (prázdné pole zahrne celý rok)"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:455
 msgid "Only with (optional)"
 msgstr "Pouze s těmito osobami (volitelné)"
 
@@ -2000,17 +2000,17 @@ msgstr "Heslo"
 msgid "Pending"
 msgstr "Čeká"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:450
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:455
 #: web/routes/settings/+page.svelte:108 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Osoby"
 
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:486
 msgid "People condition"
 msgstr "Podmínka pro výběr osob"
 
-#: web/routes/create/+page.svelte:363
+#: web/routes/create/+page.svelte:368
 msgid "Period (6m, 1y, 2w)"
 msgstr "Období (6m, 1y, 2w)"
 
@@ -2031,7 +2031,7 @@ msgstr "Měsíc jedné osoby"
 msgid "Phases"
 msgstr "Fáze"
 
-#: web/routes/create/+page.svelte:520
+#: web/routes/create/+page.svelte:525
 msgid "Photo duration (seconds)"
 msgstr "Doba zobrazení fotky (sekundy)"
 
@@ -2063,7 +2063,7 @@ msgstr "Právě přečtené snímky"
 msgid "Pictures left after each step"
 msgstr "Zbývající snímky po jednotlivých krocích"
 
-#: web/routes/create/+page.svelte:488
+#: web/routes/create/+page.svelte:493
 msgid "Pictures with"
 msgstr "Snímky s osobami"
 
@@ -2257,7 +2257,7 @@ msgstr "Zpracování vaší věty"
 msgid "Recorded alternative"
 msgstr "Zaznamenaná alternativa"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refresh"
 msgstr "Obnovit"
 
@@ -2265,7 +2265,7 @@ msgstr "Obnovit"
 msgid "Refresh suggestions"
 msgstr "Obnovit návrhy"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refreshing..."
 msgstr "Obnovování…"
 
@@ -2434,11 +2434,11 @@ msgstr "Uložit konfiguraci"
 msgid "Save and render"
 msgstr "Uložit a vykreslit"
 
-#: web/lib/people/FamilyTree.svelte:118
+#: web/lib/people/FamilyTree.svelte:131
 msgid "Save as PNG"
 msgstr "Uložit jako PNG"
 
-#: web/lib/people/FamilyTree.svelte:117
+#: web/lib/people/FamilyTree.svelte:130
 msgid "Save as SVG"
 msgstr "Uložit jako SVG"
 
@@ -2460,7 +2460,7 @@ msgid "Saved as revision {number}."
 msgstr "Uloženo jako verze {number}."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:467
+#: web/routes/create/+page.svelte:472
 msgid "Saved groups"
 msgstr "Uložené skupiny"
 
@@ -2506,7 +2506,7 @@ msgstr "Rozsah"
 msgid "Screen time (seconds)"
 msgstr "Doba na obrazovce (sekundy)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:343
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:348
 msgid "Season"
 msgstr "Roční období"
 
@@ -2562,7 +2562,7 @@ msgstr "Nastaveno v config.yaml jako {key}"
 msgid "Settings"
 msgstr "Nastavení"
 
-#: web/routes/create/+page.svelte:514
+#: web/routes/create/+page.svelte:519
 msgid "Shareable"
 msgstr "Ke sdílení"
 
@@ -2635,7 +2635,7 @@ msgstr "Některé snímky"
 msgid "Some pictures were edited without descriptions."
 msgstr "Některé snímky byly sestříhány bez popisů."
 
-#: web/routes/create/+page.svelte:375 web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:380 web/routes/create/+page.svelte:381
 msgid "Sort albums by"
 msgstr "Řadit alba podle"
 
@@ -2649,7 +2649,7 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Počet procesů pro přípravu zdrojů"
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "South"
 msgstr "Jih"
 
@@ -2812,7 +2812,7 @@ msgstr "Připojení se nepodařilo ověřit."
 msgid "The cut as chosen"
 msgstr "Původní výběr střihu"
 
-#: web/routes/create/+page.svelte:286
+#: web/routes/create/+page.svelte:291
 msgid "The cut could not start."
 msgstr "Střih se nepodařilo spustit."
 
@@ -2832,7 +2832,7 @@ msgstr ""
 "Přednost mají proměnné prostředí, poté config.yaml, zde uložené hodnoty a nakonec výchozí "
 "hodnoty. Zašedlé nastavení změňte ve zdroji uvedeném na jeho štítku."
 
-#: web/lib/people/FamilyTree.svelte:120
+#: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "Soubory vznikají přímo v tomto prohlížeči a nikam se nenahrávají."
 
@@ -3027,7 +3027,7 @@ msgstr "Styl titulků"
 msgid "Titles written by the model"
 msgstr "Názvy vytvořené modelem"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:367
 msgid "To"
 msgstr "Do"
 
@@ -3063,15 +3063,15 @@ msgstr "Třídění"
 msgid "Trigger token"
 msgstr "Token pro spuštění"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:417
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:422
 msgid "Trip"
 msgstr "Výlet"
 
-#: web/routes/create/+page.svelte:202 web/routes/create/+page.svelte:206
+#: web/routes/create/+page.svelte:207 web/routes/create/+page.svelte:211
 msgid "Trip detection failed."
 msgstr "Hledání výletů se nezdařilo."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:429
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:434
 msgid "Trips"
 msgstr "Výlety"
 
@@ -3149,7 +3149,7 @@ msgstr "Nahráno do Immich."
 msgid "Uploading to Immich..."
 msgstr "Nahrávání do Immich…"
 
-#: web/routes/create/+page.svelte:484
+#: web/routes/create/+page.svelte:489
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr ""
 "Použijte přesná jména z knihovny. Podmínce musí odpovídat každý snímek. Výraz nahradí výše "
@@ -3289,7 +3289,7 @@ msgstr "Kdo"
 msgid "Who is who, their roles and relationships."
 msgstr "Kdo je kdo a jaké mají role a vztahy."
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:516
 msgid "Who may see it"
 msgstr "Kdo film smí vidět"
 
@@ -3341,7 +3341,7 @@ msgstr "URL pracovního procesu"
 msgid "Worker token"
 msgstr "Token pracovního procesu"
 
-#: web/routes/create/+page.svelte:336
+#: web/routes/create/+page.svelte:341
 msgid "Year"
 msgstr "Rok"
 
@@ -3354,11 +3354,11 @@ msgstr "Předěl roku {index} z {count}"
 msgid "Year in Review"
 msgstr "Ohlédnutí za rokem"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years back (all when empty)"
 msgstr "Počet let zpětně (prázdné pole zahrne všechny)"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years to span"
 msgstr "Počet zahrnutých let"
 
@@ -3404,11 +3404,11 @@ msgstr "odhad podle nejdelšího období a nejvyššího počtu snímků"
 msgid "about {film} of film"
 msgstr "přibližná délka filmu: {film}"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "all of them together"
 msgstr "všichni společně"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "any of them"
 msgstr "kdokoli z nich"
 
@@ -3424,7 +3424,7 @@ msgstr "teta nebo strýc osoby"
 msgid "best friend of"
 msgstr "nejlepší přítel či přítelkyně osoby"
 
-#: web/lib/people/FamilyTree.svelte:100
+#: web/lib/people/FamilyTree.svelte:113
 msgid "birth year?"
 msgstr "rok narození?"
 
@@ -3752,7 +3752,7 @@ msgstr "Počet připravených snímků: {count}"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} až {date_range_end}"
 
-#: web/routes/create/+page.svelte:436
+#: web/routes/create/+page.svelte:441
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "Dny: {days} · Snímky: {count}"
@@ -3787,7 +3787,7 @@ msgstr "Snímky: {done} z {total}"
 msgid "{first}; {second}"
 msgstr "{first}; {second}"
 
-#: web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:84
 #, python-brace-format
 msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
@@ -3866,7 +3866,7 @@ msgstr "{stage} (snímek {frame}/{frames})"
 msgid "{version} is out"
 msgstr "Vyšla verze {version}"
 
-#: web/routes/create/+page.svelte:404
+#: web/routes/create/+page.svelte:409
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "Počet let zpětně: {years}"

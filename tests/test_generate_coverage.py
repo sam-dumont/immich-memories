@@ -466,14 +466,14 @@ class TestBuildAssemblySettingsExtraBranches:
         settings = build_assembly_settings(params, [])
         assert settings.transition == TransitionType.SMART
 
-    def test_none_transition(self):
+    def test_none_transition_is_the_cut_it_always_rendered(self):
         from immich_memories.processing.assembly_config import TransitionType
 
         params = GenerationParams(
             clips=[], output_path=Path("/out/o.mp4"), config=Config(), transition="none"
         )
         settings = build_assembly_settings(params, [])
-        assert settings.transition == TransitionType.NONE
+        assert settings.transition == TransitionType.CUT
 
     def test_unknown_transition_defaults_crossfade(self):
         from immich_memories.processing.assembly_config import TransitionType

@@ -6,7 +6,6 @@ Includes assembly context building (resolution, HDR, colorspace resolution).
 
 from __future__ import annotations
 
-import hashlib
 import logging
 from collections.abc import Callable
 from dataclasses import replace
@@ -25,6 +24,15 @@ from immich_memories.processing.hdr_utilities import (
     detect_color_primaries,
     get_clip_hdr_types,
     get_colorspace_filter,
+)
+from immich_memories.processing.join_policy import (
+    CUT,
+    DIP,
+    FADE,
+    clip_facts,
+    describe_joins,
+    fit_joins,
+    smart_join,
 )
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.streaming_assembler import streaming_assemble_full
@@ -142,54 +150,29 @@ def create_assembly_context(
 # ---------------------------------------------------------------------------
 
 
-def _pick_transition(
-    clip_before: AssemblyClip,
-    clip_after: AssemblyClip,
-    consecutive_fades: int,
-    consecutive_cuts: int,
-) -> tuple[str, int, int]:
-    """Pick a single transition type for one clip boundary."""
-    # WHY: explicit outgoing_transition takes priority over is_title_screen.
-    # Content-backed title screens use "cut" (deblur reveal IS the transition).
-    if clip_before.outgoing_transition is not None:
-        t = clip_before.outgoing_transition
-        if t == "fade":
-            return t, consecutive_fades + 1, 0
-        return t, 0, consecutive_cuts + 1
-    if clip_before.is_title_screen or clip_after.is_title_screen:
-        return "fade", consecutive_fades + 1, 0
-    # Source IDs survive rerenders and temporary-file moves; process RNG state does not.
-    boundary = f"{clip_before.asset_id}\0{clip_after.asset_id}".encode()
-    use_fade = int.from_bytes(hashlib.sha256(boundary).digest()[:4]) / 2**32 < 0.7
-    if consecutive_fades >= 3:
-        use_fade = False
-    if consecutive_cuts >= 2:
-        use_fade = True
-    if use_fade:
-        return "fade", consecutive_fades + 1, 0
-    return "cut", 0, consecutive_cuts + 1
+def _join_for_mode(mode: TransitionType, before: AssemblyClip, after: AssemblyClip) -> str:
+    if mode == TransitionType.CUT:
+        return CUT
+    if mode == TransitionType.CROSSFADE:
+        return FADE
+    if mode == TransitionType.DIP:
+        return DIP
+    return smart_join(clip_facts(before), clip_facts(after))
 
 
 def decide_transitions(
     clips: list[AssemblyClip], mode: TransitionType, duration: float = 0.5
 ) -> list[str]:
-    """Use one reproducible boundary policy with or without title composition."""
-    transitions = []
+    """The join at every boundary: a clip's own outgoing join, else the mode's.
+
+    Reads only the clips, so the same cut gets the same joins on every path.
+    """
     if duration <= 0:
-        return ["cut"] * max(0, len(clips) - 1)
-    fades = cuts = 0
-    for before, after in zip(clips, clips[1:], strict=False):
-        if before.outgoing_transition is not None:
-            transition = before.outgoing_transition
-        elif mode in (TransitionType.CUT, TransitionType.NONE):
-            transition = "cut"
-        elif mode == TransitionType.CROSSFADE:
-            transition = "fade"
-        else:
-            transition, _, _ = _pick_transition(before, after, fades, cuts)
-        fades, cuts = (fades + 1, 0) if transition == "fade" else (0, cuts + 1)
-        transitions.append(transition)
-    return transitions
+        return [CUT] * max(0, len(clips) - 1)
+    return [
+        before.outgoing_transition or _join_for_mode(mode, before, after)
+        for before, after in zip(clips, clips[1:], strict=False)
+    ]
 
 
 class AssemblyEngine:
@@ -390,6 +373,9 @@ class AssemblyEngine:
             probe_cache=self.prober.probe_cache,
             effective_plan_callback=record_effective_plan,
             captured_at=self.settings.captured_at,
+            dip_color=(
+                self.settings.title_screens.fade_color if self.settings.title_screens else "white"
+            ),
         )
         return output_path
 
@@ -419,24 +405,19 @@ class AssemblyEngine:
         clip_durations: list[float],
         fade: float,
     ) -> list[str]:
-        """The transitions, with fades downgraded to cuts where clips are too short.
+        """The transitions, each shortened to what its two clips can give it.
 
-        Works on a copy: the list may be the settings' own predecided one, and a
-        downgrade written into it took the fades from every later film (#2348).
+        A long fade between clips too short for it plays as a fade, and any join
+        that still doesn't fit is a cut. Works on a copy: the list may be the
+        settings' own predecided one, and a downgrade written into it took the
+        fades from every later film (#2348).
         """
-        transitions = transitions.copy()
-        min_dur = fade * 2
-        for i in range(len(transitions)):
-            if transitions[i] == "fade":
-                dur_a = clip_durations[i]
-                dur_b = clip_durations[i + 1] if i + 1 < len(clip_durations) else 0
-                if dur_a < min_dur or dur_b < min_dur:
-                    logger.warning(
-                        f"Transition {i}: Downgrading fade to cut - "
-                        f"durations too short ({dur_a:.2f}s, {dur_b:.2f}s)"
-                    )
-                    transitions[i] = "cut"
-        fades = sum(1 for t in transitions if t == "fade")
-        cuts = sum(1 for t in transitions if t == "cut")
-        logger.info(f"Transitions: {fades} fades, {cuts} cuts")
-        return transitions
+        fitted = fit_joins(transitions, clip_durations, fade)
+        for i, (kind, kept) in enumerate(zip(transitions, fitted, strict=True)):
+            if kept != kind:
+                logger.warning(
+                    f"Transition {i}: {kind} plays as {kept} - durations too short "
+                    f"({clip_durations[i]:.2f}s, {clip_durations[i + 1]:.2f}s)"
+                )
+        logger.info("Transitions: %s", describe_joins(fitted))
+        return fitted
