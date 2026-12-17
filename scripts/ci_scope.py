@@ -200,6 +200,8 @@ INTEGRATION_SUITES = (
     ("src/immich_memories/processing/", ("processing", "assembly")),
     ("src/immich_memories/photos/", ("photos",)),
     ("src/immich_memories/audio/", ("audio-mixing",)),
+    # The clips' own sound is crossfaded there, and the audio mixing suite checks it.
+    ("src/immich_memories/processing/streaming_audio.py", ("audio-mixing",)),
     ("src/immich_memories/generate", ("assembly",)),
     # The capture date every render and music pass writes into the film.
     ("src/immich_memories/delivery_timestamp.py", ("assembly", "audio-mixing")),

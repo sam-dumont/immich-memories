@@ -2,7 +2,7 @@
 # Uses uv for fast Python package management
 export PYTHONUNBUFFERED=1
 
-.PHONY: test-intel-gpu workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
+.PHONY: test-intel-gpu workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-audio-mixing-image-ffmpeg test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
 
 # Default target
 help:
@@ -352,6 +352,30 @@ test-integration-audio-mixing:  ## Run ONLY FFmpeg audio mixing tests (~5s, no M
 	uv run pytest tests/integration/audio_mixing/ $(INTEGRATION_PARALLEL) -v -s -m integration --log-cli-level=INFO --tb=short \
 		--cov=src/immich_memories --cov-branch --cov-report=xml:tests/audio-mixing-coverage.xml --cov-fail-under=0 \
 		--junitxml=tests/audio-mixing-junit.xml
+
+# WHY (#3114): CI's other legs run on Ubuntu's FFmpeg 6.1, and the published image ships
+# Debian's FFmpeg 7, whose threaded input reading cut audio joins and ducked music short
+# where 6.1 never did.
+# This leg runs the same suite on docker/Dockerfile's own runtime base with the ffmpeg
+# package installed as the image installs it, so the two can't drift apart. The checkout
+# is copied into the container: the build hook writes _version.py, and the host's
+# .venv is for the host.
+IMAGE_FFMPEG_BASE = $(shell awk '$$1 == "FROM" && $$2 ~ /^python:/ { base = $$2 } END { print base }' docker/Dockerfile)
+
+.PHONY: test-integration-audio-mixing-image-ffmpeg
+test-integration-audio-mixing-image-ffmpeg:  ## Run the audio mixing tests on the image's FFmpeg (Docker)
+	docker run --rm -v "$(CURDIR)":/src:ro \
+		-e CI -e UV_PROJECT_ENVIRONMENT=/opt/venv -e SETUPTOOLS_SCM_PRETEND_VERSION=0.0.0 \
+		$(IMAGE_FFMPEG_BASE) sh -euc '\
+		sh /src/docker/apt-install.sh ffmpeg make >/dev/null; \
+		pip install --no-cache-dir --root-user-action=ignore --require-hashes -r /src/docker/uv-requirements.txt >/dev/null; \
+		mkdir /work; \
+		tar -C /src --exclude=./.git --exclude=./.venv --exclude=./.venv-acestep --exclude="*/node_modules" \
+			--exclude=./node_modules -cf - . | tar -C /work -xf -; \
+		cd /work; \
+		ffmpeg -hide_banner -version | head -n 1; \
+		uv sync --extra dev --locked --quiet; \
+		make test-integration-audio-mixing'
 
 test-integration-audio:  ## Run ONLY audio ML tests (~2min, needs demucs/acestep packages)
 	uv run pytest tests/integration/audio/ $(INTEGRATION_PARALLEL) -v -s -m integration --log-cli-level=INFO --tb=short \

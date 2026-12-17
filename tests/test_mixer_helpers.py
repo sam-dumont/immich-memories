@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from immich_memories.audio import mixer_helpers
 from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
@@ -84,14 +87,14 @@ class TestBuildDuckingFilter:
     def test_contains_music_volume(self):
         ducking = DuckingConfig(music_volume_db=-8.0)
         config = MixConfig(ducking=ducking)
-        parts = _build_ducking_filter(config, ducking, video_duration=60.0)
+        parts = _build_ducking_filter(config, ducking, 60.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "volume=-8.0dB" in joined
 
     def test_contains_sidechain_params(self):
         ducking = DuckingConfig(threshold=0.03, ratio=6.0)
         config = MixConfig(ducking=ducking)
-        parts = _build_ducking_filter(config, ducking, video_duration=30.0)
+        parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "threshold=0.03" in joined
         assert "ratio=6.0" in joined
@@ -99,14 +102,14 @@ class TestBuildDuckingFilter:
     def test_fade_in_present(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking, fade_in_seconds=3.0)
-        parts = _build_ducking_filter(config, ducking, video_duration=60.0)
+        parts = _build_ducking_filter(config, ducking, 60.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "afade=t=in" in joined
 
     def test_fade_out_present(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking, fade_out_seconds=5.0)
-        parts = _build_ducking_filter(config, ducking, video_duration=60.0)
+        parts = _build_ducking_filter(config, ducking, 60.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "afade=t=out" in joined
         assert "st=55.0" in joined  # 60 - 5 = 55
@@ -114,14 +117,14 @@ class TestBuildDuckingFilter:
     def test_no_fade_when_zero(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking, fade_in_seconds=0, fade_out_seconds=0)
-        parts = _build_ducking_filter(config, ducking, video_duration=30.0)
+        parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "afade" not in joined
 
     def test_normalize_audio_uses_loudnorm(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking, normalize_audio=True)
-        parts = _build_ducking_filter(config, ducking, video_duration=30.0)
+        parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "loudnorm" in joined
 
@@ -129,7 +132,7 @@ class TestBuildDuckingFilter:
         """Without loudnorm, audio still needs asplit for sidechaincompress + amix."""
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking, normalize_audio=False)
-        parts = _build_ducking_filter(config, ducking, video_duration=30.0)
+        parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "asplit=2" in joined
         assert "loudnorm" not in joined
@@ -137,7 +140,7 @@ class TestBuildDuckingFilter:
     def test_output_is_mixed(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking)
-        parts = _build_ducking_filter(config, ducking, video_duration=30.0)
+        parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
         assert "[mixed]" in joined
 
@@ -159,3 +162,56 @@ class TestStemDuckingLevels:
         levels = StemDuckingLevels(drums_db=-1.0, vocals_db=-20.0)
         assert levels.drums_db == -1.0
         assert levels.vocals_db == -20.0
+
+
+# ---------------------------------------------------------------------------
+# Music read inside the graph (#3114)
+# ---------------------------------------------------------------------------
+
+
+class TestMusicIsReadInsideTheGraph:
+    """FFmpeg 7 reads each `-i` file on its own thread. Fed that way, the music
+    under the image's FFmpeg 7.1 stopped partway in 11 of 20 identical mixes and
+    left the film's end without it; read by the graph, 20 of 20 came out whole."""
+
+    def test_music_ducking(self, monkeypatch, tmp_path):
+        from immich_memories.audio import mixer
+
+        music = tmp_path / "music.wav"
+        # WHY: ffprobe is the duration boundary; the track already covers the film
+        monkeypatch.setattr(mixer, "get_audio_duration", lambda _path: 60.0)
+        cmd, graph = _mix_command(
+            monkeypatch, tmp_path, mixer, mixer.mix_audio_with_ducking, [music]
+        )
+        assert cmd.count("-i") == 1
+        assert f"amovie={music}," in graph
+
+    def test_stem_ducking(self, monkeypatch, tmp_path):
+        stems = [tmp_path / "vocals.wav", tmp_path / "accompaniment.wav"]
+        cmd, graph = _mix_command(
+            monkeypatch, tmp_path, mixer_helpers, mixer_helpers.mix_audio_with_stem_ducking, stems
+        )
+        assert cmd.count("-i") == 1
+        assert all(f"amovie={stem}," in graph for stem in stems)
+
+    def test_four_stem_ducking(self, monkeypatch, tmp_path):
+        stems = [tmp_path / f"{name}.wav" for name in ("drums", "bass", "vocals", "other")]
+        cmd, graph = _mix_command(
+            monkeypatch, tmp_path, mixer_helpers, mixer_helpers.mix_audio_with_4stem_ducking, stems
+        )
+        assert cmd.count("-i") == 1
+        assert all(f"amovie={stem}," in graph for stem in stems)
+
+
+def _mix_command(monkeypatch, tmp_path, module, mix, inputs) -> tuple[list[str], str]:
+    commands: list[list[str]] = []
+    # WHY: ffprobe is the duration boundary; the film's length is all the graph needs
+    monkeypatch.setattr(module, "get_video_duration", lambda _path: 30.0)
+    # WHY: the stems' own ffprobe; they already cover the film
+    monkeypatch.setattr(mixer_helpers, "stems_covering", lambda paths, _duration: paths)
+    # WHY: subprocess.run is the FFmpeg process boundary; carry_capture_instant reads its output
+    monkeypatch.setattr(module.subprocess, "run", lambda cmd, **_: commands.append(cmd))
+    monkeypatch.setattr(module, "carry_capture_instant", lambda *_: None)
+    mix(tmp_path / "film.mp4", *inputs, tmp_path / "out.mp4")
+    (cmd,) = commands
+    return cmd, cmd[cmd.index("-filter_complex") + 1]

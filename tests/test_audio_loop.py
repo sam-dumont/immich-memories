@@ -65,3 +65,31 @@ class TestStemsAreLoopedToo:
         mixer_helpers.stems_covering([tmp_path / "vocals.wav"], 120.0)
 
         assert called == []
+
+
+class TestLoopReadsTheTrackInsideTheGraph:
+    """#3114: each copy of the track fed as its own `-i` let FFmpeg 7 read a short
+    copy to its end before the one ahead of it was drained, and `acrossfade`
+    then ended the loop there: a 1 s track looped to 3 s came out 1.2 s long."""
+
+    def test_every_copy_is_a_source_in_the_graph(self, monkeypatch, tmp_path):
+        from types import SimpleNamespace
+
+        from immich_memories.audio import mixer
+
+        track = tmp_path / "track.wav"
+        commands: list[list[str]] = []
+        # WHY: ffprobe is the duration boundary; the track's length is what this test sets
+        monkeypatch.setattr(mixer, "get_audio_duration", lambda _path: 1.0)
+        # WHY: subprocess.run is the FFmpeg process boundary
+        monkeypatch.setattr(
+            mixer.subprocess, "run", lambda cmd, **_: commands.append(cmd) or SimpleNamespace()
+        )
+
+        mixer.loop_audio_to_duration(track, 3.0, tmp_path / "looped.mp3", crossfade_seconds=0.2)
+
+        (cmd,) = commands
+        graph = cmd[cmd.index("-filter_complex") + 1]
+        assert "-i" not in cmd
+        assert graph.count(f"amovie={track}") == 4
+        assert graph.count("acrossfade") == 3

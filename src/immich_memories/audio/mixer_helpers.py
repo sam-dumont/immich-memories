@@ -22,6 +22,7 @@ from immich_memories.audio.mixer import (
     loop_audio_to_duration,
 )
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
+from immich_memories.processing.ffmpeg_runner import audio_file_source
 
 logger = logging.getLogger(__name__)
 
@@ -83,7 +84,7 @@ def mix_audio_with_stem_ducking(
     filter_parts = []
 
     # Prepare accompaniment (drums/bass) - always at full volume
-    accompaniment_filter = f"[1:a]atrim=0:{video_duration}"
+    accompaniment_filter = f"{audio_file_source(accompaniment_path)},atrim=0:{video_duration}"
     accompaniment_filter += f",volume={ducking.music_volume_db}dB"
 
     if config.fade_in_seconds > 0:
@@ -98,7 +99,7 @@ def mix_audio_with_stem_ducking(
     filter_parts.append(accompaniment_filter)
 
     # Prepare vocals/melody stem - will be ducked during speech
-    vocals_filter = f"[2:a]atrim=0:{video_duration}"
+    vocals_filter = f"{audio_file_source(vocals_path)},atrim=0:{video_duration}"
     vocals_filter += f",volume={ducking.music_volume_db}dB"
 
     if config.fade_in_seconds > 0:
@@ -143,10 +144,6 @@ def mix_audio_with_stem_ducking(
         "-y",
         "-i",
         str(video_path),
-        "-i",
-        str(accompaniment_path),
-        "-i",
-        str(vocals_path),
         "-filter_complex",
         filter_complex,
         "-map",
@@ -236,11 +233,11 @@ def mix_audio_with_4stem_ducking(
 
     filter_parts: list[str] = []
 
-    # Input mapping: 0=video, 1=drums, 2=bass, 3=vocals, 4=other
+    # Input 0 is the film; the graph reads each stem itself (#3114, audio_file_source).
 
     # Prepare each stem with base volume and fades
-    def prepare_stem(input_idx: int, name: str) -> str:
-        stem_filter = f"[{input_idx}:a]atrim=0:{video_duration}"
+    def prepare_stem(stem: Path, name: str) -> str:
+        stem_filter = f"{audio_file_source(stem)},atrim=0:{video_duration}"
         stem_filter += f",volume={ducking.music_volume_db}dB"
         for start, end in config.mute_windows or []:
             stem_filter += f",volume=enable='between(t,{start},{end})':volume=0.05"
@@ -254,10 +251,10 @@ def mix_audio_with_4stem_ducking(
 
     filter_parts.extend(
         (
-            prepare_stem(1, "drums"),
-            prepare_stem(2, "bass"),
-            prepare_stem(3, "vocals"),
-            prepare_stem(4, "other"),
+            prepare_stem(drums_path, "drums"),
+            prepare_stem(bass_path, "bass"),
+            prepare_stem(vocals_path, "vocals"),
+            prepare_stem(other_path, "other"),
         )
     )
 
@@ -310,14 +307,6 @@ def mix_audio_with_4stem_ducking(
         "-y",
         "-i",
         str(video_path),
-        "-i",
-        str(drums_path),
-        "-i",
-        str(bass_path),
-        "-i",
-        str(vocals_path),
-        "-i",
-        str(other_path),
         "-filter_complex",
         filter_complex,
         "-map",

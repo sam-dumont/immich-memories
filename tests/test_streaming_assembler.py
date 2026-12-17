@@ -1252,7 +1252,8 @@ class TestAudioFilterChain:
 
         merges = [c for c in commands if _graph_file_flag(c)]
         assert merges, "Expected the segments to be merged"
-        assert all(c.count("-i") <= _MERGE_GROUP_SIZE for c in merges)
+        assert all("-i" not in c for c in merges), "segments are read inside the graph (#3114)"
+        assert all(g.count("amovie=") <= _MERGE_GROUP_SIZE for g in graphs)
         assert all("loudnorm" not in g for g in graphs), "merging must not re-normalise"
 
         renders = [c for c in commands if "-af" in c]

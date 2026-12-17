@@ -777,11 +777,12 @@ class TestMixAudioWithStemDucking:
                 assert result == output
                 mock_sub.run.assert_called_once()
 
-                # Verify the command includes correct inputs
+                # The film is the one input; the graph reads the stems itself (#3114)
                 cmd = mock_sub.run.call_args[0][0]
+                graph = cmd[cmd.index("-filter_complex") + 1]
                 assert str(video) in cmd
-                assert str(vocals) in cmd
-                assert str(accomp) in cmd
+                assert f"amovie={vocals}," in graph
+                assert f"amovie={accomp}," in graph
 
     def test_ffmpeg_failure_raises(self):
         import subprocess as real_subprocess

@@ -30,7 +30,9 @@ __all__ = [
     "ffmpeg_error_excerpt",
     "ffmpeg_exit_reason",
     "ffmpeg_major_version",
+    "audio_file_source",
     "filter_complex_from_file",
+    "filter_path",
     "stop_owned_process",
     "write_frames_to_ffmpeg",
 ]
@@ -132,6 +134,33 @@ def filter_complex_from_file(graph_path: Path) -> list[str]:
     if ffmpeg_major_version() >= 7:
         return ["-/filter_complex", str(graph_path)]
     return ["-filter_complex_script", str(graph_path)]
+
+
+def filter_path(path: object) -> str:
+    """A file path as a filter option value inside a filter graph.
+
+    WHY (#2348): FFmpeg unescapes the graph first, then the filter's options, so
+    one level of quoting is spent before the option parser sees the value. A ':'
+    (a Windows drive) or an apostrophe (a home folder) then broke every caption.
+    Escape once for the options, then once more for the graph.
+    """
+    option = "".join("\\" + c if c in "\\':" else c for c in str(path))
+    return "".join("\\" + c if c in "\\'[],;" else c for c in option)
+
+
+def audio_file_source(path: object) -> str:
+    """A filter graph source that reads an audio file's default audio stream.
+
+    WHY (#3114): FFmpeg 7's command line reads every `-i` file on its own
+    thread and pushes it into the graph as fast as it decodes, where FFmpeg 6
+    read an input only when the graph asked. `acrossfade` ends its output as
+    soon as its second input reaches end of file, drained first input or not,
+    so on the image's FFmpeg 7.1 a 10 s clip then a 1 s clip came out under
+    2 s long in 50 runs of 50. Music fed to sidechaincompress the same way
+    stopped partway in 11 mixes of 20. A source inside the graph reads only
+    when its filter asks for audio: 50 of 50 and 20 of 20 came out whole.
+    """
+    return f"amovie={filter_path(path)}"
 
 
 def drain_stderr_tail(

@@ -12,6 +12,7 @@ from pathlib import Path
 
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
+from immich_memories.processing.ffmpeg_runner import audio_file_source
 from immich_memories.processing.join_policy import overlap_frames
 from immich_memories.security import validate_audio_path, validate_video_path
 
@@ -202,12 +203,14 @@ def loop_audio_to_duration(
 
     # WHY: acrossfade joins two streams, so the track is opened once per copy and
     # the copies are folded together pairwise. Without this the loop is a butt
-    # splice and every repeat clicks.
-    chain = []
-    previous = "0:a"
+    # splice and every repeat clicks. Each copy is read inside the graph, not as
+    # an `-i` input, so a short copy cannot end the loop early (#3114).
+    source = audio_file_source(audio_path)
+    chain = [f"{source}[c{index}]" for index in range(copies)]
+    previous = "c0"
     for index in range(1, copies):
         label = f"x{index}"
-        chain.append(f"[{previous}][{index}:a]acrossfade=d={fade}:c1=tri:c2=tri[{label}]")
+        chain.append(f"[{previous}][c{index}]acrossfade=d={fade}:c1=tri:c2=tri[{label}]")
         previous = label
 
     fade_out_start = max(target_duration - 2, 0)
@@ -216,10 +219,9 @@ def loop_audio_to_duration(
         f"afade=t=in:st=0:d=1,afade=t=out:st={fade_out_start}:d=2[out]"
     )
 
-    cmd = ["ffmpeg", "-y"]
-    for _ in range(copies):
-        cmd += ["-i", str(audio_path)]
-    cmd += [
+    cmd = [
+        "ffmpeg",
+        "-y",
         "-filter_complex",
         ";".join(chain),
         "-map",
@@ -279,7 +281,7 @@ def mix_audio_with_ducking(
         music_to_use = loop_audio_to_duration(music_path, video_duration, looped_music)
 
     # Build the complex filter for ducking
-    filter_parts = _build_ducking_filter(config, ducking, video_duration)
+    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use)
     filter_complex = ";".join(filter_parts)
 
     cmd = [
@@ -287,8 +289,6 @@ def mix_audio_with_ducking(
         "-y",
         "-i",
         str(video_path),
-        "-i",
-        str(music_to_use),
         "-filter_complex",
         filter_complex,
         "-map",
@@ -323,13 +323,17 @@ def mix_audio_with_ducking(
 
 
 def _build_ducking_filter(
-    config: MixConfig, ducking: DuckingConfig, video_duration: float
+    config: MixConfig, ducking: DuckingConfig, video_duration: float, music_path: Path
 ) -> list[str]:
-    """Build FFmpeg filter parts for audio ducking."""
+    """Build FFmpeg filter parts for audio ducking.
+
+    The film is input 0; the graph reads the music itself (audio_file_source
+    says why: fed as an `-i` input on FFmpeg 7, it stopped partway, #3114).
+    """
     filter_parts = []
 
     # Prepare music: trim to video length, apply volume, add fades
-    music_filter = f"[1:a]atrim=0:{video_duration}"
+    music_filter = f"{audio_file_source(music_path)},atrim=0:{video_duration}"
     music_filter += f",volume={ducking.music_volume_db}dB"
     # WHY 0.05 not 0: dead silence reads as an error; -26 dB reads as stepping
     # aside. The step lands on a clip boundary, where the cut masks it.
