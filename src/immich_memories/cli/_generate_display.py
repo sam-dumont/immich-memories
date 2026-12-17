@@ -180,6 +180,10 @@ def print_generation_result(
     if no_render:
         print_success("Selection complete; no video was created (--no-render)")
         return
-    print_success(saved_path_line(result_path), highlight=False, soft_wrap=True)
+    removed_after_upload = should_upload and not result_path.exists()
+    if not removed_after_upload:
+        print_success(saved_path_line(result_path), highlight=False, soft_wrap=True)
     if should_upload:
         print_success(f"Uploaded to Immich (album: {album_name or 'none'})")
+        if removed_after_upload:
+            print_success("The local copy was removed after the upload was confirmed")

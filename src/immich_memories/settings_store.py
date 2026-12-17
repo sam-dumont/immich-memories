@@ -296,8 +296,11 @@ def read_settings(config: Config) -> Iterator[SettingsStore | None]:
         with store.connect() as connection:
             revisions = recorded_revisions(connection, store.schema)
             if revisions and set(revisions) != set(heads()):
-                logger.warning(
-                    "Store at %s, app expects %s; read-only commands do not migrate it",
+                # WHY: every command reads settings during its config load, before it opens
+                # the store for itself, and a writing command migrates right after. So say
+                # what happened (read before migration), not that nothing will migrate.
+                logger.info(
+                    "Store at %s, app expects %s; settings were read before any migration",
                     ", ".join(revisions),
                     ", ".join(heads()),
                 )

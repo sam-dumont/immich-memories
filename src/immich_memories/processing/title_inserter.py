@@ -260,7 +260,9 @@ class TitleInserter:
 
         target_w, target_h = resolve_target_resolution(self.settings, self.prober, clips)
         detected_fps = self.prober.detect_max_framerate(clips)
-        ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
+        ctx = create_assembly_context(
+            self.settings, self.prober, clips, target_w, target_h, announce_mixed_hdr=False
+        )
         hdr_type = ctx.hdr_type if self.settings.encoding_plan.hdr else None
         return target_w, target_h, detected_fps, hdr_type
 

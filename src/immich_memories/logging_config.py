@@ -271,6 +271,12 @@ def configure_logging(
     if level is None:
         level = os.environ.get("IMMICH_MEMORIES_LOG_LEVEL", "INFO")
 
+    # WHY: library warnings (warnings.warn) otherwise hit stderr raw, past the handlers and
+    # their secret redaction; this sends them through the "py.warnings" logger instead.
+    logging.captureWarnings(True)
+    # WHY: a dictConfig run earlier in the process (uvicorn's) disables loggers that already
+    # existed; "py.warnings" must stay live or captured warnings vanish instead of printing.
+    logging.getLogger("py.warnings").disabled = False
     root = logging.getLogger()
     root.setLevel(getattr(logging, level.upper(), logging.INFO))
     verbose = root.level <= logging.DEBUG
