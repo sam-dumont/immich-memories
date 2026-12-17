@@ -79,7 +79,7 @@ def python_version_reason() -> str | None:
     return (
         f"Python {sys.version_info.major}.{sys.version_info.minor} has no GPU title "
         f"kernels yet ({KERNEL_LIBRARY} supports up to {_LAST_SUPPORTED_PYTHON}); "
-        "reinstall with --python 3.12 for SDF titles"
+        f"reinstall with --python {_LAST_SUPPORTED_PYTHON} for SDF titles"
     )
 
 

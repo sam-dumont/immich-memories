@@ -174,7 +174,7 @@ def update_command(method: str, tag: str, *, platform: str = sys.platform) -> st
         extras, more = mac if platform == "darwin" else ("all", "")
         python = version.replace("-rc.", "rc")
         return (
-            "uv tool install --python 3.12 --prerelease if-necessary-or-explicit "
+            "uv tool install --python 3.13 --prerelease if-necessary-or-explicit "
             f'"immich-memories[{extras}]=={python}"{more}'
         )
     return None

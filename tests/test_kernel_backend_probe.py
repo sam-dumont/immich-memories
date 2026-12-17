@@ -707,5 +707,5 @@ def test_missing_wheel_on_python_314_names_the_interpreter_as_the_cause(
 
     assert reason == (
         "Python 3.14 has no GPU title kernels yet (quadrants supports up to 3.13); "
-        "reinstall with --python 3.12 for SDF titles; titles fall back to the PIL renderer"
+        "reinstall with --python 3.13 for SDF titles; titles fall back to the PIL renderer"
     )

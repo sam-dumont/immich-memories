@@ -70,10 +70,11 @@ On Debian/Ubuntu, install FFmpeg with `sudo apt install ffmpeg` and run the same
 
 Use the versioned package command from [Native installation](../uv-pip.md).
 
-The command pins `--python 3.12` on purpose. The package runs on Python 3.11, 3.12 and 3.13: the
-GPU title renderer (`quadrants`) ships no 3.14 wheel, so 3.14 is refused. `uv tool install` finds or
-downloads a compatible interpreter on its own; the pin just makes it the same one everywhere. With
-pip, create the virtual environment from Python 3.11, 3.12 or 3.13; pip on 3.14 refuses the package.
+The command pins `--python 3.13` on purpose: 3.13 is the default, the Python the images ship and
+the one we recommend. `uv tool install` downloads it if you don't have it, and the pin makes it the
+same one everywhere. Python 3.11 and 3.12 still work and stay tested, so swap the number if you
+need to. 3.14 is refused: the GPU title renderer (`quadrants`) ships no 3.14 wheel. With pip, create
+the virtual environment from Python 3.13 (or 3.11, 3.12); pip on 3.14 refuses the package.
 
 That command pins the release's PyPI version, with no checkout or local wheel build. With pip,
 use the same pinned package specification inside the app's virtual environment.
@@ -121,11 +122,11 @@ On macOS, a missed run happens after wake; launchd does not wake the machine.
 
 ### macOS and an Immich on your network
 
-macOS blocks a program from reaching other machines on your local network until you allow it, and your NAS is one of them. `curl` and the browser are exempt, which makes this confusing: `curl` reaches Immich while a scheduled `immich-memories` gets `No route to host` (errno 65). The permission belongs to the interpreter the job runs, the Python in your virtual environment or uv's managed `python3.12` (something like `~/.local/share/uv/python/cpython-3.12.x-macos-aarch64-none/bin/python3.12`), not to Terminal. Allowing Terminal, or running a command there, grants nothing to the 09:00 job.
+macOS blocks a program from reaching other machines on your local network until you allow it, and your NAS is one of them. `curl` and the browser are exempt, which makes this confusing: `curl` reaches Immich while a scheduled `immich-memories` gets `No route to host` (errno 65). The permission belongs to the interpreter the job runs, the Python in your virtual environment or uv's managed `python3.13` (something like `~/.local/share/uv/python/cpython-3.13.x-macos-aarch64-none/bin/python3.13`), not to Terminal. Allowing Terminal, or running a command there, grants nothing to the 09:00 job.
 
 `immich-memories auto install` checks this for you when your Immich is on a private address. It starts a temporary LaunchAgent that runs the same launcher the schedule runs, with `config test` (it only pings Immich), waits up to 20 seconds, removes the agent, and prints a pass or a fail. If macOS asks whether Python may find devices on your local network, click **Allow**, then run `auto install` again. Run the check while you are at the Mac so you can answer. A failed check can also mean a wrong config, an invalid key or an unreachable server: check `immich-memories config test` before changing permissions. For a Local Network denial without a prompt, check the interpreter in **System Settings > Privacy & Security > Local Network**. An Immich on the internet or on `localhost` is never blocked, so nothing is checked.
 
 If the check failed and you have not run **Activate**, remove the pending installation with
 `immich-memories auto install --uninstall` alone. There is no loaded schedule to deactivate.
 
-A Python upgrade can change the interpreter identity and require another Local Network approval. `immich-memories auto status` says when the interpreter is no longer the one that was checked: run `auto install` again at the Mac.
+A new Python moves that path, and macOS asks again: reinstalling on a newer Python, such as 3.12 to 3.13, or a uv patch upgrade of the managed one. Until someone clicks **Allow**, the scheduled run gets `No route to host`. `immich-memories preflight` and `immich-memories auto status` say when the scheduled interpreter is no longer the one that was checked and name the new one. At the Mac, run `immich-memories auto install` and click **Allow** when macOS asks. If the prompt went by unanswered, turn the new `python3.13` on in **System Settings > Privacy & Security > Local Network**, then run `auto install` once more to confirm.

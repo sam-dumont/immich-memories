@@ -395,7 +395,10 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
     from immich_memories.preflight_laya import check_laya
     from immich_memories.preflight_llm import check_llm
     from immich_memories.preflight_music import check_music
-    from immich_memories.preflight_network import outside_call_checks
+    from immich_memories.preflight_network import (
+        outside_call_checks,
+        scheduled_local_network_rows,
+    )
     from immich_memories.preflight_output import output_directory_rows
     from immich_memories.preflight_render import check_render_worker
     from immich_memories.preflight_run import (
@@ -433,6 +436,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
         check_inference_compute(config),
         check_memory(config),
         *outside_call_checks(config),
+        *scheduled_local_network_rows(),
     ]
 
 

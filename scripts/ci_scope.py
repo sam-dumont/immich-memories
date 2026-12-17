@@ -163,7 +163,7 @@ EVERYTHING = Scope(**{item.name: item.name != "docs_only" for item in fields(Sco
 # mid-job. A pull request keeps every Ubuntu Python and one macOS; main and the release
 # run the full grid. A change with no Python in it (the web client, the image) runs one
 # cell: the grid exists to catch code that behaves differently there.
-ONE_CELL = (("ubuntu-24.04", "3.12"),)
+ONE_CELL = (("ubuntu-24.04", "3.13"),)
 PULL_REQUEST_CELLS = (
     ("ubuntu-24.04", "3.11"),
     ("ubuntu-24.04", "3.12"),
@@ -177,7 +177,7 @@ ALL_CELLS = (
     PULL_REQUEST_CELLS[3],
 )
 # The cell whose shards record coverage for the combined floor, diff-cover and Codecov.
-COVERAGE_CELL = ("ubuntu-24.04", "3.12")
+COVERAGE_CELL = ("ubuntu-24.04", "3.13")
 # Each cell runs the suite in this many jobs (`make test-cov-xml TEST_SHARD=i/N`), but see
 # unit_shards: macOS outside a pull request.
 UNIT_SHARDS = 2

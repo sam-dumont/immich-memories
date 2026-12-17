@@ -64,7 +64,7 @@ tiers turn it on, with no separate switch, and it works with both the rules read
 reader. `basic` has no captions, so it uses the picture classifiers and rules.
 
 ```bash
-uv tool install --python 3.12 "immich-memories[all-mac]" --with "laya-mlx>=0.2,<0.6"  # Apple Silicon uv-tool install
+uv tool install --python 3.13 "immich-memories[all-mac]" --with "laya-mlx>=0.2,<0.6"  # Apple Silicon uv-tool install
 immich-memories models fetch --laya          # platform-specific, digest-pinned
 ```
 

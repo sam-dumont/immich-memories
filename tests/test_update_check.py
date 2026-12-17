@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import pytest
@@ -122,6 +123,12 @@ class TestInstallMethod:
     )
     def test_each_method_gets_its_own_command(self, method, expected):
         assert expected in (update_command(method, "1.0.1", platform="linux") or "")
+
+    def test_the_pip_command_installs_on_the_python_the_images_ship(self):
+        # .python-version is the default every image and CI cell runs; 3.11 and 3.12 still work.
+        default = (Path(__file__).resolve().parents[1] / ".python-version").read_text().strip()
+        command = update_command("pip", "1.2.0", platform="darwin") or ""
+        assert command.startswith(f"uv tool install --python {default} ")
 
     def test_the_pip_command_pins_a_candidate_the_way_python_writes_it(self):
         command = update_command("pip", "1.0.1-rc.2", platform="linux")

@@ -11,7 +11,8 @@ import SetupBuilder from '@site/src/components/SetupBuilder';
 Run the app directly on your machine. Macs need Apple Silicon (Intel Macs are not supported); it
 uses Metal for GPU and Full, which Docker on a Mac cannot. Linux can run Basic locally or use a
 separate NVIDIA inference service.
-You need Python 3.11–3.13 and FFmpeg with the `zscale` filter.
+You need FFmpeg with the `zscale` filter and Python 3.13, the default and the one we recommend
+(the images ship it too). Python 3.11 and 3.12 still work.
 
 ## Apple Silicon {#apple-silicon}
 
@@ -36,7 +37,7 @@ Keep the terminal running while using the app.
 
 On Debian/Ubuntu, install FFmpeg with `sudo apt install ffmpeg`. Install
 [uv](https://docs.astral.sh/uv/getting-started/installation/) if needed, then use the
-command below. It installs Python 3.12 and the packaged app:
+command below. It installs Python 3.13 and the packaged app:
 
 <InstallationFiles kind="native" />
 

@@ -34,10 +34,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # WHY: Coverage XMLs are generated locally on Python 3.12. Using the same
-  # version here ensures line numbers match — Python 3.13's bytecode compiler
-  # reports different coverable lines, causing Codecov merge mismatches.
-  PYTHON_VERSION: "3.12"
+  # WHY: the unit coverage cell runs this Python too (scripts/ci_scope.py), and
+  # another minor version's compiler reports different coverable lines, which
+  # breaks the Codecov merge. `make python-versions-check` keeps them equal.
+  PYTHON_VERSION: "3.13"
   # PVC mounted at /home/runner/.cache/uv by ARC (see rancher-cluster/55-github-arc)
   UV_CACHE_DIR: /home/runner/.cache/uv
   UV_LINK_MODE: copy

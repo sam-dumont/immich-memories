@@ -157,6 +157,9 @@ jobs:
       - name: Private imports
         if: '!cancelled()'
         run: make private-imports
+      - name: Python versions agree
+        if: '!cancelled()'
+        run: make python-versions-check
       - name: Code Duplication (≤5%)
         if: '!cancelled()'
         run: make duplication
@@ -274,8 +277,8 @@ jobs:
     name: Test (Python ${{ matrix.python-version }}, ${{ matrix.os }}, ${{ matrix.shard }}/${{ matrix.shards }})
     if: github.repository_id == '1174219883' && needs.changes.outputs.unit == 'true'
     needs: [changes, setup]
-    # uv follows .python-version (3.12) unless told otherwise, so without this every cell
-    # ran 3.12 and 3.11, the Python the app image ships, was never tested.
+    # uv follows .python-version unless told otherwise, so without this every cell ran
+    # that one Python and the floor requires-python promises (3.11) was never tested.
     env:
       UV_PYTHON: ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
@@ -352,7 +355,7 @@ jobs:
       && needs.changes.outputs.integration_suites != '[]'
     needs: [changes, setup]
     env:
-      UV_PYTHON: "3.12"  # the coverage cell's Python
+      UV_PYTHON: "3.13"  # the coverage cell's Python
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -366,7 +369,7 @@ jobs:
       - name: Set up uv and Python
         uses: ./.github/actions/setup-uv-python
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install FFmpeg
         uses: ./.github/actions/install-ffmpeg
       - name: Integration suite (${{ matrix.suite }})
@@ -418,7 +421,7 @@ jobs:
       && contains(fromJSON('["success","skipped"]'), needs.integration-coverage.result)
     needs: [changes, test, integration-coverage]
     env:
-      UV_PYTHON: "3.12"  # the coverage cell's Python
+      UV_PYTHON: "3.13"  # the coverage cell's Python
     permissions:
       contents: read
       pull-requests: write
@@ -431,7 +434,7 @@ jobs:
       - name: Set up uv and Python
         uses: ./.github/actions/setup-uv-python
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
       - run: make dev-test
 
       - name: Download the unit shards' coverage data
@@ -729,7 +732,7 @@ jobs:
       - name: Set up uv and Python
         uses: ./.github/actions/setup-uv-python
         with:
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
       - name: Install FFmpeg
         uses: ./.github/actions/install-ffmpeg
       - run: make dev-test

@@ -161,3 +161,35 @@ def test_a_failed_probe_does_not_claim_a_permission_prompt_is_open(tmp_path):
     assert "macOS is asking" not in outcome.advice
     assert "If macOS asks" in outcome.advice
     assert "config test" in outcome.advice
+
+
+def test_a_python_upgrade_says_what_to_allow_and_why(tmp_path):
+    """Moving the native install to a new Python moves the path macOS granted (#3076)."""
+    check.record_check(tmp_path, _run(tmp_path, FakeLaunchd(0)))
+    new = "/Users/me/.local/share/uv/python/cpython-3.13.16-macos-aarch64-none/bin/python3.13"
+
+    note = check.interpreter_note(tmp_path, current=new)
+
+    assert note is not None
+    assert new in note and PYTHON in note
+    assert "next scheduled run cannot reach Immich" in note
+    assert 'click Allow when macOS asks whether "python3.13"' in note
+    assert "`immich-memories auto install`" in note
+    assert f"turn on {new} in {check.SETTINGS_PATH}" in note
+
+
+def test_preflight_names_the_moved_interpreter_once_until_it_is_checked_again(tmp_path):
+    from immich_memories.preflight import CheckStatus
+    from immich_memories.preflight_network import scheduled_local_network_rows
+
+    new = "/Users/me/.local/share/uv/python/cpython-3.13.16-macos-aarch64-none/bin/python3.13"
+    assert scheduled_local_network_rows(tmp_path, current=new) == []
+
+    check.record_check(tmp_path, _run(tmp_path, FakeLaunchd(0)))
+    assert scheduled_local_network_rows(tmp_path, current=PYTHON) == []
+
+    rows = scheduled_local_network_rows(tmp_path, current=new)
+    assert len(rows) == 1
+    assert rows[0].status is CheckStatus.WARNING
+    assert rows[0].name == "Scheduled runs: Local Network"
+    assert rows[0].message == check.interpreter_note(tmp_path, current=new)

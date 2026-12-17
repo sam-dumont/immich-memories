@@ -65,7 +65,9 @@ updates:
     groups:
       docker-minor-patch:
         update-types: [minor, patch]
-    # The app's dependencies don't support a newer Python yet; 3.11.x patches still come.
+    # The images run 3.13 (`make python-versions-check` keeps them, CI and .python-version
+    # together); 3.14 waits for a GPU title renderer (`quadrants`) wheel, which is also
+    # why pyproject caps requires-python below it. 3.13.x patches and digests still come.
     ignore:
       - dependency-name: "python"
-        versions: [">=3.12"]
+        versions: [">=3.14"]

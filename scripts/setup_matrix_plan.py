@@ -720,7 +720,7 @@ def _copy_attempt_lines(memory_key: str) -> list[str]:
 def _container_script(cell: Cell, memory: dict, month: str, *, fresh: bool = False) -> str:
     """What a remote container runs: fetch, prepare twice, cut, then report its own cost.
 
-    The published image is `python:3.11-slim` underneath, which carries no
+    The published image is `python:3.13-slim` underneath, which carries no
     `/usr/bin/time`. The kernel already counts what we want, so the script reads
     the cgroup files on the way out and writes them beside the video. Both cgroup
     generations are tried because DSM and the cluster do not agree on which one
