@@ -11,8 +11,8 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from immich_memories.api.album_service import upload_waits
 from immich_memories.api.film_relabel import RelabelOutcome, RelabelStatus
+from immich_memories.api.upload_fields import upload_waits
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.operations.film_labelling import label_for_run

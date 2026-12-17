@@ -7,12 +7,13 @@ from unittest.mock import AsyncMock
 import pytest
 
 from immich_memories.api import album_service
-from immich_memories.api.album_service import AlbumService, UploadWaits, upload_waits
+from immich_memories.api.album_service import AlbumService
 from immich_memories.api.compatibility import ResolvedApiVersion
 from immich_memories.api.film_label import FilmLabel
 from immich_memories.api.film_relabel import FilmRelabeler, RelabelStatus
 from immich_memories.api.immich import ImmichNotFoundError
 from immich_memories.api.permissions import ApiKeyCapabilities
+from immich_memories.api.upload_fields import UploadWaits, upload_waits
 from tests.immich_fakes import V3, request_problems
 
 ASSET = "3f1c2a54-6b1e-4d0a-8a55-0d5c7a1b9e11"

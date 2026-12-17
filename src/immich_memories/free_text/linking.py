@@ -143,35 +143,7 @@ def link_who(
     required (#2061). The model only picks between people one word fits.
     """
     people = household.people
-    owner = household.owner
-    reasons: list[Reason] = []
-    anchors: list[str] = []
-    said = set(words_of(request))
-    first_person = sorted(said & FIRST_PERSON)
-    if first_person and owner:
-        anchors.append(owner.person_id)
-        reasons.append(
-            Reason(
-                ", ".join(first_person),
-                "first person: dates and homes only, no face needed (you usually hold the camera)",
-                f"you ({owner.name})",
-            )
-        )
-    if said & _WE:
-        partners = [
-            person
-            for person in people.values()
-            if person.role and lexicon.names_role(person.role, _PARTNER_ROLE)
-        ]
-        anchors += [person.person_id for person in partners]
-        if partners:
-            reasons.append(
-                Reason(
-                    ", ".join(sorted(said & _WE)),
-                    "we: you and your partner, by the role in your people file",
-                    ", ".join(person.name for person in partners),
-                )
-            )
+    anchors, reasons = _speakers(set(words_of(request)), household, lexicon)
     present: list[str] = []
     absent_present: list[str] = []
     company: str | None = None
@@ -212,6 +184,41 @@ def link_who(
         company_only=company_only,
         reasons=tuple(reasons),
     )
+
+
+def _speakers(
+    said: set[str], household: Household, lexicon: Lexicon
+) -> tuple[list[str], list[Reason]]:
+    """The people "I" and "we" anchor: the owner, and the partner by role in the people file."""
+    owner = household.owner
+    anchors: list[str] = []
+    reasons: list[Reason] = []
+    first_person = sorted(said & FIRST_PERSON)
+    if first_person and owner:
+        anchors.append(owner.person_id)
+        reasons.append(
+            Reason(
+                ", ".join(first_person),
+                "first person: dates and homes only, no face needed (you usually hold the camera)",
+                f"you ({owner.name})",
+            )
+        )
+    if said & _WE:
+        partners = [
+            person
+            for person in household.people.values()
+            if person.role and lexicon.names_role(person.role, _PARTNER_ROLE)
+        ]
+        anchors += [person.person_id for person in partners]
+        if partners:
+            reasons.append(
+                Reason(
+                    ", ".join(sorted(said & _WE)),
+                    "we: you and your partner, by the role in your people file",
+                    ", ".join(person.name for person in partners),
+                )
+            )
+    return anchors, reasons
 
 
 def _with_its_negation(request: str, span: str) -> str:

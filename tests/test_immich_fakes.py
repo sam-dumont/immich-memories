@@ -175,8 +175,8 @@ def test_the_upload_form_the_client_builds_is_what_each_release_requires(
 ):
     from datetime import UTC, datetime
 
-    from immich_memories.api.album_service import build_upload_fields
     from immich_memories.api.compatibility import ResolvedApiVersion
+    from immich_memories.api.upload_fields import build_upload_fields
 
     film = tmp_path / "memory.mp4"
     film.write_bytes(b"film")

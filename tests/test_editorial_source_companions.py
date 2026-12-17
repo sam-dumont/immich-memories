@@ -19,7 +19,7 @@ from immich_memories.analysis.runtime.ports import EditorialRuntimePorts
 from immich_memories.analysis.sources.album import fetch_album_media
 from immich_memories.analysis.sources.pool import discover_source_context, resolve_source_pool
 from immich_memories.analysis.stories.rule_reader import NoModelJudge, RuleStructureReader
-from immich_memories.api.album_service import AlbumRef
+from immich_memories.api.album_refs import AlbumRef
 from immich_memories.api.models import AssetType, MetadataSearchResult, ServerInfo, UserInfo
 from immich_memories.api.sync_client import SyncImmichClient
 from immich_memories.cache.thumbnail_cache import ThumbnailCache

@@ -16,7 +16,7 @@ from immich_memories.api.models import AssetType
 from immich_memories.timeperiod import DateRange
 
 if TYPE_CHECKING:
-    from immich_memories.api.album_service import AlbumRef
+    from immich_memories.api.album_refs import AlbumRef
     from immich_memories.api.models import Asset
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.config.loader import Config

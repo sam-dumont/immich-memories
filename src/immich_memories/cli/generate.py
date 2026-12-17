@@ -14,9 +14,7 @@ from immich_memories.analysis.sources.live_photos import drop_live_photo_compone
 from immich_memories.api.person_scope import window_condition
 from immich_memories.cli._asset_fetch import fetch_media, holiday_pool
 from immich_memories.cli._date_resolution import (
-    BIRTHDAY_FLAG_FORMAT,
     infer_memory_type,
-    resolve_date_range,
 )
 from immich_memories.cli._generate_display import (
     build_params_table,
@@ -27,7 +25,6 @@ from immich_memories.cli._helpers import (
     described_error,
     print_error,
     print_info,
-    print_success,
 )
 from immich_memories.cli._pipeline_runner import run_pipeline_and_generate
 from immich_memories.cli._trip_generation import handle_trip_generation, resolve_music_arg
@@ -54,6 +51,14 @@ from immich_memories.cli.generate_resolution import (
     resolve_special_day,
     validate_album_scope,
 )
+from immich_memories.cli.generate_steps import (
+    birthday_window_from_immich,
+    duration_source_of,
+    film_output_path,
+    memory_preset_record,
+    people_memory_type,
+    refuse_contradictory_flags,
+)
 from immich_memories.cli.run_people import (
     accounts_record,
     refuse_household_scope,
@@ -62,24 +67,16 @@ from immich_memories.cli.run_people import (
     run_client,
     run_windows,
 )
-from immich_memories.filename_builder import build_memory_output_path, normalize_output_path
 from immich_memories.memory_types.date_builders import (
     BIRTHDAY_HISTORY_FROM,
-    birthday_anchor,
     birthdays_params,
 )
 from immich_memories.memory_types.holiday_params import holiday_params_for
-from immich_memories.planning.auto_duration import (
-    DURATION_FROM_DURATION_FLAG,
-    DURATION_FROM_MATERIAL,
-    DURATION_FROM_SHORT_FORM,
-)
 from immich_memories.planning.memory_length import (
     default_duration_for_type,
     duration_from_date_range,
 )
 from immich_memories.processing.encoding_plan import resolve_output_selection
-from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.run_observations import observed_command, record_connected_system
 
 
@@ -355,38 +352,16 @@ def register_generate_commands(main: click.Group) -> None:
 
         refuse_household_scope(household, from_album=from_album, memory_type=memory_type)
 
-        # Validate memory type constraints
-        if memory_type in ("person_spotlight", "multi_person") and not person_names:
-            print_error(f"--person is required with --memory-type {memory_type}")
-            sys.exit(1)
-
-        if memory_type == "trip" and not year:
-            print_error("--year is required with --memory-type trip")
-            sys.exit(1)
-
-        if (trip_index is not None or all_trips) and memory_type != "trip":
-            print_error("--trip-index and --all-trips require --memory-type trip")
-            sys.exit(1)
-
-        if near_date and memory_type != "trip":
-            print_error("--near-date requires --memory-type trip")
-            sys.exit(1)
-
-        # With --birthday, --years-back makes the birthdays film: the party and
-        # that many earlier birthdays, each ±1 day, instead of the year.
-        if (
-            years_back is not None
-            and not birthday
-            and memory_type
-            not in (
-                "on_this_day",
-                "holiday",
-            )
-        ):
-            print_error(
-                "--years-back requires --birthday, or --memory-type on_this_day, or holiday"
-            )
-            sys.exit(1)
+        refuse_contradictory_flags(
+            memory_type,
+            person_names=person_names,
+            year=year,
+            trip_index=trip_index,
+            all_trips=all_trips,
+            near_date=near_date,
+            years_back=years_back,
+            birthday=birthday,
+        )
 
         # The catalogue, not the command line, knows what the day was called.
         special_day = resolve_special_day(day, memory_type, event_id)
@@ -435,23 +410,18 @@ def register_generate_commands(main: click.Group) -> None:
         )
         window_record = announce_people_window(derived_window, date_range)
 
-        # Determine output path
-        if output:
-            output_path = normalize_output_path(Path(output), output_selection.container)
-        elif from_album:
-            # A placeholder directory anchor; the album handler names the file.
-            output_path = config.output.output_path / f"album.{output_selection.container}"
-        else:
-            output_path = build_memory_output_path(
-                output_dir=config.output.output_path,
-                person_names=person_names,
-                memory_type=memory_type,
-                date_range=date_range,
-                container=output_selection.container,
-                person_match=person_match,
-                person_expression=people_condition,
-                special_event_id=(special_day or {}).get("event_id"),
-            )
+        output_path = film_output_path(
+            output,
+            from_album=from_album,
+            output_dir=config.output.output_path,
+            container=output_selection.container,
+            person_names=person_names,
+            memory_type=memory_type,
+            date_range=date_range,
+            person_match=person_match,
+            people_condition=people_condition,
+            special_day=special_day,
+        )
         refuse_unfinishable_run(config, output_path, dry_run=dry_run, no_render=no_render)
 
         if not quiet:
@@ -465,15 +435,7 @@ def register_generate_commands(main: click.Group) -> None:
         use_photos = resolve_inclusion(include_photos, config_enabled=config.photos.enabled)
         apply_photo_duration_override(config, photo_duration=photo_duration)
 
-        # Infer memory type from context when not explicitly set
-        if memory_type is None and person_names:
-            # An explicit grouped condition keeps its supported route even
-            # when it contains just one distinct name.
-            memory_type = (
-                "multi_person"
-                if people_condition is not None or len(person_names) > 1
-                else "person_spotlight"
-            )
+        memory_type = people_memory_type(memory_type, person_names, people_condition)
 
         duration_was_given = duration is not None
         short = resolve_short_form(
@@ -484,12 +446,8 @@ def register_generate_commands(main: click.Group) -> None:
             is not click.core.ParameterSource.DEFAULT,
         )
         duration, orientation = short.duration, short.orientation
-        duration_source = (
-            DURATION_FROM_DURATION_FLAG
-            if duration_was_given
-            else DURATION_FROM_SHORT_FORM
-            if short_form is not None
-            else DURATION_FROM_MATERIAL
+        duration_source = duration_source_of(
+            duration_given=duration_was_given, short_form=short_form
         )
 
         # The preset is the length this type asks for at ordinary density, and
@@ -545,12 +503,10 @@ def register_generate_commands(main: click.Group) -> None:
         try:
             # WHY: LiveDisplay coordinates Rich Live output with logging to
             # prevent raw log lines from breaking cursor-controlled rendering.
-            def _make_progress(interactive: bool) -> ProgressDisplay:
-                if interactive:
-                    return LiveDisplay(console=console)
-                return QuietDisplay()
-
-            with _make_progress(show_interactive) as progress:
+            progress_display: ProgressDisplay = (
+                LiveDisplay(console=console) if show_interactive else QuietDisplay()
+            )
+            with progress_display as progress:
                 # Connect to Immich
                 task = progress.add_task("Connecting to Immich...", total=None)
 
@@ -672,53 +628,30 @@ def register_generate_commands(main: click.Group) -> None:
                     # how a run says "use it". Curating one there is what makes
                     # every birthday memory land on the right week.
                     if birthday == "auto" and person_names:
-                        found = client.get_person_by_name(person_names[0])
-                        try:
-                            anchor = birthday_anchor(
-                                found.birth_date if found else None,
-                                None,
+                        birthday, date_range, date_ranges, redone_path = (
+                            birthday_window_from_immich(
+                                client,
                                 person_name=person_names[0],
-                            )
-                        except ValueError as exc:
-                            print_error(str(exc))
-                            sys.exit(1)
-                        birthday = anchor.strftime(BIRTHDAY_FLAG_FORMAT)
-                        print_success("Using the birthday recorded in Immich")
-
-                        # The first resolution ran before the birthday was known
-                        # and yielded a stand-in calendar year, so both the
-                        # window and the file named after it are redone here.
-                        date_result = resolve_date_range(
-                            year,
-                            start,
-                            end,
-                            period,
-                            birthday,
-                            memory_type=memory_type,
-                            season=season,
-                            month=month,
-                            hemisphere=hemisphere,
-                            years_back=years_back,
-                            on_this_day_target=exact_on_this_day,
-                        )
-                        if isinstance(date_result, list):
-                            date_ranges = date_result
-                            date_range = DateRange(
-                                start=date_ranges[-1].start, end=date_ranges[0].end
-                            )
-                        else:
-                            date_range = date_result
-                            date_ranges = [date_result]
-                        print_info(f"Memory window: {date_range.description}")
-                        if not output:
-                            output_path = build_memory_output_path(
+                                window={
+                                    "year": year,
+                                    "start": start,
+                                    "end": end,
+                                    "period": period,
+                                    "memory_type": memory_type,
+                                    "season": season,
+                                    "month": month,
+                                    "hemisphere": hemisphere,
+                                    "years_back": years_back,
+                                    "on_this_day_target": exact_on_this_day,
+                                },
+                                output=output,
                                 output_dir=config.output.output_path,
-                                person_names=person_names,
-                                memory_type=memory_type,
-                                date_range=date_range,
                                 container=output_selection.container,
+                                person_names=person_names,
                                 person_match=person_match,
                             )
+                        )
+                        output_path = redone_path or output_path
 
                     # A birthdays film's earlier birthdays are single days years
                     # apart, so most of them are empty and #661's per-window
@@ -807,29 +740,20 @@ def register_generate_commands(main: click.Group) -> None:
                         llm_title=llm_title,
                         memory_type=memory_type,
                         person_names=person_names,
-                        memory_preset_params={
-                            **(special_day or {}),
-                            **holiday_params,
-                            "hemisphere": hemisphere,
-                            "birthday": bool(birthday),
-                            **birthdays_params(birthday, years_back),
-                            "person_names": person_names,
-                            "person_display_names": run_people.display_names,
-                            "person_match": person_match,
-                            **window_record,
-                            **accounts_record(household),
-                            **(
-                                {"person_expression": people_condition.to_dict()}
-                                if people_condition is not None
-                                else {}
-                            ),
-                            **(
-                                {"person_condition_resolved": (resolved_people_condition.to_dict())}
-                                if resolved_people_condition is not None
-                                else {}
-                            ),
-                            "face_accounts": dict(run_people.face_accounts),
-                        },
+                        memory_preset_params=memory_preset_record(
+                            special_day=special_day,
+                            holiday_params=holiday_params,
+                            hemisphere=hemisphere,
+                            birthday=birthday,
+                            years_back=years_back,
+                            person_names=person_names,
+                            run_people=run_people,
+                            person_match=person_match,
+                            window_record=window_record,
+                            accounts=accounts_record(household),
+                            people_condition=people_condition,
+                            resolved_people_condition=resolved_people_condition,
+                        ),
                         date_range=date_range,
                         date_ranges=date_ranges,
                         upload_to_immich=upload_to_immich,

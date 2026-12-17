@@ -11,7 +11,8 @@ from datetime import UTC, datetime
 
 import pytest
 
-from immich_memories.api.album_service import AlbumService, FilmScope
+from immich_memories.api.album_refs import FilmScope
+from immich_memories.api.album_service import AlbumService
 
 
 def _service(by_asset: dict[str, list[dict]]) -> AlbumService:

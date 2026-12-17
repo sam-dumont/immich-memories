@@ -1,12 +1,6 @@
 {
-  "src/immich_memories/cli/config_cmd.py": {
-    "register_config_commands": [25]
-  },
   "src/immich_memories/cli/generate.py": {
-    "register_generate_commands": [115]
-  },
-  "src/immich_memories/cli/runs.py": {
-    "register_runs_commands": [26]
+    "register_generate_commands": [64]
   },
   "src/immich_memories/cli/titles.py": {
     "register_titles_commands": [18]

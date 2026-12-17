@@ -14,16 +14,11 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from immich_memories.api.album_service import (
-    DESCRIBE,
-    AlbumService,
-    RequestFn,
-    UploadWaits,
-    tag_rights_missing,
-)
+from immich_memories.api.album_service import DESCRIBE, AlbumService, RequestFn, tag_rights_missing
 from immich_memories.api.film_label import FilmLabel, is_label_tag
 from immich_memories.api.generated_asset_tags import GENERATED_MEMORY_TAG
 from immich_memories.api.permissions import ApiKeyCapabilities
+from immich_memories.api.upload_fields import UploadWaits
 
 logger = logging.getLogger(__name__)
 

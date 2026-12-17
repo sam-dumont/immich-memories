@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import logging
 from collections import Counter
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -16,233 +15,40 @@ if TYPE_CHECKING:
     from immich_memories.api.permissions import ApiKeyCapabilities
     from immich_memories.timeperiod import DateRange
 
+from immich_memories.api.album_refs import (
+    AlbumNotFoundError,
+    AlbumRef,
+    AmbiguousAlbumError,
+    FilmScope,
+    album_ref,
+)
 from immich_memories.api.compatibility import ResolvedApiVersion
 from immich_memories.api.film_label import FilmLabel
 from immich_memories.api.generated_asset_tags import GENERATED_MEMORY_TAG, generated_asset_ids
+from immich_memories.api.upload_fields import (
+    READ_WAIT_POLLS,
+    UPLOAD_DEVICE_ID,
+    UploadWaits,
+    build_upload_fields,
+    file_sha1,
+    upload_asset_id,
+    upload_media_type,
+    upload_waits,
+)
 from immich_memories.operational_warnings import coded, render_warning
 
 RequestFn = Callable[..., Any]
 ApiVersionFn = Callable[[], Awaitable[ResolvedApiVersion]]
 
-_UPLOAD_MEDIA_TYPES = {
-    ".mov": "video/quicktime",
-    ".mp4": "video/mp4",
-    # A video's still for a photos-only album (operations/album_stills.py).
-    ".jpg": "image/jpeg",
-}
-
-# The device identity the V2 upload stamps on its own assets. Read back by the
-# cleanup below, so the two must stay the same string. Immich v3 dropped
-# deviceId from both the upload form and the asset response, so on v3 only the
-# provenance tag says a render is ours.
-_UPLOAD_DEVICE_ID = "immich-memories"
-
 
 logger = logging.getLogger(__name__)
 
-# Immich reads every upload in a background job (exiftool, ffprobe) that ends by
-# writing the file's own tag list over the asset's tags, so a tag applied while
-# that read runs is wiped (#1270). Only that read gives the exif a modifyDate.
+# How often to ask Immich whether it has read an upload (see upload_fields.READ_WAIT_POLLS).
 _POLL_SECONDS = 0.5
-_READ_WAIT_POLLS = 120
-# Immich reads a film once it reaches the front of its metadata queue, and a long film waits
-# there behind its own thumbnails and transcode: a 1 GB year film was read after the minute a
-# short film needs, and the read took its description back (#2540). The wait grows with the
-# file, up to a quarter of an hour.
-_READ_WAIT_POLLS_PER_GB = 480
-_READ_WAIT_MAX_POLLS = 1800
 _TAG_ATTEMPTS = 3
-# Reads with the asset unchanged before Immich counts as done rewriting it: each tag or
-# description write makes it write the film's sidecar, then read the whole film again (Immich 3's
-# ffprobe scans every packet) and write back what it read when that read began. The asset stays
-# unchanged while it reads, so the quiet grows with the file: two quiet seconds passed while a
-# 1 GB film was still being read, and the late read took its description and tags back (#2540).
-_SETTLE_POLLS = 4
-_SETTLE_POLLS_PER_GB = 60
-_SETTLE_MAX_POLLS = 240
+
 # The key right that lets the app write a film's description.
 DESCRIBE = "asset.update"
-
-
-class InvalidUploadResponse(ValueError):
-    """Raised when Immich returns a malformed successful upload response."""
-
-
-class AlbumNotFoundError(LookupError):
-    """Raised when an album reference matches no album name or ID."""
-
-
-class AmbiguousAlbumError(LookupError):
-    """Raised when an album name matches more than one album.
-
-    Immich libraries synced from iOS routinely carry several albums with the
-    same name ('Récentes', 'Favorites'), so a name alone is not an identifier.
-    """
-
-
-@dataclass(frozen=True)
-class AlbumRef:
-    """An album resolved to its ID, display name and asset count.
-
-    ``start`` and ``end`` are when its earliest and latest pictures were taken,
-    as Immich reports them; None when Immich did not say. ``updated_at`` is Immich's
-    own stamp for the album, which moves when its members do.
-    """
-
-    id: str
-    name: str
-    asset_count: int
-    start: datetime | None = None
-    end: datetime | None = None
-    updated_at: str | None = None
-
-
-# WHY these two bars are relative, never a fixed size or a list of names: a
-# phone's catch-all ("Recents", in whatever language the phone speaks) is 600
-# pictures in one library and 38,000 in another, and a trip album in a small
-# library can be bigger than a whole year in another. What sets a catch-all
-# apart is its proportion to the film. At most `pool` of an album's pictures
-# can belong to the film, so an album more than twice the pool's size is
-# mostly other films. And an album whose dates run mostly outside the window
-# is filed around some other time.
-_MAX_ALBUM_TO_POOL = 2.0
-_MIN_SPAN_INSIDE_WINDOW = 0.75
-
-
-@dataclass(frozen=True)
-class FilmScope:
-    """The window a film covers and how many pictures it drew from.
-
-    ``pool`` is every picture the film could have picked (the period's, or the
-    person's within it), not the cut.
-    """
-
-    start: datetime
-    end: datetime
-    pool: int
-
-    def is_curated_for(self, album: AlbumRef) -> bool:
-        """Whether this album was made for a film like this one.
-
-        A catch-all holding most of the cut is not the film's name: it holds most
-        of every cut. An album counts only when it is not out of proportion to
-        the film's pool and its own dates fall mostly inside the film's window.
-        A person film over twenty years holds a decade-long catch-all's whole
-        span, so there size alone decides.
-        """
-        if album.asset_count > _MAX_ALBUM_TO_POOL * max(self.pool, 1):
-            return False
-        if album.start is None or album.end is None:
-            return True
-        album_start, album_end = _utc(album.start), _utc(album.end)
-        span = (album_end - album_start).total_seconds()
-        inside = (
-            min(album_end, _utc(self.end)) - max(album_start, _utc(self.start))
-        ).total_seconds()
-        if span <= 0:
-            return inside >= 0
-        return inside / span >= _MIN_SPAN_INSIDE_WINDOW
-
-
-def build_upload_fields(
-    version: ResolvedApiVersion,
-    file_path: Path,
-    modified_at: datetime,
-    captured_at: datetime | None = None,
-    shown_name: str | None = None,
-) -> dict[str, str]:
-    """Build deterministic request fields without opening or reading file contents.
-
-    ``shown_name`` is the file name Immich should show; the file on disk keeps its own.
-
-    ``captured_at`` is when the content itself happened, offset included; it is
-    what files the asset in the Immich timeline. Without one the file's own
-    mtime stands in, which puts the asset on the day it was written.
-    V2 identity intentionally retains the legacy hash of the real filename and file size.
-    """
-    common_fields = {
-        "fileCreatedAt": (captured_at or modified_at).isoformat(),
-        "fileModifiedAt": modified_at.isoformat(),
-    }
-    if version is ResolvedApiVersion.V3:
-        return {"filename": shown_name or file_path.name} | common_fields
-
-    file_hash = hashlib.sha256(file_path.name.encode() + str(file_path.stat().st_size).encode())
-    identity_fields = {
-        "deviceAssetId": f"{_UPLOAD_DEVICE_ID}-{file_hash.hexdigest()[:16]}",
-        "deviceId": _UPLOAD_DEVICE_ID,
-    }
-    # Both releases take `filename` and show it as the original file name.
-    named = {"filename": shown_name} if shown_name else {}
-    return identity_fields | named | common_fields
-
-
-def _file_sha1(file_path: Path) -> str:
-    with file_path.open("rb") as f:
-        return hashlib.file_digest(f, lambda: hashlib.sha1(usedforsecurity=False)).hexdigest()
-
-
-def _upload_asset_id(data: Any) -> str:
-    if not isinstance(data, dict):
-        raise InvalidUploadResponse("Upload response must contain a non-empty string id")
-    asset_id = data.get("id")
-    if not isinstance(asset_id, str) or not asset_id.strip():
-        raise InvalidUploadResponse("Upload response must contain a non-empty string id")
-    return asset_id
-
-
-@dataclass(frozen=True)
-class UploadWaits:
-    """How long to wait on Immich for one upload, in polls: for its first read, and the quiet
-    that counts as done rewriting it after each write. Both grow with the file."""
-
-    read_polls: int = _READ_WAIT_POLLS
-    quiet_polls: int = _SETTLE_POLLS
-
-
-def upload_waits(size_bytes: int) -> UploadWaits:
-    """The waits an upload of this size gets."""
-    gigabytes = max(size_bytes, 0) / 1_000_000_000
-    return UploadWaits(
-        read_polls=min(
-            _READ_WAIT_POLLS + int(_READ_WAIT_POLLS_PER_GB * gigabytes), _READ_WAIT_MAX_POLLS
-        ),
-        quiet_polls=min(_SETTLE_POLLS + int(_SETTLE_POLLS_PER_GB * gigabytes), _SETTLE_MAX_POLLS),
-    )
-
-
-def _upload_media_type(file_path: Path) -> str:
-    suffix = file_path.suffix.lower()
-    try:
-        return _UPLOAD_MEDIA_TYPES[suffix]
-    except KeyError as exc:
-        raise ValueError(f"Unsupported upload file suffix: {suffix or '<none>'}") from exc
-
-
-def _utc(moment: datetime) -> datetime:
-    # A naive window is the run's own local days; a day either way is noise at
-    # the proportions these bars judge.
-    return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment
-
-
-def _album_date(value: Any) -> datetime | None:
-    if not isinstance(value, str) or not value:
-        return None
-    try:
-        return _utc(datetime.fromisoformat(value.replace("Z", "+00:00")))
-    except ValueError:
-        return None
-
-
-def _album_ref(album: dict) -> AlbumRef:
-    return AlbumRef(
-        id=album["id"],
-        name=album.get("albumName") or album["id"],
-        asset_count=album.get("assetCount") or 0,
-        start=_album_date(album.get("startDate")),
-        end=_album_date(album.get("endDate")),
-        updated_at=album.get("updatedAt") or None,
-    )
 
 
 def tag_rights_missing(allows: Callable[[str], bool]) -> list[str]:
@@ -279,13 +85,13 @@ class AlbumService:
         if not file_path.exists():
             raise FileNotFoundError(f"File not found: {file_path}")
 
-        content_type = _upload_media_type(file_path)
+        content_type = upload_media_type(file_path)
         version = await self._get_api_version()
         stat = file_path.stat()
         modified_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
         fields = build_upload_fields(version, file_path, modified_at, captured_at, shown_name)
 
-        checksum = _file_sha1(file_path)
+        checksum = file_sha1(file_path)
 
         with file_path.open("rb") as f:
             data = await self._request(
@@ -299,7 +105,7 @@ class AlbumService:
                 timeout=600.0,  # 10 min for large video uploads on slow connections
                 before_retry=lambda: self._stored_upload(checksum),
             )
-        return _upload_asset_id(data)
+        return upload_asset_id(data)
 
     async def _stored_upload(self, checksum: str) -> dict[str, str] | None:
         """The asset a failed attempt stored anyway, so a retry does not store it twice.
@@ -370,7 +176,7 @@ class AlbumService:
         """Every album holding one asset."""
         data = await self._request("GET", "/albums", params={"assetId": asset_id})
         albums = data if isinstance(data, list) else []
-        return [_album_ref(a) for a in albums if isinstance(a, dict) and a.get("id")]
+        return [album_ref(a) for a in albums if isinstance(a, dict) and a.get("id")]
 
     async def album_holding_most(self, asset_ids: Sequence[str], *, scope: FilmScope) -> str | None:
         """The name of the album this cut mostly sits in, if one was made for it.
@@ -424,7 +230,7 @@ class AlbumService:
         in a picker only invites a dead end.
         """
         albums = await self.get_albums()
-        refs = [_album_ref(a) for a in albums if (a.get("assetCount") or 0) > 0]
+        refs = [album_ref(a) for a in albums if (a.get("assetCount") or 0) > 0]
         refs.sort(key=lambda ref: ref.asset_count, reverse=True)
         return refs
 
@@ -442,14 +248,14 @@ class AlbumService:
 
         by_id = {a.get("id"): a for a in albums}
         if name_or_id in by_id:
-            return _album_ref(by_id[name_or_id])
+            return album_ref(by_id[name_or_id])
 
         exact = [a for a in albums if a.get("albumName") == name_or_id]
         folded = name_or_id.casefold()
         matches = exact or [a for a in albums if (a.get("albumName") or "").casefold() == folded]
 
         if len(matches) == 1:
-            return _album_ref(matches[0])
+            return album_ref(matches[0])
         if matches:
             raise AmbiguousAlbumError(
                 f"{len(matches)} albums are named {name_or_id!r}. Pass the ID instead:\n"
@@ -599,7 +405,7 @@ class AlbumService:
         was just written.
         """
         last, unchanged = None, 0
-        for _ in range(max(_READ_WAIT_POLLS, 3 * quiet_polls)):
+        for _ in range(max(READ_WAIT_POLLS, 3 * quiet_polls)):
             stamp = (await self._request("GET", f"/assets/{asset_id}") or {}).get("updatedAt")
             unchanged = unchanged + 1 if stamp == last else 0
             if unchanged >= quiet_polls:
@@ -622,7 +428,7 @@ class AlbumService:
                 missing.append("tags")
         return missing
 
-    async def _read_by_immich(self, asset_id: str, polls: int = _READ_WAIT_POLLS) -> bool:
+    async def _read_by_immich(self, asset_id: str, polls: int = READ_WAIT_POLLS) -> bool:
         for _ in range(polls):
             asset = await self._request("GET", f"/assets/{asset_id}") or {}
             if (asset.get("exifInfo") or {}).get("modifyDate"):
@@ -848,9 +654,9 @@ class AlbumService:
 
 def _is_our_upload(asset: dict) -> bool:
     """Whether this app uploaded the asset, by the identity it stamps at upload."""
-    return asset.get("deviceId") == _UPLOAD_DEVICE_ID and str(
+    return asset.get("deviceId") == UPLOAD_DEVICE_ID and str(
         asset.get("deviceAssetId", "")
-    ).startswith(f"{_UPLOAD_DEVICE_ID}-")
+    ).startswith(f"{UPLOAD_DEVICE_ID}-")
 
 
 async def _tagged_ids(client) -> frozenset[str]:

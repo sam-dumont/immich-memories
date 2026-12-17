@@ -548,6 +548,48 @@ def floor_weights(kept, *, journey: bool) -> list[str]:
     ]
 
 
+def _weigh_in_pages(judge, rows, by_key, candidates, *, thesis, contract, record, day_of):
+    """Weigh a table too large for one prompt page by page, each page against the whole memory.
+
+    The candidates are at most two here (`weigh_stories` confirms a longer list first), so a
+    page that cannot hold them and one join group is refused rather than narrowed again.
+    """
+    prompt_for = partial(
+        _weighing_prompt,
+        thesis=thesis,
+        candidates=candidates,
+        contract=contract + f"\nThis table is one page of {len(rows)} stories in the WHOLE memory. "
+        "The whole-memory thesis, all central candidates and their possible join partners "
+        "are repeated for comparison. Weigh against the whole memory, with no page quotas.",
+    )
+    chunks = _weighing_pages(rows, by_key, candidates, prompt_for, day_of)
+    return _ask_weighing_pages(judge, chunks, by_key, candidates, prompt_for, record, day_of)
+
+
+def _central_audit(named, confirmed, answers) -> dict[str, list]:
+    return {
+        "confirmed": confirmed[:2],
+        "fallback": named[:2] if not confirmed else [],
+        "overrode_explicit_none": [
+            key
+            for key in named[:2]
+            if any(answer.get(key) == "none" for answer in answers.values())
+        ],
+    }
+
+
+def _judgment_audit(reply_audits, central_audit) -> dict[str, Any]:
+    return {
+        "orders": reply_audits,
+        "central": central_audit,
+        "review_required": bool(
+            central_audit["fallback"]
+            or central_audit["overrode_explicit_none"]
+            or any(not a["coverage_complete"] for a in reply_audits.values())
+        ),
+    }
+
+
 def weigh_stories(
     judge,
     stories,
@@ -583,33 +625,15 @@ def weigh_stories(
     if len(rows) <= WEIGHING_PAGE_ITEMS and len(prompt) <= WEIGHING_PAGE_CHARS:
         decisions = _ask_both_orders(judge, prompt, rows, by_key, candidates, record)
     else:
-        prompt_for = partial(
-            _weighing_prompt,
+        decisions = _weigh_in_pages(
+            judge,
+            rows,
+            by_key,
+            candidates,
             thesis=thesis,
-            candidates=candidates,
-            contract=contract
-            + f"\nThis table is one page of {len(rows)} stories in the WHOLE memory. "
-            "The whole-memory thesis, all central candidates and their possible join partners "
-            "are repeated for comparison. Weigh against the whole memory, with no page quotas.",
-        )
-        try:
-            chunks = _weighing_pages(rows, by_key, candidates, prompt_for, day_of)
-        except ValueError:
-            if len(candidates) <= 2:
-                raise
-            candidates = _page_context_candidates(
-                judge,
-                rows,
-                by_key,
-                candidates,
-                thesis=thesis,
-                contract=contract,
-                record=record,
-            )
-            prompt_for = partial(prompt_for, candidates=candidates)
-            chunks = _weighing_pages(rows, by_key, candidates, prompt_for, day_of)
-        decisions = _ask_weighing_pages(
-            judge, chunks, by_key, candidates, prompt_for, record, day_of
+            contract=contract,
+            record=record,
+            day_of=day_of,
         )
     answers, abouts, reply_audits, joins, retitles = decisions
     # Both order decisions are complete before any of their edits take effect.
@@ -617,15 +641,7 @@ def weigh_stories(
         by_key[key]["title"] = title.strip()[:120]
     _settle_weights(by_key, answers)
     named, confirmed = _central_stories(abouts, candidates, by_key, stories)
-    central_audit = {
-        "confirmed": confirmed[:2],
-        "fallback": named[:2] if not confirmed else [],
-        "overrode_explicit_none": [
-            key
-            for key in named[:2]
-            if any(answer.get(key) == "none" for answer in answers.values())
-        ],
-    }
+    central_audit = _central_audit(named, confirmed, answers)
     for key in named[:2]:
         by_key[key]["weight"] = "dominant"
     joined = _apply_joins(by_key, joins, day_of)
@@ -644,15 +660,7 @@ def weigh_stories(
             "weights": {s["key"]: s["weight"] for s in kept},
             "joined": joined,
             "answered": any(answers.values()),
-            "judgment_audit": {
-                "orders": reply_audits,
-                "central": central_audit,
-                "review_required": bool(
-                    central_audit["fallback"]
-                    or central_audit["overrode_explicit_none"]
-                    or any(not a["coverage_complete"] for a in reply_audits.values())
-                ),
-            },
+            "judgment_audit": _judgment_audit(reply_audits, central_audit),
         }
     )
     return kept
