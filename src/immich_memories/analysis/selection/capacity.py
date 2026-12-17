@@ -63,7 +63,7 @@ def _seat_flagged_voices(
     if voice_of is None:
         return
     voiced = {voice_of(c.taken) for choices in offered.values() for c in choices}
-    unflagged = picking | {"pixel_disqualified": lambda _asset: False}
+    unflagged: dict[str, Any] = picking | {"pixel_disqualified": lambda _asset: False}
     held_back: dict[str | None, list[tuple[str, DepictedChoice]]] = {}
     for s in stories:
         key = s["key"]
