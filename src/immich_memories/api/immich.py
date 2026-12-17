@@ -14,7 +14,8 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import ValidationError
 
-from immich_memories.api.album_service import AlbumRef, AlbumService, FilmScope, UploadWaits
+from immich_memories.api.album_refs import AlbumRef, FilmScope
+from immich_memories.api.album_service import AlbumService
 from immich_memories.api.all_assets_service import AllAssetsService
 from immich_memories.api.asset_service import READ_RETRY_DELAYS, TRANSIENT_STATUS, AssetService
 from immich_memories.api.compatibility import (
@@ -39,6 +40,7 @@ from immich_memories.api.models import (
 from immich_memories.api.permissions import ApiKeyCapabilities
 from immich_memories.api.person_service import PersonService
 from immich_memories.api.search_service import SearchService
+from immich_memories.api.upload_fields import UploadWaits
 from immich_memories.security import sanitize_error_message
 
 if TYPE_CHECKING:

@@ -9,7 +9,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from immich_memories.api.album_service import AlbumRef, FilmScope, UploadWaits
+from immich_memories.api.album_refs import AlbumRef, FilmScope
 from immich_memories.api.compatibility import ResolvedApiVersion
 from immich_memories.api.film_label import FilmLabel
 from immich_memories.api.film_relabel import RelabelOutcome
@@ -26,6 +26,7 @@ from immich_memories.api.models import (
     UserInfo,
 )
 from immich_memories.api.permissions import ApiKeyCapabilities
+from immich_memories.api.upload_fields import UploadWaits
 
 if TYPE_CHECKING:
     from datetime import datetime

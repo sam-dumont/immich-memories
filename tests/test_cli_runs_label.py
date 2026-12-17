@@ -8,8 +8,8 @@ from unittest.mock import patch
 
 from click.testing import CliRunner
 
-from immich_memories.api.album_service import upload_waits
 from immich_memories.api.film_relabel import RelabelOutcome, RelabelStatus
+from immich_memories.api.upload_fields import upload_waits
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.tracking.models import RunMetadata

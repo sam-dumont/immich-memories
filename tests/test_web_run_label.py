@@ -6,8 +6,8 @@ from contextlib import nullcontext
 
 import httpx
 
-from immich_memories.api.album_service import upload_waits
 from immich_memories.api.film_relabel import RelabelOutcome, RelabelStatus
+from immich_memories.api.upload_fields import upload_waits
 from immich_memories.web.run_upload import immich_opener
 from tests.immich_fakes import fake_immich_client
 from tests.web_api_fixtures import api_client, config_in, save_run

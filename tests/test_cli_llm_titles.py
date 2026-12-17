@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 import pytest
 
-from immich_memories.api.album_service import AlbumService, FilmScope
+from immich_memories.api.album_refs import FilmScope
+from immich_memories.api.album_service import AlbumService
 from immich_memories.api.models import Asset, AssetType, ExifInfo, VideoClipInfo
 from immich_memories.config.loader import Config
 from immich_memories.i18n import SUPPORTED_LOCALES

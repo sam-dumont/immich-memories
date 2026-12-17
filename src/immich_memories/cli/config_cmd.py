@@ -153,6 +153,85 @@ def _configure(ctx: click.Context, url: str | None, api_key: str | None) -> None
             print_error(f"Connection failed: {e}")
 
 
+def _list_years(cfg) -> None:
+    if not cfg.immich.url or not cfg.immich.api_key:
+        print_error("Immich not configured. Run 'immich-memories config' first.")
+        sys.exit(1)
+
+    from immich_memories.api.immich import SyncImmichClient
+
+    with SyncImmichClient(
+        base_url=cfg.immich.url,
+        api_key=cfg.immich.api_key,
+        api_version=cfg.immich.api_version,
+    ) as client:
+        years_list = client.get_available_years()
+
+        console.print("[bold]Years with pictures or videos:[/bold]")
+        for year in years_list:
+            console.print(f"  \u2022 {year}")
+
+
+def _run_preflight(config, *, verbose: bool) -> None:
+    from immich_memories.preflight import CheckStatus, run_preflight_checks
+
+    console.print("[bold]Running Preflight Checks[/bold]")
+    console.print()
+
+    checks = run_preflight_checks(config)
+
+    # Build results table
+    table = Table(title="Provider Status")
+    table.add_column("Provider", style="cyan")
+    table.add_column("Status")
+    # Fold, never cut: a long path in a message must stay checkable by eye (#2246).
+    table.add_column("Message", overflow="fold")
+    # A fix beside a failed check is what the table is for; only OK rows stay compact.
+    table.add_column("Details", style="dim", overflow="fold")
+
+    status_styles = {
+        CheckStatus.OK: "[green]OK[/green]",
+        CheckStatus.WARNING: "[yellow]WARNING[/yellow]",
+        CheckStatus.ERROR: "[red]ERROR[/red]",
+        CheckStatus.SKIPPED: "[dim]SKIPPED[/dim]",
+    }
+
+    for check in checks:
+        row = [
+            check.name,
+            status_styles.get(check.status, str(check.status)),
+            check.message,
+        ]
+        shown = verbose or check.status in (CheckStatus.WARNING, CheckStatus.ERROR)
+        row.append((check.details or "") if shown else "")
+        table.add_row(*row)
+
+    console.print(table)
+    console.print()
+
+    # Summary
+    ok_count = sum(1 for c in checks if c.status == CheckStatus.OK)
+    warn_count = sum(1 for c in checks if c.status == CheckStatus.WARNING)
+    error_count = sum(1 for c in checks if c.status == CheckStatus.ERROR)
+    skip_count = sum(1 for c in checks if c.status == CheckStatus.SKIPPED)
+
+    all_ok = all(c.status != CheckStatus.ERROR for c in checks)
+    has_warnings = any(c.status == CheckStatus.WARNING for c in checks)
+
+    if all_ok:
+        if has_warnings:
+            print_info(
+                f"Preflight complete: {ok_count} OK, {warn_count} warnings, {skip_count} skipped"
+            )
+        else:
+            print_success(f"All checks passed! ({ok_count} OK, {skip_count} skipped)")
+    else:
+        print_error(f"Preflight failed: {error_count} errors, {warn_count} warnings")
+        console.print()
+        console.print("[dim]Fix the errors above before proceeding.[/dim]")
+        sys.exit(1)
+
+
 def register_config_commands(main: click.Group) -> None:
     """Register config, people, years, and preflight commands on the main CLI group."""
 
@@ -231,24 +310,7 @@ def register_config_commands(main: click.Group) -> None:
     @click.pass_context
     def years(ctx: click.Context) -> None:
         """List years with pictures or videos."""
-        cfg = ctx.obj["config"]
-
-        if not cfg.immich.url or not cfg.immich.api_key:
-            print_error("Immich not configured. Run 'immich-memories config' first.")
-            sys.exit(1)
-
-        from immich_memories.api.immich import SyncImmichClient
-
-        with SyncImmichClient(
-            base_url=cfg.immich.url,
-            api_key=cfg.immich.api_key,
-            api_version=cfg.immich.api_version,
-        ) as client:
-            years_list = client.get_available_years()
-
-            console.print("[bold]Years with pictures or videos:[/bold]")
-            for year in years_list:
-                console.print(f"  \u2022 {year}")
+        _list_years(ctx.obj["config"])
 
     @main.command()
     @click.option("--verbose", "-v", is_flag=True, help="Show detailed output")
@@ -267,62 +329,4 @@ def register_config_commands(main: click.Group) -> None:
         - Notification delivery health
         - Hardware acceleration
         """
-        from immich_memories.preflight import CheckStatus, run_preflight_checks
-
-        config = ctx.obj["config"]
-
-        console.print("[bold]Running Preflight Checks[/bold]")
-        console.print()
-
-        checks = run_preflight_checks(config)
-
-        # Build results table
-        table = Table(title="Provider Status")
-        table.add_column("Provider", style="cyan")
-        table.add_column("Status")
-        # Fold, never cut: a long path in a message must stay checkable by eye (#2246).
-        table.add_column("Message", overflow="fold")
-        # A fix beside a failed check is what the table is for; only OK rows stay compact.
-        table.add_column("Details", style="dim", overflow="fold")
-
-        status_styles = {
-            CheckStatus.OK: "[green]OK[/green]",
-            CheckStatus.WARNING: "[yellow]WARNING[/yellow]",
-            CheckStatus.ERROR: "[red]ERROR[/red]",
-            CheckStatus.SKIPPED: "[dim]SKIPPED[/dim]",
-        }
-
-        for check in checks:
-            row = [
-                check.name,
-                status_styles.get(check.status, str(check.status)),
-                check.message,
-            ]
-            shown = verbose or check.status in (CheckStatus.WARNING, CheckStatus.ERROR)
-            row.append((check.details or "") if shown else "")
-            table.add_row(*row)
-
-        console.print(table)
-        console.print()
-
-        # Summary
-        ok_count = sum(1 for c in checks if c.status == CheckStatus.OK)
-        warn_count = sum(1 for c in checks if c.status == CheckStatus.WARNING)
-        error_count = sum(1 for c in checks if c.status == CheckStatus.ERROR)
-        skip_count = sum(1 for c in checks if c.status == CheckStatus.SKIPPED)
-
-        all_ok = all(c.status != CheckStatus.ERROR for c in checks)
-        has_warnings = any(c.status == CheckStatus.WARNING for c in checks)
-
-        if all_ok:
-            if has_warnings:
-                print_info(
-                    f"Preflight complete: {ok_count} OK, {warn_count} warnings, {skip_count} skipped"
-                )
-            else:
-                print_success(f"All checks passed! ({ok_count} OK, {skip_count} skipped)")
-        else:
-            print_error(f"Preflight failed: {error_count} errors, {warn_count} warnings")
-            console.print()
-            console.print("[dim]Fix the errors above before proceeding.[/dim]")
-            sys.exit(1)
+        _run_preflight(ctx.obj["config"], verbose=verbose)

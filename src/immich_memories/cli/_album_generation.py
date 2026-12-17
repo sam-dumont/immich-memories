@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from immich_memories.analysis.sources.album import AlbumMedia
-    from immich_memories.api.album_service import AlbumRef
+    from immich_memories.api.album_refs import AlbumRef
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.cli._live_display import ProgressDisplay
     from immich_memories.cli.runs_album import AlbumRequest
@@ -239,7 +239,7 @@ def _read_album(
     import click
 
     from immich_memories.analysis.sources.album import fetch_album_media
-    from immich_memories.api.album_service import AlbumNotFoundError, AmbiguousAlbumError
+    from immich_memories.api.album_refs import AlbumNotFoundError, AmbiguousAlbumError
 
     task = progress.add_task(f"Resolving album: {album_ref}...", total=None)
     try:
@@ -265,7 +265,7 @@ def _read_pool(
     use_live_photos: bool,
     use_photos: bool,
 ) -> tuple[AlbumRef, AlbumMedia]:
-    from immich_memories.api.album_service import AlbumRef
+    from immich_memories.api.album_refs import AlbumRef
 
     media = pool_media(
         client,

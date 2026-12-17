@@ -496,7 +496,8 @@ and the planner, and `ProgressTracker` (runtime/progress.py) is the run clock th
 - `AllAssetsService` (all_assets_service.py): type-agnostic asset queries (trip detection)
 - `AssetService` (asset_service.py): asset/video download operations
 - `PersonService` (person_service.py): person/face operations
-- `AlbumService` (album_service.py): album operations
+- `AlbumService` (album_service.py): album operations; albums as references and whether one was
+  made for a film live in album_refs.py, an upload's form fields and read waits in upload_fields.py
 
 ImmichClient caches `GET /api-keys/me` once per client. The cut client and partner account
 openers require the complete read set before discovery. Preflight and `config test` report
@@ -647,6 +648,8 @@ src/immich_memories/
 │   ├── asset_service.py        # AssetService: asset/video download
 │   ├── person_service.py       # PersonService: person/face operations
 │   ├── album_service.py        # AlbumService: album operations
+│   ├── album_refs.py           # AlbumRef, FilmScope: an album as the app refers to it, and whether it was made for a film
+│   ├── upload_fields.py        # An upload's form fields, its checksum, and how long Immich takes to read it
 │   ├── film_relabel.py         # FilmRelabeler: re-write a delivered film's label, drop stale app tags
 │   ├── permissions.py          # API-key read/upload capabilities; missing read rights stop a cut
 │   ├── sync_client.py          # Sync wrapper for async client
@@ -1128,6 +1131,7 @@ src/immich_memories/
 │   ├── generate.py             # `generate`
 │   ├── generate_options.py     # `generate`'s flags, grouped; group order is the --help order
 │   ├── generate_resolution.py  # What those flags mean against the config, presets and conflicts
+│   ├── generate_steps.py       # `generate`'s single-decision steps: flag refusals, film path, birthday window, preset record
 │   ├── run_people.py           # `--accounts` and `--person`/`--people-expression` through the people store
 │   ├── config_cmd.py           # `config`, `years`, `preflight`
 │   ├── people_cmd.py           # `people` scan/show

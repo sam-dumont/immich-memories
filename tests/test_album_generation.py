@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from immich_memories.api.album_service import AlbumRef
+from immich_memories.api.album_refs import AlbumRef
 from immich_memories.api.models import Asset, AssetType
 from immich_memories.cli._album_generation import (
     CuratedPool,

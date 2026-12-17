@@ -10,13 +10,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from immich_memories.api.album_service import (
-    AlbumService,
-    InvalidUploadResponse,
-    build_upload_fields,
-)
+from immich_memories.api.album_service import AlbumService
 from immich_memories.api.compatibility import ResolvedApiVersion, UnsupportedImmichVersion
 from immich_memories.api.immich import ImmichClient, SyncImmichClient
+from immich_memories.api.upload_fields import InvalidUploadResponse, build_upload_fields
 
 _TEST_URL = "https://immich.example.com"
 _TEST_KEY = "test-api-key"

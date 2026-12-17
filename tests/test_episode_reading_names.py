@@ -14,7 +14,7 @@ from immich_memories.analysis.corpus.admission import (
 )
 from immich_memories.analysis.corpus.groups import project_episode_groups
 from immich_memories.analysis.reading.episode_answers import EpisodeRequestScope
-from immich_memories.api.album_service import AlbumRef
+from immich_memories.api.album_refs import AlbumRef
 from immich_memories.store.episode_readings import (
     BankedEpisodeReading,
     EpisodeReadingIdentity,

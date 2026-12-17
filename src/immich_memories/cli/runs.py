@@ -302,6 +302,112 @@ def _keep_scratch_unless_reading(ctx: click.Context) -> None:
     ctx.with_resource(runtime_scratch(config.cache.cache_path))
 
 
+def _list_runs(limit: int, person: str | None, status: str | None) -> None:
+    from immich_memories.config import get_config
+    from immich_memories.tracking import RunDatabase, format_duration
+
+    store = open_store(get_config())
+    settle_orphaned_runs(store)
+    runs_data = RunDatabase(store).list_runs(limit=limit, person_name=person, status=status)
+
+    if not runs_data:
+        print_info("No runs found")
+        return
+
+    table = Table(title="Pipeline Runs")
+    table.add_column("Run ID", style="cyan")
+    table.add_column("Date", style="green")
+    table.add_column("Person")
+    table.add_column("Status")
+    table.add_column("Duration")
+    table.add_column("Output")
+
+    status_styles = {
+        "completed": "[green]completed[/green]",
+        "failed": "[red]failed[/red]",
+        "running": "[yellow]running[/yellow]",
+        "cancelled": "[dim]cancelled[/dim]",
+        "interrupted": "[yellow]interrupted[/yellow]",
+    }
+
+    for run in runs_data:
+        status_display = status_styles.get(run.status, run.status)
+        duration = format_duration(run.total_duration_seconds)
+        output_name = Path(run.output_path).name if run.output_path else "-"
+
+        table.add_row(
+            run.run_id[:20],
+            run.created_at.strftime("%Y-%m-%d %H:%M"),
+            ", ".join(run.people) or "All",
+            status_display,
+            duration,
+            output_name,
+        )
+
+    console.print(table)
+    console.print(f"\nShowing {len(runs_data)} runs")
+
+
+def _show_run(run_id: str) -> None:
+    from immich_memories.config import get_config
+    from immich_memories.tracking import RunDatabase, format_duration
+
+    store = open_store(get_config())
+    settle_orphaned_runs(store)
+    db = RunDatabase(store)
+    run = db.get_run(run_id)
+
+    if not run:
+        run = _run_by_prefix(db, run_id)
+
+    # Display run metadata
+    console.print()
+    console.print(f"[bold]Run: {run.run_id}[/bold]")
+    console.print()
+
+    _print_run_details_table(run, format_duration, get_config().immich)
+    _print_cut_checks(db.store, run.run_id)
+    _print_sharing(db.store, run.run_id)
+
+    if run.phases:
+        _print_run_phases_table(run, format_duration)
+    _print_run_llm_totals(run)
+    _print_run_spans(db.store, run)
+
+    if run.system_info:
+        _print_run_system_info(run.system_info)
+
+
+def _delete_run(run_id: str, *, keep_output: bool) -> None:
+    from immich_memories.config import get_config
+    from immich_memories.tracking import RunDatabase
+
+    db = RunDatabase(open_store(get_config()))
+    run = db.get_run(run_id)
+
+    if not run:
+        run = _run_by_prefix(db, run_id)
+
+    # Delete output directory if requested
+    if not keep_output and run.output_path:
+        from immich_memories.operations.local_output_cleanup import local_output_directory
+
+        output_path = Path(run.output_path)
+        output_dir = local_output_directory(run)
+        if output_dir is not None:
+            if output_dir.exists():
+                shutil.rmtree(output_dir)
+                print_info(f"Deleted output directory: {output_dir}")
+        elif output_path.exists():
+            # Just delete the output file
+            output_path.unlink()
+            print_info(f"Deleted output file: {output_path}")
+
+    # Delete database record
+    db.delete_run(run.run_id)
+    print_success(f"Deleted run: {run.run_id}")
+
+
 def register_runs_commands(main: click.Group) -> None:
     """Register the runs command group on the main CLI group."""
 
@@ -339,49 +445,7 @@ def register_runs_commands(main: click.Group) -> None:
         # Show only failed runs
         immich-memories runs list --status failed
         """
-        from immich_memories.config import get_config
-        from immich_memories.tracking import RunDatabase, format_duration
-
-        store = open_store(get_config())
-        settle_orphaned_runs(store)
-        runs_data = RunDatabase(store).list_runs(limit=limit, person_name=person, status=status)
-
-        if not runs_data:
-            print_info("No runs found")
-            return
-
-        table = Table(title="Pipeline Runs")
-        table.add_column("Run ID", style="cyan")
-        table.add_column("Date", style="green")
-        table.add_column("Person")
-        table.add_column("Status")
-        table.add_column("Duration")
-        table.add_column("Output")
-
-        status_styles = {
-            "completed": "[green]completed[/green]",
-            "failed": "[red]failed[/red]",
-            "running": "[yellow]running[/yellow]",
-            "cancelled": "[dim]cancelled[/dim]",
-            "interrupted": "[yellow]interrupted[/yellow]",
-        }
-
-        for run in runs_data:
-            status_display = status_styles.get(run.status, run.status)
-            duration = format_duration(run.total_duration_seconds)
-            output_name = Path(run.output_path).name if run.output_path else "-"
-
-            table.add_row(
-                run.run_id[:20],
-                run.created_at.strftime("%Y-%m-%d %H:%M"),
-                ", ".join(run.people) or "All",
-                status_display,
-                duration,
-                output_name,
-            )
-
-        console.print(table)
-        console.print(f"\nShowing {len(runs_data)} runs")
+        _list_runs(limit, person, status)
 
     @runs.command("show")
     @click.argument("run_id")
@@ -391,33 +455,7 @@ def register_runs_commands(main: click.Group) -> None:
         Example:
             immich-memories runs show 20260105_143052_a7b3
         """
-        from immich_memories.config import get_config
-        from immich_memories.tracking import RunDatabase, format_duration
-
-        store = open_store(get_config())
-        settle_orphaned_runs(store)
-        db = RunDatabase(store)
-        run = db.get_run(run_id)
-
-        if not run:
-            run = _run_by_prefix(db, run_id)
-
-        # Display run metadata
-        console.print()
-        console.print(f"[bold]Run: {run.run_id}[/bold]")
-        console.print()
-
-        _print_run_details_table(run, format_duration, get_config().immich)
-        _print_cut_checks(db.store, run.run_id)
-        _print_sharing(db.store, run.run_id)
-
-        if run.phases:
-            _print_run_phases_table(run, format_duration)
-        _print_run_llm_totals(run)
-        _print_run_spans(db.store, run)
-
-        if run.system_info:
-            _print_run_system_info(run.system_info)
+        _show_run(run_id)
 
     register_reading_commands(runs)
     register_render_command(runs)
@@ -477,30 +515,4 @@ def register_runs_commands(main: click.Group) -> None:
         # Delete run but keep the video
         immich-memories runs delete 20260105_143052_a7b3 --keep-output
         """
-        from immich_memories.config import get_config
-        from immich_memories.tracking import RunDatabase
-
-        db = RunDatabase(open_store(get_config()))
-        run = db.get_run(run_id)
-
-        if not run:
-            run = _run_by_prefix(db, run_id)
-
-        # Delete output directory if requested
-        if not keep_output and run.output_path:
-            from immich_memories.operations.local_output_cleanup import local_output_directory
-
-            output_path = Path(run.output_path)
-            output_dir = local_output_directory(run)
-            if output_dir is not None:
-                if output_dir.exists():
-                    shutil.rmtree(output_dir)
-                    print_info(f"Deleted output directory: {output_dir}")
-            elif output_path.exists():
-                # Just delete the output file
-                output_path.unlink()
-                print_info(f"Deleted output file: {output_path}")
-
-        # Delete database record
-        db.delete_run(run.run_id)
-        print_success(f"Deleted run: {run.run_id}")
+        _delete_run(run_id, keep_output=keep_output)

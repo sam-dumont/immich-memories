@@ -11,11 +11,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from immich_memories.api.album_service import (
-    AlbumNotFoundError,
-    AlbumService,
-    AmbiguousAlbumError,
-)
+from immich_memories.api.album_refs import AlbumNotFoundError, AmbiguousAlbumError
+from immich_memories.api.album_service import AlbumService
 from immich_memories.api.models import AssetType, MetadataSearchResult
 from immich_memories.api.search_service import SearchService
 

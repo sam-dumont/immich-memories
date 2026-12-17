@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from immich_memories.api.album_service import AlbumRef
+from immich_memories.api.album_refs import AlbumRef
 
 
 class _Albums:

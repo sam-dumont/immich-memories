@@ -13,6 +13,7 @@ from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from functools import partial
 from operator import itemgetter
 from typing import Any
 
@@ -667,14 +668,7 @@ def select_story_first(
     )
     reserve_trip_depth(stories, slots=slots, film_days=_photographed_days(event_units))
 
-    def place_of(asset: str) -> str:
-        moment = unit_by_asset.get(asset, (None, {}))[1].get("moment")
-        label = str(place_of_moment.get(moment) or "").split(";")[0].split(":", 1)[-1].strip()
-        # The town-level reading of the label, not the whole administrative string: one
-        # town arriving under two different labels (a short name on one moment, the full
-        # "town, province, region, country" on another) must still share one place (#2083).
-        return label.split(",", 1)[0].strip()
-
+    place_of = partial(_town_of, unit_by_asset, place_of_moment)
     places = place_shares(stories, story_units, place_of=place_of, slots=slots, journey=journey)
     granted, partition_grants = parts.allocate(stories, choices_of, slots)
 
@@ -765,32 +759,40 @@ def select_story_first(
         unused_by_the_plan(admission, gate, stories, story_units, choices_of),
         *_quiet_and_refused(parts, admission, gate, choices_of, slots),
     )
-    quiet_partitions = selection.quiet_partitions
-    record(
-        "story-selection",
-        selection.record()
-        | {
-            "standing": gate.scores,
-            "passes": admission.pass_records,
-            "lookalike": admission.lookalike.record(),
-            "failed_standing": admission.failed_standing,
-            # A partition the film promised a voice that ended without one, and why.
-            "quiet_partitions": quiet_partitions,
-            "kept_without_standing": admission.kept_without_standing,
-            # Owner ruling 2026-09-28: a pool picture stands on the subject, never silently.
-            "stood_on_subject": gate.stood_on_subject_rows(admission.carriers),
-            # Pictures nothing vouched for that gave their slot back to a starred picture.
-            "displaced_for_a_favourite": [c["asset_id"] for c in admission.displaced],
-            "editorially_closed": [
-                {"story": s, "partition": p}
-                for s, p in sorted(admission.editorially_closed, key=str)
-            ],
-            "context_rejected": [
-                {"story": s, "asset_id": a} for s, a in sorted(gate.context_rejected)
-            ],
-        },
-    )
+    record("story-selection", _selection_record(selection, admission, gate))
     return selection
+
+
+def _selection_record(
+    selection: StorySelection, admission: CarrierAdmission, gate: StandingGate
+) -> dict[str, Any]:
+    """The story-selection audit: the selection with how each picture was admitted or refused."""
+    return selection.record() | {
+        "standing": gate.scores,
+        "passes": admission.pass_records,
+        "lookalike": admission.lookalike.record(),
+        "failed_standing": admission.failed_standing,
+        # A partition the film promised a voice that ended without one, and why.
+        "quiet_partitions": selection.quiet_partitions,
+        "kept_without_standing": admission.kept_without_standing,
+        # Owner ruling 2026-09-28: a pool picture stands on the subject, never silently.
+        "stood_on_subject": gate.stood_on_subject_rows(admission.carriers),
+        # Pictures nothing vouched for that gave their slot back to a starred picture.
+        "displaced_for_a_favourite": [c["asset_id"] for c in admission.displaced],
+        "editorially_closed": [
+            {"story": s, "partition": p} for s, p in sorted(admission.editorially_closed, key=str)
+        ],
+        "context_rejected": [{"story": s, "asset_id": a} for s, a in sorted(gate.context_rejected)],
+    }
+
+
+def _town_of(unit_by_asset, place_of_moment, asset: str) -> str:
+    moment = unit_by_asset.get(asset, (None, {}))[1].get("moment")
+    label = str(place_of_moment.get(moment) or "").split(";")[0].split(":", 1)[-1].strip()
+    # The town-level reading of the label, not the whole administrative string: one
+    # town arriving under two different labels (a short name on one moment, the full
+    # "town, province, region, country" on another) must still share one place (#2083).
+    return label.split(",", 1)[0].strip()
 
 
 def _quiet_and_refused(parts, admission, gate, choices_of, slots) -> tuple[list, list]:

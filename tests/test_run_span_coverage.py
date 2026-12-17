@@ -135,7 +135,7 @@ class _SlowAlbum:
         self.clock = clock
 
     def resolve_album(self, name_or_id):
-        from immich_memories.api.album_service import AlbumRef
+        from immich_memories.api.album_refs import AlbumRef
 
         self.clock.spend(1.0)
         return AlbumRef(id="album-1", name="Test album", asset_count=1)

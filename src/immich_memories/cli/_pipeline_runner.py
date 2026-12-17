@@ -557,7 +557,7 @@ def run_pipeline_and_generate(
     from immich_memories.titles.film_title import resolve_film_title
 
     def album_of_the_cut() -> str | None:
-        from immich_memories.api.album_service import FilmScope
+        from immich_memories.api.album_refs import FilmScope
 
         pool = len(assets) + len(photo_assets or [])
         return client.album_holding_most(
