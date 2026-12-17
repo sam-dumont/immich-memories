@@ -16,6 +16,7 @@ from immich_memories.analysis.corpus.admission import (
     EditorialSelectionRequest,
     SourceScope,
 )
+from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.judgments.text_artifacts import TextPromptArtifacts
 from immich_memories.analysis.judgments.text_gateway import (
@@ -374,12 +375,14 @@ class RuntimeEditorialPlanner:
                     on_stage=stage,
                 )
                 structure = self._backend.last_structure_result
+                drops = admission_drops(trace)
                 attempt.complete(
                     selected=len(result.plan.selections),
                     outcome="selected" if result.plan.selections else "no_selection",
                     duration_realization=result.duration_realization,
                     calls_by_stage=structure.plan.get("calls_by_stage") if structure else None,
                     reason=result.no_selection_reason,
+                    admission_drops=drops.as_record() if drops is not None else None,
                 )
                 return replace(result, structure_plan=structure.plan) if structure else result
             finally:

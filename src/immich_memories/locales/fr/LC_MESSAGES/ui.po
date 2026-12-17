@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 17:18+0100\n"
+"POT-Creation-Date: 2026-12-17 22:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -37,7 +37,7 @@ msgstr "Un récapitulatif mensuel a déjà été créé ce mois-ci."
 msgid "ACE-Step music"
 msgstr "Musique ACE-Step"
 
-#: web/routes/settings/+page.svelte:97
+#: web/routes/settings/+page.svelte:98
 msgid "API Key"
 msgstr "Clé API"
 
@@ -83,7 +83,7 @@ msgstr "Environ {percent}% au total"
 msgid "Accept all suggestions"
 msgstr "Accepter toutes les suggestions"
 
-#: web/routes/create/+page.svelte:535
+#: web/routes/create/+page.svelte:543
 msgid "Accept forwarded and downloaded media"
 msgstr "Accepter les médias transférés et téléchargés"
 
@@ -150,11 +150,11 @@ msgstr "Temps supplémentaire non estimé : {phases}."
 msgid "Advanced: type the expression"
 msgstr "Avancé : saisir l'expression"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "After a period"
 msgstr "Après une période"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:395 web/routes/create/+page.svelte:396
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:403 web/routes/create/+page.svelte:404
 msgid "Album"
 msgstr "Album"
 
@@ -220,7 +220,7 @@ msgstr "Analyse"
 msgid "Animated background"
 msgstr "Arrière-plan animé"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:418
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -232,7 +232,7 @@ msgstr ""
 msgid "Annotation database"
 msgstr "Base d'annotations"
 
-#: web/routes/create/+page.svelte:382
+#: web/routes/create/+page.svelte:390
 msgid "Another day (MM-DD)"
 msgstr "Autre jour (MM-DD)"
 
@@ -244,14 +244,14 @@ msgstr "Au moins une de ces personnes"
 msgid "Anyone"
 msgstr "Tout le monde"
 
-#: web/routes/create/+page.svelte:38
+#: web/routes/create/+page.svelte:39
 msgid "Anyone. Only pictures nothing held back: no detector flag, no private moment."
 msgstr "Tout le monde. Uniquement les images sans restriction : aucun signalement, aucun moment privé."
 
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:527
+#: web/routes/create/+page.svelte:535
 msgid "As configured"
 msgstr "Comme configuré"
 
@@ -299,7 +299,7 @@ msgstr "Automatisation"
 msgid "Automation is already running. Open Runs to follow it."
 msgstr "L’automatisation est déjà en cours d’exécution. Ouvrez Exécutions pour la suivre."
 
-#: web/routes/create/+page.svelte:45
+#: web/routes/create/+page.svelte:46
 msgid "Autumn"
 msgstr "Automne"
 
@@ -335,11 +335,11 @@ msgstr "Nombre minimal de requêtes par lot"
 msgid "Batch mode"
 msgstr "Mode par lots"
 
-#: web/routes/create/+page.svelte:365
+#: web/routes/create/+page.svelte:373
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Anniversaire (MM-DD ; date de naissance renseignée dans Immich si vide)"
 
-#: web/routes/create/+page.svelte:364
+#: web/routes/create/+page.svelte:372
 msgid "Birthday to birthday"
 msgstr "D'anniversaire en anniversaire"
 
@@ -367,7 +367,7 @@ msgstr "Texte du bouton"
 msgid "Cache"
 msgstr "Cache"
 
-#: web/routes/settings/+page.svelte:127 web/routes/settings/+page.svelte:128
+#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
 msgid "Caches"
 msgstr "Caches"
 
@@ -415,7 +415,7 @@ msgstr "Délai d'attente des légendes (secondes)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "Les descriptions ont été lues ; les règles ont choisi ce montage."
 
-#: web/routes/create/+page.svelte:406 web/routes/create/+page.svelte:411
+#: web/routes/create/+page.svelte:414 web/routes/create/+page.svelte:419
 msgid "Catalogued days"
 msgstr "Jours catalogués"
 
@@ -497,7 +497,7 @@ msgstr "Vérification des images vidéo pour un public familial"
 msgid "Checks"
 msgstr "Vérifications"
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "Choose an album"
 msgstr "Choisir un album"
 
@@ -505,7 +505,7 @@ msgstr "Choisir un album"
 msgid "Choose the owner"
 msgstr "Choisir le propriétaire"
 
-#: web/routes/create/+page.svelte:321
+#: web/routes/create/+page.svelte:329
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -513,7 +513,7 @@ msgstr ""
 "Choisissez ce que racontera le film. La commande ci-dessous prépare le montage ; vous pourrez"
 " le revoir avant de lancer le rendu."
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:134
 msgid "Clear"
 msgstr "Effacer"
 
@@ -525,7 +525,7 @@ msgstr "Lever la restriction"
 msgid "Clear this hold?"
 msgstr "Lever cette restriction ?"
 
-#: web/routes/settings/+page.svelte:77
+#: web/routes/settings/+page.svelte:78
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{count} entrées supprimées de {cache}."
@@ -554,7 +554,7 @@ msgstr "Codec"
 msgid "Codec policy"
 msgstr "Politique de codec"
 
-#: web/routes/create/+page.svelte:540
+#: web/routes/create/+page.svelte:548
 msgid "Command"
 msgstr "Commande"
 
@@ -589,11 +589,11 @@ msgstr "Confirmer que {name} est {relationship} {other}"
 msgid "Confirm: {statement}"
 msgstr "À confirmer : {statement}"
 
-#: web/routes/create/+page.svelte:326
+#: web/routes/create/+page.svelte:334
 msgid "Connect your Immich server in Settings"
 msgstr "Connectez votre serveur Immich dans les Réglages"
 
-#: web/routes/settings/+page.svelte:66
+#: web/routes/settings/+page.svelte:67
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Connecté en tant que : {name}"
@@ -663,7 +663,7 @@ msgstr "Fiches à vérifier"
 msgid "Custom date range"
 msgstr "Période personnalisée"
 
-#: web/routes/create/+page.svelte:543
+#: web/routes/create/+page.svelte:552
 msgid "Cut"
 msgstr "Monter"
 
@@ -687,11 +687,11 @@ msgstr "URL de la base de données"
 msgid "Database file"
 msgstr "Fichier de base de données"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:370
 msgid "Day"
 msgstr "Jour"
 
-#: web/routes/create/+page.svelte:385
+#: web/routes/create/+page.svelte:393
 msgid "Day (MM-DD)"
 msgstr "Jour (MM-DD)"
 
@@ -771,7 +771,7 @@ msgstr "Détecter les voyages"
 msgid "Detect years"
 msgstr "Détecter les années"
 
-#: web/routes/create/+page.svelte:439
+#: web/routes/create/+page.svelte:447
 msgid "Detecting trips from GPS data..."
 msgstr "Détection des voyages à partir des données GPS…"
 
@@ -1002,11 +1002,11 @@ msgstr "Encodage de la vidéo…"
 msgid "End here"
 msgstr "Finir ici"
 
-#: web/routes/create/+page.svelte:372
+#: web/routes/create/+page.svelte:380
 msgid "Ends"
 msgstr "Se termine"
 
-#: web/routes/settings/+page.svelte:132
+#: web/routes/settings/+page.svelte:133
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Entrées : {count}"
@@ -1030,7 +1030,7 @@ msgstr ""
 " film. Les choix « Ne jamais utiliser » et « Lever la restriction » s’appliquent aussi aux "
 "prochaines exécutions."
 
-#: web/routes/settings/+page.svelte:88
+#: web/routes/settings/+page.svelte:89
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1039,7 +1039,7 @@ msgstr ""
 " données. Le fichier config.yaml et les variables d’environnement restent inchangés et "
 "gardent la priorité."
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:463
 msgid "Every trip of the year"
 msgstr "Tous les voyages de l’année"
 
@@ -1098,7 +1098,7 @@ msgstr "Échouée"
 msgid "Fall back to this machine"
 msgstr "Se rabattre sur cette machine"
 
-#: web/routes/create/+page.svelte:528 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:536 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "Famille"
@@ -1140,11 +1140,11 @@ msgstr "Tags des films"
 msgid "Films that may use it"
 msgstr "Films qui peuvent l’utiliser"
 
-#: web/routes/create/+page.svelte:466 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:474 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Rechercher un nom"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:396
 msgid "Find an album"
 msgstr "Trouver un album"
 
@@ -1176,7 +1176,7 @@ msgstr "Copies transmises si trop court"
 msgid "Free text"
 msgstr "Texte libre"
 
-#: web/routes/create/+page.svelte:370
+#: web/routes/create/+page.svelte:378
 msgid "From"
 msgstr "Du"
 
@@ -1209,11 +1209,11 @@ msgstr "Création de l’écran titre…"
 msgid "Generating trip map..."
 msgstr "Création de la carte du voyage…"
 
-#: web/routes/create/+page.svelte:37
+#: web/routes/create/+page.svelte:38
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Grands-parents, frères et sœurs, groupe de discussion. Les moments privés restent exclus."
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:502
 msgid "Grouped condition"
 msgstr "Groupe de conditions"
 
@@ -1238,9 +1238,14 @@ msgstr "Head bundle"
 msgid "Held: {reasons}."
 msgstr "Restriction : {reasons}."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "Hemisphere"
 msgstr "Hémisphère"
+
+#: web/lib/EmptyCutNote.svelte:15
+#, python-brace-format
+msgid "Hidden from the Immich timeline: {n}"
+msgstr "Masquées de la chronologie Immich : {n}"
 
 #: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
@@ -1250,7 +1255,7 @@ msgstr "Masquer l'arbre généalogique"
 msgid "High"
 msgstr "Élevée"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:379
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:387
 msgid "Holiday"
 msgstr "Fête"
 
@@ -1290,15 +1295,15 @@ msgstr "Comment mettre à jour cette installation"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:91 web/routes/settings/+page.svelte:92
+#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
 msgid "Immich Connection"
 msgstr "Connexion Immich"
 
-#: web/routes/settings/+page.svelte:94
+#: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "URL du serveur Immich"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:516
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Comptes Immich à lire (le principal seul si aucun n'est choisi)"
 
@@ -1321,7 +1326,7 @@ msgstr ""
 "aucune, y portent ce nom maintenant. Donnez ce nom à une seule personne dans Immich : cette "
 "page la suivra la prochaine fois que vous l'ouvrirez."
 
-#: web/routes/create/+page.svelte:329
+#: web/routes/create/+page.svelte:337
 msgid "Immich unreachable"
 msgstr "Immich injoignable"
 
@@ -1341,7 +1346,7 @@ msgstr "Dans le montage"
 msgid "In the film"
 msgstr "Dans le film"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:533
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:541
 msgid "Include Live Photos"
 msgstr "Inclure les Live Photos"
 
@@ -1349,7 +1354,7 @@ msgstr "Inclure les Live Photos"
 msgid "Include captions of flagged photos"
 msgstr "Inclure les descriptions des photos signalées"
 
-#: web/routes/create/+page.svelte:532
+#: web/routes/create/+page.svelte:540
 msgid "Include photos"
 msgstr "Inclure des photos"
 
@@ -1381,7 +1386,7 @@ msgstr "URL de l'émetteur"
 msgid "It did not finish."
 msgstr "Le traitement n’a pas abouti."
 
-#: web/routes/create/+page.svelte:527 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:535 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "Juste nous"
@@ -1440,11 +1445,16 @@ msgstr "Checkpoint Laya"
 msgid "Laya checkpoint URL"
 msgstr "URL du checkpoint Laya"
 
-#: web/routes/create/+page.svelte:522
+#: web/lib/EmptyCutNote.svelte:16
+#, python-brace-format
+msgid "Left out for another reason: {n}"
+msgstr "Écartées pour une autre raison : {n}"
+
+#: web/routes/create/+page.svelte:530
 msgid "Length and pictures"
 msgstr "Durée et images"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:532
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Durée en minutes (adaptée aux images si vide)"
 
@@ -1461,7 +1471,7 @@ msgstr "Lier une personne de {account}"
 msgid "Linked to"
 msgstr "Lié à"
 
-#: web/routes/settings/+page.svelte:104
+#: web/routes/settings/+page.svelte:105
 msgid "Links to Immich in your browser use this address."
 msgstr "Les liens vers Immich dans votre navigateur utilisent cette adresse."
 
@@ -1600,7 +1610,7 @@ msgstr "Moyenne"
 msgid "Memory"
 msgstr "Souvenir"
 
-#: web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:347
 msgid "Memory type"
 msgstr "Type de souvenir"
 
@@ -1664,7 +1674,7 @@ msgstr "Variante du modèle"
 msgid "Modern warm"
 msgstr "Moderne et chaleureux"
 
-#: web/routes/create/+page.svelte:352 web/routes/create/+page.svelte:353
+#: web/routes/create/+page.svelte:360 web/routes/create/+page.svelte:361
 msgid "Month"
 msgstr "Mois"
 
@@ -1681,7 +1691,7 @@ msgstr "Moments du mois"
 msgid "Months to backfill"
 msgstr "Mois à rattraper"
 
-#: web/routes/create/+page.svelte:391
+#: web/routes/create/+page.svelte:399
 msgid "Most pictures"
 msgstr "Le plus de photos"
 
@@ -1725,7 +1735,7 @@ msgstr "Coupure du son d’origine…"
 msgid "Muxing final output..."
 msgstr "Assemblage du fichier final…"
 
-#: web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:400
 msgid "Name"
 msgstr "Nom"
 
@@ -1745,7 +1755,7 @@ msgstr "Réseau"
 msgid "Never use"
 msgstr "Ne jamais utiliser"
 
-#: web/routes/create/+page.svelte:316 web/routes/create/+page.svelte:320
+#: web/routes/create/+page.svelte:324 web/routes/create/+page.svelte:328
 msgid "New memory"
 msgstr "Nouveau souvenir"
 
@@ -1755,11 +1765,16 @@ msgstr ""
 "Ensuite : sélectionner les images et enregistrer le montage. D’autres vérifications peuvent "
 "être nécessaires pendant la sélection."
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "No album matches"
 msgstr "Aucun album ne correspond"
 
-#: web/routes/create/+page.svelte:424
+#: web/lib/EmptyCutNote.svelte:10
+#, python-brace-format
+msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
+msgstr "Sans métadonnées d'appareil (copies exportées, téléchargées ou transférées) : {n}"
+
+#: web/routes/create/+page.svelte:432
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1797,11 +1812,11 @@ msgstr ""
 msgid "No music"
 msgstr "Aucune musique"
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No name matches."
 msgstr "Aucun nom ne correspond."
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No named people in Immich yet."
 msgstr "Aucune personne nommée dans Immich pour l’instant."
 
@@ -1813,6 +1828,11 @@ msgstr "Aucune nouvelle progression depuis {amount}. La tâche est toujours en c
 #: web/lib/ShotInspector.svelte:179
 msgid "No outcome recorded."
 msgstr "Aucun résultat enregistré."
+
+#: web/lib/EmptyCutNote.svelte:24
+#, python-brace-format
+msgid "No pictures left for this film: {found} found, {dropped} dropped."
+msgstr "Plus aucune image pour ce film : {found} trouvées, {dropped} écartées."
 
 #: web/routes/runs/[run_id]/+page.svelte:297
 msgid "No pictures match this filter."
@@ -1842,7 +1862,7 @@ msgstr "Aucun groupe enregistré pour l'instant."
 msgid "No suggestions right now."
 msgstr "Aucune suggestion pour le moment."
 
-#: web/routes/create/+page.svelte:457
+#: web/routes/create/+page.svelte:465
 msgid "No trips detected for this year."
 msgstr "Aucun voyage détecté pour cette année."
 
@@ -1865,7 +1885,7 @@ msgstr ""
 "photothèque, ou quand vous la réanalysez. Le sélecteur de personnes de Nouveau souvenir lit "
 "Immich directement, il peut donc afficher des noms avant cette page."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "North"
 msgstr "Nord"
 
@@ -1921,7 +1941,7 @@ msgstr "Décharger sur le CPU"
 msgid "On This Day"
 msgstr "Ce jour-là"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "On a date"
 msgstr "À une date"
 
@@ -1933,11 +1953,11 @@ msgstr ""
 "Un même nom apparaît sur deux fiches : les visages de cette personne ont été répartis en deux"
 " groupes. Fusionnez ces fiches dans Immich pour les réunir."
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Seulement les anniversaires, sur ce nombre d'années (vide : toute l'année)"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:472
 msgid "Only with (optional)"
 msgstr "Uniquement avec (optionnel)"
 
@@ -1978,6 +1998,11 @@ msgstr "Ordre et codes temporels du montage enregistré."
 msgid "Orientation"
 msgstr "Orientation"
 
+#: web/lib/EmptyCutNote.svelte:13
+#, python-brace-format
+msgid "Other files of pictures already in the pool: {n}"
+msgstr "Autres fichiers d'images déjà dans la sélection : {n}"
+
 #: web/lib/ShotInspector.svelte:135 web/lib/ShotInspector.svelte:147
 msgid "Other picture of this moment"
 msgstr "Autre image de ce moment"
@@ -1989,6 +2014,16 @@ msgstr "Autres images de ce moment"
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Sortie"
+
+#: web/lib/EmptyCutNote.svelte:12
+#, python-brace-format
+msgid "Outside the album, library or place the film asks for: {n}"
+msgstr "Hors de l'album, de la bibliothèque ou du lieu demandés par le film : {n}"
+
+#: web/lib/EmptyCutNote.svelte:11
+#, python-brace-format
+msgid "Outside the film’s dates: {n}"
+msgstr "Hors des dates du film : {n}"
 
 #: web/lib/JobPanel.svelte:92 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2020,17 +2055,17 @@ msgstr "Mot de passe"
 msgid "Pending"
 msgstr "En attente"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:464
-#: web/routes/settings/+page.svelte:118 web/routes/settings/people/+page.svelte:130
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:472
+#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Personnes"
 
-#: web/routes/create/+page.svelte:495
+#: web/routes/create/+page.svelte:503
 msgid "People condition"
 msgstr "Filtre de personnes"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:385
 msgid "Period (6m, 1y, 2w)"
 msgstr "Période (6m, 1y, 2w)"
 
@@ -2051,7 +2086,7 @@ msgstr "Le mois d’une personne"
 msgid "Phases"
 msgstr "Phases"
 
-#: web/routes/create/+page.svelte:534
+#: web/routes/create/+page.svelte:542
 msgid "Photo duration (seconds)"
 msgstr "Durée des photos (secondes)"
 
@@ -2083,7 +2118,7 @@ msgstr "Images récemment analysées"
 msgid "Pictures left after each step"
 msgstr "Images restantes après chaque étape"
 
-#: web/routes/create/+page.svelte:502
+#: web/routes/create/+page.svelte:510
 msgid "Pictures with"
 msgstr "Images avec"
 
@@ -2148,7 +2183,7 @@ msgstr "Taille du cache des sources préparées (Go)"
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} sources préparées"
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Prepared-source cache"
 msgstr "Cache des sources préparées"
 
@@ -2212,7 +2247,7 @@ msgstr "Progression"
 msgid "Provider"
 msgstr "Fournisseur"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:102
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "URL publique"
 
@@ -2277,7 +2312,7 @@ msgstr "Lecture de votre phrase"
 msgid "Recorded alternative"
 msgstr "Alternative enregistrée"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refresh"
 msgstr "Actualiser"
 
@@ -2285,7 +2320,7 @@ msgstr "Actualiser"
 msgid "Refresh suggestions"
 msgstr "Actualiser les suggestions"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refreshing..."
 msgstr "Actualisation..."
 
@@ -2446,7 +2481,7 @@ msgstr "Échantillonnage des images vidéo"
 msgid "Save"
 msgstr "Enregistrer"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Save Config"
 msgstr "Enregistrer la configuration"
 
@@ -2470,7 +2505,7 @@ msgstr "Enregistrer le groupe"
 msgid "Save revision"
 msgstr "Enregistrer la révision"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:99
+#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "Enregistrée : saisissez une nouvelle clé pour la remplacer"
 
@@ -2480,7 +2515,7 @@ msgid "Saved as revision {number}."
 msgstr "Enregistrée comme révision {number}."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:489
 msgid "Saved groups"
 msgstr "Groupes enregistrés"
 
@@ -2493,7 +2528,7 @@ msgstr "Enregistré ici"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Enregistré ici, mais {name} ne peut pas le déchiffrer : la valeur par défaut s'applique"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:71
+#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "Enregistré dans la base de données"
 
@@ -2526,7 +2561,7 @@ msgstr "Portée"
 msgid "Screen time (seconds)"
 msgstr "Durée à l’écran (secondes)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:357
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:365
 msgid "Season"
 msgstr "Saison"
 
@@ -2577,12 +2612,12 @@ msgstr "Défini par {name} (environnement)"
 msgid "Set in config.yaml as {key}"
 msgstr "Défini dans config.yaml comme {key}"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:83
-#: web/routes/settings/+page.svelte:87 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Réglages"
 
-#: web/routes/create/+page.svelte:528
+#: web/routes/create/+page.svelte:536
 msgid "Shareable"
 msgstr "Partageable"
 
@@ -2655,7 +2690,7 @@ msgstr "Certaines de ses images"
 msgid "Some pictures were edited without descriptions."
 msgstr "Certaines images ont été montées sans descriptions."
 
-#: web/routes/create/+page.svelte:389 web/routes/create/+page.svelte:390
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:398
 msgid "Sort albums by"
 msgstr "Trier les albums par"
 
@@ -2669,7 +2704,7 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Workers de préparation des sources"
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "South"
 msgstr "Sud"
 
@@ -2685,7 +2720,7 @@ msgstr "Jours spéciaux par an"
 msgid "Speech"
 msgstr "Voix"
 
-#: web/routes/create/+page.svelte:43
+#: web/routes/create/+page.svelte:44
 msgid "Spring"
 msgstr "Printemps"
 
@@ -2760,7 +2795,7 @@ msgstr "Suggestions"
 msgid "Suggestions could not be loaded."
 msgstr "Impossible de charger les suggestions."
 
-#: web/routes/create/+page.svelte:44
+#: web/routes/create/+page.svelte:45
 msgid "Summer"
 msgstr "Été"
 
@@ -2776,7 +2811,7 @@ msgstr "Remplacée"
 msgid "Take out"
 msgstr "Retirer"
 
-#: web/routes/settings/+page.svelte:108
+#: web/routes/settings/+page.svelte:109
 msgid "Test Connection"
 msgstr "Tester la connexion"
 
@@ -2824,7 +2859,7 @@ msgstr "L’album n’a pas pu être créé."
 msgid "The checks could not be run."
 msgstr "Les vérifications n’ont pas pu être lancées."
 
-#: web/routes/settings/+page.svelte:62
+#: web/routes/settings/+page.svelte:63
 msgid "The connection could not be checked."
 msgstr "La connexion n'a pas pu être vérifiée."
 
@@ -2832,7 +2867,7 @@ msgstr "La connexion n'a pas pu être vérifiée."
 msgid "The cut as chosen"
 msgstr "Le montage tel que choisi"
 
-#: web/routes/create/+page.svelte:296
+#: web/routes/create/+page.svelte:298
 msgid "The cut could not start."
 msgstr "Impossible de démarrer le montage."
 
@@ -2874,7 +2909,7 @@ msgstr "Le film est prêt."
 msgid "The film still needs its playback check before it is ready."
 msgstr "La lecture du film doit encore être vérifiée avant qu’il soit prêt."
 
-#: web/routes/create/+page.svelte:36
+#: web/routes/create/+page.svelte:37
 msgid "The household. Private moments a caption names, like a bath, play too."
 msgstr ""
 "Les personnes du foyer. Les moments privés mentionnés dans une description, comme un bain, "
@@ -3014,7 +3049,7 @@ msgstr ""
 "compose logs immich-memories). Lance immich-memories auth reset-password pour en créer un "
 "nouveau."
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Thumbnail cache"
 msgstr "Cache des miniatures"
 
@@ -3055,7 +3090,7 @@ msgstr "Style des titres"
 msgid "Titles written by the model"
 msgstr "Titres écrits par le modèle"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:384
 msgid "To"
 msgstr "Au"
 
@@ -3091,15 +3126,15 @@ msgstr "Tri"
 msgid "Trigger token"
 msgstr "Jeton de déclenchement"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:431
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:439
 msgid "Trip"
 msgstr "Voyage"
 
-#: web/routes/create/+page.svelte:209 web/routes/create/+page.svelte:213
+#: web/routes/create/+page.svelte:211 web/routes/create/+page.svelte:215
 msgid "Trip detection failed."
 msgstr "La détection des voyages a échoué."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:443
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:451
 msgid "Trips"
 msgstr "Voyages"
 
@@ -3110,6 +3145,14 @@ msgstr "Proxys de confiance"
 #: web/routes/runs/+page.svelte:128 web/routes/settings/people/+page.svelte:147
 msgid "Try again"
 msgstr "Réessayer"
+
+#: web/lib/EmptyCutNote.svelte:33
+msgid "Turn it on"
+msgstr "Activer"
+
+#: web/lib/EmptyCutNote.svelte:30
+msgid "Turned on. Cut again to use them."
+msgstr "Activé. Relancez le montage pour les utiliser."
 
 #: web/routes/runs/[run_id]/+page.svelte:323 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
@@ -3179,7 +3222,7 @@ msgstr "Envoyé vers Immich."
 msgid "Uploading to Immich..."
 msgstr "Envoi vers Immich…"
 
-#: web/routes/create/+page.svelte:498
+#: web/routes/create/+page.svelte:506
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr ""
 "Utilisez les noms exacts de la photothèque ; chaque image doit respecter cette condition. "
@@ -3214,7 +3257,7 @@ msgstr "Verdict"
 msgid "Video"
 msgstr "Vidéo"
 
-#: web/routes/settings/+page.svelte:34
+#: web/routes/settings/+page.svelte:35
 msgid "Video cache"
 msgstr "Cache vidéo"
 
@@ -3229,6 +3272,11 @@ msgstr "Taille du cache vidéo (Go)"
 #: web/routes/runs/[run_id]/+page.svelte:146
 msgid "Videos"
 msgstr "Vidéos"
+
+#: web/lib/EmptyCutNote.svelte:14
+#, python-brace-format
+msgid "Videos too long to fetch, or with no length: {n}"
+msgstr "Vidéos trop longues à récupérer, ou sans durée : {n}"
 
 #: web/routes/runs/[run_id]/+page.svelte:168
 #, python-brace-format
@@ -3315,11 +3363,11 @@ msgstr "Blanc"
 msgid "Who"
 msgstr "Qui"
 
-#: web/routes/settings/+page.svelte:118
+#: web/routes/settings/+page.svelte:119
 msgid "Who is who, their roles and relationships."
 msgstr "Qui est qui, leurs rôles et leurs liens."
 
-#: web/routes/create/+page.svelte:525
+#: web/routes/create/+page.svelte:533
 msgid "Who may see it"
 msgstr "Qui peut le voir"
 
@@ -3339,6 +3387,10 @@ msgstr ""
 msgid "Why other suggestions were skipped"
 msgstr "Pourquoi d’autres suggestions ont été écartées"
 
+#: web/lib/EmptyCutNote.svelte:23
+msgid "Why the cut is empty"
+msgstr "Pourquoi le montage est vide"
+
 #: web/lib/ShotInspector.svelte:171
 msgid "Why the model replaced the other picture"
 msgstr "Pourquoi le modèle a remplacé l'autre image"
@@ -3347,7 +3399,7 @@ msgstr "Pourquoi le modèle a remplacé l'autre image"
 msgid "Why this picture"
 msgstr "Pourquoi cette image"
 
-#: web/routes/create/+page.svelte:46
+#: web/routes/create/+page.svelte:47
 msgid "Winter"
 msgstr "Hiver"
 
@@ -3371,7 +3423,7 @@ msgstr "URL du worker"
 msgid "Worker token"
 msgstr "Jeton du worker"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:358
 msgid "Year"
 msgstr "Année"
 
@@ -3384,11 +3436,11 @@ msgstr "Intertitre d’année {index} sur {count}"
 msgid "Year in Review"
 msgstr "Rétrospective de l’année"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years back (all when empty)"
 msgstr "Années en arrière (toutes si vide)"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years to span"
 msgstr "Années à couvrir"
 
@@ -3436,11 +3488,11 @@ msgstr "une supposition : la plus longue durée et le plus d'images"
 msgid "about {film} of film"
 msgstr "environ {film} de film"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "all of them together"
 msgstr "toutes ensemble"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "any of them"
 msgstr "l’une d’entre elles"
 
@@ -3786,7 +3838,7 @@ msgstr "{count} images préparées"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "Du {date_range_start} au {date_range_end}"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:458
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} jours · {count} images"
@@ -3899,7 +3951,7 @@ msgstr "{stage} (image {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version} est disponible"
 
-#: web/routes/create/+page.svelte:418
+#: web/routes/create/+page.svelte:426
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "il y a {years} ans"
@@ -3918,4 +3970,8 @@ msgstr "~{amount} restantes"
 #, python-brace-format
 msgid "~{amount} left in this stage"
 msgstr "~{amount} restant à cette étape"
+
+#: web/lib/EmptyCutNote.svelte:32
+msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
+msgstr "« Accepter les médias transférés et téléchargés » dans Durée et images les garde."
 

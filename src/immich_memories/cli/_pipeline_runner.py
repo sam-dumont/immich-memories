@@ -34,6 +34,7 @@ from immich_memories.cli._run_summary import render_run_summary
 from immich_memories.cli._run_timeline import configure_timeline, final_timeline
 from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
+from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
@@ -509,8 +510,7 @@ def run_pipeline_and_generate(
             )
             end_run_without_a_film()
             sys.exit(0)
-        print_error("Pipeline selected no clips")
-        sys.exit(1)
+        stop_for_empty_cut(pipeline_result.stats.get("admission_drops"))
 
     if output_orientation in {None, "auto"}:
         output_canvas = _configure_output_canvas(

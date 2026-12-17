@@ -1202,6 +1202,67 @@
         "title": "Decision",
         "type": "object"
       },
+      "DroppedPictures": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "provenance",
+              "date",
+              "scope",
+              "copy",
+              "too_long",
+              "hidden",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "count"
+        ],
+        "title": "DroppedPictures",
+        "type": "object"
+      },
+      "EmptyCut": {
+        "description": "Why a cut came back empty: what source admission dropped (`AdmissionDrops.as_record`).",
+        "properties": {
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/DroppedPictures"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "fix": {
+            "anyOf": [
+              {
+                "const": "accept_any_provenance",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fix"
+          },
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "found",
+          "dropped"
+        ],
+        "title": "EmptyCut",
+        "type": "object"
+      },
       "FamilyTree": {
         "properties": {
           "couples": {
@@ -1710,6 +1771,16 @@
           "command": {
             "title": "Command",
             "type": "string"
+          },
+          "empty_cut": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmptyCut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "error": {
             "anyOf": [

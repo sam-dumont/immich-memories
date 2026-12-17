@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.analysis.corpus import trace
+from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.runtime.left_out import final_cut_notes
 from immich_memories.analysis.runtime.pipeline_result import (
     EditorialStageReporter,
@@ -166,6 +167,9 @@ class SmartPipeline:
         )
         if planned.no_selection_reason is not None:
             result.stats["no_selection_reason"] = planned.no_selection_reason
+        # Admission left nothing to choose from: what it dropped is why the cut is empty.
+        if (drops := admission_drops(active_trace)) is not None:
+            result.stats["admission_drops"] = drops
         attempt_dir = getattr(self._planner, "last_attempt_directory", None)
         if attempt_dir is not None:
             result.stats["editorial_attempt_directory"] = str(attempt_dir)

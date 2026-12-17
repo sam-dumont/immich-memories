@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 17:18+0100\n"
+"POT-Creation-Date: 2026-12-17 22:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -37,7 +37,7 @@ msgstr "En månadssammanfattning har redan skapats den här månaden."
 msgid "ACE-Step music"
 msgstr "ACE-Step-musik"
 
-#: web/routes/settings/+page.svelte:97
+#: web/routes/settings/+page.svelte:98
 msgid "API Key"
 msgstr "API-nyckel"
 
@@ -83,7 +83,7 @@ msgstr "Ungefär {percent}% totalt"
 msgid "Accept all suggestions"
 msgstr "Godkänn alla förslag"
 
-#: web/routes/create/+page.svelte:535
+#: web/routes/create/+page.svelte:543
 msgid "Accept forwarded and downloaded media"
 msgstr "Acceptera vidarebefordrade och nedladdade medier"
 
@@ -150,11 +150,11 @@ msgstr "Ytterligare tid inte uppskattad: {phases}."
 msgid "Advanced: type the expression"
 msgstr "Avancerat: skriv uttrycket"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "After a period"
 msgstr "Efter en period"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:395 web/routes/create/+page.svelte:396
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:403 web/routes/create/+page.svelte:404
 msgid "Album"
 msgstr "Album"
 
@@ -220,7 +220,7 @@ msgstr "Analys"
 msgid "Animated background"
 msgstr "Animerad bakgrund"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:418
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -232,7 +232,7 @@ msgstr ""
 msgid "Annotation database"
 msgstr "Annoteringsdatabas"
 
-#: web/routes/create/+page.svelte:382
+#: web/routes/create/+page.svelte:390
 msgid "Another day (MM-DD)"
 msgstr "Annan dag (MM-DD)"
 
@@ -244,14 +244,14 @@ msgstr "Minst en av dessa personer"
 msgid "Anyone"
 msgstr "Alla"
 
-#: web/routes/create/+page.svelte:38
+#: web/routes/create/+page.svelte:39
 msgid "Anyone. Only pictures nothing held back: no detector flag, no private moment."
 msgstr "Alla. Bara bilder utan begränsningar: ingen detektorflagga, inget privat ögonblick."
 
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:527
+#: web/routes/create/+page.svelte:535
 msgid "As configured"
 msgstr "Enligt konfigurationen"
 
@@ -299,7 +299,7 @@ msgstr "Automatisering"
 msgid "Automation is already running. Open Runs to follow it."
 msgstr "Automatiseringen körs redan. Öppna Körningar för att följa den."
 
-#: web/routes/create/+page.svelte:45
+#: web/routes/create/+page.svelte:46
 msgid "Autumn"
 msgstr "Höst"
 
@@ -335,11 +335,11 @@ msgstr "Minsta antal förfrågningar per batch"
 msgid "Batch mode"
 msgstr "Batchläge"
 
-#: web/routes/create/+page.svelte:365
+#: web/routes/create/+page.svelte:373
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Födelsedag (MM-DD; födelsedatumet från Immich om fältet är tomt)"
 
-#: web/routes/create/+page.svelte:364
+#: web/routes/create/+page.svelte:372
 msgid "Birthday to birthday"
 msgstr "Från födelsedag till födelsedag"
 
@@ -367,7 +367,7 @@ msgstr "Knapptext"
 msgid "Cache"
 msgstr "Cache"
 
-#: web/routes/settings/+page.svelte:127 web/routes/settings/+page.svelte:128
+#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
 msgid "Caches"
 msgstr "Cachar"
 
@@ -415,7 +415,7 @@ msgstr "Tidsgräns för bildtexter (sekunder)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "Beskrivningarna lästes; reglerna valde den här klippningen."
 
-#: web/routes/create/+page.svelte:406 web/routes/create/+page.svelte:411
+#: web/routes/create/+page.svelte:414 web/routes/create/+page.svelte:419
 msgid "Catalogued days"
 msgstr "Katalogiserade dagar"
 
@@ -497,7 +497,7 @@ msgstr "Kontrollerar videobildrutor för familjepublik"
 msgid "Checks"
 msgstr "Kontroller"
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "Choose an album"
 msgstr "Välj ett album"
 
@@ -505,7 +505,7 @@ msgstr "Välj ett album"
 msgid "Choose the owner"
 msgstr "Välj ägaren"
 
-#: web/routes/create/+page.svelte:321
+#: web/routes/create/+page.svelte:329
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -513,7 +513,7 @@ msgstr ""
 "Välj vad filmen ska berätta. Kommandot nedan förbereder klippningen; du kan granska den innan"
 " renderingen börjar."
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:134
 msgid "Clear"
 msgstr "Rensa"
 
@@ -525,7 +525,7 @@ msgstr "Ta bort spärr"
 msgid "Clear this hold?"
 msgstr "Ta bort den här spärren?"
 
-#: web/routes/settings/+page.svelte:77
+#: web/routes/settings/+page.svelte:78
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{count} poster rensades från {cache}."
@@ -554,7 +554,7 @@ msgstr "Codec"
 msgid "Codec policy"
 msgstr "Codec-policy"
 
-#: web/routes/create/+page.svelte:540
+#: web/routes/create/+page.svelte:548
 msgid "Command"
 msgstr "Kommando"
 
@@ -589,11 +589,11 @@ msgstr "Bekräfta att {name} är {relationship} {other}"
 msgid "Confirm: {statement}"
 msgstr "Bekräfta: {statement}"
 
-#: web/routes/create/+page.svelte:326
+#: web/routes/create/+page.svelte:334
 msgid "Connect your Immich server in Settings"
 msgstr "Anslut din Immich-server i Inställningar"
 
-#: web/routes/settings/+page.svelte:66
+#: web/routes/settings/+page.svelte:67
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Ansluten som: {name}"
@@ -663,7 +663,7 @@ msgstr "Personer att granska"
 msgid "Custom date range"
 msgstr "Egen period"
 
-#: web/routes/create/+page.svelte:543
+#: web/routes/create/+page.svelte:552
 msgid "Cut"
 msgstr "Klipp"
 
@@ -687,11 +687,11 @@ msgstr "Databas-URL"
 msgid "Database file"
 msgstr "Databasfil"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:370
 msgid "Day"
 msgstr "Dag"
 
-#: web/routes/create/+page.svelte:385
+#: web/routes/create/+page.svelte:393
 msgid "Day (MM-DD)"
 msgstr "Dag (MM-DD)"
 
@@ -771,7 +771,7 @@ msgstr "Upptäck resor"
 msgid "Detect years"
 msgstr "Upptäck år"
 
-#: web/routes/create/+page.svelte:439
+#: web/routes/create/+page.svelte:447
 msgid "Detecting trips from GPS data..."
 msgstr "Identifierar resor från GPS-data…"
 
@@ -997,11 +997,11 @@ msgstr "Kodar videon …"
 msgid "End here"
 msgstr "Sluta här"
 
-#: web/routes/create/+page.svelte:372
+#: web/routes/create/+page.svelte:380
 msgid "Ends"
 msgstr "Slutar"
 
-#: web/routes/settings/+page.svelte:132
+#: web/routes/settings/+page.svelte:133
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Poster: {count}"
@@ -1024,7 +1024,7 @@ msgstr ""
 "eller avmarkera bilder och öppna förhandsvisningen: ditt urval används precis som det är i "
 "filmen. Valen ”Använd aldrig” och ”Ta bort spärr” gäller även vid kommande körningar."
 
-#: web/routes/settings/+page.svelte:88
+#: web/routes/settings/+page.svelte:89
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1032,7 +1032,7 @@ msgstr ""
 "Varje inställning och varifrån värdet kommer. Dina ändringar sparas i databasen. config.yaml "
 "och miljövariablerna lämnas oförändrade och har företräde."
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:463
 msgid "Every trip of the year"
 msgstr "Varje resa under året"
 
@@ -1091,7 +1091,7 @@ msgstr "Misslyckad"
 msgid "Fall back to this machine"
 msgstr "Falla tillbaka på den här datorn"
 
-#: web/routes/create/+page.svelte:528 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:536 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "Familj"
@@ -1133,11 +1133,11 @@ msgstr "Filmtaggar"
 msgid "Films that may use it"
 msgstr "Filmer som får använda den"
 
-#: web/routes/create/+page.svelte:466 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:474 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Sök ett namn"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:396
 msgid "Find an album"
 msgstr "Hitta ett album"
 
@@ -1169,7 +1169,7 @@ msgstr "Vidarebefordrade kopior vid kort film"
 msgid "Free text"
 msgstr "Fri text"
 
-#: web/routes/create/+page.svelte:370
+#: web/routes/create/+page.svelte:378
 msgid "From"
 msgstr "Från"
 
@@ -1202,11 +1202,11 @@ msgstr "Skapar titelskärmen …"
 msgid "Generating trip map..."
 msgstr "Skapar resekartan …"
 
-#: web/routes/create/+page.svelte:37
+#: web/routes/create/+page.svelte:38
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Mor- och farföräldrar, syskon, gruppchatten. Privata ögonblick tas inte med."
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:502
 msgid "Grouped condition"
 msgstr "Grupperat villkor"
 
@@ -1231,9 +1231,14 @@ msgstr "Head-paket"
 msgid "Held: {reasons}."
 msgstr "Spärrad: {reasons}."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "Hemisphere"
 msgstr "Halvklot"
+
+#: web/lib/EmptyCutNote.svelte:15
+#, python-brace-format
+msgid "Hidden from the Immich timeline: {n}"
+msgstr "Dolda från Immich-tidslinjen: {n}"
 
 #: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
@@ -1243,7 +1248,7 @@ msgstr "Dölj släktträdet"
 msgid "High"
 msgstr "Hög"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:379
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:387
 msgid "Holiday"
 msgstr "Högtid"
 
@@ -1283,15 +1288,15 @@ msgstr "Så uppdaterar du den här installationen"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:91 web/routes/settings/+page.svelte:92
+#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
 msgid "Immich Connection"
 msgstr "Immich-anslutning"
 
-#: web/routes/settings/+page.svelte:94
+#: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "Immich-serverns URL"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:516
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Immich-konton att läsa (endast primärt om inget är valt)"
 
@@ -1314,7 +1319,7 @@ msgstr ""
 "personer, eller ingen, det namnet där. Ge exakt en person det här namnet i Immich: den här "
 "sidan följer efter nästa gång du öppnar den."
 
-#: web/routes/create/+page.svelte:329
+#: web/routes/create/+page.svelte:337
 msgid "Immich unreachable"
 msgstr "Immich går inte att nå"
 
@@ -1334,7 +1339,7 @@ msgstr "I klippningen"
 msgid "In the film"
 msgstr "I filmen"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:533
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:541
 msgid "Include Live Photos"
 msgstr "Ta med Live Photos"
 
@@ -1342,7 +1347,7 @@ msgstr "Ta med Live Photos"
 msgid "Include captions of flagged photos"
 msgstr "Ta med beskrivningar av flaggade foton"
 
-#: web/routes/create/+page.svelte:532
+#: web/routes/create/+page.svelte:540
 msgid "Include photos"
 msgstr "Ta med foton"
 
@@ -1374,7 +1379,7 @@ msgstr "Utfärdar-URL"
 msgid "It did not finish."
 msgstr "Blev inte klar."
 
-#: web/routes/create/+page.svelte:527 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:535 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "Bara vi"
@@ -1433,11 +1438,16 @@ msgstr "Laya-checkpoint"
 msgid "Laya checkpoint URL"
 msgstr "URL till Laya-checkpoint"
 
-#: web/routes/create/+page.svelte:522
+#: web/lib/EmptyCutNote.svelte:16
+#, python-brace-format
+msgid "Left out for another reason: {n}"
+msgstr "Utelämnade av ett annat skäl: {n}"
+
+#: web/routes/create/+page.svelte:530
 msgid "Length and pictures"
 msgstr "Längd och bilder"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:532
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Längd i minuter (anpassas till bilderna om tomt)"
 
@@ -1454,7 +1464,7 @@ msgstr "Länka en person från {account}"
 msgid "Linked to"
 msgstr "Länkad till"
 
-#: web/routes/settings/+page.svelte:104
+#: web/routes/settings/+page.svelte:105
 msgid "Links to Immich in your browser use this address."
 msgstr "Länkar till Immich i din webbläsare använder den här adressen."
 
@@ -1593,7 +1603,7 @@ msgstr "Medel"
 msgid "Memory"
 msgstr "Minne"
 
-#: web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:347
 msgid "Memory type"
 msgstr "Typ av minne"
 
@@ -1657,7 +1667,7 @@ msgstr "Modellvariant"
 msgid "Modern warm"
 msgstr "Modernt och varmt"
 
-#: web/routes/create/+page.svelte:352 web/routes/create/+page.svelte:353
+#: web/routes/create/+page.svelte:360 web/routes/create/+page.svelte:361
 msgid "Month"
 msgstr "Månad"
 
@@ -1674,7 +1684,7 @@ msgstr "Månadens höjdpunkter"
 msgid "Months to backfill"
 msgstr "Månader att fylla på"
 
-#: web/routes/create/+page.svelte:391
+#: web/routes/create/+page.svelte:399
 msgid "Most pictures"
 msgstr "Flest bilder"
 
@@ -1718,7 +1728,7 @@ msgstr "Tystar originalljudet …"
 msgid "Muxing final output..."
 msgstr "Sätter ihop slutfilen …"
 
-#: web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:400
 msgid "Name"
 msgstr "Namn"
 
@@ -1738,7 +1748,7 @@ msgstr "Nätverk"
 msgid "Never use"
 msgstr "Använd aldrig"
 
-#: web/routes/create/+page.svelte:316 web/routes/create/+page.svelte:320
+#: web/routes/create/+page.svelte:324 web/routes/create/+page.svelte:328
 msgid "New memory"
 msgstr "Nytt minne"
 
@@ -1746,11 +1756,16 @@ msgstr "Nytt minne"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Nästa steg: välj bilder och spara klippningen. Fler kontroller kan behövas under urvalet."
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "No album matches"
 msgstr "Inget album matchar"
 
-#: web/routes/create/+page.svelte:424
+#: web/lib/EmptyCutNote.svelte:10
+#, python-brace-format
+msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
+msgstr "Ingen kamerametadata (exporterade, nedladdade eller vidarebefordrade kopior): {n}"
+
+#: web/routes/create/+page.svelte:432
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1786,11 +1801,11 @@ msgstr "Den här klippningen bygger helt på urvalsregler, utan analys av en mod
 msgid "No music"
 msgstr "Ingen musik"
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No name matches."
 msgstr "Inget namn matchar."
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No named people in Immich yet."
 msgstr "Inga namngivna personer i Immich ännu."
 
@@ -1802,6 +1817,11 @@ msgstr "Inga nya framsteg på {amount}. Jobbet pågår fortfarande."
 #: web/lib/ShotInspector.svelte:179
 msgid "No outcome recorded."
 msgstr "Inget resultat sparat."
+
+#: web/lib/EmptyCutNote.svelte:24
+#, python-brace-format
+msgid "No pictures left for this film: {found} found, {dropped} dropped."
+msgstr "Inga bilder kvar för den här filmen: {found} hittade, {dropped} bortvalda."
 
 #: web/routes/runs/[run_id]/+page.svelte:297
 msgid "No pictures match this filter."
@@ -1831,7 +1851,7 @@ msgstr "Inga sparade grupper än."
 msgid "No suggestions right now."
 msgstr "Inga förslag just nu."
 
-#: web/routes/create/+page.svelte:457
+#: web/routes/create/+page.svelte:465
 msgid "No trips detected for this year."
 msgstr "Inga resor hittades för det här året."
 
@@ -1854,7 +1874,7 @@ msgstr ""
 " igen. Personväljaren under Nytt minne läser Immich direkt, så den kan visa namn före den här"
 " sidan."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "North"
 msgstr "Norr"
 
@@ -1910,7 +1930,7 @@ msgstr "Avlasta till CPU:n"
 msgid "On This Day"
 msgstr "Den här dagen"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "On a date"
 msgstr "Ett visst datum"
 
@@ -1922,11 +1942,11 @@ msgstr ""
 "Ett namn på två personposter: ett delat ansiktskluster. Slå ihop de här posterna i Immich, "
 "det är enda stället det går att rätta."
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Bara födelsedagarna, så många år bakåt (tomt: hela året)"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:472
 msgid "Only with (optional)"
 msgstr "Bara med (valfritt)"
 
@@ -1967,6 +1987,11 @@ msgstr "Ordning och tidskoder från den sparade klippningen."
 msgid "Orientation"
 msgstr "Orientering"
 
+#: web/lib/EmptyCutNote.svelte:13
+#, python-brace-format
+msgid "Other files of pictures already in the pool: {n}"
+msgstr "Andra filer av bilder som redan finns i urvalet: {n}"
+
 #: web/lib/ShotInspector.svelte:135 web/lib/ShotInspector.svelte:147
 msgid "Other picture of this moment"
 msgstr "Annan bild från det här ögonblicket"
@@ -1978,6 +2003,16 @@ msgstr "Andra bilder från det här ögonblicket"
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Utdata"
+
+#: web/lib/EmptyCutNote.svelte:12
+#, python-brace-format
+msgid "Outside the album, library or place the film asks for: {n}"
+msgstr "Utanför albumet, biblioteket eller platsen som filmen ber om: {n}"
+
+#: web/lib/EmptyCutNote.svelte:11
+#, python-brace-format
+msgid "Outside the film’s dates: {n}"
+msgstr "Utanför filmens datum: {n}"
 
 #: web/lib/JobPanel.svelte:92 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2009,17 +2044,17 @@ msgstr "Lösenord"
 msgid "Pending"
 msgstr "Väntar"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:464
-#: web/routes/settings/+page.svelte:118 web/routes/settings/people/+page.svelte:130
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:472
+#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Personer"
 
-#: web/routes/create/+page.svelte:495
+#: web/routes/create/+page.svelte:503
 msgid "People condition"
 msgstr "Personfilter"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:385
 msgid "Period (6m, 1y, 2w)"
 msgstr "Period (6m, 1y, 2w)"
 
@@ -2040,7 +2075,7 @@ msgstr "En persons månad"
 msgid "Phases"
 msgstr "Faser"
 
-#: web/routes/create/+page.svelte:534
+#: web/routes/create/+page.svelte:542
 msgid "Photo duration (seconds)"
 msgstr "Visningstid för foton (sekunder)"
 
@@ -2072,7 +2107,7 @@ msgstr "Nyligen analyserade bilder"
 msgid "Pictures left after each step"
 msgstr "Bilder kvar efter varje steg"
 
-#: web/routes/create/+page.svelte:502
+#: web/routes/create/+page.svelte:510
 msgid "Pictures with"
 msgstr "Bilder med"
 
@@ -2137,7 +2172,7 @@ msgstr "Cachestorlek för förberedda källor (GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} källor förberedda"
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Prepared-source cache"
 msgstr "Cache för förberedda källor"
 
@@ -2201,7 +2236,7 @@ msgstr "Förlopp"
 msgid "Provider"
 msgstr "Leverantör"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:102
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Offentlig URL"
 
@@ -2266,7 +2301,7 @@ msgstr "Läser din mening"
 msgid "Recorded alternative"
 msgstr "Sparat alternativ"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refresh"
 msgstr "Uppdatera"
 
@@ -2274,7 +2309,7 @@ msgstr "Uppdatera"
 msgid "Refresh suggestions"
 msgstr "Uppdatera förslag"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refreshing..."
 msgstr "Uppdaterar..."
 
@@ -2435,7 +2470,7 @@ msgstr "Samplar videobildrutor"
 msgid "Save"
 msgstr "Spara"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Save Config"
 msgstr "Spara konfiguration"
 
@@ -2459,7 +2494,7 @@ msgstr "Spara grupp"
 msgid "Save revision"
 msgstr "Spara version"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:99
+#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "Sparad. Skriv en ny nyckel för att ersätta den"
 
@@ -2469,7 +2504,7 @@ msgid "Saved as revision {number}."
 msgstr "Sparad som version {number}."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:489
 msgid "Saved groups"
 msgstr "Sparade grupper"
 
@@ -2482,7 +2517,7 @@ msgstr "Sparad här"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Sparad här, men {name} kan inte dekryptera den: standardvärdet används"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:71
+#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "Sparad i databasen"
 
@@ -2515,7 +2550,7 @@ msgstr "Omfång"
 msgid "Screen time (seconds)"
 msgstr "Tid i bild (sekunder)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:357
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:365
 msgid "Season"
 msgstr "Årstid"
 
@@ -2566,12 +2601,12 @@ msgstr "Satt av {name} (miljö)"
 msgid "Set in config.yaml as {key}"
 msgstr "Satt i config.yaml som {key}"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:83
-#: web/routes/settings/+page.svelte:87 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Inställningar"
 
-#: web/routes/create/+page.svelte:528
+#: web/routes/create/+page.svelte:536
 msgid "Shareable"
 msgstr "Delbar"
 
@@ -2644,7 +2679,7 @@ msgstr "Några av dess bilder"
 msgid "Some pictures were edited without descriptions."
 msgstr "Vissa bilder redigerades utan beskrivningar."
 
-#: web/routes/create/+page.svelte:389 web/routes/create/+page.svelte:390
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:398
 msgid "Sort albums by"
 msgstr "Sortera album efter"
 
@@ -2658,7 +2693,7 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Arbetare för källförberedelse"
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "South"
 msgstr "Söder"
 
@@ -2674,7 +2709,7 @@ msgstr "Särskilda dagar per år"
 msgid "Speech"
 msgstr "Tal"
 
-#: web/routes/create/+page.svelte:43
+#: web/routes/create/+page.svelte:44
 msgid "Spring"
 msgstr "Vår"
 
@@ -2749,7 +2784,7 @@ msgstr "Förslag"
 msgid "Suggestions could not be loaded."
 msgstr "Förslagen kunde inte läsas in."
 
-#: web/routes/create/+page.svelte:44
+#: web/routes/create/+page.svelte:45
 msgid "Summer"
 msgstr "Sommar"
 
@@ -2765,7 +2800,7 @@ msgstr "Utbytt"
 msgid "Take out"
 msgstr "Ta bort"
 
-#: web/routes/settings/+page.svelte:108
+#: web/routes/settings/+page.svelte:109
 msgid "Test Connection"
 msgstr "Testa anslutning"
 
@@ -2813,7 +2848,7 @@ msgstr "Albumet kunde inte skapas."
 msgid "The checks could not be run."
 msgstr "Kontrollerna kunde inte köras."
 
-#: web/routes/settings/+page.svelte:62
+#: web/routes/settings/+page.svelte:63
 msgid "The connection could not be checked."
 msgstr "Anslutningen kunde inte kontrolleras."
 
@@ -2821,7 +2856,7 @@ msgstr "Anslutningen kunde inte kontrolleras."
 msgid "The cut as chosen"
 msgstr "Den valda klippningen"
 
-#: web/routes/create/+page.svelte:296
+#: web/routes/create/+page.svelte:298
 msgid "The cut could not start."
 msgstr "Klippningen kunde inte startas."
 
@@ -2863,7 +2898,7 @@ msgstr "Filmen är klar."
 msgid "The film still needs its playback check before it is ready."
 msgstr "Filmens uppspelning måste fortfarande kontrolleras innan den är klar."
 
-#: web/routes/create/+page.svelte:36
+#: web/routes/create/+page.svelte:37
 msgid "The household. Private moments a caption names, like a bath, play too."
 msgstr ""
 "Hushållet. Även privata ögonblick som nämns i en bildbeskrivning, till exempel ett bad, tas "
@@ -3001,7 +3036,7 @@ msgstr ""
 "Den här servern skapade ett eget lösenord och skrev det en gång i sin logg (docker compose "
 "logs immich-memories). Kör immich-memories auth reset-password för att skapa ett nytt."
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Thumbnail cache"
 msgstr "Miniatyrbildscache"
 
@@ -3042,7 +3077,7 @@ msgstr "Titelstil"
 msgid "Titles written by the model"
 msgstr "Titlar skrivna av modellen"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:384
 msgid "To"
 msgstr "Till"
 
@@ -3078,15 +3113,15 @@ msgstr "Gallring"
 msgid "Trigger token"
 msgstr "Utlösartoken"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:431
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:439
 msgid "Trip"
 msgstr "Resa"
 
-#: web/routes/create/+page.svelte:209 web/routes/create/+page.svelte:213
+#: web/routes/create/+page.svelte:211 web/routes/create/+page.svelte:215
 msgid "Trip detection failed."
 msgstr "Resedetekteringen misslyckades."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:443
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:451
 msgid "Trips"
 msgstr "Resor"
 
@@ -3097,6 +3132,14 @@ msgstr "Betrodda proxyservrar"
 #: web/routes/runs/+page.svelte:128 web/routes/settings/people/+page.svelte:147
 msgid "Try again"
 msgstr "Försök igen"
+
+#: web/lib/EmptyCutNote.svelte:33
+msgid "Turn it on"
+msgstr "Slå på"
+
+#: web/lib/EmptyCutNote.svelte:30
+msgid "Turned on. Cut again to use them."
+msgstr "Påslaget. Klipp igen för att använda dem."
 
 #: web/routes/runs/[run_id]/+page.svelte:323 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
@@ -3166,7 +3209,7 @@ msgstr "Uppladdad till Immich."
 msgid "Uploading to Immich..."
 msgstr "Laddar upp till Immich …"
 
-#: web/routes/create/+page.svelte:498
+#: web/routes/create/+page.svelte:506
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "Använd exakta namn från biblioteket; varje bild måste matcha. Ersätter namnen ovan."
 
@@ -3199,7 +3242,7 @@ msgstr "Utlåtande"
 msgid "Video"
 msgstr "Video"
 
-#: web/routes/settings/+page.svelte:34
+#: web/routes/settings/+page.svelte:35
 msgid "Video cache"
 msgstr "Videocache"
 
@@ -3214,6 +3257,11 @@ msgstr "Videocachens storlek (GB)"
 #: web/routes/runs/[run_id]/+page.svelte:146
 msgid "Videos"
 msgstr "Videor"
+
+#: web/lib/EmptyCutNote.svelte:14
+#, python-brace-format
+msgid "Videos too long to fetch, or with no length: {n}"
+msgstr "Videor för långa att hämta, eller utan längd: {n}"
 
 #: web/routes/runs/[run_id]/+page.svelte:168
 #, python-brace-format
@@ -3300,11 +3348,11 @@ msgstr "Vit"
 msgid "Who"
 msgstr "Vem"
 
-#: web/routes/settings/+page.svelte:118
+#: web/routes/settings/+page.svelte:119
 msgid "Who is who, their roles and relationships."
 msgstr "Vem som är vem, deras roller och relationer."
 
-#: web/routes/create/+page.svelte:525
+#: web/routes/create/+page.svelte:533
 msgid "Who may see it"
 msgstr "Vem som får se den"
 
@@ -3324,6 +3372,10 @@ msgstr ""
 msgid "Why other suggestions were skipped"
 msgstr "Varför andra förslag hoppades över"
 
+#: web/lib/EmptyCutNote.svelte:23
+msgid "Why the cut is empty"
+msgstr "Varför klippet är tomt"
+
 #: web/lib/ShotInspector.svelte:171
 msgid "Why the model replaced the other picture"
 msgstr "Varför modellen ersatte den andra bilden"
@@ -3332,7 +3384,7 @@ msgstr "Varför modellen ersatte den andra bilden"
 msgid "Why this picture"
 msgstr "Varför den här bilden"
 
-#: web/routes/create/+page.svelte:46
+#: web/routes/create/+page.svelte:47
 msgid "Winter"
 msgstr "Vinter"
 
@@ -3356,7 +3408,7 @@ msgstr "Worker-URL"
 msgid "Worker token"
 msgstr "Worker-token"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:358
 msgid "Year"
 msgstr "År"
 
@@ -3369,11 +3421,11 @@ msgstr "Årsavdelare {index} av {count}"
 msgid "Year in Review"
 msgstr "Året i backspegeln"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years back (all when empty)"
 msgstr "År tillbaka (alla om tomt)"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years to span"
 msgstr "Antal år att spänna över"
 
@@ -3419,11 +3471,11 @@ msgstr "en gissning: den längsta perioden och flest bilder"
 msgid "about {film} of film"
 msgstr "ungefär {film} film"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "all of them together"
 msgstr "alla tillsammans"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "any of them"
 msgstr "någon av dem"
 
@@ -3769,7 +3821,7 @@ msgstr "{count} bilder förberedda"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} till {date_range_end}"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:458
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} dagar · {count} bilder"
@@ -3878,7 +3930,7 @@ msgstr "{stage} (bildruta {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version} är ute"
 
-#: web/routes/create/+page.svelte:418
+#: web/routes/create/+page.svelte:426
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "för {years} år sedan"
@@ -3897,4 +3949,8 @@ msgstr "~{amount} kvar"
 #, python-brace-format
 msgid "~{amount} left in this stage"
 msgstr "~{amount} kvar i detta steg"
+
+#: web/lib/EmptyCutNote.svelte:32
+msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
+msgstr "”Acceptera vidarebefordrade och nedladdade medier” under Längd och bilder behåller dem."
 

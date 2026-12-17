@@ -1928,6 +1928,28 @@ export interface components {
              */
             level: "anyone" | "family" | "just-us";
         };
+        /** DroppedPictures */
+        DroppedPictures: {
+            /** Count */
+            count: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "provenance" | "date" | "scope" | "copy" | "too_long" | "hidden" | "other";
+        };
+        /**
+         * EmptyCut
+         * @description Why a cut came back empty: what source admission dropped (`AdmissionDrops.as_record`).
+         */
+        EmptyCut: {
+            /** Dropped */
+            dropped: components["schemas"]["DroppedPictures"][];
+            /** Fix */
+            fix?: "accept_any_provenance" | null;
+            /** Found */
+            found: number;
+        };
         /** FamilyTree */
         FamilyTree: {
             /** Couples */
@@ -2148,6 +2170,7 @@ export interface components {
             cancel_requested: boolean;
             /** Command */
             command: string;
+            empty_cut?: components["schemas"]["EmptyCut"] | null;
             /** Error */
             error?: string | null;
             /** Exit Code */

@@ -37,6 +37,7 @@ from immich_memories.tracking import RunDatabase
 from immich_memories.tracking.phase_forecast import forecast_at
 from immich_memories.web.brief import CutBrief
 from immich_memories.web.dependencies import current_config
+from immich_memories.web.empty_cut import empty_cut_of
 from immich_memories.web.film_downloads import (
     FinishedFilmFetcher,
     finished_film,
@@ -45,7 +46,7 @@ from immich_memories.web.film_downloads import (
 from immich_memories.web.film_files import FILM_TYPES, local_film
 from immich_memories.web.job_stream import LEASE_TTL, Seen, next_event
 from immich_memories.web.jobs import JobBusy, JobRunner
-from immich_memories.web.schemas import AskPreview, Job, JobProgress
+from immich_memories.web.schemas import AskPreview, Job, JobProgress, JobView
 
 router = APIRouter(prefix="/api/v1", tags=["jobs"])
 
@@ -140,11 +141,6 @@ class RenderOptions(BaseModel):
                 else ["--llm-title" if self.llm_title else "--no-llm-title"]
             ),
         ]
-
-
-class JobView(Job):
-    command: str
-    progress: JobProgress
 
 
 def _cut_root(config: Config, job_id: str) -> Path | None:
@@ -300,7 +296,9 @@ def job_view(config: Config, job: Job, *, lease_ttl: float = 0.0) -> JobView:
     else:
         progress = _fallback(Stage.JOB_LIBRARY)
     shown = str(job.meta.get("shown") or shlex.join(job.argv))
-    return JobView(**job.model_dump(), command=shown, progress=progress)
+    failed_cut = job.kind == "cut" and job.status == "failed"
+    empty = empty_cut_of(_cut_root(config, job.id)) if failed_cut else None
+    return JobView(**job.model_dump(), command=shown, progress=progress, empty_cut=empty)
 
 
 def busy_response(busy: JobBusy, config: Config) -> JSONResponse:

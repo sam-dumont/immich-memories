@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 17:18+0100\n"
+"POT-Creation-Date: 2026-12-17 22:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -33,7 +33,7 @@ msgstr "이번 달에는 이미 월간 추억 영상을 만들었습니다."
 msgid "ACE-Step music"
 msgstr "ACE-Step 음악"
 
-#: web/routes/settings/+page.svelte:97
+#: web/routes/settings/+page.svelte:98
 msgid "API Key"
 msgstr "API 키"
 
@@ -79,7 +79,7 @@ msgstr "전체 약 {percent}%"
 msgid "Accept all suggestions"
 msgstr "제안 모두 수락"
 
-#: web/routes/create/+page.svelte:535
+#: web/routes/create/+page.svelte:543
 msgid "Accept forwarded and downloaded media"
 msgstr "전달되거나 다운로드된 미디어 허용"
 
@@ -146,11 +146,11 @@ msgstr "추가 시간을 아직 추정하지 않은 단계: {phases}."
 msgid "Advanced: type the expression"
 msgstr "고급: 식 직접 입력"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "After a period"
 msgstr "기간 후"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:395 web/routes/create/+page.svelte:396
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:403 web/routes/create/+page.svelte:404
 msgid "Album"
 msgstr "앨범"
 
@@ -216,7 +216,7 @@ msgstr "분석"
 msgid "Animated background"
 msgstr "움직이는 배경"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:418
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -226,7 +226,7 @@ msgstr "기념일을 먼저, 나머지는 그다음에 표시합니다. 예약�
 msgid "Annotation database"
 msgstr "주석 데이터베이스"
 
-#: web/routes/create/+page.svelte:382
+#: web/routes/create/+page.svelte:390
 msgid "Another day (MM-DD)"
 msgstr "다른 날 (MM-DD)"
 
@@ -238,14 +238,14 @@ msgstr "선택한 인물 중 한 명 이상"
 msgid "Anyone"
 msgstr "누구나"
 
-#: web/routes/create/+page.svelte:38
+#: web/routes/create/+page.svelte:39
 msgid "Anyone. Only pictures nothing held back: no detector flag, no private moment."
 msgstr "누구나. 감지기 표시나 사적인 순간 등 제한이 없는 소재만 사용합니다."
 
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:527
+#: web/routes/create/+page.svelte:535
 msgid "As configured"
 msgstr "설정대로"
 
@@ -291,7 +291,7 @@ msgstr "자동화"
 msgid "Automation is already running. Open Runs to follow it."
 msgstr "자동화가 이미 실행 중입니다. 작업 내역을 열어 확인하세요."
 
-#: web/routes/create/+page.svelte:45
+#: web/routes/create/+page.svelte:46
 msgid "Autumn"
 msgstr "가을"
 
@@ -327,11 +327,11 @@ msgstr "배치 최소 요청 수"
 msgid "Batch mode"
 msgstr "배치 모드"
 
-#: web/routes/create/+page.svelte:365
+#: web/routes/create/+page.svelte:373
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "생일(MM-DD, 비워두면 Immich에 등록된 생년월일)"
 
-#: web/routes/create/+page.svelte:364
+#: web/routes/create/+page.svelte:372
 msgid "Birthday to birthday"
 msgstr "생일부터 생일까지"
 
@@ -359,7 +359,7 @@ msgstr "버튼 문구"
 msgid "Cache"
 msgstr "캐시"
 
-#: web/routes/settings/+page.svelte:127 web/routes/settings/+page.svelte:128
+#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
 msgid "Caches"
 msgstr "캐시"
 
@@ -407,7 +407,7 @@ msgstr "캡션 제한 시간(초)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "설명을 읽은 뒤 규칙에 따라 이 컷을 선택했습니다."
 
-#: web/routes/create/+page.svelte:406 web/routes/create/+page.svelte:411
+#: web/routes/create/+page.svelte:414 web/routes/create/+page.svelte:419
 msgid "Catalogued days"
 msgstr "기록된 날"
 
@@ -489,7 +489,7 @@ msgstr "동영상 프레임의 가족 시청 적합성 확인 중"
 msgid "Checks"
 msgstr "점검"
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "Choose an album"
 msgstr "앨범을 선택하세요"
 
@@ -497,13 +497,13 @@ msgstr "앨범을 선택하세요"
 msgid "Choose the owner"
 msgstr "소유자 선택"
 
-#: web/routes/create/+page.svelte:321
+#: web/routes/create/+page.svelte:329
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
 msgstr "영상에 담고 싶은 내용을 선택하세요. 아래 명령어로 편집본을 만들고, 렌더링 전에 확인할 수 있습니다."
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:134
 msgid "Clear"
 msgstr "지우기"
 
@@ -515,7 +515,7 @@ msgstr "제한 해제"
 msgid "Clear this hold?"
 msgstr "이 제한을 해제할까요?"
 
-#: web/routes/settings/+page.svelte:77
+#: web/routes/settings/+page.svelte:78
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{cache}에서 {count}개 항목을 지웠습니다."
@@ -544,7 +544,7 @@ msgstr "코덱"
 msgid "Codec policy"
 msgstr "코덱 정책"
 
-#: web/routes/create/+page.svelte:540
+#: web/routes/create/+page.svelte:548
 msgid "Command"
 msgstr "명령어"
 
@@ -579,11 +579,11 @@ msgstr "{name}이(가) {other}의 {relationship}임을 확인"
 msgid "Confirm: {statement}"
 msgstr "확인: {statement}"
 
-#: web/routes/create/+page.svelte:326
+#: web/routes/create/+page.svelte:334
 msgid "Connect your Immich server in Settings"
 msgstr "설정에서 Immich 서버를 연결하세요"
 
-#: web/routes/settings/+page.svelte:66
+#: web/routes/settings/+page.svelte:67
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "{name}(으)로 연결됨"
@@ -653,7 +653,7 @@ msgstr "인물 정보 확인"
 msgid "Custom date range"
 msgstr "직접 지정한 기간"
 
-#: web/routes/create/+page.svelte:543
+#: web/routes/create/+page.svelte:552
 msgid "Cut"
 msgstr "편집하기"
 
@@ -677,11 +677,11 @@ msgstr "데이터베이스 URL"
 msgid "Database file"
 msgstr "데이터베이스 파일"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:370
 msgid "Day"
 msgstr "날짜"
 
-#: web/routes/create/+page.svelte:385
+#: web/routes/create/+page.svelte:393
 msgid "Day (MM-DD)"
 msgstr "날짜 (MM-DD)"
 
@@ -761,7 +761,7 @@ msgstr "여행 감지"
 msgid "Detect years"
 msgstr "연도 감지"
 
-#: web/routes/create/+page.svelte:439
+#: web/routes/create/+page.svelte:447
 msgid "Detecting trips from GPS data..."
 msgstr "GPS 데이터로 여행을 감지하는 중…"
 
@@ -983,11 +983,11 @@ msgstr "동영상 인코딩 중…"
 msgid "End here"
 msgstr "여기서 끝"
 
-#: web/routes/create/+page.svelte:372
+#: web/routes/create/+page.svelte:380
 msgid "Ends"
 msgstr "종료"
 
-#: web/routes/settings/+page.svelte:132
+#: web/routes/settings/+page.svelte:133
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "항목: {count}"
@@ -1009,13 +1009,13 @@ msgstr ""
 "이번 편집에 사용할 수 있었던 소재를 촬영 순서대로 보여줍니다. 항목을 선택하거나 해제한 뒤 미리 보세요. 다시 선별하지 않고 선택한 그대로 영상에 담습니다. "
 "‘사용하지 않기’와 ‘제한 해제’는 이후 작업에도 적용됩니다."
 
-#: web/routes/settings/+page.svelte:88
+#: web/routes/settings/+page.svelte:89
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
 msgstr "각 설정과 값이 어디서 오는지. 여기서 저장한 내용은 데이터베이스로 이동합니다. config.yaml과 환경 변수는 절대 기록되지 않으며, 이 값보다 우선합니다."
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:463
 msgid "Every trip of the year"
 msgstr "그 해의 모든 여행"
 
@@ -1073,7 +1073,7 @@ msgstr "실패"
 msgid "Fall back to this machine"
 msgstr "이 컴퓨터로 대체"
 
-#: web/routes/create/+page.svelte:528 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:536 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "가족"
@@ -1115,11 +1115,11 @@ msgstr "영상 태그"
 msgid "Films that may use it"
 msgstr "이를 사용할 수 있는 영상"
 
-#: web/routes/create/+page.svelte:466 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:474 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "이름 검색"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:396
 msgid "Find an album"
 msgstr "앨범 찾기"
 
@@ -1151,7 +1151,7 @@ msgstr "부족할 때 전달 사본"
 msgid "Free text"
 msgstr "자유 입력"
 
-#: web/routes/create/+page.svelte:370
+#: web/routes/create/+page.svelte:378
 msgid "From"
 msgstr "시작"
 
@@ -1184,11 +1184,11 @@ msgstr "타이틀 화면 생성 중…"
 msgid "Generating trip map..."
 msgstr "여행 지도 생성 중…"
 
-#: web/routes/create/+page.svelte:37
+#: web/routes/create/+page.svelte:38
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "조부모, 형제자매, 단체 대화방. 사적인 순간은 제외합니다."
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:502
 msgid "Grouped condition"
 msgstr "그룹 조건"
 
@@ -1213,9 +1213,14 @@ msgstr "헤드 번들"
 msgid "Held: {reasons}."
 msgstr "제한됨: {reasons}."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "Hemisphere"
 msgstr "반구"
+
+#: web/lib/EmptyCutNote.svelte:15
+#, python-brace-format
+msgid "Hidden from the Immich timeline: {n}"
+msgstr "Immich 타임라인에서 숨김: {n}"
 
 #: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
@@ -1225,7 +1230,7 @@ msgstr "가계도 숨기기"
 msgid "High"
 msgstr "높음"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:379
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:387
 msgid "Holiday"
 msgstr "명절·기념일"
 
@@ -1265,15 +1270,15 @@ msgstr "이 설치를 업데이트하는 방법"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:91 web/routes/settings/+page.svelte:92
+#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
 msgid "Immich Connection"
 msgstr "Immich 연결"
 
-#: web/routes/settings/+page.svelte:94
+#: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "Immich 서버 URL"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:516
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "읽을 Immich 계정(선택하지 않으면 기본 계정만)"
 
@@ -1295,7 +1300,7 @@ msgstr ""
 "이 사람과 연결되어 있던 얼굴이 Immich에 더 이상 없고, 지금은 그 이름을 가진 사람이 여러 명이거나 아무도 없습니다. Immich에서 정확히 한 사람에게만 이 "
 "이름을 지정하세요. 다음에 이 페이지를 열 때 그 사람을 따라갑니다."
 
-#: web/routes/create/+page.svelte:329
+#: web/routes/create/+page.svelte:337
 msgid "Immich unreachable"
 msgstr "Immich에 연결할 수 없습니다"
 
@@ -1315,7 +1320,7 @@ msgstr "편집본에 포함"
 msgid "In the film"
 msgstr "영상에 포함"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:533
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:541
 msgid "Include Live Photos"
 msgstr "Live Photos 포함"
 
@@ -1323,7 +1328,7 @@ msgstr "Live Photos 포함"
 msgid "Include captions of flagged photos"
 msgstr "표시된 사진의 설명 포함"
 
-#: web/routes/create/+page.svelte:532
+#: web/routes/create/+page.svelte:540
 msgid "Include photos"
 msgstr "사진 포함"
 
@@ -1355,7 +1360,7 @@ msgstr "발급자 URL"
 msgid "It did not finish."
 msgstr "완료되지 않았습니다."
 
-#: web/routes/create/+page.svelte:527 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:535 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "우리끼리"
@@ -1414,11 +1419,16 @@ msgstr "Laya 체크포인트"
 msgid "Laya checkpoint URL"
 msgstr "Laya 체크포인트 URL"
 
-#: web/routes/create/+page.svelte:522
+#: web/lib/EmptyCutNote.svelte:16
+#, python-brace-format
+msgid "Left out for another reason: {n}"
+msgstr "다른 이유로 제외됨: {n}"
+
+#: web/routes/create/+page.svelte:530
 msgid "Length and pictures"
 msgstr "길이와 소재"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:532
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "길이(분, 비워두면 소재에 맞춰 조정)"
 
@@ -1435,7 +1445,7 @@ msgstr "{account}의 사람 연결"
 msgid "Linked to"
 msgstr "연결된 상대"
 
-#: web/routes/settings/+page.svelte:104
+#: web/routes/settings/+page.svelte:105
 msgid "Links to Immich in your browser use this address."
 msgstr "브라우저에서 여는 Immich 링크는 이 주소를 사용합니다."
 
@@ -1572,7 +1582,7 @@ msgstr "중간"
 msgid "Memory"
 msgstr "추억"
 
-#: web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:347
 msgid "Memory type"
 msgstr "추억 유형"
 
@@ -1636,7 +1646,7 @@ msgstr "모델 변형"
 msgid "Modern warm"
 msgstr "모던하고 따뜻하게"
 
-#: web/routes/create/+page.svelte:352 web/routes/create/+page.svelte:353
+#: web/routes/create/+page.svelte:360 web/routes/create/+page.svelte:361
 msgid "Month"
 msgstr "월"
 
@@ -1653,7 +1663,7 @@ msgstr "이달의 하이라이트"
 msgid "Months to backfill"
 msgstr "소급 처리할 개월 수"
 
-#: web/routes/create/+page.svelte:391
+#: web/routes/create/+page.svelte:399
 msgid "Most pictures"
 msgstr "사진 많은 순"
 
@@ -1697,7 +1707,7 @@ msgstr "원본 오디오 음소거 중…"
 msgid "Muxing final output..."
 msgstr "최종 파일 결합 중…"
 
-#: web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:400
 msgid "Name"
 msgstr "이름"
 
@@ -1717,7 +1727,7 @@ msgstr "네트워크"
 msgid "Never use"
 msgstr "사용하지 않기"
 
-#: web/routes/create/+page.svelte:316 web/routes/create/+page.svelte:320
+#: web/routes/create/+page.svelte:324 web/routes/create/+page.svelte:328
 msgid "New memory"
 msgstr "새 추억"
 
@@ -1725,11 +1735,16 @@ msgstr "새 추억"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "다음: 사진을 선택하고 편집안을 저장합니다. 선택 중에 추가 검사가 필요할 수 있습니다."
 
-#: web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:405
 msgid "No album matches"
 msgstr "일치하는 앨범 없음"
 
-#: web/routes/create/+page.svelte:424
+#: web/lib/EmptyCutNote.svelte:10
+#, python-brace-format
+msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
+msgstr "카메라 메타데이터 없음(내보내기·다운로드·전달된 사본): {n}"
+
+#: web/routes/create/+page.svelte:432
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1759,11 +1774,11 @@ msgstr "모델의 분석 없이 선별 규칙만으로 만든 편집본입니다
 msgid "No music"
 msgstr "음악 없음"
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No name matches."
 msgstr "일치하는 이름이 없습니다."
 
-#: web/routes/create/+page.svelte:476
+#: web/routes/create/+page.svelte:484
 msgid "No named people in Immich yet."
 msgstr "Immich에 아직 이름이 지정된 인물이 없습니다."
 
@@ -1775,6 +1790,11 @@ msgstr "{amount} 동안 새로운 진행이 없습니다. 작업은 아직 실�
 #: web/lib/ShotInspector.svelte:179
 msgid "No outcome recorded."
 msgstr "기록된 결과가 없습니다."
+
+#: web/lib/EmptyCutNote.svelte:24
+#, python-brace-format
+msgid "No pictures left for this film: {found} found, {dropped} dropped."
+msgstr "이 영화에 남은 소재가 없습니다: {found}개 찾음, {dropped}개 제외됨."
 
 #: web/routes/runs/[run_id]/+page.svelte:297
 msgid "No pictures match this filter."
@@ -1804,7 +1824,7 @@ msgstr "저장된 그룹이 아직 없습니다."
 msgid "No suggestions right now."
 msgstr "현재 제안이 없습니다."
 
-#: web/routes/create/+page.svelte:457
+#: web/routes/create/+page.svelte:465
 msgid "No trips detected for this year."
 msgstr "이 해에 감지된 여행이 없습니다."
 
@@ -1826,7 +1846,7 @@ msgstr ""
 "아직 등록된 인물이 없습니다. 라이브러리를 처음 준비하거나 다시 스캔하면 목록이 채워집니다. 새 추억의 인물 선택은 Immich를 직접 참조하므로 이 페이지보다 먼저 "
 "이름이 표시될 수 있습니다."
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "North"
 msgstr "북반구"
 
@@ -1882,7 +1902,7 @@ msgstr "CPU로 오프로드"
 msgid "On This Day"
 msgstr "이날"
 
-#: web/routes/create/+page.svelte:373
+#: web/routes/create/+page.svelte:381
 msgid "On a date"
 msgstr "특정 날짜에"
 
@@ -1892,11 +1912,11 @@ msgid ""
 " place it can be fixed."
 msgstr "한 이름이 두 인물 기록에 있습니다. 나뉜 얼굴 묶음입니다. Immich에서 이 기록들을 합치세요. 고칠 수 있는 곳은 거기뿐입니다."
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "생일만, 이만큼 지난 해까지 (비우면: 한 해 전체)"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:472
 msgid "Only with (optional)"
 msgstr "다음만 포함 (선택)"
 
@@ -1937,6 +1957,11 @@ msgstr "저장된 편집본의 순서와 타임코드입니다."
 msgid "Orientation"
 msgstr "방향"
 
+#: web/lib/EmptyCutNote.svelte:13
+#, python-brace-format
+msgid "Other files of pictures already in the pool: {n}"
+msgstr "이미 선택에 있는 소재의 다른 파일: {n}"
+
 #: web/lib/ShotInspector.svelte:135 web/lib/ShotInspector.svelte:147
 msgid "Other picture of this moment"
 msgstr "이 순간의 다른 소재"
@@ -1948,6 +1973,16 @@ msgstr "이 순간의 다른 소재"
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "출력"
+
+#: web/lib/EmptyCutNote.svelte:12
+#, python-brace-format
+msgid "Outside the album, library or place the film asks for: {n}"
+msgstr "영화가 지정한 앨범·라이브러리·장소 밖: {n}"
+
+#: web/lib/EmptyCutNote.svelte:11
+#, python-brace-format
+msgid "Outside the film’s dates: {n}"
+msgstr "영화 기간 밖: {n}"
 
 #: web/lib/JobPanel.svelte:92 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -1979,17 +2014,17 @@ msgstr "비밀번호"
 msgid "Pending"
 msgstr "대기 중"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:464
-#: web/routes/settings/+page.svelte:118 web/routes/settings/people/+page.svelte:130
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:472
+#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "인물"
 
-#: web/routes/create/+page.svelte:495
+#: web/routes/create/+page.svelte:503
 msgid "People condition"
 msgstr "인물 필터"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:385
 msgid "Period (6m, 1y, 2w)"
 msgstr "기간 (6m, 1y, 2w)"
 
@@ -2010,7 +2045,7 @@ msgstr "한 인물의 한 달"
 msgid "Phases"
 msgstr "단계"
 
-#: web/routes/create/+page.svelte:534
+#: web/routes/create/+page.svelte:542
 msgid "Photo duration (seconds)"
 msgstr "사진 표시 시간(초)"
 
@@ -2042,7 +2077,7 @@ msgstr "방금 분석한 소재"
 msgid "Pictures left after each step"
 msgstr "각 단계에서 남은 소재"
 
-#: web/routes/create/+page.svelte:502
+#: web/routes/create/+page.svelte:510
 msgid "Pictures with"
 msgstr "다음 인물이 있는 소재"
 
@@ -2107,7 +2142,7 @@ msgstr "준비된 소스 캐시 크기(GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "소스 {done}/{total}개 준비됨"
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Prepared-source cache"
 msgstr "준비된 소스 캐시"
 
@@ -2171,7 +2206,7 @@ msgstr "진행 상황"
 msgid "Provider"
 msgstr "제공자"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:102
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "공개 URL"
 
@@ -2236,7 +2271,7 @@ msgstr "입력한 문장 읽는 중"
 msgid "Recorded alternative"
 msgstr "기록된 대안"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refresh"
 msgstr "새로고침"
 
@@ -2244,7 +2279,7 @@ msgstr "새로고침"
 msgid "Refresh suggestions"
 msgstr "제안 새로고침"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:443
 msgid "Refreshing..."
 msgstr "새로고침 중..."
 
@@ -2405,7 +2440,7 @@ msgstr "동영상 프레임 샘플링 중"
 msgid "Save"
 msgstr "저장"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Save Config"
 msgstr "설정 저장"
 
@@ -2429,7 +2464,7 @@ msgstr "그룹 저장"
 msgid "Save revision"
 msgstr "수정본 저장"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:99
+#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "저장됨. 교체하려면 새 키를 입력하세요"
 
@@ -2439,7 +2474,7 @@ msgid "Saved as revision {number}."
 msgstr "수정본 {number}로 저장했습니다."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:489
 msgid "Saved groups"
 msgstr "저장된 그룹"
 
@@ -2452,7 +2487,7 @@ msgstr "여기에 저장됨"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "여기에 저장되어 있지만 {name}(으)로 복호화할 수 없어 기본값을 사용 중입니다"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:71
+#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "데이터베이스에 저장했습니다"
 
@@ -2485,7 +2520,7 @@ msgstr "범위"
 msgid "Screen time (seconds)"
 msgstr "화면 표시 시간(초)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:357
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:365
 msgid "Season"
 msgstr "계절"
 
@@ -2534,12 +2569,12 @@ msgstr "{name}(환경 변수)로 설정됨"
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml의 {key}로 설정됨"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:83
-#: web/routes/settings/+page.svelte:87 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "설정"
 
-#: web/routes/create/+page.svelte:528
+#: web/routes/create/+page.svelte:536
 msgid "Shareable"
 msgstr "공유 가능"
 
@@ -2612,7 +2647,7 @@ msgstr "해당 소재 일부"
 msgid "Some pictures were edited without descriptions."
 msgstr "일부 소재는 설명 없이 편집되었습니다."
 
-#: web/routes/create/+page.svelte:389 web/routes/create/+page.svelte:390
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:398
 msgid "Sort albums by"
 msgstr "앨범 정렬 기준"
 
@@ -2624,7 +2659,7 @@ msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 
 msgid "Source preparation workers"
 msgstr "소스 준비 작업자 수"
 
-#: web/routes/create/+page.svelte:360
+#: web/routes/create/+page.svelte:368
 msgid "South"
 msgstr "남반구"
 
@@ -2640,7 +2675,7 @@ msgstr "연간 특별한 날 수"
 msgid "Speech"
 msgstr "음성"
 
-#: web/routes/create/+page.svelte:43
+#: web/routes/create/+page.svelte:44
 msgid "Spring"
 msgstr "봄"
 
@@ -2713,7 +2748,7 @@ msgstr "제안"
 msgid "Suggestions could not be loaded."
 msgstr "제안을 불러올 수 없습니다."
 
-#: web/routes/create/+page.svelte:44
+#: web/routes/create/+page.svelte:45
 msgid "Summer"
 msgstr "여름"
 
@@ -2729,7 +2764,7 @@ msgstr "교체됨"
 msgid "Take out"
 msgstr "빼기"
 
-#: web/routes/settings/+page.svelte:108
+#: web/routes/settings/+page.svelte:109
 msgid "Test Connection"
 msgstr "연결 테스트"
 
@@ -2775,7 +2810,7 @@ msgstr "앨범을 만들 수 없습니다."
 msgid "The checks could not be run."
 msgstr "점검을 실행할 수 없습니다."
 
-#: web/routes/settings/+page.svelte:62
+#: web/routes/settings/+page.svelte:63
 msgid "The connection could not be checked."
 msgstr "연결을 확인할 수 없습니다."
 
@@ -2783,7 +2818,7 @@ msgstr "연결을 확인할 수 없습니다."
 msgid "The cut as chosen"
 msgstr "선택한 그대로의 편집본"
 
-#: web/routes/create/+page.svelte:296
+#: web/routes/create/+page.svelte:298
 msgid "The cut could not start."
 msgstr "편집을 시작할 수 없습니다."
 
@@ -2824,7 +2859,7 @@ msgstr "영상이 준비되었습니다."
 msgid "The film still needs its playback check before it is ready."
 msgstr "영상이 완료되려면 아직 재생 확인이 필요합니다."
 
-#: web/routes/create/+page.svelte:36
+#: web/routes/create/+page.svelte:37
 msgid "The household. Private moments a caption names, like a bath, play too."
 msgstr "집안 식구. 설명에 언급된 목욕 같은 사적인 순간도 포함합니다."
 
@@ -2957,7 +2992,7 @@ msgstr ""
 "이 서버가 비밀번호를 직접 만들어 로그에 한 번 기록했습니다 (docker compose logs immich-memories). 새 비밀번호는 immich-"
 "memories auth reset-password로 만드세요."
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Thumbnail cache"
 msgstr "썸네일 캐시"
 
@@ -2998,7 +3033,7 @@ msgstr "제목 스타일"
 msgid "Titles written by the model"
 msgstr "모델이 쓰는 제목"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:384
 msgid "To"
 msgstr "종료"
 
@@ -3034,15 +3069,15 @@ msgstr "선별"
 msgid "Trigger token"
 msgstr "트리거 토큰"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:431
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:439
 msgid "Trip"
 msgstr "여행"
 
-#: web/routes/create/+page.svelte:209 web/routes/create/+page.svelte:213
+#: web/routes/create/+page.svelte:211 web/routes/create/+page.svelte:215
 msgid "Trip detection failed."
 msgstr "여행 감지에 실패했습니다."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:443
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:451
 msgid "Trips"
 msgstr "여행"
 
@@ -3053,6 +3088,14 @@ msgstr "신뢰하는 프록시"
 #: web/routes/runs/+page.svelte:128 web/routes/settings/people/+page.svelte:147
 msgid "Try again"
 msgstr "다시 시도"
+
+#: web/lib/EmptyCutNote.svelte:33
+msgid "Turn it on"
+msgstr "켜기"
+
+#: web/lib/EmptyCutNote.svelte:30
+msgid "Turned on. Cut again to use them."
+msgstr "켰습니다. 다시 편집하면 사용됩니다."
 
 #: web/routes/runs/[run_id]/+page.svelte:323 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
@@ -3120,7 +3163,7 @@ msgstr "Immich에 업로드했습니다."
 msgid "Uploading to Immich..."
 msgstr "Immich에 업로드 중…"
 
-#: web/routes/create/+page.svelte:498
+#: web/routes/create/+page.svelte:506
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "라이브러리에 등록된 이름을 정확히 쓰세요. 각 소재가 이 조건에 맞아야 합니다. 이 조건은 위에서 선택한 이름을 대체합니다."
 
@@ -3153,7 +3196,7 @@ msgstr "판정"
 msgid "Video"
 msgstr "동영상"
 
-#: web/routes/settings/+page.svelte:34
+#: web/routes/settings/+page.svelte:35
 msgid "Video cache"
 msgstr "동영상 캐시"
 
@@ -3168,6 +3211,11 @@ msgstr "동영상 캐시 크기(GB)"
 #: web/routes/runs/[run_id]/+page.svelte:146
 msgid "Videos"
 msgstr "동영상"
+
+#: web/lib/EmptyCutNote.svelte:14
+#, python-brace-format
+msgid "Videos too long to fetch, or with no length: {n}"
+msgstr "가져오기에 너무 길거나 길이가 없는 동영상: {n}"
 
 #: web/routes/runs/[run_id]/+page.svelte:168
 #, python-brace-format
@@ -3252,11 +3300,11 @@ msgstr "흰색"
 msgid "Who"
 msgstr "누구"
 
-#: web/routes/settings/+page.svelte:118
+#: web/routes/settings/+page.svelte:119
 msgid "Who is who, their roles and relationships."
 msgstr "누가 누구인지, 역할과 관계입니다."
 
-#: web/routes/create/+page.svelte:525
+#: web/routes/create/+page.svelte:533
 msgid "Who may see it"
 msgstr "볼 수 있는 사람"
 
@@ -3274,6 +3322,10 @@ msgstr "이 라이브러리의 주인은 누구인가요? 인물 관계, 영상�
 msgid "Why other suggestions were skipped"
 msgstr "다른 제안이 제외된 이유"
 
+#: web/lib/EmptyCutNote.svelte:23
+msgid "Why the cut is empty"
+msgstr "편집이 비어 있는 이유"
+
 #: web/lib/ShotInspector.svelte:171
 msgid "Why the model replaced the other picture"
 msgstr "모델이 다른 소재를 대체한 이유"
@@ -3282,7 +3334,7 @@ msgstr "모델이 다른 소재를 대체한 이유"
 msgid "Why this picture"
 msgstr "이 소재를 선택한 이유"
 
-#: web/routes/create/+page.svelte:46
+#: web/routes/create/+page.svelte:47
 msgid "Winter"
 msgstr "겨울"
 
@@ -3306,7 +3358,7 @@ msgstr "작업자 URL"
 msgid "Worker token"
 msgstr "작업자 토큰"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:358
 msgid "Year"
 msgstr "연도"
 
@@ -3319,11 +3371,11 @@ msgstr "연도 구분 화면 {index}/{count}"
 msgid "Year in Review"
 msgstr "한 해 돌아보기"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years back (all when empty)"
 msgstr "지난 연수(비워두면 전체)"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:376
 msgid "Years to span"
 msgstr "포함할 연도 수"
 
@@ -3367,11 +3419,11 @@ msgstr "추정: 가장 긴 기간과 가장 많은 소재"
 msgid "about {film} of film"
 msgstr "영상 약 {film}"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "all of them together"
 msgstr "모두 함께"
 
-#: web/routes/create/+page.svelte:503
+#: web/routes/create/+page.svelte:511
 msgid "any of them"
 msgstr "그중 한 명이라도"
 
@@ -3715,7 +3767,7 @@ msgstr "소재 {count}개 준비 완료"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start}부터 {date_range_end}까지"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:458
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days}일 · 소재 {count}개"
@@ -3817,7 +3869,7 @@ msgstr "{stage} (프레임 {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version}이(가) 출시되었습니다"
 
-#: web/routes/create/+page.svelte:418
+#: web/routes/create/+page.svelte:426
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years}년 전"
@@ -3836,4 +3888,8 @@ msgstr "약 {amount} 남음"
 #, python-brace-format
 msgid "~{amount} left in this stage"
 msgstr "이 단계에 약 {amount} 남음"
+
+#: web/lib/EmptyCutNote.svelte:32
+msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
+msgstr "'길이와 소재'의 '전달되거나 다운로드된 미디어 허용'을 켜면 남습니다."
 

@@ -7,6 +7,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_serializer
 
+from immich_memories.analysis.corpus.admission_drops import DropKind
+
 
 class RelabelAnswer(BaseModel):
     """What re-labelling a delivered film in Immich did."""
@@ -242,6 +244,21 @@ class Job(BaseModel):
     meta: dict[str, str | int | None] = {}
     result_run_id: str | None = None
     error: str | None = None
+
+
+class DroppedPictures(BaseModel):
+    kind: DropKind
+    count: int
+
+
+class EmptyCut(BaseModel):
+    """Why a cut came back empty: what source admission dropped (`AdmissionDrops.as_record`)."""
+
+    found: int
+    # Biggest first.
+    dropped: list[DroppedPictures]
+    # The Create page setting that keeps the biggest kind, when one does.
+    fix: Literal["accept_any_provenance"] | None = None
 
 
 class JobStage(BaseModel):
@@ -641,3 +658,10 @@ class TelemetryStatus(BaseModel):
     """Whether the server exports traces, and so whether the client loads its tracer."""
 
     traces: bool
+
+
+class JobView(Job):
+    command: str
+    progress: JobProgress
+    # Set for a failed cut whose admission dropped every picture.
+    empty_cut: EmptyCut | None = None

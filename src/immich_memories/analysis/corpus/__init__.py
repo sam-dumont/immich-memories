@@ -8,6 +8,7 @@ that records how a selection was reached.
 # The modules other packages may import; `make private-imports` holds every import to it.
 __all__ = [
     "admission",
+    "admission_drops",
     "asset_merit",
     "collages",
     "duplicate_hashing",
