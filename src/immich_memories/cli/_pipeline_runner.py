@@ -40,6 +40,7 @@ from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
+from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
 from immich_memories.operations.run_index import run_id_for_attempt
 from immich_memories.operations.storyboard import read_storyboard
 from immich_memories.progress_text import stage_text
@@ -266,6 +267,7 @@ def _keep_cut_titles(
 
 @llm_metrics.counted
 @timed("pipeline")
+@stops_its_heartbeats
 def run_pipeline_and_generate(
     *,
     assets: list,
@@ -682,10 +684,8 @@ def run_pipeline_and_generate(
         memory_preset_params=resolved.preset_params,
     )
 
-    try:
-        result_path = generate_memory(gen_params)
-    finally:
-        phases.heartbeat.stop()
+    result_path = generate_memory(gen_params)
+    phases.heartbeat.stop()
     _total_time = _time.monotonic() - _pipeline_start
     _gen_time = _total_time - _analysis_time
     progress.reset(task, total=100)

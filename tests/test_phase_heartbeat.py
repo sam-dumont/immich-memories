@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from immich_memories.operations.phase_heartbeat import PhaseHeartbeat
 from immich_memories.operations.phases import OperationalPhase
 
@@ -148,3 +150,49 @@ def test_live_progress_keeps_the_current_music_substep_in_the_heartbeat() -> Non
     assert heartbeat.tick()
     assert sent[-1][:3] == (OperationalPhase.MUSIC, 0, 0)
     assert sent[-1][3].startswith("Mixing music...")
+
+
+def _beating() -> list:
+    import threading
+
+    return [t for t in threading.enumerate() if t.name == "phase-heartbeat" and t.is_alive()]
+
+
+@pytest.mark.parametrize("leave", [None, RuntimeError, SystemExit])
+def test_a_heartbeat_scope_stops_what_started_inside_it_however_it_ends(leave) -> None:
+    """A run that returned early, exited or raised left its heartbeat beating into the
+    process's next work: in the test suite, into the next test's captured log."""
+    from immich_memories.operations.phase_heartbeat import heartbeat_scope
+
+    heartbeat = PhaseHeartbeat(lambda *_event: None, interval_seconds=60.0)
+
+    def run() -> None:
+        with heartbeat_scope():
+            heartbeat.start()
+            assert _beating()
+            if leave is not None:
+                raise leave("left early")
+
+    if leave is None:
+        run()
+    else:
+        with pytest.raises(leave):
+            run()
+
+    assert not _beating()
+
+
+def test_the_pipeline_runner_runs_inside_a_heartbeat_scope() -> None:
+    """`run_pipeline_and_generate` leaves early on a dry run, an empty cut and no render; its
+    scope stops the heartbeat on each of those ways out, not only after the render."""
+    from immich_memories.cli._pipeline_runner import run_pipeline_and_generate
+    from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
+
+    scoped = stops_its_heartbeats(lambda: None).__code__
+    layers = []
+    function = run_pipeline_and_generate
+    while function is not None:
+        layers.append(function.__code__)
+        function = getattr(function, "__wrapped__", None)
+
+    assert scoped in layers

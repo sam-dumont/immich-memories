@@ -261,3 +261,32 @@ def test_render_saves_unsaved_edits_as_a_revision_before_it_starts(
     assert _revisions(page, launch_app_url, run)[0]["removed"] == [_CUT[0]]
     expect(panel.get_by_role("button", name="Render", exact=True)).to_be_visible()
     expect(panel.get_by_label("What to render")).to_have_value("1")
+
+
+@pytest.mark.feature("web.review-and-revise")
+def test_the_pool_link_starts_from_the_asked_revision_before_it_has_loaded(
+    page: Page, launch_app_url: str, launch_workspace
+) -> None:
+    """Opened with ?revision=N, the page loads its revisions after it shows the Pool link; a
+    click in between opened the pool on the cut as chosen, dropping the revision's edits."""
+    run = _seed(launch_workspace, "20250731_cut_pool_early")
+    page.goto(f"{launch_app_url}/app/runs/{run}")
+    page.get_by_role("radio", name="Videos").click()
+    contact_sheet(page).first.click()
+    _seek(page, _ready_player(page), 0.5)
+    _inspector(page).get_by_role("button", name="Start here").click()
+    page.get_by_role("link", name="Pool", exact=True).click()
+    page.wait_for_url(f"**/app/runs/{run}/pool?revision=1", timeout=30_000)
+
+    held = []
+
+    def hold(route) -> None:
+        held.append(route)
+
+    page.route(f"**/api/v1/runs/{run}/revisions", hold)
+    page.goto(f"{launch_app_url}/app/runs/{run}?revision=1")
+    page.get_by_role("link", name="Pool", exact=True).click()
+
+    page.wait_for_url(f"**/app/runs/{run}/pool?revision=1", timeout=30_000)
+    assert held, "the revisions request was not held, so the race was not exercised"
+    page.unroute(f"**/api/v1/runs/{run}/revisions")

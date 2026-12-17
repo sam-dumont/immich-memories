@@ -1299,6 +1299,7 @@ features:
       - tests/e2e/test_cut_editor.py::test_an_added_clip_plays_in_the_cut_in_capture_order_and_its_trim_saves
       - tests/e2e/test_cut_editor.py::test_a_trim_and_an_earlier_addition_survive_choosing_more_from_the_pool
       - tests/e2e/test_cut_editor.py::test_render_saves_unsaved_edits_as_a_revision_before_it_starts
+      - tests/e2e/test_cut_editor.py::test_the_pool_link_starts_from_the_asked_revision_before_it_has_loaded
   - id: web.make-an-album
     promise: "Make an album on a cut's run page puts its pictures in an Immich album, Photos only leaves videos out, and pressing it again adds nothing new to the same album."
     doc: make/web-ui.mdx#find-a-finished-film
