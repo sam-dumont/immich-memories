@@ -189,8 +189,11 @@ jobs:
       github.repository_id == '1174219883' &&
       (inputs.app_only || needs.analyze.outputs.should_release == 'true')
     uses: ./.github/workflows/immich-gate.yml
+    # issues: write is for the gate's rc-report job, which runs only on the gate's own schedule;
+    # a called workflow can't ask for more than its caller grants, even for a job it skips.
     permissions:
       contents: read
+      issues: write
 
   # Everything that can fail before anything public happens: build the wheel, attest
   # it, write the notes. The tag, the GitHub Release and PyPI cannot be taken back,

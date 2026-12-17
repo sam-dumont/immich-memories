@@ -38,6 +38,8 @@ def test_native_mode_accepts_rc1_and_later_but_not_rc0(prerelease, expected):
         ServerInfo(major=3, minor=5, patch=1),
         ServerInfo(major=4, minor=0, patch=0, prerelease=3),
         ServerInfo(major=4, minor=0, patch=0),
+        ServerInfo(major=4, minor=1, patch=0, prerelease=1),
+        ServerInfo(major=4, minor=2, patch=3),
         ServerInfo(major=4, minor=2, patch=1),
     ],
 )
@@ -68,6 +70,7 @@ def test_pre32_keeps_bindings_with_a_clear_explanation(monkeypatch, caplog, majo
     "version",
     [
         {"major": 5, "minor": 0, "patch": 0},
+        {"major": 5, "minor": 0, "patch": 0, "prerelease": 1},
         {"major": 3, "minor": 3, "patch": 0, "prerelease": 0},
         {"major": 3, "minor": 2, "patch": 5, "prerelease": 1},
     ],

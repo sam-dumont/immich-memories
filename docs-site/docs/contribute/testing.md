@@ -151,6 +151,41 @@ The gate stays small and stable. Wider real-Immich coverage lives in the other i
 folders. `IMMICH_GATE_KEEP=1` leaves the stack running after the tests; a failed run
 writes the server logs to `.immich-gate/immich-<version>.log` (CI uploads them as an artifact).
 
+### The rc leg
+
+The pinned versions say what works today. The rc leg says whether the next Immich will: it runs
+the gate and the native-sharing gate on Immich's newest release candidate, whenever one is ahead
+of Immich's newest release.
+
+```bash
+make test-immich-gate-rc                                 # SQLite
+make test-immich-gate-rc IMMICH_GATE_DATABASE=postgresql
+```
+
+`scripts/immich_latest_rc.py` asks GitHub for Immich's releases, keeps the newest candidate whose
+version is above the newest final (by version, not date: Immich ships 3.4.x patches after a 4.0
+candidate), and resolves its `immich-server` image to a digest on GHCR. With no candidate ahead,
+right after a final ships, the target prints so and passes. `IMMICH_GATE_SERVER_rc=<image@digest>`
+skips the lookup and tests that image instead.
+
+In CI, `immich-gate.yml` runs it on pull requests in the gate's scope, and alone every morning
+and on `workflow_dispatch`, so a new candidate is tested within a day of its release. The
+`Immich Gate` check doesn't wait for it: an upstream bug in a candidate never blocks a merge.
+A red scheduled run opens an issue titled "Immich `<tag>` breaks the gate" (`bug`, `area/api`,
+milestone `Later`), or comments on it if it's already open.
+
+When it goes red:
+
+1. Read the failing test and the Immich log in the run's artifacts, or run
+   `make test-immich-gate-rc` locally with `IMMICH_GATE_KEEP=1` to poke the server.
+2. Decide whose bug it is. A changed endpoint or field we rely on is ours: fix the client (and the
+   fake, so the unit tests know), and check the fix on the pinned legs too. A regression Immich
+   will fix in its next candidate gets an upstream issue linked from ours, and ours waits.
+3. Close the issue once the leg is green again. A new candidate gets its own issue.
+
+When Immich's final ships, re-pin the `v4` cell to the final's digest; the rc leg goes quiet
+until the next candidate.
+
 In CI the pinned images come from the Actions cache, not the registries: one `docker save` tarball per
 major, holding the Immich stack and the throwaway `postgres:16`, keyed on the exact refs
 (`make immich-gate-cache-key`). One job per major fills it before the legs start, so the SQLite

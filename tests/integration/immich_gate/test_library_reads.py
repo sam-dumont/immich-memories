@@ -6,6 +6,7 @@ from what the server happened to answer last time.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -27,14 +28,16 @@ def _pinned_release(gate_version: str) -> tuple[int, int, int, int | None]:
     """The release the Makefile pins for this gate leg, read from its image tag.
 
     The last field is the release candidate's number (`v4.0.0-rc.3` gives 3), None for a
-    final release: Immich reports it as `prerelease`.
+    final release: Immich reports it as `prerelease`. The Makefile hands the image it started
+    in IMMICH_GATE_SERVER_IMAGE; the rc leg's has no pin in the Makefile to read.
     """
-    makefile = (Path(__file__).resolve().parents[3] / "Makefile").read_text()
-    pin = re.search(
-        rf"^IMMICH_GATE_SERVER_{gate_version} := \S+:v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?@",
-        makefile,
-        re.M,
-    )
+    tag = r":v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?@"
+    started = os.environ.get("IMMICH_GATE_SERVER_IMAGE", "")
+    if started:
+        pin = re.search(tag, started)
+    else:
+        makefile = (Path(__file__).resolve().parents[3] / "Makefile").read_text()
+        pin = re.search(rf"^IMMICH_GATE_SERVER_{gate_version} := \S+{tag}", makefile, re.M)
     assert pin, f"no pinned image for {gate_version}"
     major, minor, patch, candidate = pin.groups()
     return int(major), int(minor), int(patch), None if candidate is None else int(candidate)

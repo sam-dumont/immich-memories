@@ -93,6 +93,7 @@ def test_an_immich_client_change_runs_the_real_immich_gate(ci_scope):
         "tests/e2e/fake_library.py",
         "tests/immich_fakes.py",
         "scripts/immich_gate_images.sh",
+        "scripts/immich_latest_rc.py",
         "scripts/docker_pull.sh",
     ],
 )
@@ -388,8 +389,11 @@ def test_ci_success_waits_for_every_job():
 
 def test_the_immich_gate_rollup_waits_for_every_job():
     jobs = yaml_load(WORKFLOWS / "immich-gate.yml")["jobs"]
+    # The rc leg tests Immich's newest candidate: an upstream bug there never blocks a merge.
+    rc_leg = {name for name in jobs if name.startswith("rc")}
 
-    assert set(jobs["gate"]["needs"]) == set(jobs) - {"gate"}
+    assert rc_leg == {"rc-resolve", "rc", "rc-report"}
+    assert set(jobs["gate"]["needs"]) == set(jobs) - {"gate"} - rc_leg
 
 
 @pytest.mark.parametrize("job", ["immich", "features"])

@@ -407,6 +407,10 @@ IMMICH_GATE_VALKEY_v32 := $(IMMICH_GATE_VALKEY_v3)
 # The newest 4.0 release candidate until 4.0.0 ships; re-pin to the final's digest then.
 IMMICH_GATE_SERVER_v4 := ghcr.io/immich-app/immich-server:v4.0.0-rc.3@sha256:82fbc2693b38ea1e9957de0eb526266e7b4f4eb64d5ae79da3b740c91bfadaeb
 IMMICH_GATE_VALKEY_v4 := $(IMMICH_GATE_VALKEY_v3)
+# Immich's newest release candidate, when one is ahead of its newest release: no pin here,
+# `make test-immich-gate-rc` resolves it (scripts/immich_latest_rc.py) and passes it in.
+IMMICH_GATE_SERVER_rc ?=
+IMMICH_GATE_VALKEY_rc := $(IMMICH_GATE_VALKEY_v4)
 # Native identity gates: stable 3.2, 3.3 final, 3.4 (local only) and 4.
 IMMICH_GATE_SERVER_v32-sharing := ghcr.io/immich-app/immich-server:v3.2.4@sha256:d317916b28090c33eb36b308464ea391f8b7df1d850fcfea227a39ec879718c2
 IMMICH_GATE_SERVER_v33-sharing := $(IMMICH_GATE_SERVER_v3)
@@ -416,6 +420,8 @@ IMMICH_GATE_VALKEY_v32-sharing := valkey/valkey:9@sha256:418652cfb58ef879d4978c3
 IMMICH_GATE_VALKEY_v33-sharing := $(IMMICH_GATE_VALKEY_v3)
 IMMICH_GATE_VALKEY_v34-sharing := $(IMMICH_GATE_VALKEY_v3)
 IMMICH_GATE_VALKEY_v4-sharing := $(IMMICH_GATE_VALKEY_v4)
+IMMICH_GATE_SERVER_rc-sharing = $(IMMICH_GATE_SERVER_rc)
+IMMICH_GATE_VALKEY_rc-sharing := $(IMMICH_GATE_VALKEY_rc)
 IMMICH_GATE_PROJECT ?= immich-gate-$(IMMICH_GATE_VERSION)
 IMMICH_GATE_COMPOSE = IMMICH_GATE_SERVER_IMAGE=$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION)) \
 	IMMICH_GATE_VALKEY_IMAGE=$(IMMICH_GATE_VALKEY_$(IMMICH_GATE_VERSION)) \
@@ -427,7 +433,7 @@ IMMICH_GATE_IMAGES_TAR ?= $(IMMICH_GATE_DIR)/images/$(IMMICH_GATE_VERSION).tar
 .PHONY: test-immich-gate immich-gate-up immich-gate-down immich-gate-logs immich-gate-pull \
 	immich-gate-images immich-gate-cache-key immich-gate-fetch immich-gate-save
 immich-gate-pull:  ## Pull the pinned images for IMMICH_GATE_VERSION (v2|v32|v3|v4)
-	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4"; exit 2; }
+	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4 (or rc with IMMICH_GATE_SERVER_rc set)"; exit 2; }
 	$(IMMICH_GATE_COMPOSE) pull --quiet
 
 # docker load into the classic image store drops the registry digest, so a loaded
@@ -450,7 +456,7 @@ docker-containerd-store:  ## Switch this host's Docker to the containerd image s
 # The Immich stack's images and the throwaway postgres:16 the PostgreSQL legs and the native
 # sharing gate start: one tarball holds everything a leg runs, so no leg pulls on a warm cache.
 immich-gate-images:  ## Print the pinned image refs for IMMICH_GATE_VERSION, one per line
-	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4"; exit 2; }
+	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4 (or rc with IMMICH_GATE_SERVER_rc set)"; exit 2; }
 	@{ $(IMMICH_GATE_COMPOSE) config --images; echo "$(STORE_TEST_POSTGRES_IMAGE)"; } | sort -u
 
 # The Actions cache key of IMMICH_GATE_VERSION's tarball: the exact refs and the scripts that
@@ -467,7 +473,7 @@ immich-gate-save:  ## docker save the pinned images for IMMICH_GATE_VERSION into
 	@scripts/immich_gate_images.sh save $(IMMICH_GATE_IMAGES_TAR) $$($(MAKE) -s --no-print-directory immich-gate-images)
 
 immich-gate-up:  ## Start a fresh gate Immich for IMMICH_GATE_VERSION; fails if it is not healthy in 5 min
-	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4"; exit 2; }
+	@test -n "$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION))" || { echo "IMMICH_GATE_VERSION must be v2, v32, v3 or v4 (or rc with IMMICH_GATE_SERVER_rc set)"; exit 2; }
 	$(IMMICH_GATE_COMPOSE) down --remove-orphans
 	$(IMMICH_GATE_COMPOSE) up -d --wait --wait-timeout 300
 
@@ -486,7 +492,7 @@ NATIVE_GATE_DATABASE ?= sqlite
 NATIVE_GATE_HOME = $(CURDIR)/$(IMMICH_GATE_DIR)/home-native-$(NATIVE_GATE_VERSION)-$(NATIVE_GATE_DATABASE)
 NATIVE_GATE_STATE = $(CURDIR)/$(IMMICH_GATE_DIR)/$(NATIVE_GATE_VERSION)
 .PHONY: test-native-sharing native-sharing-run
-test-native-sharing:  ## Pinned native identities + owner reads; NATIVE_GATE_VERSION=v32-sharing|v33-sharing|v34-sharing|v4-sharing
+test-native-sharing:  ## Pinned native identities + owner reads; NATIVE_GATE_VERSION=v32-sharing|v33-sharing|v34-sharing|v4-sharing|rc-sharing
 	@case "$(NATIVE_GATE_DATABASE)" in sqlite|postgresql) ;; \
 		*) echo "NATIVE_GATE_DATABASE must be sqlite or postgresql"; exit 2 ;; esac
 	@set -eu; \
@@ -542,9 +548,27 @@ immich-gate-run:
 		--media $(IMMICH_GATE_DIR)/media --home $(IMMICH_GATE_RUN_HOME)
 	uv run env HOME=$(IMMICH_GATE_RUN_HOME) IMMICH_MEMORIES_DATABASE_URL=$$IMMICH_GATE_DATABASE_URL \
 		immich-memories models fetch
-	REQUIRE_IMMICH=1 IMMICH_GATE_VERSION=$(IMMICH_GATE_VERSION) uv run env HOME=$(IMMICH_GATE_RUN_HOME) \
+	REQUIRE_IMMICH=1 IMMICH_GATE_VERSION=$(IMMICH_GATE_VERSION) \
+		IMMICH_GATE_SERVER_IMAGE=$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION)) \
+		uv run env HOME=$(IMMICH_GATE_RUN_HOME) \
 		pytest tests/integration/immich_gate/ -v -m integration --tb=short -p no:cacheprovider \
 		--junitxml=$(IMMICH_GATE_JUNIT)
+
+# Both gates again on Immich's newest release candidate, so the next Immich is known to work
+# before its release day. Nothing to test (no candidate ahead of the newest release) passes.
+# IMMICH_GATE_SERVER_rc=<image@digest> skips the lookup; CI resolves once and passes it.
+.PHONY: test-immich-gate-rc
+test-immich-gate-rc:  ## The gate and the native-sharing gate on Immich's newest release candidate (IMMICH_GATE_DATABASE=sqlite|postgresql)
+	@ref="$(IMMICH_GATE_SERVER_rc)"; \
+	[ -n "$$ref" ] || ref=$$(python3 scripts/immich_latest_rc.py) || exit $$?; \
+	if [ -z "$$ref" ]; then echo "No Immich release candidate is ahead of the newest release: nothing to test"; exit 0; fi; \
+	echo "Immich release candidate: $$ref"; \
+	status=0; \
+	$(MAKE) --no-print-directory test-immich-gate IMMICH_GATE_VERSION=rc IMMICH_GATE_SERVER_rc=$$ref \
+		IMMICH_GATE_DATABASE=$(IMMICH_GATE_DATABASE) || status=1; \
+	$(MAKE) --no-print-directory test-native-sharing NATIVE_GATE_VERSION=rc-sharing IMMICH_GATE_SERVER_rc=$$ref \
+		NATIVE_GATE_DATABASE=$(IMMICH_GATE_DATABASE) || status=1; \
+	exit $$status
 
 # ── The feature tests against a real Immich ─────────────────────────────
 # The whole feature suite again, against a real Immich (the gate's pinned images, its own

@@ -39,7 +39,7 @@ two shards per store backend (`make launch-check-ci E2E_SHARD=1/2` on SQLite, an
 `make launch-check-ci-postgres` too when the store changed). The feature tests on the fixture
 library run in three (`make test-features FEATURE_SHARD=1/3`). The render worker's own suite runs
 as a CI job too. `immich-gate.yml` runs the real-Immich gate on v2, 3.2, v3 and v4, and the feature tests against a
-real Immich on v2 and v3 in two shards each, every job seeding its own Immich; scoped the same way.
+real Immich on v2 and v3 in two shards each, every job seeding its own Immich; scoped the same way. Its rc leg runs both gates on Immich's newest release candidate, on those pull requests and daily on its own, and never blocks a merge ([the rc leg](./testing.md#the-rc-leg)).
 
 Shards cost runner slots. A pull request that changes Python runs 30 to 40 jobs across `ci.yml`
 and `immich-gate.yml`, and the account runs 20 at once (5 of them macOS), so with a few pull
