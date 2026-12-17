@@ -134,16 +134,34 @@ WORKDIR /app
 # host without that driver.
 COPY docker/nvidia_egl_icd.json /usr/share/vulkan/icd.d/nvidia_egl_icd.json
 
+# The licence of the non-free iHD build installed below (amd64), copied from the
+# exact Debian package so it ships on every architecture's image alike.
+COPY docker/licenses/intel-media-driver-non-free.copyright /usr/share/licenses/intel-media-driver-non-free/copyright
+
 # Install runtime dependencies.
 # WHY the VA-API drivers: FFmpeg lists `vaapi` and `qsv` under -hwaccels because
 # it is compiled with them, but libva needs a backend `*_drv_video.so` to talk to
 # the GPU. The image shipped none, so `vaInitialize` failed with -542398533 on
-# every Linux host and hardware encoding silently never happened. All four are
-# Debian main (MIT): iHD covers Gen8+ Intel including Gemini Lake and Quick Sync,
-# i965 covers pre-Gen8 Intel, mesa covers AMD, and vainfo makes the next such
-# failure diagnosable from inside the container. `dpkg --print-architecture`
+# every Linux host and hardware encoding silently never happened. iHD covers Gen8+
+# Intel including Gemini Lake and Quick Sync, i965 covers pre-Gen8 Intel, mesa
+# covers AMD, and vainfo makes the next such failure diagnosable from inside the
+# container. WHY iHD's non-free build: it carries Intel's prebuilt GPU kernels, which
+# the main build leaves out for lack of source, and the encode paths that need them
+# (AV1 on Arc is the one this image is after). It is MIT (Expat) like the main
+# build, kernels included; its copyright file ships at
+# /usr/share/licenses/intel-media-driver-non-free/copyright. Only that one package
+# may come from non-free: the pin below gives every other non-free package -1.
+# The other three are Debian main (MIT). `dpkg --print-architecture`
 # rather than $TARGETARCH: the latter is empty under the legacy builder, which
 # would silently ship the broken image again.
+# WHY libmfx-gen1.2: the oneVPL GPU runtime. FFmpeg's QSV encoders go through the
+# `libvpl2` dispatcher, which loads this runtime for Tiger Lake / Gen12 and newer Intel
+# chips (Arc included); without it every QSV probe fails with MFX_ERR_NOT_FOUND and
+# VAAPI encodes instead. WHY mesa-vulkan-drivers: Intel's (ANV) and AMD's (RADV) Vulkan
+# drivers, so the title kernels and libplacebo's tone mapping can run on those GPUs;
+# the image otherwise ships only NVIDIA's manifest. Both are probed before use, by a
+# real encode and a pixel compare. lavapipe's manifest goes: it is Vulkan on the CPU,
+# and slower there than the CPU paths it would displace.
 # WHY libfribidi0: Pillow's wheels carry HarfBuzz but load FriBiDi from the
 # system; without it an Arabic or Hebrew title is drawn unshaped (#1101).
 # WHY postgresql-client: `store backup` / `store restore` run pg_dump and
@@ -160,11 +178,20 @@ RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     libxrender1 \
     postgresql-client \
     && if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
-         apt-get install -y --no-install-recommends \
-           intel-media-va-driver \
+         . /etc/os-release \
+         && printf 'Types: deb\nURIs: http://deb.debian.org/debian\nSuites: %s %s-updates\nComponents: non-free\nSigned-By: /usr/share/keyrings/debian-archive-keyring.pgp\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" > /etc/apt/sources.list.d/debian-non-free.sources \
+         && printf 'Package: intel-media-va-driver-non-free intel-media-va-driver-non-free:amd64\nPin: release c=non-free\nPin-Priority: 500\n\nPackage: *\nPin: release c=non-free\nPin-Priority: -1\n' \
+              > /etc/apt/preferences.d/non-free-intel-media-only \
+         && apt-get update -o APT::Update::Error-Mode=any \
+         && apt-get install -y --no-install-recommends \
+           intel-media-va-driver-non-free \
            i965-va-driver \
+           libmfx-gen1.2 \
            mesa-va-drivers \
-           vainfo; \
+           mesa-vulkan-drivers \
+           vainfo \
+         && rm -f /usr/share/vulkan/icd.d/lvp_icd.*.json; \
        fi \
     && rm -rf /var/lib/apt/lists/*
 
@@ -210,6 +237,9 @@ ENV HOME=/home/immich
 # Generated videos must land on the volume the compose quickstart mounts;
 # the app default (~/Videos/Memories) would resolve inside the container.
 ENV IMMICH_MEMORIES_OUTPUT__DIRECTORY=/app/output
+# Detector models must land on the state volume too: the Hugging Face default
+# (~/.cache) sits outside it, so every recreated container downloaded them again.
+ENV IMMICH_MEMORIES_EDITORIAL__PREPARATION__DETECTOR_CACHE_DIR=/home/immich/.immich-memories/models/huggingface
 
 # Switch to non-root user
 USER immich
@@ -217,8 +247,10 @@ USER immich
 # Expose NiceGUI port
 EXPOSE 8080
 
-# Health check (use python instead of curl since slim image doesn't include curl)
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+# Health check (use python instead of curl since slim image doesn't include curl).
+# WHY 2 minutes to start: a first boot migrates the store before /health/live answers,
+# which takes longer than 5 s on a small ARM box or a NAS.
+HEALTHCHECK --interval=30s --timeout=10s --start-period=2m --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health/live', timeout=8)"]
 
 # Default command: run the UI

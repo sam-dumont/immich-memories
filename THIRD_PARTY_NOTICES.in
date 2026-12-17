@@ -88,6 +88,18 @@ llama.cpp (CUDA caption runtime)
   Copyright: 2023-2026 The ggml authors
   URL: https://github.com/ggml-org/llama.cpp
 
+Intel Media Driver for VAAPI, non-free build (intel-media-va-driver-non-free)
+  Role: the amd64 app image's Intel VA-API and Quick Sync driver; it carries Intel's
+    prebuilt GPU kernels, which the main build leaves out
+  Artifact: Debian trixie non-free package 25.2.3+ds1-1, installed by apt in the
+    amd64 app image
+  License: MIT (Expat), prebuilt kernels included; googletest parts BSD-3-Clause.
+    Debian files it under non-free because the kernels ship without source.
+    The package's copyright file is reproduced at
+    /usr/share/licenses/intel-media-driver-non-free/copyright in the app image
+  Copyright: 2007-2024 Intel Corporation and others (see the copyright file)
+  URL: https://github.com/intel/media-driver
+
 Marqo NSFW image detector (Marqo/nsfw-image-detection-384)
   Role: the sensitive-content detector behind the family-viewing gate
   Artifact: nsfw-marqo-384-924658f1.onnx, an ONNX export of revision

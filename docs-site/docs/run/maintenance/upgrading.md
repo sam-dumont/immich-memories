@@ -56,6 +56,15 @@ The app image and both inference images (CPU and CUDA) moved from Python 3.11 to
 you pull and run needs nothing. An image you build on top of ours, or extra packages you install
 into it, need wheels for 3.13.
 
+### Detector models stay on the config volume
+
+The image now sets `IMMICH_MEMORIES_EDITORIAL__PREPARATION__DETECTOR_CACHE_DIR` to
+`/home/immich/.immich-memories/models/huggingface`, so downloaded detector models survive a
+recreated container. Like every environment variable, it wins over `config.yaml` and Settings. If
+you had pointed `editorial.preparation.detector_cache_dir` somewhere else in either, set that path
+in the container's environment instead. A Compose file that already sets the variable keeps its
+own value.
+
 ### Native installs move to Python 3.13
 
 The upgrade command ([uv / pip](#uv--pip)) now says `--python 3.13`, so running it rebuilds the

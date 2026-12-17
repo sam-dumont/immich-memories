@@ -726,6 +726,7 @@ markers = [
     "install_checks: meets the real pre-run install checks instead of an install that ran models fetch",
     "real_mounts: reads this machine's own mount table instead of the suite's local one",
     "container: runs the built image through docker compose (run with: make test-container)",
+    "intel_gpu: needs an Intel GPU; opt in with TEST_INTEL_GPU=1 (make test-intel-gpu)",
     "feature(id): checks an advertised feature, by its row id in tests/features/inventory.yaml (make feature-check)",
     "fake_immich_only(reason): a feature test only the fake Immich can drive; the real-Immich pass skips it with the reason",
     "real_immich_only: a feature test that needs a real Immich (make test-features-real-immich); the fake pass skips it",

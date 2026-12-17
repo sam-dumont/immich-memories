@@ -115,8 +115,17 @@ classifiers needed for films. With `tier: auto`, Metal also selects GPU preparat
 
 ### Intel Quick Sync and AMD VAAPI
 
-The amd64 image includes Intel and Mesa VA-API drivers. On a native Linux install, use
-`intel-media-va-driver` (or its non-free variant) or `mesa-va-drivers`.
+The amd64 image includes Intel and Mesa VA-API drivers, Intel's Quick Sync runtime
+(`libmfx-gen1.2`) and Mesa's Vulkan drivers for Intel and AMD. Its Intel driver is Debian's
+non-free iHD build: MIT like the main build, plus Intel's prebuilt GPU kernels, which the main
+build leaves out. On a native Linux install, use `intel-media-va-driver-non-free` (or
+`intel-media-va-driver`, without the kernels) or `mesa-va-drivers`, plus `libmfx-gen1.2` for
+Quick Sync and `mesa-vulkan-drivers` for Vulkan.
+
+On an Intel GPU from Tiger Lake on (Arc included), Quick Sync encodes the film. Older Intel chips
+fall back to VA-API on the same chip, and the log says once why Quick Sync didn't start. With the
+Vulkan driver, title effects and HDR tone mapping run on the Intel or AMD GPU too, after the same
+probes as on NVIDIA.
 
 Pass the render device and its host numeric GID:
 

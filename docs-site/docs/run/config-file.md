@@ -64,7 +64,7 @@ The shipped Compose file and image always set these, so YAML and Settings cannot
 | Runtime key | Docker value |
 |---|---|
 | `immich.url` | `IMMICH_URL`, default `http://immich-server:2283` |
-| `editorial.preparation.detector_cache_dir` | `/home/immich/.immich-memories/models/huggingface` |
+| `editorial.preparation.detector_cache_dir` | `/home/immich/.immich-memories/models/huggingface` (image default) |
 | `output.directory` | `/app/output` (image default) |
 
 `IMMICH_API_KEY` also pins `immich.api_key` when nonempty. The auth pair takes effect when both

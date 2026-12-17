@@ -72,3 +72,43 @@ def test_a_render_node_that_cannot_be_opened_stays_a_warning(caplog) -> None:
 
 def test_hardware_encoding_asked_for_and_missing_is_a_warning(caplog) -> None:
     assert _libva_levels(backend="vaapi", dri_present=False, caplog=caplog) == [logging.WARNING]
+
+
+# What a QSV probe prints on an Intel GPU whose libva works when the oneVPL GPU runtime
+# (`libmfx-gen1.2`) is missing: MFX_ERR_NOT_FOUND, then the same device line VAAPI prints.
+QSV_NO_RUNTIME_STDERR = (
+    "[AVHWDeviceContext @ 0x1] Error creating a MFX session: -9.\n"
+    "Device creation failed: -1313558101.\n"
+    "Failed to set value 'qsv=hw' for option 'init_hw_device': Unknown error occurred\n"
+)
+
+
+def _qsv_probe_without_runtime(caplog) -> list[logging.LogRecord]:
+    from immich_memories.processing import hardware
+
+    hardware._advice_given.clear()
+    caplog.clear()
+    failed = subprocess.CompletedProcess([], 1, stdout="", stderr=QSV_NO_RUNTIME_STDERR)
+    # WHY: ffmpeg is the external boundary, and the host's /dev/dri must not decide the level.
+    with (
+        patch("immich_memories.processing.hardware.subprocess.run", return_value=failed),
+        patch("immich_memories.processing.hardware._dri_present", return_value=True),
+        caplog.at_level(logging.INFO, logger="immich_memories.processing.hardware"),
+    ):
+        assert probe_ffmpeg_encode(["-c:v", "hevc_qsv"], upload="qsv") is False
+    return [r for r in caplog.records if r.levelno >= logging.INFO]
+
+
+def test_a_qsv_session_failure_names_the_missing_onevpl_runtime(caplog) -> None:
+    records = _qsv_probe_without_runtime(caplog)
+
+    text = "\n".join(r.getMessage() for r in records)
+    assert "libmfx-gen1.2" in text
+    assert "render group" not in text
+    assert "/dev/dri" not in text
+
+
+def test_a_missing_qsv_runtime_is_an_info_line_since_vaapi_covers_the_chip(caplog) -> None:
+    records = _qsv_probe_without_runtime(caplog)
+
+    assert [r.levelno for r in records] == [logging.INFO]
