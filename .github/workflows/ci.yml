@@ -127,6 +127,9 @@ jobs:
       - name: Third-party notices drift
         if: '!cancelled()'
         run: make notices-check
+      - name: Demucs locks drift
+        if: '!cancelled()'
+        run: make demucs-locks-check
       - name: Type Check (mypy)
         if: '!cancelled()'
         run: make typecheck

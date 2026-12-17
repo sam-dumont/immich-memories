@@ -7,9 +7,12 @@ version: 2
 updates:
   - package-ecosystem: uv
     directory: /
-    # Regenerate these coupled Torch/CUDA locks with make demucs-locks.
+    # Regenerate these coupled Torch/CUDA locks with make demucs-locks. The .in goes too:
+    # a bump there alone left the locks behind, and torch for Demucs moves by hand after a
+    # listening check (#3099). dependabot-notices.yml regenerates the locks on uv.lock bumps.
     exclude-paths:
       - "docker/demucs-*-requirements.txt"
+      - "docker/demucs-requirements.in"
     schedule:
       interval: weekly
     open-pull-requests-limit: 3

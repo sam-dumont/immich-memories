@@ -1,5 +1,8 @@
+# Dependabot skips this file: torch, torchaudio and demucs move together, by hand (#3099), with
+# `make demucs-locks`, because a new torch changes the stems. setuptools takes uv.lock's
+# version through the constraints; the floor is the patched release.
 demucs==4.0.1
 soundfile==0.14.0
-torch==2.15.0
-torchaudio==2.11.1
-setuptools==84.2.1
+torch==2.14.1
+torchaudio==2.11.0
+setuptools>=84.1.0

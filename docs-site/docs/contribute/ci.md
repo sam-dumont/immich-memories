@@ -152,6 +152,7 @@ selection miss surfaces on the merge's own run, before any release.
 | Secrets | Gitleaks | Committed API keys |
 | Dependencies | pip-audit + deptry | Known CVEs; unused, missing or transitive imports |
 | Install commands | `make install-resolve-check` | A documented install (Apple Silicon with `laya-mlx`, Linux, CUDA) that PyPI can no longer resolve |
+| Demucs locks | `make demucs-locks-check` | `docker/demucs-*-requirements.txt` that `make demucs-locks` no longer reproduces from `docker/demucs-requirements.in` and `uv.lock` |
 | Architecture | import-linter | The core packages (`analysis`, `config`, `processing`, `titles`, `people`, `store`, `triage`, `operations`, `free_text`) must not import `cli`, and neither may `audio`. They plus `cache` and `tracking` must not import the web server (`web`). `web` runs the CLI as a child process and never imports it. Each `analysis` stage imports only the stages below it ([Architecture](./architecture.md#composition-over-inheritance)). The inference service in `services/inference` imports neither `web` nor `cli`, and the app never imports it |
 | Private imports | `make private-imports` | A module importing another module's `_private` names |
 | Compose | `make compose-check` | A `docker-compose.yml` that only parses with the repo beside it |

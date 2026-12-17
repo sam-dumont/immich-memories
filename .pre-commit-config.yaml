@@ -249,6 +249,13 @@ repos:
         pass_filenames: false
         files: ^(uv\.lock|THIRD_PARTY_NOTICES(?:\.in)?)$
 
+      - id: demucs-locks-check
+        name: Demucs locks match their .in and uv.lock
+        entry: make demucs-locks-check
+        language: system
+        pass_filenames: false
+        files: ^(uv\.lock|docker/demucs-[^/]+)$
+
       - id: compose-check
         name: docker-compose.yml stands alone
         entry: make compose-check
