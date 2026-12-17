@@ -1048,7 +1048,7 @@ src/immich_memories/
 │   ├── text_mood.py            # Banked music judgment from saved cut text; private answering-route record
 │   ├── film_mood.py            # The music mood from the film's own facts when no model answers
 │   ├── generated_audio.py      # Decode and reject silent/non-finite generator output before fallback
-│   ├── music_pipeline.py       # Multi-provider pipeline (ACE-Step -> MusicGen fallback)
+│   ├── music_pipeline.py       # Multi-provider pipeline (Flash or ACE-Step -> MusicGen fallback)
 │   ├── take_join.py            # One film's generated takes joined on bar lines; one library track looped onto itself
 │   ├── bundled_music.py        # The 28 bundled royalty-free tracks (`music` extra), used with no backend
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
@@ -1064,9 +1064,15 @@ src/immich_memories/
 │       ├── ace_step_backend.py # ACE-Step lib/API (mode choice, captions, REST protocol)
 │       ├── ace_step_checkpoints.py # Immutable Hugging Face revisions and isolated checkpoint cache
 │       ├── ace_step_runtime.py # ACE-Step in-process handlers: device, MLX/torch memory, one render
-│       ├── ace_step_model_choice.py # `model_variant: auto`: XL on 64 GB Macs / 16 GB GPUs, else 2B
+│       ├── ace_step_model_choice.py # `model_variant: auto`: Flash where installed and it fits (16 GB Macs / 4 GB GPUs, the run mode from `flash_plan.py`), else XL on 64 GB Macs / 16 GB GPUs, else the bundled library
 │       ├── ace_step_isolated.py # Local subprocess using the installer's separate audio environment
 │       ├── ace_step_captions.py # Dense caption templates
+│       ├── flash_backend.py    # ACE Music V1 Flash: one worker process per take, in `.venv-flash`
+│       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, song (imports acemusic only)
+│       ├── flash_environment.py # Flash's venv, weights folder, the licence's attribution text
+│       ├── flash_plan.py       # How Flash runs per host (stdlib only, run by install_flash.sh too) and the ladder of rungs a failed take steps down
+│       ├── flash_tempo.py      # Per-mood bpm bands Flash's planned tempo is held to
+│       ├── music_take.py       # A take's caption, key, seed and length, shared by both backends
 │       ├── inference_demucs.py # Owned inference HTTP stems, optional local fallback
 │       └── demucs_local.py     # Local Demucs stem separation (in-process)
 │

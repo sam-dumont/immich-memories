@@ -25,6 +25,7 @@ from typing import Any
 
 from immich_memories.audio.generators.ace_step_captions import MOOD_PROFILES
 from immich_memories.audio.mood_analyzer import VideoMood
+from immich_memories.audio.style_gate import StyleGate
 
 # Quiet to lively; a fact moves the film's mood along it.
 _LADDER = ("calm", "peaceful", "tender", "playful", "happy", "exciting", "energetic")
@@ -37,6 +38,10 @@ _LIVELY_MOTION = 0.35
 _LIVELY_MUSIC = 0.2
 _LIVELY_CROWD = 0.3
 _QUIET_MOTION = 0.1
+# An action film (sports, a ski day) is one where most shots move: twice the share that already
+# makes a film lively. At _LIVELY_MOTION (a third of the shots) an ordinary holiday with some
+# video qualifies; the very energetic styles are for a film that is mostly motion.
+_ACTION_MOTION = 2 * _LIVELY_MOTION
 _GROUP_FACES = 3
 _TEMPO = {"low": "slow", "medium": "medium", "high": "fast"}
 _SEASONS = {
@@ -220,6 +225,27 @@ def rules_mood(facts: FilmFacts) -> RulesMood:
         step = max(step - 1, floor)
     mood = _LADDER[min(step, len(_LADDER) - 1)]
     return RulesMood(_video_mood(mood), tuple(reasons))
+
+
+def style_gate_for(facts: FilmFacts, mood: str | None) -> StyleGate:
+    """What the film earns: post-rock and drum and bass for action, funk for a party.
+
+    Both need an `energetic` film. Action is mostly motion (`_ACTION_MOTION`); a party has the
+    company the mood rules already count: music in the shots' own sound or groups of three or
+    more (`_LIVELY_MUSIC`, `_LIVELY_CROWD`). Without shots there is nothing to earn it from.
+    """
+    if mood != "energetic" or not facts.shots:
+        return StyleGate()
+    return StyleGate(
+        action=facts.share(facts.moving) >= _ACTION_MOTION,
+        party=facts.share(facts.with_music) >= _LIVELY_MUSIC
+        or facts.share(facts.crowded) >= _LIVELY_CROWD,
+    )
+
+
+def style_gate_for_clips(clips: Iterable[Any], mood: str | None) -> StyleGate:
+    """The gate of a film being rendered, from its clips and its music mood."""
+    return style_gate_for(facts_for_render(clips, None, memory_type=None), mood)
 
 
 def _video_mood(mood: str) -> VideoMood:

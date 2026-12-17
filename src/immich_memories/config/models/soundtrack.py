@@ -135,12 +135,14 @@ class ACEStepConfig(BaseModel):
     model_variant: str = Field(
         default="auto",
         description=(
-            "ACE-Step DiT model. 'auto' generates with the 4B XL turbo model on a Mac with "
-            "64 GB or more of unified memory or a GPU with 16 GB or more, and plays the "
-            "bundled library on a smaller host or when XL fails to load (never the 2B "
-            "model). In API mode it generates only when the server reports an XL model. "
-            "'xl-turbo' pins XL (in API mode: states that the server runs XL); 'turbo'/'base' "
-            "pin the weaker 2B family and log a warning"
+            "Which model makes the music. 'auto' generates with ACE Music V1 Flash where the "
+            "host holds it and it is installed (a Mac with 16 GB or more of unified memory, or "
+            "an NVIDIA GPU with 4 GB or more); a host that cannot run Flash uses the 4B XL turbo "
+            "ACE-Step model on a Mac with 64 GB or more or a GPU with 16 GB or more, and plays "
+            "the bundled library below that or when the model fails to load (never the 2B "
+            "model). 'flash' pins Flash. In API mode it generates only when the server reports "
+            "an XL model. 'xl-turbo' pins ACE-Step XL (in API mode: states that the server runs "
+            "XL); 'turbo'/'base' pin the weaker 2B family and log a warning"
         ),
     )
     lm_model_size: str = Field(

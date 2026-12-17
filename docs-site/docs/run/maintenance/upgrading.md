@@ -122,6 +122,18 @@ Without a flag they follow `upload.enabled`; a flag wins for that run. `runs ren
 upload only with the flag and ignore `upload.enabled`, so with `upload.enabled: true` a render now
 uploads unless you pass `--no-upload-to-immich`. Every existing command line keeps working.
 
+### Generated music: ACE Music V1 Flash
+
+`advanced.ace_step.model_variant: auto` now generates with ACE Music V1 Flash on a host that holds it
+(a Mac with 16 GB or more of unified memory, or an NVIDIA GPU with 4 GB or more) and has it
+installed: run `make install-flash` in each checkout, which downloads about 10 GB of weights once.
+A host without Flash installed keeps generating exactly as before, with ACE-Step XL where it fits,
+so nothing breaks on upgrade. `xl-turbo`, `turbo` and `base` keep their meaning, and no config key
+changed. Flash plans its own tempo and the app holds it to a band per mood; the bands are in
+[Generate a soundtrack](../../better/music.md#tempo). Trip hop and drum and bass join the styles
+the app picks by itself. The app now shows "ACE Music", linked to acemusic.ai, in its header and in
+the output of `--help` and `version`, because the Flash weights licence asks for it.
+
 ### Generated music: the XL model, 90-second takes
 
 Generated music comes only from the 4B XL turbo model. `advanced.ace_step.model_variant` defaults

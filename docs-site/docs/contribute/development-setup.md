@@ -40,12 +40,13 @@ Use `uv run --no-sync immich-memories ...` to preserve that separately installed
 repeat its install after an explicit environment sync. The [Mac recipe](../run/reference/mac-example.md)
 also checks HEIC decoding and the effective FFmpeg build before generation.
 
-**Rendering with generated music on a Mac? Also run `make install-acestep`.** None of the targets
-above install ACE-Step: it lives in a sibling `.venv-acestep` next to the checkout, so **every new
-clone and every git worktree needs its own `make install-acestep`**. Without it, a config with
-`ace_step.mode: lib` renders every film with a bundled track and one warning in the log.
-`immich-memories preflight` shows a **Music (ACE-Step)** warning when it is missing, and
-`make check-local-audio` proves the install end to end. Details: [Generated music](../reference/local-audio.md#local-runtime-and-repairs).
+**Rendering with generated music on a Mac? Also run `make install-flash`.** None of the targets
+above install the music model: ACE Music V1 Flash lives in a sibling `.venv-flash` next to the
+checkout, so **every new clone and every git worktree needs its own `make install-flash`** (the
+weights are downloaded once and shared). ACE-Step, the older model, has its own `make install-acestep`
+and `.venv-acestep`. Without either, a config with `ace_step.mode: lib` renders every film with a
+bundled track and one warning in the log. `immich-memories preflight` shows a **Music** warning when
+the model is missing, and `make check-local-audio` proves the ACE-Step install end to end. Details: [Generated music](../reference/local-audio.md#local-runtime-and-repairs).
 
 ## Households and cultures
 

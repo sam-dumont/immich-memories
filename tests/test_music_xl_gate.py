@@ -47,8 +47,8 @@ def generated(monkeypatch) -> list[str]:
 
 
 def test_a_small_mac_plays_the_bundled_library_and_says_why(tmp_path, monkeypatch, generated):
-    # WHY: a Mac with 32 GB, below the XL bar.
-    monkeypatch.setattr(ace_step_music_path, "measure_host", lambda: HostMemory(unified_gib=32.0))
+    # WHY: a Mac with 8 GB, below the bar.
+    monkeypatch.setattr(ace_step_music_path, "measure_host", lambda: HostMemory(unified_gib=8.0))
     monkeypatch.setattr(
         "immich_memories.audio.generators.ace_step_isolated.isolated_python", lambda: tmp_path
     )
@@ -59,7 +59,7 @@ def test_a_small_mac_plays_the_bundled_library_and_says_why(tmp_path, monkeypatc
     assert generated == []
     assert selection.path is not None and selection.path.suffix == ".mp3"
     warning = render_warning(selection.warning or "")
-    assert "32 GB" in warning and "bundled" in warning
+    assert "8 GB" in warning and "bundled" in warning
 
 
 def test_a_server_running_2b_plays_the_bundled_library(tmp_path, monkeypatch, generated):

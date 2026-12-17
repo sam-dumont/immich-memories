@@ -11,11 +11,13 @@ bundle's place for every mood it has a folder for.
 
 from __future__ import annotations
 
+import json
 import logging
 import random
 from pathlib import Path
 
 from immich_memories.audio.mood_analyzer import MOOD_FOLDERS
+from immich_memories.audio.style_gate import StyleGate, canonical_style
 
 logger = logging.getLogger(__name__)
 
@@ -85,8 +87,13 @@ def bundled_track_for_mood(
     mood: str | None,
     library: Path | None = None,
     cadence_seconds: float | None = None,
+    gate: StyleGate | None = None,
 ) -> Path | None:
     """Pick a bundled track for a mood, at random so repeats differ.
+
+    A track the library tags with a style the film has not earned (`StyleGate`: post-rock,
+    drum and bass, funk) is left out, as it is from the generator's styles. A library without
+    tags, which is every library today, is unaffected.
 
     Falls back to any bundled track when the mood has no folder of its own: some
     music beats silence, and the analyser's mood vocabulary is wider than the set
@@ -101,7 +108,7 @@ def bundled_track_for_mood(
     if root is None or not root.is_dir():
         return None
 
-    candidates = _mood_candidates(mood, root)
+    candidates = _gated(_mood_candidates(mood, root), root, gate or StyleGate())
     if not candidates:
         return None
 
@@ -153,3 +160,31 @@ def _fitting_track(candidates: list[Path], cadence_seconds: float | None) -> Pat
     from immich_memories.audio.track_tempo import track_for_cadence
 
     return track_for_cadence(candidates, cadence_seconds)
+
+
+# An optional `styles.json` at the library's root names the style of the tracks that have one:
+# {"energetic/track.opus": "postrock"}, keys relative to the library. Music-v3 can ship it.
+STYLES_FILE = "styles.json"
+
+
+def track_styles(root: Path) -> dict[str, str]:
+    """The library's per-track styles, or none when it ships no `styles.json`."""
+    try:
+        data = json.loads((root / STYLES_FILE).read_text())
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {str(k): canonical_style(str(v)) for k, v in data.items()}
+
+
+def _gated(tracks: list[Path], root: Path, gate: StyleGate) -> list[Path]:
+    """The tracks whose tagged style this film may have; an untagged track always may."""
+    styles = track_styles(root)
+    if not styles:
+        return tracks
+    return [
+        t
+        for t in tracks
+        if gate.allows(styles.get(t.relative_to(root).as_posix(), ""), t.parent.name)
+    ]

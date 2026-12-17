@@ -297,6 +297,9 @@ msgstr "このホストの GPU は {gib} GB です。XL モデルには 64 GB �
 msgid "warning.music_host_none"
 msgstr "このホストには使える GPU もユニファイドメモリもありません。XL モデルには 64 GB のユニファイドメモリか 16 GB の GPU が必要なため、同梱のライブラリを使います"
 
+msgid "warning.music_flash_missing"
+msgstr "このマシンには ACE Music V1 Flash がインストールされていないため、同梱ライブラリの曲が流れます。音楽を生成するにはインストールしてください（音楽のドキュメントを参照）"
+
 msgid "warning.music_server_unknown"
 msgstr "ACE-Step サーバーが動かしているモデルがわかりませんでした（接続できないか、/health に loaded_model がありません）。同梱のライブラリを使います。XL を動かしている場合は model_variant を 'xl-turbo' にしてください"
 

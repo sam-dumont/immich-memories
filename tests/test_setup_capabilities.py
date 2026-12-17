@@ -48,9 +48,9 @@ def test_a_host_below_the_xl_bar_says_films_play_the_bundled_library(monkeypatch
         raise AssertionError("a host below the XL bar must not generate")
 
     # WHY: host memory, the installed audio runtime and ML generation are external state.
-    monkeypatch.setattr(XL_HOST, _host(32))
+    monkeypatch.setattr(XL_HOST, _host(8))
     monkeypatch.setattr(
-        "immich_memories.audio.generators.memory_budget.available_memory_bytes", lambda: 24 * 2**30
+        "immich_memories.audio.generators.memory_budget.available_memory_bytes", lambda: 6 * 2**30
     )
     monkeypatch.setattr(
         "immich_memories.audio.generators.ace_step_isolated.isolated_python",
@@ -67,7 +67,7 @@ def test_a_host_below_the_xl_bar_says_films_play_the_bundled_library(monkeypatch
         ("ACE-Step xl-turbo / no planner", "bundled")
     ]
     assert "bundled library" in rows[0].message
-    assert "32 GB" in rows[0].message
+    assert "8 GB" in rows[0].message
 
 
 @pytest.mark.parametrize("audible", [True, False])

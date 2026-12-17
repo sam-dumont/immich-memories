@@ -8,6 +8,7 @@
 .venv
 .venv*
 .venv-acestep
+.venv-flash
 .worktrees
 venv
 

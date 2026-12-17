@@ -297,6 +297,9 @@ msgstr "this host has a {gib} GB GPU; the XL model needs 64 GB of unified memory
 msgid "warning.music_host_none"
 msgstr "this host has no GPU or unified memory it can use; the XL model needs 64 GB of unified memory or a 16 GB GPU, so the bundled library plays"
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash is not installed on this host, so the bundled library plays; install it to generate music (see the music docs)"
+
 msgid "warning.music_server_unknown"
 msgstr "could not learn which model the ACE-Step server runs (unreachable, or no loaded_model on /health), so the bundled library plays; set model_variant to 'xl-turbo' if it runs XL"
 

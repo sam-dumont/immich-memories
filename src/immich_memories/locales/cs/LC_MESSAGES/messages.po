@@ -309,6 +309,9 @@ msgstr "GPU na tomto počítači má {gib} GB paměti. Model XL potřebuje 64 GB
 msgid "warning.music_host_none"
 msgstr "Tento počítač nemá GPU ani použitelnou sdílenou paměť. Model XL potřebuje 64 GB sdílené paměti nebo GPU s 16 GB, proto hraje hudba z přibalené knihovny."
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash není na tomto počítači nainstalován, proto hraje přibalená knihovna; nainstalujte jej, aby se hudba generovala (viz dokumentace hudby)"
+
 msgid "warning.music_server_unknown"
 msgstr "Model na serveru ACE-Step se nepodařilo zjistit. Server je nedostupný nebo v /health chybí loaded_model. Hraje hudba z přibalené knihovny. Pokud server používá XL, nastavte model_variant na 'xl-turbo'."
 

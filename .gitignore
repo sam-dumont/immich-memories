@@ -43,6 +43,7 @@ complexipy_results_*.json
 .venv
 .venv-test/
 .venv-acestep/
+.venv-flash/
 .vscode/
 .worktrees/
 *.avi

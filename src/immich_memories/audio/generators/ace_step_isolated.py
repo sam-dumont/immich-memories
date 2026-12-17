@@ -80,11 +80,14 @@ def request_from_payload(data: dict[str, Any]) -> GenerationRequest:
     ACE-Step track, and the film fell back to a bundled one.
     """
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.style_gate import StyleGate
 
     request = GenerationRequest(**data)
     request.output_dir = Path(request.output_dir)
     if isinstance(request.mood_detail, dict):
         request.mood_detail = VideoMood(**request.mood_detail)
+    if isinstance(request.style_gate, dict):
+        request.style_gate = StyleGate(**request.style_gate)
     return request
 
 

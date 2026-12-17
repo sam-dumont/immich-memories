@@ -126,7 +126,8 @@ covers home, people, language, backups and automation.
   2019–2025". Those are the app's own titles, never a model's. Model-written titles and
   summaries are an experimental opt-in (`--llm-title`).
   Every film gets a bundled track, or your own music folder. Maps and generated music are
-  optional extras with their own setup.
+  optional extras with their own setup. Generated music is made by [ACE Music](https://acemusic.ai)
+  V1 Flash (acemusic.ai).
 - **Automate it later.** A daily timer picks one memory worth making (a trip, a birthday, last
   month) and can upload it to Immich, with its title and story summary as the description, or
   keep it on disk. Tags for the type, years and stories are opt-in (`upload.film_tags`). Make a

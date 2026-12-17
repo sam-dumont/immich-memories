@@ -14,11 +14,10 @@ import pytest
 from immich_memories.audio.generators.ace_step_backend import (
     ACEStepBackend,
     ACEStepConfig,
-    _detect_season,
-    _mood_to_structured_prompt,
 )
 from immich_memories.audio.generators.ace_step_checkpoints import CHECKPOINT_SET
 from immich_memories.audio.generators.base import GenerationRequest
+from immich_memories.audio.generators.music_take import detect_season, mood_to_structured_prompt
 from tests.ace_step_downloads import snapshot_module
 from tests.module_stubs import swapped_modules
 
@@ -32,7 +31,7 @@ def no_installed_audio_environment(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
-# _detect_season
+# detect_season
 # ---------------------------------------------------------------------------
 
 
@@ -65,17 +64,17 @@ class TestDetectSeason:
         ],
     )
     def test_detects_season_from_mood(self, mood, expected):
-        assert _detect_season(mood) == expected
+        assert detect_season(mood) == expected
 
 
 # ---------------------------------------------------------------------------
-# _mood_to_structured_prompt
+# mood_to_structured_prompt
 # ---------------------------------------------------------------------------
 
 
 class TestMoodToStructuredPrompt:
     def test_returns_caption_result(self):
-        result = _mood_to_structured_prompt("happy")
+        result = mood_to_structured_prompt("happy")
         assert hasattr(result, "caption")
         assert hasattr(result, "lyrics")
         assert hasattr(result, "bpm")
@@ -83,11 +82,11 @@ class TestMoodToStructuredPrompt:
         assert hasattr(result, "time_signature")
 
     def test_bpm_is_positive(self):
-        result = _mood_to_structured_prompt("energetic")
+        result = mood_to_structured_prompt("energetic")
         assert result.bpm > 0
 
     def test_with_scene_moods(self):
-        result = _mood_to_structured_prompt("happy", scene_moods=["happy", "calm", "energetic"])
+        result = mood_to_structured_prompt("happy", scene_moods=["happy", "calm", "energetic"])
         assert result.caption != ""
 
 

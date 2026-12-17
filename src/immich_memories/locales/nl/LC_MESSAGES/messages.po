@@ -302,6 +302,9 @@ msgstr "deze machine heeft een GPU van {gib} GB; het XL-model heeft 64 GB unifie
 msgid "warning.music_host_none"
 msgstr "deze machine heeft geen GPU of bruikbaar unified memory; het XL-model heeft 64 GB unified memory of een GPU van 16 GB nodig, dus speelt de meegeleverde bibliotheek"
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash is niet geïnstalleerd op deze machine, dus de meegeleverde bibliotheek speelt; installeer het om muziek te genereren (zie de muziekdocumentatie)"
+
 msgid "warning.music_server_unknown"
 msgstr "kon niet achterhalen welk model de ACE-Step-server draait (onbereikbaar, of geen loaded_model op /health), dus speelt de meegeleverde bibliotheek; zet model_variant op 'xl-turbo' als hij XL draait"
 

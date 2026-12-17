@@ -8,9 +8,9 @@ Your film already gets music: a bundled track, or an audio file you choose. A ge
 
 The music reads the season in your home base's hemisphere, the same way titles do (set the home base in Settings, or `trips.homebase_latitude`). The mood follows what the film is. A birthday or a trip gets a lively mood, an ordinary month moves with how many of its shots play, and a quiet month of still photos gets calm. A text reader can choose it from the cut's text; without one, the film's own facts do. [How the music is picked](../reference/output-rendering.md#music) has the table.
 
-The generator picks a style from the film's mood, and the pick follows what was kept in listening tests on real films. Each mood has its own short list: calm leans on solo piano, lo-fi, neo-soul and downtempo; tender on lo-fi, piano and neo-soul; nostalgic on lo-fi, neo-soul, piano and post-rock; happy on city pop and lo-fi; energetic on funk, lo-fi and post-rock. A style that was kept in fewer than four takes out of ten for a mood is left out of that mood. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal exist in the caption matrix but the app never picks them by itself.
+The generator picks a style from the film's mood, and the pick follows what was kept in listening tests on real films. Each mood has its own short list: calm leans on solo piano, lo-fi, neo-soul, downtempo and trip hop; tender on lo-fi, piano and neo-soul; nostalgic on lo-fi, neo-soul, piano, post-rock and trip hop; happy on city pop and lo-fi; energetic on funk, lo-fi, post-rock and drum and bass. A style that was kept in fewer than four takes out of ten for a mood is left out of that mood. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal exist in the caption matrix but the app never picks them by itself. When the reader names a genre or a style for the film, that wins over the list.
 
-A generated soundtrack plays as one piece. With ACE-Step, a film up to 82 seconds gets a single take asked 8 seconds longer and cut at the last frame, so the take's closing bars and the silence after them never play over the ending card; a longer one joins up to 3 takes of at most 90 seconds that share one style, tempo and key, on a bar line, and repeats them past 270 seconds. Every take gets a key and a 4/4 meter chosen with the mood, because ACE-Step left to guess did worse in every style.
+A generated soundtrack plays as one piece. With ACE Music V1 Flash or ACE-Step, a film up to 82 seconds gets a single take asked 8 seconds longer and cut at the last frame, so the take's closing bars and the silence after them never play over the ending card; a longer one joins up to 3 takes of at most 90 seconds that share one style, tempo and key, on a bar line, and repeats them past 270 seconds. Every take gets a key and a 4/4 meter chosen with the mood, because the models left to guess did worse in every style.
 
 Without a generator, a film plays one bundled track, looped onto itself where its own music repeats, so it never jumps to a different piece. The bundled mix is mastered to the same loudness as a generated one.
 
@@ -18,23 +18,21 @@ Choose the route for your machine:
 
 | Setup | Route |
 |---|---|
-| Apple Silicon checkout | Local ACE-Step, in a separate audio environment. |
-| Native NVIDIA checkout | Local ACE-Step, or an ACE-Step API server. |
+| Apple Silicon checkout | Local ACE Music V1 Flash, in a separate audio environment. |
+| Native NVIDIA checkout | Local ACE Music V1 Flash, or an ACE-Step API server. |
 | App container | An ACE-Step API server. |
 | Existing MusicGen server | MusicGen API, also usable as an ACE-Step fallback. |
 
 ## Local on a Mac
 
-From your checkout:
+Film music comes from [ACE Music](https://acemusic.ai) V1 Flash. From your checkout:
 
 ```bash
 make dev-mac
-make install-acestep
-make check-local-audio
+make install-flash
 ```
 
-Every checkout and worktree needs its own `make install-acestep`. The audio stack lives in `.venv-acestep` next to the checkout. The check generates and separates real audio locally; a bundled fallback does not pass it.
-It picks the model the same way films do, so it loads the 4B XL model without a planner: about **21 GB free for resident weights** and **20 GB on disk**. On a host below the XL bar (described below) it generates nothing: it says films there play the bundled library and fails, since a pass on the 2B model wouldn't tell you anything about your films.
+Every checkout and worktree needs its own `make install-flash`. The model lives in `.venv-flash` next to the checkout. The weights, about 10 GB, are downloaded once into `~/.local/share/acemusic/models` (set `ACEMUSIC_MODELS_DIR` to put them elsewhere) and shared by every checkout. Flash follows its own launch table for the memory it has: a Max or Ultra Mac streams, every other Mac writes the whole song first and renders it afterwards (`--staged`, 4-bit language model). A staged 60 s take took about 7 GB of system memory on an Apple Silicon Mac, so the default asks for 16 GB or more of unified memory. Flash's weights are under the [ACE Music v1 Flash Community License](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/main/LICENSE), which is why this app credits ACE Music with a link to [acemusic.ai](https://acemusic.ai) in its header and in the output of `--help` and `version`.
 
 Then turn it on:
 
@@ -43,18 +41,46 @@ advanced:
   ace_step:
     enabled: true
     mode: lib
-    use_lm: false
 ```
 
-Music is generated only when it comes from the 4B XL model, which sounds clearly better than the 2B one (in paired listening XL won 11 of 14). With `model_variant: auto`, the default, a Mac with 64 GB or more of unified memory, or an NVIDIA GPU with 16 GB or more, generates with XL. A smaller host plays a [bundled track](../make/titles-maps-music.md) instead, and so does a host where XL fails to load; the bundled tracks were made with XL and listened to. The run log and the report say "bundled track" with the reason, and `immich-memories preflight` shows the same line. Set `model_variant: xl-turbo` to always try XL. `turbo` and `base` still run the 2B model as written, with a warning once per run that names `auto`, `xl-turbo` and the bundled library.
+`model_variant: auto`, the default, generates with Flash on a host that holds it and has it installed. A host that cannot run it plays a [bundled track](../make/titles-maps-music.md) instead, and so does a host where Flash fails to run. The run log and the report say "bundled track" with the reason, and `immich-memories preflight` shows the same line and names the model it found. `model_variant: flash` pins Flash; `xl-turbo`, `turbo` and `base` pin the older ACE-Step models and keep working as written (see [ACE-Step](#ace-step-on-a-mac)).
 
-The 2B profile without its planner needs about **7 GB free for resident weights** and **6 GB on disk**; XL needs about **21 GB** and **20 GB**. An app-owned local reader releases its model memory before local music or stem separation. An external reader server owns its own memory and must leave enough free for audio. Larger profiles, supported platform versions and audio-environment repairs are in the [audio runtime reference](../reference/local-audio.md#memory-and-disk).
+A 60 second track takes about 30 seconds on an M5 Max, and a 90 second one about 50. Flash runs in a worker process for each take, one model process at a time, and the worker is gone when the take is. An app-owned local reader releases its model memory before local music or stem separation. An external reader server owns its own memory and must leave enough free for audio.
+
+### Tempo
+
+Music steps down with the hardware, all the way to no generation. A film starts on the best rung its host can run: Flash as the host allows (streamed before staged), then Flash's low-memory configuration (the INT4 language model, every low-VRAM switch, a float32 decoder, compile off), then ACE-Step XL where it fits, then the bundled library. A take that fails on a rung (out of memory, a CUDA error, a worker that dies or times out, silent or non-finite audio) is tried once on the next one, and the log says which rung failed and why. The film itself never fails because of its music. `immich-memories preflight` and `capabilities` show the rung a host starts on.
+
+The film chooses the key and a 4/4 meter, as for every generator. Flash plans the tempo itself, and left alone it once wrote 167 bpm for a serene solo piano. The app asks Flash for its plan first, moves a tempo that falls outside the mood's band to the nearest edge, and generates the take at that tempo. A tempo inside the band is kept as Flash wrote it. The log line of a take shows both numbers.
+
+| Mood | bpm | Mood | bpm | Mood | bpm |
+|---|---|---|---|---|---|
+| calm | 50 to 100 | nostalgic | 55 to 110 | happy | 75 to 145 |
+| peaceful | 50 to 105 | mysterious | 60 to 115 | inspiring | 80 to 155 |
+| sad | 50 to 105 | tender | 65 to 120 | uplifting | 80 to 160 |
+| melancholic | 55 to 105 | romantic | 65 to 130 | exciting | 85 to 165 |
+| dramatic | 85 to 170 | playful | 70 to 140 | energetic | 90 to 170 |
+
+Each band runs from the slowest to the fastest tempo the app's caption tables give that mood across their styles. Drum and bass keeps 160 to 176 bpm and trip hop 65 to 100, whatever the mood.
+
+### ACE-Step on a Mac
+
+ACE-Step 1.5 stays supported. A host that holds ACE-Step XL but has no Flash installed keeps generating with XL, and pinning `model_variant: xl-turbo` always uses it. From your checkout:
+
+```bash
+make install-acestep
+make check-local-audio
+```
+
+Every checkout and worktree needs its own `make install-acestep`. The audio stack lives in `.venv-acestep` next to the checkout. The check generates and separates real audio locally; a bundled fallback does not pass it. It picks the model the same way films do: with Flash installed it generates with Flash, otherwise with the 4B XL model without a planner (about **21 GB free for resident weights** and **20 GB on disk**), and on a host below both bars it generates nothing and fails, since a pass on the 2B model wouldn't tell you anything about your films.
+
+ACE-Step music is generated only when it comes from the 4B XL model, which sounds clearly better than the 2B one (in paired listening XL won 11 of 14). A Mac with 64 GB or more of unified memory, or an NVIDIA GPU with 16 GB or more, runs it. `turbo` and `base` still run the 2B model as written, with a warning once per run that names `auto`, `xl-turbo` and the bundled library.
+
+The 2B profile without its planner needs about **7 GB free for resident weights** and **6 GB on disk**; XL needs about **21 GB** and **20 GB**. Larger profiles, supported platform versions and audio-environment repairs are in the [audio runtime reference](../reference/local-audio.md#memory-and-disk).
 
 ## Local on NVIDIA
 
-Native Linux checkouts can use the same `lib` configuration. CUDA offload is on by default: models move back to CPU between audio phases to reduce VRAM use. Set `advanced.ace_step.cpu_offload: false` only when the GPU can keep them resident.
-
-The setting does not affect Apple Silicon or API servers. See [runtime requirements](../reference/local-audio.md) before installing the native audio stack.
+Native Linux checkouts take the same `lib` configuration and `make install-flash`. Flash runs on a card with 4 GB or more and 16 GiB of host memory, staged, through its captured-graph runtime (no vLLM). Pascal and Volta cards get torch 2.14.1 (cu126), Turing cards run with compile off and a float32 decoder, and every host that has no C compiler gets one from `make install-flash`. A GTX 1070 and a T1000 each made a 30 s take, in 350 s and 313 s; Ampere and newer are untested. That is five to six minutes for 30 seconds of music, so a cluster should use the Mac (#3111). ACE-Step on NVIDIA still offloads to the CPU between audio phases by default; set `advanced.ace_step.cpu_offload: false` only when the GPU can keep ACE-Step's models resident. The setting does not affect Flash, Apple Silicon or API servers. See [runtime requirements](../reference/local-audio.md) before installing the native audio stack.
 
 ## API server
 

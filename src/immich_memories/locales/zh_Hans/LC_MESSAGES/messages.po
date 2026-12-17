@@ -297,6 +297,9 @@ msgstr "此主机有 {gib} GB 的 GPU；XL 模型需要 64 GB 统一内存或 16
 msgid "warning.music_host_none"
 msgstr "此主机没有可用的 GPU 或统一内存；XL 模型需要 64 GB 统一内存或 16 GB 的 GPU，因此播放内置曲库"
 
+msgid "warning.music_flash_missing"
+msgstr "此设备未安装 ACE Music V1 Flash，因此播放内置曲库；安装后即可生成音乐（参见音乐文档）"
+
 msgid "warning.music_server_unknown"
 msgstr "无法得知 ACE-Step 服务器运行的模型（无法连接，或 /health 中没有 loaded_model），因此播放内置曲库；如果它运行的是 XL，请将 model_variant 设为 'xl-turbo'"
 

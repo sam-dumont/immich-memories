@@ -303,6 +303,9 @@ msgstr "cette machine a un GPU de {gib} Go ; le modèle XL demande 64 Go de mém
 msgid "warning.music_host_none"
 msgstr "cette machine n'a ni GPU ni mémoire unifiée utilisable ; le modèle XL demande 64 Go de mémoire unifiée ou un GPU de 16 Go, donc la bibliothèque intégrée est utilisée"
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash n'est pas installé sur cette machine, donc la bibliothèque intégrée est utilisée ; installez-le pour générer la musique (voir la documentation de la musique)"
+
 msgid "warning.music_server_unknown"
 msgstr "impossible de savoir quel modèle tourne sur le serveur ACE-Step (injoignable, ou pas de loaded_model sur /health), donc la bibliothèque intégrée est utilisée ; réglez model_variant sur 'xl-turbo' s'il fait tourner XL"
 

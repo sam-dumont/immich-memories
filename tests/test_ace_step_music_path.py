@@ -31,10 +31,12 @@ def test_local_auto_generates_only_where_xl_fits(host, generates):
 
 
 def test_a_small_host_explains_why_it_uses_the_library():
-    result = decide_music_path(mode="lib", configured="auto", host=SMALL_MAC, server_model=None)
+    result = decide_music_path(
+        mode="lib", configured="auto", host=HostMemory(unified_gib=8.0), server_model=None
+    )
 
     reason = render_warning(result.reason)
-    assert "32 GB" in reason and "bundled library" in reason
+    assert "8 GB" in reason and "bundled library" in reason
 
 
 @pytest.mark.parametrize("variant", ["xl-turbo", "acestep-v15-xl-turbo", "xl-base"])
@@ -135,3 +137,64 @@ def test_one_dropped_probe_does_not_make_the_server_unknown(monkeypatch):
     monkeypatch.setattr(path_module.time, "sleep", lambda _s: None)  # WHY: no real waiting
 
     assert server_model("http://ace:8000") == "acestep-v15-xl-turbo"
+
+
+FLASH_MAC = HostMemory(unified_gib=32.0)
+FLASH_GPU = HostMemory(gpu_gib=8.0)
+
+
+@pytest.mark.parametrize("host", [BIG_MAC, FLASH_MAC, BIG_GPU, FLASH_GPU])
+def test_auto_generates_with_flash_where_it_fits_and_is_installed(host):
+    result = decide_music_path(
+        mode="lib", configured="auto", host=host, server_model=None, flash_installed=True
+    )
+
+    assert result.generate and result.engine == "flash"
+
+
+def test_auto_on_a_host_that_holds_flash_but_has_not_installed_it_says_what_is_missing():
+    result = decide_music_path(
+        mode="lib", configured="auto", host=FLASH_MAC, server_model=None, flash_installed=False
+    )
+
+    assert not result.generate
+    assert "ACE Music V1 Flash is not installed" in render_warning(result.reason)
+
+
+def test_a_host_that_holds_xl_keeps_xl_until_flash_is_installed():
+    result = decide_music_path(mode="lib", configured="auto", host=BIG_MAC, server_model=None)
+
+    assert result.generate and result.engine == "ace_step"
+
+
+def test_a_written_flash_variant_on_a_host_that_cannot_hold_it_uses_the_library():
+    result = decide_music_path(
+        mode="lib",
+        configured="flash",
+        host=HostMemory(unified_gib=8.0),
+        server_model=None,
+        flash_installed=True,
+    )
+
+    assert not result.generate and "bundled library" in render_warning(result.reason)
+
+
+@pytest.mark.parametrize("variant", ["xl-turbo", "turbo"])
+def test_a_written_ace_step_variant_wins_over_an_installed_flash(variant):
+    result = decide_music_path(
+        mode="lib", configured=variant, host=BIG_MAC, server_model=None, flash_installed=True
+    )
+
+    assert result.generate and result.engine == "ace_step"
+
+
+def test_api_mode_never_takes_flash():
+    result = decide_music_path(
+        mode="api",
+        configured="auto",
+        host=BIG_MAC,
+        server_model="acestep-v15-xl-turbo",
+        flash_installed=True,
+    )
+
+    assert result.generate and result.engine == "ace_step"

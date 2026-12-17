@@ -139,7 +139,7 @@ immich-memories capabilities [OPTIONS]
 
 | Flag | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--test-music` | boolean | false | Generate 15 seconds with the ACE-Step model films load on this host; may download models. |
+| `--test-music` | boolean | false | Generate 15 seconds with the music model films load on this host (ACE Music V1 Flash, else ACE-Step). |
 | `--verify-local` | boolean | false | Verify configured owned reader and cached local audio with synthetic inputs; no full-film certification |
 | `--json` | boolean | false | Print the report as JSON |
 

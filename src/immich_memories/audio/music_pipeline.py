@@ -36,6 +36,7 @@ from immich_memories.audio.music_generator_models import (
     MusicStems,
     VideoTimeline,
 )
+from immich_memories.audio.style_gate import StyleGate
 from immich_memories.audio.take_join import join_takes, trim_take
 from immich_memories.progress_text import Stage, coded
 
@@ -99,6 +100,7 @@ class MusicPipeline:
         photo_cadence_seconds: float | None = None,
         *,
         mood_detail: VideoMood | None = None,
+        style_gate: StyleGate | None = None,
         quality_gate: Callable[[Path], TrackQuality | None] | None = None,
     ) -> MusicGenerationResult:
         """Generate music using the first available backend, with fallback.
@@ -135,6 +137,7 @@ class MusicPipeline:
                 memory_type=memory_type,
                 photo_cadence_seconds=photo_cadence_seconds,
                 mood_detail=mood_detail,
+                style_gate=style_gate,
                 quality_gate=quality_gate,
             )
 
@@ -152,6 +155,7 @@ class MusicPipeline:
                 memory_type=memory_type,
                 photo_cadence_seconds=photo_cadence_seconds,
                 mood_detail=mood_detail,
+                style_gate=style_gate,
                 candidate_index=i,
                 num_versions=num_versions,
                 progress_callback=progress_callback,
@@ -200,6 +204,7 @@ class MusicPipeline:
         memory_type: str | None,
         photo_cadence_seconds: float | None,
         mood_detail: VideoMood | None,
+        style_gate: StyleGate | None,
         quality_gate: Callable[[Path], TrackQuality | None],
     ) -> MusicGenerationResult:
         """One take, scored for the log; a flagged score never regenerates (#2702)."""
@@ -213,6 +218,7 @@ class MusicPipeline:
             memory_type=memory_type,
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
+            style_gate=style_gate,
             candidate_index=0,
             num_versions=1,
             progress_callback=progress_callback,
@@ -259,6 +265,7 @@ class MusicPipeline:
         memory_type: str | None,
         photo_cadence_seconds: float | None,
         mood_detail: VideoMood | None,
+        style_gate: StyleGate | None = None,
         candidate_index: int,
         num_versions: int,
         progress_callback: Any | None,
@@ -284,6 +291,7 @@ class MusicPipeline:
             memory_type=memory_type,
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
+            style_gate=style_gate or StyleGate(),
             seed=secrets.randbelow(_SEED_RANGE),
         )
         progress = _VersionProgress(progress_callback, candidate_index)
@@ -501,20 +509,35 @@ async def _run(
     return result
 
 
-def _ace_step_generator(app_config) -> tuple[MusicGenerator | None, str]:
-    """The ACE-Step generator when it is on and will run XL, else None and why not."""
+def _ace_step_generators(app_config) -> tuple[list[MusicGenerator], str]:
+    """The generated-music backends, best rung first, and why none when there are none.
+
+    Flash's rungs when this host holds it and has it installed, then ACE-Step XL where it
+    fits (`ace_step_music_path`); a host without Flash gets XL alone. A take that fails on a
+    rung falls to the next one, and when the last fails the film plays the bundled library.
+    """
     from immich_memories.audio.generators.ace_step_music_path import music_path_for
     from immich_memories.audio.generators.factory import create_generator
 
     ace = getattr(app_config, "ace_step", None)
     if not (ace and ace.enabled):
-        return None, ""
+        return [], ""
     path = music_path_for(ace)
     if not path.generate:
         logger.info(f"Pipeline: ACE-Step skipped: {path.reason}")
-        return None, path.reason
-    logger.info(f"Pipeline: ACE-Step enabled (mode={ace.mode})")
-    return create_generator("ace_step", ace), ""
+        return [], path.reason
+    if path.engine != "flash":
+        logger.info(f"Pipeline: ACE-Step enabled (mode={ace.mode})")
+        return [create_generator("ace_step", ace)], ""
+    generators = [create_generator("flash", ace, plan=plan) for plan in path.rungs]
+    logger.info(
+        "Pipeline: music ladder: %s%s, then the bundled library",
+        ", ".join(g.name for g in generators),
+        ", ACE-Step XL" if path.xl_after else "",
+    )
+    if path.xl_after:
+        generators.append(create_generator("ace_step", ace))
+    return generators, ""
 
 
 def _require_generators(generators: list[MusicGenerator], skipped_because: str) -> None:
@@ -546,10 +569,9 @@ def create_pipeline(app_config, *, separate_stems: bool = True) -> MusicPipeline
     stem_separator: StemSeparator | None = None
 
     # ACE-Step as primary generator (if enabled)
-    ace_step, skipped_because = _ace_step_generator(app_config)
-    ace_step_enabled = ace_step is not None
-    if ace_step is not None:
-        generators.append(ace_step)
+    ace_step, skipped_because = _ace_step_generators(app_config)
+    ace_step_enabled = bool(ace_step)
+    generators.extend(ace_step)
 
     # MusicGen: stem separator always, and generation behind ACE-Step in the chain.
     # It used to be added as a generator only when ACE-Step was off, which left
