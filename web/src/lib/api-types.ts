@@ -1741,6 +1741,11 @@ export interface components {
         Connection: {
             /** Has Key */
             has_key: boolean;
+            /**
+             * Public Url
+             * @default
+             */
+            public_url: string;
             /** Url */
             url: string;
         };
@@ -1751,6 +1756,8 @@ export interface components {
              * @default
              */
             api_key: string;
+            /** Public Url */
+            public_url?: string | null;
             /** Url */
             url: string;
         };

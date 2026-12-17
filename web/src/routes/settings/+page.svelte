@@ -5,6 +5,7 @@
   import { api, post } from '#lib/api.ts';
   import type { components } from '#lib/api-types.ts';
   import { fileSize } from '#lib/format.ts';
+  import { internalHost } from '#lib/hosts.ts';
   import { N_, t } from '#lib/i18n.svelte.ts';
   import ModelSetup from '#lib/ModelSetup.svelte';
   import SettingsChecks from '#lib/SettingsChecks.svelte';
@@ -23,6 +24,9 @@
   let connection = $state<Connection | null>(null);
   let url = $state('');
   let key = $state('');
+  let publicUrl = $state('');
+  // Shown beside a URL only the app's network reaches, or once one is saved.
+  const askPublicUrl = $derived(internalHost(url) || Boolean(connection?.public_url));
   let greeting = $state('');
   let refusal = $state('');
   let checking = $state(false);
@@ -39,6 +43,7 @@
       connection = found;
       // Someone who started typing before the answer came keeps what they typed.
       if (!url) url = found.url;
+      if (!publicUrl) publicUrl = found.public_url;
     });
   });
 
@@ -50,7 +55,7 @@
     const response = await fetch(method === 'POST' ? '/api/v1/connection/test' : '/api/v1/connection', {
       method,
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ url, api_key: key }),
+      body: JSON.stringify({ url, api_key: key, ...(askPublicUrl ? { public_url: publicUrl } : {}) }),
     });
     const body = await response.json().catch(() => ({}));
     checking = false;
@@ -94,6 +99,12 @@
         <input class="rounded-lg border border-gray-300 bg-light px-3 py-2 dark:border-gray-700" type="password" bind:value={key} autocomplete="off"
           placeholder={connection?.has_key ? t('Saved - type a new key to replace it') : ''} />
       </label>
+      {#if askPublicUrl}
+        <label class="flex flex-col gap-1 text-sm font-medium sm:col-span-2">{t('Public URL')}
+          <input class="rounded-lg border border-gray-300 bg-light px-3 py-2 dark:border-gray-700" type="url" bind:value={publicUrl} placeholder="https://photos.example.com" autocomplete="url" />
+          <span class="text-xs font-normal text-gray-600 dark:text-gray-400">{t('Links to Immich in your browser use this address.')}</span>
+        </label>
+      {/if}
       <div class="flex flex-wrap items-center gap-2 sm:col-span-2">
         <Button type="submit" size="small" variant="outline" leadingIcon={mdiWifi} loading={checking}>{t('Test Connection')}</Button>
         <Button size="small" leadingIcon={mdiContentSaveOutline} disabled={checking} onclick={() => send('PUT')}>{t('Save Config')}</Button>

@@ -352,12 +352,16 @@ class Messages(BaseModel):
 class Connection(BaseModel):
     url: str
     has_key: bool
+    # The address a browser opens Immich at, when the app reaches it by another one.
+    public_url: str = ""
 
 
 class ConnectionEntry(BaseModel):
     url: str
     # Empty means "keep the stored key": the field always loads empty.
     api_key: str = ""
+    # None leaves the saved public address alone; the page sends it only when it shows it.
+    public_url: str | None = None
 
 
 class Greeting(BaseModel):

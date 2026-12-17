@@ -52,7 +52,7 @@ def client(config: Config, tmp_path: Path, greeted) -> Iterator[TestClient]:
 def test_the_connection_says_a_key_is_stored_without_sending_it(client):
     connection = client.get("/api/v1/connection").json()
 
-    assert connection == {"url": STORED_URL, "has_key": True}
+    assert connection == {"url": STORED_URL, "has_key": True, "public_url": ""}
     assert STORED_KEY not in client.get("/api/v1/connection").text
 
 
@@ -93,7 +93,7 @@ def test_saving_a_new_server_with_its_key_stores_both_in_the_database_not_the_fi
         "/api/v1/connection", json={"url": "https://new.example.test", "api_key": "new-key"}
     )
 
-    assert answer.json() == {"url": "https://new.example.test", "has_key": True}
+    assert answer.json() == {"url": "https://new.example.test", "has_key": True, "public_url": ""}
     assert (tmp_path / "config.yaml").read_text() == ""
     assert _stored() == {"immich.url": "https://new.example.test", "immich.api_key": "new-key"}
 

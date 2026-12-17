@@ -37,7 +37,9 @@ def _resolved(entry: ConnectionEntry, config: Config) -> tuple[str, str]:
     return url, key
 
 
-def connection_changes(config: Config, *, url: str, key: str) -> dict[str, str]:
+def connection_changes(
+    config: Config, *, url: str, key: str, public_url: str | None = None
+) -> dict[str, str]:
     """The connection fields that differ from the loaded config, keyed for `save_settings`.
 
     An unchanged key is left out, so saving the same URL never re-stores (or needs the secret
@@ -49,13 +51,19 @@ def connection_changes(config: Config, *, url: str, key: str) -> dict[str, str]:
     changes = {name: value for name, value in typed.items() if value != loaded[name]}
     if "immich.url" in changes and key:
         changes["immich.api_key"] = key
+    if public_url is not None and public_url.strip() != config.immich.public_url:
+        changes["immich.public_url"] = public_url.strip()
     return changes
 
 
 @router.get("", response_model=Connection)
 def read_connection(config: Annotated[Config, Depends(current_config)]) -> Connection:
     """The server this install reads, and whether a key is stored for it."""
-    return Connection(url=config.immich.url, has_key=bool(config.immich.api_key))
+    return Connection(
+        url=config.immich.url,
+        has_key=bool(config.immich.api_key),
+        public_url=config.immich.public_url,
+    )
 
 
 @router.post("/test", response_model=Greeting)
@@ -84,7 +92,7 @@ def save_connection(
     with the name of what sets it, and a key needs IMMICH_MEMORIES_SECRET_KEY to be stored.
     """
     url, key = _resolved(entry, config)
-    changes = connection_changes(config, url=url, key=key)
+    changes = connection_changes(config, url=url, key=key, public_url=entry.public_url)
     try:
         saved = save_settings(changes, path=path) if changes else config
     except SettingRefused as refused:

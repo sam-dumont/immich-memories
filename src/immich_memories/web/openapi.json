@@ -580,6 +580,11 @@
             "title": "Has Key",
             "type": "boolean"
           },
+          "public_url": {
+            "default": "",
+            "title": "Public Url",
+            "type": "string"
+          },
           "url": {
             "title": "Url",
             "type": "string"
@@ -598,6 +603,17 @@
             "default": "",
             "title": "Api Key",
             "type": "string"
+          },
+          "public_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Url"
           },
           "url": {
             "title": "Url",

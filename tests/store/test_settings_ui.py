@@ -94,6 +94,29 @@ def test_the_connection_panel_saves_only_the_field_that_changed(config_path):
     assert changes == {"immich.url": "http://immich.invalid:2283"}
 
 
+def test_the_connection_panel_saves_a_public_url_beside_an_internal_one(config_path):
+    config = load_config(config_path)
+
+    changes = connection_changes(
+        config,
+        url=config.immich.url,
+        key=config.immich.api_key,
+        public_url="https://photos.example.com",
+    )
+
+    assert changes == {"immich.public_url": "https://photos.example.com"}
+
+
+def test_an_unchanged_or_absent_public_url_is_not_saved(config_path):
+    config = load_config(config_path)
+
+    assert connection_changes(config, url=config.immich.url, key=config.immich.api_key) == {}
+    assert (
+        connection_changes(config, url=config.immich.url, key=config.immich.api_key, public_url="")
+        == {}
+    )
+
+
 def test_config_show_names_every_source(config_path, monkeypatch):
     monkeypatch.setenv("IMMICH_MEMORIES_OUTPUT__RESOLUTION", "720p")
     load_config(config_path)
