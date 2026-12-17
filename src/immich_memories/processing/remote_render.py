@@ -11,7 +11,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import httpx
@@ -277,19 +277,15 @@ def _check_deadline(deadline: float) -> None:
 
 
 def _encoding_plan(record: dict) -> EncodingPlan:
-    return EncodingPlan(
-        **(
-            record
-            | {
-                "codec": OutputCodec(record["codec"]),
-                "target_transfer": HdrTransfer(record["target_transfer"]),
-                "encoder_args": tuple(record["encoder_args"]),
-                "codec_substituted_from": OutputCodec(record["codec_substituted_from"])
-                if record.get("codec_substituted_from")
-                else None,
-            }
-        )
-    )
+    fields: dict[str, Any] = record | {
+        "codec": OutputCodec(record["codec"]),
+        "target_transfer": HdrTransfer(record["target_transfer"]),
+        "encoder_args": tuple(record["encoder_args"]),
+        "codec_substituted_from": OutputCodec(record["codec_substituted_from"])
+        if record.get("codec_substituted_from")
+        else None,
+    }
+    return EncodingPlan(**fields)
 
 
 def _assembly_clips(records: list[dict], directory: Path) -> tuple[AssemblyClip, ...]:

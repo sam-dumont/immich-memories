@@ -86,16 +86,16 @@ def read(
     """
     ids = list(dict.fromkeys(asset_ids))
     store = store_of(config)
-    clips = owner_decisions.live_clips(store, ids) | {a: c for a, c in (clips or {}).items() if c}
+    motion = owner_decisions.live_clips(store, ids) | {a: c for a, c in (clips or {}).items() if c}
     decided = owner_decisions.decisions(store, ids)
     heads = load_detector_heads(
-        store, [*ids, *clips.values()], config.editorial.active_head_versions
+        store, [*ids, *motion.values()], config.editorial.active_head_versions
     )
     flags = _producer_never_auto(store, ids)
     bank = AudienceBank(store, answerer="")
     out = {}
     for asset_id in ids:
-        reasons, detector = _reasons(asset_id, clips.get(asset_id), heads, bank)
+        reasons, detector = _reasons(asset_id, motion.get(asset_id), heads, bank)
         if asset_id in flags:
             reasons.append(f"marked never to be used by {flags[asset_id]}")
         out[asset_id] = PictureHold(asset_id, decided.get(asset_id), tuple(reasons), detector)

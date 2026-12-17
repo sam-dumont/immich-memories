@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from itertools import chain
+from typing import Any
 
 from immich_memories.analysis.film.contract import (
     StructurePlanningInput,
@@ -107,7 +108,7 @@ def with_people_condition_exclusion(
     is a pure assertion now: every candidate it sees already satisfies the condition, so
     it should report no violation. This only announces the exclusion that ran first.
     """
-    plan = result.plan | {"people_condition_excluded": sorted(excluded)}
+    plan: dict[str, Any] = result.plan | {"people_condition_excluded": sorted(excluded)}
     if not plan["carriers"]:
         reason = (
             "No picture satisfies the requested people condition: "
