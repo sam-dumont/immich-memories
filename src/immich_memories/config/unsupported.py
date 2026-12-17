@@ -116,12 +116,12 @@ def is_set(config: Config, key: str) -> bool:
     return field in section.model_fields_set
 
 
-def say_once(message: str, *args: object) -> None:
+def say_once(message: str, *args: object, level: int = logging.WARNING) -> None:
     text = message % args
     if text in _said:
         return
     _said.add(text)
-    logger.warning(text)
+    logger.log(level, text)
 
 
 def _advice(key: str) -> str:

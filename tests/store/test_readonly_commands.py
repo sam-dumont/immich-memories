@@ -4,11 +4,19 @@ import pytest
 from click.testing import CliRunner
 
 from immich_memories.cli import main
+from immich_memories.config.unsupported import every_warning_said_again
 from immich_memories.db import StoreLocation, close_stores, open_store
 from immich_memories.db.backup import read_manifest
 from immich_memories.db.migrate import current_revisions, downgrade
 from immich_memories.db.store import unmigrated_store
 from immich_memories.settings_store import SettingsStore
+
+
+@pytest.fixture(autouse=True)
+def _each_test_is_a_fresh_process():
+    # Log lines are said once per process; each CLI call here stands for its own process.
+    with every_warning_said_again():
+        yield
 
 
 def test_status_loads_saved_settings_without_upgrading_the_store(tmp_path, monkeypatch):
