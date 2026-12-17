@@ -33,7 +33,8 @@ updates in place rather than piling up history.
 | Synology | [Container Manager GUI](./platforms/synology.md) | n/a | any Synology, software encoding | Basic | Documented, untested | Project and folder dialogs inspected; creating and starting the app through the GUI is untested |
 | Unraid | [GUI template](./platforms/unraid.md) | n/a | any x86-64, software encoding | Basic | Documented, untested | [Report your results](https://github.com/sam-dumont/immich-memories/issues) |
 | TrueNAS | [Custom app](./platforms/truenas.md) | n/a | any x86-64, software encoding | Basic | Documented, untested | [Report your results](https://github.com/sam-dumont/immich-memories/issues) |
-| Linux ARM64 | [Compose](./docker.md) | n/a | ARM64, software encoding | Basic | Documented, untested | GPU overlays need CUDA and don't apply here |
+| Linux ARM64 | [Compose](./docker.md) | v1.1.0 | GitHub ARM64 runner, software encoding | Basic | Partial | The published image made a film on native ARM64 through the [Umbrel package][umbrel-run]; the Compose route itself hasn't been run end to end. GPU overlays need CUDA and don't apply here |
+| Umbrel (umbrelOS 2.0.1) | [Community app store package][umbrel-package] | v1.1.0 | GitHub AMD64 and ARM64 runners, software encoding | Basic | Verified first run | Third-party package, maintained by its packager. Fresh umbrelOS host, published image pinned by digest, real Immich server, 30-second film with sound from a 24-photo album; the film and the saved connection survive a stop and start; [CI run][umbrel-run] |
 | Apple Silicon | [Docker Desktop](./offline.md) | v0.103.0 | M-series, software H.264 | Basic | Partial | Isolated runtime, not a public-image pull |
 | Apple Silicon | [Native uv/pip](./uv-pip.md) | v1.0.0-rc.8 candidate | M5 Max, 128 GB; M2 Pro, 16 GB; VideoToolbox | Basic | Verified candidate | Supplied wheel, warm upgrades of isolated installs; album and month films on both Macs; [transcript][candidate-runs] |
 | Kubernetes (RKE2) | [Generated manifests, GPU](./kubernetes.md#generated-tier-setup) | v1.0.0-rc.8 candidate | NVIDIA T1000 8 GB, shared GPU | GPU | Verified candidate | Fresh namespace, app and inference images pinned by digest; GPU inference, NVENC, CUDA titles; album and month films; [transcript][candidate-runs] |
@@ -46,6 +47,10 @@ updates in place rather than piling up history.
 [candidate-runs]: https://github.com/sam-dumont/immich-memories/issues/956
 
 [first-runs]: https://github.com/sam-dumont/immich-memories/issues/956#issuecomment-6053816158
+
+[umbrel-package]: https://github.com/dennysubke/dennys-umbrel-app-store/tree/main/denny-immich-memories
+
+[umbrel-run]: https://github.com/dennysubke/dennys-umbrel-app-store/actions/runs/49775412293
 
 The candidate rows cover unpublished artifacts built for acceptance. They do not claim a public
 release download or a cold install where a warm upgrade was used. The [published-artifact first
@@ -96,3 +101,6 @@ If you've run a platform or method marked "Documented, untested" above, open an 
 release, hardware, and whether the film completed. Detailed provenance (exact image digests,
 timings, intermediate failures) goes in that issue, not on this page: the table only needs to
 say what's verified and on what.
+
+Packaging the app for an app store or a template? [Packaging](./packaging.md) lists what a package
+must keep, and how to get it listed here.
