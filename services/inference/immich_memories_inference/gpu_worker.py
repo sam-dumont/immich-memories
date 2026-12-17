@@ -58,7 +58,15 @@ def create_app(
 
     phases = GpuPhases(release)
     render = render_app(
-        render_settings, renderer=PhaseRenderer(renderer or NativeRenderer(), phases)
+        render_settings,
+        renderer=PhaseRenderer(
+            renderer
+            or NativeRenderer(
+                backend=render_settings.hardware_backend,
+                geocoding_url=render_settings.geocoding_url,
+            ),
+            phases,
+        ),
     )
 
     @asynccontextmanager

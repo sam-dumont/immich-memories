@@ -349,6 +349,8 @@ def render_base(
             tracker.complete_phase(
                 items_processed=result.clips_selected, extra_metrics=result.render_metrics
             )
+            if result.render_backend:
+                tracker.record_render_backend(result.render_backend)
             operational.emit(
                 OperationalPhase.RENDER,
                 result.clips_selected,

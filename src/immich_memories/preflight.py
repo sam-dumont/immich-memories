@@ -50,11 +50,26 @@ def _encoder_summary(caps, inference_gpu: bool) -> str:
     return f"{caps.backend.value.upper()} ({device})"
 
 
-def check_hardware(inference_gpu: bool = False) -> CheckResult:
-    """Check hardware acceleration availability.
+def _dead_pin(caps) -> CheckResult:
+    """A pinned backend that cannot encode: the films still run, on what does."""
+    from immich_memories.processing.hardware import HWAccelBackend
 
-    Returns:
-        CheckResult with status and details.
+    if caps.backend == HWAccelBackend.NONE:
+        in_use = "no other hardware encoder works, so films encode in software (libx264)"
+    else:
+        in_use = f"films encode with {caps.backend.value.upper()} ({caps.device_name or 'Unknown'})"
+    return CheckResult(
+        name="Hardware",
+        status=CheckStatus.WARNING,
+        message=f"hardware.backend {caps.fallback_from} does not encode here; {in_use}",
+        details="Set hardware.backend to auto, or to the backend in use, to clear this warning.",
+    )
+
+
+def check_hardware(inference_gpu: bool = False, backend: str | None = None) -> CheckResult:
+    """Report the encoder the films will use, resolved the way the render resolves it.
+
+    `backend` is `hardware.backend`; left out, the loaded config's pin decides.
     """
     try:
         from immich_memories.processing.hardware import (
@@ -63,7 +78,9 @@ def check_hardware(inference_gpu: bool = False) -> CheckResult:
             nvenc_capability_hint,
         )
 
-        caps = detect_hardware_acceleration()
+        caps = detect_hardware_acceleration(backend)
+        if caps.fallback_from:
+            return _dead_pin(caps)
 
         if caps.backend == HWAccelBackend.NONE:
             # The capability line leads when there is a card, because `preflight`
@@ -432,7 +449,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
         check_notifications(config),
         check_render_worker(config),
         check_music(config),
-        check_hardware(inference_gpu),
+        check_hardware(inference_gpu, config.hardware.backend),
         check_inference_compute(config),
         check_memory(config),
         *outside_call_checks(config),

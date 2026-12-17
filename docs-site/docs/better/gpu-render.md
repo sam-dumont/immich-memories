@@ -6,7 +6,7 @@ title: Render on a GPU box
 
 On a plain NAS the render is the long part of every run: what the editor read is banked, the
 encode is not, so a second cut of the same month still encodes the whole film on the NAS's cores.
-The render worker takes that one stage to a machine with an NVIDIA card. Selection stays on the
+The render worker takes that one stage to a machine with a GPU: NVIDIA, Intel or AMD. Selection stays on the
 NAS, and so does the upload back to Immich. Music generation stays with its configured backend;
 Demucs stem separation can share the inference worker.
 
@@ -87,6 +87,15 @@ worker's CPU, so its CPU limit still sets the pace. Give the worker 8 CPUs, or a
 pools from that limit. The standalone worker manifest and the sidecar component request 2 CPUs
 and set an 8-CPU limit.
 
+The worker picks its encoder the way the app does: NVENC, then Quick Sync, then VA-API, the first
+that encodes a test frame. To pin one, set `IMMICH_MEMORIES_RENDER_WORKER_HARDWARE_BACKEND` to
+`nvidia`, `qsv` or `vaapi` (`none` encodes in software). A pinned backend the host can't use falls
+back to the next one that encodes, as in the app: `/health` stays ready, names the backend in use
+and gives the pin in `reason`, and the app's `preflight` shows that as a warning. An Intel
+or AMD worker needs `/dev/dri` and its render group, as in [Hardware
+encoding](../run/hardware.md#intel-quick-sync-and-amd-vaapi); the shipped Compose file and manifest
+ask for an NVIDIA device, so swap that block.
+
 HDR and SDR conversions on the card need Vulkan, which the NVIDIA runtime only mounts with the
 `graphics` driver capability. The shipped Compose file and manifests ask for it; without it those
 conversions run on the CPU. [Measure your setup](./measured.md#gpu-render-path) has the before
@@ -124,9 +133,10 @@ immich-memories preflight -v
 curl -H "Authorization: Bearer ${RENDER_WORKER_TOKEN}" http://192.168.1.50:8093/health
 ```
 
-It reports the worker's reachability, version, CUDA titles and encoders. The worker's own
-`/health` says `accelerated: true` only when the CUDA title kernels and NVENC both opened; false on
-a box with a card usually means `NVIDIA_DRIVER_CAPABILITIES` lacks `video`
+It reports the worker's reachability, version, encoder backend, title kernels and encoders. The
+worker's own `/health` says `accelerated: true` only when the title kernels run on a GPU (CUDA,
+Vulkan or Metal) and a hardware encoder opened; false on an NVIDIA box usually means
+`NVIDIA_DRIVER_CAPABILITIES` lacks `video`
 ([NVIDIA prerequisites](../run/hardware.md#nvidia)).
 
 The worker logs each job to its own stderr, so `kubectl logs` or `docker compose logs` shows it.
@@ -144,7 +154,7 @@ wait, up to 25 minutes, instead of failing the pictures.
 
 - A worker failure fails the run. `fallback_to_local: true` renders the same cut on the NAS instead
   and says so.
-- A worker that can't open NVENC still renders, in software, and reports it on `/health` and in the
+- A worker on `auto` that can't open a hardware encoder still renders, in software, and reports it on `/health` and in the
   job record. A dropped clip is a failed job, never a different film.
 - Worker output is H.264 or H.265 MP4. MOV and ProRes require `fallback_to_local: true`
   to render on the app host; with the example's `false`, those requests fail.

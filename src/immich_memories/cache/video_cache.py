@@ -10,7 +10,6 @@ import threading
 import time
 from collections.abc import Callable, Container
 from dataclasses import dataclass
-from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -51,7 +50,6 @@ class _ManifestEntry:
     mtime: float
 
 
-@lru_cache(maxsize=1)
 def _detected_capabilities() -> HWAccelCapabilities:
     from immich_memories.processing.hardware_detection import detect_hardware_acceleration
 

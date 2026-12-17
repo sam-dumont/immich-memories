@@ -71,3 +71,65 @@ def test_preflight_failure_respects_local_fallback_and_redacts_the_token(monkeyp
     assert result.status is (CheckStatus.WARNING if fallback else CheckStatus.ERROR)
     assert "HTTP 401" in result.details
     assert "test-private-token" not in str(result)
+
+
+def _preflight_against(monkeypatch, health: dict):
+    from immich_memories.preflight_render import check_render_worker
+
+    config = Config(
+        render={"worker_base_url": "https://worker.example.com", "worker_token": "test-token"}
+    )
+    body = {"app_version": __version__, "contract_version": 2} | health
+    real_client = httpx.Client
+    # WHY: replace the external HTTP endpoint, retaining authentication and JSON parsing.
+    monkeypatch.setattr(
+        httpx,
+        "Client",
+        lambda **kwargs: real_client(
+            transport=httpx.MockTransport(lambda _request: httpx.Response(200, json=body)),
+            **kwargs,
+        ),
+    )
+    return check_render_worker(config)
+
+
+def test_preflight_names_the_backend_the_worker_picked(monkeypatch):
+    result = _preflight_against(
+        monkeypatch,
+        {
+            "ready": True,
+            "accelerated": True,
+            "backend": "vaapi",
+            "titles": "Vulkan",
+            "encoders": ["hevc_vaapi"],
+        },
+    )
+
+    assert result.status is CheckStatus.OK
+    assert "Backend: vaapi" in result.details
+
+
+def test_a_worker_whose_pin_fell_back_is_a_warning_that_names_it(monkeypatch):
+    reason = "hardware_backend is qsv, which does not encode here; encoding with vaapi instead"
+    result = _preflight_against(
+        monkeypatch,
+        {
+            "ready": True,
+            "accelerated": True,
+            "backend": "vaapi",
+            "titles": "Vulkan",
+            "encoders": ["hevc_vaapi"],
+            "reason": reason,
+        },
+    )
+
+    assert result.status is CheckStatus.WARNING
+    assert reason in result.message
+    assert "Backend: vaapi" in result.details
+
+
+def test_a_not_ready_worker_says_why(monkeypatch):
+    result = _preflight_against(monkeypatch, {"ready": False, "reason": "still starting"})
+
+    assert result.status is CheckStatus.ERROR
+    assert "still starting" in result.details

@@ -1028,7 +1028,7 @@ src/immich_memories/
 │   ├── ffmpeg_threads.py       # Thread pools of every FFmpeg and of OpenCV, sized from the CPU limit
 │   ├── render_control.py       # Stop flag + owned FFmpeg children: a running render can be told to stop
 │   ├── hardware.py             # Hardware detection (GPU, encoders)
-│   ├── hardware_detection.py   # Hardware detection backends
+│   ├── hardware_detection.py   # detect_hardware_acceleration: the one backend resolution (pin, fallback, cache)
 │   ├── hardware_encode.py      # VAAPI/QSV device init + hwupload for built commands
 │   ├── rate_control.py         # CRF -> per-encoder constant-quality flags
 │   ├── live_geometry.py        # Shared burst canvas, with a 1080p limit on NAS intermediates

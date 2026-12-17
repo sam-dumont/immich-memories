@@ -20,6 +20,8 @@ class RenderArtifact:
     music_mute_windows: list[tuple[float, float]] | None = None
     clips: tuple[dict, ...] = ()
     degradations: tuple[str, ...] = field(default=())
+    # The encoder family the film actually used, after any fallback from a dead pin.
+    backend: str | None = None
 
 
 class Renderer(Protocol):

@@ -6,7 +6,7 @@ import contextlib
 import logging
 import platform
 import subprocess
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from immich_memories.processing.hardware import (
     HWAccelBackend,
@@ -14,6 +14,7 @@ from immich_memories.processing.hardware import (
     check_ffmpeg_decoder,
     check_ffmpeg_encoder,
     check_ffmpeg_hwaccel,
+    configured_backend,
     probe_ffmpeg_encode,
 )
 
@@ -233,18 +234,21 @@ def _detectors() -> tuple[
 
 
 def detect_hardware_acceleration(
-    backend: str = "auto", *, retry_missed: bool = False
+    backend: str | None = None, *, retry_missed: bool = False
 ) -> HWAccelCapabilities:
-    """Resolve the default argument before caching a hardware probe.
+    """The hardware the films encode with: the one answer every caller reads.
+
+    `backend` is a `hardware.backend` value; left out, the loaded config's pin decides,
+    so preflight, `immich-memories hardware`, the run record and the render agree.
 
     A probe where every encoder worked is kept for the process. One that found nothing,
-    or an encoder that could not open (a card busy for a moment), is kept only until
-    `retry_missed` asks for a new look, which a long-lived worker does at the start of
-    each job.
+    an encoder that could not open (a card busy for a moment), or a pin that fell back
+    is kept only until `retry_missed` asks for a new look, which a long-lived worker
+    does at the start of each job.
     """
     if retry_missed:
         _cached_hardware_detection.forget(hits=False)
-    return _cached_hardware_detection(backend)
+    return _cached_hardware_detection(backend or configured_backend())
 
 
 class _HardwareProbeCache:
@@ -261,10 +265,12 @@ class _HardwareProbeCache:
             return self._missed[backend]
         caps = _probe_hardware(backend)
         # A card without one of the codecs is probed again each job: one ffmpeg frame.
-        if not (caps.supports_h264_encode and caps.supports_h265_encode):
-            self._missed[backend] = caps
-        else:
+        # So is a pin that fell back: the pinned card may only have been busy.
+        complete = caps.supports_h264_encode and caps.supports_h265_encode
+        if complete and not caps.fallback_from:
             self._found[backend] = caps
+        else:
+            self._missed[backend] = caps
         return caps
 
     def forget(self, *, hits: bool) -> None:
@@ -278,36 +284,75 @@ def _probe_hardware(backend: str) -> HWAccelCapabilities:
     """Detect available hardware acceleration.
 
     `backend` is `hardware.backend`. `auto` walks NVIDIA, Apple, QSV, VAAPI and
-    takes the first that can encode. Naming one probes that one and nothing else,
-    which is what a measurement needs: on a box with two encode paths, a run that
-    claims to have used NVENC has to fail visibly rather than quietly encode on
-    the other chip. A named backend that cannot encode here falls to software.
+    takes the first that can encode. Naming one probes that one and nothing else
+    while it encodes. A named backend that cannot encode here falls back to the
+    first other backend in that order that can, and to software only when none
+    can; `fallback_from` keeps the pin so preflight can say it is dead.
     """
     logger.debug("Detecting hardware acceleration capabilities...")
+    if backend == HWAccelBackend.NONE.value:
+        return HWAccelCapabilities(backend=HWAccelBackend.NONE)
+    detectors = _detectors()
+    if backend == "auto":
+        found = _first_that_encodes(detectors)
+        if found:
+            return found
+        # The setup matrix reads this exact line (scripts' `parse_encoder`).
+        logger.debug("No hardware acceleration detected, using software encoding")
+        return HWAccelCapabilities(backend=HWAccelBackend.NONE)
+    pinned = _first_that_encodes(d for d in detectors if d[1].value == backend)
+    if pinned:
+        return pinned
+    # The fallback warning names what took over; the per-backend line would say it twice.
+    caps = _first_that_encodes((d for d in detectors if d[1].value != backend), announce=False)
+    caps = caps or HWAccelCapabilities(backend=HWAccelBackend.NONE)
+    caps.fallback_from = backend
+    _announce_fallback(backend, caps)
+    return caps
 
+
+def _first_that_encodes(
+    detectors: Iterable[tuple[str, HWAccelBackend, Callable[[], HWAccelCapabilities | None]]],
+    *,
+    announce: bool = True,
+) -> HWAccelCapabilities | None:
     passed_over: list[str] = []
-    for name, candidate, detector in _detectors():
-        if backend not in ("auto", candidate.value):
-            continue
+    for name, _backend, detector in detectors:
         try:
             caps = detector()
-            if caps and caps.has_encoding:
-                _announce_choice(name, caps, passed_over)
-                return caps
-            if caps:
-                passed_over.append(name)
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
             logger.debug(f"Error detecting {name}: {e}")
+            continue
+        if caps and caps.has_encoding:
+            if announce:
+                _announce_choice(name, caps, passed_over)
+            return caps
+        if caps:
+            passed_over.append(name)
+    return None
 
-    if backend not in ("auto", HWAccelBackend.NONE.value):
+
+# A worker re-probes a dead pin each job; the fallback is news once per process.
+_fallbacks_said: set[tuple[str, str]] = set()
+
+
+def _announce_fallback(pin: str, caps: HWAccelCapabilities) -> None:
+    said = (pin, caps.backend.value)
+    if said in _fallbacks_said:
+        return
+    _fallbacks_said.add(said)
+    if caps.backend is HWAccelBackend.NONE:
         logger.warning(
-            "hardware.backend is pinned to %s and nothing here encodes with it. "
-            "Encoding in software.",
-            backend,
+            "hardware.backend is pinned to %s, which does not encode here, and no other "
+            "hardware encoder works either. Encoding in software.",
+            pin,
         )
-    else:
-        logger.debug("No hardware acceleration detected, using software encoding")
-    return HWAccelCapabilities(backend=HWAccelBackend.NONE)
+        return
+    logger.warning(
+        "hardware.backend is pinned to %s, which does not encode here. Encoding with %s instead.",
+        pin,
+        caps.backend.value,
+    )
 
 
 def _announce_choice(name: str, caps: HWAccelCapabilities, passed_over: list[str]) -> None:

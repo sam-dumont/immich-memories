@@ -485,3 +485,63 @@ def test_a_failed_render_leaves_no_music_running(tmp_path, monkeypatch):
 
     assert music.heard_render_running == [True]
     assert not [thread for thread in threading.enumerate() if thread.name == "early-music"]
+
+
+@pytest.mark.parametrize(
+    ("reported", "recorded"), [("vaapi", "vaapi"), (None, "nvidia"), ("warp-drive", "nvidia")]
+)
+def test_the_run_record_names_the_backend_the_worker_encoded_with(
+    tmp_path, monkeypatch, reported, recorded
+):
+    """A worker that names its backend is what the run used; an older one leaves the app's."""
+    from immich_memories.config.models.render import RenderWorkerConfig
+    from immich_memories.db import open_store
+    from immich_memories.generate import generate_memory
+    from immich_memories.processing import remote_render
+    from immich_memories.tracking import RunTracker, run_tracker
+    from immich_memories.tracking.models import SystemInfo
+
+    params = manual_params(tmp_path)
+    params.config.cache.directory = str(tmp_path / "cache")
+    params.config.cache.database = str(tmp_path / "cache" / "runs.sqlite")
+    params.config.render = RenderWorkerConfig(
+        worker_base_url="http://127.0.0.1", worker_token=WORKER_TOKEN
+    )
+    params.no_music = True
+
+    class Renderer:
+        def health(self):
+            return {"ready": True, "accelerated": True}
+
+        def render(self, request, directory, progress):
+            return stub_artifact(
+                directory,
+                size="720x720",
+                seconds=3.25,
+                clips=(
+                    {"asset_id": params.clips[0].asset.id, "duration": 3.25, "is_photo": False},
+                ),
+                backend=reported,
+            )
+
+    # WHY: the app host's own hardware probe; this pretends the app pod has an NVIDIA card.
+    monkeypatch.setattr(
+        run_tracker,
+        "capture_system_info",
+        lambda: SystemInfo(
+            platform="linux",
+            platform_version="Linux",
+            python_version="3.13",
+            machine_arch="x86_64",
+            hw_accel_backend="nvidia",
+        ),
+    )
+    params.config.cache.cache_path.mkdir(parents=True)
+    tracker = RunTracker("app-backend-test", store=open_store(params.config))
+    with TestClient(worker_app(tmp_path / "worker", Renderer())) as http:
+        # WHY: keep the real authenticated API while replacing the TCP connection boundary.
+        monkeypatch.setattr(remote_render.httpx, "Client", lambda **_kwargs: http)
+        generate_memory(params, run_tracker=tracker)
+
+    run = tracker.db.get_run(tracker.run_id)
+    assert run.system_info.hw_accel_backend == recorded

@@ -43,6 +43,8 @@ class HWAccelCapabilities:
     opencv_cuda: bool = False
     vram_mb: int = 0
     extra_info: dict = field(default_factory=dict)
+    # The `hardware.backend` pin that could not encode here, when this is its fallback.
+    fallback_from: str = ""
 
     @property
     def has_encoding(self) -> bool:
@@ -136,7 +138,7 @@ def _advice_level(encoder_args: list[str], advice: str) -> int:
     # VAAPI drives the same Intel chip without the oneVPL runtime, so its absence costs
     # nothing unless the owner pinned QSV.
     if advice.endswith(_QSV_RUNTIME_ADVICE):
-        return logging.WARNING if _configured_backend() == "qsv" else logging.INFO
+        return logging.WARNING if configured_backend() == "qsv" else logging.INFO
     # No /dev/dri and no hardware backend asked for is the Basic install's normal state (#2241);
     # a render node that exists and still cannot be opened, or a backend the owner named, is not.
     return logging.WARNING if _dri_present() or _libva_backend_requested() else logging.INFO
@@ -147,10 +149,11 @@ def _dri_present() -> bool:
 
 
 def _libva_backend_requested() -> bool:
-    return _configured_backend() in {"vaapi", "qsv"}
+    return configured_backend() in {"vaapi", "qsv"}
 
 
-def _configured_backend() -> str:
+def configured_backend() -> str:
+    """`hardware.backend` from the process's config: what a caller without a config means."""
     from immich_memories.config.loader import get_config
 
     return get_config().hardware.backend
@@ -510,7 +513,7 @@ def _fast_args_for(encoder: str, backend: HWAccelBackend) -> list[str]:
 def fast_encoder_args(*, hardware_enabled: bool = True) -> list[str]:
     """Speed-first encoder args for analysis/preview temp files.
 
-    Uses the probed backend from `detect_hardware_acceleration()` — never a bare
+    Uses the backend `detect_hardware_acceleration()` resolves — never a bare
     `ffmpeg -encoders` listing, which advertises NVENC/VAAPI/QSV on GPU-less boxes (#343).
     """
     if not hardware_enabled:

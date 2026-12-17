@@ -128,10 +128,16 @@ request body, never a URL. Access logs are disabled by the entry point.
 
 ## Job API, version 1
 
-`GET /health` returns `ready`, `accelerated`, `titles`, `encoders`, `worker_id`,
-`started_at`, `app_version` and `contract_version`. `accelerated` is true only
-when the title kernels report CUDA and NVENC opened; a deployment that asked for a card and reads false has a
-misconfigured `NVIDIA_DRIVER_CAPABILITIES`.
+`GET /health` returns `ready`, `accelerated`, `backend`, `titles`, `encoders`,
+`worker_id`, `started_at`, `app_version` and `contract_version`. `backend` is the
+encoder family the worker picked: `IMMICH_MEMORIES_RENDER_WORKER_HARDWARE_BACKEND`
+(`auto` by default, or `nvidia`, `qsv`, `vaapi`, `none`), probed the way the app
+probes. A named backend this host can't encode with falls back to the next one
+that encodes (software only when none does): `backend` names the one in use, `reason`
+names the pin, and the app's preflight warns. `accelerated` is true only when
+the title kernels run on a GPU (CUDA, Vulkan or Metal) and a hardware encoder
+opened; an NVIDIA deployment that reads false has a misconfigured
+`NVIDIA_DRIVER_CAPABILITIES`.
 
 `POST /jobs` accepts this shape and returns HTTP 202 with a status record:
 
@@ -208,8 +214,9 @@ returns 422.
 `GET /jobs/{job_id}` returns the job record: `job_id`, `memory_key`,
 `plan_digest`, `worker_id`, `state`, `phase`, `progress`, `message`, `error`,
 `submitted_at`, `started_at`, `finished_at`, and once a film exists `encoder`,
-`encoding_plan`, `probe`, `render_metrics`, `clips`, `music_mute_windows` and
-`degradations`. States are `queued`, `running`, `ready`, `failed` and
+`encoding_plan`, `probe`, `render_metrics`, `clips`, `music_mute_windows`,
+`degradations` and `backend`, the encoder family the film used (the app records
+it in its run history). States are `queued`, `running`, `ready`, `failed` and
 `consumed`. Messages and failures redact the Immich key. Feed `encoding_plan`
 back into `publish_validated_output` to re-run the same three gates on the bytes
 you received.

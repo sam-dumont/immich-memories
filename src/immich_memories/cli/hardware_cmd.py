@@ -23,6 +23,12 @@ def register_hardware_commands(main: click.Group) -> None:
         console.print()
 
         caps = detect_hardware_acceleration()
+        if caps.fallback_from:
+            console.print(
+                f"[yellow]hardware.backend is {caps.fallback_from}, unusable here: "
+                "films use the backend below[/yellow]"
+            )
+            console.print()
 
         if caps.backend == HWAccelBackend.NONE:
             console.print("[yellow]No hardware acceleration detected[/yellow]")

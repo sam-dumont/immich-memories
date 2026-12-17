@@ -16,7 +16,12 @@ def main() -> None:
     # Requests from a traced run carry its trace; the render's spans join it.
     otel.setup()
     settings = WorkerSettings()
-    app = create_app(settings, renderer=NativeRenderer(geocoding_url=settings.geocoding_url))
+    app = create_app(
+        settings,
+        renderer=NativeRenderer(
+            backend=settings.hardware_backend, geocoding_url=settings.geocoding_url
+        ),
+    )
     otel.instrument_app(app)
     uvicorn.run(
         app,

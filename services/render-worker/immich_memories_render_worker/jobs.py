@@ -62,6 +62,7 @@ def _plan_record(artifact: RenderArtifact, probe) -> dict:
         "music_mute_windows": artifact.music_mute_windows,
         "clips": artifact.clips,
         "degradations": artifact.degradations,
+        "backend": artifact.backend,
     }
 
 

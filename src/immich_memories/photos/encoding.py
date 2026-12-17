@@ -39,7 +39,7 @@ def photo_encoding_plan(
     enabled = config is None or config.hardware.enabled
     if capabilities is None:
         capabilities = (
-            detect_hardware_acceleration(config.hardware.backend if config else "auto")
+            detect_hardware_acceleration(config.hardware.backend if config else None)
             if enabled
             else HWAccelCapabilities()
         )

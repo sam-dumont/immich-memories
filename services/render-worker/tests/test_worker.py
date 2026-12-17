@@ -112,6 +112,7 @@ def test_the_result_carries_the_plan_the_probe_and_the_mute_windows(tmp_path):
                 directory,
                 music_mute_windows=[(0.0, 1.0)],
                 degradations=("h264_nvenc is not available on this host",),
+                backend="vaapi",
             )
 
     with TestClient(worker_app(tmp_path, Renderer()), headers=AUTH) as client:
@@ -124,6 +125,7 @@ def test_the_result_carries_the_plan_the_probe_and_the_mute_windows(tmp_path):
     assert record["render_metrics"]["encoder"] == "libx264"
     assert record["music_mute_windows"] == [[0.0, 1.0]]
     assert record["degradations"] == ["h264_nvenc is not available on this host"]
+    assert record["backend"] == "vaapi"
     assert record["plan_digest"] and record["submitted_at"] and record["finished_at"]
 
 

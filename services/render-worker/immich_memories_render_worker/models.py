@@ -240,3 +240,5 @@ class JobStatus(Contract):
     music_mute_windows: list[tuple[float, float]] | None = None
     clips: tuple[dict, ...] = ()
     degradations: tuple[str, ...] = ()
+    # Optional, so an app that predates it reads the status unchanged.
+    backend: str | None = None

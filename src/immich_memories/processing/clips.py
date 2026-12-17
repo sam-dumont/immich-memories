@@ -40,15 +40,10 @@ logger = logging.getLogger(__name__)
 # The user's quality preset only applies to the final assembly output.
 _INTERMEDIATE_CRF = 8
 
-# Cache hardware capabilities
-_hw_caps: HWAccelCapabilities | None = None
-
 
 def _get_hw_caps() -> HWAccelCapabilities:
-    global _hw_caps
-    if _hw_caps is None:
-        _hw_caps = detect_hardware_acceleration()
-    return _hw_caps
+    """The configured backend, or what took over from a dead pin; detection caches it."""
+    return detect_hardware_acceleration()
 
 
 def _publish_whole(output_path: Path, write: Callable[[Path], None]) -> None:
