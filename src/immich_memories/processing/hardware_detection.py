@@ -285,14 +285,17 @@ def _probe_hardware(backend: str) -> HWAccelCapabilities:
     """
     logger.debug("Detecting hardware acceleration capabilities...")
 
+    passed_over: list[str] = []
     for name, candidate, detector in _detectors():
         if backend not in ("auto", candidate.value):
             continue
         try:
             caps = detector()
             if caps and caps.has_encoding:
-                logger.debug(f"Detected {name} hardware acceleration: {caps}")
+                _announce_choice(name, caps, passed_over)
                 return caps
+            if caps:
+                passed_over.append(name)
         except (RuntimeError, OSError, subprocess.SubprocessError) as e:
             logger.debug(f"Error detecting {name}: {e}")
 
@@ -305,6 +308,23 @@ def _probe_hardware(backend: str) -> HWAccelCapabilities:
     else:
         logger.debug("No hardware acceleration detected, using software encoding")
     return HWAccelCapabilities(backend=HWAccelBackend.NONE)
+
+
+def _announce_choice(name: str, caps: HWAccelCapabilities, passed_over: list[str]) -> None:
+    """Say which encoder the films use, and which listed one failed its test frame first.
+
+    On an Intel chip QSV and VAAPI both drive the same encoder; which one a render got is
+    worth one line, and so is why the one ahead of it in the order did not get it.
+    """
+    if not passed_over:
+        logger.debug(f"Detected {name} hardware acceleration: {caps}")
+        return
+    logger.info(
+        "Hardware encoding with %s: %s is built into FFmpeg but did not encode a test frame "
+        "here (--verbose shows FFmpeg's error)",
+        name,
+        " and ".join(passed_over),
+    )
 
 
 _cached_hardware_detection = _HardwareProbeCache()

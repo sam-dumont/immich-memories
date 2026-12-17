@@ -456,6 +456,34 @@ class TestDetectHardwareAcceleration:
         assert caps.backend == HWAccelBackend.NVIDIA
         _cached_hardware_detection.forget(hits=True)
 
+    def test_the_chosen_backend_is_logged_with_the_one_that_did_not_encode(self, caplog):
+        """On Intel both QSV and VAAPI drive the chip; the log says which won and why."""
+        _cached_hardware_detection.forget(hits=True)
+        qsv = HWAccelCapabilities(backend=HWAccelBackend.QSV)
+        vaapi = HWAccelCapabilities(
+            backend=HWAccelBackend.VAAPI, supports_h264_encode=True, supports_h265_encode=True
+        )
+        # WHY: a detector talks to ffmpeg, and no unit test may reach real hardware.
+        with (
+            patch(
+                "immich_memories.processing.hardware_detection._detect_nvidia", return_value=None
+            ),
+            patch("immich_memories.processing.hardware_detection._detect_apple", return_value=None),
+            patch("immich_memories.processing.hardware_detection._detect_qsv", return_value=qsv),
+            patch(
+                "immich_memories.processing.hardware_detection._detect_vaapi", return_value=vaapi
+            ),
+            caplog.at_level(logging.INFO, logger="immich_memories.processing.hardware_detection"),
+        ):
+            caps = detect_hardware_acceleration()
+
+        assert caps.backend == HWAccelBackend.VAAPI
+        chosen = [r.getMessage() for r in caplog.records if r.levelno == logging.INFO]
+        assert len(chosen) == 1
+        assert "VAAPI" in chosen[0]
+        assert "Intel QSV" in chosen[0]
+        _cached_hardware_detection.forget(hits=True)
+
     def test_a_named_backend_probes_that_one_and_no_other(self):
         """`hardware.backend` exists so a measurement can say which chip it ran on.
 

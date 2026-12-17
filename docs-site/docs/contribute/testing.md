@@ -18,6 +18,7 @@ Start with unit tests, then run the checks for the boundaries your change touche
 | E2E | `make e2e` (`make e2e-full` for the generation flow) | `make playwright-install`; no Immich, it runs against a fake server |
 | Launch check | `make launch-check-ci`, `make launch-check-ci-postgres` | The required E2E set. The PostgreSQL one gives each launch its own schema in `IMMICH_MEMORIES_E2E_DATABASE_URL`, or starts a throwaway `postgres:16` when that is unset |
 | Container | `make test-container` (`CONTAINER_E2E_DATABASE=postgresql` for PostgreSQL) | Docker. Builds the image and runs it; see below |
+| Intel GPU | `make test-intel-gpu` | A Linux host with an Intel GPU from Tiger Lake on, `/dev/dri`, FFmpeg, `intel-media-va-driver`, `libmfx-gen1.2`, `mesa-vulkan-drivers` and `make dev-test-integration`. Checks that Quick Sync and VA-API both encode, that auto detection takes Quick Sync, that title kernels start on Vulkan, that libplacebo tone mapping matches zscale, and that a hardware HEVC encode scores SSIM 0.95 or more against libx265. Everywhere else these tests skip |
 
 `make test-fast` excludes slow, integration, e2e and container tests; the full suite is `make test`.
 The pre-commit hook runs only the unit tests a commit can affect, picked from a map of what each

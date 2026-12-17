@@ -125,14 +125,18 @@ def probe_ffmpeg_encode(encoder_args: list[str], *, upload: str | None = None) -
         warning = _probe_failure_advice(output, encoder_args)
         if warning and warning not in _advice_given:
             _advice_given.add(warning)
-            logger.log(_advice_level(encoder_args), "%s", warning)
+            logger.log(_advice_level(encoder_args, warning), "%s", warning)
     return success
 
 
-def _advice_level(encoder_args: list[str]) -> int:
+def _advice_level(encoder_args: list[str], advice: str) -> int:
     """How loudly to say a probe failed: only a missing device someone expected is news."""
     if any(arg.endswith("_nvenc") for arg in encoder_args):
         return expected_fallback_level()
+    # VAAPI drives the same Intel chip without the oneVPL runtime, so its absence costs
+    # nothing unless the owner pinned QSV.
+    if advice.endswith(_QSV_RUNTIME_ADVICE):
+        return logging.WARNING if _configured_backend() == "qsv" else logging.INFO
     # No /dev/dri and no hardware backend asked for is the Basic install's normal state (#2241);
     # a render node that exists and still cannot be opened, or a backend the owner named, is not.
     return logging.WARNING if _dri_present() or _libva_backend_requested() else logging.INFO
@@ -143,9 +147,13 @@ def _dri_present() -> bool:
 
 
 def _libva_backend_requested() -> bool:
+    return _configured_backend() in {"vaapi", "qsv"}
+
+
+def _configured_backend() -> str:
     from immich_memories.config.loader import get_config
 
-    return get_config().hardware.backend in {"vaapi", "qsv"}
+    return get_config().hardware.backend
 
 
 # Every failed probe of one backend names the same cause; say it once per process.
@@ -166,6 +174,16 @@ _NVENC_FAILURE_ADVICE: tuple[tuple[str, str], ...] = (
         "grants compute and utility only, so add the `video` driver capability "
         "(NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,graphics)",
     ),
+)
+
+# QSV sits on oneVPL, whose dispatcher (`libvpl2`) loads a GPU runtime for the chip. With
+# none installed the session fails with MFX_ERR_NOT_FOUND (-9), then prints the same
+# `Device creation failed` line a missing render node does, while libva itself works.
+_QSV_SESSION_FAILURE = "error creating a mfx session"
+_QSV_RUNTIME_ADVICE = (
+    "Intel Quick Sync could not start a session: the oneVPL GPU runtime (`libmfx-gen1.2`) "
+    "is missing or does not cover this GPU (it supports Tiger Lake and newer). "
+    "VAAPI encodes on the same chip without it"
 )
 
 # VAAPI and QSV both go through libva, and both fail this way with no render node.
@@ -201,6 +219,8 @@ def _probe_failure_advice(output: str, encoder_args: list[str]) -> str | None:
         if named:
             return f"Hardware encoding is unavailable: {named}"
         return nvenc_capability_hint()
+    if any(arg.endswith("_qsv") for arg in encoder_args) and _QSV_SESSION_FAILURE in lowered:
+        return f"Hardware encoding is unavailable: {_QSV_RUNTIME_ADVICE}"
     named = _first_signature_match(lowered, _LIBVA_FAILURE_ADVICE)
     return f"Hardware encoding is unavailable: {named}" if named else None
 

@@ -2,7 +2,7 @@
 # Uses uv for fast Python package management
 export PYTHONUNBUFFERED=1
 
-.PHONY: workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
+.PHONY: test-intel-gpu workflow-guard docs-voice notices notices-check help install dev dev-ci dev-test run preflight parity docs-cli-check docs-config-check test test-extras test-cov test-cov-xml test-integration test-integration-auth test-integration-photos test-integration-audio test-integration-audio-mixing test-integration-titles test-fast benchmark benchmark-perf benchmark-steps benchmark-assembly benchmark-titles benchmark-titles-json benchmark-pipeline benchmark-json benchmark-submit lint format typecheck check launch-check launch-check-ci launch-check-ci-postgres clean clean-all build build-check docker docker-run docker-shell compose-check file-length complexity cognitive-complexity security-lint bandit-ci semgrep dead-code duplication refurb dep-check arch-check private-imports python-versions-check diff-cover diff-cover-ci integration-coverage-for-diff ci-scope ci critique ensure-dev commitlint privacy-gate pip-audit install-resolve-check docs-install docs-dev docs-build docs-check docs-cli demo-video playwright-install e2e e2e-full screenshots demo-output demo-output-trip capability-matrix
 
 # Default target
 help:
@@ -384,6 +384,11 @@ shard-durations:  ## Record each unit, e2e and feature file's time from their JU
 # tests/features/inventory.yaml; every row has feature tests or a lane_only/gap status; gaps only fall.
 feature-check:  ## Fail when an advertised feature has no feature test and no stated reason
 	uv run python scripts/check_feature_inventory.py
+
+test-intel-gpu:  ## Run the Intel GPU checks (QSV, VAAPI, Vulkan titles, libplacebo, SSIM) on a host with one
+	TEST_INTEL_GPU=1 uv run pytest tests/test_intel_gpu.py -v \
+		-m 'intel_gpu and not integration and not e2e and not container' \
+		--log-cli-level=INFO --tb=short -p no:cacheprovider
 
 test-integration-processing:  ## Run ONLY processing probing/runner/filter tests (~15s, FFmpeg only)
 	uv run pytest tests/integration/processing/ $(INTEGRATION_PARALLEL) -v -s -m integration --log-cli-level=INFO --tb=short \
