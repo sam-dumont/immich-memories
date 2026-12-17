@@ -307,9 +307,13 @@ conflicts = [
     [{ extra = "all" }, { extra = "editorial-cuda" }],
     [{ extra = "all-mac" }, { extra = "editorial-cuda" }],
 ]
-# Only resolve dependencies for the current platform to avoid cross-platform issues
-# with platform-specific packages like pyobjc
-environments = ["sys_platform == 'darwin'", "sys_platform == 'linux'", "sys_platform == 'win32'"]
+# The platforms the lock resolves for. macOS means Apple Silicon: Intel Macs are not
+# supported, so no x86_64 darwin branch is resolved (it used to split numpy and demucs).
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux'",
+    "sys_platform == 'win32'",
+]
 # Security floors for transitive dependencies audited by the CI dev environment.
 # Keep these as constraints instead of pretending they are direct application imports.
 constraint-dependencies = [
