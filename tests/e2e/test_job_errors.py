@@ -283,3 +283,80 @@ def test_first_run_extrapolation_is_visible_in_the_overall_summary(page, launch_
     page.reload()
     expect(panel.get_by_text("About 5 min of estimated work left", exact=True)).to_be_visible()
     panel.screenshot(path=str(tmp_path / "first-run-estimate.png"))
+
+
+def test_an_empty_cut_says_what_dropped_its_pictures_and_turns_the_fix_on(page, launch_app_url):
+    job = {**_running_job(), "id": "c" * 32}
+    failed = {
+        **job,
+        "status": "failed",
+        "exit_code": 1,
+        "empty_cut": {
+            "found": 24,
+            "dropped": [{"kind": "provenance", "count": 20}, {"kind": "date", "count": 4}],
+            "fix": "accept_any_provenance",
+        },
+    }
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    # WHY: the API boundary supplies the failed cut a library of copies without camera metadata leaves.
+    page.route("**/api/v1/jobs/active", lambda route: route.fulfill(json=job))
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/events",
+        lambda route: route.fulfill(
+            body=f"data: {json.dumps(failed)}\n\n", content_type="text/event-stream"
+        ),
+    )
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/output", lambda route: route.fulfill(json={"output": ""})
+    )
+    page.goto(f"{launch_app_url}/app/create")
+
+    note = page.get_by_role("region", name="Why the cut is empty")
+    expect(
+        note.get_by_text("No pictures left for this film: 24 found, 24 dropped.")
+    ).to_be_visible()
+    expect(
+        note.get_by_text("No camera metadata (exported, downloaded or forwarded copies): 20")
+    ).to_be_visible()
+    expect(note.get_by_text("Outside the film’s dates: 4")).to_be_visible()
+    # Folded away in "Length and pictures" until the button opens it.
+    toggle = page.get_by_role(
+        "checkbox", name="Accept forwarded and downloaded media", include_hidden=True
+    )
+    expect(toggle).not_to_be_checked()
+    expect(toggle).to_be_hidden()
+
+    note.get_by_role("button", name="Turn it on").click()
+
+    expect(toggle).to_be_checked()
+    expect(toggle).to_be_visible()
+    expect(note.get_by_role("status")).to_have_text("Turned on. Cut again to use them.")
+    expect(page.get_by_label("Command")).to_contain_text("--accept-any-provenance")
+    assert errors == []
+
+
+def test_an_empty_cut_the_dates_emptied_offers_no_switch(page, launch_app_url):
+    job = {**_running_job(), "id": "d" * 32}
+    failed = {
+        **job,
+        "status": "failed",
+        "exit_code": 1,
+        "empty_cut": {"found": 5, "dropped": [{"kind": "date", "count": 5}], "fix": None},
+    }
+    # WHY: the API boundary supplies the failed cut whose pictures all fell outside its dates.
+    page.route("**/api/v1/jobs/active", lambda route: route.fulfill(json=job))
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/events",
+        lambda route: route.fulfill(
+            body=f"data: {json.dumps(failed)}\n\n", content_type="text/event-stream"
+        ),
+    )
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/output", lambda route: route.fulfill(json={"output": ""})
+    )
+    page.goto(f"{launch_app_url}/app/create")
+
+    note = page.get_by_role("region", name="Why the cut is empty")
+    expect(note.get_by_text("Outside the film’s dates: 5")).to_be_visible()
+    expect(note.get_by_role("button", name="Turn it on")).to_have_count(0)

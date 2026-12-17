@@ -8,6 +8,7 @@
   import { followJob } from '#lib/job.svelte.ts';
   import ModelSetup from '#lib/ModelSetup.svelte';
   import JobPanel from '#lib/JobPanel.svelte';
+  import EmptyCutNote from '#lib/EmptyCutNote.svelte';
   import AskPanel from '#lib/AskPanel.svelte';
   import { updatedAgo } from '#lib/ago.ts';
   import { memoryTypeLabel } from '#lib/labels.ts';
@@ -82,6 +83,7 @@
   let sharing = $state<'just-us' | 'family' | 'shareable' | ''>('');
   let photoSeconds = $state<number | null>(null);
   let forwarded = $state(false);
+  let lengthOpen = $state(false);
 
   let trips = $state<TripChoice[] | null>(null);
   let specialDays = $state<SpecialDay[] | null>(null);
@@ -305,6 +307,12 @@
   // A sentence is a brief of its own: `generate --ask` is the whole scope.
   const cutSentence = (sentence: string) => startCut({ ask: sentence, accounts: accountsChosen } as CutBrief);
 
+  // An empty cut whose pictures were all copies without camera metadata: keep them next time.
+  function acceptForwarded() {
+    forwarded = true;
+    lengthOpen = true;
+  }
+
   async function cancel() {
     if (job) job = (await post<JobView>(`/jobs/${encodeURIComponent(job.id)}/cancel`, {})).body;
   }
@@ -518,7 +526,7 @@
         </fieldset>
       {/if}
 
-      <details class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
+      <details class="rounded-xl border border-gray-200 p-4 dark:border-gray-800" bind:open={lengthOpen}>
         <summary class="cursor-pointer text-sm font-semibold">{t('Length and pictures')}</summary>
         <div class="mt-4 grid gap-4 sm:grid-cols-2">
           <label class={label}>{t('Length in minutes (fitted to the pictures when empty)')}<input class={field} type="number" min="0.5" step="0.5" bind:value={minutes} /></label>
@@ -540,6 +548,7 @@
         <code class="rounded-md bg-gray-100 px-3 py-2 text-xs break-all dark:bg-gray-900" aria-label={t('Command')}>{command}</code>
         {#if problem}<p class="text-sm text-danger" role="alert">{problem}</p>{/if}
         {#if job && job.status !== 'running'}<JobPanel {job} onCancel={cancel} />{/if}
+        {#if job?.empty_cut}<EmptyCutNote empty={job.empty_cut} accepted={forwarded} onAccept={acceptForwarded} />{/if}
         <Button type="submit" leadingIcon={mdiMovieOpenPlayOutline} class="w-fit" disabled={!tripChosen}>{t('Cut')}</Button>
       </div>
     </form>

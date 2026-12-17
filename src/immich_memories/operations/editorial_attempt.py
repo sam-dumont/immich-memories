@@ -154,6 +154,7 @@ class EditorialAttempt:
         duration_realization: dict | None = None,
         calls_by_stage: Mapping[str, Any] | None = None,
         reason: str | None = None,
+        admission_drops: Mapping[str, Any] | None = None,
     ) -> None:
         self.record.update(status="complete", outcome=outcome, selected_carriers=selected)
         self.record["progress"]["forecast"] = self._stage_clock.complete()
@@ -166,6 +167,10 @@ class EditorialAttempt:
         # and the automation runner, not just the CLI's own stdout.
         if reason is not None:
             self.record["reason"] = reason
+        # What admission dropped when nothing was left to choose from, so the web Create page
+        # can say why the cut is empty and offer the setting that keeps the pictures.
+        if admission_drops is not None:
+            self.record["admission_drops"] = dict(admission_drops)
 
     def _save(self) -> None:
         write_llm_usage(self.directory, self._usage)

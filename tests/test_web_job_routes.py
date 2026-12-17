@@ -580,3 +580,55 @@ def test_a_render_asks_for_no_upload_only_when_the_client_says_so() -> None:
     assert "--upload-to-immich" not in RenderOptions().flags()
     assert "--upload-to-immich" in RenderOptions(upload_to_immich=True).flags()
     assert "--no-upload-to-immich" in RenderOptions(upload_to_immich=False).flags()
+
+
+@pytest.fixture
+def failing_client(tmp_path):
+    config = config_in(tmp_path)
+    fake = tmp_path / "immich-memories-fails"
+    fake.write_text(f"#!{sys.executable}\nimport sys\nsys.exit(1)\n")
+    fake.chmod(0o755)
+    client = api_client(config)
+    # WHY: the real CLI child needs Immich; the attempt record below is what it would leave.
+    client.app.dependency_overrides[cli_executable] = lambda: str(fake)
+    return client
+
+
+def test_an_empty_cut_tells_the_page_what_dropped_its_pictures(failing_client, tmp_path):
+    from immich_memories.operations.editorial_attempt import EditorialAttempt
+
+    started = failing_client.post(
+        "/api/v1/cuts", json={"memory_type": "year_in_review", "year": 2023}
+    )
+    job_id = started.json()["id"]
+    root = tmp_path / "cache" / "editorial-runs" / f"web-{job_id}"
+    with EditorialAttempt(root, request={"key": "k"}) as attempt:
+        attempt.complete(
+            selected=0,
+            outcome="no_selection",
+            admission_drops={
+                "found": 24,
+                "dropped": [{"kind": "provenance", "count": 20}, {"kind": "date", "count": 4}],
+                "fix": "accept_any_provenance",
+            },
+        )
+
+    job = _finished(failing_client, job_id)
+
+    assert job["status"] == "failed"
+    assert job["empty_cut"] == {
+        "found": 24,
+        "dropped": [{"kind": "provenance", "count": 20}, {"kind": "date", "count": 4}],
+        "fix": "accept_any_provenance",
+    }
+
+
+def test_a_cut_that_failed_for_another_reason_carries_no_counts(failing_client):
+    started = failing_client.post(
+        "/api/v1/cuts", json={"memory_type": "year_in_review", "year": 2023}
+    )
+
+    job = _finished(failing_client, started.json()["id"])
+
+    assert job["status"] == "failed"
+    assert job["empty_cut"] is None
