@@ -46,15 +46,21 @@ from immich_memories.web.schemas import (
 )
 
 router = APIRouter(prefix="/api/v1/roster", tags=["people"])
+# The registry and the config every roster route reads, as FastAPI dependencies.
+RosterConfig = Annotated[Config, Depends(current_config)]
+_NOBODY = "Nobody with that id is in the people registry."
 logger = logging.getLogger(__name__)
 
 
-def people_store(config: Annotated[Config, Depends(current_config)]) -> Store:
+def people_store(config: RosterConfig) -> Store:
     """The store holding the people registry this server reads, the one the CLI writes."""
     return open_store(config)
 
 
-def face_follower(config: Annotated[Config, Depends(current_config)]) -> Callable[[Store], None]:
+PeopleStore = Annotated[Store, Depends(people_store)]
+
+
+def face_follower(config: RosterConfig) -> Callable[[Store], None]:
     """Follow any person whose Immich face changed (`people.vanished_faces`), in one read.
 
     The People page runs it before it lists anyone, so a face Immich merged away needs no
@@ -171,8 +177,8 @@ def _alias_url(config: Config, account: str, alias_id: str) -> str | None:
 @router.get("", response_model=Roster)
 def roster(
     request: Request,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
     follow_faces: Annotated[Callable[[Store], None], Depends(face_follower)],
 ) -> Roster:
     """Everyone in the people registry, inner circle first, with what needs curating.
@@ -204,7 +210,7 @@ def roster(
 
 
 @router.get("/tree", response_model=FamilyTree)
-def tree(store: Annotated[Store, Depends(people_store)]) -> FamilyTree:
+def tree(store: PeopleStore) -> FamilyTree:
     """The family tree the confirmed relationships draw, laid out row by row.
 
     Parents, children, partners and siblings draw it; everyone else is counted in `left_out`.
@@ -251,7 +257,7 @@ def _tree_view(tree: tree_reading.FamilyTree) -> FamilyTree:
 
 
 @router.post("/flags/keep-apart", status_code=204)
-def keep_flag_apart(answer: FlagAnswer, store: Annotated[Store, Depends(people_store)]) -> None:
+def keep_flag_apart(answer: FlagAnswer, store: PeopleStore) -> None:
     """Answer a curation flag "keep apart": the pair stops being flagged."""
     try:
         keep_apart(store, answer.kind, *answer.person_ids)
@@ -263,8 +269,8 @@ def keep_flag_apart(answer: FlagAnswer, store: Annotated[Store, Depends(people_s
 def answer(
     person_id: str,
     answers: PersonAnswers,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Keep this person's role, notes and answers to the graph's guesses."""
     saved = answer_person(
@@ -275,51 +281,50 @@ def answer(
         decisions={(a.kind, a.target_id): a.decision for a in answers.links},
     )
     if saved is None:
-        raise HTTPException(404, "Nobody with that id is in the people registry.")
+        raise HTTPException(404, _NOBODY)
     return _shown(saved, config)
 
 
 @router.post("", response_model=RosterPerson, status_code=201)
 def add(
     new: NewPerson,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Add someone Immich has not tagged, or who is never on camera."""
     try:
         person_id = add_person(store, new.name)
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
-    person = next(p for p in load_people(store) if p.person_id == person_id)
-    return _shown(person, config)
+    return _shown_by_id(store, config, person_id)
 
 
 @router.post("/{person_id}/relationships", response_model=RosterPerson)
 def relate(
     person_id: str,
     relationship: Relationship,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Record one relationship; the registry keeps its reciprocal."""
-    try:
-        add_relationship(store, person_id, relationship.kind, relationship.target_id)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-    person = next(p for p in load_people(store) if p.person_id == person_id)
-    return _shown(person, config)
+    return _shown_after(
+        lambda: add_relationship(store, person_id, relationship.kind, relationship.target_id),
+        store,
+        config,
+        person_id,
+    )
 
 
 @router.post("/{person_id}/suggestions/accept", response_model=RosterPerson)
 def accept_all(
     person_id: str,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Record every relationship the family tree suggests for this person, reciprocals too."""
     person = accept_suggestions(store, person_id)
     if person is None:
-        raise HTTPException(404, "Nobody with that id is in the people registry.")
+        raise HTTPException(404, _NOBODY)
     return _shown(person, config)
 
 
@@ -327,23 +332,22 @@ def accept_all(
 def unrelate(
     person_id: str,
     relationship: Relationship,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Remove a relationship somebody recorded, and its reciprocal."""
     if not any(p.person_id == person_id for p in load_people(store)):
-        raise HTTPException(404, "Nobody with that id is in the people registry.")
+        raise HTTPException(404, _NOBODY)
     remove_relationship(store, person_id, relationship.kind, relationship.target_id)
-    person = next(p for p in load_people(store) if p.person_id == person_id)
-    return _shown(person, config)
+    return _shown_by_id(store, config, person_id)
 
 
 @router.post("/{person_id}/aliases", response_model=RosterPerson)
 def bind_alias_route(
     person_id: str,
     bind: AliasBind,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Declare that `bind.alias_id`, as `bind.account` reads it, is this person.
 
@@ -351,14 +355,7 @@ def bind_alias_route(
     rule); an id already bound to somebody else is refused, an id this person already has
     for this account is a no-op. Name, birth date and confirmations are untouched.
     """
-    try:
-        bind_person_alias(store, person_id, bind.account, bind.alias_id)
-    except ValueError as error:
-        raise HTTPException(422, str(error)) from error
-    person = next((p for p in load_people(store) if p.person_id == person_id), None)
-    if person is None:
-        raise HTTPException(404, "Nobody with that id is in the people registry.")
-    return _shown(person, config)
+    return _alias_answer(bind_person_alias, person_id, bind, store, config)
 
 
 def _alias_answer(
@@ -368,13 +365,26 @@ def _alias_answer(
     store: Store,
     config: Config,
 ) -> RosterPerson:
+    return _shown_after(
+        lambda: answered(store, person_id, bind.account, bind.alias_id), store, config, person_id
+    )
+
+
+def _shown_after(
+    write: Callable[[], object], store: Store, config: Config, person_id: str
+) -> RosterPerson:
+    """Run one registry write and show the person after it: a refused write answers 422."""
     try:
-        answered(store, person_id, bind.account, bind.alias_id)
+        write()
     except ValueError as error:
         raise HTTPException(422, str(error)) from error
+    return _shown_by_id(store, config, person_id)
+
+
+def _shown_by_id(store: Store, config: Config, person_id: str) -> RosterPerson:
     person = next((p for p in load_people(store) if p.person_id == person_id), None)
     if person is None:
-        raise HTTPException(404, "Nobody with that id is in the people registry.")
+        raise HTTPException(404, _NOBODY)
     return _shown(person, config)
 
 
@@ -382,8 +392,8 @@ def _alias_answer(
 def unbind_alias_route(
     person_id: str,
     bind: AliasBind,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Unlink another account's person from this one. The person and their answers stay."""
     return _alias_answer(unbind_person_alias, person_id, bind, store, config)
@@ -393,15 +403,15 @@ def unbind_alias_route(
 def decline_alias_route(
     person_id: str,
     bind: AliasBind,
-    store: Annotated[Store, Depends(people_store)],
-    config: Annotated[Config, Depends(current_config)],
+    store: PeopleStore,
+    config: RosterConfig,
 ) -> RosterPerson:
     """Say that another account's person is not this one; it is never suggested again."""
     return _alias_answer(decline_person_alias, person_id, bind, store, config)
 
 
 @router.get("/groups", response_model=list[SavedGroupView])
-def groups(store: Annotated[Store, Depends(people_store)]) -> list[SavedGroupView]:
+def groups(store: PeopleStore) -> list[SavedGroupView]:
     """Every saved group, in the order they were added — the labels `--group` takes."""
     return [
         SavedGroupView(label=saved.label, expression=saved.expression.display_label)
@@ -410,9 +420,7 @@ def groups(store: Annotated[Store, Depends(people_store)]) -> list[SavedGroupVie
 
 
 @router.post("/groups", response_model=SavedGroupView, status_code=201)
-def add_group_route(
-    new: NewGroup, store: Annotated[Store, Depends(people_store)]
-) -> SavedGroupView:
+def add_group_route(new: NewGroup, store: PeopleStore) -> SavedGroupView:
     """Save a group. EXPRESSION is the --people-expression grammar over canonical person ids.
 
     Parsed and size-checked first: a malformed expression saves nothing.
@@ -426,7 +434,7 @@ def add_group_route(
 
 
 @router.delete("/groups/{label}", status_code=204)
-def remove_group_route(label: str, store: Annotated[Store, Depends(people_store)]) -> None:
+def remove_group_route(label: str, store: PeopleStore) -> None:
     """Remove a saved group. Never touches the people it named."""
     try:
         remove_group(store, label)
