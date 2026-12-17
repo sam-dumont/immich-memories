@@ -12,6 +12,7 @@ from pathlib import Path
 
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
+from immich_memories.processing.join_policy import overlap_frames
 from immich_memories.security import validate_audio_path, validate_video_path
 
 logger = logging.getLogger(__name__)
@@ -411,8 +412,8 @@ def music_mute_windows(
     fade_frames = int(fade_duration * fps)
     start = 0
     for idx, clip in enumerate(clips):
-        if idx > 0 and idx - 1 < len(transitions) and transitions[idx - 1] == "fade":
-            start -= fade_frames
+        if idx > 0 and idx - 1 < len(transitions):
+            start -= overlap_frames(transitions[idx - 1], fade_frames)
         end = start + int(clip.duration * fps)
         if getattr(clip, "has_music", False):
             if windows and start <= windows[-1][1]:

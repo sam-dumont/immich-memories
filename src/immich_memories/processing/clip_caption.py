@@ -24,6 +24,7 @@ from immich_memories.processing.caption_image import (
     render_caption,
     text_width,
 )
+from immich_memories.processing.join_policy import edge_frames
 from immich_memories.titles.letter_case import display_upper
 from immich_memories.titles.text_layout import shrink_to_width
 
@@ -355,7 +356,7 @@ def caption_font_path() -> str | None:
 def caption_frame_windows(
     clips: list, transitions: list[str], fps: int, fade_frames: int
 ) -> list[tuple[int, int] | None]:
-    """Keep burnt-in captions out of both sides of each dissolve.
+    """Keep burnt-in captions out of both sides of each dissolve and dip.
 
     A clip too short to hold a body between its fades gets no window at all.
     The alternative is a window FFmpeg can never satisfy, which drops that
@@ -365,8 +366,8 @@ def caption_frame_windows(
     for clip, incoming, outgoing in zip(
         clips, ["cut", *transitions], [*transitions, "cut"], strict=True
     ):
-        start = fade_frames if incoming == "fade" else 0
-        end = int(clip.duration * fps) - (fade_frames if outgoing == "fade" else 0)
+        start = edge_frames(incoming, fade_frames)
+        end = int(clip.duration * fps) - edge_frames(outgoing, fade_frames)
         windows.append((start, end) if start < end else None)
     return windows
 

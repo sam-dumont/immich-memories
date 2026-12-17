@@ -19,6 +19,12 @@ from immich_memories.processing.ffmpeg_runner import (
     ffmpeg_exit_reason,
     filter_complex_from_file,
 )
+from immich_memories.processing.join_policy import (
+    CUT,
+    DIP,
+    edge_seconds,
+    overlap_seconds,
+)
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -49,6 +55,7 @@ def _segment_chain(
     fps: int,
     normalize_audio: bool = True,
     privacy_mode: bool = False,
+    dips: tuple[float, float] = (0.0, 0.0),
 ) -> str:
     """Build the filter chain that renders one clip's audio as a segment.
 
@@ -61,6 +68,11 @@ def _segment_chain(
     frame_dur = int(clip.duration * fps) / fps
     if getattr(clip, "is_title_screen", False):
         return f"atrim=0:{frame_dur},{AUDIO_FORMAT}"
+    # A dip takes the sound down with the picture, and back up after it.
+    dip_in, dip_out = dips
+    dip_fades = (f",afade=t=in:d={dip_in}" if dip_in else "") + (
+        f",afade=t=out:st={frame_dur - dip_out}:d={dip_out}" if dip_out else ""
+    )
 
     # WHY: Single-pass loudnorm can emit NaN samples for short silent inputs
     # (common for generated photo clips). AAC rejects those samples with EINVAL.
@@ -88,8 +100,22 @@ def _segment_chain(
         f"{AUDIO_FORMAT},aresample=async=1,asetpts=PTS-STARTPTS,"
         f"apad=whole_dur={frame_dur},atrim=0:{frame_dur}"
         f"{loudnorm}{privacy_muffle},"
-        f"atrim=0:{frame_dur}"
+        f"atrim=0:{frame_dur}{dip_fades}"
     )
+
+
+def _dip_seconds(
+    transitions: list[str], count: int, fade_seconds: float
+) -> list[tuple[float, float]]:
+    """Seconds each clip's sound dips in on and out on, from the joins on either side."""
+    joins = [CUT, *transitions, CUT]
+    return [
+        (
+            edge_seconds(DIP, fade_seconds) if joins[i] == DIP else 0.0,
+            edge_seconds(DIP, fade_seconds) if joins[i + 1] == DIP else 0.0,
+        )
+        for i in range(count)
+    ]
 
 
 def _build_merge_graph(
@@ -102,13 +128,13 @@ def _build_merge_graph(
     if not transitions:
         return f"[0:a]{AUDIO_FORMAT}[aout]{tail}"
     filter_parts = [f"[{i}:a]{AUDIO_FORMAT}[a{i}]" for i in range(count)]
-    # A zero-frame fade is a cut; FFmpeg's d=0 would use its default overlap.
-    fade_samples = round(fade_duration * 48_000)
     current_label = "a0"
     for i, transition in enumerate(transitions):
         next_label = f"a{i + 1}"
         out_label = f"mix{i}" if i < len(transitions) - 1 else "aout"
-        if transition == "fade" and fade_samples > 0:
+        # A zero-sample fade is a cut; FFmpeg's d=0 would use its default overlap.
+        fade_samples = round(overlap_seconds(transition, fade_duration) * 48_000)
+        if fade_samples > 0:
             filter_parts.append(
                 f"[{current_label}][{next_label}]"
                 f"acrossfade=ns={fade_samples}:c1=tri:c2=tri[{out_label}]"
@@ -197,6 +223,7 @@ def _render_segments(
     fps: int,
     normalize_audio: bool,
     privacy_mode: bool,
+    dips: list[tuple[float, float]] | None = None,
 ) -> list[Path]:
     """Render each clip's audio to its own frame-aligned WAV.
 
@@ -213,7 +240,9 @@ def _render_segments(
             *sources[i],
             "-vn",
             "-af",
-            _segment_chain(clip, fps, normalize_audio, privacy_mode),
+            _segment_chain(
+                clip, fps, normalize_audio, privacy_mode, dips[i] if dips else (0.0, 0.0)
+            ),
             "-c:a",
             "pcm_f32le",
             str(segment),
@@ -476,7 +505,15 @@ def extract_and_mix_audio(
     work_dir = output_path.parent / f".audio_segments_{output_path.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
     try:
-        segments = _render_segments(clips, sources, work_dir, fps, normalize_audio, privacy_mode)
+        segments = _render_segments(
+            clips,
+            sources,
+            work_dir,
+            fps,
+            normalize_audio,
+            privacy_mode,
+            _dip_seconds(transitions, len(clips), fade_frames / fps),
+        )
         _merge_segments(
             segments,
             transitions,

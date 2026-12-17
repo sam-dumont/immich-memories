@@ -69,7 +69,13 @@ class EditorialTimingPolicy:
         for value in (self.target_seconds, self.transition_duration):
             if isinstance(value, bool) or not math.isfinite(value) or value < 0:
                 raise ValueError("Editorial timing must be finite and nonnegative")
-        if self.target_seconds == 0 or self.transition not in {"smart", "crossfade", "cut", "none"}:
+        if self.target_seconds == 0 or self.transition not in {
+            "smart",
+            "crossfade",
+            "cut",
+            "dip",
+            "none",
+        }:
             raise ValueError("Invalid editorial timing policy")
         _validate_title_options(json.loads(self.title_settings_json))
 

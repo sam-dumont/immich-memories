@@ -402,16 +402,16 @@ def _master(track: Path, run_output_dir: Path) -> Path:
 def transition_overlap_seconds(transition: str, transition_duration: float) -> float:
     """How much a transition shortens the interval between two visible cuts.
 
-    Only a fade overlaps; a hard cut leaves the clips end to end. "smart" is
-    counted as a full fade, though it fades at only about 70% of boundaries and
-    cuts at the rest (``assembly_engine._pick_transition``), so its overlap is
-    the upper bound rather than what every boundary costs.
+    Only a fade overlaps; a hard cut or a dip leaves the clips end to end.
+    "smart" is counted as one fade: it cuts inside a moment, fades between
+    moments and fades twice as long across days (``processing.join_policy``),
+    and the photo cadence wants one number for the whole film.
 
     The value is subtracted from the median photo duration in
     ``photo_cadence_seconds`` to find how often a photo cut lands, which the
     music selection matches its tempo to.
     """
-    return 0.0 if transition in ("cut", "none") else transition_duration
+    return 0.0 if transition in ("cut", "none", "dip") else transition_duration
 
 
 def photo_cadence_seconds(

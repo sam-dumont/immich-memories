@@ -9,10 +9,11 @@ from pathlib import Path
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     TitleScreenSettings,
-    TransitionType,
+    transition_type,
 )
 from immich_memories.processing.assembly_engine import decide_transitions
 from immich_memories.processing.film_timeline import measure_film_timeline
+from immich_memories.processing.join_policy import fit_joins, overlap_seconds
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.processing.title_inserter import title_borrow
@@ -64,9 +65,9 @@ def _open_with_title(sequence: list[AssemblyClip], duration: float, deblurs: boo
     )
 
 
-def _close_with_ending(sequence: list[AssemblyClip], duration: float, deblurs: bool) -> None:
-    """Put the ending last; one backed by the last clip plays that clip's close."""
-    if sequence and deblurs:
+def _close_with_ending(sequence: list[AssemblyClip], duration: float) -> None:
+    """Put the ending last; it plays the last clip's close, then cuts to itself."""
+    if sequence:
         last = sequence[-1]
         tail = 0.0 if last.is_title_screen else title_borrow(last.duration)
         sequence[-1] = replace(last, duration=last.duration - tail, outgoing_transition="cut")
@@ -108,12 +109,11 @@ def _composed(
     sequence = TitleDividerPlanner(_PreviewCards(), settings).select_divider_strategy(
         content, None, titles.memory_type == "trip"
     )
-    content_backed = titles.title_background == "content_backed"
     if plan.title_duration > 0:
         map_intro = titles.memory_type == "trip" and any(c.latitude is not None for c in content)
-        _open_with_title(sequence, _opening_seconds(titles, plan), content_backed and not map_intro)
+        _open_with_title(sequence, _opening_seconds(titles, plan), not map_intro)
     if plan.ending_duration > 0:
-        _close_with_ending(sequence, plan.ending_duration, content_backed)
+        _close_with_ending(sequence, plan.ending_duration)
     return sequence, settings
 
 
@@ -134,13 +134,17 @@ def preview_timeline(
 ) -> tuple[dict[str, tuple[float, float]], float]:
     """Content starts and holds, plus film length, using the assembler's boundary policy."""
     sequence, _ = _composed(clips, plan, titles)
-    transitions = decide_transitions(sequence, TransitionType(transition), transition_duration)
+    transitions = fit_joins(
+        decide_transitions(sequence, transition_type(transition), transition_duration),
+        [clip.duration for clip in sequence],
+        transition_duration,
+    )
     positions = {}
     start = 0.0
     for index, clip in enumerate(sequence):
         if not clip.is_title_screen:
             positions[clip.asset_id] = (start, clip.duration)
         start += clip.duration
-        if index < len(transitions) and transitions[index] == "fade":
-            start -= transition_duration
+        if index < len(transitions):
+            start -= overlap_seconds(transitions[index], transition_duration)
     return positions, max(0.0, start)

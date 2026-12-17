@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 08:50+0100\n"
+"POT-Creation-Date: 2026-12-17 07:28+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -83,7 +83,7 @@ msgstr "Ongeveer {percent}% in totaal"
 msgid "Accept all suggestions"
 msgstr "Alle suggesties accepteren"
 
-#: web/routes/create/+page.svelte:521
+#: web/routes/create/+page.svelte:526
 msgid "Accept forwarded and downloaded media"
 msgstr "Doorgestuurde en gedownloade media accepteren"
 
@@ -150,11 +150,11 @@ msgstr "Extra tijd niet geschat: {phases}."
 msgid "Advanced: type the expression"
 msgstr "Geavanceerd: typ de expressie"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "After a period"
 msgstr "Na een periode"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:381 web/routes/create/+page.svelte:382
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:386 web/routes/create/+page.svelte:387
 msgid "Album"
 msgstr "Album"
 
@@ -220,7 +220,7 @@ msgstr "Analyse"
 msgid "Animated background"
 msgstr "Geanimeerde achtergrond"
 
-#: web/routes/create/+page.svelte:396
+#: web/routes/create/+page.svelte:401
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -233,7 +233,7 @@ msgstr ""
 msgid "Annotation database"
 msgstr "Annotatiedatabase"
 
-#: web/routes/create/+page.svelte:368
+#: web/routes/create/+page.svelte:373
 msgid "Another day (MM-DD)"
 msgstr "Andere dag (MM-DD)"
 
@@ -252,7 +252,7 @@ msgstr "Iedereen. Alleen beelden zonder beperkingen: geen detectiemelding, geen 
 #: web/lib/RenderPanel.svelte:191 web/lib/RenderPanel.svelte:197 web/lib/RenderPanel.svelte:206
 #: web/lib/RenderPanel.svelte:229 web/lib/RenderPanel.svelte:235 web/lib/RenderPanel.svelte:241
 #: web/lib/RenderPanel.svelte:247 web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:513
+#: web/routes/create/+page.svelte:518
 msgid "As configured"
 msgstr "Zoals geconfigureerd"
 
@@ -336,11 +336,11 @@ msgstr "Minimaal aantal verzoeken per batch"
 msgid "Batch mode"
 msgstr "Batchmodus"
 
-#: web/routes/create/+page.svelte:351
+#: web/routes/create/+page.svelte:356
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "Verjaardag (MM-DD; geboortedatum uit Immich als dit leeg is)"
 
-#: web/routes/create/+page.svelte:350
+#: web/routes/create/+page.svelte:355
 msgid "Birthday to birthday"
 msgstr "Van verjaardag tot verjaardag"
 
@@ -416,7 +416,7 @@ msgstr "Time-out bijschriften (seconden)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "De beschrijvingen zijn gelezen; de regels hebben deze montage gekozen."
 
-#: web/routes/create/+page.svelte:392 web/routes/create/+page.svelte:397
+#: web/routes/create/+page.svelte:397 web/routes/create/+page.svelte:402
 msgid "Catalogued days"
 msgstr "Vastgelegde dagen"
 
@@ -498,7 +498,7 @@ msgstr "Videobeelden controleren op geschiktheid voor het gezin"
 msgid "Checks"
 msgstr "Controles"
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "Choose an album"
 msgstr "Kies een album"
 
@@ -506,7 +506,7 @@ msgstr "Kies een album"
 msgid "Choose the owner"
 msgstr "Kies de eigenaar"
 
-#: web/routes/create/+page.svelte:311
+#: web/routes/create/+page.svelte:316
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
@@ -555,7 +555,7 @@ msgstr "Codec"
 msgid "Codec policy"
 msgstr "Codecbeleid"
 
-#: web/routes/create/+page.svelte:526
+#: web/routes/create/+page.svelte:531
 msgid "Command"
 msgstr "Opdracht"
 
@@ -580,7 +580,7 @@ msgstr "Configuratiewaarschuwingen"
 msgid "Configuration"
 msgstr "Configuratie"
 
-#: web/lib/people/FamilyTree.svelte:106
+#: web/lib/people/FamilyTree.svelte:119
 #, python-brace-format
 msgid "Confirm that {name} is {relationship} {other}"
 msgstr "Bevestig dat {name} {relationship} {other} is"
@@ -632,7 +632,7 @@ msgstr "Controleren op updates is mislukt."
 msgid "Could not check for updates: {reason}"
 msgstr "Controleren op updates is mislukt: {reason}"
 
-#: web/lib/people/FamilyTree.svelte:65
+#: web/lib/people/FamilyTree.svelte:77
 msgid "Could not draw the family tree."
 msgstr "De stamboom kon niet worden getekend."
 
@@ -660,7 +660,7 @@ msgstr "Personen om na te kijken"
 msgid "Custom date range"
 msgstr "Aangepaste periode"
 
-#: web/routes/create/+page.svelte:529
+#: web/routes/create/+page.svelte:534
 msgid "Cut"
 msgstr "Monteren"
 
@@ -684,11 +684,11 @@ msgstr "Database-URL"
 msgid "Database file"
 msgstr "Databasebestand"
 
-#: web/routes/create/+page.svelte:348
+#: web/routes/create/+page.svelte:353
 msgid "Day"
 msgstr "Dag"
 
-#: web/routes/create/+page.svelte:371
+#: web/routes/create/+page.svelte:376
 msgid "Day (MM-DD)"
 msgstr "Dag (MM-DD)"
 
@@ -768,7 +768,7 @@ msgstr "Reizen detecteren"
 msgid "Detect years"
 msgstr "Jaren detecteren"
 
-#: web/routes/create/+page.svelte:425
+#: web/routes/create/+page.svelte:430
 msgid "Detecting trips from GPS data..."
 msgstr "Reizen worden gedetecteerd op basis van GPS-gegevens…"
 
@@ -779,6 +779,10 @@ msgstr "Python van de detector"
 #: web/lib/settingLabels.ts:210
 msgid "Detector cache folder"
 msgstr "Cachemap van de detector"
+
+#: web/lib/RenderPanel.svelte:192
+msgid "Dip to the fade colour"
+msgstr "Overgang via de vervagingskleur"
 
 #: web/routes/runs/[run_id]/+page.svelte:324
 msgid "Discard changes"
@@ -853,11 +857,11 @@ msgstr "{name} downloaden"
 msgid "Downloading: {name}"
 msgstr "Downloaden: {name}"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Draw the family tree"
 msgstr "Stamboom tekenen"
 
-#: web/lib/people/FamilyTree.svelte:71
+#: web/lib/people/FamilyTree.svelte:83
 msgid ""
 "Drawn from the relationships you confirmed. A dotted line is a suggestion: its tick confirms "
 "it. Click someone to open their card."
@@ -993,7 +997,7 @@ msgstr "Video coderen…"
 msgid "End here"
 msgstr "Hier eindigen"
 
-#: web/routes/create/+page.svelte:358
+#: web/routes/create/+page.svelte:363
 msgid "Ends"
 msgstr "Eindigt"
 
@@ -1028,7 +1032,7 @@ msgstr ""
 "Elke instelling en de herkomst van de waarde. Je wijzigingen worden in de database "
 "opgeslagen. config.yaml en de omgevingsvariabelen blijven ongewijzigd en hebben voorrang."
 
-#: web/routes/create/+page.svelte:441
+#: web/routes/create/+page.svelte:446
 msgid "Every trip of the year"
 msgstr "Elke reis van het jaar"
 
@@ -1087,13 +1091,13 @@ msgstr "Mislukt"
 msgid "Fall back to this machine"
 msgstr "Terugvallen op deze machine"
 
-#: web/routes/create/+page.svelte:514 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:519 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "Familie"
 
-#: web/lib/people/FamilyTree.svelte:58 web/lib/people/FamilyTree.svelte:60
-#: web/lib/people/FamilyTree.svelte:74
+#: web/lib/people/FamilyTree.svelte:70 web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:86
 msgid "Family tree"
 msgstr "Stamboom"
 
@@ -1129,11 +1133,11 @@ msgstr "Filmtags"
 msgid "Films that may use it"
 msgstr "Films die dit mogen gebruiken"
 
-#: web/routes/create/+page.svelte:452 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:457 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "Een naam zoeken"
 
-#: web/routes/create/+page.svelte:374
+#: web/routes/create/+page.svelte:379
 msgid "Find an album"
 msgstr "Album zoeken"
 
@@ -1165,7 +1169,7 @@ msgstr "Doorgestuurde kopieën bij korte films"
 msgid "Free text"
 msgstr "Vrije tekst"
 
-#: web/routes/create/+page.svelte:356
+#: web/routes/create/+page.svelte:361
 msgid "From"
 msgstr "Van"
 
@@ -1202,7 +1206,7 @@ msgstr "Reiskaart maken…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "Grootouders, broers en zussen, de groepschat. Privémomenten blijven eruit."
 
-#: web/routes/create/+page.svelte:480
+#: web/routes/create/+page.svelte:485
 msgid "Grouped condition"
 msgstr "Gegroepeerde voorwaarde"
 
@@ -1227,11 +1231,11 @@ msgstr "Head-bundel"
 msgid "Held: {reasons}."
 msgstr "Beperkt: {reasons}."
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "Hemisphere"
 msgstr "Halfrond"
 
-#: web/lib/people/FamilyTree.svelte:61
+#: web/lib/people/FamilyTree.svelte:73
 msgid "Hide the family tree"
 msgstr "Stamboom verbergen"
 
@@ -1239,7 +1243,7 @@ msgstr "Stamboom verbergen"
 msgid "High"
 msgstr "Hoog"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:365
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:370
 msgid "Holiday"
 msgstr "Feestdag"
 
@@ -1287,7 +1291,7 @@ msgstr "Immich-verbinding"
 msgid "Immich Server URL"
 msgstr "Immich-server-URL"
 
-#: web/routes/create/+page.svelte:494
+#: web/routes/create/+page.svelte:499
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Immich-accounts om te gebruiken (alleen het hoofdaccount als je niets kiest)"
 
@@ -1310,7 +1314,7 @@ msgstr ""
 "mensen, of niemand, daar deze naam. Geef in Immich precies één persoon deze naam: deze pagina"
 " volgt die de volgende keer dat je haar opent."
 
-#: web/routes/create/+page.svelte:315
+#: web/routes/create/+page.svelte:320
 msgid "Immich unreachable"
 msgstr "Immich niet bereikbaar"
 
@@ -1330,7 +1334,7 @@ msgstr "In de montage"
 msgid "In the film"
 msgstr "In de film"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:519
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:524
 msgid "Include Live Photos"
 msgstr "Live Photos opnemen"
 
@@ -1338,7 +1342,7 @@ msgstr "Live Photos opnemen"
 msgid "Include captions of flagged photos"
 msgstr "Beschrijvingen van gemarkeerde foto’s opnemen"
 
-#: web/routes/create/+page.svelte:518
+#: web/routes/create/+page.svelte:523
 msgid "Include photos"
 msgstr "Foto's opnemen"
 
@@ -1370,7 +1374,7 @@ msgstr "Issuer-URL"
 msgid "It did not finish."
 msgstr "Niet voltooid."
 
-#: web/routes/create/+page.svelte:513 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:518 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "Alleen wij"
@@ -1429,11 +1433,11 @@ msgstr "Laya-checkpoint"
 msgid "Laya checkpoint URL"
 msgstr "URL van Laya-checkpoint"
 
-#: web/routes/create/+page.svelte:508
+#: web/routes/create/+page.svelte:513
 msgid "Length and pictures"
 msgstr "Lengte en beelden"
 
-#: web/routes/create/+page.svelte:510
+#: web/routes/create/+page.svelte:515
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "Lengte in minuten (past zich aan de beelden aan als dit leeg is)"
 
@@ -1585,7 +1589,7 @@ msgstr "Gemiddeld"
 msgid "Memory"
 msgstr "Herinnering"
 
-#: web/routes/create/+page.svelte:325
+#: web/routes/create/+page.svelte:330
 msgid "Memory type"
 msgstr "Type herinnering"
 
@@ -1649,7 +1653,7 @@ msgstr "Modelvariant"
 msgid "Modern warm"
 msgstr "Modern en warm"
 
-#: web/routes/create/+page.svelte:338 web/routes/create/+page.svelte:339
+#: web/routes/create/+page.svelte:343 web/routes/create/+page.svelte:344
 msgid "Month"
 msgstr "Maand"
 
@@ -1666,7 +1670,7 @@ msgstr "Hoogtepunten van de maand"
 msgid "Months to backfill"
 msgstr "Maanden om aan te vullen"
 
-#: web/routes/create/+page.svelte:377
+#: web/routes/create/+page.svelte:382
 msgid "Most pictures"
 msgstr "Meeste foto's"
 
@@ -1710,7 +1714,7 @@ msgstr "Origineel geluid dempen…"
 msgid "Muxing final output..."
 msgstr "Eindbestand samenvoegen…"
 
-#: web/routes/create/+page.svelte:378
+#: web/routes/create/+page.svelte:383
 msgid "Name"
 msgstr "Naam"
 
@@ -1730,7 +1734,7 @@ msgstr "Netwerk"
 msgid "Never use"
 msgstr "Nooit gebruiken"
 
-#: web/routes/create/+page.svelte:306 web/routes/create/+page.svelte:310
+#: web/routes/create/+page.svelte:311 web/routes/create/+page.svelte:315
 msgid "New memory"
 msgstr "Nieuwe herinnering"
 
@@ -1740,11 +1744,11 @@ msgstr ""
 "Hierna: beelden selecteren en de montage opslaan. Tijdens de selectie kunnen extra controles "
 "nodig zijn."
 
-#: web/routes/create/+page.svelte:383
+#: web/routes/create/+page.svelte:388
 msgid "No album matches"
 msgstr "Geen album gevonden"
 
-#: web/routes/create/+page.svelte:410
+#: web/routes/create/+page.svelte:415
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1756,7 +1760,7 @@ msgstr ""
 msgid "No child output was retained for this run."
 msgstr "Er is geen verwerkingslogboek bewaard voor deze uitvoering."
 
-#: web/lib/people/FamilyTree.svelte:69
+#: web/lib/people/FamilyTree.svelte:81
 msgid ""
 "No family links confirmed yet. Give someone a parent, a partner or a sibling below and the "
 "tree draws itself."
@@ -1782,11 +1786,11 @@ msgstr ""
 msgid "No music"
 msgstr "Geen muziek"
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No name matches."
 msgstr "Geen naam komt overeen."
 
-#: web/routes/create/+page.svelte:462
+#: web/routes/create/+page.svelte:467
 msgid "No named people in Immich yet."
 msgstr "Nog geen benoemde personen in Immich."
 
@@ -1827,7 +1831,7 @@ msgstr "Nog geen opgeslagen groepen."
 msgid "No suggestions right now."
 msgstr "Op dit moment geen suggesties."
 
-#: web/routes/create/+page.svelte:443
+#: web/routes/create/+page.svelte:448
 msgid "No trips detected for this year."
 msgstr "Geen reizen gedetecteerd voor dit jaar."
 
@@ -1850,11 +1854,7 @@ msgstr ""
 "als je hem opnieuw scant. De personenkiezer bij Nieuwe herinnering leest Immich rechtstreeks,"
 " dus die kan namen tonen voordat deze pagina dat doet."
 
-#: web/lib/RenderPanel.svelte:192
-msgid "None"
-msgstr "Geen"
-
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "North"
 msgstr "Noord"
 
@@ -1910,7 +1910,7 @@ msgstr "Naar de CPU verplaatsen"
 msgid "On This Day"
 msgstr "Op deze dag"
 
-#: web/routes/create/+page.svelte:359
+#: web/routes/create/+page.svelte:364
 msgid "On a date"
 msgstr "Op een datum"
 
@@ -1922,11 +1922,11 @@ msgstr ""
 "Eén naam op twee persoonsrecords: de gezichten zijn over twee groepen verdeeld. Voeg deze "
 "records samen in Immich om dit te herstellen."
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "Alleen de verjaardagen, zoveel jaar terug (leeg: het hele jaar)"
 
-#: web/routes/create/+page.svelte:450
+#: web/routes/create/+page.svelte:455
 msgid "Only with (optional)"
 msgstr "Alleen met (optioneel)"
 
@@ -2009,17 +2009,17 @@ msgstr "Wachtwoord"
 msgid "Pending"
 msgstr "In afwachting"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:450
+#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:455
 #: web/routes/settings/+page.svelte:108 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Personen"
 
-#: web/routes/create/+page.svelte:481
+#: web/routes/create/+page.svelte:486
 msgid "People condition"
 msgstr "Personenfilter"
 
-#: web/routes/create/+page.svelte:363
+#: web/routes/create/+page.svelte:368
 msgid "Period (6m, 1y, 2w)"
 msgstr "Periode (6m, 1y, 2w)"
 
@@ -2040,7 +2040,7 @@ msgstr "Maand van een persoon"
 msgid "Phases"
 msgstr "Fasen"
 
-#: web/routes/create/+page.svelte:520
+#: web/routes/create/+page.svelte:525
 msgid "Photo duration (seconds)"
 msgstr "Fotoduur (seconden)"
 
@@ -2072,7 +2072,7 @@ msgstr "Pas geanalyseerde beelden"
 msgid "Pictures left after each step"
 msgstr "Beelden over na elke stap"
 
-#: web/routes/create/+page.svelte:488
+#: web/routes/create/+page.svelte:493
 msgid "Pictures with"
 msgstr "Beelden met"
 
@@ -2266,7 +2266,7 @@ msgstr "Je zin lezen"
 msgid "Recorded alternative"
 msgstr "Vastgelegd alternatief"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refresh"
 msgstr "Vernieuwen"
 
@@ -2274,7 +2274,7 @@ msgstr "Vernieuwen"
 msgid "Refresh suggestions"
 msgstr "Suggesties vernieuwen"
 
-#: web/routes/create/+page.svelte:421
+#: web/routes/create/+page.svelte:426
 msgid "Refreshing..."
 msgstr "Vernieuwen..."
 
@@ -2443,11 +2443,11 @@ msgstr "Configuratie opslaan"
 msgid "Save and render"
 msgstr "Opslaan en renderen"
 
-#: web/lib/people/FamilyTree.svelte:118
+#: web/lib/people/FamilyTree.svelte:131
 msgid "Save as PNG"
 msgstr "Opslaan als PNG"
 
-#: web/lib/people/FamilyTree.svelte:117
+#: web/lib/people/FamilyTree.svelte:130
 msgid "Save as SVG"
 msgstr "Opslaan als SVG"
 
@@ -2469,7 +2469,7 @@ msgid "Saved as revision {number}."
 msgstr "Opgeslagen als revisie {number}."
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:467
+#: web/routes/create/+page.svelte:472
 msgid "Saved groups"
 msgstr "Opgeslagen groepen"
 
@@ -2515,7 +2515,7 @@ msgstr "Bereik"
 msgid "Screen time (seconds)"
 msgstr "Tijd in beeld (seconden)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:343
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:348
 msgid "Season"
 msgstr "Seizoen"
 
@@ -2571,7 +2571,7 @@ msgstr "Ingesteld in config.yaml als {key}"
 msgid "Settings"
 msgstr "Instellingen"
 
-#: web/routes/create/+page.svelte:514
+#: web/routes/create/+page.svelte:519
 msgid "Shareable"
 msgstr "Deelbaar"
 
@@ -2644,7 +2644,7 @@ msgstr "Enkele van de beelden"
 msgid "Some pictures were edited without descriptions."
 msgstr "Sommige beelden zijn gemonteerd zonder beschrijvingen."
 
-#: web/routes/create/+page.svelte:375 web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:380 web/routes/create/+page.svelte:381
 msgid "Sort albums by"
 msgstr "Albums sorteren op"
 
@@ -2658,7 +2658,7 @@ msgstr ""
 msgid "Source preparation workers"
 msgstr "Workers voor bronvoorbereiding"
 
-#: web/routes/create/+page.svelte:346
+#: web/routes/create/+page.svelte:351
 msgid "South"
 msgstr "Zuid"
 
@@ -2821,7 +2821,7 @@ msgstr "De verbinding kon niet worden gecontroleerd."
 msgid "The cut as chosen"
 msgstr "De gekozen montage"
 
-#: web/routes/create/+page.svelte:286
+#: web/routes/create/+page.svelte:291
 msgid "The cut could not start."
 msgstr "De montage kon niet worden gestart."
 
@@ -2842,7 +2842,7 @@ msgstr ""
 "standaardwaarde. Een instelling die door een van de eerste twee wordt bepaald, is grijs "
 "weergegeven: wijzig deze waar het label aangeeft."
 
-#: web/lib/people/FamilyTree.svelte:120
+#: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "De bestanden worden in deze browser gemaakt. Er wordt niets geüpload."
 
@@ -3045,7 +3045,7 @@ msgstr "Titelstijl"
 msgid "Titles written by the model"
 msgstr "Door het model geschreven titels"
 
-#: web/routes/create/+page.svelte:362
+#: web/routes/create/+page.svelte:367
 msgid "To"
 msgstr "Tot"
 
@@ -3081,15 +3081,15 @@ msgstr "Triage"
 msgid "Trigger token"
 msgstr "Triggertoken"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:417
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:422
 msgid "Trip"
 msgstr "Reis"
 
-#: web/routes/create/+page.svelte:202 web/routes/create/+page.svelte:206
+#: web/routes/create/+page.svelte:207 web/routes/create/+page.svelte:211
 msgid "Trip detection failed."
 msgstr "Reisdetectie is mislukt."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:429
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:434
 msgid "Trips"
 msgstr "Reizen"
 
@@ -3167,7 +3167,7 @@ msgstr "Geüpload naar Immich."
 msgid "Uploading to Immich..."
 msgstr "Uploaden naar Immich…"
 
-#: web/routes/create/+page.svelte:484
+#: web/routes/create/+page.svelte:489
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr ""
 "Gebruik de exacte namen uit de bibliotheek; elk beeld moet overeenkomen. Dit vervangt de "
@@ -3307,7 +3307,7 @@ msgstr "Wie"
 msgid "Who is who, their roles and relationships."
 msgstr "Wie wie is, hun rollen en relaties."
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:516
 msgid "Who may see it"
 msgstr "Wie het mag zien"
 
@@ -3359,7 +3359,7 @@ msgstr "Worker-URL"
 msgid "Worker token"
 msgstr "Workertoken"
 
-#: web/routes/create/+page.svelte:336
+#: web/routes/create/+page.svelte:341
 msgid "Year"
 msgstr "Jaar"
 
@@ -3372,11 +3372,11 @@ msgstr "Jaarscheiding {index} van {count}"
 msgid "Year in Review"
 msgstr "Jaaroverzicht"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years back (all when empty)"
 msgstr "Jaren terug (alle als dit leeg is)"
 
-#: web/routes/create/+page.svelte:354
+#: web/routes/create/+page.svelte:359
 msgid "Years to span"
 msgstr "Aantal jaren"
 
@@ -3424,11 +3424,11 @@ msgstr "een gok: de langste periode en de meeste beelden"
 msgid "about {film} of film"
 msgstr "ongeveer {film} film"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "all of them together"
 msgstr "allemaal samen"
 
-#: web/routes/create/+page.svelte:489
+#: web/routes/create/+page.svelte:494
 msgid "any of them"
 msgstr "een van hen"
 
@@ -3444,7 +3444,7 @@ msgstr "oom of tante van"
 msgid "best friend of"
 msgstr "beste vriend of vriendin van"
 
-#: web/lib/people/FamilyTree.svelte:100
+#: web/lib/people/FamilyTree.svelte:113
 msgid "birth year?"
 msgstr "geboortejaar?"
 
@@ -3772,7 +3772,7 @@ msgstr "{count} beelden voorbereid"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} tot {date_range_end}"
 
-#: web/routes/create/+page.svelte:436
+#: web/routes/create/+page.svelte:441
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} dagen · {count} beelden"
@@ -3807,7 +3807,7 @@ msgstr "{done} van {total} beelden"
 msgid "{first}; {second}"
 msgstr "{first}; {second}"
 
-#: web/lib/people/FamilyTree.svelte:72
+#: web/lib/people/FamilyTree.svelte:84
 #, python-brace-format
 msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
@@ -3883,7 +3883,7 @@ msgstr "{stage} (frame {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version} is uit"
 
-#: web/routes/create/+page.svelte:404
+#: web/routes/create/+page.svelte:409
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years} jaar geleden"

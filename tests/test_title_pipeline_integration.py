@@ -18,8 +18,9 @@ import pytest
 
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
+    TransitionType,
 )
-from immich_memories.processing.assembly_engine import _pick_transition
+from immich_memories.processing.assembly_engine import decide_transitions
 from immich_memories.processing.encoding_plan import HdrTransfer
 
 
@@ -66,7 +67,7 @@ class TestTransitionCut:
             outgoing_transition="cut",
         )
         content = AssemblyClip(path=landscape_clip, duration=5.0)
-        transition, _, _ = _pick_transition(title, content, 0, 0)
+        (transition,) = decide_transitions([title, content], TransitionType.SMART)
         assert transition == "cut"
 
     def test_title_screen_without_override_fades(self, landscape_clip: Path):
@@ -76,7 +77,7 @@ class TestTransitionCut:
             is_title_screen=True,
         )
         content = AssemblyClip(path=landscape_clip, duration=5.0)
-        transition, _, _ = _pick_transition(title, content, 0, 0)
+        (transition,) = decide_transitions([title, content], TransitionType.SMART)
         assert transition == "fade"
 
     def test_normal_clip_outgoing_transition_respected(self, landscape_clip: Path):
@@ -86,7 +87,7 @@ class TestTransitionCut:
             outgoing_transition="cut",
         )
         clip_b = AssemblyClip(path=landscape_clip, duration=5.0)
-        transition, _, _ = _pick_transition(clip_a, clip_b, 0, 0)
+        (transition,) = decide_transitions([clip_a, clip_b], TransitionType.SMART)
         assert transition == "cut"
 
 

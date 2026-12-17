@@ -72,8 +72,8 @@ _LABELS: dict[str, dict[str, str]] = {
     "defaults.transition": {
         "cut": "Cut",
         "crossfade": "Crossfade",
-        "smart": "Smart (mixed per clip)",
-        "none": "None",
+        "smart": "Smart (cuts in a moment, fades between, dips at chapters)",
+        "dip": "Dip to the fade colour",
     },
     "defaults.sharing": {
         "just-us": "Just us",

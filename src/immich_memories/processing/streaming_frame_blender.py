@@ -77,6 +77,33 @@ def _match_blend_bufs(
     return black, blend_buf
 
 
+# A dip's colour on the 10-bit luma scale, per transfer: the white a title card's
+# white lands on once converted (`titles.encoding.title_color_filter`, reference
+# white at 203 nits), so a dip and the ending's fade are the same white.
+_WHITE_10BIT = {"hlg": 721, "pq": 573, "sdr": 940}
+
+
+def solid_frame(
+    ref: np.ndarray, color: str, transfer: str | None, semi_planar: bool = False
+) -> np.ndarray:
+    """A frame of one colour (white or black) in the layout and range of `ref`."""
+    white = color != "black"
+    frame = np.empty_like(ref)
+    if ref.ndim == 3:
+        frame[:] = np.iinfo(ref.dtype).max if white else 0
+        return frame
+    y_size = len(ref) * 2 // 3
+    if ref.dtype == np.uint16:
+        luma = _WHITE_10BIT.get(transfer or "sdr", 940) if white else 64
+        shift = 6 if semi_planar else 0
+        frame[:y_size] = luma << shift
+        frame[y_size:] = 512 << shift
+        return frame
+    frame[:y_size] = 235 if white else 16
+    frame[y_size:] = 128
+    return frame
+
+
 def _hold_or_fallback(
     frame: np.ndarray | None,
     last: np.ndarray | None,
@@ -126,8 +153,13 @@ class FrameBlender:
         report_interval: int = 1,
         progress_callback: Callable[[int, int], None] | None = None,
         frame_preview_callback: Callable[[bytes], None] | None = None,
+        dip_color: str = "white",
+        transfer: str | None = None,
     ) -> None:
         self._sink = sink
+        # A dip goes through the film's fade colour, in the film's transfer.
+        self._dip_color = dip_color
+        self._transfer = transfer
         self._width = width
         self._height = height
         self._is_hdr = is_hdr
@@ -205,6 +237,32 @@ class FrameBlender:
             blend_crossfade(frame_a, frame_b, alpha, out=blend_buf)
             self._write(blend_buf)
         _log_short_fade(missing, said, fade_frames)
+
+    def emit_dip(
+        self, frames: Iterator[np.ndarray], count: int, *, rising: bool, clip: str = ""
+    ) -> None:
+        """Write `count` frames of one clip mixed with the fade colour.
+
+        Falling, the clip goes from itself to the colour; rising, from the colour to
+        itself. A clip that runs out is held on its last frame, as in `emit_body`.
+        """
+        color: np.ndarray | None = None
+        for index in range(max(count, 0)):
+            frame, why = _next_frame(frames)
+            if frame is None:
+                self._hold_last(
+                    count - index,
+                    _with_why(f"a dip expected {count} frames, got {index}", why),
+                    clip,
+                )
+                return
+            if color is None:
+                color = solid_frame(frame, self._dip_color, self._transfer, self._semi_planar)
+                _, self._blend_buf = _match_blend_bufs(frame, self._blend_buf, self._semi_planar)
+            share = (index + 1) / count
+            alpha = 1.0 - share if rising else share
+            blend_crossfade(frame, color, alpha, out=self._blend_buf)
+            self._write(self._blend_buf)
 
     def _write(self, frame: np.ndarray) -> None:
         self._sink.write_frame(frame)

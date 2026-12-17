@@ -1,0 +1,88 @@
+"""Each join kind renders to frames, sound and caption room the same way everywhere.
+
+A fade shares its length between two clips; a long fade shares twice that; a dip
+takes the outgoing clip down to the film's fade colour and the next one up from it,
+one after the other, so it shares nothing and the film keeps its length.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from immich_memories.audio.mixer import music_mute_windows
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.clip_caption import caption_frame_windows
+from immich_memories.processing.streaming_assembler import _sequence_frame_counts
+from immich_memories.processing.streaming_audio import _build_merge_graph, _dip_seconds
+from immich_memories.processing.streaming_frame_blender import FrameBlender, solid_frame
+
+
+class _Sink:
+    def __init__(self) -> None:
+        self.frames: list[np.ndarray] = []
+
+    def write_frame(self, frame: np.ndarray) -> None:
+        self.frames.append(frame.copy())
+
+
+def _clips(*seconds: float, music: bool = False) -> list[AssemblyClip]:
+    return [AssemblyClip(Path(f"/c/{i}.mp4"), s, has_music=music) for i, s in enumerate(seconds)]
+
+
+def test_a_dip_falls_to_the_colour_and_rises_out_of_it() -> None:
+    sink = _Sink()
+    blender = FrameBlender(sink, 4, 4, dip_color="white")
+    grey = np.full((4, 4, 3), 100, dtype=np.uint8)
+
+    blender.emit_dip(iter([grey] * 4), 4, rising=False)
+    blender.emit_dip(iter([grey] * 4), 4, rising=True)
+
+    levels = [int(frame[0, 0, 0]) for frame in sink.frames]
+    assert levels == sorted(levels[:4]) + sorted(levels[4:], reverse=True)
+    assert levels[3] == 255  # the bottom of the dip is the colour itself
+    assert levels[-1] == 100  # and the clip comes back whole
+
+
+@pytest.mark.parametrize(
+    "transfer, luma",
+    [(None, 940), ("hlg", 721), ("pq", 573)],
+)
+def test_white_lands_where_a_title_cards_white_lands_in_each_transfer(transfer, luma) -> None:
+    ref = np.zeros(6 * 4 * 3 // 2, dtype=np.uint16)
+    white = solid_frame(ref, "white", transfer)
+    assert white[0] == luma and white[-1] == 512
+    # P010 keeps its 10 bits at the top of each sample.
+    assert solid_frame(ref, "white", transfer, semi_planar=True)[0] == luma << 6
+    assert solid_frame(ref, "black", transfer)[0] == 64
+
+
+def test_planar_sdr_colours_stay_in_tv_range() -> None:
+    ref = np.zeros(6 * 4 * 3 // 2, dtype=np.uint8)
+    assert (solid_frame(ref, "white", None)[:24] == 235).all()
+    assert (solid_frame(ref, "black", None)[:24] == 16).all()
+    assert (solid_frame(ref, "black", None)[24:] == 128).all()
+
+
+def test_each_join_shortens_the_film_by_its_overlap_only() -> None:
+    clips = _clips(2.0, 2.0, 2.0, 2.0)
+    _, total = _sequence_frame_counts(clips, ["fade", "long_fade", "dip"], 30, 0.5, None)
+    assert total == 4 * 60 - 15 - 30
+
+
+def test_the_sound_crossfades_over_the_same_overlap_and_dips_on_its_own() -> None:
+    graph = _build_merge_graph(4, ["fade", "long_fade", "dip"], 0.5)
+    assert "acrossfade=ns=24000" in graph
+    assert "acrossfade=ns=48000" in graph
+    assert graph.count("concat") == 1
+    assert _dip_seconds(["fade", "dip"], 3, 0.5) == [(0, 0), (0, 0.5), (0.5, 0)]
+
+
+def test_captions_and_music_windows_keep_out_of_each_join() -> None:
+    clips = _clips(3.0, 3.0, 3.0, music=True)
+    windows = caption_frame_windows(clips, ["long_fade", "dip"], 30, 15)
+    assert windows == [(0, 60), (30, 75), (15, 90)]
+    # A long fade pulls the next clip 1 s earlier; a dip moves nothing.
+    assert music_mute_windows(clips, ["long_fade", "dip"], 0.5) == [(0.0, 8.0)]

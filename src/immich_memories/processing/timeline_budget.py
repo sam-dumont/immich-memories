@@ -9,6 +9,13 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Any, Literal
 
+from immich_memories.processing.join_policy import (
+    ShotFacts,
+    in_capture_order,
+    parse_taken_at,
+    smart_join_lengths,
+)
+
 logger = logging.getLogger(__name__)
 
 _TITLE_SHARE = 0.20
@@ -133,19 +140,43 @@ def _is_chronological_month_mode(title_settings: Any, memory_type: str | None) -
     )
 
 
-def _transition_ratio(transition_mode: Any) -> float:
-    mode = str(getattr(transition_mode, "value", transition_mode)).lower()
-    if mode == "crossfade":
-        return 1.0
-    if mode == "smart":
-        return 0.70
-    return 0.0
+def _item_shot(item: Any) -> ShotFacts:
+    """What the join policy reads about a pool asset, a selected clip or an assembly clip."""
+    asset = _asset_for(item)
+    taken = getattr(item, "captured_at", None) or getattr(item, "date", None)
+    if taken is None and asset is not None:
+        taken = getattr(asset, "local_taken_at", None) or getattr(asset, "file_created_at", None)
+    location = _item_location(item)
+    return ShotFacts(
+        taken_at=parse_taken_at(taken),
+        place=None if location is None else (location[0], location[1]),
+        day=_item_date(item),
+    )
+
+
+def _smart_overlap_lengths(shots: list[ShotFacts], content_clips: int, dividers: int) -> float:
+    """Transition lengths `smart` overlaps in a cut of `content_clips` of these shots.
+
+    Selection spreads a cut across the whole period, so the joins are read off an
+    even sample of the shots in capture order, not off neighbouring candidates
+    (which sit seconds apart and would all cut). A divider or location card lands
+    where the film changes month or place, the longest joins, and turns each into
+    two dips, which overlap nothing.
+    """
+    ordered = in_capture_order(shots)
+    if 0 < content_clips < len(ordered):
+        step = (len(ordered) - 1) / max(1, content_clips - 1)
+        ordered = [ordered[round(i * step)] for i in range(content_clips)]
+    lengths = sorted(smart_join_lengths(ordered))
+    return sum(lengths[: max(0, len(lengths) - dividers)])
 
 
 def _transition_overlap_budget(
     base_content_budget: float,
     *,
+    clips: list[Any],
     title_card_count: int,
+    dividers: int,
     expected_clip_duration: float,
     expected_content_clips: int | None,
     transition_mode: Any,
@@ -153,25 +184,36 @@ def _transition_overlap_budget(
 ) -> float:
     """Estimate time removed by overlapping transitions.
 
-    SMART estimates the 70% fade share of the reproducible boundary policy. When the
-    selected clip count is not known yet, iterate because adding overlap time
-    can itself require another content clip (and therefore another boundary).
+    `crossfade` fades at every join, cards included. `smart` overlaps only between two
+    shots, by what they are (`join_policy`): a cut inside a moment, a fade between
+    moments, a long fade across days; its cards cut or dip, which overlap nothing.
+    When the selected clip count is not known yet, iterate because adding overlap
+    time can itself require another content clip (and therefore another boundary).
     """
-    ratio = _transition_ratio(transition_mode)
+    mode = str(getattr(transition_mode, "value", transition_mode)).lower()
     duration = max(0.0, transition_duration)
-    if 0.0 in (ratio, duration):
-        return 0.0
+    if mode == "smart" and clips:
+        shots = [_item_shot(clip) for clip in clips]
 
+        def overlap_for(content_clips: int) -> float:
+            return _smart_overlap_lengths(shots, content_clips, dividers) * duration
+
+    elif mode == "crossfade":
+
+        def overlap_for(content_clips: int) -> float:
+            return max(0, content_clips + title_card_count - 1) * duration
+
+    else:
+        return 0.0
+    if duration == 0.0:
+        return 0.0
     if expected_content_clips is not None:
-        boundaries = max(0, int(expected_content_clips) + title_card_count - 1)
-        return boundaries * duration * ratio
+        return overlap_for(int(expected_content_clips))
 
     average = max(0.1, expected_clip_duration)
     overlap = 0.0
     for _ in range(8):
-        content_clips = max(1, math.ceil((base_content_budget + overlap) / average))
-        boundaries = max(0, content_clips + title_card_count - 1)
-        updated = boundaries * duration * ratio
+        updated = overlap_for(max(1, math.ceil((base_content_budget + overlap) / average)))
         if math.isclose(updated, overlap, abs_tol=1e-9):
             return updated
         overlap = updated
@@ -181,6 +223,7 @@ def _transition_overlap_budget(
 def _with_transition_budget(
     plan: TimelinePlan,
     *,
+    clips: list[Any],
     title_card_count: int,
     expected_clip_duration: float,
     expected_content_clips: int | None,
@@ -190,7 +233,13 @@ def _with_transition_budget(
     base_content_budget = max(0.0, plan.target_duration - plan.title_budget)
     transition_budget = _transition_overlap_budget(
         base_content_budget,
+        clips=clips,
         title_card_count=title_card_count,
+        # The opening title and the ending sit at the film's edges; every other card
+        # lands between two shots.
+        dividers=max(
+            0, title_card_count - int(plan.title_duration > 0.0) - int(plan.ending_duration > 0.0)
+        ),
         expected_clip_duration=expected_clip_duration,
         expected_content_clips=expected_content_clips,
         transition_mode=transition_mode,
@@ -263,6 +312,7 @@ def _month_divider_plan_for(
     )
     return _with_transition_budget(
         base,
+        clips=selected_clips,
         title_card_count=int(base.title_duration > 0.0) + chosen + int(base.ending_duration > 0.0),
         expected_clip_duration=5.0,
         expected_content_clips=len(selected_clips),
@@ -333,6 +383,7 @@ def plan_timeline(
     if title_settings is None or not getattr(title_settings, "enabled", True):
         return _with_transition_budget(
             TimelinePlan(target, target, 0.0, 0.0, 0.0, 0.0, 0),
+            clips=clips,
             title_card_count=0,
             expected_clip_duration=expected_clip_duration,
             expected_content_clips=expected_content_clips,
@@ -377,6 +428,7 @@ def plan_timeline(
         )
         return _with_transition_budget(
             plan,
+            clips=clips,
             title_card_count=int(title_duration > 0.0)
             + reserved_dividers
             + int(ending_duration > 0.0),
@@ -404,6 +456,7 @@ def plan_timeline(
         )
         return _with_transition_budget(
             plan,
+            clips=clips,
             title_card_count=int(title_duration > 0.0) + int(ending_duration > 0.0),
             expected_clip_duration=expected_clip_duration,
             expected_content_clips=expected_content_clips,
@@ -428,6 +481,7 @@ def plan_timeline(
     )
     return _with_transition_budget(
         plan,
+        clips=clips,
         title_card_count=int(title_duration > 0.0) + max_dividers + int(ending_duration > 0.0),
         expected_clip_duration=expected_clip_duration,
         expected_content_clips=expected_content_clips,
@@ -480,6 +534,7 @@ def finalize_selected_timeline(
         )
         return _with_transition_budget(
             plan,
+            clips=selected_clips,
             title_card_count=int(plan.title_duration > 0.0)
             + chosen
             + int(plan.ending_duration > 0.0),

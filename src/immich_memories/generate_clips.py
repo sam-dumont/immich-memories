@@ -351,6 +351,7 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
         path=segment_path,
         duration=duration,
         date=clip.asset.local_taken_at.strftime("%Y-%m-%d"),
+        captured_at=clip.asset.local_taken_at.isoformat(),
         asset_id=clip.asset.id,
         rotation_override=params.clip_rotations.get(clip.asset.id),
         llm_emotion=clip.llm_emotion,

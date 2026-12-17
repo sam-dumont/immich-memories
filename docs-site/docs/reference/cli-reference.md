@@ -336,7 +336,7 @@ immich-memories generate [OPTIONS]
 | `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | auto | Output orientation (auto follows the final selected cut) |
 | `--scale-mode`, `-s` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config, else blur) |
 | `--fade-color` | choice: `white` \| `black` | - | Opening and closing title fade (default: title_screens.fade_color) |
-| `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `none` | smart | Transition style (default: smart, a mix of fades and cuts) |
+| `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | smart | How shots join (default: smart: cuts inside a moment, fades between moments, dips to the fade colour at chapters; none is deprecated, use cut) |
 | `--resolution`, `-r` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: config value, 'auto' to match source clips) |
 | `--music-volume` | float | 0.5 | Music volume 0.0-1.0 (default: 0.5) |
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override (default: config value) |
@@ -902,7 +902,7 @@ immich-memories runs render [OPTIONS] [RUN_ID]
 | `--title` | text | - | Title card text (default: as generate decides) |
 | `--subtitle` | text | - | Title card subtitle |
 | `--llm-title`, `--no-llm-title` | boolean | - | Title the film again instead of keeping the cut's title: a period, people, birthday, holiday or on-this-day film from its facts, any other film by the model (experimental). --no-llm-title titles it again without the model |
-| `--transition` | choice: `smart` \| `crossfade` \| `cut` \| `none` | - | Transition style (default: saved cut) |
+| `--transition` | choice: `smart` \| `crossfade` \| `cut` \| `dip` \| `none` | - | How shots join (default: saved cut; none is deprecated, use cut) |
 | `--fade-color` | choice: `white` \| `black` | - | Opening and closing title fade (default: title_screens.fade_color) |
 | `--title-style` | choice: `auto` \| `random` \| `modern_warm` \| `elegant_minimal` \| `vintage_charm` \| `playful_bright` \| `soft_romantic` | - | Title style for this render (default: title_screens.style_mode) |
 | `--resolution` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: from config) |

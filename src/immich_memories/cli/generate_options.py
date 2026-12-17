@@ -16,6 +16,7 @@ import click
 
 from immich_memories.cli._flags import calendar_day, output_path
 from immich_memories.cli.generate_resolution import SHORT_FORM_SECONDS
+from immich_memories.config.models.render import normalize_transition
 from immich_memories.memory_types.registry import OFFERED_MEMORY_TYPES
 
 FC = TypeVar("FC", bound=Callable[..., Any])
@@ -24,6 +25,11 @@ PHOTOS_ONLY_HELP = (
     "With --create-album: photos only, for frames that can't play video; each video goes in "
     "as a still, stacked under it in Immich"
 )
+
+
+def _retired_transition(_ctx: click.Context, _param: click.Parameter, value: str) -> str:
+    """`--transition none` keeps working as the `cut` it always was, with a warning."""
+    return normalize_transition(value)
 
 
 def _apply(command: Any, options: list[Any]) -> Any:
@@ -220,9 +226,11 @@ def output_options(command: FC) -> FC:
         click.option(
             "--transition",
             "-t",
-            type=click.Choice(["smart", "cut", "crossfade", "none"]),
+            type=click.Choice(["smart", "cut", "crossfade", "dip", "none"]),
             default="smart",
-            help="Transition style (default: smart, a mix of fades and cuts)",
+            callback=_retired_transition,
+            help="How shots join (default: smart: cuts inside a moment, fades between moments, "
+            "dips to the fade colour at chapters; none is deprecated, use cut)",
         ),
         click.option(
             "--resolution",

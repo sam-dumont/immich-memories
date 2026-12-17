@@ -16,6 +16,7 @@ from immich_memories.processing.assembly_config import (
 )
 from immich_memories.processing.encoding_plan import intermediate_encoding_plan
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
+from immich_memories.processing.join_policy import describe_joins
 from immich_memories.processing.map_move_timing import map_move_timing_of
 from immich_memories.processing.scaling_utilities import aggregate_mood_from_clips
 from immich_memories.processing.title_background_renderer import TitleBackgroundRenderer
@@ -194,21 +195,18 @@ class TitleInserter:
         detected_fps: int,
         hdr_type: str | None,
         progress_callback: Callable[[float, str], None] | None,
-        use_content_bg: bool = True,
     ) -> None:
         """Generate ending screen with the configured solid-color fade."""
         if progress_callback:
             progress_callback(_ENDING_START, coded(Stage.RENDER_ENDING))
-        ending_clip = None
-        if use_content_bg:
-            ending_clip = self.background_renderer.render_last_clip(
-                clips,
-                title_output_dir,
-                target_w,
-                target_h,
-                detected_fps,
-                hdr_type,
-            )
+        ending_clip = self.background_renderer.render_last_clip(
+            clips,
+            title_output_dir,
+            target_w,
+            target_h,
+            detected_fps,
+            hdr_type,
+        )
 
         def _ending_frame_progress(frame: int, total: int) -> None:
             if progress_callback:
@@ -232,7 +230,7 @@ class TitleInserter:
             final_clips[-1] = replace(
                 last,
                 duration=last.duration - tail,
-                outgoing_transition="cut" if use_content_bg else None,
+                outgoing_transition="cut",
             )
         final_clips.append(
             AssemblyClip(
@@ -277,9 +275,6 @@ class TitleInserter:
     ) -> tuple[Any, bool, Path | None]:
         """A trip map or the standard opening; only the standard one is content-backed."""
         target_w, target_h, detected_fps, hdr_type = canvas
-        use_content_bg = (
-            getattr(title_settings, "title_background", "content_backed") == "content_backed"
-        )
         is_trip = getattr(title_settings, "memory_type", None) == "trip"
         trip_map = bool(
             is_trip and title_settings.trip_locations and title_settings.trip_title_text
@@ -305,19 +300,17 @@ class TitleInserter:
             logger.info(f"Generated trip map intro: {title_screen.path}")
             return title_screen, False, None  # trip maps don't use content-backed
 
-        content_clip = None
-        if use_content_bg:
-            # WHY exactly the borrowed half-second: the title plays the whole
-            # pre-render and the clip resumes on the frame after its last.
-            content_clip = self.background_renderer.render_first_clip(
-                clips,
-                title_output_dir,
-                target_w,
-                target_h,
-                detected_fps,
-                hdr_type,
-                seconds=_BORROW_SECONDS,
-            )
+        # WHY exactly the borrowed half-second: the title plays the whole
+        # pre-render and the clip resumes on the frame after its last.
+        content_clip = self.background_renderer.render_first_clip(
+            clips,
+            title_output_dir,
+            target_w,
+            target_h,
+            detected_fps,
+            hdr_type,
+            seconds=_BORROW_SECONDS,
+        )
 
         title_screen = generator.generate_title_screen(
             year=title_settings.year,
@@ -331,7 +324,7 @@ class TitleInserter:
             frame_progress=_frame_progress,
         )
         logger.info(f"Generated title screen: {title_screen.path}")
-        return title_screen, use_content_bg, content_clip
+        return title_screen, True, content_clip
 
     def assemble_with_titles(
         self,
@@ -418,8 +411,8 @@ class TitleInserter:
                 date=None,
                 asset_id="title_screen",
                 is_title_screen=True,
-                # WHY: content_backed uses hard cut (deblur IS the transition).
-                # Gradient mode uses default fade (is_title_screen auto-fades).
+                # WHY: the title deblurs into its clip, so the deblur IS the
+                # transition; a trip map fades into the film like any card.
                 outgoing_transition="cut" if use_content_bg else None,
             )
         ]
@@ -446,12 +439,8 @@ class TitleInserter:
         final_clips.extend(content_clips)
         _t_dividers_done = _time.monotonic()
 
-        # 4. Ending screen
-        # WHY: ending always uses content-backed (reverse slow-mo) when the
-        # style supports it — even for trips where the INTRO uses a map.
-        ending_uses_content_bg = (
-            getattr(title_settings, "title_background", "content_backed") == "content_backed"
-        )
+        # 4. Ending screen: content-backed (reverse slow-mo) even for trips
+        # whose INTRO is a map.
         if title_settings.show_ending_screen:
             self._generate_ending(
                 clips,
@@ -463,7 +452,6 @@ class TitleInserter:
                 detected_fps,
                 hdr_type,
                 progress_callback,
-                use_content_bg=ending_uses_content_bg,
             )
 
         _t_ending_done = _time.monotonic()
@@ -509,9 +497,7 @@ class TitleInserter:
         # doesn't call get_transition_types (which rebuilds HDR context from
         # the extended clip list, causing HDR type index mismatches).
         transitions = self._decide_transitions_for_final_clips(final_clips)
-        logger.info(
-            f"Transitions: {transitions.count('fade')} fades, {transitions.count('cut')} cuts"
-        )
+        logger.info("Transitions: %s", describe_joins(transitions))
 
         saved = (
             self.settings.transition,

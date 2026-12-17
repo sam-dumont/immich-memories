@@ -32,6 +32,7 @@ from immich_memories.processing.ffmpeg_runner import drain_stderr_tail
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
 from immich_memories.processing.hdr_utilities import get_colorspace_filter
+from immich_memories.processing.join_policy import CUT, DIP, edge_frames, overlap_frames
 from immich_memories.processing.memory_budget import assembly_frame_read_ahead
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.render_control import (
@@ -239,8 +240,8 @@ def _sequence_frame_counts(
     if fade_frames is None:
         fade_frames = int(fade_duration * fps)
     total = sum(int(c.duration * fps) for c in clips)
-    fade_count = sum(1 for t in transitions if t == "fade")
-    return fade_frames, max(1, total - fade_count * fade_frames)
+    overlap = sum(overlap_frames(kind, fade_frames) for kind in transitions)
+    return fade_frames, max(1, total - overlap)
 
 
 def assemble_with_software_decode_fallback(
@@ -266,6 +267,7 @@ def assemble_with_software_decode_fallback(
     probe_cache: ProbeCache | None = None,
     *,
     fade_frames: int | None = None,
+    dip_color: str = "white",
 ) -> list[Path]:
     """``assemble_streaming``, run again in software when a clip's hardware decode fails."""
     arguments = locals().copy()
@@ -302,6 +304,7 @@ def assemble_streaming(
     probe_cache: ProbeCache | None = None,
     *,
     fade_frames: int | None = None,
+    dip_color: str = "white",
 ) -> list[Path]:
     """Assemble clips via streaming frame blending (constant memory).
 
@@ -329,6 +332,8 @@ def assemble_streaming(
         report_interval=max(1, fps // 2),
         progress_callback=progress_callback,
         frame_preview_callback=frame_preview_callback,
+        dip_color=dip_color,
+        transfer=hdr_type,
     )
 
     def retry_in_software() -> list[Path] | None:
@@ -363,6 +368,7 @@ def assemble_streaming(
             _allow_runtime_fallback=False,
             probe_cache=probe_cache,
             fade_frames=fade_frames,
+            dip_color=dip_color,
         )
 
     try:
@@ -445,6 +451,17 @@ def _starting_with(
     return (yield from rest)
 
 
+def _clip_edges(transitions: list[str], index: int, fade_frames: int) -> tuple[int, int, int]:
+    """Frames clip `index` dips in on, dips out on, and shares with the next clip."""
+    incoming = transitions[index - 1] if index > 0 else CUT
+    outgoing = transitions[index] if index < len(transitions) else CUT
+    return (
+        edge_frames(DIP, fade_frames) if incoming == DIP else 0,
+        edge_frames(DIP, fade_frames) if outgoing == DIP else 0,
+        overlap_frames(outgoing, fade_frames),
+    )
+
+
 def _encode_clip_sequence(
     clips: list,
     transitions: list[str],
@@ -510,18 +527,20 @@ def _encode_clip_sequence(
             if active_iter is None:
                 active_iter = decoder_for(clip_idx)
 
-            clip_frames = int(clip.duration * fps)
-            has_fade_out = clip_idx < len(transitions) and transitions[clip_idx] == "fade"
-            body_frames = clip_frames - skip_frames - (fade_frames if has_fade_out else 0)
+            name = f"clip {clip_idx} ({clip.path.name})"
+            dip_in, dip_out, overlap = _clip_edges(transitions, clip_idx, fade_frames)
+            body_frames = int(clip.duration * fps) - skip_frames - overlap - dip_in - dip_out
 
-            blender.emit_body(active_iter, body_frames, clip=f"clip {clip_idx} ({clip.path.name})")
+            blender.emit_dip(active_iter, dip_in, rising=True, clip=name)
+            blender.emit_body(active_iter, body_frames, clip=name)
+            blender.emit_dip(active_iter, dip_out, rising=False, clip=name)
 
-            if has_fade_out and clip_idx + 1 < len(clips):
+            if overlap and clip_idx + 1 < len(clips):
                 next_iter = decoder_for(clip_idx + 1)
-                blender.emit_crossfade(active_iter, next_iter, fade_frames)
+                blender.emit_crossfade(active_iter, next_iter, overlap)
                 active_iter.close()
                 active_iter = next_iter
-                skip_frames = fade_frames
+                skip_frames = overlap
             else:
                 active_iter.close()
                 active_iter = None
@@ -551,6 +570,7 @@ def streaming_assemble_full(
     probe_cache: ProbeCache | None = None,
     effective_plan_callback: Callable[[EncodingPlan], None] | None = None,
     captured_at: datetime | None = None,
+    dip_color: str = "white",
 ) -> Path:
     """Full streaming assembly: plan-bound video encode + audio mix + mux."""
     # Quantize once: a float round trip through seconds can lose another video frame.
@@ -600,6 +620,7 @@ def streaming_assemble_full(
             fps=fps,
             fade_duration=fade_duration,
             fade_frames=fade_frames,
+            dip_color=dip_color,
             encoding_plan=plan,
             ctx=ctx,
             privacy_mode=privacy_mode,

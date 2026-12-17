@@ -40,6 +40,11 @@ _LEGACY_SCALE_MODES = {"smart_crop": "blur", "fill": "fit"}
 # `smart_crop` above already mean something else to the configs that carry them.
 ScaleMode = Literal["blur", "fit", "crop", "auto"]
 
+# How the film joins its shots (`processing.join_policy`). `none` always rendered
+# exactly as `cut`; it keeps loading, with a warning, until the next major release.
+TransitionMode = Literal["smart", "crossfade", "cut", "dip"]
+_LEGACY_TRANSITIONS = {"none": "cut"}
+
 
 def is_loopback_host(hostname: str) -> bool:
     """Whether a worker hostname is this machine, where cleartext stays local."""
@@ -67,6 +72,21 @@ def normalize_scale_mode(value: str) -> str:
     return replacement
 
 
+def normalize_transition(value: str) -> str:
+    """Map the retired `none` onto `cut`, which it always rendered as, saying so."""
+    replacement = _LEGACY_TRANSITIONS.get(value)
+    if replacement is None:
+        return value
+    logger.warning(
+        "transition '%s' is deprecated and renders exactly as '%s'; use '%s'. "
+        "It stops loading at the next major release.",
+        value,
+        replacement,
+        replacement,
+    )
+    return replacement
+
+
 def video_fill(look: str) -> str:
     """The fill a video takes under a look: videos have no crop, so `crop` and `auto` keep the blur."""
     return "fit" if look == "fit" else "blur"
@@ -83,7 +103,14 @@ class DefaultsConfig(BaseModel):
             "(crop a photo with faces, blur the rest). Videos keep the blur under crop and auto"
         ),
     )
-    transition: Literal["cut", "crossfade", "smart", "none"] = "smart"
+    transition: TransitionMode = Field(
+        default="smart",
+        description=(
+            "How shots join: 'smart' (a cut inside one moment, a fade between moments, a "
+            "longer fade when the day changes, a dip to the fade colour around dividers and "
+            "location cards), 'crossfade', 'cut' or 'dip' (every join dips to the fade colour)"
+        ),
+    )
     transition_duration: float = Field(default=0.5, ge=0, le=2.0)
     sharing: Literal["just-us", "family", "shareable"] = Field(
         default="family",
@@ -112,6 +139,12 @@ class DefaultsConfig(BaseModel):
     def map_legacy_scale_mode(cls, v: str) -> str:
         """Keep configs written against the retired modes loading."""
         return normalize_scale_mode(v) if isinstance(v, str) else v
+
+    @field_validator("transition", mode="before")
+    @classmethod
+    def map_legacy_transition(cls, v: str) -> str:
+        """Keep configs that say `none` loading, as the `cut` they always were."""
+        return normalize_transition(v) if isinstance(v, str) else v
 
 
 class OutputConfig(BaseModel):
@@ -318,7 +351,10 @@ class TitleScreenConfig(BaseModel):
     # Visual style
     fade_color: Literal["white", "black"] = Field(
         default="white",
-        description="Opening and closing fade color for the film",
+        description=(
+            "The film's fade colour: its opening and closing fades, and every dip to colour "
+            "between shots"
+        ),
     )
     style_mode: TitleStyleMode = Field(
         default="auto",

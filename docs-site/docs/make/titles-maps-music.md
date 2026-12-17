@@ -77,6 +77,21 @@ title_screens:
 
 For one CLI render, add `--fade-color black` to `generate` or `runs render`. The override leaves your saved default alone.
 
+The same colour is the one a film dips through between shots: see [How shots join](#how-shots-join).
+
+## How shots join
+
+**Transition Style** under **Render** (`--transition`, or `defaults.transition`) picks how one shot meets the next. **Smart**, the default, reads the two shots:
+
+- two shots of one moment (taken within 10 minutes and 2 km of each other) are cut together;
+- a new moment the same day fades in over the transition length (0.5 s by default);
+- a new day fades in over twice that;
+- a month or year divider, a location card or a map move gets a dip: the shot before it goes to the fade colour, the card comes up out of it, and the same on the way out.
+
+The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
+
+A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
+
 ## Styles
 
 Choose **Title style** under **Render** for one film. **As configured** keeps the saved default. The choices are **Auto (match the mood)**, **Random**, **Modern warm**, **Elegant minimal**, **Vintage charm**, **Playful bright** and **Soft romantic**. For a lasting default:

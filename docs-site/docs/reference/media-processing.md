@@ -53,6 +53,7 @@ compression. In an HDR film, a still is rendered in the film's transfer. On Basi
 hardware H.264 but no hardware HEVC prepares photos as SDR H.264, tone-mapping HDR photos first.
 With hardware encoding off, preparation runs in software.
 
+Each shot is one picture on the canvas; no layout puts two pictures in one frame.
 Video clips are never cropped. A landscape clip in a portrait film keeps its whole frame and
 [`scale_mode`](config-reference.md) fills the rest: `blur` (default) puts a blurred, zoomed
 copy behind the sharp one, `fit` uses black bars. A photo that does not fill the canvas gets the

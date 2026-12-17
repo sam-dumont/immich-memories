@@ -44,8 +44,9 @@ def rows(count=3):
     return [{"asset_id": key, "seconds": 4.0} for key in assets], assets
 
 
+# Three pictures of one instant: smart cuts inside a moment, so it overlaps nothing.
 @pytest.mark.parametrize(
-    "transition, overlap", [("smart", 1.4), ("crossfade", 2), ("cut", 0), ("none", 0)]
+    "transition, overlap", [("smart", 0), ("crossfade", 2), ("cut", 0), ("none", 0), ("dip", 0)]
 )
 def test_real_default_title_budget_credits_configured_overlap(transition, overlap):
     policy = build_editorial_timing_policy(
@@ -62,6 +63,19 @@ def test_real_default_title_budget_credits_configured_overlap(transition, overla
     assert plan.title_budget == 10.5
     assert plan.transition_budget == pytest.approx(overlap)
     assert read_editorial_timeline(bind_editorial_timeline(policy, plan, list(assets))) == plan
+
+
+def test_smart_credits_the_long_fade_between_pictures_of_different_days():
+    policy = build_editorial_timing_policy(
+        config=Config(), target_seconds=60, memory_type="special_day", transition="smart"
+    )
+    carriers, assets = rows()
+    for day, asset in enumerate(assets.values(), start=1):
+        asset.file_created_at = datetime(2010, 1, day)
+    plan = policy.resolve(carriers, assets)
+    # A day apart each, one month (no divider between): two long fades of twice 0.5 s.
+    assert plan.transition_budget == pytest.approx(2.0)
+    assert plan.content_budget == pytest.approx(60 - plan.title_budget + 2.0)
 
 
 def test_a_binding_with_month_dividers_round_trips_through_json():

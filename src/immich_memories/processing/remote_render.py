@@ -337,6 +337,7 @@ def expected_film(
             date=asset.local_taken_at.isoformat()
             if still
             else asset.local_taken_at.strftime("%Y-%m-%d"),
+            captured_at=asset.local_taken_at.isoformat(),
             llm_emotion=row.get("llm_emotion"),
             latitude=exif.latitude if exif else None,
             longitude=exif.longitude if exif else None,
