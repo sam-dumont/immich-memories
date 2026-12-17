@@ -99,7 +99,12 @@ class RemoteRenderClient:
         if health.get("app_version") != __version__ or health.get("contract_version") != 2:
             raise GenerationError("Render worker version differs; deploy the same app version")
         if not health.get("ready"):
-            raise GenerationError("Render worker is not ready")
+            reason = health.get("reason")
+            raise GenerationError(
+                f"Render worker is not ready: {reason}"
+                if isinstance(reason, str) and reason
+                else "Render worker is not ready"
+            )
         return health
 
     def render(
@@ -158,6 +163,7 @@ class RemoteRenderClient:
                 music_mute_windows=[tuple(window) for window in windows] if windows else None,
                 duration_warning=warning,
                 render_metrics=probe.render_metrics(plan),
+                render_backend=_reported_backend(status),
             )
         except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
             raise GenerationError(
@@ -476,3 +482,12 @@ def _validate_encoding(output, probe, plan) -> None:
     hdr_mode = output["hdr_mode"]
     if (hdr_mode == "hdr" and not plan.hdr) or (hdr_mode == "sdr" and plan.hdr):
         raise GenerationError("Render worker changed the requested dynamic range")
+
+
+def _reported_backend(status: dict) -> str | None:
+    """The worker's encoder family, when it names one this app knows; older workers don't."""
+    from immich_memories.processing.hardware import HWAccelBackend
+
+    reported = status.get("backend")
+    known = {backend.value for backend in HWAccelBackend}
+    return reported if isinstance(reported, str) and reported in known else None

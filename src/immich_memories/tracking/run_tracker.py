@@ -147,6 +147,17 @@ class RunTracker:
             run.system_info = info
             self.db.record_system_info(self.run_id, info.to_dict())
 
+    def record_render_backend(self, backend: str) -> None:
+        """Name the encoder a render worker used in place of this machine's own probe.
+
+        A run with no diagnostics yet keeps none: the backend alone is not a system record.
+        """
+        run = self._require_started()
+        if run.system_info is None or run.system_info.hw_accel_backend == backend:
+            return
+        run.system_info.hw_accel_backend = backend
+        self.db.record_system_info(self.run_id, run.system_info.to_dict())
+
     def _save_new_run(self, run: RunMetadata) -> None:
         """Record the run under its lease, redrawing a generated id that is already taken.
 

@@ -31,7 +31,7 @@ def burst_capabilities(hardware_enabled: bool, config: Config | None) -> HWAccel
     """The hardware a merge may decode and encode with: none when hardware is off."""
     if not hardware_enabled or (config is not None and not config.hardware.enabled):
         return HWAccelCapabilities()
-    return detect_hardware_acceleration(config.hardware.backend if config else "auto")
+    return detect_hardware_acceleration(config.hardware.backend if config else None)
 
 
 def burst_encoding_plan(

@@ -181,6 +181,9 @@ class PreparedGeneration:
     staged_path: Path | None = None
     # A decode that already vouches for these bytes: the worker's, bound by digest.
     verified: OutputProbe | None = None
+    # The encoder family a render worker reports it used; None for a local render or
+    # a worker too old to say, where the run record keeps this machine's own probe.
+    render_backend: str | None = None
 
     @property
     def current_path(self) -> Path:

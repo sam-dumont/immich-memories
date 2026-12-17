@@ -75,6 +75,13 @@ advanced:
     encoder_preset: balanced
 ```
 
+A pinned backend is the only one probed while it works. If it can't encode here, say Quick Sync
+on an image without its runtime, the film still uses the GPU: the app falls back to the first
+other backend that encodes (NVIDIA, then Apple, then Quick Sync, then VA-API), logs it once, and
+`preflight` shows a warning naming the pin and the backend in use. It drops to the CPU only when no
+hardware backend works. `preflight`, `immich-memories hardware` and the run record all name the
+backend the film actually uses.
+
 Availability is per codec. The default `output.codec_policy: prefer_hardware` may choose a codec
 the device can encode. `strict` honours the requested codec. Explicit HDR and ProRes do not get
 that swap.

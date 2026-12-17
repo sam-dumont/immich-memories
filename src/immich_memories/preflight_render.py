@@ -27,11 +27,21 @@ def check_render_worker(config: Config) -> CheckResult:
             safe_delivery_message(exc, config),
         )
     details = (
-        f"Titles: {health.get('titles', 'unknown')}; "
+        f"Backend: {health.get('backend', 'unknown')}; "
+        f"titles: {health.get('titles', 'unknown')}; "
         f"encoders: {', '.join(health.get('encoders') or []) or 'software only'}"
     )
     if settings.worker_base_url.startswith("http://"):
         details = f"Cleartext HTTP transport (allow_insecure_http); {details}"
+    reason = health.get("reason")
+    if isinstance(reason, str) and reason:
+        # The worker's own pin fell back: it renders, on hardware its operator didn't name.
+        return CheckResult(
+            "Render worker",
+            CheckStatus.WARNING,
+            safe_delivery_message(f"Connected; {reason}", config),
+            safe_delivery_message(details, config),
+        )
     return CheckResult(
         "Render worker",
         CheckStatus.OK if health.get("accelerated") else CheckStatus.WARNING,

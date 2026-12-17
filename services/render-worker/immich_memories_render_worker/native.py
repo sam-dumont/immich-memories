@@ -1,28 +1,47 @@
-"""Use the application's existing renderer on a CUDA/NVENC host."""
+"""Use the application's existing renderer on whichever GPU this host has."""
 
 from collections.abc import Callable
+from functools import partial
 
+from immich_memories.processing.hardware import get_ffmpeg_encoder
 from immich_memories.processing.hardware_detection import detect_hardware_acceleration
+from immich_memories_render_worker.settings import HardwareBackend
+
+# Title kernel backends that run on a GPU; "CPU" is the library's own fallback.
+_GPU_TITLES = frozenset({"CUDA", "Vulkan", "Metal"})
 
 
-def gpu_capabilities() -> dict:
-    """Probe working encoders and the title kernel backend on the render thread."""
+def title_kernel_backend() -> str | None:
+    """The backend the title kernels start on here, as the app's renderer reports it."""
     from immich_memories.titles.generator import TitleScreenConfig
     from immich_memories.titles.rendering_service import RenderingService
 
-    hardware = detect_hardware_acceleration("nvidia")
-    titles = RenderingService(TitleScreenConfig()).backend
-    encoders = []
-    if hardware.cuda_available:
-        if hardware.supports_h264_encode:
-            encoders.append("h264_nvenc")
-        if hardware.supports_h265_encode:
-            encoders.append("hevc_nvenc")
-    return {"titles": titles, "encoders": encoders}
+    return RenderingService(TitleScreenConfig()).backend
 
 
-def _wanted_encoder(request) -> str:
-    return "h264_nvenc" if request.output.codec == "h264" else "hevc_nvenc"
+def gpu_capabilities(backend: HardwareBackend = "auto") -> dict:
+    """Probe working encoders and the title kernel backend on the render thread."""
+    hardware = detect_hardware_acceleration(backend)
+    encoders = [
+        get_ffmpeg_encoder(hardware, codec)[0]
+        for codec, works in (
+            ("h264", hardware.supports_h264_encode),
+            ("h265", hardware.supports_h265_encode),
+        )
+        if works
+    ]
+    return {
+        "titles": title_kernel_backend(),
+        "encoders": encoders,
+        "backend": hardware.backend.value,
+        "fallback_from": hardware.fallback_from,
+    }
+
+
+def _wanted_encoder(request, capabilities: dict) -> str | None:
+    """The hardware encoder this host has for the request's codec, or None."""
+    family = "h264" if request.output.codec == "h264" else "hevc"
+    return next((e for e in capabilities.get("encoders", ()) if e.startswith(f"{family}_")), None)
 
 
 class NativeRenderer:
@@ -31,10 +50,12 @@ class NativeRenderer:
     def __init__(
         self,
         *,
-        capabilities: Callable[[], dict] = gpu_capabilities,
+        backend: HardwareBackend = "auto",
+        capabilities: Callable[[], dict] | None = None,
         geocoding_url: str | None = None,
     ):
-        self._capabilities = capabilities
+        self._backend = backend
+        self._capabilities = capabilities or partial(gpu_capabilities, backend)
         self._geocoding_url = geocoding_url
 
     def health(self) -> dict:
@@ -47,10 +68,20 @@ class NativeRenderer:
         slower, which is a degradation to report, not a reason to refuse a film.
         """
         capabilities = self._capabilities()
-        return capabilities | {
+        pin = capabilities.pop("fallback_from", "")
+        health = capabilities | {
             "ready": True,
-            "accelerated": capabilities["titles"] == "CUDA" and bool(capabilities["encoders"]),
+            "accelerated": capabilities["titles"] in _GPU_TITLES and bool(capabilities["encoders"]),
         }
+        # A named backend this host can't encode with is a deployment mistake, but the
+        # films still render on whatever does; the reason reaches the app's preflight.
+        if pin:
+            backend = capabilities.get("backend", "none")
+            using = "in software" if backend == "none" else f"with {backend} instead"
+            health["reason"] = (
+                f"hardware_backend is {pin}, which does not encode here; encoding {using}"
+            )
+        return health
 
     def render(self, request, directory, progress):
         """Fetch the selected sources directly and render without selecting or uploading."""
@@ -65,13 +96,18 @@ class NativeRenderer:
 
         # A probe that found no encoder (a card busy for a moment) must not decide
         # every later job of this long-lived process.
-        detect_hardware_acceleration("nvidia", retry_missed=True)
-        wanted = _wanted_encoder(request)
+        detect_hardware_acceleration(self._backend, retry_missed=True)
         capabilities = self.health()
+        wanted = _wanted_encoder(request, capabilities)
         degradations = _capability_degradations(capabilities, wanted)
         with render_client(request) as client:
             params = generation_params(
-                request, directory, client, progress, geocoding_url=self._geocoding_url
+                request,
+                directory,
+                client,
+                progress,
+                geocoding_url=self._geocoding_url,
+                backend=self._backend,
             )
             tracker = RunTracker(
                 str(job_identity(request)),
@@ -83,7 +119,7 @@ class NativeRenderer:
         if actual_ids != [str(clip.asset_id) for clip in request.plan.clips]:
             raise RuntimeError("Renderer changed the selected cut; output withheld")
         plan = result.encoding_plan
-        if plan.encoder != wanted:
+        if wanted is not None and plan.encoder != wanted:
             degradations.append(f"encoded with {plan.encoder} instead of {wanted}")
         # The worker's one decode of this film; the job publisher reuses it.
         probe = result.publish(
@@ -119,13 +155,16 @@ class NativeRenderer:
                 if not clip.is_title_screen
             ),
             degradations=tuple(degradations),
+            backend=capabilities.get("backend"),
         )
 
 
-def _capability_degradations(capabilities: dict, wanted: str) -> list[str]:
-    reported = []
-    if capabilities.get("titles") != "CUDA":
+def _capability_degradations(capabilities: dict, wanted: str | None) -> list[str]:
+    reported = [capabilities["reason"]] if capabilities.get("reason") else []
+    if capabilities.get("titles") not in _GPU_TITLES:
         reported.append(f"title screens rendered on {capabilities.get('titles') or 'unknown'}")
-    if wanted not in capabilities.get("encoders", ()):
+    if wanted is None:
+        reported.append("no hardware encoder for this codec on this host")
+    elif wanted not in capabilities.get("encoders", ()):
         reported.append(f"{wanted} is not available on this host")
     return reported

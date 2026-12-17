@@ -27,10 +27,10 @@ services:
         - python
         - -c
         - >-
-          import os, urllib.request;
+          import json, os, urllib.request;
           request = urllib.request.Request('http://localhost:8093/health',
           headers={'Authorization': 'Bearer ' + os.environ['IMMICH_MEMORIES_RENDER_WORKER_TOKEN']});
-          urllib.request.urlopen(request, timeout=5).close()
+          assert json.load(urllib.request.urlopen(request, timeout=5))['ready']
       start_period: 60s
       interval: 30s
       timeout: 10s
