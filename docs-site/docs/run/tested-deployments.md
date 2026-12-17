@@ -69,10 +69,12 @@ rows below a verified route describe different setups, not a lower status for th
 ## Immich version support
 
 The client implements the **Immich v2 and v3 API contracts** and detects the major version from
-`/api/server/version`. Leave `api_version: auto`; forcing `v2` or `v3` is a troubleshooting
+`/api/server/version`. Immich 4 takes the same requests as v3, so a 4.x server gets the v3
+contract. Leave `api_version: auto`; forcing `v2`, `v3` or `v4` is a troubleshooting
 override, not a way to make an unsupported server supported.
 
-The real-server CI gate runs Immich **2.7.5, 3.2.4 and 3.3.3**. Run at least **2.7.5 on v2** and
+The real-server CI gate runs Immich **2.7.5, 3.2.4, 3.3.3 and 4.0** (the newest 4.0 release
+candidate until 4.0.0 ships). Run at least **2.7.5 on v2** and
 **3.2.4 on v3**: earlier v3 releases carry fixed security problems (an SVG upload that reaches
 ImageMagick before 3.2.4, broken access control on an admin endpoint before 3.0.4). Other versions
 may work when their API major matches; run the checks below before relying on them.

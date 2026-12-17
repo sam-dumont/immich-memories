@@ -91,6 +91,7 @@ class TestImmichConfig:
             pytest.param("auto", ApiVersionPolicy.AUTO, id="auto"),
             pytest.param("v2", ApiVersionPolicy.V2, id="v2"),
             pytest.param("v3", ApiVersionPolicy.V3, id="v3"),
+            pytest.param("v4", ApiVersionPolicy.V4, id="v4"),
         ],
     )
     def test_api_version_policy_is_explicit(self, raw: str, expected: ApiVersionPolicy) -> None:

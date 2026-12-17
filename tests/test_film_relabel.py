@@ -48,7 +48,7 @@ class FakeImmich:
         self,
         *,
         tags: tuple[str, ...] = (),
-        description: str = "",
+        description: str | None = "",
         gone: bool = False,
         modify_date: str | None = "2025-07-01",
         rereads_after: tuple[int, ...] = (),
@@ -108,7 +108,7 @@ class FakeImmich:
             self.tags.discard(by_id[path.split("/")[2]])
             self._wrote()
             return []
-        if (method, path) == ("PUT", f"/assets/{ASSET}"):
+        if (method, path) == ("PATCH", f"/assets/{ASSET}"):
             self.description = kwargs["json"]["description"]
             self._wrote()
             return {}
@@ -148,6 +148,18 @@ async def test_a_film_with_no_label_gets_the_description_and_tags():
     assert outcome.warnings == ()
     assert immich.description == LABEL.description
     assert immich.tags == {PROVENANCE, *LABEL.tags}
+    assert immich.violations == []
+
+
+@pytest.mark.asyncio
+async def test_a_film_whose_description_reads_null_gets_its_label():
+    """Immich 4 documents an asset's description as nullable; 5 sends null for none."""
+    immich = FakeImmich(description=None)
+
+    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+
+    assert outcome.status is RelabelStatus.WRITTEN
+    assert immich.description == LABEL.description
     assert immich.violations == []
 
 

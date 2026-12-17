@@ -89,7 +89,7 @@ never reached the process.
 
 - The URL needs its protocol (`https://`). A trailing slash is tidied up.
 - A `403 Forbidden` means the key lacks rights. The scopes are on the [Docker page](../run/docker.md).
-- Immich must be v2 or v3. Immich 1.x is refused at connect time.
+- Immich must be v2, v3 or v4. Immich 1.x is refused at connect time.
 - In Docker, `localhost` is the container. Use the host's IP or the Docker network name.
 - On a Mac, `No route to host` or `errno 65` to an address like `192.168.x.x`, while `curl` reaches it, is the Local Network permission: it belongs to the Python the scheduled job runs, not to Terminal. `auto install` checks it at the Mac: macOS asks on the screen whether that Python may find devices on your local network, and waits there until someone answers. Click **Allow** and run `auto install` again, or turn it on in System Settings ([details](../run/reference/python-install.md#macos-and-an-immich-on-your-network)).
 
@@ -97,11 +97,11 @@ never reached the process.
 
 ```yaml
 immich:
-  api_version: auto  # auto | v2 | v3
+  api_version: auto  # auto | v2 | v3 | v4
 ```
 
-`auto` detects the server major at runtime; you do not pick one for each run. A v2-to-v3 upgrade
-needs no change here. If a reverse proxy hides or rewrites `/api/server/version`, use `v2` or `v3` as a
+`auto` detects the server major at runtime; you do not pick one for each run. An upgrade from v2 to
+v3, or from v3 to v4, needs no change here. If a reverse proxy hides or rewrites `/api/server/version`, use `v2`, `v3` or `v4` as a
 manual troubleshooting escape hatch. The override forces that contract; go back to `auto` once
 detection works.
 

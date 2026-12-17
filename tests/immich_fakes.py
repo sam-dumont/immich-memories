@@ -52,7 +52,9 @@ CONTRACT_FILE = Path(__file__).resolve().parent / "fixtures" / "immich-openapi" 
 CONTRACT: dict[str, dict[str, Any]] = json.loads(CONTRACT_FILE.read_text(encoding="utf-8"))
 RELEASES: tuple[str, ...] = tuple(sorted(CONTRACT))
 V2: tuple[str, ...] = tuple(r for r in RELEASES if r.startswith("v2."))
-V3: tuple[str, ...] = tuple(r for r in RELEASES if r.startswith("v3."))
+# Immich 4 speaks the v3 wire (no device ids on upload, durations in ms), so the client
+# sends it the same requests: V3 holds every release that takes them.
+V3: tuple[str, ...] = tuple(r for r in RELEASES if r.startswith(("v3.", "v4.")))
 
 
 def _template(path: str) -> re.Pattern[str]:

@@ -117,7 +117,7 @@ class FakeImmich:
                 self.tags.add(value)
             self._wrote()
             return []
-        if (method, path) == ("PUT", "/assets/film"):
+        if method in ("PATCH", "PUT") and path == "/assets/film":
             self.writes.append((method, path))
             if self.sticks:
                 self.description = kwargs["json"]["description"]
@@ -126,7 +126,9 @@ class FakeImmich:
         pytest.fail(f"Unexpected request: {method} {path}")
 
 
-def _service(immich: FakeImmich, *permissions: str) -> AlbumService:
+def _service(
+    immich: FakeImmich, *permissions: str, version: ResolvedApiVersion = ResolvedApiVersion.V3
+) -> AlbumService:
     capabilities = (
         ApiKeyCapabilities(frozenset(permissions))
         if permissions
@@ -134,7 +136,7 @@ def _service(immich: FakeImmich, *permissions: str) -> AlbumService:
     )
     return AlbumService(
         immich,
-        AsyncMock(return_value=ResolvedApiVersion.V3),
+        AsyncMock(return_value=version),
         AsyncMock(return_value=capabilities),
     )
 
@@ -149,6 +151,27 @@ def film(tmp_path: Path) -> Path:
     path = tmp_path / "film.mp4"
     path.write_bytes(b"film")
     return path
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("version", "method"),
+    [
+        # Immich 4 documents PATCH and drops PUT in 5; 3.x serves PATCH too.
+        (ResolvedApiVersion.V3, "PATCH"),
+        # Immich 2 has only PUT.
+        (ResolvedApiVersion.V2, "PUT"),
+    ],
+)
+async def test_the_description_goes_out_with_the_method_the_release_serves(film, version, method):
+    immich = FakeImmich(reads_after=1)
+
+    result = await _service(immich, version=version).upload_memory(film, label=LABEL)
+
+    assert result["delivery_complete"] is True
+    assert immich.description == LABEL.description
+    assert (method, "/assets/film") in immich.writes
+    assert {m for m, path in immich.writes if path == "/assets/film"} == {method}
 
 
 @pytest.mark.asyncio
@@ -191,7 +214,7 @@ async def test_a_label_that_did_not_stick_is_applied_again_then_warns(film):
         "description" in w and "did not stay" in w for w in render_warnings(result["warnings"])
     )
     assert any("tags" in w and "did not stay" in w for w in render_warnings(result["warnings"]))
-    assert sum(1 for write in immich.writes if write == ("PUT", "/assets/film")) > 1
+    assert sum(1 for write in immich.writes if write == ("PATCH", "/assets/film")) > 1
 
 
 @pytest.mark.asyncio
@@ -216,7 +239,7 @@ async def test_a_key_without_asset_update_uploads_with_tags_and_warns(film):
     assert any(
         "description" in w and "asset.update" in w for w in render_warnings(result["warnings"])
     )
-    assert ("PUT", "/assets/film") not in immich.writes
+    assert ("PATCH", "/assets/film") not in immich.writes
     assert set(LABEL.tags) <= immich.tags
 
 
@@ -249,7 +272,7 @@ async def test_a_failing_label_step_keeps_the_upload_and_leaves_the_delivery_pen
     plain = immich.__call__
 
     async def request(method, path, **kwargs):
-        if (method, path) == ("PUT", "/assets/film"):
+        if (method, path) == ("PATCH", "/assets/film"):
             raise RuntimeError("boom")
         return await plain(method, path, **kwargs)
 
@@ -356,7 +379,7 @@ async def test_the_provenance_tag_rides_in_the_story_tags_write(film):
     assert render_warnings(result["warnings"]) == []
     assert result["delivery_complete"] is True
     assert immich.tags == {PROVENANCE, *LABEL.tags}
-    assert immich.writes == [("PUT", "/tags"), ("PUT", "/tags/assets"), ("PUT", "/assets/film")]
+    assert immich.writes == [("PUT", "/tags"), ("PUT", "/tags/assets"), ("PATCH", "/assets/film")]
 
 
 @pytest.mark.asyncio

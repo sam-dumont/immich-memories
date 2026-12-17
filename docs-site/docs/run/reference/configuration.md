@@ -170,19 +170,19 @@ ordinary (a warning says so if it matches a variable you have set). For any othe
 
 ```yaml
 immich:
-  api_version: auto # auto | v2 | v3
+  api_version: auto # auto | v2 | v3 | v4
 ```
 
-Immich v2 and v3 both work. `auto` is the default runtime policy: the app detects the server
+Immich v2, v3 and v4 all work (v4 takes the v3 requests). `auto` is the default runtime policy: the app detects the server
 major and selects the matching API contract. You do not choose a version for each run. Explicit
-`v2` and `v3` values are manual troubleshooting escape hatches for proxies or unusual deployments
+`v2`, `v3` and `v4` values are manual troubleshooting escape hatches for proxies or unusual deployments
 that break version detection. An override forces that contract; it is not a normal upgrade step.
 An unknown major stops the run with `UnsupportedImmichVersion` rather than sending requests of
 the wrong shape.
 
 ### API wire details
 
-Explicit `v2` and `v3` are manual troubleshooting escape hatches for unusual proxies or deployments
+Explicit `v2`, `v3` and `v4` are manual troubleshooting escape hatches for unusual proxies or deployments
 that prevent correct detection; they force the selected contract.
 
 - **Duration:** v2 duration strings and v3 integer milliseconds are normalized to seconds.

@@ -60,3 +60,19 @@ async def test_a_different_schema_error_still_fails_discovery():
 
     with pytest.raises(ValidationError):
         await SearchService(request).search_metadata()
+
+
+@pytest.mark.asyncio
+async def test_a_person_without_a_name_keeps_the_whole_search_page():
+    """Immich documents person names as nullable from 4.0 (and plans to send null in 5)."""
+    unnamed = deepcopy(_record(0, "IMAGE", 2))
+    unnamed["people"][0] |= {"name": None, "thumbnailPath": None}
+
+    # WHY: the remote search response is the boundary that sends the null name.
+    async def request(method, path, *, json):
+        return {"assets": {"items": [unnamed, _record(1, "IMAGE", 2)], "nextPage": None}}
+
+    assets = await SearchService(request).get_photos_for_date_range(WINDOW)
+
+    assert [asset.id for asset in assets] == ["asset-0", "asset-1"]
+    assert assets[0].people[0].name == ""

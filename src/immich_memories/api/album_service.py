@@ -576,8 +576,10 @@ class AlbumService:
             await self._put_tags(asset_id, label.tags)
             await self.settled(asset_id, quiet_polls)
         if wanted["description"]:
+            # PATCH from 3.0 on (the documented method from 4.0; PUT goes in 5), PUT on 2.x.
+            method = "PUT" if await self._get_api_version() is ResolvedApiVersion.V2 else "PATCH"
             await self._request(
-                "PUT", f"/assets/{asset_id}", json={"description": label.description}
+                method, f"/assets/{asset_id}", json={"description": label.description}
             )
             await self.settled(asset_id, quiet_polls)
 

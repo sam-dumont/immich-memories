@@ -773,6 +773,16 @@ proxy, not an upgrade step. Originals are unchanged.
 - **Native people sharing** is tested on 3.3.3. It also accepts 3.3.0-rc.1, later
   3.3.0 release candidates and every 3.3 release. See [A second Immich account](../multi-account.mdx).
 
+### Immich 3.4 and 4.0
+
+- **Nothing to change.** `api_version: auto` detects 4.x and sends it the same requests as 3.x.
+  4.0 is supported from its release candidates on; run `immich-memories config test` after the
+  upgrade to see the server version it found.
+- **Native people sharing** works on 3.4 and 4.x the same way it does on 3.3. Earlier releases of
+  the app refused both.
+- **Film descriptions** go out as `PATCH /assets/{id}`, the method Immich 4 documents. Immich 3
+  serves it too, so the API key needs no new permission.
+
 ## Scheduled runs
 
 A schedule set up with `auto install` before 1.0 has `--cooldown 24` written into its command, which

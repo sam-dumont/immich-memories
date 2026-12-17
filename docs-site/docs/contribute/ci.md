@@ -38,7 +38,7 @@ cache setup alone, in parallel shards. The launch check is Playwright e2e agains
 two shards per store backend (`make launch-check-ci E2E_SHARD=1/2` on SQLite, and
 `make launch-check-ci-postgres` too when the store changed). The feature tests on the fixture
 library run in three (`make test-features FEATURE_SHARD=1/3`). The render worker's own suite runs
-as a CI job too. `immich-gate.yml` runs the real-Immich gate on v2, 3.2 and v3, and the feature tests against a
+as a CI job too. `immich-gate.yml` runs the real-Immich gate on v2, 3.2, v3 and v4, and the feature tests against a
 real Immich on v2 and v3 in two shards each, every job seeding its own Immich; scoped the same way.
 
 Shards cost runner slots. A pull request that changes Python runs 30 to 40 jobs across `ci.yml`

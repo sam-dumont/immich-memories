@@ -208,7 +208,7 @@ explains the required services and how deployment defaults interact with Setting
 
 ## Immich API compatibility
 
-Leave `immich.api_version: auto`; v2 and v3 are detected. `v2`/`v3` overrides are for diagnosing
+Leave `immich.api_version: auto`; v2, v3 and v4 are detected. `v2`/`v3`/`v4` overrides are for diagnosing
 unusual proxies. An unknown major stops the run.
 
 ```bash
@@ -223,7 +223,7 @@ Follow [A second account](./multi-account.mdx) to connect a partner's library, b
 and select both accounts. The primary remains the only upload target.
 
 Set `immich.native_sharing: true` to use verified shared person IDs on Immich 3.2,
-or people sharing on Immich 3.3. It defaults to `false`. Both owner keys remain required;
+or people sharing on Immich 3.3 and later (4.0 included). It defaults to `false`. Both owner keys remain required;
 see [native identities](./multi-account.mdx#native-person-identities).
 
 ## Footage the camera roll did not shoot

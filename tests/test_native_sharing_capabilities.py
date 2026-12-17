@@ -30,6 +30,21 @@ def test_native_mode_accepts_rc1_and_later_but_not_rc0(prerelease, expected):
         assert native_mode(version) == expected
 
 
+@pytest.mark.parametrize(
+    "version",
+    [
+        ServerInfo(major=3, minor=4, patch=0),
+        ServerInfo(major=3, minor=4, patch=3),
+        ServerInfo(major=3, minor=5, patch=1),
+        ServerInfo(major=4, minor=0, patch=0, prerelease=3),
+        ServerInfo(major=4, minor=0, patch=0),
+        ServerInfo(major=4, minor=2, patch=1),
+    ],
+)
+def test_native_mode_shares_people_on_34_and_immich_4(version):
+    assert native_mode(version) == "people"
+
+
 @pytest.mark.parametrize("minor", [0, 1, 2, 3, 9])
 def test_disabled_native_mode_never_discovers_newer_apis(monkeypatch, minor):
     server = FakeHousehold(version={"major": 3, "minor": minor, "patch": 0}).install(monkeypatch)
@@ -52,8 +67,7 @@ def test_pre32_keeps_bindings_with_a_clear_explanation(monkeypatch, caplog, majo
 @pytest.mark.parametrize(
     "version",
     [
-        {"major": 4, "minor": 0, "patch": 0},
-        {"major": 3, "minor": 4, "patch": 0},
+        {"major": 5, "minor": 0, "patch": 0},
         {"major": 3, "minor": 3, "patch": 0, "prerelease": 0},
         {"major": 3, "minor": 2, "patch": 5, "prerelease": 1},
     ],

@@ -33,8 +33,8 @@ ALBUM = "4f1c9a7e-2b3d-4c5e-8f90-1a2b3c4d5e6f"
 
 
 def test_the_contract_holds_every_supported_release():
-    assert RELEASES == ("v2.7.5", "v3.2.2", "v3.3.0")
-    assert V2 == ("v2.7.5",) and V3 == ("v3.2.2", "v3.3.0")
+    assert RELEASES == ("v2.7.5", "v3.2.2", "v3.3.0", "v4.0.0-rc.3")
+    assert V2 == ("v2.7.5",) and V3 == ("v3.2.2", "v3.3.0", "v4.0.0-rc.3")
 
 
 def test_the_committed_contract_matches_the_endpoint_list_it_was_trimmed_for():
@@ -91,18 +91,21 @@ def test_a_well_formed_metadata_search_passes_on_every_release():
 @pytest.mark.parametrize(
     ("body", "problem"),
     [
-        ({"page": "2", "size": 100}, "v3.2.2/v3.3.0: page must be integer"),
-        ({"page": True, "size": 100}, "v3.2.2/v3.3.0: page must be integer"),
-        ({"page": 1.5}, "v3.2.2/v3.3.0: page must be integer"),
+        ({"page": "2", "size": 100}, "v3.2.2/v3.3.0/v4.0.0-rc.3: page must be integer"),
+        ({"page": True, "size": 100}, "v3.2.2/v3.3.0/v4.0.0-rc.3: page must be integer"),
+        ({"page": 1.5}, "v3.2.2/v3.3.0/v4.0.0-rc.3: page must be integer"),
         ({"page": 1, "size": 5000}, "size must be at most 1000"),
         ({"page": 0}, "page must be at least 1"),
         ({"personIds": ["subject"]}, "personIds[] must be a UUID"),
         ({"type": "PHOTO"}, "type must be one of"),
         ({"takenAfter": "last tuesday"}, "takenAfter must be a date-time"),
-        ({"takenAfter": "2024-06-01"}, "v3.2.2/v3.3.0: takenAfter does not match the pattern"),
+        (
+            {"takenAfter": "2024-06-01"},
+            "v3.2.2/v3.3.0/v4.0.0-rc.3: takenAfter does not match the pattern",
+        ),
         ({"withExif": "yes"}, "withExif must be boolean"),
         ({"personIds": None}, "personIds must not be null"),
-        ({"rating": 0}, "v3.2.2/v3.3.0: rating must be at least 1"),
+        ({"rating": 0}, "v3.2.2/v3.3.0/v4.0.0-rc.3: rating must be at least 1"),
     ],
 )
 def test_a_metadata_search_immich_would_refuse_is_refused(body, problem):
@@ -117,7 +120,7 @@ def test_v3_takes_only_version_4_uuids():
     problems = request_problems("GET", f"/api/people/{version_1}", {}, None)
 
     assert problems == [
-        f"v3.2.2/v3.3.0: id does not match the pattern Immich requires, got {version_1!r}"
+        f"v3.2.2/v3.3.0/v4.0.0-rc.3: id does not match the pattern Immich requires, got {version_1!r}"
     ]
 
 
@@ -218,4 +221,4 @@ def test_a_parameter_no_release_defines_is_refused(method, path, query, body, un
 def test_a_parameter_only_some_releases_define_is_refused_by_the_others():
     problems = request_problems("GET", "/api/albums", {"shared": "true"}, None)
 
-    assert problems == ["v3.2.2/v3.3.0: shared is not a parameter Immich defines"]
+    assert problems == ["v3.2.2/v3.3.0/v4.0.0-rc.3: shared is not a parameter Immich defines"]
