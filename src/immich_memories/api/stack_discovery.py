@@ -2,7 +2,7 @@
 
 `stack.read` is optional (`docs/run/docker.md`): a key without it, or a server
 too old to have stacks at all, answers 403 or 404. Either way the run goes on
-exactly as it did before Immich 3.3 -- no stack folding -- with one warning
+exactly as it did before Immich 3.3 -- no stack folding -- with one info line
 per account rather than a failed run over an optional read.
 """
 
@@ -36,7 +36,11 @@ def account_stack_map(client: object, name: str) -> dict[str, str]:
     try:
         stacks = read()
     except ImmichAPIError as error:
-        logger.warning(
+        # 403 is a key without the optional stack.read, 404 a server older than stacks: both
+        # are a choice, not a fault, so they don't get a warning on every run.
+        optional = error.status_code in (403, 404)
+        logger.log(
+            logging.INFO if optional else logging.WARNING,
             "Could not read stacks for account %r (%s); stack folding is skipped for it. "
             "Add stack.read to the key, or ignore this on a pre-3.3 server.",
             name,

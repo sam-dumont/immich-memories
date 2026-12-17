@@ -30,6 +30,8 @@ with `http://` or `https://`; anything else is refused when the file loads or a 
 `immich.public_url` matters when `immich.url` is a cluster or
 container name your browser cannot open, set it to the address you do open, and the "View in Immich" and
 "Open in Immich" links and notification links use it. Requests still go to `immich.url`.
+Settings > Immich Connection shows the field under the server URL when that URL is a bare name,
+`localhost` or a LAN address.
 `auth.public_url` is the address of Immich Memories itself; it does not set the Immich link address.
 Keep the file at permissions `600` if it contains credentials.
 Docker can use [environment variables](./environment-variables.md) without a file.

@@ -7,7 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 
-from immich_memories.api.immich import ImmichAPIError
+from immich_memories.api.immich import ImmichAPIError, ImmichNotConfiguredError
 from immich_memories.security import sanitize_error_message
 from immich_memories.storage_errors import storage_failure_message
 from immich_memories.tracking import report_api
@@ -51,6 +51,15 @@ async def _immich_refused(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": sanitize_error_message(str(error))}, status_code=502)
 
 
+# The Settings page saves the URL and key; until then every library read lands here.
+NOT_CONNECTED = "Immich is not connected yet: save its URL and API key in Settings."
+
+
+async def _immich_not_configured(_request: Request, _error: Exception) -> JSONResponse:
+    # A fresh install is not a server error: no traceback, and a code the client can act on.
+    return JSONResponse({"detail": NOT_CONNECTED, "code": "immich_not_configured"}, status_code=409)
+
+
 async def _storage_refused(_request: Request, error: Exception) -> JSONResponse:
     message = storage_failure_message(error)
     if message is None:
@@ -89,6 +98,7 @@ def mount_web(app: FastAPI, *, client_dir: Path = BUILT_CLIENT) -> None:
     app.include_router(i18n.router)
     app.include_router(telemetry.router)
     app.add_exception_handler(ImmichAPIError, _immich_refused)
+    app.add_exception_handler(ImmichNotConfiguredError, _immich_not_configured)
     app.add_exception_handler(OSError, _storage_refused)
     root = client_dir.resolve()
 

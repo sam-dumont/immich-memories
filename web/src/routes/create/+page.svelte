@@ -89,6 +89,8 @@
   let tripProblem = $state('');
   // The readiness probe answers in seconds; the lists behind it can hang for a minute and look empty.
   let immichDown = $state(false);
+  // A fresh install has no server saved yet: point to Settings instead of an alarm.
+  let immichUnset = $state(false);
   let people = $state<NamedPerson[]>([]);
   let peopleQuery = $state('');
   // The most pictured first (the server's order); the rest are a search away. Chosen names always show.
@@ -275,7 +277,10 @@
     });
     void fetch('/health/ready')
       .then((answer) => answer.json())
-      .then((ready) => (immichDown = ready?.immich?.status === 'unreachable'))
+      .then((ready) => {
+        immichDown = ready?.immich?.status === 'unreachable';
+        immichUnset = ready?.immich?.status === 'missing_configuration';
+      })
       .catch(() => (immichDown = false));
     void api<NamedPerson[]>('/people').then((found) => (people = found)).catch(() => (people = []));
     void api<SavedGroup[]>('/roster/groups').then((found) => (savedGroups = found)).catch(() => (savedGroups = []));
@@ -316,7 +321,11 @@
     <Text color="muted">{t('Choose what the film covers. The cut is made the way the command below makes it; you review it before anything renders.')}</Text>
   </div>
 
-  {#if immichDown}
+  {#if immichUnset}
+    <p class="rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-gray-700" role="status">
+      <a class="font-medium text-primary underline" href="/app/settings">{t('Connect your Immich server in Settings')}</a>
+    </p>
+  {:else if immichDown}
     <p class="rounded-lg border border-danger px-3 py-2 text-sm text-danger" role="alert">{t('Immich unreachable')}</p>
   {/if}
 
@@ -464,7 +473,7 @@
                 {#if person.pictures}<span class="ml-1 text-xs text-gray-500 tabular-nums">{person.pictures.toLocaleString(locale())}</span>{/if}
               </label>
             {:else}
-              {#if !immichDown}<Text size="small" color="muted">{people.length ? t('No name matches.') : t('No named people in Immich yet.')}</Text>{/if}
+              {#if !immichDown && !immichUnset}<Text size="small" color="muted">{people.length ? t('No name matches.') : t('No named people in Immich yet.')}</Text>{/if}
             {/each}
           </div>
           {#if shown.includes('group') && savedGroups.length}

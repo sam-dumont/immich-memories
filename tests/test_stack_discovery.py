@@ -62,3 +62,30 @@ def test_each_accounts_stacks_are_merged():
     }
 
     assert discover_stack_map(opened) == {"a-original": "a-edit", "b-original": "b-edit"}
+
+
+def test_a_key_without_stack_read_is_an_info_line_not_a_warning(caplog):
+    import logging
+
+    # WHY: a 403 from Immich's /stacks is a key without the optional stack.read.
+    forbidden = ImmichAPIError("Missing required permission: stack.read", status_code=403)
+    opened = {"primary": _account("primary", _StubClient(error=forbidden))}
+
+    with caplog.at_level(logging.INFO, logger="immich_memories.api.stack_discovery"):
+        discover_stack_map(opened)
+
+    assert [r.levelno for r in caplog.records] == [logging.INFO]
+    assert "stack.read" in caplog.records[0].getMessage()
+
+
+def test_a_stacks_read_that_fails_for_another_reason_stays_a_warning(caplog):
+    import logging
+
+    # WHY: a 500 from Immich's /stacks is a server fault the owner should hear about.
+    broken = ImmichAPIError("Internal Server Error", status_code=500)
+    opened = {"primary": _account("primary", _StubClient(error=broken))}
+
+    with caplog.at_level(logging.INFO, logger="immich_memories.api.stack_discovery"):
+        discover_stack_map(opened)
+
+    assert [r.levelno for r in caplog.records] == [logging.WARNING]

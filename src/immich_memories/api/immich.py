@@ -132,6 +132,10 @@ class ImmichStoppedAnswering(Exception):
     """
 
 
+class ImmichNotConfiguredError(ValueError):
+    """No Immich URL or API key is set yet: a fresh install, not a failure."""
+
+
 class ImmichAuthError(ImmichAPIError):
     """Authentication error with Immich API."""
 
@@ -169,9 +173,9 @@ class ImmichClient:
             ) from e
 
         if not self.base_url:
-            raise ValueError("Immich URL not configured")
+            raise ImmichNotConfiguredError("Immich URL not configured")
         if not self.api_key:
-            raise ValueError("Immich API key not configured")
+            raise ImmichNotConfiguredError("Immich API key not configured")
 
         self._client: httpx.AsyncClient | None = None
         self._resolved_api_version: ResolvedApiVersion | None = (
