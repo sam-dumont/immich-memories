@@ -24,6 +24,14 @@ updates:
       # editorial-cuda pin, guarded by test_cuda_dependency_stays_compatible_with_cuda12).
       - dependency-name: "onnxruntime-gpu"
         versions: [">=1.27"]
+      # These need Python 3.12+, and requires-python still takes 3.11, so the lock can't
+      # resolve them. Lift both when 3.11 support ends (Python 3.11 is EOL in October 2027).
+      - dependency-name: "numpy"
+        versions: [">=2.5"]
+      - dependency-name: "oidc-provider-mock"
+        versions: [">=0.4.8"]
+      # Demucs (and the torch it pulls) moves by hand after a listening check (#3099).
+      - dependency-name: "demucs"
   - package-ecosystem: npm
     directories:
       - /web
