@@ -104,3 +104,26 @@ def test_library_warnings_go_through_logging() -> None:
         assert "temperature clamped" in stream.getvalue()
     finally:
         logging.captureWarnings(False)
+
+
+def test_store_revision_line_is_said_once_across_settings_reads(
+    tmp_path: Path, caplog, monkeypatch
+) -> None:
+    from immich_memories.config import unsupported
+    from immich_memories.db.migrate import downgrade
+    from immich_memories.db.store import StoreLocation, close_stores, open_store
+    from immich_memories.settings_store import SettingsStore, read_settings
+
+    location = StoreLocation(url=f"sqlite:///{tmp_path / 'store.db'}")
+    store = open_store(location=location)
+    SettingsStore(store, None).save({"output.resolution": "720p"})
+    downgrade(store, "0010_run_film_timeline")
+    close_stores()
+    monkeypatch.setenv("IMMICH_MEMORIES_DATABASE_URL", location.url)
+    config = Config()
+    with unsupported.every_warning_said_again(), caplog.at_level(logging.INFO):
+        for _ in range(2):
+            with read_settings(config):
+                pass
+
+    assert len([r for r in caplog.records if "app expects" in r.getMessage()]) == 1

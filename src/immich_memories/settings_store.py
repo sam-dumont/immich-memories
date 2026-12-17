@@ -27,6 +27,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from immich_memories.config.unsupported import say_once
 from immich_memories.db import (
     Store,
     StoreLocation,
@@ -299,10 +300,11 @@ def read_settings(config: Config) -> Iterator[SettingsStore | None]:
                 # WHY: every command reads settings during its config load, before it opens
                 # the store for itself, and a writing command migrates right after. So say
                 # what happened (read before migration), not that nothing will migrate.
-                logger.info(
+                say_once(
                     "Store at %s, app expects %s; settings were read before any migration",
                     ", ".join(revisions),
                     ", ".join(heads()),
+                    level=logging.INFO,
                 )
             present = sa.inspect(connection).has_table(settings.name, schema=store.schema)
         if not present:
