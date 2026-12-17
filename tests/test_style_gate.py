@@ -109,7 +109,7 @@ def test_a_caption_for_a_film_that_earned_nothing_never_names_the_loud_styles():
         assert result.style_key == "lofi"
 
 
-# The library: music-v3 keeps every take (drum and bass included); the gate decides when one plays.
+# The library: music-v4 keeps every take (drum and bass included); the gate decides when one plays.
 def _library(tmp_path):
     for mood, names in {
         "energetic": ["calm_one.opus", "funk_one.opus", "dnb_one.opus", "rock_one.opus"],

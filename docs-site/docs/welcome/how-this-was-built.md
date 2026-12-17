@@ -407,7 +407,7 @@ pass, not a feature push.
   four tier knobs became one `tier` setting, and the internal tuning keys left the documented config.
 - **Music.** The bundled tracks became a library fetched and pinned by checksum like the model
   files, grew to 40 tracks, then to 76 after a blind listening batch of 76 takes rated per mood and
-  style. Generated music now comes only from the XL model: a host that can't hold it plays the
+  style. The current library, music-v4, is 63 tracks made with ACE Music V1 Flash. Generated music now comes only from the XL model: a host that can't hold it plays the
   library instead of a worse model.
 - **Rendering.** Films render at 30 fps unless most of the footage is faster. On the render worker
   and on a Mac, a clip now stays in GPU memory from decode through scaling and the blur fill, and

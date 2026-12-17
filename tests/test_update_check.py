@@ -29,7 +29,7 @@ def _release(tag: str, *, draft: bool = False, prerelease: bool = False) -> dict
 
 
 RELEASES = [
-    _release("music-v3"),
+    _release("music-v4"),
     _release("nightly", prerelease=True),
     _release("v1.0.1-rc.2", prerelease=True),
     _release("v1.0.1-rc.1", prerelease=True),
