@@ -14,12 +14,23 @@ name: Immich Gate
 # job's). Not a job service: the containerd step below restarts the Docker
 # daemon, which kills any service container started before it. The same gate
 # tests read back what the runs left in whichever store they had.
+#
+# The rc leg runs both gates once more on Immich's newest release candidate, when
+# one is ahead of its newest release (scripts/immich_latest_rc.py resolves it to a
+# digest). It runs on pull requests in the gate's scope, and alone every morning
+# and on demand, so a new upstream candidate is tested within a day. It never
+# blocks a merge: `Immich Gate` below does not wait for it. A red scheduled run
+# opens (or comments on) one issue per candidate, "Immich <tag> breaks the gate".
 
 on:
   pull_request:
   push:
     branches: [main]
   workflow_call:  # Called by the release and the nightly, which run everything.
+  # These two run the rc leg alone (`rc_only` below); the pinned legs stay on PRs and main.
+  schedule:
+    - cron: '41 6 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -46,6 +57,11 @@ jobs:
     outputs:
       immich: ${{ steps.scope.outputs.immich }}
       store: ${{ steps.scope.outputs.store }}
+      # This file's own schedule or dispatch, not the nightly's or the release's: a called
+      # workflow sees its caller's event, but workflow_ref names the caller's file.
+      rc_only: >-
+        ${{ contains(github.workflow_ref, '/immich-gate.yml@') &&
+        (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -63,7 +79,9 @@ jobs:
   images:
     name: Gate images (${{ matrix.immich }})
     needs: [changes]
-    if: github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true'
+    if: >-
+      github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true' &&
+      needs.changes.outputs.rc_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -111,7 +129,9 @@ jobs:
   immich:
     name: Real Immich (${{ matrix.immich }}, ${{ matrix.database }})
     needs: [changes, images]
-    if: github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true'
+    if: >-
+      github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true' &&
+      needs.changes.outputs.rc_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -212,7 +232,9 @@ jobs:
   features:
     name: Feature tests on real Immich (${{ matrix.immich }}, ${{ matrix.shard }}/2)
     needs: [changes, images]
-    if: github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true'
+    if: >-
+      github.repository_id == '1174219883' && needs.changes.outputs.immich == 'true' &&
+      needs.changes.outputs.rc_only != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -274,12 +296,145 @@ jobs:
             .immich-gate/*.log
             tests/features-real-immich-*-junit.xml
 
+  # Immich's newest release candidate, if one is ahead of its newest release. Nothing ahead
+  # (right after a final ships) leaves `ref` empty and the rc legs skip.
+  rc-resolve:
+    name: Latest Immich rc
+    needs: [changes]
+    if: >-
+      github.repository_id == '1174219883' &&
+      (needs.changes.outputs.rc_only == 'true' ||
+      (github.event_name == 'pull_request' && needs.changes.outputs.immich == 'true'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ref: ${{ steps.resolve.outputs.ref }}
+      tag: ${{ steps.resolve.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: resolve
+        env:
+          GITHUB_TOKEN: ${{ github.token }}  # the releases API's rate limit, nothing else
+        run: |
+          ref=$(python3 scripts/immich_latest_rc.py)
+          tag=${ref#*:}
+          tag=${tag%@*}
+          if [ -z "$ref" ]; then
+            echo "::notice::No Immich release candidate is ahead of the newest release: the rc leg has nothing to test"
+          else
+            echo "::notice::Immich release candidate $tag: $ref"
+          fi
+          { echo "ref=$ref"; echo "tag=$tag"; } >> "$GITHUB_OUTPUT"
+
+  # Both gates on that candidate (`make test-immich-gate-rc`), on SQLite, and on PostgreSQL
+  # when the store changed or on the schedule. Pulled, not cached: the ref moves with Immich.
+  rc:
+    name: Real Immich rc (${{ needs.rc-resolve.outputs.tag }}, ${{ matrix.database }})
+    needs: [changes, rc-resolve]
+    if: github.repository_id == '1174219883' && needs.rc-resolve.outputs.ref != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        database: ${{ fromJSON(needs.changes.outputs.store == 'true' && '["sqlite","postgresql"]' || '["sqlite"]') }}
+    env:
+      IMMICH_GATE_SERVER_rc: ${{ needs.rc-resolve.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Pull the candidate's images (background)
+        run: |
+          ( make immich-gate-fetch IMMICH_GATE_VERSION=rc > "$RUNNER_TEMP/pull.log" 2>&1
+            echo $? > "$RUNNER_TEMP/pull.status" ) &
+
+      - name: Set up uv and Python
+        uses: ./.github/actions/setup-uv-python
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install FFmpeg
+        uses: ./.github/actions/install-ffmpeg
+      - run: make dev-test-integration
+
+      - name: Cache NAS model artifacts
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .immich-gate/models
+          key: immich-gate-nas-models-${{ hashFiles('src/immich_memories/pinned_models.py', 'src/immich_memories/analysis/preparation/detectors.py') }}
+
+      - name: Cache gate media
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .immich-gate/media
+          key: immich-gate-media-${{ hashFiles('tests/e2e/fixtures/library/**', 'tests/e2e/fake_library.py', 'tests/integration/immich_gate/media.py') }}
+
+      - name: Wait for the images
+        timeout-minutes: 15
+        run: |
+          until [ -f "$RUNNER_TEMP/pull.status" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/pull.log"
+          exit "$(cat "$RUNNER_TEMP/pull.status")"
+
+      - name: Real-Immich gate and native shared people (${{ needs.rc-resolve.outputs.tag }}, ${{ matrix.database }})
+        run: make test-immich-gate-rc IMMICH_GATE_DATABASE=${{ matrix.database }}
+
+      - name: Upload Immich logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: immich-gate-rc-${{ matrix.database }}-logs
+          if-no-files-found: ignore
+          include-hidden-files: true
+          path: |
+            .immich-gate/*.log
+            tests/immich-gate-rc-*-junit.xml
+            tests/native-sharing-rc-*-junit.xml
+
+  # A red scheduled rc run is an issue, not only a red mark nobody opens: one per candidate,
+  # found by its title, so the next red morning comments on it instead of filing again.
+  rc-report:
+    name: Report a red rc run
+    needs: [changes, rc-resolve, rc]
+    if: >-
+      always() && github.repository_id == '1174219883' &&
+      github.event_name == 'schedule' && needs.changes.outputs.rc_only == 'true' &&
+      needs.rc.result == 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.rc-resolve.outputs.tag }}
+          REF: ${{ needs.rc-resolve.outputs.ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Immich $TAG breaks the gate"
+          issues="repos/$GITHUB_REPOSITORY/issues"
+          number=$(gh api "$issues?state=open&labels=area/api&per_page=100" \
+            | jq -r --arg title "$title" 'map(select(.pull_request == null and .title == $title)) | first | .number // empty')
+          if [ -n "$number" ]; then
+            gh api -X POST "$issues/$number/comments" -f body="Still red on $REF: $RUN_URL"
+            echo "Commented on #$number"
+            exit 0
+          fi
+          later=$(gh api "repos/$GITHUB_REPOSITORY/milestones?state=open&per_page=100" \
+            | jq -r 'map(select(.title == "Later")) | first | .number // empty')
+          body=$(printf '%s\n\n%s\n\n%s\n' \
+            "The scheduled rc leg of the real-Immich gate failed on \`$REF\`: $RUN_URL" \
+            "Run it locally with \`make test-immich-gate-rc\`. The Immich logs and the junit files are the run's artifacts." \
+            "What to do: docs-site/docs/contribute/testing.md, \"The rc leg\".")
+          gh api -X POST "$issues" -f title="$title" -f body="$body" \
+            -f 'labels[]=bug' -f 'labels[]=area/api' ${later:+-F milestone="$later"} --jq '"Opened #\(.number)"'
+
   # The one check branch protection requires. A matrix job reports one check
   # per leg; this folds them into a name that survives adding a version or a backend.
   gate:
     name: Immich Gate
     needs: [changes, images, immich, features]
-    if: always() && github.repository_id == '1174219883'
+    if: always() && github.repository_id == '1174219883' && needs.changes.outputs.rc_only != 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Every Immich version passed on every store backend, feature tests included

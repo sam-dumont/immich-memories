@@ -257,8 +257,35 @@ async def test_the_compatibility_line_is_logged_once_per_change_not_per_client(
 
 
 @pytest.mark.asyncio
-async def test_auto_version_rejects_unsupported_server_major() -> None:
-    client, requests = _client_with_version_response({"major": 5, "minor": 0, "patch": 0})
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param({"major": 4, "minor": 0, "patch": 0, "prerelease": 3}, id="4.0.0-rc.3"),
+        pytest.param({"major": 4, "minor": 1, "patch": 0, "prerelease": 1}, id="4.1.0-rc.1"),
+        pytest.param({"major": 4, "minor": 2, "patch": 3}, id="4.2.3"),
+    ],
+)
+async def test_auto_version_speaks_v3_to_every_immich_4_release_and_candidate(
+    payload: dict[str, int],
+) -> None:
+    """The rc gate leg tests whatever 4.x candidate Immich ships next; none is refused."""
+    client, _requests = _client_with_version_response(payload)
+    try:
+        assert await client.get_api_version() is ResolvedApiVersion.V3
+    finally:
+        await client.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "payload",
+    [
+        pytest.param({"major": 5, "minor": 0, "patch": 0}, id="5.0.0"),
+        pytest.param({"major": 5, "minor": 0, "patch": 0, "prerelease": 1}, id="5.0.0-rc.1"),
+    ],
+)
+async def test_auto_version_rejects_unsupported_server_major(payload: dict[str, int]) -> None:
+    client, requests = _client_with_version_response(payload)
     try:
         with pytest.raises(UnsupportedImmichVersion) as raised:
             await client.get_api_version()

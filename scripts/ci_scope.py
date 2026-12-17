@@ -91,6 +91,7 @@ IMMICH = (
     "tests/integration/immich_gate/*",
     "tests/integration/native_sharing/*",
     "scripts/immich_gate_images.sh",
+    "scripts/immich_latest_rc.py",
     "scripts/docker_pull.sh",
     "scripts/with_throwaway_postgres.sh",
 )

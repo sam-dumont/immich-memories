@@ -44,6 +44,8 @@ Run the full CI pipeline locally with `make ci`, and `make ci-scope` to see what
 
 Runs on pull requests, on every push to `main`, and when the release calls it. The gate on Immich v2, 3.2 and v3 and the feature tests on a real Immich (two shards per major, `FEATURE_SHARD=i/2`, each seeding its own Immich) run when the scope's `immich` output says the app, the fakes, the seeding or these suites changed; on `main` and in a release, always. `Immich Gate` is the required rollup: it passes a skipped gate only when the scope said nothing it reads changed.
 
+The rc leg (`rc-resolve`, `rc`, `rc-report`) runs both gates on Immich's newest release candidate when one is ahead of its newest release (`scripts/immich_latest_rc.py`, `make test-immich-gate-rc`): on pull requests in the `immich` scope, and alone on a daily schedule and on `workflow_dispatch`. The rollup doesn't wait for it, so an upstream candidate's bug never blocks a merge. A red scheduled run opens or comments on the issue "Immich <tag> breaks the gate" (the only job with `issues: write`, which is why the release and the nightly grant it on their call).
+
 ### `release.yml` - Release
 
 Runs when dispatched (`stable` or `rc`) and when `nightly.yml` calls it (`nightly`).

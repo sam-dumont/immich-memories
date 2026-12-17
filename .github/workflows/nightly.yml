@@ -73,6 +73,7 @@ jobs:
       attestations: write
       pages: write
       pull-requests: write
+      issues: write  # only the Immich gate's rc-report job asks for it, and it skips here
     with:
       channel: nightly
       nightly_version: ${{ needs.decide.outputs.version }}
