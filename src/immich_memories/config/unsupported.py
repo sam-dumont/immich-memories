@@ -116,7 +116,7 @@ def is_set(config: Config, key: str) -> bool:
     return field in section.model_fields_set
 
 
-def _say_once(message: str, *args: object) -> None:
+def say_once(message: str, *args: object) -> None:
     text = message % args
     if text in _said:
         return
@@ -143,7 +143,7 @@ def warn_unsupported_keys(config: Config) -> list[str]:
     """Name every undocumented key a source set, with what replaces it; return the keys."""
     named = [key for key in sorted(UNDOCUMENTED) if is_set(config, key)]
     for key in named:
-        _say_once("Config key %s is no longer supported: %s", key, _advice(key))
+        say_once("Config key %s is no longer supported: %s", key, _advice(key))
     return named
 
 

@@ -81,8 +81,13 @@ def create_assembly_context(
     clips: list[AssemblyClip],
     target_w: int | None = None,
     target_h: int | None = None,
+    announce_mixed_hdr: bool = True,
 ) -> AssemblyContext:
-    """Create an AssemblyContext with resolved HDR, pixel format, and colorspace."""
+    """Create an AssemblyContext with resolved HDR, pixel format, and colorspace.
+
+    Title backgrounds and inserts build their own context for the same film; they pass
+    `announce_mixed_hdr=False` so the film says it once.
+    """
     if target_w is None or target_h is None:
         target_w, target_h = resolve_target_resolution(settings, prober, clips)
 
@@ -111,7 +116,7 @@ def create_assembly_context(
         clip_primaries = [None] * len(clips)
 
     unique_types = {t for t in clip_hdr_types if t is not None}
-    if len(unique_types) > 1:
+    if announce_mixed_hdr and len(unique_types) > 1:
         logger.warning(
             f"Mixed HDR content detected: {unique_types} - converting all to {hdr_type.upper()}"
         )

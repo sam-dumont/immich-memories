@@ -104,7 +104,9 @@ class TitleBackgroundRenderer:
             create_assembly_context,
         )
 
-        ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
+        ctx = create_assembly_context(
+            self.settings, self.prober, clips, target_w, target_h, announce_mixed_hdr=False
+        )
         return _decoding_in_software_on_failure(
             ctx,
             lambda attempt: self._render_first_clip(
@@ -187,7 +189,9 @@ class TitleBackgroundRenderer:
 
         from immich_memories.processing.assembly_engine import create_assembly_context
 
-        ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
+        ctx = create_assembly_context(
+            self.settings, self.prober, clips, target_w, target_h, announce_mixed_hdr=False
+        )
         return _decoding_in_software_on_failure(
             ctx,
             lambda attempt: self._render_last_clip(

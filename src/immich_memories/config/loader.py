@@ -54,6 +54,7 @@ from immich_memories.config.models.triage import TriageConfig
 from immich_memories.config.models.updates import UpdatesConfig
 from immich_memories.config.presets import PresetName, apply_preset
 from immich_memories.config.tiers import TierSetting, apply_tier
+from immich_memories.config.unsupported import say_once
 from immich_memories.deployment_config import DEPLOYMENT_TIER, deployment_defaults, deployment_tier
 from immich_memories.logging_config import install_secret_redaction
 from immich_memories.security import configured_secret_values
@@ -189,7 +190,7 @@ def _drop_removed_keys(data: dict, path: Path) -> None:
             data.pop(section)
         named.append(f"  {key}: {reason}")
     if named:
-        logging.getLogger(__name__).warning(
+        say_once(
             "Ignoring config keys that no longer exist in %s; delete them to silence this:\n%s",
             path,
             "\n".join(named),
@@ -209,7 +210,7 @@ def _drop_app_written_wildcard_host(data: dict, path: Path) -> None:
     if not isinstance(server, dict) or server.get("host") != WILDCARD_HOST:
         return
     del server["host"]
-    logging.getLogger(__name__).warning(
+    say_once(
         "Ignoring 'server.host: %s' in %s — older versions wrote that line "
         "automatically, so it does not count as a choice. With authentication "
         "disabled the UI binds 127.0.0.1 unless you pass --host.",
