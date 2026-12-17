@@ -8,7 +8,30 @@ title: Generated audio runtime
 
 ## Memory and disk
 
-`model_variant: auto`, the default, generates with the 4B XL turbo model on a Mac with 64 GB or
+`model_variant: auto`, the default, generates with ACE Music V1 Flash where it is installed
+(`make install-flash`) and the host holds it: a Mac with 16 GB or more of unified memory, or an
+NVIDIA GPU with 4 GB or more. On a Mac, Flash's own launch table (`acemusic hardware`) decides:
+a Max or Ultra Mac streams the song, every other Mac stages it (the language model writes the whole
+song, then leaves before the audio models load). A staged 60 s take with the 4-bit language model
+took about 7 GB of system memory on an Apple Silicon Mac (3.3 GB resident in the worker), plus
+about 10 GB of weights on disk. An NVIDIA card runs Flash's captured-graph runtime (`nanovllm`, the
+`pytorch` extra only, no vLLM), staged: the BF16 language model from the `lm` folder (about 4.5 GB), or
+the INT4 one (`lm-int4`) on a card of 6 GB or less (not run). Cards of 8 GB and below get Flash's
+low-memory switches. A Pascal or Volta card (compute capability below 7.5) needs torch 2.14.1 from
+the cu126 index, because the default wheel has no kernels for it; a Turing card (7.x) runs with
+TorchInductor off and the decoder in float32 (it has no BF16, and the float16 decoder produced
+non-finite audio). Triton needs a C compiler, which `make install-flash` adds (the `ziglang`
+package behind a `cc` wrapper) where the host has none. A staged take needs 16 GiB of host memory
+for any card: a GTX 1070 (Pascal) peaked at 11.1 GiB and a T1000 (Turing) at 12.7 GiB, and 8 GiB
+was killed.
+
+Tested, each with a 30 s take through `scripts/flash_probe.py`: a GTX 1070 (8 GB), 350 s, peak
+7,473 MiB of VRAM; a T1000, 313 s, peak 7,320 MiB of VRAM. Ampere and newer are untested. These
+cards take five to six minutes for 30 s of music, so they are a way to make music on a machine that
+has one; a cluster should use the Mac (#3111). Flash weights are in `ACEMUSIC_MODELS_DIR`, shared by every checkout; the
+app's render never downloads them.
+
+Without Flash installed, `auto` generates with the 4B XL turbo model on a Mac with 64 GB or
 more of unified memory or an NVIDIA GPU with 16 GB or more (the check is 15.5 GiB, since a 16 GB
 card reports a little less). XL sounds brighter and loops less. A smaller host doesn't fall back
 to the 2B model: the film plays a library track (your [music folder](../make/titles-maps-music.md#your-own-music-folder)

@@ -55,6 +55,9 @@
         <span class="max-sm:hidden">Immich Memories</span>
       </a>
       <div class="flex min-w-0 items-center gap-2">
+        <!-- The Flash weights licence asks for this text, linked, on the screen where users create or play music. -->
+        <a href="https://acemusic.ai" target="_blank" rel="noopener noreferrer" data-testid="ace-music-credit"
+          class="shrink-0 text-sm text-gray-600 underline-offset-2 hover:text-primary hover:underline dark:text-gray-400">ACE Music</a>
         <select class="min-w-0 max-w-40 rounded-lg border border-gray-300 bg-light px-2 py-1 text-sm sm:max-w-none dark:border-gray-700" aria-label={t('Interface language')}
           value={chosenLanguage()} onchange={(event) => chooseLanguage(event.currentTarget.value)}>
           <option value="auto">{t('Automatic (browser)')}</option>

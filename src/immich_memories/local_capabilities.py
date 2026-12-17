@@ -59,6 +59,13 @@ def _music_capability(config: Config) -> Capability:
         return Capability(
             "Local music", "configured-external", "API music configured; not contacted or certified"
         )
+    if _flash_taken(config):
+        return Capability(
+            "Local music",
+            "unverified",
+            "ACE Music V1 Flash installed and configured locally; weights and generation have "
+            "not been tested",
+        )
     if isolated_python() is None and not is_ace_step_importable():
         return Capability("Local music", "missing", install_hint())
     from immich_memories.audio.generators.ace_step_music_path import music_path_for
@@ -73,6 +80,14 @@ def _music_capability(config: Config) -> Capability:
         "unverified",
         "Installed and configured locally; weights and generation have not been tested",
     )
+
+
+def _flash_taken(config: Config) -> bool:
+    """Whether films on this host generate with Flash, which needs no ACE-Step install."""
+    from immich_memories.audio.generators import flash_environment
+    from immich_memories.audio.generators.ace_step_music_path import music_path_for
+
+    return flash_environment.is_ready() and music_path_for(config.ace_step).engine == "flash"
 
 
 def _music_shortfall(config: Config):
@@ -206,6 +221,8 @@ async def _verify_audio(config: Config, directory: Path) -> list[Capability]:
 
     rows = []
     try:
+        if _flash_taken(config):
+            return await _verify_flash(config, directory)
         _check_audio_assets(config)
         await local_models.release()
         settings = config.ace_step
@@ -257,6 +274,44 @@ async def _verify_audio(config: Config, directory: Path) -> list[Capability]:
         httpx.HTTPError,
         subprocess.SubprocessError,
     ) as error:
+        name = "Local stems" if rows else "Local music"
+        rows.append(Capability(name, "blocked", str(error)))
+    return rows
+
+
+async def _verify_flash(config: Config, directory: Path) -> list[Capability]:
+    """The 15-second synthetic test, with Flash, then the stems."""
+    from immich_memories.audio.generated_audio import validate_generated_audio
+    from immich_memories.audio.generators.base import GenerationRequest
+    from immich_memories.audio.generators.flash_backend import FlashBackend
+    from immich_memories.local_inference import local_models
+
+    rows: list[Capability] = []
+    try:
+        await local_models.release()
+        async with FlashBackend() as backend:
+            result = await backend.generate(
+                GenerationRequest(
+                    prompt="instrumental acoustic guitar and piano, warm steady rhythm",
+                    duration_seconds=15,
+                    output_dir=directory / "music",
+                )
+            )
+        _check_audio(result.audio_path, audible=True)
+        if reason := validate_generated_audio(result.audio_path):
+            raise RuntimeError(reason)
+        rows.append(
+            Capability(
+                "Local music",
+                "verified",
+                "ACE Music V1 Flash generated 15 seconds of finite audible audio; "
+                "not a full-film certificate",
+            )
+        )
+        if config.llm.enabled and not config.llm.base_url.strip():
+            await _verify_reader(config)
+        rows.append(await _verify_stems(config, result.audio_path, directory))
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         name = "Local stems" if rows else "Local music"
         rows.append(Capability(name, "blocked", str(error)))
     return rows

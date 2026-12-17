@@ -133,9 +133,10 @@ These rules protect the maintainer's data and the public repository. For Claude 
 
 1. Run `make dev` in every clone and worktree before any other target; it installs the dev tools
    into the project venv.
-2. Before rendering with generated music on a Mac, run `make install-acestep`. ACE-Step lives in a
-   sibling `.venv-acestep` that each clone and worktree needs; without it every film quietly gets a
-   bundled track, and `immich-memories preflight` warns.
+2. Before rendering with generated music on a Mac, run `make install-flash`. ACE Music V1 Flash
+   lives in a sibling `.venv-flash` that each clone and worktree needs (its weights are shared);
+   without it every film quietly gets a bundled track, and `immich-memories preflight` warns.
+   `make install-acestep` installs the older ACE-Step model the same way, for `make check-local-audio`.
 
 ## Commands
 

@@ -17,11 +17,14 @@ logger = logging.getLogger(__name__)
 def create_generator(
     backend: str = "musicgen",
     config: Any | None = None,
+    *,
+    plan: Any | None = None,
 ) -> MusicGenerator:
     """Create a music generation backend.
 
     Args:
-        backend: Backend name - 'musicgen', 'ace_step', or 'ace-step'.
+        backend: Backend name - 'musicgen', 'ace_step', 'ace-step' or 'flash'.
+        plan: The Flash rung to run (`flash_plan.rungs`); None reads this host's best.
         config: Backend-specific configuration object.
             - For 'musicgen': MusicGenClientConfig or app's MusicGenConfig
             - For 'ace_step': ACEStepConfig
@@ -61,10 +64,20 @@ def create_generator(
 
         return ACEStepBackend(config)
 
+    elif backend_lower == "flash":
+        from immich_memories.audio.generators.flash_backend import FlashBackend, FlashConfig
+
+        return FlashBackend(
+            FlashConfig(timeout_seconds=getattr(config, "timeout_seconds", 3600))
+            if config is not None
+            else None,
+            plan,
+        )
+
     else:
         raise ValueError(
             f"Unknown music generation backend: {backend!r}. "
-            f"Supported backends: 'musicgen', 'ace_step'"
+            f"Supported backends: 'musicgen', 'ace_step', 'flash'"
         )
 
 

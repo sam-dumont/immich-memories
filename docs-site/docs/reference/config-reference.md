@@ -437,7 +437,7 @@ advanced:
     mode: "api"                    # api (remote REST server) or lib (local, requires Python 3.12)
     api_url: "http://localhost:8000"
     api_key: ""                    # Bearer token for a protected ACE-Step server (api mode)
-    model_variant: "auto"          # auto: XL on 64 GB+ Macs or 16 GB+ GPUs, else a bundled track; or xl-turbo, turbo, base
+    model_variant: "auto"          # auto: Flash where it is installed and fits (16 GB+ Macs, 4 GB+ GPUs), else XL on 64 GB+ Macs or 16 GB+ GPUs, else a bundled track; or flash, xl-turbo, turbo, base
     lm_model_size: "1.7B"          # Default planner; use 4B with the XL production profile
     use_lm: false
     cpu_offload: true              # Local CUDA: move models back to CPU between phases
@@ -470,7 +470,7 @@ like the titles do; without a home base they read the northern one.
 Generated music is planned from the assembled film's length. A film up to 90 seconds gets one
 ACE-Step take. A longer one gets up to 3 takes of at most 90 seconds that share one caption, style, tempo and key, cut on bar lines and
 joined with a 0.3 s crossfade, then repeated if the film is longer still. No setting chooses the
-style: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk or city pop. Two takes never play over
+style: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. Two takes never play over
 each other for longer than that crossfade. MusicGen continues its own audio, so it gets the whole
 film in one request, one scene per chapter.
 

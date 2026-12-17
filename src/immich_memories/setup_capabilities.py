@@ -34,6 +34,9 @@ def music_capabilities(config: Config, *, test_music: bool = False) -> list[Capa
 
     settings = config.ace_step
     path, variant = local_check_profile(settings.model_variant, measure_host())
+    if path.engine == "flash":
+        path_row = _music_path_row(config)
+        return [*([path_row] if path_row else []), _flash_row(path, test_music=test_music)]
     variant = variant.removeprefix("acestep-v15-")
     planner = settings.lm_model_size if settings.use_lm else None
     name = f"ACE-Step {variant} / {planner + ' planner' if planner else 'no planner'}"
@@ -52,6 +55,23 @@ def music_capabilities(config: Config, *, test_music: bool = False) -> list[Capa
     else:
         rows.append(_profile_row(name, variant, planner, test_music=test_music))
     return rows
+
+
+def _flash_row(path, *, test_music: bool) -> Capability:
+    """The Flash profile films take on this host: installed or not, and tested only on request."""
+    from immich_memories.audio.generators import flash_environment
+    from immich_memories.audio.generators.ace_step_music_path import ladder_text
+
+    name = "ACE Music V1 Flash"
+    if not test_music:
+        return Capability(
+            name,
+            "untested",
+            f"Installed; weights in {flash_environment.models_dir()}. "
+            f"Starts at: {ladder_text(path)}. "
+            "Run capabilities --test-music to generate audio",
+        )
+    return _test_music_with(name, _generate_flash_music)
 
 
 def _profile_row(name: str, variant: str, planner: str | None, *, test_music: bool) -> Capability:
@@ -91,19 +111,25 @@ def _music_path_row(config: Config) -> Capability | None:
         return None
     path = music_path_for(config.ace_step)
     if path.generate:
-        return Capability("Music source", "ok", "Films generate their music with the XL model")
+        model = "ACE Music V1 Flash" if path.engine == "flash" else "the XL model"
+        return Capability("Music source", "ok", f"Films generate their music with {model}")
     reason = render_warning(path.reason)
     return Capability("Music source", "bundled", f"Films play a bundled track: {reason}")
 
 
 def _test_music(name: str, variant: str, planner: str | None) -> Capability:
+    return _test_music_with(name, lambda directory: _generate_music(variant, planner, directory))
+
+
+def _test_music_with(name: str, generate) -> Capability:
+    """Generate 15 seconds with ``generate(directory)`` and judge the file."""
     from immich_memories.audio.generated_audio import validate_generated_audio
     from immich_memories.audio.mixer import get_audio_duration
 
     started = time.monotonic()
     try:
         with tempfile.TemporaryDirectory(prefix="immich-capabilities-") as directory:
-            path = asyncio.run(_generate_music(variant, planner, Path(directory)))
+            path = asyncio.run(generate(Path(directory)))
             if abs(get_audio_duration(path) - 15) > 0.5:
                 return Capability(
                     name, "failed", "Generated track does not contain 15 seconds of audio"
@@ -120,6 +146,21 @@ def _test_music(name: str, variant: str, planner: str | None) -> Capability:
         return Capability(
             name, "failed", f"Local generation failed ({type(exc).__name__}); see logs"
         )
+
+
+async def _generate_flash_music(directory: Path) -> Path:
+    from immich_memories.audio.generators.base import GenerationRequest
+    from immich_memories.audio.generators.flash_backend import FlashBackend
+
+    async with FlashBackend() as backend:
+        result = await backend.generate(
+            GenerationRequest(
+                prompt="instrumental acoustic guitar and piano, warm, steady rhythm",
+                duration_seconds=15,
+                output_dir=directory,
+            )
+        )
+    return result.audio_path
 
 
 async def _generate_music(variant: str, planner: str | None, directory: Path) -> Path:

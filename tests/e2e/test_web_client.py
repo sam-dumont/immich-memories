@@ -27,6 +27,16 @@ def test_client_shows_the_packaged_build_version(page, launch_app_url):
     expect(page.get_by_test_id("build-version")).to_have_text(f"Immich Memories {version}")
 
 
+def test_every_screen_credits_ace_music_with_a_link_to_its_site(page, launch_app_url):
+    # The Flash weights licence asks for this text, linked, where users create or play music.
+    for route in ("/app/create", "/app/settings"):
+        page.goto(f"{launch_app_url}{route}")
+        credit = page.get_by_test_id("ace-music-credit")
+        expect(credit).to_be_visible()
+        expect(credit).to_have_text("ACE Music")
+        expect(credit).to_have_attribute("href", "https://acemusic.ai")
+
+
 def test_client_starts_and_blocks_an_untrusted_inline_script(page, launch_app_url):
     page.goto(f"{launch_app_url}/app/settings")
     expect(page.get_by_test_id("build-version")).to_be_visible()

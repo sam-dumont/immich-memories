@@ -233,8 +233,8 @@ async def test_a_failed_model_answer_falls_back_to_the_rules_mood(tmp_path):
 
 def test_the_rules_mood_reaches_the_generated_caption_with_its_tempo(tmp_path):
     """Render path: no model, a birthday, the generator gets a lively caption at a lively tempo."""
-    from immich_memories.audio.generators.ace_step_backend import _caption_for
     from immich_memories.audio.generators.base import GenerationRequest
+    from immich_memories.audio.generators.music_take import caption_for
     from immich_memories.generate_music import resolve_music
     from immich_memories.processing.assembly_config import AssemblyClip
 
@@ -287,9 +287,9 @@ def test_the_rules_mood_reaches_the_generated_caption_with_its_tempo(tmp_path):
         memory_type="special_day",
         seed=7,  # one style for both captions, so only the mood differs
     )
-    lively = _caption_for(request)
+    lively = caption_for(request)
     lively_mood = seen["timeline"].clips[0].mood
-    quiet = _caption_for(
+    quiet = caption_for(
         GenerationRequest(
             prompt=scenes[0]["mood"].replace(lively_mood, "calm"),
             duration_seconds=60,
@@ -305,9 +305,9 @@ def test_the_rules_mood_reaches_the_generated_caption_with_its_tempo(tmp_path):
 
 @pytest.mark.parametrize("month", [9, 10, 11])
 def test_no_autumn_caption_is_told_to_be_mellow(month):
-    from immich_memories.audio.generators.ace_step_backend import _caption_for
     from immich_memories.audio.generators.ace_step_captions import MOOD_PROFILES, STYLE_PROFILES
     from immich_memories.audio.generators.base import GenerationRequest
+    from immich_memories.audio.generators.music_take import caption_for
     from immich_memories.audio.music_generator_models import VideoTimeline
 
     # WHY: lo-fi's instrument list names a "mellow bass"; the rule is about the mood and season
@@ -317,7 +317,7 @@ def test_no_autumn_caption_is_told_to_be_mellow(month):
     for mood in MOOD_PROFILES:
         timeline = VideoTimeline.from_clips([(30.0, mood, month)])
         scenes = timeline.build_scenes()
-        caption = _caption_for(
+        caption = caption_for(
             GenerationRequest(prompt=scenes[0]["mood"], duration_seconds=40, scenes=scenes)
         ).caption.replace(lofi_instruments, "")
         assert "mellow" not in caption, mood

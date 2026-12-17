@@ -46,6 +46,7 @@ def test_the_context_excludes_every_tree_the_image_never_uses() -> None:
         "dist",
         ".venv",
         ".venv-acestep",
+        ".venv-flash",
         ".worktrees",
         "*.private.*",
         ".git",

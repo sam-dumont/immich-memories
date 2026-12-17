@@ -118,7 +118,7 @@ off unless allowed; the Compose inference overlay allows them, and the GPU overl
 before the captioner starts. `models fetch` and the web UI's **Download models** button run the same
 download on demand, and fetch the 118 MB music library from the project's GitHub releases
 (digest-checked, skipped when `audio.no_music` is on; the Docker image already has it). A film
-never downloads music. ACE-Step and local Demucs can fetch their own weights on first use.
+never downloads music. ACE Music V1 Flash weights come with `make install-flash`; ACE-Step and local Demucs can fetch their own weights on first use.
 Those downloads contain no library data. Local ACE-Step uses app-pinned immutable Hugging Face
 snapshots and refuses incomplete downloads; [checkpoint revisions](./reference/privacy-egress.md#ace-step-checkpoint-revisions)
 list the pins. API mode uses the remote music server's checkpoints.

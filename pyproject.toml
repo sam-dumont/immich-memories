@@ -425,6 +425,7 @@ module = [
     "soundfile.*",
     "demucs.*",
     "acestep.*",
+    "acemusic.*",
     "loguru.*",
     # SDF font rendering
     "freetype.*",
@@ -584,7 +585,7 @@ DEP002 = [
 ]
 DEP001 = [
     "cv2",                                              # alt-name import
-    "yaml", "acestep",                                  # alt-name import; ACE-Step out of band
+    "yaml", "acestep", "acemusic",                      # alt-name import; ACE-Step and Flash out of band
     # Optional: local audio pipeline. `torch` arrives with `demucs` and with the
     # ACE-Step stack installed out of band; nothing in this project declares it
     # any more, now that both detector seats are ONNX graphs.

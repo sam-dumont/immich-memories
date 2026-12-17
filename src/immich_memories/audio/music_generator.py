@@ -22,6 +22,7 @@ from immich_memories.audio.music_generator_models import (
     MusicGenerationResult,
     VideoTimeline,
 )
+from immich_memories.audio.style_gate import StyleGate
 from immich_memories.audio.track_quality import TrackQuality
 
 logger = logging.getLogger(__name__)
@@ -108,6 +109,7 @@ async def generate_music_for_video(
     photo_cadence_seconds: float | None = None,
     separate_stems: bool = True,
     mood_detail: VideoMood | None = None,
+    style_gate: StyleGate | None = None,
     quality_gate: Callable[[Path], TrackQuality | None] | None = None,
 ) -> MusicGenerationResult:
     """Generate multiple music versions for a video with per-clip moods.
@@ -152,6 +154,7 @@ async def generate_music_for_video(
                 memory_type=memory_type,
                 photo_cadence_seconds=photo_cadence_seconds,
                 mood_detail=mood_detail,
+                style_gate=style_gate,
                 quality_gate=quality_gate,
             )
 

@@ -14,6 +14,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
+from immich_memories.audio.style_gate import StyleGate
+
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
 
@@ -119,6 +121,9 @@ MOOD_PROFILES: dict[str, MoodProfile] = {
     "energetic": MoodProfile("driving", 1.00, "minor", "hi-fi, wide stereo"),
     "dramatic": MoodProfile("dramatic", 0.95, "minor", "cinematic, tense, swelling"),
 }
+
+# Styles added later come last, so the keys of the cells that existed before do not move.
+_LATER_STYLES = ("triphop", "dnb")
 
 # Roots rotate across the matrix so neighbouring combinations do not share a key.
 VALID_KEY_ROOTS = ("C", "D", "E", "F", "G", "A", "Bb")
@@ -226,6 +231,22 @@ STYLE_PROFILES: dict[str, StyleProfile] = {
         tempo_range=(100, 120),
         own_production=True,
     ),
+    # Flash plays these two well (a blind round and a listening round on it, #3106). The
+    # captions are the ones that round used: genre, instruments, no tempo and no production tags.
+    "triphop": StyleProfile(
+        genre="trip hop instrumental",
+        instruments=(
+            "slow breakbeat drums, deep dub bass, dusty vinyl samples, atmospheric pads, rhodes"
+        ),
+        tempo_range=(70, 95),
+        own_production=True,
+    ),
+    "dnb": StyleProfile(
+        genre="drum and bass instrumental",
+        instruments="fast breakbeats, rolling sub bass, atmospheric pads, reese bass",
+        tempo_range=(160, 176),
+        own_production=True,
+    ),
     # Added for event memories that name the genre directly (a festival day),
     # so the reader can say "metal" and have it mean metal, not smooth jazz (#1007).
     # The concrete techniques is what makes ACE-Step render it: a bare "metal,
@@ -237,6 +258,8 @@ STYLE_PROFILES: dict[str, StyleProfile] = {
         tempo_range=(90, 160),
     ),
 }
+
+_KEY_STYLE_ORDER = (*sorted(set(STYLE_PROFILES) - set(_LATER_STYLES)), *_LATER_STYLES)
 
 # The reader's genre vocabulary (mood_analyzer.VALID_GENRES) onto a style. Words
 # that describe a vibe rather than a genre ("upbeat", "relaxing") are left out so
@@ -268,6 +291,12 @@ _GENRE_TO_STYLE: dict[str, str] = {
     "neo-soul": "neosoul",
     "soul": "neosoul",
     "city pop": "citypop",
+    "trip hop": "triphop",
+    "trip-hop": "triphop",
+    "triphop": "triphop",
+    "drum and bass": "dnb",
+    "drum-and-bass": "dnb",
+    "dnb": "dnb",
 }
 
 # The reader states energy and tempo as words, not numbers; both map onto the
@@ -276,13 +305,27 @@ _ENERGY_LEVELS: dict[str, float] = {"low": 0.0, "medium": 0.5, "high": 1.0}
 _TEMPO_ENERGY: dict[str, float] = {"slow": 0.0, "medium": 0.5, "fast": 1.0}
 
 # (kept, rated) per mood folder and style, from blind/by-ear Keep/Drop listening tests on
-# generated takes. The app only picks automatically among these; acoustic, jazz, rock,
+# generated takes. The ``triphop`` and ``dnb`` rows are starting weights for the two styles Flash
+# added to the pool, set from its listening round, not counts from this kind of test.
+# The app only picks automatically among these; acoustic, jazz, rock,
 # orchestral, ambient and metal sounded wrong unasked and stay explicit-only. Update the counts
 # after each listening round.
 MOOD_STYLE_TESTS: dict[str, dict[str, tuple[int, int]]] = {
-    "calm": {"piano": (5, 6), "lofi": (4, 6), "downtempo": (3, 7), "neosoul": (4, 6)},
+    "calm": {
+        "piano": (5, 6),
+        "lofi": (4, 6),
+        "downtempo": (3, 7),
+        "neosoul": (4, 6),
+        "triphop": (2, 3),
+    },
     "tender": {"piano": (5, 9), "lofi": (6, 9), "neosoul": (5, 7), "downtempo": (1, 3)},
-    "nostalgic": {"piano": (4, 6), "lofi": (5, 6), "postrock": (3, 7), "neosoul": (5, 7)},
+    "nostalgic": {
+        "piano": (4, 6),
+        "lofi": (5, 6),
+        "postrock": (3, 7),
+        "neosoul": (5, 7),
+        "triphop": (2, 3),
+    },
     "happy": {
         "piano": (2, 6),
         "lofi": (4, 6),
@@ -296,14 +339,19 @@ MOOD_STYLE_TESTS: dict[str, dict[str, tuple[int, int]]] = {
         "electronic": (0, 2),
         "funk": (4, 7),
         "postrock": (2, 5),
+        "dnb": (2, 3),
     },
 }
 # A style kept less often than this is left out of its mood, however few takes were heard.
 _MIN_KEEP_RATE = 0.4
 
 
-def styles_for_mood(mood_key: str) -> dict[str, float]:
+def styles_for_mood(mood_key: str, gate: StyleGate | None = None) -> dict[str, float]:
     """The styles the app may pick for a mood, with their sampling weights.
+
+    A style the film has not earned (`StyleGate`) is left out of every mood's table, so its
+    weight goes to the mood's other styles; no mood is left without one. No gate means a film
+    that earned nothing.
 
     A mood without its own table uses its nearest folder's. Weight is the Laplace-smoothed
     keep rate, (kept + 1) / (rated + 2), so a style heard twice and kept twice does not
@@ -311,11 +359,13 @@ def styles_for_mood(mood_key: str) -> dict[str, float]:
     """
     from immich_memories.audio.mood_analyzer import MOOD_FOLDERS
 
-    table = MOOD_STYLE_TESTS[MOOD_FOLDERS.get(mood_key, mood_key)]
+    folder = MOOD_FOLDERS.get(mood_key, mood_key)
+    table = MOOD_STYLE_TESTS[folder]
+    gate = gate or StyleGate()
     return {
         style: (kept + 1) / (rated + 2)
         for style, (kept, rated) in table.items()
-        if kept / rated >= _MIN_KEEP_RATE
+        if kept / rated >= _MIN_KEEP_RATE and gate.allows(style, folder)
     }
 
 
@@ -371,6 +421,7 @@ def pick_style(
     style: str | None = None,
     genres: list[str] | None = None,
     rng: random.Random | None = None,
+    gate: StyleGate | None = None,
 ) -> str:
     """Choose the style for this generation.
 
@@ -382,7 +433,7 @@ def pick_style(
     """
     if style in STYLE_PROFILES:
         return style
-    allowed = styles_for_mood(mood_key)
+    allowed = styles_for_mood(mood_key, gate)
     for genre in genres or ():
         chosen = _GENRE_TO_STYLE.get(genre)
         if chosen in allowed:
@@ -422,7 +473,7 @@ def compose_caption(
 
 def _key_root(mood_key: str, style_key: str) -> str:
     """Rotate roots across the matrix so neighbouring cells differ in tonality."""
-    index = sorted(MOOD_PROFILES).index(mood_key) + sorted(STYLE_PROFILES).index(style_key)
+    index = sorted(MOOD_PROFILES).index(mood_key) + _KEY_STYLE_ORDER.index(style_key)
     return VALID_KEY_ROOTS[index % len(VALID_KEY_ROOTS)]
 
 
@@ -439,6 +490,9 @@ class ACECaptionResult:
     bpm: int
     key_scale: str
     time_signature: str
+    # What the caption was built from; Flash clamps its own tempo to the mood's range.
+    mood_key: str = ""
+    style_key: str = ""
 
 
 def build_ace_caption_structured(
@@ -449,6 +503,7 @@ def build_ace_caption_structured(
     cadence_seconds: float | None = None,
     mood_detail: VideoMood | None = None,
     rng: random.Random | None = None,
+    gate: StyleGate | None = None,
 ) -> ACECaptionResult:
     """Build a structured ACE-Step caption from the mood x style matrix.
 
@@ -463,6 +518,7 @@ def build_ace_caption_structured(
     """
     mood_key = resolve_mood(scene_moods[0] if scene_moods else mood)
     specific = mood_detail.specific_style if mood_detail else None
+    style_key = ""
 
     if specific:
         profile = MOOD_PROFILES[mood_key]
@@ -473,7 +529,7 @@ def build_ace_caption_structured(
         caption = f"{specific}, {profile.word}, {profile.production}"
     else:
         genres = mood_detail.genre_suggestions if mood_detail else None
-        style_key = pick_style(mood_key, style=style, genres=genres, rng=rng)
+        style_key = pick_style(mood_key, style=style, genres=genres, rng=rng, gate=gate)
         caption, bpm, key_scale = compose_caption(
             mood_key, style_key, cadence_seconds, _energy_override(mood_detail)
         )
@@ -489,6 +545,8 @@ def build_ace_caption_structured(
         bpm=bpm,
         key_scale=key_scale,
         time_signature=normalize_time_signature("4"),
+        mood_key=mood_key,
+        style_key=style_key,
     )
 
 

@@ -189,17 +189,17 @@ def test_no_track_to_fall_back_on_is_worded_too(tmp_path, monkeypatch) -> None:
     ("host", "english", "french"),
     [
         (
-            HostMemory(unified_gib=32.0),
-            "this host has 32 GB of unified memory; the XL model needs 64 GB of unified "
+            HostMemory(unified_gib=8.0),
+            "this host has 8 GB of unified memory; the XL model needs 64 GB of unified "
             "memory or a 16 GB GPU, so the bundled library plays",
-            "cette machine a 32 Go de mémoire unifiée ; le modèle XL demande 64 Go de "
+            "cette machine a 8 Go de mémoire unifiée ; le modèle XL demande 64 Go de "
             "mémoire unifiée ou un GPU de 16 Go, donc la bibliothèque intégrée est utilisée",
         ),
         (
-            HostMemory(gpu_gib=8.0),
-            "this host has a 8 GB GPU; the XL model needs 64 GB of unified memory or a "
+            HostMemory(gpu_gib=3.0),
+            "this host has a 3 GB GPU; the XL model needs 64 GB of unified memory or a "
             "16 GB GPU, so the bundled library plays",
-            "cette machine a un GPU de 8 Go ; le modèle XL demande 64 Go de mémoire "
+            "cette machine a un GPU de 3 Go ; le modèle XL demande 64 Go de mémoire "
             "unifiée ou un GPU de 16 Go, donc la bibliothèque intégrée est utilisée",
         ),
         (
@@ -251,8 +251,8 @@ def test_why_a_server_plays_the_bundled_library_reads_as_it_did(
 def test_skipped_generation_is_worded_with_its_reason(tmp_path, monkeypatch) -> None:
     from immich_memories.audio.generators import ace_step_music_path
 
-    # WHY: a Mac with 32 GB, below the XL bar, running ACE-Step in its own environment.
-    monkeypatch.setattr(ace_step_music_path, "measure_host", lambda: HostMemory(unified_gib=32.0))
+    # WHY: a Mac with 8 GB, below the bar, running ACE-Step in its own environment.
+    monkeypatch.setattr(ace_step_music_path, "measure_host", lambda: HostMemory(unified_gib=8.0))
     monkeypatch.setattr(
         "immich_memories.audio.generators.ace_step_isolated.isolated_python", lambda: tmp_path
     )
@@ -271,12 +271,12 @@ def test_skipped_generation_is_worded_with_its_reason(tmp_path, monkeypatch) -> 
 
     assert selection.warning is not None
     assert render_warning(selection.warning) == (
-        "Generated music skipped: this host has 32 GB of unified memory; the XL model needs "
+        "Generated music skipped: this host has 8 GB of unified memory; the XL model needs "
         "64 GB of unified memory or a 16 GB GPU, so the bundled library plays; "
         "used a bundled track instead"
     )
     assert render_warning(selection.warning, "fr").startswith(
-        "Musique générée non utilisée : cette machine a 32 Go de mémoire unifiée"
+        "Musique générée non utilisée : cette machine a 8 Go de mémoire unifiée"
     )
     assert render_warning(selection.warning, "fr").endswith(
         "un morceau intégré a été utilisé à la place"

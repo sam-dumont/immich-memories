@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import subprocess
+from collections import Counter
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -18,6 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories import operational_warnings
+from immich_memories.audio.style_gate import StyleGate
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.encoding_plan import EncodingPlan
@@ -86,6 +88,7 @@ class MusicPlan:
     memory_type: str | None
     hemisphere: str
     mood_detail: VideoMood | None
+    style_gate: StyleGate
 
     @classmethod
     def of(
@@ -97,6 +100,7 @@ class MusicPlan:
         cadence: float | None,
         memory_type: str | None,
         mood_detail: VideoMood | None,
+        style_gate: StyleGate,
     ) -> MusicPlan:
         scenes = timeline.build_scenes(hemisphere=hemisphere)
         return cls(
@@ -107,6 +111,7 @@ class MusicPlan:
             memory_type=memory_type,
             hemisphere=hemisphere,
             mood_detail=mood_detail,
+            style_gate=style_gate,
         )
 
     def mismatch(self, film: MusicPlan) -> str | None:
@@ -121,6 +126,8 @@ class MusicPlan:
         for name in ("fps", "cadence", "memory_type", "hemisphere"):
             if getattr(self, name) != getattr(film, name):
                 return name
+        if self.style_gate != film.style_gate:
+            return "style gate"
         return "mood" if self.mood_detail != film.mood_detail else None
 
 
@@ -322,7 +329,12 @@ def _resolve_bundled_music(
     cadence = photo_cadence_seconds(assembly_clips, transition_overlap=transition_overlap, fps=fps)
     # The film's music mood (#2471) picks the folder, so a birthday is not served
     # from the calm one.
-    track = bundled_track_for_mood(music_mood, library=bundled_library, cadence_seconds=cadence)
+    track = bundled_track_for_mood(
+        music_mood,
+        library=bundled_library,
+        cadence_seconds=cadence,
+        gate=_style_gate(assembly_clips),
+    )
     if track is None:
         return MusicSelection(None, _music_outcome(warning, f"music_none_{folder}"))
     if video_duration is not None:
@@ -441,6 +453,14 @@ def photo_cadence_seconds(
     return cadence if cadence > 0 else None
 
 
+def _style_gate(clips: list[AssemblyClip]) -> StyleGate:
+    """What the film earned of the very energetic styles, from its clips and its music mood."""
+    from immich_memories.audio.film_mood import style_gate_for_clips
+
+    moods = Counter(c.llm_emotion for c in clips if not c.is_title_screen and c.llm_emotion)
+    return style_gate_for_clips(clips, moods.most_common(1)[0][0] if moods else None)
+
+
 def auto_generate_music(
     config: Config,
     assembly_clips: list[AssemblyClip],
@@ -500,6 +520,7 @@ def auto_generate_music(
         ),
         memory_type=memory_type,
         mood_detail=mood_detail,
+        style_gate=_style_gate(assembly_clips),
     )
 
     def make() -> GeneratedMusic | None:
@@ -568,6 +589,7 @@ def _generate_take(
             memory_type=plan.memory_type,
             photo_cadence_seconds=plan.cadence,
             mood_detail=plan.mood_detail,
+            style_gate=plan.style_gate,
             quality_gate=score_track,
             separate_stems=separate_stems,
         )

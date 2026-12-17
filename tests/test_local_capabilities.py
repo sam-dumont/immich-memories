@@ -348,14 +348,14 @@ def test_auto_music_is_blocked_when_xl_does_not_fit_in_free_memory(monkeypatch):
 
 
 def test_auto_music_on_a_small_host_says_films_play_the_bundled_library(monkeypatch):
-    config = _installed_local_music(monkeypatch, unified_gib=32, available_gib=20)
-    # WHY: the music-path decision measures the host itself; this is a 32 GB Mac.
+    config = _installed_local_music(monkeypatch, unified_gib=8, available_gib=12)
+    # WHY: the music-path decision measures the host itself; this is an 8 GB Mac.
     monkeypatch.setattr(
         "immich_memories.audio.generators.ace_step_music_path.measure_host",
-        lambda: HostMemory(unified_gib=32.0),
+        lambda: HostMemory(unified_gib=8.0),
     )
 
     music = next(row for row in local_capabilities(config) if row.name == "Local music")
 
     assert music.status == "disabled"
-    assert "bundled" in music.message and "32 GB" in music.message
+    assert "bundled" in music.message and "8 GB" in music.message

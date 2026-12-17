@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import click
 
+from immich_memories.audio.generators.flash_environment import ATTRIBUTION_TEXT
+
 
 def register_version_command(main: click.Group) -> None:
     """Add `version`, which only calls out when asked with --check."""
@@ -20,6 +22,7 @@ def register_version_command(main: click.Group) -> None:
         from immich_memories import update_check
 
         click.echo(f"immich-memories {update_check.__version__}")
+        click.echo(f"Film music: {ATTRIBUTION_TEXT}")
         if not check:
             return
         status = update_check.check_now()

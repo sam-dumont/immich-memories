@@ -302,6 +302,9 @@ msgstr "den här datorn har en GPU på {gib} GB; XL-modellen behöver 64 GB enhe
 msgid "warning.music_host_none"
 msgstr "den här datorn har varken GPU eller enhetligt minne den kan använda; XL-modellen behöver 64 GB enhetligt minne eller en GPU på 16 GB, så det medföljande biblioteket spelas"
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash är inte installerat på den här datorn, så det medföljande biblioteket spelas; installera det för att skapa musik (se musikdokumentationen)"
+
 msgid "warning.music_server_unknown"
 msgstr "kunde inte ta reda på vilken modell ACE-Step-servern kör (onåbar, eller ingen loaded_model på /health), så det medföljande biblioteket spelas; sätt model_variant till 'xl-turbo' om den kör XL"
 

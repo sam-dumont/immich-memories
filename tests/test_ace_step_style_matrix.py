@@ -37,6 +37,8 @@ def test_the_matrix_covers_every_mood_with_every_style():
         "postrock",
         "funk",
         "citypop",
+        "triphop",
+        "dnb",
     }
 
 
@@ -323,10 +325,13 @@ def test_the_config_reference_names_exactly_the_styles_the_app_picks():
         MOOD_STYLE_TESTS,
         styles_for_mood,
     )
+    from immich_memories.audio.style_gate import StyleGate
 
+    everything = StyleGate(action=True, party=True)
     prose = {"piano": "solo piano", "lofi": "lo-fi", "neosoul": "neo-soul"}
     prose |= {"postrock": "post-rock", "citypop": "city pop"}
-    picked = {style for mood in MOOD_STYLE_TESTS for style in styles_for_mood(mood)}
+    prose |= {"triphop": "trip hop", "dnb": "drum and bass"}
+    picked = {style for mood in MOOD_STYLE_TESTS for style in styles_for_mood(mood, everything)}
     reference = Path(__file__).parents[1] / "docs-site/docs/reference/config-reference.md"
     sentence = re.search(r"picks from the film's mood: ([^.]+)\.", reference.read_text())
 

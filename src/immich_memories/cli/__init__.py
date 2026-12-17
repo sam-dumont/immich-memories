@@ -17,6 +17,7 @@ os.environ.setdefault("QD_LOG_LEVEL", "error")
 import click
 
 from immich_memories import __version__
+from immich_memories.audio.generators.flash_environment import ATTRIBUTION_TEXT
 from immich_memories.cli._helpers import console, print_error, print_info, print_success
 from immich_memories.config import Config, get_config, init_config_dir, load_config
 
@@ -113,7 +114,10 @@ class _MemoriesGroup(click.Group):
 
 
 @click.group(cls=_MemoriesGroup)
-@click.version_option(version=__version__)
+@click.version_option(
+    version=__version__,
+    message=f"%(prog)s, version %(version)s\nFilm music: {ATTRIBUTION_TEXT}",
+)
 @click.option("--config", "-c", type=click.Path(), help="Path to config file")
 @click.option(
     "--preset",
@@ -146,6 +150,8 @@ def main(
     """Immich Memories.
 
     Watch your memories again, in films you can make your own.
+
+    Film music: ACE Music (https://acemusic.ai)
     """
     from immich_memories import process_start
 

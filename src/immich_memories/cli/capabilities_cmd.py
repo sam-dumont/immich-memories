@@ -18,7 +18,7 @@ def register_capabilities_command(main: click.Group) -> None:
     @click.option(
         "--test-music",
         is_flag=True,
-        help="Generate 15 seconds with the ACE-Step model films load on this host; may download models.",
+        help="Generate 15 seconds with the music model films load on this host (ACE Music V1 Flash, else ACE-Step).",
     )
     @click.option(
         "--verify-local",

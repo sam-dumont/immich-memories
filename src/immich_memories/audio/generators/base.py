@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from immich_memories.audio.music_generator_models import MusicStems
+from immich_memories.audio.style_gate import StyleGate
 from immich_memories.security import private_temp_dir
 
 if TYPE_CHECKING:
@@ -55,6 +56,8 @@ class GenerationRequest:
     # The reader's full music judgment (energy, tempo, genre yields), when a
     # text mood step ran. Backends that only take a prompt string ignore it.
     mood_detail: VideoMood | None = None
+    # What the film earned of the very energetic styles (`style_gate`); the default earns none.
+    style_gate: StyleGate = field(default_factory=StyleGate)
 
     # Output
     output_dir: Path = field(default_factory=lambda: private_temp_dir("musicgen"))

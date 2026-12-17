@@ -100,6 +100,15 @@ install-acestep:  ## Install the tested ACE-Step 1.5 inference stack and local D
 	  'vector-quantize-pytorch>=1.27.15'
 	@.venv-acestep/bin/python -c "from acestep.handler import AceStepHandler; from acestep.llm_inference import LLMHandler; from demucs.pretrained import get_model; import torch, torchvision.ops as o; o.nms(torch.zeros((0,4)), torch.zeros((0,)), 0.5); print('Local ACE-Step and Demucs imports OK')"
 
+# ACE Music V1 Flash makes the film music. It runs from its own sibling environment, like ACE-Step
+# above: Flash needs a newer Transformers than the editor does. The weights are shared between
+# checkouts (ACEMUSIC_MODELS_DIR, else ~/.local/share/acemusic/models).
+FLASH_REF ?= v0.3.1
+.PHONY: install-flash
+install-flash:  ## Install ACE Music V1 Flash (the film music model) and download its weights
+	uv sync --extra demucs --inexact
+	FLASH_REF=$(FLASH_REF) sh scripts/install_flash.sh
+
 check-local-audio:  ## Generate 15 seconds locally and verify all four Demucs stems
 	uv run python scripts/validate_local_audio.py $(AUDIO_CHECK_ARGS)
 

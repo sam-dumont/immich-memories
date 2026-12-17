@@ -302,6 +302,9 @@ msgstr "questo computer ha una GPU da {gib} GB; il modello XL richiede 64 GB di 
 msgid "warning.music_host_none"
 msgstr "questo computer non ha né GPU né memoria unificata utilizzabile; il modello XL richiede 64 GB di memoria unificata o una GPU da 16 GB, quindi suona la libreria inclusa"
 
+msgid "warning.music_flash_missing"
+msgstr "ACE Music V1 Flash non è installato su questo computer, quindi viene usata la libreria inclusa; installalo per generare la musica (vedi la documentazione della musica)"
+
 msgid "warning.music_server_unknown"
 msgstr "impossibile sapere quale modello esegue il server ACE-Step (irraggiungibile, o nessun loaded_model su /health), quindi suona la libreria inclusa; imposta model_variant su 'xl-turbo' se esegue XL"
 
