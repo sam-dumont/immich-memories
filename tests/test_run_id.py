@@ -23,13 +23,37 @@ class TestGenerateRunId:
         run_id = generate_run_id(timestamp=ts)
         assert run_id.startswith("20250704_143052_")
 
-    def test_unique_within_same_second(self):
-        """Two IDs generated for the same second are distinct."""
+    def test_unique_within_same_second(self, monkeypatch):
+        """A random source that keeps repeating never yields a repeated ID."""
+        from immich_memories.tracking import run_id as module
+
+        draws = iter(["abcd"] * 5 + ["0001", "0002", "0003", "0004"])
+        monkeypatch.setattr(module, "_draw_suffix", lambda: next(draws))
         ts = datetime(2025, 1, 1, 0, 0, 0)
-        # Only 4 hex chars of randomness (65536 values), so keep sample
-        # small to avoid birthday-paradox collisions in CI.
-        ids = {generate_run_id(timestamp=ts) for _ in range(5)}
-        assert len(ids) == 5
+        ids = [generate_run_id(timestamp=ts) for _ in range(4)]
+        assert ids == [
+            "20250101_000000_abcd",
+            "20250101_000000_0001",
+            "20250101_000000_0002",
+            "20250101_000000_0003",
+        ]
+
+    def test_unique_across_threads(self):
+        """Concurrent callers in the same second all get distinct IDs."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        ts = datetime(2025, 1, 1, 0, 0, 1)
+        with ThreadPoolExecutor(8) as pool:
+            ids = list(pool.map(lambda _: generate_run_id(timestamp=ts), range(2000)))
+        assert len(set(ids)) == 2000
+
+    def test_issued_memory_is_bounded(self):
+        """Only the recent seconds are remembered."""
+        from immich_memories.tracking import run_id as module
+
+        for sec in range(60):
+            generate_run_id(timestamp=datetime(2025, 1, 2, 0, 0, sec))
+        assert len(module._issued) <= module._KEEP_SECONDS
 
     def test_length_is_20(self):
         """Generated ID is exactly 20 characters."""
