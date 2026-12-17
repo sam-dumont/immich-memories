@@ -10,27 +10,25 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/npm_docs_audit.py"
 
 BRACES_REVIEW = ("braces", "3.0.3", "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm")
 PICOMATCH = "https://github.com/advisories/GHSA-fc5q-39xc-vjpf"
-EXPIRES = runpy.run_path(str(SCRIPT))["EXPIRES"]
+PICOMATCH_REVIEWS = [("picomatch", v, PICOMATCH) for v in ("2.3.2", "4.0.7")]
+EXPIRES = date(2026, 12, 17)
 
 
-def with_review(review=BRACES_REVIEW):
-    """The script's `evaluate`, with one review open, so the machinery is tested on its own.
+def with_review(*reviews, expires=EXPIRES):
+    """The script's `evaluate`, with reviews open until `expires`, so the machinery is tested on
+    its own while the script itself holds none.
 
-    `run_path` returns a copy of the module's globals, so the set itself is filled in place: the
+    `run_path` returns a copy of the module's globals, so the dict itself is filled in place: the
     function reads that same object, and every call gets a fresh one.
     """
     namespace = runpy.run_path(str(SCRIPT))
-    namespace["REVIEWED"].add(review)
+    for review in reviews or (BRACES_REVIEW,):
+        namespace["REVIEWED"][review] = expires
     return namespace["evaluate"]
 
 
-def test_only_the_build_only_picomatch_advisory_is_reviewed_until_december_17():
-    script = runpy.run_path(str(SCRIPT))
-    assert script["REVIEWED"] == {
-        ("picomatch", "2.3.2", PICOMATCH),
-        ("picomatch", "4.0.7", PICOMATCH),
-    }
-    assert script["EXPIRES"] == date(2026, 12, 17)
+def test_no_advisory_review_is_open():
+    assert runpy.run_path(str(SCRIPT))["REVIEWED"] == {}
 
 
 def with_metadata(report):
@@ -297,7 +295,7 @@ def docs_picomatch_report():
 
 
 def test_picomatch_and_its_dependents_pass_both_audits_until_the_review_expires():
-    evaluate = runpy.run_path(str(SCRIPT))["evaluate"]
+    evaluate = with_review(*PICOMATCH_REVIEWS)
     for report, lock in [web_picomatch_report(), docs_picomatch_report()]:
         with_metadata(report)
         assert evaluate(report, lock, reviewed=True, today=EXPIRES - timedelta(1)) == 0
@@ -306,7 +304,7 @@ def test_picomatch_and_its_dependents_pass_both_audits_until_the_review_expires(
 
 
 def test_another_advisory_an_unlisted_version_or_a_real_fix_still_fails():
-    evaluate = runpy.run_path(str(SCRIPT))["evaluate"]
+    evaluate = with_review(*PICOMATCH_REVIEWS)
     other = {"name": "vite", "severity": "high", "url": "https://github.com/advisories/GHSA-x"}
     upgrade = {"name": "vite", "version": "9.0.0", "isSemVerMajor": True}
     changes = [
@@ -326,7 +324,7 @@ def test_another_advisory_an_unlisted_version_or_a_real_fix_still_fails():
 
 
 def test_a_downgrade_offer_with_an_unreadable_version_is_inconclusive():
-    evaluate = runpy.run_path(str(SCRIPT))["evaluate"]
+    evaluate = with_review(*PICOMATCH_REVIEWS)
     report, lock = web_picomatch_report()
     report["vulnerabilities"]["vite"]["fixAvailable"] = {"name": "vite", "version": "latest"}
     assert evaluate(with_metadata(report), lock, reviewed=True, today=date(2026, 11, 17)) == 2
@@ -372,8 +370,8 @@ def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
 
     web, _ = web_picomatch_report()
     docs, _ = docs_picomatch_report()
-    reviewed = audit(web, docs)
-    assert (reviewed.returncode == 0) == (date.today() < EXPIRES), reviewed.stdout.decode()
+    # With no review open, the unpatched picomatch advisory fails the reviewed audit too.
+    assert audit(web, docs).returncode != 0
     assert audit(web, docs, "npm-audit-strict").returncode != 0
 
     other, _ = web_picomatch_report()

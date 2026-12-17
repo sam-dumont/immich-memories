@@ -203,20 +203,12 @@ audit (`docs-site/`, runtime dependencies) through `scripts/npm_docs_audit.py`. 
 critical advisory fails both unless it matches an open, dated review. `make npm-audit-strict`
 runs the same audits with no review.
 
-One review is open, until December 17, 2026: picomatch
-([GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)), a ReDoS through
-single-branch repeated extglobs. It affects every release up to 4.0.7, the newest, and has no
-patched version. It covers picomatch 4.0.7 in the client lock and 2.3.2 and 4.0.7 in the docs
-lock; another version fails. picomatch reaches both trees only through build tools (vite,
-tinyglobby and fdir, the Docusaurus build chain) and only matches glob patterns from our own
-build config, never user input. The shipped client and docs site are static files with no Node at
-runtime. The owner approved this review on November 17, 2026. It is removed as soon as a fixed
-picomatch ships, and on December 17 at the latest; it does not authorize other advisories or an
-extension.
+No review is open. Each review carries its own expiry date and is removed on that date at the
+latest, never extended.
 
-The review checks the locked leaf versions and exact advisory URLs, and follows each transitive
-finding to its advisory leaves. A dependent flagged only because it depends on the reviewed
-picomatch passes; a dependent with an advisory of its own fails. New high advisories, critical
+A review checks the locked leaf versions and exact advisory URLs, and follows each transitive
+finding to its advisory leaves. A dependent flagged only because it depends on a reviewed
+package passes; a dependent with an advisory of its own fails. New high advisories, critical
 advisories, changed reviewed versions, expired reviews and inconclusive audit output fail.
 
 npm marks some dependents `fixAvailable: true` without naming a replacement; that is accepted
@@ -227,7 +219,16 @@ accepts a concrete offer only when it is older than the locked version. Any upgr
 `fixAvailable: true` on the advisory leaf itself, is a real fix and fails. Cycles without advisory
 evidence are refused.
 
-Past reviews: braces 3.0.3
+Moderate advisories sit below the gate. The docs audit reports one: css-what
+([GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff)), a stack overflow
+when serializing deeply nested selectors, pulled in by the Docusaurus build (svgo, cheerio,
+renderkid). The fix is css-what 8.1, an ESM-only major that the Docusaurus 3.10.2 chain, the
+newest, does not accept yet. It runs only at build time on selectors from our own CSS.
+
+Past reviews: picomatch 2.3.2 and 4.0.7
+([GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)) were reviewed for the
+client and the docs build until December 17, 2026, and the review was removed on that date, once
+neither audit reported it. braces 3.0.3
 ([GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)) was reviewed for the
 docs until November 16, 2026, and retired once GitHub withdrew the advisory. http-cache-semantics
 was reviewed until 4.3.0 shipped the fix for

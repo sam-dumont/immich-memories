@@ -7,18 +7,10 @@ import sys
 from datetime import date
 from pathlib import Path
 
-# Owner-approved on 2026-11-17 for the client and docs audits: picomatch ReDoS through repeated
-# extglobs (GHSA-fc5q-39xc-vjpf), with no patched release yet (<= 4.0.7, the newest). picomatch
-# reaches web/ and docs-site/ only through build tools (vite, tinyglobby, the Docusaurus build),
-# matches only glob patterns from our own build config, and neither ships Node at runtime.
-# Each locked version is listed; another version fails. Remove the review as soon as a fixed
-# picomatch ships, and on EXPIRES at the latest.
-PICOMATCH_REDOS = "https://github.com/advisories/GHSA-fc5q-39xc-vjpf"
-EXPIRES = date(2026, 12, 17)
-REVIEWED: set[tuple[str, str, str]] = {
-    ("picomatch", "2.3.2", PICOMATCH_REDOS),
-    ("picomatch", "4.0.7", PICOMATCH_REDOS),
-}
+# Owner-approved reviews: (package, locked version, advisory URL) -> the day the review expires.
+# A review lists each locked version it covers; another version fails. Remove a review as soon as
+# its fix ships, and on its expiry date at the latest; never extend one. None is open.
+REVIEWED: dict[tuple[str, str, str], date] = {}
 SEVERITIES = {"info", "low", "moderate", "high", "critical"}
 
 
@@ -52,8 +44,13 @@ def _downgrade(fix: dict, packages: dict) -> bool:
     return _release(fix["version"]) < _release(locked)
 
 
+def _open_review(key: tuple[str, str, str], today: date) -> bool:
+    expires = REVIEWED.get(key)
+    return expires is not None and today < expires
+
+
 def _allowed(
-    name: str, findings: dict, packages: dict, visiting: set[str], leaves: set[str]
+    name: str, findings: dict, packages: dict, visiting: set[str], leaves: set[str], today: date
 ) -> bool:
     if name in visiting:
         return True
@@ -72,7 +69,9 @@ def _allowed(
     allowed = True
     for source in via:
         if isinstance(source, str):
-            allowed = _allowed(source, findings, packages, visiting | {name}, leaves) and allowed
+            allowed = (
+                _allowed(source, findings, packages, visiting | {name}, leaves, today) and allowed
+            )
         elif isinstance(source, dict):
             leaves.add(name)
             if fix is True:
@@ -82,16 +81,17 @@ def _allowed(
             if source["name"] != name or source["severity"] not in SEVERITIES:
                 raise ValueError("invalid advisory source")
             allowed = (
-                all((name, version, source["url"]) in REVIEWED for version in versions) and allowed
+                all(_open_review((name, version, source["url"]), today) for version in versions)
+                and allowed
             )
         else:
             raise ValueError("invalid advisory source")
     return allowed
 
 
-def _accepted(name: str, findings: dict, packages: dict) -> bool:
+def _accepted(name: str, findings: dict, packages: dict, today: date) -> bool:
     leaves: set[str] = set()
-    accepted = _allowed(name, findings, packages, set(), leaves)
+    accepted = _allowed(name, findings, packages, set(), leaves, today)
     if accepted and not leaves:
         raise ValueError("advisory graph has no leaf evidence")
     return accepted
@@ -146,9 +146,9 @@ def evaluate(report: dict, lock: dict, *, reviewed: bool, today: date) -> int:
         ]
         if not high:
             return 0
-        if not reviewed or today >= EXPIRES:
+        if not reviewed:
             return 1
-        return 0 if all(_accepted(name, findings, packages) for name in high) else 1
+        return 0 if all(_accepted(name, findings, packages, today) for name in high) else 1
     except (KeyError, TypeError, ValueError):
         return 2
 
@@ -178,7 +178,7 @@ def main() -> None:
         }[result]
     )
     if result == 0 and args.reviewed and REVIEWED:
-        print(f"The advisory review expires {EXPIRES}; reviewed packages remain unpatched.")
+        print(f"The next advisory review expires {min(REVIEWED.values())}.")
     sys.exit(result)
 
 

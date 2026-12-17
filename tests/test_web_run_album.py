@@ -14,6 +14,7 @@ from immich_memories.web.run_upload import immich_opener
 from tests.conftest import make_asset
 from tests.immich_fakes import fake_immich_client
 from tests.web_api_fixtures import api_client, config_in, save_run
+from tests.web_server_fixtures import basic_auth_config, server_client
 
 RUN = "20261207_120000_aaaa"
 
@@ -86,3 +87,30 @@ def test_an_immich_failure_names_the_album_step_and_not_the_server(tmp_path):
     assert "album step" in response.json()["detail"]
     assert "immich.internal.example" not in response.text
     assert "secret-key-value" not in response.text
+
+
+def test_making_an_album_needs_sign_in_and_never_opens_immich(monkeypatch, tmp_path):
+    config = basic_auth_config()
+    config.cache.directory = str(tmp_path / "cache")
+    client = server_client(monkeypatch, config)
+    opened = []
+    client.app.dependency_overrides[immich_opener] = lambda: lambda: opened.append(1)
+
+    response = client.post(f"/api/v1/runs/{RUN}/album", json={}, headers={"Host": "localhost"})
+
+    assert response.status_code == 401
+    assert opened == []
+
+
+def test_an_album_request_from_another_site_is_refused_before_immich(monkeypatch, tmp_path):
+    config = config_in(tmp_path)
+    config.auth.enabled = False  # the origin check alone, on an open local server
+    client = server_client(monkeypatch, config)
+    client.base_url = "http://localhost:8080"
+    opened = []
+    client.app.dependency_overrides[immich_opener] = lambda: lambda: opened.append(1)
+
+    for headers in ({"Sec-Fetch-Site": "cross-site"}, {"Origin": "https://evil.example"}):
+        response = client.post(f"/api/v1/runs/{RUN}/album", json={}, headers=headers)
+        assert response.status_code == 403, headers
+    assert opened == []
