@@ -7,9 +7,17 @@ import operator
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta, timezone
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -17,6 +25,10 @@ logger = logging.getLogger(__name__)
 # hostile or broken server's `../../` in one is refused at the parse, the same pattern
 # the web routes gate ids with (`web/media.py`).
 ID_PATTERN = r"^[A-Za-z0-9_-]{1,64}$"
+
+# A name Immich may send as null: documented nullable from 4.0, sent as null from 5.
+# An unnamed person or user reads as "", as Immich 3 sends it.
+NullableName = Annotated[str, BeforeValidator(lambda value: "" if value is None else value)]
 
 # Real zones sit between UTC-12 and UTC+14; a local clock a whole day from the instant is
 # broken metadata, not a zone, and `timezone` refuses it anyway.
@@ -93,7 +105,7 @@ class Person(BaseModel):
     # (`free_text/pool.py`), and a person id reaches the filesystem only through the
     # web routes' own gate and the thumbnail cache's resolve check.
     id: str
-    name: str = ""
+    name: NullableName = ""
     birth_date: datetime | None = Field(default=None, alias="birthDate")
     thumbnail_path: str | None = Field(default=None, alias="thumbnailPath")
     is_hidden: bool = Field(default=False, alias="isHidden")
@@ -345,7 +357,7 @@ class UserInfo(BaseModel):
     id: str
     email: str
     cluster_group_id: str | None = Field(default=None, alias="clusterGroupId")
-    name: str = ""
+    name: NullableName = ""
     model_config = ConfigDict(populate_by_name=True)
 
 

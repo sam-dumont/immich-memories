@@ -18,7 +18,7 @@ PRIMARY_MANUAL_CONTRACTS = [
         "## Video analysis",
         "Keep `api_version` on `auto` for normal use. The client detects and caches the server "
         "major for each runtime client; you do not choose it for each generation.",
-        "Explicit `v2` or `v3` is a manual troubleshooting escape hatch for a proxy or unusual "
+        "Explicit `v2`, `v3` or `v4` is a manual troubleshooting escape hatch for a proxy or unusual "
         "deployment that prevents correct detection. An override forces that API contract.",
         id="config-reference",
     ),
@@ -28,7 +28,7 @@ PRIMARY_MANUAL_CONTRACTS = [
         "## Output codecs and HDR",
         "`auto` is the default runtime policy: the app detects the server major and selects the "
         "matching API contract. You do not choose a version for each run.",
-        "Explicit `v2` and `v3` values are manual troubleshooting escape hatches for proxies or "
+        "Explicit `v2`, `v3` and `v4` values are manual troubleshooting escape hatches for proxies or "
         "unusual deployments that break version detection. An override forces that contract; it "
         "is not a normal upgrade step.",
         id="config-file",
@@ -50,8 +50,8 @@ def _assert_primary_manual_policy(
     section: str, runtime_claim: str, manual_override_claim: str
 ) -> None:
     """Assert support, runtime detection, and manual override semantics."""
-    assert "Immich v2 and v3" in section
-    assert "api_version: auto # auto | v2 | v3" in section
+    assert "Immich v2, v3 and v4" in section
+    assert "api_version: auto # auto | v2 | v3 | v4" in section
     assert runtime_claim in section, f"Missing automatic runtime-detection claim: {runtime_claim}"
     assert manual_override_claim in section, (
         f"Missing manual force-contract claim: {manual_override_claim}"
@@ -62,14 +62,14 @@ def _assert_troubleshooting_contract(section: str) -> None:
     """Assert exact version-probe and upload-diagnostic guidance."""
     required_claims = (
         "`auto` detects the server major at runtime; you do not pick one for each run.",
-        "If a reverse proxy hides or rewrites `/api/server/version`, use `v2` or `v3` as a manual "
+        "If a reverse proxy hides or rewrites `/api/server/version`, use `v2`, `v3` or `v4` as a manual "
         "troubleshooting escape hatch. The override forces that contract",
         "The read-only `immich-memories config test` reports the server version and authentication "
         "errors; it does not test uploads.",
         "If a v3 upload fails, keep the error shown by the command doing the upload and check the "
         "relevant Immich server logs. API keys are redacted.",
     )
-    assert "api_version: auto # auto | v2 | v3" in section
+    assert "api_version: auto # auto | v2 | v3 | v4" in section
     for claim in required_claims:
         assert claim in section, f"Missing Immich troubleshooting claim: {claim}"
 
@@ -77,7 +77,7 @@ def _assert_troubleshooting_contract(section: str) -> None:
 def _assert_upgrade_contract(section: str) -> None:
     """Assert complete v2/v3 operator claims inside the upgrade section."""
     required_claims = (
-        "Explicit `v2` and `v3` are manual troubleshooting escape hatches for unusual proxies "
+        "Explicit `v2`, `v3` and `v4` are manual troubleshooting escape hatches for unusual proxies "
         "or deployments that prevent correct detection; they force the selected contract.",
         "**Duration:** v2 duration strings and v3 integer milliseconds are normalized to seconds.",
         "**Upload:** v2 keeps the device identity fields; v3 sends `filename` and omits the "
@@ -141,7 +141,7 @@ def test_immich_environment_override_is_documented() -> None:
 
     assert 'IMMICH_MEMORIES_IMMICH__API_VERSION="auto"' in section
     assert (
-        "`auto` detects v2 or v3 at runtime; set `v2`/`v3` only to diagnose a proxy "
+        "`auto` detects v2, v3 or v4 at runtime; set `v2`/`v3`/`v4` only to diagnose a proxy "
         "that breaks detection" in section
     )
 
@@ -161,8 +161,8 @@ def test_api_reference_explains_the_complete_v2_v3_contract() -> None:
     ("documented", "weakened"),
     [
         pytest.param(
-            "`v2` and `v3` are manual troubleshooting escape hatches",
-            "`v2` and `v3` are routine settings",
+            "`v2`, `v3` and `v4` are manual troubleshooting escape hatches",
+            "`v2`, `v3` and `v4` are routine settings",
             id="manual-overrides-are-escape-hatches",
         ),
         pytest.param(

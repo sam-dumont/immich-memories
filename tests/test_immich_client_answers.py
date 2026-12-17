@@ -80,6 +80,33 @@ def test_an_album_created_by_a_request_that_timed_out_is_not_created_twice(monke
     assert album_id == resolved.id == "album-1"
 
 
+def test_fields_immich_4_made_nullable_read_as_empty():
+    """Immich 4 documents names, descriptions and image paths as nullable; 5 sends null."""
+    user = {"id": "user-1", "email": "a@example.test", "name": None, "profileImagePath": None}
+    album = {"id": "album-1", "albumName": "Summer", "description": None, "assetCount": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/users/me":
+            return httpx.Response(200, json=user)
+        if request.url.path == "/api/people":
+            people = [{"id": "person-1", "name": None, "thumbnailPath": None}]
+            return httpx.Response(200, json={"people": people, "hasNextPage": False})
+        if request.url.path == "/api/albums":
+            return httpx.Response(200, json=[album])
+        return httpx.Response(404, json={"message": "Not found"})
+
+    with _client(handler) as client:
+        me = client.get_current_user()
+        people = client.get_all_people()
+        resolved = client.resolve_album("Summer")
+
+    assert me.name == ""
+    assert [(person.id, person.name, person.thumbnail_path) for person in people] == [
+        ("person-1", "", None)
+    ]
+    assert (resolved.id, resolved.name) == ("album-1", "Summer")
+
+
 @pytest.mark.parametrize("token", ["2", 2])
 def test_a_search_page_names_its_next_page_as_a_number(token):
     page = MetadataSearchResult.model_validate({"assets": {"items": [], "nextPage": token}})

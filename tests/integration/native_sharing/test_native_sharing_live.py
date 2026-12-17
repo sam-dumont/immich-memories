@@ -193,7 +193,8 @@ def test_people_role_downgrade_and_revocation_are_checked_each_run(household):
     from tests.integration.immich_gate.seed import Seeder
 
     state, store, client = household
-    if client.get_server_info().minor != 3:
+    server = client.get_server_info()
+    if (server.major, server.minor) < (3, 3):
         pytest.skip("Explicit people grants begin in 3.3")
     a = Seeder(state.get("url", "http://127.0.0.1:2303"), state["keys"]["primary"])
     person, partner = state["person"], state["users"]["partner"]["id"]

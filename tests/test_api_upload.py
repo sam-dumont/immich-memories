@@ -286,13 +286,13 @@ class TestUploadAsset:
         client._client = AsyncMock()
         client._client.is_closed = False
         client._client.request = AsyncMock(
-            return_value=_json_response({"major": 4, "minor": 0, "patch": 0})
+            return_value=_json_response({"major": 5, "minor": 0, "patch": 0})
         )
 
         # WHY: file opening is the boundary that proves no upload bytes are read.
         with (
             patch.object(Path, "open") as open_file,
-            pytest.raises(UnsupportedImmichVersion, match="major version 4"),
+            pytest.raises(UnsupportedImmichVersion, match="major version 5"),
         ):
             await client.upload_asset(video_path)
 

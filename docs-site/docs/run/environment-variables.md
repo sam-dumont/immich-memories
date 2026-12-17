@@ -130,7 +130,7 @@ is not a deployment (a pip or uv install, say); do not set both.
 IMMICH_MEMORIES_IMMICH__API_VERSION="auto"
 ```
 
-`auto` detects v2 or v3 at runtime; set `v2`/`v3` only to diagnose a proxy that breaks detection.
+`auto` detects v2, v3 or v4 at runtime; set `v2`/`v3`/`v4` only to diagnose a proxy that breaks detection.
 [Check the connection](./config-file.md#immich-api-compatibility) with `config test`.
 
 ## Link-local services

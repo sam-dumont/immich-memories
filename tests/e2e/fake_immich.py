@@ -1324,15 +1324,8 @@ def _handler_type(
                         tagged[tag_id] = set()
                 self._send_json(200, [tags[value] for value in payload.get("tags") or ()])
                 return
-            asset_id = path.removeprefix("/api/assets/")
-            if path.startswith("/api/assets/") and "/" not in asset_id:
-                film = uploaded_asset(asset_id)
-                if film is not None and "description" in payload:
-                    descriptions[asset_id] = payload["description"]
-                    film = uploaded_asset(asset_id)
-                if film is not None:
-                    self._send_json(200, film)
-                    return
+            if self._updated_film(path, payload):
+                return
             person = path.removeprefix("/api/people/")
             name = person.removeprefix("person-").title()
             if path.startswith("/api/people/") and "/" not in person and name in birth_dates:
@@ -1361,7 +1354,31 @@ def _handler_type(
             self._unexpected()
 
         def do_PATCH(self) -> None:  # noqa: N802
+            if self.headers.get("x-api-key") != FakeImmichServer.api_key:
+                self._send_json(401, {"message": "invalid API key"})
+                return
+            path = urlsplit(self.path).path
+            payload = self._read_json()
+            if self._refused(path, {}, payload):
+                return
+            # PATCH /assets/{id} is served from Immich 3.0 on (documented from 4.0).
+            if wire.major >= 3 and self._updated_film(path, payload):
+                return
             self._unexpected()
+
+        def _updated_film(self, path: str, payload: dict[str, Any]) -> bool:
+            """A film's description written, answered with the film; False for any other path."""
+            asset_id = path.removeprefix("/api/assets/")
+            if not path.startswith("/api/assets/") or "/" in asset_id:
+                return False
+            film = uploaded_asset(asset_id)
+            if film is not None and "description" in payload:
+                descriptions[asset_id] = payload["description"]
+                film = uploaded_asset(asset_id)
+            if film is None:
+                return False
+            self._send_json(200, film)
+            return True
 
         def do_DELETE(self) -> None:  # noqa: N802
             if self.headers.get("x-api-key") != FakeImmichServer.api_key:

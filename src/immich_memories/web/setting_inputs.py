@@ -93,6 +93,7 @@ _LABELS: dict[str, dict[str, str]] = {
         "auto": "Automatic (ask the server)",
         "v2": "Immich v2",
         "v3": "Immich v3",
+        "v4": "Immich v4",
     },
     "llm.provider": {
         "ollama": "Ollama",

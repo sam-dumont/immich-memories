@@ -163,7 +163,7 @@ class ImmichClient:
             self._api_version_policy = ApiVersionPolicy(api_version)
         except (TypeError, ValueError) as e:
             raise ValueError(
-                f"api_version must be one of 'auto', 'v2', or 'v3'; got {api_version!r}"
+                f"api_version must be one of 'auto', 'v2', 'v3' or 'v4'; got {api_version!r}"
             ) from e
 
         if not self.base_url:

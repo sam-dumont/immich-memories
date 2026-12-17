@@ -166,16 +166,16 @@ def discover_native_people(
 
 def native_mode(version: ServerInfo) -> str:
     """Minor capabilities come from the server, never from the API-major override."""
-    if version.major not in (2, 3):
+    if version.major not in (2, 3, 4):
         raise UnsupportedImmichVersion(
             f"Native sharing is unsupported on Immich {version.version_string}; an api_version override does not enable native capabilities"
         )
-    if version.major == 2 or version.minor < 2:
+    if version.major == 2 or (version.major, version.minor) < (3, 2):
         return "legacy"
-    if version.minor > 3:
-        raise UnsupportedImmichVersion(
-            f"Native sharing is unvalidated on Immich {version.version_string}"
-        )
+    if (version.major, version.minor) >= (3, 4):
+        # 3.4 and 4.x (release candidates included) serve the 3.3 people sharing
+        # unchanged; the native-sharing gate runs on both.
+        return "people"
     if version.minor == 3 and version.patch == 0 and version.prerelease not in (None, ""):
         # The 3.3.0 rc track: rc.0 predates the people-sharing server code this
         # module was validated against; rc.1 and every later rc carry it.

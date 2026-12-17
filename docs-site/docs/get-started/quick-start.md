@@ -22,8 +22,8 @@ You can switch tiers later.
 | **GPU** | Basic plus picture descriptions and extra selection and sharing checks | NVIDIA GPU, driver and Container Toolkit; room for the app and model services |
 | **Full** | GPU plus a text reader that refines the draft | The GPU setup and a reader server with a 32k context window |
 
-All three need Docker Compose v2, an Immich library and an API key, on Immich 2.7.5 or later (v2)
-or 3.2.4 or later (v3). Older v3 releases have security holes Immich has since fixed. Allow about
+All three need Docker Compose v2, an Immich library and an API key, on Immich 2.7.5 or later (v2),
+3.2.4 or later (v3), or 4.0 (from its release candidates on). Older v3 releases have security holes Immich has since fixed. Allow about
 25 GB for app data plus 0.35 GB per 1,000 pictures and videos, plus the images, model caches and
 finished films. GPU and Full give the app an 8 GiB limit, and the model services need memory on
 top. Check the [tier requirements](../run/requirements.md) if you are choosing hardware.

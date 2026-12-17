@@ -7,7 +7,7 @@ contract, so a fake refuses what the real Immich refuses, version by version.
     curl -sSfLo /tmp/specs/v3.3.0.json \\
         https://raw.githubusercontent.com/immich-app/immich/v3.3.0/open-api/immich-openapi-specs.json
     uv run python scripts/trim_immich_openapi.py /tmp/specs/v2.7.5.json /tmp/specs/v3.2.2.json \\
-        /tmp/specs/v3.3.0.json
+        /tmp/specs/v3.3.0.json /tmp/specs/v4.0.0-rc.3.json
 
 Each input is named after its Immich release. The output keeps, per release and per
 endpoint, the path, query and JSON body parameters with their type, format, pattern,
@@ -37,6 +37,7 @@ ENDPOINTS: tuple[tuple[str, str], ...] = (
     ("POST", "/assets"),
     ("POST", "/assets/bulk-upload-check"),
     ("GET", "/assets/{id}"),
+    ("PATCH", "/assets/{id}"),
     ("PUT", "/assets/{id}"),
     ("GET", "/assets/{id}/edits"),
     ("GET", "/assets/{id}/ocr"),

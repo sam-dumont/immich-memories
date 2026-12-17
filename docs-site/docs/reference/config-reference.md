@@ -89,13 +89,13 @@ Settings saved in the UI or CLI go to the database. Environment variables and `c
 
 ## Immich connection
 
-Immich Memories supports **Immich v2 and v3**. Automatic runtime detection is the default:
+Immich Memories supports **Immich v2, v3 and v4**. Automatic runtime detection is the default:
 
 ```yaml
 immich:
   url: "https://photos.example.com"
   api_key: "${IMMICH_API_KEY}"
-  api_version: auto  # auto | v2 | v3
+  api_version: auto  # auto | v2 | v3 | v4
   public_url: ""     # the address your browser opens Immich at; blank = url
 ```
 
@@ -108,7 +108,8 @@ never for a request, and `preflight` prints it next to the server URL when it is
 `IMMICH_MEMORIES_IMMICH__PUBLIC_URL`. On Docker, add it under `environment:` only when you set it: an empty line pins the key and hides the one in `config.yaml`.
 
 Keep `api_version` on `auto` for normal use. The client detects and caches the server major for
-each runtime client; you do not choose it for each generation. Explicit `v2` or `v3` is a manual
+each runtime client; you do not choose it for each generation. Immich 4 takes the requests Immich 3
+takes, so `auto` and `v4` both send it the v3 contract. Explicit `v2`, `v3` or `v4` is a manual
 troubleshooting escape hatch for a proxy or unusual deployment that prevents correct detection.
 An override forces that API contract.
 
@@ -124,7 +125,7 @@ and the primary is the only account a film is ever uploaded to.
 immich:
   url: "https://photos.example.com"
   api_key: "${IMMICH_API_KEY}"
-  native_sharing: false  # opt into verified native person identities on Immich 3.2 or 3.3
+  native_sharing: false  # opt into verified native person identities on Immich 3.2 or later
   accounts: {}  # name -> url, api_key, api_version (default: none)
   # accounts:
   #   partner:

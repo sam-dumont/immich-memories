@@ -114,6 +114,10 @@ def _client_with_version_response(
             ({"major": 3, "minor": 1, "patch": 0}, ResolvedApiVersion.V3),
             id="v3",
         ),
+        pytest.param(
+            ({"major": 4, "minor": 0, "patch": 0, "prerelease": 3}, ResolvedApiVersion.V3),
+            id="v4-rc",
+        ),
     ]
 )
 async def version_client(
@@ -163,6 +167,7 @@ async def test_auto_version_cache_survives_close(
     [
         pytest.param("v2", ResolvedApiVersion.V2, id="v2"),
         pytest.param("v3", ResolvedApiVersion.V3, id="v3"),
+        pytest.param("v4", ResolvedApiVersion.V3, id="v4-speaks-the-v3-wire"),
     ],
 )
 async def test_explicit_version_resolves_without_http(
@@ -182,9 +187,9 @@ async def test_explicit_version_resolves_without_http(
 def test_client_rejects_unknown_api_version_policy() -> None:
     with pytest.raises(
         ValueError,
-        match="api_version must be one of 'auto', 'v2', or 'v3'; got 'v4'",
+        match="api_version must be one of 'auto', 'v2', 'v3' or 'v4'; got 'v5'",
     ):
-        ImmichClient(_TEST_URL, _TEST_KEY, api_version="v4")
+        ImmichClient(_TEST_URL, _TEST_KEY, api_version="v5")
 
 
 @pytest.mark.asyncio
@@ -210,13 +215,14 @@ def _fresh_compatibility_memory():
 async def test_auto_version_resolution_logs_server_policy_and_result(
     version_client: tuple[ImmichClient, list[httpx.Request], ResolvedApiVersion],
     caplog: pytest.LogCaptureFixture,
+    request: pytest.FixtureRequest,
 ) -> None:
     client, _requests, expected = version_client
 
     with caplog.at_level(logging.DEBUG, logger="immich_memories.api.immich"):
         await client.get_api_version()
 
-    expected_server = "2.9.1" if expected is ResolvedApiVersion.V2 else "3.1.0"
+    expected_server = {"v2": "2.9.1", "v3": "3.1.0", "v4-rc": "4.0.0"}[request.node.callspec.id]
     # Only this module's lines: an earlier CLI test in the same worker can leave the root
     # logger at INFO, and then httpx's request line is captured too.
     assert [
@@ -252,7 +258,7 @@ async def test_the_compatibility_line_is_logged_once_per_change_not_per_client(
 
 @pytest.mark.asyncio
 async def test_auto_version_rejects_unsupported_server_major() -> None:
-    client, requests = _client_with_version_response({"major": 4, "minor": 0, "patch": 0})
+    client, requests = _client_with_version_response({"major": 5, "minor": 0, "patch": 0})
     try:
         with pytest.raises(UnsupportedImmichVersion) as raised:
             await client.get_api_version()
@@ -260,8 +266,8 @@ async def test_auto_version_rejects_unsupported_server_major() -> None:
         await client.close()
 
     message = str(raised.value)
-    assert "major version 4" in message
-    assert "Supported major versions are 2 and 3" in message
+    assert "major version 5" in message
+    assert "Supported major versions are 2, 3 and 4" in message
     assert "immich.api_version" in message
     assert len(requests) == 1
 
@@ -297,6 +303,7 @@ async def test_auto_version_rejects_malformed_server_version_response(payload: o
     [
         pytest.param(2, ResolvedApiVersion.V2, id="v2"),
         pytest.param(3, ResolvedApiVersion.V3, id="v3"),
+        pytest.param(4, ResolvedApiVersion.V3, id="v4-speaks-the-v3-wire"),
     ],
 )
 def test_auto_resolves_supported_server_majors(
@@ -305,16 +312,16 @@ def test_auto_resolves_supported_server_majors(
     assert resolve_api_version(ApiVersionPolicy.AUTO, server_major) is expected
 
 
-@pytest.mark.parametrize("server_major", [pytest.param(4, id="unknown"), pytest.param(None)])
+@pytest.mark.parametrize("server_major", [pytest.param(5, id="unknown"), pytest.param(None)])
 def test_auto_rejects_unsupported_server_majors(server_major: int | None) -> None:
     with pytest.raises(UnsupportedImmichVersion) as raised:
         resolve_api_version(ApiVersionPolicy.AUTO, server_major)
 
     message = str(raised.value)
     assert f"major version {server_major}" in message
-    assert "Supported major versions are 2 and 3" in message
+    assert "Supported major versions are 2, 3 and 4" in message
     assert "immich.api_version" in message
-    assert "'v2' or 'v3'" in message
+    assert "'v2', 'v3' or 'v4'" in message
 
 
 @pytest.mark.parametrize(

@@ -110,7 +110,7 @@ the difference in the fake, unless the real answer shows a product bug.
 
 Unit tests talk to a patched HTTP client and the integration suites skip when no Immich is
 configured, so neither proves the product still speaks to a real server. The `Immich Gate` check
-does, on Immich 2.7, 3.2 and 3.3 when the change scope calls for it (see [CI](./ci.md)):
+does, on Immich 2.7, 3.2, 3.3 and 4.0 when the change scope calls for it (see [CI](./ci.md)):
 
 1. `make immich-gate-up` starts Immich 3.3.3, Postgres and Valkey from
    `tests/integration/immich_gate/docker-compose.yml`. Every image is pinned by digest, there is no
@@ -138,8 +138,9 @@ does, on Immich 2.7, 3.2 and 3.3 when the change scope calls for it (see [CI](./
 | generate | on the rules tier, `--no-render`: a monthly cut from the fixture month, an on-this-day cut one year back, a holiday cut across two years, and a trip year with no trips exits 1 |
 | store | a `people scan` and a `pictures never-use` read back from the store, a second `prepare` of the month changes no banked fact, and a rendered film is in the run history with its phases |
 
-Choose the server with `IMMICH_GATE_VERSION=v2` (2.7.5), `v32` (3.2.4) or `v3` (3.3.3, the
-default). Locally, each version can run on either store backend. CI runs all three with SQLite
+Choose the server with `IMMICH_GATE_VERSION=v2` (2.7.5), `v32` (3.2.4), `v3` (3.3.3, the
+default) or `v4` (4.0.0-rc.3 until 4.0.0 ships; re-pin it to the final's digest then). Locally,
+each version can run on either store backend. CI runs all four with SQLite
 for applicable changes and adds PostgreSQL when the store changes.
 `IMMICH_GATE_DATABASE=postgresql` starts a throwaway `postgres:16` for the run, in CI too (a job
 service would not survive the workflow's Docker daemon restart), unless
@@ -277,14 +278,16 @@ After `make dev`, run either pinned native-identity gate:
 ```bash
 make test-native-sharing NATIVE_GATE_VERSION=v32-sharing
 make test-native-sharing NATIVE_GATE_VERSION=v33-sharing
+make test-native-sharing NATIVE_GATE_VERSION=v34-sharing
+make test-native-sharing NATIVE_GATE_VERSION=v4-sharing
 ```
 
 Each starts an isolated Immich, seeds the fixture household library, runs the checks and removes
-its containers. CI runs the 3.3 one inside the real-Immich gate's 3.3 job. `NATIVE_GATE_PORT` defaults to `2304`. Disposable keys stay under the ignored
+its containers. CI runs the 3.3 one inside the real-Immich gate's 3.3 job and the 4.0 one inside its 4.0 job; the 3.4 one runs locally only. `NATIVE_GATE_PORT` defaults to `2304`. Disposable keys stay under the ignored
 `.immich-gate` directory. Never publish its state file.
 
 The gates cover the partner-only person episode, selected-owner scope, timeline changes,
-favourites on absorbed copies, read-only keys and upstream person merges. The 3.3 gate also
-checks people-sharing roles and revocation. The 3.2 fixture connects manually assigned faces
+favourites on absorbed copies, read-only keys and upstream person merges. The 3.3 and later gates also
+check people-sharing roles and revocation. The 3.2 fixture connects manually assigned faces
 through the disposable database; it does not test recognition accuracy. Production fetching
-never writes cluster or sharing state. The pinned versions are 3.2.4 and 3.3.3.
+never writes cluster or sharing state. The pinned versions are 3.2.4, 3.3.3, 3.4.3 and 4.0.0-rc.3.
