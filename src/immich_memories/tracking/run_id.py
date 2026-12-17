@@ -5,12 +5,14 @@ from __future__ import annotations
 import secrets
 import threading
 from collections import OrderedDict
+from collections.abc import Callable
 from datetime import datetime
 
 # Suffixes already handed out, per timestamp second. Only the latest seconds are kept:
 # a run id older than that cannot collide with a new one drawn now.
 _KEEP_SECONDS = 16
 _SUFFIXES = 16**4
+_ID_ATTEMPTS = 5
 _issued: OrderedDict[str, set[str]] = OrderedDict()
 _lock = threading.Lock()
 
@@ -54,6 +56,31 @@ def generate_run_id(timestamp: datetime | None = None) -> str:
             suffix = _draw_suffix()
         used.add(suffix)
     return f"{ts_str}_{suffix}"
+
+
+def save_with_redraw(
+    save: Callable[[str], None],
+    run_id: str,
+    *,
+    generated: bool,
+    draw: Callable[[], str] = generate_run_id,
+) -> str:
+    """Save a new run under `run_id`; on a clash with another process, redraw a generated id.
+
+    `save` raises `DuplicateRunError` when the id is taken. A caller-given id is never
+    replaced: the clash is its to handle. Returns the id the run was saved under.
+    """
+    from immich_memories.tracking.run_lifecycle_errors import DuplicateRunError
+
+    for attempt in range(_ID_ATTEMPTS):
+        try:
+            save(run_id)
+            return run_id
+        except DuplicateRunError:
+            if not generated or attempt == _ID_ATTEMPTS - 1:
+                raise
+            run_id = draw()
+    raise AssertionError("unreachable")  # pragma: no cover
 
 
 def parse_run_id(run_id: str) -> datetime | None:

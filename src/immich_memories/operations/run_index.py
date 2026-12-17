@@ -107,29 +107,36 @@ def record_cut_run(
     rendered (`runs render`); each render is then a film run on this same attempt.
     """
     from immich_memories.tracking import RunDatabase
+    from immich_memories.tracking import run_id as run_ids
     from immich_memories.tracking.models import RunMetadata
-    from immich_memories.tracking.run_id import generate_run_id
 
     now = datetime.now(UTC)
-    run_id = generate_run_id(now)
     store = open_store(config)
-    RunDatabase(store).save_run(
-        RunMetadata(
-            run_id=run_id,
-            created_at=now,
-            completed_at=now,
-            status="completed",
-            memory_type=memory_type,
-            memory_key=memory_key,
-            memory_people=people,
-            person_name=person_name,
-            person_names=person_names,
-            source=source,
-            date_range_start=date_range[0] if date_range else None,
-            date_range_end=date_range[1] if date_range else None,
-            clips_selected=clips_selected,
-            target_duration_seconds=int(target_duration_seconds or 0),
+    database = RunDatabase(store)
+
+    def save(run_id: str) -> None:
+        database.save_run(
+            RunMetadata(
+                run_id=run_id,
+                created_at=now,
+                completed_at=now,
+                status="completed",
+                memory_type=memory_type,
+                memory_key=memory_key,
+                memory_people=people,
+                person_name=person_name,
+                person_names=person_names,
+                source=source,
+                date_range_start=date_range[0] if date_range else None,
+                date_range_end=date_range[1] if date_range else None,
+                clips_selected=clips_selected,
+                target_duration_seconds=int(target_duration_seconds or 0),
+            )
         )
-    )
+
+    def draw() -> str:
+        return run_ids.generate_run_id(now)
+
+    run_id = run_ids.save_with_redraw(save, draw(), generated=True, draw=draw)
     record_run_attempt(run_id, attempt_dir, "", store=store)
     return run_id

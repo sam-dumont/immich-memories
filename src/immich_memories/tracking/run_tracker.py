@@ -16,7 +16,7 @@ from immich_memories import __version__
 from immich_memories.operations.phases import PhaseEvent
 from immich_memories.tracking.models import PhaseStats, RunMetadata
 from immich_memories.tracking.run_database import RunDatabase
-from immich_memories.tracking.run_id import generate_run_id
+from immich_memories.tracking.run_id import generate_run_id, save_with_redraw
 from immich_memories.tracking.run_lifecycle_errors import DuplicateRunError
 from immich_memories.tracking.system_info import capture_system_info
 
@@ -30,7 +30,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Redraws of a generated run id before a collision is reported; one is already rare.
-_ID_ATTEMPTS = 5
 
 
 class RunTracker:
@@ -156,18 +155,19 @@ class RunTracker:
         A run id is its starting second plus 16 random bits, so two runs that start in the
         same second (the UI, the daily timer, a trigger) collide once in 65,536 starts.
         """
-        for attempt in range(_ID_ATTEMPTS):
+
+        def save(run_id: str) -> None:
+            self.run_id = run.run_id = run_id
             try:
                 # The lease comes first: a sweep that sees the row must also see its owner.
                 self._hold_lease()
                 self.db.save_run(run)
-                return
             except DuplicateRunError:
                 # A refused tracker keeps no lease: it would shield nothing and block the id.
                 self.release_run()
-                if not self._id_generated or attempt == _ID_ATTEMPTS - 1:
-                    raise
-                self.run_id = run.run_id = generate_run_id()
+                raise
+
+        save_with_redraw(save, self.run_id, generated=self._id_generated, draw=generate_run_id)
 
     def _hold_lease(self) -> None:
         from immich_memories.db.leases import LeaseHeldError

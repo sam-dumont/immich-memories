@@ -89,3 +89,33 @@ def test_a_saved_render_whose_generated_id_is_taken_starts_under_a_fresh_one(tmp
     still = running.db.get_run(taken)
     assert still is not None and still.status == "running"
     running.complete_run()
+
+
+def test_a_saved_cut_whose_generated_id_is_taken_is_saved_under_a_fresh_one(tmp_path, monkeypatch):
+    """A pre-render cut redraws its id on a clash and leaves the existing run alone."""
+    from immich_memories.operations.run_index import record_cut_run
+
+    config = Config()
+    store = open_store(config)
+    taken = generate_run_id()
+    RunTracker(taken, store=store, capture_system=False).start_run(source="manual")
+    before = RunTracker(taken, store=store, capture_system=False).db.get_run(taken)
+    # WHY: the 16-bit suffix collides once in 65,536 same-second starts; force the collision.
+    queue = [taken]
+    monkeypatch.setattr(
+        "immich_memories.tracking.run_id.generate_run_id",
+        lambda *_a: queue.pop(0) if queue else generate_run_id(),
+    )
+
+    saved = record_cut_run(
+        config,
+        tmp_path / "attempt",
+        memory_type="trip",
+        memory_key=None,
+        date_range=None,
+    )
+
+    assert saved != taken
+    db = RunTracker(store=store, capture_system=False).db
+    assert db.get_run(saved) is not None
+    assert db.get_run(taken) == before
