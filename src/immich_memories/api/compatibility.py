@@ -15,7 +15,12 @@ class ApiVersionPolicy(StrEnum):
 
 
 class ResolvedApiVersion(StrEnum):
-    """Immich API version selected for requests."""
+    """Immich API version selected for requests.
+
+    Immich 4 takes the requests Immich 3 takes (no device ids on upload, durations in
+    milliseconds), so a 4.x server resolves to ``V3``: the value names the wire format,
+    not the server's major.
+    """
 
     V2 = "v2"
     V3 = "v3"
@@ -34,11 +39,11 @@ def resolve_api_version(policy: ApiVersionPolicy, server_major: int | None) -> R
     if policy is ApiVersionPolicy.AUTO:
         if server_major == 2:
             return ResolvedApiVersion.V2
-        if server_major == 3:
+        if server_major in (3, 4):
             return ResolvedApiVersion.V3
         raise UnsupportedImmichVersion(
             f"Unsupported Immich major version {server_major}. "
-            "Supported major versions are 2 and 3. "
+            "Supported major versions are 2, 3 and 4. "
             "Set immich.api_version to 'v2' or 'v3' to use an explicit override."
         )
     assert_never(policy)

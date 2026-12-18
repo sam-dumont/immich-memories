@@ -1,4 +1,4 @@
-"""Real-Immich gate: the product reads a seeded library whole, on v2 and v3.
+"""Real-Immich gate: the product reads a seeded library whole, on v2, v3 and v4.
 
 Expectations come from the fixture script (tests/e2e/fake_library.py), never
 from what the server happened to answer last time.
@@ -40,7 +40,8 @@ def test_connects_and_speaks_the_release_it_was_started_on(gate_client, gate_ver
     version = gate_client.get_server_info()
     assert (version.major, version.minor, version.patch) == (major, minor, patch)
     assert version.prerelease is None
-    assert gate_client.get_api_version().value == f"v{major}"
+    # Immich 4 takes the requests Immich 3 takes: the client speaks the v3 wire to it.
+    assert gate_client.get_api_version().value == ("v2" if major == 2 else "v3")
 
 
 def test_the_fixture_month_reads_every_video_and_still(gate_client):

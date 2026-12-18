@@ -18,7 +18,7 @@ Allow this **in addition to what Immich uses**:
 | RAM | 4 GiB free for the app; the Compose file limits it to 4 GiB |
 | CPU | 2 cores, x86-64 or ARM64; 4 cores make rendering less painful |
 | Disk | about 25 GB plus 0.35 GB per 1,000 pictures and videos in your library for the persistent data volume (about 45 GB for 56,000), plus the image and finished films |
-| Immich | v2 or v3, reachable from the app, with an API key |
+| Immich | v2, v3 or v4, reachable from the app, with an API key |
 | Docker | Engine with Compose v2; Docker Desktop also works |
 | Python install | Python 3.11 to 3.13 and FFmpeg; see [uv / pip](./uv-pip.md) |
 
@@ -111,7 +111,7 @@ encoding and memory budget. In Docker, prefix both with
 ## Supported and tested
 
 Docker Compose is the primary install. SQLite and PostgreSQL are supported. The app supports
-Immich v2 and v3 API contracts, x86-64/ARM64 CPU deployments, NVIDIA CUDA inference and native
+Immich v2 and v3 API contracts (Immich 4 takes the v3 one), x86-64/ARM64 CPU deployments, NVIDIA CUDA inference and native
 Apple Silicon inference. Hardware and driver combinations still need checking on your machine;
 Terraform is an example module to adapt to your cluster.
 

@@ -69,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        immich: [v2, v32, v3]
+        immich: [v2, v32, v3, v4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -117,7 +117,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        immich: [v2, v32, v3]
+        immich: [v2, v32, v3, v4]
         database: ${{ fromJSON(needs.changes.outputs.store == 'true' && '["sqlite","postgresql"]' || '["sqlite"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -184,6 +184,11 @@ jobs:
       - name: Native shared people (3.3 final, ${{ matrix.database }})
         if: matrix.immich == 'v3'
         run: make test-native-sharing NATIVE_GATE_VERSION=v33-sharing NATIVE_GATE_DATABASE=${{ matrix.database }}
+
+      # The v4 leg's own images: v4-sharing pins the same refs as v4.
+      - name: Native shared people (4.0, ${{ matrix.database }})
+        if: matrix.immich == 'v4'
+        run: make test-native-sharing NATIVE_GATE_VERSION=v4-sharing NATIVE_GATE_DATABASE=${{ matrix.database }}
 
       - name: Upload Immich logs
         if: failure()
