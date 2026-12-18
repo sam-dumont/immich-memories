@@ -30,7 +30,12 @@ logger = logging.getLogger(__name__)
 
 
 # Pillow format names that FFmpeg can read directly as images.
-_FFMPEG_NATIVE_FORMATS = {"JPEG", "PNG", "BMP", "TIFF", "WEBP"}
+_FFMPEG_NATIVE_FORMATS = {"JPEG", "MPO", "PNG", "BMP", "TIFF", "WEBP"}
+
+# Pillow names a JPEG that carries more images after the first (an iPhone gain map
+# or depth map, an Ultra HDR gain map, a stereo pair) "MPO". Its first image is the
+# photo, with the EXIF orientation and the XMP a plain JPEG has (#3123).
+_JPEG_FORMATS = {"JPEG", "MPO"}
 
 
 # Missing gain-map metadata must preserve SDR brightness, not invent an HDR boost.
@@ -232,7 +237,7 @@ def prepare_photo_source(
         image_format = image.format
 
     # Check for UltraHDR JPEG gain map (Android/Pixel/Samsung)
-    if image_format == "JPEG":
+    if image_format in _JPEG_FORMATS:
         result = _try_ultrahdr_extraction(source_path, work_dir, max_size=max_size)
         if result is not None:
             return result
@@ -518,16 +523,22 @@ def _apply_hdr_gain_map(
 def _convert_via_pillow(
     source_path: Path, work_dir: Path, *, max_size: tuple[int, int] | None = None
 ) -> PreparedPhoto:
-    """Fallback: convert any Pillow-supported format to JPEG."""
-    from PIL import Image
+    """Fallback: convert any Pillow-supported format to JPEG, upright and capped.
 
-    img: PILImage.Image = Image.open(source_path)
-    if img.mode == "RGBA":
-        img = img.convert("RGB")
+    cv2 reads the result without its EXIF, so the orientation is applied to the
+    pixels here, as the native path does.
+    """
+    from PIL import Image, ImageOps
+
+    with Image.open(source_path) as opened:
+        icc_profile = opened.info.get("icc_profile")
+        img = ImageOps.exif_transpose(opened)
+        if img.mode == "RGBA":
+            img = img.convert("RGB")
+    img = _downscale_in_place(img, max_size)
     w, h = img.size
 
     out_path = work_dir / f"{source_path.stem}_converted.jpg"
-    icc_profile = img.info.get("icc_profile")
     save_kwargs = {"quality": 95}
     if icc_profile:
         save_kwargs["icc_profile"] = icc_profile

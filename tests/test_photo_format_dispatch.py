@@ -163,3 +163,81 @@ def test_an_avif_photo_is_converted_and_capped(tmp_path):
     assert (prepared.width, prepared.height) == (24, 16)
     with Image.open(prepared.path) as image:
         assert image.format == "JPEG"
+
+
+_ORIENTATION = 274
+_ROTATE_90_CW = 6  # WHY: 6 = rotate 90 degrees clockwise to display
+
+
+def _oriented_exif() -> Image.Exif:
+    exif = Image.Exif()
+    exif[_ORIENTATION] = _ROTATE_90_CW
+    return exif
+
+
+@pytest.mark.parametrize("container", ["JPEG", "MPO"])
+def test_a_sideways_jpeg_displays_upright_whatever_pillow_calls_it(tmp_path, container):
+    """iPhone JPEGs with a gain map or depth image are MPO to Pillow: a JPEG with more
+    frames after the first. The first frame is the photo and keeps its EXIF orientation."""
+    source = tmp_path / "IMG_0001.jpg"
+    stored = Image.new("RGB", (400, 200), "blue")
+    if container == "MPO":
+        extra = Image.new("RGB", (100, 50), "white")
+        stored.save(source, "MPO", save_all=True, append_images=[extra], exif=_oriented_exif())
+    else:
+        stored.save(source, "JPEG", exif=_oriented_exif())
+    with Image.open(source) as opened:
+        assert opened.format == container
+
+    prepared = animator.prepare_photo_source(source, tmp_path, max_size=(4000, 4000))
+
+    assert (prepared.width, prepared.height) == (200, 400)
+    with Image.open(prepared.path) as image:
+        assert image.size == (200, 400)
+
+
+def test_an_upright_mpo_keeps_the_fast_path_and_reads_as_its_first_frame(tmp_path):
+    import cv2
+
+    source = tmp_path / "IMG_0001.jpg"
+    Image.new("RGB", (48, 32), "blue").save(
+        source, "MPO", save_all=True, append_images=[Image.new("RGB", (16, 8), "white")]
+    )
+
+    prepared = animator.prepare_photo_source(source, tmp_path, max_size=(96, 96))
+
+    assert prepared.path == source
+    pixels = cv2.imread(str(prepared.path), cv2.IMREAD_UNCHANGED)
+    assert pixels.shape[:2] == (32, 48)
+    assert pixels[16, 24][0] > 200, "the photo, not the white second frame"
+
+
+def test_an_ultrahdr_jpeg_that_pillow_calls_mpo_keeps_its_gain_map(tmp_path):
+    """Pillow keeps a gain-mapped JPEG as JPEG only when its first XMP spells
+    ` hdrgm:Version="`; any other whitespace before the attribute makes it an MPO."""
+    fixture = lfs_fixture(HDR_SAMPLES / "ultrahdr_colorful_daisies.jpg")
+    data = fixture.read_bytes()
+    marker = data.index(b' hdrgm:Version="')
+    source = tmp_path / "PXL_0001.jpg"
+    source.write_bytes(data[:marker] + b"\n" + data[marker + 1 :])
+    with Image.open(source) as opened:
+        assert opened.format == "MPO"
+
+    prepared = animator.prepare_photo_source(source, tmp_path, max_size=(128, 128))
+
+    assert prepared.has_gain_map
+    assert prepared.peak_nits > 203
+    assert max(prepared.width, prepared.height) <= 128
+
+
+def test_the_pillow_fallback_honours_exif_orientation_and_the_cap(tmp_path):
+    """Whatever format ends up in the fallback is shown the way its EXIF says."""
+    source = tmp_path / "IMG_0001.jpg"
+    Image.new("RGB", (400, 200), "blue").save(source, "JPEG", exif=_oriented_exif())
+
+    prepared = animator._convert_via_pillow(source, tmp_path, max_size=(100, 100))
+
+    assert (prepared.width, prepared.height) == (50, 100)
+    with Image.open(prepared.path) as image:
+        assert image.size == (50, 100)
+        assert image.getexif().get(_ORIENTATION, 1) == 1
