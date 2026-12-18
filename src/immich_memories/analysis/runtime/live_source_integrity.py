@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack
@@ -13,6 +14,8 @@ from typing import Protocol
 
 from immich_memories.analysis.film.contract import StructurePlanningInput
 from immich_memories.processing.probe_cache import ProbeError, VideoProbe
+
+logger = logging.getLogger(__name__)
 
 
 class PresentationProbe(Protocol):
@@ -24,7 +27,12 @@ class PresentationProbe(Protocol):
 
 
 class OriginalSourceIntegrity:
-    """Persist valid and media-invalid answers; infrastructure failures remain failures."""
+    """Persist valid and media-invalid answers; an unverified clip is a still this run only.
+
+    A probe that could not finish (a timeout, metadata FFprobe did not report) is no
+    evidence about the bytes, so it is never stored as a verdict. One clip still never
+    ends the film over it: the Live Photo plays as its still and the next run asks again.
+    """
 
     def __init__(
         self,
@@ -48,19 +56,22 @@ class OriginalSourceIntegrity:
         initial = path.stat()
         with path.open("rb") as source:
             digest = hashlib.file_digest(source, "sha256").hexdigest()
-        identity = {
-            "source_sha256": digest,
-            "video_stream_index": self.probes.get(path).video_stream_index,
-            "decoder_identity": self.probes.decoder_identity(),
-            "presentation_policy": self.policy,
-        }
-        key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-        record = self.directory / f"{key}.json"
-        cached = self._cached(record, identity)
-        if cached is not None:
-            self._unchanged(path, initial)
-            return cached
-        proof = self._checked(path)
+        identity: dict[str, object] = {"source_sha256": digest, "presentation_policy": self.policy}
+        try:
+            identity |= {
+                "video_stream_index": self.probes.get(path).video_stream_index,
+                "decoder_identity": self.probes.decoder_identity(),
+            }
+            key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+            record = self.directory / f"{key}.json"
+            cached = self._cached(record, identity)
+            if cached is not None:
+                self._unchanged(path, initial)
+                return cached
+            proof = self._checked(path)
+        except ProbeError as error:
+            logger.warning("Live Photo clip plays as its still this run: %s", error)
+            return identity | {"valid": False, "reason": "presentation-unverified"}
         self._unchanged(path, initial)
         if any(proof.get(key) != value for key, value in identity.items()):
             raise ValueError("Original presentation proof changed its source or decoder identity")
@@ -95,13 +106,12 @@ class OriginalSourceIntegrity:
         return None
 
     def _checked(self, path: Path) -> dict:
+        """The stored verdict; a ProbeError without media evidence propagates."""
+        from immich_memories.processing.probe_cache import PresentationIntegrityError
+
         try:
             return self.probes.complete_video_presentation(path) | {"valid": True}
-        except ProbeError as error:
-            from immich_memories.processing.probe_cache import PresentationIntegrityError
-
-            if not isinstance(error, PresentationIntegrityError):
-                raise
+        except PresentationIntegrityError as error:
             return dict(error.evidence) | {"valid": False, "reason": error.reason}
 
 
