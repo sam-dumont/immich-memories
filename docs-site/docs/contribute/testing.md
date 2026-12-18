@@ -140,7 +140,7 @@ does, on Immich 2.7, 3.2, 3.3 and 4.0 when the change scope calls for it (see [C
 | store | a `people scan` and a `pictures never-use` read back from the store, a second `prepare` of the month changes no banked fact, and a rendered film is in the run history with its phases |
 
 Choose the server with `IMMICH_GATE_VERSION=v2` (2.7.5), `v32` (3.2.4), `v3` (3.3.3, the
-default) or `v4` (4.0.0-rc.3 until 4.0.0 ships; re-pin it to the final's digest then). Locally,
+default) or `v4` (4.0.0). Locally,
 each version can run on either store backend. CI runs all four with SQLite
 for applicable changes and adds PostgreSQL when the store changes.
 `IMMICH_GATE_DATABASE=postgresql` starts a throwaway `postgres:16` for the run, in CI too (a job
@@ -184,7 +184,7 @@ When it goes red:
    will fix in its next candidate gets an upstream issue linked from ours, and ours waits.
 3. Close the issue once the leg is green again. A new candidate gets its own issue.
 
-When Immich's final ships, re-pin the `v4` cell to the final's digest; the rc leg goes quiet
+When an Immich final ships, re-pin its cell to the final's digest; the rc leg goes quiet
 until the next candidate.
 
 In CI the pinned images come from the Actions cache, not the registries: one `docker save` tarball per
@@ -326,4 +326,4 @@ The gates cover the partner-only person episode, selected-owner scope, timeline 
 favourites on absorbed copies, read-only keys and upstream person merges. The 3.3 and later gates also
 check people-sharing roles and revocation. The 3.2 fixture connects manually assigned faces
 through the disposable database; it does not test recognition accuracy. Production fetching
-never writes cluster or sharing state. The pinned versions are 3.2.4, 3.3.3, 3.4.3 and 4.0.0-rc.3.
+never writes cluster or sharing state. The pinned versions are 3.2.4, 3.3.3, 3.4.3 and 4.0.0.

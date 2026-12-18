@@ -442,8 +442,7 @@ IMMICH_GATE_SERVER_v32 := ghcr.io/immich-app/immich-server:v3.2.4@sha256:d317916
 IMMICH_GATE_SERVER_v3 := ghcr.io/immich-app/immich-server:v3.3.3@sha256:bae7664ff3aa4c2c1fcbdcdd86b40b105643c5f861f3e6a770fc760089f25862
 IMMICH_GATE_VALKEY_v3 := docker.io/valkey/valkey:9@sha256:70739f85ad2ee01a726a965584a0f94895f01b0c60b3cc8b0aeef11eaa6888cf
 IMMICH_GATE_VALKEY_v32 := $(IMMICH_GATE_VALKEY_v3)
-# The newest 4.0 release candidate until 4.0.0 ships; re-pin to the final's digest then.
-IMMICH_GATE_SERVER_v4 := ghcr.io/immich-app/immich-server:v4.0.0-rc.3@sha256:82fbc2693b38ea1e9957de0eb526266e7b4f4eb64d5ae79da3b740c91bfadaeb
+IMMICH_GATE_SERVER_v4 := ghcr.io/immich-app/immich-server:v4.0.0@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0
 IMMICH_GATE_VALKEY_v4 := $(IMMICH_GATE_VALKEY_v3)
 # Immich's newest release candidate, when one is ahead of its newest release: no pin here,
 # `make test-immich-gate-rc` resolves it (scripts/immich_latest_rc.py) and passes it in.
