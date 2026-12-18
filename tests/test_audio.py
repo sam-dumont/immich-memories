@@ -265,8 +265,8 @@ class TestMusicStepsAsideForSourceMusic:
 
         config = MixConfig(ducking=DuckingConfig(), mute_windows=[(10.0, 14.5)])
 
-        parts = _build_ducking_filter(config, config.ducking, video_duration=30.0)
-        music_chain = next(p for p in parts if p.startswith("[1:a]"))
+        parts = _build_ducking_filter(config, config.ducking, 30.0, Path("music.mp3"))
+        music_chain = next(p for p in parts if p.startswith("amovie=music.mp3,"))
 
         assert "between(t,10.0,14.5)" in music_chain
         assert "volume=" in music_chain
@@ -276,8 +276,8 @@ class TestMusicStepsAsideForSourceMusic:
 
         config = MixConfig(ducking=DuckingConfig())
 
-        parts = _build_ducking_filter(config, config.ducking, video_duration=30.0)
-        music_chain = next(p for p in parts if p.startswith("[1:a]"))
+        parts = _build_ducking_filter(config, config.ducking, 30.0, Path("music.mp3"))
+        music_chain = next(p for p in parts if p.startswith("amovie=music.mp3,"))
 
         assert "between(" not in music_chain
 

@@ -7,6 +7,7 @@ one after the other, so it shares nothing and the film keeps its length.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import numpy as np
@@ -26,6 +27,10 @@ class _Sink:
 
     def write_frame(self, frame: np.ndarray) -> None:
         self.frames.append(frame.copy())
+
+
+def _segments(count: int) -> list[Path]:
+    return [Path(f"/w/segment_{i}.wav") for i in range(count)]
 
 
 def _clips(*seconds: float, music: bool = False) -> list[AssemblyClip]:
@@ -73,11 +78,24 @@ def test_each_join_shortens_the_film_by_its_overlap_only() -> None:
 
 
 def test_the_sound_crossfades_over_the_same_overlap_and_dips_on_its_own() -> None:
-    graph = _build_merge_graph(4, ["fade", "long_fade", "dip"], 0.5)
+    graph = _build_merge_graph(_segments(4), ["fade", "long_fade", "dip"], 0.5)
     assert "acrossfade=ns=24000" in graph
     assert "acrossfade=ns=48000" in graph
     assert graph.count("concat") == 1
     assert _dip_seconds(["fade", "dip"], 3, 0.5) == [(0, 0), (0, 0.5), (0.5, 0)]
+
+
+def test_every_join_reads_its_clips_from_inside_the_graph() -> None:
+    """#3114: FFmpeg 7 reads each `-i` file on its own thread, so a short clip
+    reached end of file before the long one before it was drained, and
+    `acrossfade` ended the film's sound there. A source in the graph only reads
+    when the join asks it to."""
+    segments = _segments(3)
+    graph = _build_merge_graph(segments, ["fade", "dip"], 0.5)
+    assert [s.split(",")[0] for s in graph.split(";")[:3]] == [
+        f"amovie={path}" for path in segments
+    ]
+    assert not re.search(r"\[\d+:a\]", graph), "a join must not read a command-line input"
 
 
 def test_captions_and_music_windows_keep_out_of_each_join() -> None:

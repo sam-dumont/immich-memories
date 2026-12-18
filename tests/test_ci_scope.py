@@ -363,6 +363,20 @@ def test_the_assembly_suite_also_runs_on_macos_with_homebrews_ffmpeg():
     assert "make dev-test-integration test-integration-assembly" in [s.get("run") for s in steps]
 
 
+def test_the_audio_mixing_suite_also_runs_on_the_images_ffmpeg():
+    """Ubuntu's FFmpeg 6.1 hid joins that the image's FFmpeg 7 cut short (#3114)."""
+    job = yaml_load(WORKFLOWS / "ci.yml")["jobs"]["integration-image-ffmpeg"]
+    condition = " ".join(str(job["if"]).split())
+
+    assert "github.event_name != 'pull_request'" in condition
+    assert (
+        "contains(fromJSON(needs.changes.outputs.integration_suites), 'audio-mixing')" in condition
+    )
+    assert "make test-integration-audio-mixing-image-ffmpeg" in [s.get("run") for s in job["steps"]]
+    ci_success = yaml_load(WORKFLOWS / "ci.yml")["jobs"]["ci-success"]
+    assert "integration-image-ffmpeg" in ci_success["needs"]
+
+
 def test_ci_ffmpeg_follows_the_documented_mac_setup_and_has_zscale():
     steps = yaml_load(ROOT / ".github" / "actions" / "install-ffmpeg" / "action.yml")["runs"][
         "steps"
@@ -499,6 +513,10 @@ def test_one_cell_records_the_coverage_in_all_its_shards(ci_scope, event):
         ),
         (["src/immich_memories/photos/animator.py"], ["photos"]),
         (["src/immich_memories/audio/mixer.py"], ["audio-mixing"]),
+        (
+            ["src/immich_memories/processing/streaming_audio.py"],
+            ["assembly", "audio-mixing", "processing"],
+        ),
         (["src/immich_memories/generate.py"], ["assembly"]),
         (["src/immich_memories/delivery_timestamp.py"], ["assembly", "audio-mixing"]),
         (["src/immich_memories/speech/fireredvad.py"], ["assembly"]),

@@ -24,6 +24,7 @@ from immich_memories.processing.caption_image import (
     render_caption,
     text_width,
 )
+from immich_memories.processing.ffmpeg_runner import filter_path
 from immich_memories.processing.join_policy import edge_frames
 from immich_memories.titles.letter_case import display_upper
 from immich_memories.titles.text_layout import shrink_to_width
@@ -181,18 +182,6 @@ def _escape(text: str) -> str:
     return stripped
 
 
-def _filter_path(path: object) -> str:
-    """A file path as a filter option value inside a filter graph.
-
-    WHY (#2348): FFmpeg unescapes the graph first, then the filter's options, so
-    one level of quoting is spent before the option parser sees the value. A ':'
-    (a Windows drive) or an apostrophe (a home folder) then broke every caption.
-    Escape once for the options, then once more for the graph.
-    """
-    option = "".join("\\" + c if c in "\\':" else c for c in str(path))
-    return "".join("\\" + c if c in "\\'[],;" else c for c in option)
-
-
 def _overlay(label: str, text: str, style: CaptionStyle, x: int, y: int, window: str) -> str:
     """An `overlay` of the caption's image, as a piece of the decoder's filter chain.
 
@@ -207,7 +196,7 @@ def _overlay(label: str, text: str, style: CaptionStyle, x: int, y: int, window:
     """
     path, dx, dy = render_caption(text, style)
     return (
-        f"null[{label}_frame];movie={_filter_path(path)},scale=out_range=tv,setparams=range=tv[{label}_text];"
+        f"null[{label}_frame];movie={filter_path(path)},scale=out_range=tv,setparams=range=tv[{label}_text];"
         f"[{label}_frame][{label}_text]overlay=x={x + dx}:y={y + dy}{window}"
     )
 
@@ -314,7 +303,7 @@ def _drawtext_options(font_size: int, is_hdr: bool, font_path: str | None) -> st
         ":shadowcolor=black@0.35"
         f":shadowx={max(1, font_size // 32)}:shadowy={max(1, font_size // 32)}"
     )
-    return f":fontfile={_filter_path(font_path)}{options}" if font_path else options
+    return f":fontfile={filter_path(font_path)}{options}" if font_path else options
 
 
 def _fitted_place(place: str, font_path: str, font_size: int, max_width: int) -> tuple[str, int]:

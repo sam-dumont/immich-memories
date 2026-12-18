@@ -15,7 +15,10 @@ ROOT = Path(__file__).resolve().parents[1]
     "changed, expected",
     [
         ("src/immich_memories/generate_music.py", {"assembly"}),
-        ("src/immich_memories/processing/streaming_audio.py", {"assembly", "processing"}),
+        (
+            "src/immich_memories/processing/streaming_audio.py",
+            {"assembly", "audio-mixing", "processing"},
+        ),
         ("src/immich_memories/web/job_routes.py", set()),
     ],
 )

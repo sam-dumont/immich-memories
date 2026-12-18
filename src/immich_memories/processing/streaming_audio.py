@@ -15,6 +15,7 @@ from immich_memories.delivery_timestamp import (
     stamp_capture_instant,
 )
 from immich_memories.processing.ffmpeg_runner import (
+    audio_file_source,
     ffmpeg_error_excerpt,
     ffmpeg_exit_reason,
     filter_complex_from_file,
@@ -119,15 +120,21 @@ def _dip_seconds(
 
 
 def _build_merge_graph(
-    count: int,
+    segments: list[Path],
     transitions: list[str],
     fade_duration: float,
     tail: str = "",
 ) -> str:
-    """Build the crossfade/concat chain over already-rendered audio segments."""
+    """Build the crossfade/concat chain over already-rendered audio segments.
+
+    The graph reads the segments itself rather than taking them as `-i` inputs:
+    see audio_file_source for why a join must not race its inputs (#3114).
+    """
     if not transitions:
-        return f"[0:a]{AUDIO_FORMAT}[aout]{tail}"
-    filter_parts = [f"[{i}:a]{AUDIO_FORMAT}[a{i}]" for i in range(count)]
+        return f"{audio_file_source(segments[0])},{AUDIO_FORMAT}[aout]{tail}"
+    filter_parts = [
+        f"{audio_file_source(segment)},{AUDIO_FORMAT}[a{i}]" for i, segment in enumerate(segments)
+    ]
     current_label = "a0"
     for i, transition in enumerate(transitions):
         next_label = f"a{i + 1}"
@@ -270,20 +277,16 @@ def _run_merge(
     encode_args: list[str],
 ) -> None:
     """Crossfade one bounded group of segments into a single output."""
-    inputs: list[str] = []
-    for segment in segments:
-        inputs.extend(["-i", str(segment)])
     # WHY: the graph grows by ~250 bytes per clip and Linux caps one argv string
     # at 128 KB, so past ~500 clips exec fails with "Argument list too long"
     # before FFmpeg even starts (#780). A script file has no such cap.
     graph_path = output_path.with_suffix(".filter_complex.txt")
     graph_path.write_text(
-        _build_merge_graph(len(segments), transitions, fade_duration, tail), encoding="utf-8"
+        _build_merge_graph(segments, transitions, fade_duration, tail), encoding="utf-8"
     )
     cmd = [
         "ffmpeg",
         "-y",
-        *inputs,
         *filter_complex_from_file(graph_path),
         "-map",
         map_label,
