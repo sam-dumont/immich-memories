@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import importlib.util
+from pathlib import Path
+
 import pytest
 
 from immich_memories.audio.generators import flash_plan as plan_module
@@ -14,11 +17,11 @@ from immich_memories.audio.generators.ace_step_model_choice import (
 from immich_memories.audio.generators.flash_plan import plan_for_apple, plan_for_gpu, rungs
 
 
-def test_an_8_gb_pascal_card_runs_the_bf16_model_staged_on_the_old_torch():
+def test_an_8_gb_pascal_card_runs_the_int4_model_staged_on_the_old_torch():
     plan = plan_for_gpu(8.0, 6.1, 31.0)
 
     assert plan.runtime == "nanovllm" and plan.staged and plan.bits is None
-    assert plan.language_model_folder == "lm"
+    assert plan.language_model_folder == "lm-int4"
     assert plan.env == {
         "ACEMUSIC_LOW_VRAM": "1",
         "ACEMUSIC_SPLIT_VOCAB": "1",
@@ -34,12 +37,20 @@ def test_a_turing_card_turns_compile_off_and_the_half_decoder_off_and_keeps_the_
     assert plan.torch_spec is None
 
 
-def test_a_staged_nvidia_take_needs_16_gib_of_host_memory_whatever_the_card():
-    # Measured peaks: Pascal 11.1 GiB, Turing 12.7 GiB of resident memory; 8 GiB was killed.
+def test_a_staged_nvidia_take_needs_14_gib_of_host_memory_so_a_16_gb_machine_passes():
+    # Measured peaks: Pascal 11.1 GB, Turing 12.7 GB resident; 8 GiB was killed; 16 GB reports 15.
     for cc in (6.1, 7.5, 8.6):
         assert plan_for_gpu(8.0, cc, 8.0) is None
-        assert plan_for_gpu(8.0, cc, 15.9) is None
-        assert plan_for_gpu(8.0, cc, 16.0) is not None
+        assert plan_for_gpu(8.0, cc, 13.9) is None
+        assert plan_for_gpu(8.0, cc, 15.0) is not None
+
+
+def test_an_8_gb_turing_card_loads_int4_with_every_low_memory_switch():
+    plan = plan_for_gpu(8.0, 7.5, 32.0)
+
+    assert plan.language_model_folder == "lm-int4"
+    assert plan.env["ACEMUSIC_LOW_VRAM"] == "1" and plan.env["ACEMUSIC_SPLIT_VOCAB"] == "1"
+    assert plan.env["ACEMUSIC_AUDIO_VRAM_GIB"] == "3.5"
 
 
 def test_an_ampere_card_keeps_flashs_defaults():
@@ -48,7 +59,9 @@ def test_an_ampere_card_keeps_flashs_defaults():
     assert plan.env == {} and plan.torch_spec is None and plan.language_model_folder == "lm"
 
 
-@pytest.mark.parametrize(("gib", "folder"), [(4.0, "lm-int4"), (6.0, "lm-int4"), (8.0, "lm")])
+@pytest.mark.parametrize(
+    ("gib", "folder"), [(4.0, "lm-int4"), (6.0, "lm-int4"), (8.0, "lm-int4"), (12.0, "lm")]
+)
 def test_a_small_card_loads_the_int4_folder_through_target(gib, folder):
     assert plan_for_gpu(gib, 8.6, 32.0).language_model_folder == folder
 
@@ -102,7 +115,7 @@ def test_a_plan_already_that_light_has_nothing_behind_it():
 
 
 def test_the_script_prints_the_plan_as_shell_assignments(monkeypatch, capsys):
-    monkeypatch.setattr(plan_module, "nvidia_card", lambda: (8.0, 6.1))
+    monkeypatch.setattr(plan_module, "nvidia_card", lambda: (12.0, 6.1))
     monkeypatch.setattr(plan_module, "host_ram_gib", lambda: 16.0)
 
     assert plan_module.main(["shell"]) == 0
@@ -115,3 +128,15 @@ def test_the_script_says_so_on_a_host_without_a_card(monkeypatch, capsys):
 
     assert plan_module.main(["shell"]) == 1
     assert "cannot run" in capsys.readouterr().err
+
+
+def test_the_weights_fetch_holds_only_the_language_model_folder_the_plan_picked():
+    spec = importlib.util.spec_from_file_location(
+        "fetch_flash_weights", Path(__file__).parent.parent / "scripts" / "fetch_flash_weights.py"
+    )
+    fetch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fetch)
+
+    patterns = fetch.patterns_for("lm-int4")
+
+    assert "lm-int4/*" in patterns and "lm/*" not in patterns

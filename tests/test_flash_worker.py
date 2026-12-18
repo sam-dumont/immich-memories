@@ -154,3 +154,48 @@ def test_the_script_writes_its_answer_where_it_is_told(flash, tmp_path, monkeypa
     runpy.run_path(flash_worker.__file__, run_name="__main__")
 
     assert json.loads(result_path.read_text())["bpm"] == 100
+
+
+def _fake_venv(tmp_path: Path, *, wrapper: bool) -> str:
+    bin_dir = tmp_path / "venv" / "bin"
+    bin_dir.mkdir(parents=True)
+    if wrapper:
+        (bin_dir / "cc").write_text("#!/bin/sh\n")
+    return str(bin_dir / "python")
+
+
+def test_triton_gets_the_zig_wrapper_when_the_host_has_no_c_compiler(tmp_path, monkeypatch):
+    # WHY: the int4 path runs Triton, which compiles a C helper; a bare host or container died
+    # with "Failed to find C compiler" until CC pointed at the ziglang wrapper in Flash's venv.
+    monkeypatch.delenv("CC", raising=False)
+    monkeypatch.setattr(flash_worker.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=True))
+
+    flash_worker._use_a_c_compiler()
+
+    assert flash_worker.os.environ["CC"] == str(tmp_path / "venv" / "bin" / "cc")
+
+
+@pytest.mark.parametrize("has_compiler,preset", [(True, None), (False, "/opt/my-cc")])
+def test_a_real_compiler_or_a_set_cc_is_left_alone(tmp_path, monkeypatch, has_compiler, preset):
+    monkeypatch.delenv("CC", raising=False)
+    if preset:
+        monkeypatch.setenv("CC", preset)
+    monkeypatch.setattr(
+        flash_worker.shutil, "which", lambda _name: "/usr/bin/gcc" if has_compiler else None
+    )
+    monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=True))
+
+    flash_worker._use_a_c_compiler()
+
+    assert flash_worker.os.environ.get("CC") == preset
+
+
+def test_no_wrapper_means_cc_stays_unset(tmp_path, monkeypatch):
+    monkeypatch.delenv("CC", raising=False)
+    monkeypatch.setattr(flash_worker.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=False))
+
+    flash_worker._use_a_c_compiler()
+
+    assert "CC" not in flash_worker.os.environ

@@ -31,3 +31,13 @@ def test_the_script_fetches_its_helpers_without_curl_or_git():
 
     assert "curl" not in text
     assert "git clone" not in text and "git+" not in text
+
+
+def test_zig_is_installed_for_every_nvidia_install_not_only_when_the_host_lacks_a_compiler_today():
+    # WHY: Triton (the int4 path) needs a C compiler at run time, and a container image can lose
+    # its gcc after install; the worker only uses the wrapper when the host has no compiler.
+    text = SCRIPT.read_text()
+    block = text.split('if [ "$EXTRAS" = pytorch ]')[1].split("fetch_flash_weights")[0]
+
+    assert "command -v" not in block
+    assert "ziglang" in block and '"$VENV/bin/cc"' in block

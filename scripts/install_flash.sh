@@ -9,7 +9,7 @@
 # What it adds on NVIDIA hosts, each from a failure on a real card (see flash_plan.py):
 #   - the `pytorch` extra only, so no vLLM: Flash then runs its captured-graph runtime;
 #   - torch 2.14.1 (cu126) on Pascal and Volta, whose kernels the default wheel lacks;
-#   - a `cc` wrapper (the ziglang package) when the host has no C compiler, for Triton.
+#   - a `cc` wrapper (the ziglang package) for Triton, which the worker uses when the host has no C compiler.
 set -eu
 
 REF="${FLASH_REF:-v0.3.1}"
@@ -58,8 +58,9 @@ $UV pip install --python "$VENV/bin/python" \
   "acemusic[$EXTRAS] @ https://github.com/ACE-Music/ACE-Music-V1-Flash/archive/refs/tags/$REF.tar.gz" \
   'huggingface_hub>=0.30'
 
-if [ "$EXTRAS" = pytorch ] && ! command -v cc >/dev/null 2>&1 \
-   && ! command -v gcc >/dev/null 2>&1 && ! command -v clang >/dev/null 2>&1; then
+if [ "$EXTRAS" = pytorch ]; then
+  # Always, not only when the host has no compiler today: the worker uses this wrapper only
+  # when no cc, gcc or clang is on PATH and CC is unset.
   $UV pip install --python "$VENV/bin/python" ziglang
   printf '#!/bin/sh\nexec "$(dirname "$0")/python" -m ziglang cc "$@"\n' > "$VENV/bin/cc"
   chmod +x "$VENV/bin/cc"
