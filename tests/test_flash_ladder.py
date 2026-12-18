@@ -27,7 +27,7 @@ from immich_memories.audio.music_generator_models import VideoTimeline
 from immich_memories.audio.music_pipeline import MusicPipeline
 from tests.generated_audio_fixtures import write_audio
 
-PASCAL = HostMemory(gpu_gib=8.0, compute_cap=6.1, host_ram_gib=32.0)
+PASCAL = HostMemory(gpu_gib=11.0, compute_cap=6.1, host_ram_gib=32.0)
 BIG_MAC = HostMemory(unified_gib=128.0, chip="Apple M5 Max")
 BIG_MAC_WITH_XL = BIG_MAC
 

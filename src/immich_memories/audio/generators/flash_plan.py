@@ -14,23 +14,26 @@ loads the `lm/` folder (BF16) or a pack-quantized one given as `--target`; `--bi
 pick `lm-int4` there. What is encoded below was run on two cluster cards, each with
 Flash v0.3.1 and the `pytorch` extra, a 30 s take through `scripts/flash_probe.py`:
 
-* GTX 1070 (Pascal, 6.1, 8 GB): works staged with the BF16 language model, `ACEMUSIC_LOW_VRAM=1`
+* GTX 1070 (Pascal, 6.1, 8 GB): worked staged with the BF16 language model, `ACEMUSIC_LOW_VRAM=1`
   and `ACEMUSIC_SPLIT_VOCAB=1`. 350 s wall, peak 7,473 MiB of VRAM, 11,074 MiB of host memory,
   75 bpm. The default torch (2.16, CUDA 13.2) has no Pascal kernels ("no kernel image"); torch
   2.14.1 from the cu126 index does.
-* T1000 (Turing, 7.5): the same plan plus `ACEMUSIC_COMPILE=0` and `ACEMUSIC_DECODER_HALF=0`
-  and `ACEMUSIC_AUDIO_VRAM_GIB=3.5`. 313 s wall, peak 7,320 MiB of VRAM, 12,686 MiB of host
-  memory, 77 bpm. Before that: with TorchInductor on, the worker went past 8 GiB of host memory
-  and thrashed; with compile off and the float16 decoder it rendered and then failed with
-  `non-finite latent or PCM` (Turing has no BF16); with the float32 decoder at 8 GiB of host
-  memory it was OOM-killed.
+* T1000 (Turing, 7.5, 8 GB): the same plus `ACEMUSIC_COMPILE=0`, `ACEMUSIC_DECODER_HALF=0` and
+  `ACEMUSIC_AUDIO_VRAM_GIB=3.5`. With the BF16 model: 313 s cold, peak 7,320 MiB of VRAM,
+  12,686 MiB of host memory. With `lm-int4` (the plan for 8 GB): 298 s cold (language model about
+  148 s, DiT and decoder about 146 s), 192 s warm (63 s and 125 s), peak 3,694 MiB of VRAM,
+  10.5 to 11.7 GB of host memory, audio fine. INT4 without LOW_VRAM and SPLIT_VOCAB ran out of
+  CUDA memory in the DiT (7.58 GB peak). Before that: with TorchInductor on, the worker went past
+  8 GiB of host memory and thrashed; with compile off and the float16 decoder it rendered and then
+  failed with `non-finite latent or PCM` (Turing has no BF16); with the float32 decoder at 8 GiB
+  of host memory it was OOM-killed.
 
-Both peaks of host memory sit between 11 and 12.7 GiB, so `MIN_NVIDIA_HOST_RAM_GIB` is 16 for
-every staged NVIDIA plan. These cards take 5 to 6 minutes for 30 s of music; they are a way to
-make music on a machine that has one, and a cluster should use the Mac instead.
+The worst peak of host memory is 12.7 GB, so `MIN_NVIDIA_HOST_RAM_GIB` is 14 GiB: a 16 GB machine
+reports 15 GiB and must pass. Cards of 8.5 GiB and below load `lm-int4`. These cards take 3 to 6
+minutes for 30 s of music; they are a way to make music on a machine that has one, and a cluster
+should use the Mac instead.
 
-Not run: Ampere and newer, cards of 6 GB or less (they load `lm-int4` through `--target`), and
-cards of 10 GB or more. They get the same runtime and Flash's own memory switches for their size.
+Not run: Ampere and newer, cards of 6 GB or less, and cards of 10 GB or more. They get the same runtime and Flash's own memory switches for their size.
 Triton compiles a small launcher at run time and needs a C compiler; `install_flash.sh` adds one
 (the `ziglang` package behind a `cc` wrapper) where the host has none.
 """
@@ -48,9 +51,10 @@ from pathlib import Path
 SMALLEST_GPU_GIB = 3.5
 # Apple silicon: a staged 60 s take measured about 7 GB of system memory; see the docs.
 APPLE_FLOOR_GIB = 16.0
-# Host memory a staged NVIDIA take needs: a Pascal take peaked at 11.1 GiB and a Turing one at
-# 12.7 GiB of resident memory; 8 GiB was OOM-killed.
-MIN_NVIDIA_HOST_RAM_GIB = 16.0
+# Host memory a staged NVIDIA take needs: the worst measured peak is 12.7 GB resident (Turing,
+# BF16), and 8 GiB was OOM-killed. A 16 GB machine reports about 15 GiB, so the floor is 14 GiB:
+# that is the peak plus a margin, and it keeps 16 GB hosts in.
+MIN_NVIDIA_HOST_RAM_GIB = 14.0
 # torch builds with kernels for Pascal and Volta; the default wheel has none.
 OLD_GPU_TORCH = "torch==2.14.1"
 OLD_GPU_TORCH_INDEX = "https://download.pytorch.org/whl/cu126"
@@ -92,8 +96,10 @@ def plan_for_apple(chip: str) -> FlashPlan:
 _AUDIO_VRAM = ((5.5, 3.0), (6.5, 4.0), (8.5, 3.5), (12.5, 4.0))
 _LOW_VRAM_UP_TO = 12.5
 _SPLIT_VOCAB_UP_TO = 10.5
-# Up to here the language model is Flash's INT4 folder, which loads through --target.
-_INT4_UP_TO = 6.5
+# Up to here the language model is Flash's INT4 folder, which loads through --target. It is 8.5
+# because a T1000 (8 GB) measured BF16 at 7,320 MiB of VRAM, with no room left for the DiT, and
+# INT4 at 3,694 MiB; a card sold as 8 GB reports up to 8.5 GiB. Bigger cards keep BF16.
+_INT4_UP_TO = 8.5
 
 
 def plan_for_gpu(
