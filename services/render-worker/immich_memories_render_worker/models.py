@@ -77,6 +77,9 @@ class Clip(Contract):
     # The clip's own audio is music or singing (#1951): the mix steps the soundtrack
     # aside over its window.
     has_music: bool = False
+    # Speech heard in the source, (start, end) seconds on its own clock: J and L cuts
+    # keep every word whole (#2474).
+    speech: list[tuple[float, float]] = Field(default_factory=list, max_length=1000)
     llm_emotion: str | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")

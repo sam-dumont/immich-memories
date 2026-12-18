@@ -92,6 +92,14 @@ The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard 
 
 A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
 
+### Sound at a join
+
+Between two videos, the sound doesn't always change with the picture. When the next video opens on someone talking, its sound starts 0.3 to 0.7 s before its picture, so the sentence is heard from its first word (a J cut). When the outgoing video ends on speech, its sound carries over the first moments of the next picture until the word is done (an L cut). The sound that plays early or late is the video's own, from just outside the part the film shows, and the film keeps its length. On a dissolve, the sound's crossfade moves the same way: earlier for a J, later for an L.
+
+A split never cuts a word of the video that gives way, so when both videos talk across the join, or when one of them is a photo, a card or a video whose sound is music, the sound changes with the picture as usual. Every plain cut ramps the two sounds out and in over 10 ms, so the splice doesn't click. It uses the speech the cut heard while choosing clips: without the speech detector (`immich-memories[editorial]`), every join keeps its sound with its picture.
+
+Expect a few per long film, not one per join: clips are already chosen to end between words. The render log names each one, for example `Sound at the joins: 1 J, 0 L, 29 with their picture: J 0.50 s at 0:25.8`.
+
 ## Styles
 
 Choose **Title style** under **Render** for one film. **As configured** keeps the saved default. The choices are **Auto (match the mood)**, **Random**, **Modern warm**, **Elegant minimal**, **Vintage charm**, **Playful bright** and **Soft romantic**. For a lasting default:

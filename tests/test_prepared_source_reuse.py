@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -617,3 +618,37 @@ def test_an_edited_photo_with_no_immich_to_ask_is_prepared_and_never_banked(tmp_
     )
 
     assert run.calls == 1 and bank.kept == 0
+
+
+def test_a_reused_video_cut_brings_back_its_margin_sound_and_counts_once(tmp_path):
+    """#2474: a J or L cut reads a video's sound beyond its window, kept beside the segment."""
+    from immich_memories.processing.margin_sound import margin_sound_path
+
+    bank = PreparedSourceBank(tmp_path / "bank", max_bytes=10**9)
+    first = _Preparer(tmp_path / "run1")
+
+    def with_margins() -> AssemblyClip:
+        clip = first.segment()
+        margins = margin_sound_path(clip.path)
+        margins.write_bytes(b"margin sound")
+        return replace(clip, sound_margins=margins)
+
+    reuse_or_prepare(
+        bank, _request(_video(), first.output_dir), prepare=with_margins, dress=_dress(None)
+    )
+    second = _Preparer(tmp_path / "run2")
+    reused = reuse_or_prepare(
+        bank, _request(_video(), second.output_dir), prepare=second.segment, dress=_dress(None)
+    )
+
+    assert second.calls == 0 and reused is not None
+    assert margin_sound_path(reused.path).read_bytes() == b"margin sound"
+    assert (bank.kept, bank.taken) == (1, 1)
+
+
+def test_the_speech_a_cut_heard_never_changes_how_a_source_is_prepared(tmp_path):
+    quiet = EditorialSelection("video-1", 0.0, 2.0, "motion")
+    talking = replace(quiet, speech=((0.5, 1.5),))
+    assert preparation_key(_request(_video(), tmp_path, quiet)) == preparation_key(
+        _request(_video(), tmp_path, talking)
+    )

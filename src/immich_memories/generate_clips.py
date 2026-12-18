@@ -8,7 +8,7 @@ import subprocess
 from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.generate_downloads import preparation_route
 from immich_memories.generate_privacy import clip_location_name
@@ -295,6 +295,7 @@ def _fallen_source(extraction: _Extraction, clip, name: str, exc: Exception):
 
 def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress: float, name: str):
     from immich_memories.processing.clips import extract_clip
+    from immich_memories.processing.margin_sound import extract_margin_sound
 
     params = extraction.params
     start_time, end_time = segment_window(params, clip)
@@ -318,6 +319,8 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
             config=params.config,
             scratch_dir=extraction.scratch,
         )
+        # The sound around the window, while the source is on disk, for a J or L cut (#2474).
+        extract_margin_sound(video_path, start_time, end_time, segment_path)
 
         # WHY: extract_clip with -c copy can produce files shorter OR longer
         # than requested due to keyframe boundaries. Use min(actual, nominal)
@@ -360,7 +363,23 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
         location_name=clip_location_name(exif),
         has_music=bool(directive.has_music) if directive is not None else False,
         known_faces=picture_faces(clip.asset, memory_subjects(params)),
+        **_window_sound(params, clip, directive, segment_path),
     )
+
+
+def _window_sound(params, clip, directive, segment_path: Path) -> dict[str, Any]:
+    """A video's margin sound, when it kept some, and its speech on that sound's clock."""
+    from immich_memories.processing.margin_sound import margin_sound_path, margin_start
+
+    margins = margin_sound_path(segment_path)
+    if not margins.is_file():
+        return {}
+    zero = margin_start(segment_window(params, clip)[0])
+    heard = directive.speech if directive is not None else ()
+    return {
+        "speech": tuple((begin - zero, end - zero) for begin, end in heard),
+        "sound_margins": margins,
+    }
 
 
 def _rendered_clip(

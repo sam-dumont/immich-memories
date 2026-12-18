@@ -46,3 +46,37 @@ def test_render_inputs_come_back_exactly_including_a_live_certificate(tmp_path):
 
 def test_a_cut_made_before_render_inputs_existed_reads_as_none(tmp_path):
     assert read_render_inputs(tmp_path) is None
+
+
+def test_a_cut_kept_before_selections_held_speech_reads_it_off_its_plan(tmp_path):
+    """#2474: a saved cut renders with J and L cuts too; its plan's carriers kept the speech."""
+    import json
+
+    video = make_clip("video-1", duration=9, file_created_at=datetime(2024, 6, 1, tzinfo=UTC))
+    write_render_inputs(
+        tmp_path,
+        [video],
+        (EditorialSelection("video-1", 2.0, 6.0, "motion"),),
+        {"video-1": (2.0, 6.0)},
+        {"policy": {}},
+    )
+    record = json.loads((tmp_path / "render-inputs.private.json").read_text())
+    for row in record["selections"]:
+        del row["speech"]
+    (tmp_path / "render-inputs.private.json").write_text(json.dumps(record))
+    (tmp_path / "plan.private.json").write_text(
+        json.dumps({"carriers": [{"asset_id": "video-1", "speech_regions": [[5.5, 6.4]]}]})
+    )
+
+    restored = read_render_inputs(tmp_path)
+
+    assert restored is not None
+    assert restored.selections[0].speech == ((5.5, 6.4),)
+
+
+def test_the_speech_a_selection_heard_comes_back_with_it(tmp_path):
+    video = make_clip("video-1", duration=9, file_created_at=datetime(2024, 6, 1, tzinfo=UTC))
+    selection = EditorialSelection("video-1", 2.0, 6.0, "motion", speech=((5.5, 6.4),))
+    write_render_inputs(tmp_path, [video], (selection,), {"video-1": (2.0, 6.0)}, {"policy": {}})
+    restored = read_render_inputs(tmp_path)
+    assert restored is not None and restored.selections == (selection,)

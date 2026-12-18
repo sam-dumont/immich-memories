@@ -16,8 +16,13 @@ import pytest
 from immich_memories.audio.mixer import music_mute_windows
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.clip_caption import caption_frame_windows
+from immich_memories.processing.split_edits import sound_joins
 from immich_memories.processing.streaming_assembler import _sequence_frame_counts
-from immich_memories.processing.streaming_audio import _build_merge_graph, _dip_seconds
+from immich_memories.processing.streaming_audio import (
+    _build_merge_graph,
+    _dip_seconds,
+    _edge_fades,
+)
 from immich_memories.processing.streaming_frame_blender import FrameBlender, solid_frame
 
 
@@ -77,12 +82,28 @@ def test_each_join_shortens_the_film_by_its_overlap_only() -> None:
     assert total == 4 * 60 - 15 - 30
 
 
+def _joins(transitions: list[str], offsets: list[float] | None = None):
+    return sound_joins(transitions, offsets or [0.0] * len(transitions), 0.5)
+
+
 def test_the_sound_crossfades_over_the_same_overlap_and_dips_on_its_own() -> None:
-    graph = _build_merge_graph(_segments(4), ["fade", "long_fade", "dip"], 0.5)
+    graph = _build_merge_graph(_segments(4), _joins(["fade", "long_fade", "dip"]))
     assert "acrossfade=ns=24000" in graph
     assert "acrossfade=ns=48000" in graph
     assert graph.count("concat") == 1
     assert _dip_seconds(["fade", "dip"], 3, 0.5) == [(0, 0), (0, 0.5), (0.5, 0)]
+
+
+def test_a_j_and_an_l_blend_where_the_split_puts_them_and_a_photo_join_stays_matched() -> None:
+    """#2474: a split cut blends its two sounds off the picture's join; a matched cut butts
+    them with a ramp either side, so the splice does not click."""
+    joins = _joins(["cut", "cut", "fade", "cut"], [-0.5, 0.0, 0.4, 0.0])
+    graph = _build_merge_graph(_segments(5), joins)
+    assert "[a0][a1]acrossfade=ns=4800:c1=qsin:c2=qsin" in graph
+    assert "[mix0][a2]concat" in graph
+    assert "[mix1][a3]acrossfade=ns=24000:c1=tri:c2=tri" in graph
+    fades = _edge_fades(["cut", "cut", "fade", "cut"], joins, 0.5)
+    assert fades == [(0.0, 0.0), (0.0, 0.01), (0.01, 0.0), (0.0, 0.01), (0.01, 0.0)]
 
 
 def test_every_join_reads_its_clips_from_inside_the_graph() -> None:
@@ -91,7 +112,7 @@ def test_every_join_reads_its_clips_from_inside_the_graph() -> None:
     `acrossfade` ended the film's sound there. A source in the graph only reads
     when the join asks it to."""
     segments = _segments(3)
-    graph = _build_merge_graph(segments, ["fade", "dip"], 0.5)
+    graph = _build_merge_graph(segments, _joins(["fade", "dip"]))
     assert [s.split(",")[0] for s in graph.split(";")[:3]] == [
         f"amovie={path}" for path in segments
     ]

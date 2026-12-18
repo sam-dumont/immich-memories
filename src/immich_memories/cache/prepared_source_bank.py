@@ -49,7 +49,8 @@ from immich_memories.security import create_private_directory, write_secret_file
 logger = logging.getLogger(__name__)
 
 _RECORD_FORMAT = 1
-_MEDIA_SUFFIXES = frozenset({".mp4", ".mov"})
+# A video cut's margin sound is banked beside it as .m4a (#2474).
+_MEDIA_SUFFIXES = frozenset({".mp4", ".mov", ".m4a"})
 # A temporary file nobody renamed for this long belongs to a killed run.
 _PARTIAL_GRACE_SECONDS = 3600
 _KEY_LENGTH = 64
@@ -149,10 +150,12 @@ class PreparedSourceBank:
         *,
         destination: Callable[[Mapping[str, Any]], Path],
         accept: Callable[[Mapping[str, Any]], bool] = lambda _facts: True,
+        counted: bool = True,
     ) -> BankedSource | None:
         """Hand out a verified entry at ``destination(facts)``, or report a miss.
 
         ``accept`` sees the facts before any bytes move; a refused entry is a miss.
+        An entry that only goes with a source (``counted`` False) is not a source reused.
         """
         record = self._record(key)
         if record is None or not accept(record["facts"]):
@@ -176,8 +179,9 @@ class PreparedSourceBank:
         for path in (media, media.with_name(f"{key}.json")):
             with contextlib.suppress(OSError):
                 os.utime(path)
-        with self._tally:
-            self.taken += 1
+        if counted:
+            with self._tally:
+                self.taken += 1
         return BankedSource(path=target, facts=record["facts"])
 
     def _drop(self, key: str, media_name: str) -> None:
@@ -187,7 +191,9 @@ class PreparedSourceBank:
         if current is None or current["media"] == media_name:
             (shard / f"{key}.json").unlink(missing_ok=True)
 
-    def keep(self, key: str, source: Path, facts: Mapping[str, Any]) -> None:
+    def keep(
+        self, key: str, source: Path, facts: Mapping[str, Any], *, counted: bool = True
+    ) -> None:
         """Bank a fresh preparation. A failure costs the next run a preparation, nothing more."""
         suffix = source.suffix.lower()
         if suffix not in _MEDIA_SUFFIXES:
@@ -211,8 +217,9 @@ class PreparedSourceBank:
                 "facts": dict(facts),
             }
             write_secret_file(shard / f"{key}.json", json.dumps(record, sort_keys=True))
-            with self._tally:
-                self.kept += 1
+            if counted:
+                with self._tally:
+                    self.kept += 1
         except OSError as exc:
             logger.debug("Could not bank a prepared source: %s", exc)
             if staged is not None:
