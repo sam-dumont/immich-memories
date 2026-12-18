@@ -7,7 +7,7 @@ import logging
 import shutil
 import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from immich_memories.delivery_timestamp import (
     DROP_DEMUXED_TAGS,
@@ -20,11 +20,16 @@ from immich_memories.processing.ffmpeg_runner import (
     ffmpeg_exit_reason,
     filter_complex_from_file,
 )
-from immich_memories.processing.join_policy import (
-    CUT,
-    DIP,
-    edge_seconds,
-    overlap_seconds,
+from immich_memories.processing.join_policy import CUT, DIP, edge_seconds
+from immich_memories.processing.split_edits import (
+    CUT_RAMP,
+    SAMPLE_RATE,
+    ClipSound,
+    SoundJoin,
+    describe_splits,
+    sound_joins,
+    sound_reach,
+    split_offsets,
 )
 
 if TYPE_CHECKING:
@@ -57,11 +62,14 @@ def _segment_chain(
     normalize_audio: bool = True,
     privacy_mode: bool = False,
     dips: tuple[float, float] = (0.0, 0.0),
+    window: tuple[int, int] | None = None,
 ) -> str:
     """Build the filter chain that renders one clip's audio as a segment.
 
     Uses frame-aligned durations (int(dur * fps) / fps) so audio timing
     matches the video frame count exactly — prevents cumulative drift.
+    A `window` (first sample, sample count) plays the sound of a J or L cut
+    instead: it starts and ends where the split puts it, not with the picture.
     """
     # WHY: The video consumes int(clip.duration * fps) frames per clip.
     # Audio must match this exact frame-aligned duration, not clip.duration.
@@ -69,7 +77,9 @@ def _segment_chain(
     frame_dur = int(clip.duration * fps) / fps
     if getattr(clip, "is_title_screen", False):
         return f"atrim=0:{frame_dur},{AUDIO_FORMAT}"
-    # A dip takes the sound down with the picture, and back up after it.
+    if window is not None:
+        frame_dur = window[1] / SAMPLE_RATE
+    # A dip takes the sound down with the picture, and back up after it; a cut ramps it.
     dip_in, dip_out = dips
     dip_fades = (f",afade=t=in:d={dip_in}" if dip_in else "") + (
         f",afade=t=out:st={frame_dur - dip_out}:d={dip_out}" if dip_out else ""
@@ -91,18 +101,28 @@ def _segment_chain(
     # you hear people talking but can't understand words. The reversal destroys
     # phoneme order; the lowpass removes remaining high-freq consonant artifacts.
     privacy_muffle = ",lowpass=f=300" if privacy_mode else ""
-    # WHY: apad/atrim sandwiches loudnorm on BOTH sides.
-    # Before: loudnorm one-pass mode loses ~35ms/clip at boundaries
-    #   (cumulative: ~2.5s over 70 clips if only trimmed before).
-    # After: loudnorm's limiter release adds a small silence tail
-    #   (~25ms/clip, only visible with concat transitions, not acrossfade).
-    # Double atrim guarantees exact frame-aligned duration regardless.
+    # WHY: the sound is padded to its length before loudnorm, which one-pass loses up to
+    # 100 ms of at the end (its last partial block); trimming afterwards cannot put them
+    # back, so every normalised clip ended early and the film's sound ran further ahead
+    # of its picture at each clip. Its samples are recounted and padded back at the end.
+    # Sample-counted trims go after loudnorm only: fed one, loudnorm hands back a quarter.
+    count = window[1] if window is not None else round(frame_dur * SAMPLE_RATE)
+    seek = _window_seek(window[0]) if window else ""
     return (
-        f"{AUDIO_FORMAT},aresample=async=1,asetpts=PTS-STARTPTS,"
+        f"{AUDIO_FORMAT},aresample=async=1,asetpts=PTS-STARTPTS,{seek}"
         f"apad=whole_dur={frame_dur},atrim=0:{frame_dur}"
         f"{loudnorm}{privacy_muffle},"
-        f"atrim=0:{frame_dur}{dip_fades}"
+        f"asetpts=N/SR/TB,apad=whole_len={count},atrim=end_sample={count}{dip_fades}"
     )
+
+
+def _window_seek(first: int) -> str:
+    """Start a split's window at sample `first`; below zero, on that much silence."""
+    if first < 0:
+        return f"adelay=delays={-first}S:all=1,"
+    if first > 0:
+        return f"atrim=start={first / SAMPLE_RATE:.9f},asetpts=PTS-STARTPTS,"
+    return ""
 
 
 def _dip_seconds(
@@ -119,10 +139,29 @@ def _dip_seconds(
     ]
 
 
+def _edge_fades(
+    transitions: list[str], joins: list[SoundJoin], fade_seconds: float
+) -> list[tuple[float, float]]:
+    """Each clip's sound fades: a dip's, else a short ramp where two sounds butt together.
+
+    Two waveforms spliced sample to sample click; ramping each out and in over a few
+    milliseconds is inaudible as a fade and keeps the film's length.
+    """
+    fades = _dip_seconds(transitions, len(transitions) + 1, fade_seconds)
+    ramps = [
+        CUT_RAMP if kind != DIP and join.overlap == 0 else 0.0
+        for kind, join in zip(transitions, joins, strict=True)
+    ]
+    ramp_in, ramp_out = [0.0, *ramps], [*ramps, 0.0]
+    return [
+        (max(dip_in, ramp_in[i]), max(dip_out, ramp_out[i]))
+        for i, (dip_in, dip_out) in enumerate(fades)
+    ]
+
+
 def _build_merge_graph(
     segments: list[Path],
-    transitions: list[str],
-    fade_duration: float,
+    joins: list[SoundJoin],
     tail: str = "",
 ) -> str:
     """Build the crossfade/concat chain over already-rendered audio segments.
@@ -130,21 +169,20 @@ def _build_merge_graph(
     The graph reads the segments itself rather than taking them as `-i` inputs:
     see audio_file_source for why a join must not race its inputs (#3114).
     """
-    if not transitions:
+    if not joins:
         return f"{audio_file_source(segments[0])},{AUDIO_FORMAT}[aout]{tail}"
     filter_parts = [
         f"{audio_file_source(segment)},{AUDIO_FORMAT}[a{i}]" for i, segment in enumerate(segments)
     ]
     current_label = "a0"
-    for i, transition in enumerate(transitions):
+    for i, join in enumerate(joins):
         next_label = f"a{i + 1}"
-        out_label = f"mix{i}" if i < len(transitions) - 1 else "aout"
+        out_label = f"mix{i}" if i < len(joins) - 1 else "aout"
         # A zero-sample fade is a cut; FFmpeg's d=0 would use its default overlap.
-        fade_samples = round(overlap_seconds(transition, fade_duration) * 48_000)
-        if fade_samples > 0:
+        if join.overlap > 0:
             filter_parts.append(
                 f"[{current_label}][{next_label}]"
-                f"acrossfade=ns={fade_samples}:c1=tri:c2=tri[{out_label}]"
+                f"acrossfade=ns={join.overlap}:c1={join.curve}:c2={join.curve}[{out_label}]"
             )
         else:
             filter_parts.append(f"[{current_label}][{next_label}]concat=n=2:v=0:a=1[{out_label}]")
@@ -231,6 +269,7 @@ def _render_segments(
     normalize_audio: bool,
     privacy_mode: bool,
     dips: list[tuple[float, float]] | None = None,
+    windows: list[tuple[int, int] | None] | None = None,
 ) -> list[Path]:
     """Render each clip's audio to its own frame-aligned WAV.
 
@@ -248,7 +287,12 @@ def _render_segments(
             "-vn",
             "-af",
             _segment_chain(
-                clip, fps, normalize_audio, privacy_mode, dips[i] if dips else (0.0, 0.0)
+                clip,
+                fps,
+                normalize_audio,
+                privacy_mode,
+                dips[i] if dips else (0.0, 0.0),
+                windows[i] if windows else None,
             ),
             "-c:a",
             "pcm_f32le",
@@ -269,9 +313,8 @@ def _render_segments(
 
 def _run_merge(
     segments: list[Path],
-    transitions: list[str],
+    joins: list[SoundJoin],
     output_path: Path,
-    fade_duration: float,
     tail: str,
     map_label: str,
     encode_args: list[str],
@@ -281,9 +324,7 @@ def _run_merge(
     # at 128 KB, so past ~500 clips exec fails with "Argument list too long"
     # before FFmpeg even starts (#780). A script file has no such cap.
     graph_path = output_path.with_suffix(".filter_complex.txt")
-    graph_path.write_text(
-        _build_merge_graph(segments, transitions, fade_duration, tail), encoding="utf-8"
-    )
+    graph_path.write_text(_build_merge_graph(segments, joins, tail), encoding="utf-8")
     cmd = [
         "ffmpeg",
         "-y",
@@ -308,9 +349,8 @@ def _run_merge(
 
 def _merge_segments(
     segments: list[Path],
-    transitions: list[str],
+    joins: list[SoundJoin],
     output_path: Path,
-    fade_duration: float,
     work_dir: Path,
     *,
     tail: str,
@@ -326,11 +366,11 @@ def _merge_segments(
     same total duration, as one flat chain over every segment.
     """
     if len(segments) <= _MERGE_GROUP_SIZE:
-        _run_merge(segments, transitions, output_path, fade_duration, tail, map_label, encode_args)
+        _run_merge(segments, joins, output_path, tail, map_label, encode_args)
         return
 
     groups: list[Path] = []
-    boundaries: list[str] = []
+    boundaries: list[SoundJoin] = []
     for start in range(0, len(segments), _MERGE_GROUP_SIZE):
         chunk = segments[start : start + _MERGE_GROUP_SIZE]
         end = start + len(chunk)
@@ -340,9 +380,8 @@ def _merge_segments(
             group_out = work_dir / f"group_{depth}_{start:05d}.wav"
             _run_merge(
                 chunk,
-                transitions[start : end - 1],
+                joins[start : end - 1],
                 group_out,
-                fade_duration,
                 "",
                 "[aout]",
                 ["-c:a", "pcm_f32le"],
@@ -350,14 +389,13 @@ def _merge_segments(
             for consumed in chunk:
                 consumed.unlink(missing_ok=True)
             groups.append(group_out)
-        if end - 1 < len(transitions):
-            boundaries.append(transitions[end - 1])
+        if end - 1 < len(joins):
+            boundaries.append(joins[end - 1])
 
     _merge_segments(
         groups,
         boundaries,
         output_path,
-        fade_duration,
         work_dir,
         tail=tail,
         map_label=map_label,
@@ -411,6 +449,102 @@ def _probe_max_audio_bitrate(clips: list, *, probe_cache: ProbeCache | None = No
         if kbps <= standard:
             return f"{standard}k"
     return "320k"
+
+
+class _Margins(NamedTuple):
+    """A clip's margin sound, and where in it the picture's sound starts (may be < 0)."""
+
+    path: Path
+    start: float
+
+
+def _clip_sounds(
+    clips: list, fps: int, sound: list[bool], pre_extracted: list[Path] | None
+) -> list[tuple[ClipSound, _Margins | None]]:
+    """What a J or L cut reads about each clip's sound, and the file holding its margins.
+
+    Only a video that kept its margin sound takes part; its own sound must not be
+    music, which the soundtrack already steps aside for. Where its picture's sound sits
+    in the margins is measured only for a clip with speech, the one a split extends.
+    """
+    from immich_memories.processing.margin_sound import locate_picture_sound
+
+    result: list[tuple[ClipSound, _Margins | None]] = []
+    for index, clip in enumerate(clips):
+        length = int(clip.duration * fps) / fps
+        margins = getattr(clip, "sound_margins", None)
+        heard = getattr(clip, "speech", ())
+        if not sound[index] or margins is None or getattr(clip, "has_music", False):
+            result.append((ClipSound(length), None))
+            continue
+        if not heard:
+            # No words to keep whole: it may give way, and has nothing to lead or trail with.
+            result.append((ClipSound(length, splits=True), None))
+            continue
+        played = _played_source(clip, index, pre_extracted)
+        located = locate_picture_sound(Path(margins), played, length)
+        if located is None:
+            # Its words cannot be placed on the picture, so no split may come near them.
+            logger.info("Clip %d: its sound could not be placed in its margins", index + 1)
+            result.append((ClipSound(length), None))
+            continue
+        before, after = located
+        # The speech is on the margin sound's clock; the picture starts `before` into it.
+        speech = tuple((start - before, end - before) for start, end in heard)
+        own = ClipSound(length, max(before, 0.0), after, speech, splits=True)
+        result.append((own, _Margins(Path(margins), before)))
+    return result
+
+
+def _played_source(clip: object, index: int, pre_extracted: list[Path] | None) -> list[str]:
+    """FFmpeg input arguments for a clip's sound exactly as its picture plays it."""
+    extracted = pre_extracted[index] if pre_extracted and index < len(pre_extracted) else None
+    if extracted is not None and extracted.name and extracted.is_file():
+        return ["-i", str(extracted)]
+    seek = getattr(clip, "input_seek", 0.0)
+    return [*(["-ss", f"{seek:.6f}"] if seek else []), "-i", str(clip.path)]  # type: ignore[attr-defined]
+
+
+def _split_windows(
+    clips: list,
+    sounds: list[tuple[ClipSound, _Margins | None]],
+    reach: list[tuple[int, int]],
+    sources: list[list[str]],
+    fps: int,
+    *,
+    privacy_mode: bool,
+    work_dir: Path,
+) -> list[tuple[int, int] | None]:
+    """The sample window each clip's sound plays, where a split moves it; None elsewhere.
+
+    A clip whose sound reaches past its picture plays from its margin sound (muffled
+    the same way in privacy mode): its entry in `sources` is pointed there. One that
+    only gives way trims its own.
+    """
+    windows: list[tuple[int, int] | None] = []
+    for index, ((_sound, margins), (head, tail)) in enumerate(zip(sounds, reach, strict=True)):
+        if head == tail == 0:
+            windows.append(None)
+            continue
+        frames = round(int(clips[index].duration * fps) / fps * SAMPLE_RATE)
+        if margins is not None and (head > 0 or tail > 0):
+            sources[index] = _margin_source(margins.path, index, privacy_mode, work_dir)
+            # Below zero, the window opens on priming the margin sound lacks: silence.
+            first = round(margins.start * SAMPLE_RATE) - head
+        else:
+            first = max(0, -head)
+        windows.append((first, frames + head + tail))
+    return windows
+
+
+def _margin_source(margins: Path, index: int, privacy_mode: bool, work_dir: Path) -> list[str]:
+    if not privacy_mode:
+        return ["-i", str(margins)]
+    from immich_memories.processing.privacy_audio import apply_privacy_audio
+
+    muffled = work_dir / f"margins_{index:05d}.wav"
+    apply_privacy_audio(margins, muffled)
+    return ["-i", str(muffled)]
 
 
 def extract_and_mix_audio(
@@ -507,7 +641,21 @@ def extract_and_mix_audio(
 
     work_dir = output_path.parent / f".audio_segments_{output_path.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
+    fade_seconds = fade_frames / fps
     try:
+        sounds = _clip_sounds(clips, fps, sound, pre_extracted_audio)
+        offsets = split_offsets([s for s, _ in sounds], transitions, fade_seconds)
+        if any(offsets):
+            lengths = [s.length for s, _ in sounds]
+            logger.info(
+                "Sound at the joins: %s",
+                describe_splits(offsets, lengths, transitions, fade_seconds),
+            )
+        joins = sound_joins(transitions, offsets, fade_seconds)
+        reach = sound_reach(transitions, offsets, fade_seconds, len(clips))
+        windows = _split_windows(
+            clips, sounds, reach, sources, fps, privacy_mode=privacy_mode, work_dir=work_dir
+        )
         segments = _render_segments(
             clips,
             sources,
@@ -515,13 +663,13 @@ def extract_and_mix_audio(
             fps,
             normalize_audio,
             privacy_mode,
-            _dip_seconds(transitions, len(clips), fade_frames / fps),
+            _edge_fades(transitions, joins, fade_seconds),
+            windows,
         )
         _merge_segments(
             segments,
-            transitions,
+            joins,
             output_path,
-            fade_frames / fps,
             work_dir,
             tail=tail,
             map_label=map_label,

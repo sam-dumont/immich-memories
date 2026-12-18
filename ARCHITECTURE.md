@@ -473,6 +473,8 @@ The four core orchestrators and their composed services:
 - `ClipEncoder` (clip_encoder.py): per-clip trimming and re-encoding
 - `AssemblyEngine` (assembly_engine.py): strategy-based multi-clip assembly
 - `join_policy.py`: the kind of every join (cut, fade, long fade, dip) and the frames it takes; `smart` reads moment, place, day and chapter cards, never chance
+- `split_edits.py`: J and L cuts, pure: where the sound changes hands at each join between two videos, from the speech the cut heard, and the sample windows that keep the film's length; `streaming_audio.py` renders them
+- `margin_sound.py`: a video cut's sound beyond its window, kept beside the segment at preparation (and banked with it), and where the picture's sound sits in it, found by matching the sound itself
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
 - `TitleInserter` (title_inserter.py): title screen concatenation
   - composes `TitleBackgroundRenderer` (title_background_renderer.py) for the pre-rendered
@@ -988,6 +990,7 @@ src/immich_memories/
 │   ├── video_assembler.py      # VideoAssembler (composes 5 services)
 │   ├── assembly_engine.py      # AssemblyEngine: strategy-based multi-clip assembly
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
+│   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── assembly_config.py      # Dataclasses: AssemblySettings, AssemblyClip, etc.
 │   ├── streaming_assembler.py  # StreamingEncoder + assemble_streaming(): low-memory 4K assembly
 │   ├── streaming_frame_decoder.py # FrameDecoder / make_decoder(): clip -> normalized raw frames
@@ -995,6 +998,7 @@ src/immich_memories/
 │   ├── hardware_decode_check.py # Hardware decode trusted per codec only when a known clip decodes to the software frames
 │   ├── gpu_transfer.py         # Tone mapping and HDR/SDR conversions as a libplacebo shader of zscale's maths + its probe
 │   ├── streaming_frame_blender.py # FrameBlender: frames -> sink, crossfades and dips, progress/preview; holds the last frame on an underrun
+│   ├── split_edits.py          # J and L cuts: where the sound changes hands at a join
 │   ├── streaming_audio.py      # Streaming audio processing helpers
 │   ├── ffmpeg_prober.py        # FFmpegProber: ffprobe-based duration/resolution
 │   ├── clip_encoder.py         # ClipEncoder: per-clip trimming/re-encoding

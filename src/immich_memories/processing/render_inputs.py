@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from immich_memories.analysis.runtime.plan import EditorialSelection
+from immich_memories.analysis.stories.banked_facts import CUT_RECORD_NAME
 from immich_memories.api.models import VideoClipInfo
 from immich_memories.processing.dated_values import decode_dated, encode_dated
 from immich_memories.security import write_secret_file
@@ -57,12 +58,30 @@ def read_render_inputs(attempt_dir: Path) -> RenderInputs | None:
     record = json.loads(path.read_text())
     if record.get("format") != _FORMAT:
         return None
+    rows = record["selections"]
+    if any("speech" not in row for row in rows):
+        heard = _carrier_speech(Path(attempt_dir))
+        rows = [{"speech": heard.get(row["asset_id"], ())} | row for row in rows]
     return RenderInputs(
         clips=tuple(VideoClipInfo.model_validate(row) for row in record["clips"]),
-        selections=tuple(EditorialSelection(**row) for row in record["selections"]),
+        selections=tuple(EditorialSelection(**row) for row in rows),
         segments={key: (float(a), float(b)) for key, (a, b) in record["segments"].items()},
         binding=record["binding"],
     )
+
+
+def _carrier_speech(attempt_dir: Path) -> dict[str, Any]:
+    """The speech each carrier of the cut's plan heard, for a cut kept before selections held it."""
+    try:
+        plan = json.loads((attempt_dir / CUT_RECORD_NAME).read_text())
+    except (OSError, ValueError):
+        return {}
+    carriers = plan.get("carriers") if isinstance(plan, dict) else None
+    return {
+        row["asset_id"]: row["speech_regions"]
+        for row in carriers or ()
+        if isinstance(row, dict) and "asset_id" in row and row.get("speech_regions")
+    }
 
 
 CUT_TITLES_FILE = "cut-titles.private.json"

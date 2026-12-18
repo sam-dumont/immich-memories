@@ -66,6 +66,9 @@ logger = logging.getLogger(__name__)
 # v7: an MPO JPEG (iPhone gain map or depth map) is turned upright (#3123); every
 # v6 still of one was banked sideways.
 RECIPE_VERSION = "prepared-source-v7"
+# A video cut's banked margin sound (`processing/margin_sound.py`). Bump it when that
+# file changes, so a cut banked without one, or with an older one, is cut again.
+SEGMENT_MARGINS_VERSION = "margin-sound-v1"
 
 # Config sections source preparation never reads. They are left out because several
 # carry credentials, addresses or storage paths, not because they were judged
@@ -202,14 +205,18 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
     from immich_memories.generate_photos import memory_subjects
 
     clip, directive, config = request.clip, request.directive, request.params.config
-    return {
+    route = preparation_route(clip, directive, config)
+    identity = {
         "recipe": RECIPE_VERSION,
         "app": __version__,
-        "route": preparation_route(clip, directive, config),
+        "route": route,
         "clip": clip.model_dump(mode="json"),
         "edit": _immich_edit(request),
         "local_source": _local_source(clip.local_path),
-        "directive": None if directive is None else dataclasses.asdict(directive),
+        # Speech steers the film's sound at its joins, never how a source is prepared.
+        "directive": None
+        if directive is None
+        else dataclasses.asdict(directive) | {"speech": None},
         "timing": _timing(request),
         "rendering": _rendering(request),
         "config": config.model_dump(mode="json", exclude=_UNREAD_SECTIONS),
@@ -217,6 +224,10 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
         # A still's move heads for the people the film is about (#2440).
         "subjects": sorted(memory_subjects(request.params)),
     }
+    if route == "segment":
+        # A video cut keeps its sound beyond the window beside it (#2474).
+        identity["margins"] = SEGMENT_MARGINS_VERSION
+    return identity
 
 
 def preparation_key(request: PreparationRequest) -> str:
@@ -253,7 +264,7 @@ def _destination(request: PreparationRequest, facts: Mapping[str, Any]) -> Path:
 
 # Not stored with a banked picture: the path is the bank's own, and the faces a
 # video crop frames are read for each run (a picture's move is already baked in).
-_UNBANKED_ASSEMBLY_FIELDS = frozenset({"path", "known_faces"})
+_UNBANKED_ASSEMBLY_FIELDS = frozenset({"path", "known_faces", "sound_margins"})
 
 
 def _facts(
@@ -318,6 +329,8 @@ def reuse_or_prepare(
         accept=lambda facts: facts.get("kind") == kind,
     )
     if taken is not None:
+        if kind == "segment":
+            _take_margins(bank, key, taken.path)
         reused = _rebuilt(kind, taken, dress)
         if reused is not None:
             return reused
@@ -332,4 +345,25 @@ def reuse_or_prepare(
         facts = _facts(kind, fresh, request)
         if facts is not None:
             bank.keep(key, fresh.path, facts)
+            if fresh.sound_margins is not None and fresh.sound_margins.is_file():
+                bank.keep(
+                    _margins_key(key), fresh.sound_margins, {"kind": "margins"}, counted=False
+                )
     return fresh
+
+
+def _margins_key(key: str) -> str:
+    """The bank key of a segment's margin sound, derived from the segment's own."""
+    return hashlib.sha256(f"{key}:margins".encode()).hexdigest()
+
+
+def _take_margins(bank: PreparedSourceBank, key: str, segment: Path) -> None:
+    """Put a reused segment's margin sound back beside it; without one, it simply has none."""
+    from immich_memories.processing.margin_sound import margin_sound_path
+
+    bank.take(
+        _margins_key(key),
+        destination=lambda _facts: margin_sound_path(segment),
+        accept=lambda facts: facts.get("kind") == "margins",
+        counted=False,
+    )

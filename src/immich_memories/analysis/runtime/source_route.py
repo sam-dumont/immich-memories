@@ -158,6 +158,7 @@ def project_source_rendering(
                 carrier.mode,
                 carrier.frame,
                 has_music=bool(row.get("has_music", False)),
+                speech=row.get("speech_regions", ()),
             )
         )
         replacements[asset_id] = ClipWithSegment(clip, carrier.start, end, 0.0, analyzed=False)

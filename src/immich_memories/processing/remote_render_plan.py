@@ -157,6 +157,8 @@ def _clip_request(clip, params, directive) -> dict:
         "live": _live_certificate(clip, mode, start, end),
         "rotation_override": params.clip_rotations.get(clip.asset.id),
         "has_music": bool(directive.has_music) if directive else False,
+        # The worker lets a video's sound lead or trail its picture from the same speech (#2474).
+        "speech": [list(heard) for heard in directive.speech] if directive else [],
         "llm_emotion": clip.llm_emotion,
     }
 

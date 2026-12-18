@@ -245,6 +245,10 @@ class AssemblyClip:
     # Immich's faces on the source and which belong to the film's subjects; the
     # music reads a crowded film off them.
     known_faces: PictureFaces = PictureFaces()
+    # A video's sound kept a little beyond its window, and its speech as (start, end)
+    # seconds on that sound's clock: where a J or L cut may move its sound (#2474).
+    speech: tuple[tuple[float, float], ...] = ()
+    sound_margins: Path | None = None
 
 
 def get_rotation_filter(rotation: int) -> str:

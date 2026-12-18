@@ -13,6 +13,15 @@ if TYPE_CHECKING:
 __all__ = ["EditorialPlan", "EditorialPlanner", "EditorialSelection"]
 
 
+def speech_ranges(rows: object) -> tuple[tuple[float, float], ...]:
+    """Speech ranges as ordered (start, end) pairs; anything malformed is no speech heard."""
+    try:
+        ranges = tuple((float(start), float(end)) for start, end in rows or ())  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        return ()
+    return tuple(sorted(r for r in ranges if isfinite(r[0]) and isfinite(r[1]) and r[1] > r[0]))
+
+
 @dataclass(frozen=True)
 class EditorialSelection:
     """One selected source and any final-cut rendering decision attached to it."""
@@ -25,8 +34,13 @@ class EditorialSelection:
     # The clip's own audio is music or singing (#1951): the added soundtrack steps
     # aside over its window rather than fighting it.
     has_music: bool = False
+    # Speech heard in a video, as (start, end) seconds on the source's own clock: where a
+    # J or L cut may let its sound lead or trail the picture without cutting a word (#2474).
+    speech: tuple[tuple[float, float], ...] = ()
 
     def __post_init__(self) -> None:
+        # Read back from JSON, the ranges arrive as lists.
+        object.__setattr__(self, "speech", speech_ranges(self.speech))
         if not isinstance(self.asset_id, str) or not self.asset_id.strip():
             raise ValueError("editorial selection asset ID cannot be blank")
         for name, value in (
