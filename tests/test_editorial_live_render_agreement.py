@@ -15,6 +15,7 @@ from immich_memories.config.models.analysis import AnalysisConfig
 from immich_memories.config.models.render import OutputConfig
 from immich_memories.config.models.resources import HardwareAccelConfig
 from immich_memories.generate import GenerationParams
+from immich_memories.generate_timeline import with_departed_sources
 from immich_memories.processing import editorial_live_render as certified
 from immich_memories.processing import live_photo_merger
 from immich_memories.processing.assembly_config import AssemblyClip
@@ -540,6 +541,7 @@ def test_certified_live_whose_source_fails_plays_its_still_or_leaves_the_film(
 
     monkeypatch.setattr("immich_memories.generate_photos.render_photo_as_clip", render_still)
     rendered = generate_clips.extract_clips(params, None, tmp_path)
+    params = with_departed_sources(params, rendered)
     assert holds == [1.5]
     if still_renders:
         assert [(c.asset_id, c.duration, c.is_photo) for c in rendered] == [("still-a", 1.5, True)]

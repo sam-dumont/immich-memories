@@ -116,8 +116,12 @@ class NativeRenderer:
             )
             result = generate_memory(params, run_tracker=tracker, defer_finalization=True)
         actual_ids = [clip.asset_id for clip in result.assembly_clips if not clip.is_title_screen]
-        if actual_ids != [str(clip.asset_id) for clip in request.plan.clips]:
-            raise RuntimeError("Renderer changed the selected cut; output withheld")
+        requested_ids = [str(clip.asset_id) for clip in request.plan.clips]
+        if actual_ids != requested_ids:
+            # A source that could not be prepared leaves a local film shorter (#2679); the
+            # worker returns only the cut it was asked for, and the client renders locally.
+            left = [asset_id for asset_id in requested_ids if asset_id not in actual_ids]
+            raise RuntimeError(f"Renderer changed the selected cut (left: {left}); output withheld")
         plan = result.encoding_plan
         if wanted is not None and plan.encoder != wanted:
             degradations.append(f"encoded with {plan.encoder} instead of {wanted}")

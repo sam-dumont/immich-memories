@@ -138,8 +138,11 @@ def test_actual_generation_fails_before_assembly_on_lost_certified_content(
 ):
     params, rendered = content
     tracker = MagicMock()
+    # A prepared file that is gone is named as gone, not as a changed selection (#3140).
+    reason = "Certified editorial Live source was lost"
     if boundary == "validation":
         rendered.path.unlink()  # Real validate_clips will drop this missing file.
+        reason = "disappeared before assembly"
     else:
         monkeypatch.setattr(
             generate_render_module, "_apply_final_content_budget", lambda *_args: []
@@ -152,7 +155,7 @@ def test_actual_generation_fails_before_assembly_on_lost_certified_content(
     assembly = MagicMock(side_effect=AssertionError("changed certified content reached assembly"))
     monkeypatch.setattr(generate_render_module, "create_assembler", assembly)
     monkeypatch.setattr(generate, "_fail_run_if_running", lambda *args: tracker.fail_run(args[1]))
-    with pytest.raises(GenerationError, match="Certified editorial Live source was lost"):
+    with pytest.raises(GenerationError, match=reason):
         generate.generate_memory(params, run_tracker=tracker)
     assembly.assert_not_called()
     tracker.fail_run.assert_called_once()

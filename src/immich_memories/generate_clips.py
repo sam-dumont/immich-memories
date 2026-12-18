@@ -583,7 +583,7 @@ def _extract_clips_into(
         directives=directives,
     )
     if not any(still):
-        return _note_departed(params, [clip for _position, clip in prepare(params)])
+        return [clip for _position, clip in prepare(params)]
     # WHY (#2708): each pass copies the parameters with only its own sources. Decided
     # after the split, the canvas was voted by the stills alone (a tie falls back to
     # landscape), so a portrait still in a portrait film was fitted twice. The whole cut
@@ -608,16 +608,7 @@ def _extract_clips_into(
     )
     for position, clip in prepare(at_film_rate, counted=(len(moving), overall)):
         prepared[stills[position]] = clip
-    return _note_departed(params, [prepared[i] for i in sorted(prepared)])
-
-
-def _note_departed(params: GenerationParams, prepared: list[AssemblyClip]) -> list[AssemblyClip]:
-    """Record the selected sources that left the film, so its checks expect them gone."""
-    kept = {clip.asset_id for clip in prepared}
-    params.departed_sources = tuple(
-        clip.asset.id for clip in params.clips if clip.asset.id not in kept
-    )
-    return prepared
+    return [prepared[i] for i in sorted(prepared)]
 
 
 def _prepare_part(

@@ -11,7 +11,6 @@ from __future__ import annotations
 import logging
 import subprocess
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -218,17 +217,15 @@ def test_the_run_cut_no_longer_lists_a_dropped_source() -> None:
 
     kept = AssemblyClip(path=Path("kept.mp4"), duration=4.0, asset_id="kept")
     gone = AssemblyClip(path=Path("gone.mp4"), duration=2.5, asset_id="gone")
-    params = SimpleNamespace(departed_sources=("earlier",))
     settings = AssemblySettings(
         encoding_plan=_h264_plan(),
         undecodable_clips=[gone],
         film_timeline=FilmTimeline(10.0, 3.0, 0.0),
     )
 
-    clips = without_undecodable_clips(params, [kept, gone], settings)
+    clips = without_undecodable_clips([kept, gone], settings)
 
     assert clips == [kept]
-    assert params.departed_sources == ("earlier", "gone")
     assert settings.film_timeline == FilmTimeline(7.5, 3.0, 0.0)
 
 

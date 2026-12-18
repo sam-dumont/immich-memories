@@ -159,6 +159,21 @@ def _plays_certified_motion(
     return True
 
 
+def with_departed_sources(
+    params: GenerationParams, prepared: list[AssemblyClip]
+) -> GenerationParams:
+    """The parameters that expect gone each selected source preparation let go (#2679).
+
+    The caller that prepared the sources records them here, on the parameters it checks
+    the cut with. Preparation used to write them on whatever parameters it was handed,
+    and a copy of the parameters lost them, so the film failed for a source that had
+    rightly left it (#3140).
+    """
+    kept = {clip.asset_id for clip in prepared}
+    gone = tuple(clip.asset.id for clip in params.clips if clip.asset.id not in kept)
+    return replace(params, departed_sources=gone)
+
+
 def validate_certified_content(
     params: GenerationParams, assembly_clips: list[AssemblyClip]
 ) -> set[str]:
