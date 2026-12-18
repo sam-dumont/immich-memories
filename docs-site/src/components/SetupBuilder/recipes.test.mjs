@@ -464,3 +464,21 @@ test('a password with a dollar sign stays literal in the single file', {skip: no
   assert.equal(config.status, 0, config.stderr);
   assert.match(config.stdout, /AUTH_PASSWORD: pa\$\$\$\$word-is-long-enough|AUTH_PASSWORD: pa\$\$word-is-long-enough/);
 });
+
+test('Intel Mac installs the reduced extras, with no MLX, captions or Laya', () => {
+  const result = buildSetup({...setup, platform: 'intel-mac', inline: false}, sources, '1.2.3');
+  assert.equal(result.error, null);
+  assert.match(result.commands, /"immich-memories\[music,auth\]==1\.2\.3"/);
+  assert.doesNotMatch(result.commands, /all-mac|laya-mlx|mlxcel|llama\.cpp/);
+  assert.doesNotMatch(result.files[0].content, /caption_base_url/);
+});
+
+test('Intel Mac runs Basic natively, never GPU or Full', () => {
+  for (const tier of ['gpu', 'full']) {
+    const result = buildSetup({
+      ...setup, platform: 'intel-mac', tier, inline: false,
+      readerUrl: 'http://192.168.1.20:8000/v1', readerModel: 'gemma-4-E4B-it-Q4_0',
+    }, sources, '1.2.3');
+    assert.match(result.error, /Intel Mac runs Basic/);
+  }
+});

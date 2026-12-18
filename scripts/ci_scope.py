@@ -45,6 +45,9 @@ class Scope:
     immich: bool  # the real-Immich gate and the feature runs on real Immich
     render_worker: bool  # the render worker's own suite
     extras: bool  # the torch-family extras tests
+    # The Intel Mac install smoke: only what can drop that platform (pyproject.toml, uv.lock
+    # and the files every job reads) runs it on a pull request.
+    intel_mac: bool
 
     def as_outputs(self) -> dict[str, str]:
         return {item.name: str(getattr(self, item.name)).lower() for item in fields(self)}
@@ -272,6 +275,8 @@ def scope(paths: list[str], *, event: str, repo: Path = REPO) -> Scope:
         immich=touched(IMMICH) or read["immich"],
         render_worker=touched(RENDER_WORKER, with_top=True),
         extras=touched(EXTRAS, with_top=True),
+        # Its triggers are all in EVERY_JOB, which returned EVERYTHING above.
+        intel_mac=False,
     )
 
 

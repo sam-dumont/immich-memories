@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import platform as host_platform
 import re
 import sys
 from collections.abc import Callable, Mapping
@@ -162,7 +163,9 @@ def installed_via() -> InstallMethod:
     return detect_install_method()
 
 
-def update_command(method: str, tag: str, *, platform: str = sys.platform) -> str | None:
+def update_command(
+    method: str, tag: str, *, platform: str = sys.platform, machine: str | None = None
+) -> str | None:
     """The command (or instruction) that installs `tag` for this install method."""
     version = tag.removeprefix("v")
     if method == "docker":
@@ -170,14 +173,23 @@ def update_command(method: str, tag: str, *, platform: str = sys.platform) -> st
     if method == "kubernetes":
         return f"Set the image to {IMAGE}:{version} and apply it"
     if method == "pip":
-        mac = ("all-mac", f' --with "{LAYA_MLX_REQUIREMENT}"')
-        extras, more = mac if platform == "darwin" else ("all", "")
+        extras, more = _pip_extras(platform, machine or host_platform.machine())
         python = version.replace("-rc.", "rc")
         return (
             "uv tool install --python 3.13 --prerelease if-necessary-or-explicit "
             f'"immich-memories[{extras}]=={python}"{more}'
         )
     return None
+
+
+def _pip_extras(platform: str, machine: str) -> tuple[str, str]:
+    """The extras (and extra requirement) that install on this host."""
+    if platform != "darwin":
+        return "all", ""
+    if machine == "x86_64":
+        # An Intel Mac: ONNX Runtime, PyTorch and MLX publish no builds the app can use there.
+        return "music,auth", ""
+    return "all-mac", f' --with "{LAYA_MLX_REQUIREMENT}"'
 
 
 def _status_for(tags: list[str], running: str, method: InstallMethod) -> UpdateStatus:
