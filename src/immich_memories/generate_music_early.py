@@ -89,6 +89,8 @@ def music_apart_from_render(config: Config) -> bool:
         if config.ace_step.mode != "api":
             return False
         servers.append(config.ace_step.api_url)
+        if config.ace_step.flash_api_url:
+            servers.append(config.ace_step.flash_api_url)
     if config.musicgen.enabled:
         servers.append(config.musicgen.base_url)
     hosts = [_host(url) for url in servers]

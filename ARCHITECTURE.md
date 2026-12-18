@@ -1068,6 +1068,8 @@ src/immich_memories/
 │       ├── ace_step_isolated.py # Local subprocess using the installer's separate audio environment
 │       ├── ace_step_captions.py # Dense caption templates
 │       ├── flash_backend.py    # ACE Music V1 Flash: one worker process per take, in `.venv-flash`
+│       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: one job at a time, the worker per take, bearer token, `/health`
+│       ├── flash_api_backend.py # Client of that service (`ace_step.flash_api_url`): submit, wait out busy, poll, download; failures fall to the bundled library
 │       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, song (imports acemusic only)
 │       ├── flash_environment.py # Flash's venv, weights folder, the licence's attribution text
 │       ├── flash_plan.py       # How Flash runs per host (stdlib only, run by install_flash.sh too) and the ladder of rungs a failed take steps down

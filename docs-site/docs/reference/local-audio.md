@@ -28,7 +28,7 @@ was killed.
 Tested, each with a 30 s take through `scripts/flash_probe.py`: a GTX 1070 (8 GB), 350 s, peak
 7,473 MiB of VRAM; a T1000, 313 s, peak 7,320 MiB of VRAM. Ampere and newer are untested. These
 cards take five to six minutes for 30 s of music, so they are a way to make music on a machine that
-has one; a cluster should use the Mac (#3111). Flash weights are in `ACEMUSIC_MODELS_DIR`, shared by every checkout; the
+has one; a cluster should use [a Flash server on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts). Flash weights are in `ACEMUSIC_MODELS_DIR`, shared by every checkout; the
 app's render never downloads them.
 
 Without Flash installed, `auto` generates with the 4B XL turbo model on a Mac with 64 GB or

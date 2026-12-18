@@ -127,6 +127,8 @@ const SETTINGS: Record<string, string> = {
   'ace_step.mode': N_('Mode'),
   'ace_step.api_url': N_('API URL'),
   'ace_step.api_key': N_('API key'),
+  'ace_step.flash_api_url': N_('Flash service URL'),
+  'ace_step.flash_api_key': N_('Flash service key'),
   'ace_step.model_variant': N_('Model variant'),
   'ace_step.lm_model_size': N_('Language model size'),
   'ace_step.use_lm': N_('Use the language model'),

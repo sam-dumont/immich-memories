@@ -516,7 +516,10 @@ def _ace_step_generators(app_config) -> tuple[list[MusicGenerator], str]:
     fits (`ace_step_music_path`); a host without Flash gets XL alone. A take that fails on a
     rung falls to the next one, and when the last fails the film plays the bundled library.
     """
-    from immich_memories.audio.generators.ace_step_music_path import music_path_for
+    from immich_memories.audio.generators.ace_step_music_path import (
+        FLASH_API_ENGINE,
+        music_path_for,
+    )
     from immich_memories.audio.generators.factory import create_generator
 
     ace = getattr(app_config, "ace_step", None)
@@ -526,6 +529,9 @@ def _ace_step_generators(app_config) -> tuple[list[MusicGenerator], str]:
     if not path.generate:
         logger.info(f"Pipeline: ACE-Step skipped: {path.reason}")
         return [], path.reason
+    if path.engine == FLASH_API_ENGINE:
+        logger.info("Pipeline: music ladder: Flash server, then the bundled library")
+        return [create_generator("flash_api", ace)], ""
     if path.engine != "flash":
         logger.info(f"Pipeline: ACE-Step enabled (mode={ace.mode})")
         return [create_generator("ace_step", ace)], ""

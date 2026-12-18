@@ -11,7 +11,11 @@ from __future__ import annotations
 
 from immich_memories.audio.generators import flash_environment
 from immich_memories.audio.generators.ace_step_isolated import install_hint, isolated_python
-from immich_memories.audio.generators.ace_step_music_path import ladder_text, music_path_for
+from immich_memories.audio.generators.ace_step_music_path import (
+    FLASH_API_ENGINE,
+    ladder_text,
+    music_path_for,
+)
 from immich_memories.audio.generators.ace_step_runtime import is_ace_step_importable
 from immich_memories.config.loader import Config
 from immich_memories.operational_warnings import render_warning
@@ -44,6 +48,13 @@ def check_music(config: Config) -> CheckResult:
             CheckStatus.WARNING,
             "Films play a bundled track, not generated music",
             render_warning(path.reason),
+        )
+    if path.engine == FLASH_API_ENGINE:
+        return CheckResult(
+            "Music (ACE Music V1 Flash)",
+            CheckStatus.OK,
+            "A Flash server makes the music; films play the bundled library if it does not answer",
+            f"Film music: {flash_environment.ATTRIBUTION_TEXT}",
         )
     if ace_step.mode != "lib":
         return CheckResult(

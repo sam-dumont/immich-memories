@@ -437,6 +437,8 @@ advanced:
     mode: "api"                    # api (remote REST server) or lib (local, requires Python 3.12)
     api_url: "http://localhost:8000"
     api_key: ""                    # Bearer token for a protected ACE-Step server (api mode)
+    flash_api_url: ""              # A Flash service that makes the music (api mode); empty uses the ACE-Step server above
+    flash_api_key: ""              # Bearer token of the Flash service
     model_variant: "auto"          # auto: Flash where it is installed and fits (16 GB+ Macs, 4 GB+ GPUs), else XL on 64 GB+ Macs or 16 GB+ GPUs, else a bundled track; or flash, xl-turbo, turbo, base
     lm_model_size: "1.7B"          # Default planner; use 4B with the XL production profile
     use_lm: false
@@ -450,6 +452,11 @@ to CPU between phases to reduce VRAM use; `false` keeps them resident when enoug
 available. The existing Apple Silicon runtime ignores this option, and API requests stay
 unchanged. Host and container memory guards still apply. The environment override is
 `IMMICH_MEMORIES_ACE_STEP__CPU_OFFLOAD=false`.
+
+`advanced.ace_step.flash_api_url` points a host that cannot run Flash, such as a cluster, at a Mac
+that can: [Flash from a Mac, for other hosts](../better/music.md#flash-from-a-mac-for-other-hosts).
+It applies in `api` mode with `model_variant` `auto` or `flash`; the ACE-Step server above is not
+asked. The environment shorthands are `ACE_STEP_FLASH_API_URL` and `ACE_STEP_FLASH_API_KEY`.
 
 `audio.local_music_dir` is your own music, one subfolder per mood like the bundled library. Films
 pick from it by mood in place of the bundled tracks; a mood it lacks plays the bundled ones, and a

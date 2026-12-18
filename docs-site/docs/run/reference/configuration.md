@@ -37,7 +37,7 @@ only, and a save containing `${` is refused. Rows an older version saved for eit
 ignored at load with a warning, and `preflight` lists their keys.
 
 A save that changes a URL a credential is sent to (`immich.url`, an `immich.accounts` entry,
-`llm.base_url`, `editorial.preparation.caption_base_url`, `musicgen.base_url`, `ace_step.api_url`)
+`llm.base_url`, `editorial.preparation.caption_base_url`, `musicgen.base_url`, `ace_step.api_url`, `ace_step.flash_api_url`)
 is refused unless it carries that credential too, when one is set from any source.
 
 Settings that name a program, a model file or a render worker are set only in the environment or
@@ -73,7 +73,7 @@ the database opens; `auth.*` and `server.*` never move either.
 
 ### Secrets in the database
 
-Keys named `api_key`, `caption_api_key`, `password`, `client_secret`, `trigger_token`,
+Keys named `api_key`, `caption_api_key`, `flash_api_key`, `password`, `client_secret`, `trigger_token`,
 `token`, `secret`, `api_keys` or `urls` (notification URLs carry credentials) are
 secrets. In the database they are encrypted with Fernet, under a key derived (HKDF-SHA256) from
 `IMMICH_MEMORIES_SECRET_KEY`. Any string of at least 32 characters works; generate one with
@@ -156,7 +156,7 @@ These fields expand `${VAR_NAME}` at load time:
 | `database` | `url` |
 | `llm` | `api_key` |
 | `musicgen` | `base_url`, `api_key` |
-| `ace_step` | `api_url`, `api_key` |
+| `ace_step` | `api_url`, `api_key`, `flash_api_url`, `flash_api_key` |
 | `auth` | `password`, `client_secret`, `issuer_url`, `client_id` |
 | `render` | `worker_base_url`, `worker_token` |
 | `editorial` | `annotation_database`, `laya_checkpoint` |

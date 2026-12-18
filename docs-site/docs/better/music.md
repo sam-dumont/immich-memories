@@ -20,7 +20,7 @@ Choose the route for your machine:
 |---|---|
 | Apple Silicon checkout | Local ACE Music V1 Flash, in a separate audio environment. |
 | Native NVIDIA checkout | Local ACE Music V1 Flash, or an ACE-Step API server. |
-| App container | An ACE-Step API server. |
+| App container, cluster | A [Flash server](#flash-from-a-mac-for-other-hosts) on a Mac, or an ACE-Step API server. |
 | Existing MusicGen server | MusicGen API, also usable as an ACE-Step fallback. |
 
 ## Local on a Mac
@@ -80,7 +80,79 @@ The 2B profile without its planner needs about **7 GB free for resident weights*
 
 ## Local on NVIDIA
 
-Native Linux checkouts take the same `lib` configuration and `make install-flash`. Flash runs on a card with 4 GB or more and 16 GiB of host memory, staged, through its captured-graph runtime (no vLLM). Pascal and Volta cards get torch 2.14.1 (cu126), Turing cards run with compile off and a float32 decoder, and every host that has no C compiler gets one from `make install-flash`. A GTX 1070 and a T1000 each made a 30 s take, in 350 s and 313 s; Ampere and newer are untested. That is five to six minutes for 30 seconds of music, so a cluster should use the Mac (#3111). ACE-Step on NVIDIA still offloads to the CPU between audio phases by default; set `advanced.ace_step.cpu_offload: false` only when the GPU can keep ACE-Step's models resident. The setting does not affect Flash, Apple Silicon or API servers. See [runtime requirements](../reference/local-audio.md) before installing the native audio stack.
+Native Linux checkouts take the same `lib` configuration and `make install-flash`. Flash runs on a card with 4 GB or more and 16 GiB of host memory, staged, through its captured-graph runtime (no vLLM). Pascal and Volta cards get torch 2.14.1 (cu126), Turing cards run with compile off and a float32 decoder, and every host that has no C compiler gets one from `make install-flash`. A GTX 1070 and a T1000 each made a 30 s take, in 350 s and 313 s; Ampere and newer are untested. That is five to six minutes for 30 seconds of music, so a cluster should use [a Flash server on a Mac](#flash-from-a-mac-for-other-hosts). ACE-Step on NVIDIA still offloads to the CPU between audio phases by default; set `advanced.ace_step.cpu_offload: false` only when the GPU can keep ACE-Step's models resident. The setting does not affect Flash, Apple Silicon or API servers. See [runtime requirements](../reference/local-audio.md) before installing the native audio stack.
+
+## Flash from a Mac, for other hosts
+
+A host without Flash, a cluster or a container, can take its music from a Mac that has it. The Mac
+runs a small service from the checkout where `make install-flash` is done. It holds no model while
+idle: each take runs Flash's worker, the same one a local film uses, and the model is freed when the
+take ends. It makes one take at a time, with the mood's tempo band applied. A second request is
+answered `409 busy` with a `Retry-After`, and the app waits and asks again until `timeout_seconds`.
+
+```bash
+FLASH_SERVICE_HOST=0.0.0.0 FLASH_SERVICE_TOKEN_FILE=~/flash-token \
+  .venv/bin/python -m immich_memories.audio.generators.flash_service
+```
+
+`FLASH_SERVICE_HOST` defaults to `127.0.0.1` and `FLASH_SERVICE_PORT` to `8002`; port 8001 is
+where ACE-Step's own server listens when it runs. Make the token with `openssl rand -hex 32` into a
+file only you can read. Without one the service takes any request, so bind it to loopback or a
+network you trust. Keep it off the public internet either way. Then, on the host that renders:
+
+```yaml
+advanced:
+  ace_step:
+    enabled: true
+    mode: api
+    flash_api_url: http://mac.example.lan:8002
+    flash_api_key: "${FLASH_SERVICE_KEY}"
+    timeout_seconds: 3600
+```
+
+With `model_variant: auto` or `flash`, a film asks the service for its music and plays the bundled
+library when the Mac does not answer (asleep, off the network, or Flash not ready) or a take fails.
+`GET /health` on the service says which: `503` when Flash is not installed there. `immich-memories
+preflight` shows the row. The ACE-Step server is not asked while `flash_api_url` is set; pin
+`model_variant: xl-turbo` to use it.
+
+A take is a job, not one long request, because a take runs from half a minute to several and a
+proxy cuts a request that long. The app posts the take (caption, key, meter, duration, seed and the
+tempo band) to `/v1/takes`, polls `/v1/takes/<id>` every few seconds, downloads
+`/v1/takes/<id>/audio` and deletes the job. The service checks the bearer token on everything except `/health`.
+
+To start it at login and keep it running, a launchd agent in `~/Library/LaunchAgents/`
+(`launchctl bootstrap gui/$(id -u) <file>` loads it). It is a light process, so `KeepAlive` is all
+the "on demand" it needs:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.example.flash-service</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/path/to/immich-memories/.venv/bin/python</string>
+    <string>-m</string>
+    <string>immich_memories.audio.generators.flash_service</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>FLASH_SERVICE_HOST</key><string>0.0.0.0</string>
+    <key>FLASH_SERVICE_PORT</key><string>8002</string>
+    <key>FLASH_SERVICE_TOKEN_FILE</key><string>/path/to/flash-token</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>/path/to/logs/flash-service.log</string>
+  <key>StandardErrorPath</key><string>/path/to/logs/flash-service.log</string>
+</dict>
+</plist>
+```
+
+A Mac that sleeps does not answer; films that render then play the bundled library. The weights
+and Flash's memory needs are those of a local install ([Local on a Mac](#local-on-a-mac)).
 
 ## API server
 

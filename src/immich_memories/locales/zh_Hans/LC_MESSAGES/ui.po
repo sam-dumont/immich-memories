@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-17 22:27+0100\n"
+"POT-Creation-Date: 2026-12-18 06:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -87,7 +87,7 @@ msgstr "接受转发和下载的媒体"
 msgid "Account owner"
 msgstr "账户所有者"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:184
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:186
 msgid "Accounts"
 msgstr "账户"
 
@@ -120,7 +120,7 @@ msgstr "在标题中加入地点"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "添加：{include}·排除：{exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:280
+#: web/routes/runs/[run_id]/+page.svelte:285
 msgid "Added"
 msgstr "已添加"
 
@@ -154,7 +154,7 @@ msgstr "一段时间之后"
 msgid "Album"
 msgstr "相册"
 
-#: web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:144
+#: web/lib/RenderPanel.svelte:297 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
 msgid "Album name"
 msgstr "相册名称"
 
@@ -171,11 +171,11 @@ msgstr "全部"
 msgid "All of them"
 msgstr "所有选中的人物"
 
-#: web/routes/runs/[run_id]/+page.svelte:145
+#: web/routes/runs/[run_id]/+page.svelte:150
 msgid "All pictures"
 msgstr "全部素材"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:215
 msgid "Allow model downloads"
 msgstr "允许下载模型"
 
@@ -183,11 +183,11 @@ msgstr "允许下载模型"
 msgid "Allow plain HTTP"
 msgstr "允许明文 HTTP"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:172
 msgid "Allowed domains"
 msgstr "允许的域名"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:171
 msgid "Allowed email addresses"
 msgstr "允许的电子邮件地址"
 
@@ -212,7 +212,7 @@ msgstr "始终推理"
 msgid "Analysis"
 msgstr "分析"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:141
 msgid "Animated background"
 msgstr "动态背景"
 
@@ -222,7 +222,7 @@ msgid ""
 "here you can pick any day the catalogue holds."
 msgstr "先显示纪念日，其余随后。定时任务只会在纪念日当天提议这一天；在这里你可以选择目录中的任意一天。"
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:218
 msgid "Annotation database"
 msgstr "标注数据库"
 
@@ -259,7 +259,7 @@ msgid ""
 "about this install goes with the request."
 msgstr "向 GitHub 请求公开的发布列表。点击之前不会发送任何内容，请求中也不包含关于此安装的任何信息。"
 
-#: web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:199
 msgid "Attach a thumbnail"
 msgstr "附上缩略图"
 
@@ -279,7 +279,7 @@ msgstr "自动"
 msgid "Automatic (as configured)"
 msgstr "自动（按配置）"
 
-#: web/routes/+layout.svelte:60
+#: web/routes/+layout.svelte:63
 msgid "Automatic (browser)"
 msgstr "自动（浏览器）"
 
@@ -295,11 +295,11 @@ msgstr "自动化已在运行。打开任务查看进度。"
 msgid "Autumn"
 msgstr "秋季"
 
-#: web/routes/runs/[run_id]/+page.svelte:306
+#: web/routes/runs/[run_id]/+page.svelte:311
 msgid "Back to pictures"
 msgstr "返回素材"
 
-#: web/routes/runs/[run_id]/+page.svelte:157
+#: web/routes/runs/[run_id]/+page.svelte:162
 msgid "Back to runs"
 msgstr "返回任务列表"
 
@@ -351,7 +351,7 @@ msgstr "浏览全部候选素材"
 msgid "Building editorial cards"
 msgstr "正在建立剪辑卡片"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:170
 msgid "Button text"
 msgstr "按钮文字"
 
@@ -375,11 +375,11 @@ msgstr "已取消"
 msgid "Candidate key"
 msgstr "候选项标识"
 
-#: web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:207
 msgid "Caption API key"
 msgstr "字幕描述 API 密钥"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:205
 msgid "Caption base URL"
 msgstr "字幕描述基础 URL"
 
@@ -387,19 +387,19 @@ msgstr "字幕描述基础 URL"
 msgid "Caption clips with their place"
 msgstr "在片段上显示地点"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:209
 msgid "Caption concurrency"
 msgstr "字幕描述并发数"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:206
 msgid "Caption model"
 msgstr "字幕描述模型"
 
-#: web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:204
 msgid "Caption provider"
 msgstr "字幕描述提供方"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:208
 msgid "Caption timeout (seconds)"
 msgstr "字幕描述超时（秒）"
 
@@ -411,7 +411,7 @@ msgstr "已读取描述，并按规则选择此剪辑。"
 msgid "Catalogued days"
 msgstr "已收录的日期"
 
-#: web/routes/runs/[run_id]/+page.svelte:315
+#: web/routes/runs/[run_id]/+page.svelte:320
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "更改：{count}"
@@ -424,7 +424,7 @@ msgstr "检查是否符合条件"
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:158
 msgid "Check for updates daily"
 msgstr "每天检查更新"
 
@@ -520,11 +520,11 @@ msgstr "解除此限制？"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "已从 {cache} 中清除 {count} 条记录。"
 
-#: web/lib/settingLabels.ts:164
+#: web/lib/settingLabels.ts:166
 msgid "Client ID"
 msgstr "客户端 ID"
 
-#: web/lib/settingLabels.ts:165
+#: web/lib/settingLabels.ts:167
 msgid "Client secret"
 msgstr "客户端密钥"
 
@@ -596,11 +596,11 @@ msgstr "模型曾考虑"
 msgid "Constant rate factor"
 msgstr "恒定速率因子（CRF）"
 
-#: web/routes/runs/[run_id]/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:145
 msgid "Contact sheet"
 msgstr "缩略图总览"
 
-#: web/lib/settingLabels.ts:176 web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:178 web/lib/settingLabels.ts:200
 msgid "Cooldown (hours)"
 msgstr "冷却时间（小时）"
 
@@ -657,11 +657,11 @@ msgstr "自定义时间范围"
 msgid "Cut"
 msgstr "剪辑"
 
-#: web/routes/runs/[run_id]/+page.svelte:265
+#: web/routes/runs/[run_id]/+page.svelte:270
 msgid "Cut contact sheet"
 msgstr "剪辑缩略图总览"
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:177
 msgid "Daily at"
 msgstr "每天运行时间"
 
@@ -697,11 +697,11 @@ msgstr "使用 GPU 解码"
 msgid "Default"
 msgstr "默认"
 
-#: web/routes/runs/[run_id]/+page.svelte:179
+#: web/routes/runs/[run_id]/+page.svelte:184
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:64 web/routes/+layout.svelte:65
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:67 web/routes/+layout.svelte:68
 msgid "Demo mode"
 msgstr "演示模式"
 
@@ -721,43 +721,43 @@ msgstr "正在为素材生成描述"
 msgid "Descriptions not requested"
 msgstr "未请求描述"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:191
 msgid "Detect a person's month"
 msgstr "检测人物月"
 
-#: web/lib/settingLabels.ts:188
+#: web/lib/settingLabels.ts:190
 msgid "Detect albums"
 msgstr "检测相册"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:184
 msgid "Detect bursts of activity"
 msgstr "检测活动高峰"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:187
 msgid "Detect groups"
 msgstr "检测群组"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:189
 msgid "Detect holidays"
 msgstr "检测节假日"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:180
 msgid "Detect months"
 msgstr "检测月份"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:183
 msgid "Detect person spotlights"
 msgstr "检测人物聚焦"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:188
 msgid "Detect seasons"
 msgstr "检测季节"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:182
 msgid "Detect trips"
 msgstr "检测旅行"
 
-#: web/lib/settingLabels.ts:179
+#: web/lib/settingLabels.ts:181
 msgid "Detect years"
 msgstr "检测年份"
 
@@ -765,11 +765,11 @@ msgstr "检测年份"
 msgid "Detecting trips from GPS data..."
 msgstr "正在根据 GPS 数据检测旅行…"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:211
 msgid "Detector Python"
 msgstr "检测器 Python"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:212
 msgid "Detector cache folder"
 msgstr "检测器缓存文件夹"
 
@@ -777,7 +777,7 @@ msgstr "检测器缓存文件夹"
 msgid "Dip to the fade colour"
 msgstr "渐隐到淡出颜色"
 
-#: web/routes/runs/[run_id]/+page.svelte:324
+#: web/routes/runs/[run_id]/+page.svelte:329
 msgid "Discard changes"
 msgstr "放弃更改"
 
@@ -794,11 +794,11 @@ msgstr "关闭"
 msgid "Done."
 msgstr "已完成。"
 
-#: web/routes/runs/[run_id]/+page.svelte:369
+#: web/routes/runs/[run_id]/+page.svelte:374
 msgid "Download child output"
 msgstr "下载处理日志"
 
-#: web/lib/RenderPanel.svelte:174 web/routes/runs/[run_id]/+page.svelte:193
+#: web/lib/RenderPanel.svelte:174 web/routes/runs/[run_id]/+page.svelte:198
 msgid "Download film"
 msgstr "下载影片"
 
@@ -860,7 +860,7 @@ msgid ""
 "it. Click someone to open their card."
 msgstr "根据你确认的关系绘制。虚线是建议：点击其勾号即可确认。点击某人可打开其卡片。"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:149
 msgid "Duration per photo"
 msgstr "每张照片时长"
 
@@ -935,22 +935,22 @@ msgstr "选择这个镜头时，这些素材也符合条件。打开一个来比
 msgid "Eligible. No video was generated."
 msgstr "符合条件。未生成视频。"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:174
 msgid "Email header"
 msgstr "电子邮件标头"
 
 #: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:135
-#: web/lib/settingLabels.ts:143 web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:157
-#: web/lib/settingLabels.ts:174 web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
+#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:148 web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:176 web/lib/settingLabels.ts:195
 msgid "Enabled"
 msgstr "已启用"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:201
 msgid "Encoder"
 msgstr "编码器"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:202
 msgid "Encoder URL"
 msgstr "编码器 URL"
 
@@ -1027,7 +1027,7 @@ msgstr "实验性"
 msgid "Expression"
 msgstr "表达式"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:193
 msgid "Extra holidays"
 msgstr "额外节假日"
 
@@ -1047,15 +1047,15 @@ msgid ""
 "Immich or keep them apart."
 msgstr "人脸识别会合并相同的脸，所以这两条记录里一条几乎有全部照片，另一条几乎没有。单看哪个数字都没有意义。请在 Immich 中合并，或保持分开。"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:221
 msgid "Facts base URL"
 msgstr "事实基础 URL"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:223
 msgid "Facts concurrency"
 msgstr "事实并发数"
 
-#: web/lib/settingLabels.ts:137
+#: web/lib/settingLabels.ts:139
 msgid "Fade color"
 msgstr "淡入淡出颜色"
 
@@ -1063,7 +1063,7 @@ msgstr "淡入淡出颜色"
 msgid "Failed"
 msgstr "失败"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:225
 msgid "Fall back to this machine"
 msgstr "回退到本机"
 
@@ -1097,11 +1097,11 @@ msgstr "符合条件的素材不足 12 个，影片会比较短。"
 msgid "Film defaults"
 msgstr "影片默认设置"
 
-#: web/lib/settingLabels.ts:136
+#: web/lib/settingLabels.ts:138
 msgid "Film language"
 msgstr "影片语言"
 
-#: web/lib/settingLabels.ts:145
+#: web/lib/settingLabels.ts:147
 msgid "Film tags"
 msgstr "影片标签"
 
@@ -1121,13 +1121,21 @@ msgstr "查找相册"
 msgid "Finding faces"
 msgstr "正在查找人脸"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:143
 msgid "First names only"
 msgstr "仅用名字"
 
 #: web/lib/RenderPanel.svelte:247
 msgid "Fit with bars"
 msgstr "加黑边适配"
+
+#: web/lib/settingLabels.ts:130
+msgid "Flash service URL"
+msgstr "Flash 服务地址"
+
+#: web/lib/settingLabels.ts:131
+msgid "Flash service key"
+msgstr "Flash 服务密钥"
 
 #: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
 msgid "Folder"
@@ -1198,7 +1206,7 @@ msgstr "硬切"
 msgid "Hardware"
 msgstr "硬件"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:210
 msgid "Head bundle"
 msgstr "头部捆绑包"
 
@@ -1228,11 +1236,11 @@ msgstr "高"
 msgid "Holiday"
 msgstr "节日"
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:150
 msgid "Home latitude"
 msgstr "家的纬度"
 
-#: web/lib/settingLabels.ts:149
+#: web/lib/settingLabels.ts:151
 msgid "Home longitude"
 msgstr "家的经度"
 
@@ -1280,7 +1288,7 @@ msgstr "要读取的 Immich 账户(未选择时仅主账户)"
 msgid "Immich delivery incomplete; local film kept"
 msgstr "未能完整发送到 Immich；本地影片已保留"
 
-#: web/routes/runs/[run_id]/+page.svelte:359
+#: web/routes/runs/[run_id]/+page.svelte:364
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "上传到 Immich：{value}"
@@ -1324,7 +1332,7 @@ msgstr "包含已标记照片的描述"
 msgid "Include photos"
 msgstr "包含照片"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:194
 msgid "Include shared albums"
 msgstr "包含共享相册"
 
@@ -1332,7 +1340,7 @@ msgstr "包含共享相册"
 msgid "Inference"
 msgstr "推理"
 
-#: web/routes/+layout.svelte:58
+#: web/routes/+layout.svelte:61
 msgid "Interface language"
 msgstr "界面语言"
 
@@ -1344,7 +1352,7 @@ msgstr "已中断"
 msgid "Invalid username or password"
 msgstr "用户名或密码无效"
 
-#: web/lib/settingLabels.ts:163
+#: web/lib/settingLabels.ts:165
 msgid "Issuer URL"
 msgstr "签发者 URL"
 
@@ -1394,7 +1402,7 @@ msgstr "横屏"
 msgid "Language model"
 msgstr "语言模型"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:133
 msgid "Language model size"
 msgstr "语言模型大小"
 
@@ -1403,11 +1411,11 @@ msgstr "语言模型大小"
 msgid "Last measured progress: {amount} ago."
 msgstr "上次测得进度：{amount}前。"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:219
 msgid "Laya checkpoint"
 msgstr "Laya 检查点"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint URL"
 msgstr "Laya 检查点 URL"
 
@@ -1490,7 +1498,7 @@ msgstr "看起来已关联到"
 msgid "Low"
 msgstr "低"
 
-#: web/routes/+layout.svelte:82 web/routes/+layout.svelte:94
+#: web/routes/+layout.svelte:85 web/routes/+layout.svelte:97
 msgid "Main navigation"
 msgstr "主导航"
 
@@ -1518,7 +1526,7 @@ msgstr "手动"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "手动和自动任务，包括失败任务。打开任务可查看剪辑和耗时。"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:157
 msgid "Map tiles"
 msgstr "地图图块"
 
@@ -1526,11 +1534,11 @@ msgstr "地图图块"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "已标记为“永不使用”。勾选可将其加入此修订版本。"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:214
 msgid "Marqo ONNX URL"
 msgstr "Marqo ONNX URL"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:213
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 模型"
 
@@ -1538,11 +1546,11 @@ msgstr "Marqo ONNX 模型"
 msgid "Match the sources"
 msgstr "与源一致"
 
-#: web/lib/settingLabels.ts:177
+#: web/lib/settingLabels.ts:179
 msgid "Maximum delivery attempts"
 msgstr "最大投递尝试次数"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:154
 msgid "Maximum gap (days)"
 msgstr "最大间隔（天）"
 
@@ -1578,11 +1586,11 @@ msgstr "回忆"
 msgid "Memory type"
 msgstr "回忆类型"
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:152
 msgid "Minimum distance (km)"
 msgstr "最小距离（公里）"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:153
 msgid "Minimum duration (days)"
 msgstr "最短持续时间（天）"
 
@@ -1630,7 +1638,7 @@ msgstr "无法检查模型状态。"
 msgid "Model suggestion"
 msgstr "模型建议"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:132
 msgid "Model variant"
 msgstr "模型变体"
 
@@ -1651,7 +1659,7 @@ msgstr "月份分隔 {index}/{count}"
 msgid "Monthly Highlights"
 msgstr "月度精选"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:192
 msgid "Months to backfill"
 msgstr "回填月数"
 
@@ -1742,7 +1750,7 @@ msgid ""
 "its date."
 msgstr "还没有已收录的日期。运行 immich-memories discover-days 来查找，或直接选择日期制作影片。"
 
-#: web/routes/runs/[run_id]/+page.svelte:371
+#: web/routes/runs/[run_id]/+page.svelte:376
 msgid "No child output was retained for this run."
 msgstr "此任务未保留处理日志。"
 
@@ -1788,7 +1796,7 @@ msgstr "未记录结果。"
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "这部影片没有剩下任何素材：找到 {found} 个，排除 {dropped} 个。"
 
-#: web/routes/runs/[run_id]/+page.svelte:297
+#: web/routes/runs/[run_id]/+page.svelte:302
 msgid "No pictures match this filter."
 msgstr "没有符合此筛选条件的素材。"
 
@@ -1804,7 +1812,7 @@ msgstr "预览中检查的规则不会排除任何素材。"
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "没有符合筛选条件的任务。请从“回忆”或“建议”创建回忆。"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:351
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:356
 msgid "No saved cut is available for this run."
 msgstr "此任务没有已保存的剪辑。"
 
@@ -1864,7 +1872,7 @@ msgstr "备注"
 msgid "Nothing recorded yet."
 msgstr "尚无记录。"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:196
 msgid "Notification URLs"
 msgstr "通知 URL"
 
@@ -1872,11 +1880,11 @@ msgstr "通知 URL"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:198
 msgid "Notify on failure"
 msgstr "失败时通知"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:197
 msgid "Notify on success"
 msgstr "成功时通知"
 
@@ -1884,7 +1892,7 @@ msgstr "成功时通知"
 msgid "OK"
 msgstr "正常"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:135
 msgid "Offload to the CPU"
 msgstr "卸载到 CPU"
 
@@ -1910,7 +1918,7 @@ msgstr "只要生日，往前这么多年（留空：整整一年）"
 msgid "Only with (optional)"
 msgstr "仅包含（可选）"
 
-#: web/routes/runs/[run_id]/+page.svelte:342
+#: web/routes/runs/[run_id]/+page.svelte:347
 msgid "Open"
 msgstr "打开"
 
@@ -1939,7 +1947,7 @@ msgstr "在 Immich 中打开 {name}"
 msgid "Opening and closing fade"
 msgstr "开头和结尾的淡入淡出"
 
-#: web/routes/runs/[run_id]/+page.svelte:230
+#: web/routes/runs/[run_id]/+page.svelte:235
 msgid "Order and timecodes from the saved cut."
 msgstr "已保存剪辑的顺序和时间码。"
 
@@ -1996,7 +2004,7 @@ msgstr "不思考时的参数"
 msgid "Passed {stages}"
 msgstr "通过了{stages}"
 
-#: web/lib/settingLabels.ts:161 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "密码"
 
@@ -2072,17 +2080,17 @@ msgid "Pictures with"
 msgstr "包含以下人物的素材"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:167 web/routes/runs/[run_id]/+page.svelte:244
+#: web/routes/runs/[run_id]/+page.svelte:172 web/routes/runs/[run_id]/+page.svelte:249
 #: web/routes/suggestions/+page.svelte:106
 #, python-brace-format
 msgid "Pictures: {count}"
 msgstr "素材：{count}"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:155
 msgid "Place lookup"
 msgstr "地点查询"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:156
 msgid "Place lookup URL"
 msgstr "地点查询 URL"
 
@@ -2094,7 +2102,7 @@ msgstr "明快活泼"
 msgid "Please enter both URL and API key"
 msgstr "请同时填写地址和 API 密钥"
 
-#: web/routes/runs/[run_id]/+page.svelte:231 web/routes/runs/[run_id]/pool/+page.svelte:139
+#: web/routes/runs/[run_id]/+page.svelte:236 web/routes/runs/[run_id]/pool/+page.svelte:139
 #: web/routes/runs/[run_id]/pool/+page.svelte:146 web/routes/runs/[run_id]/pool/+page.svelte:160
 msgid "Pool"
 msgstr "候选素材"
@@ -2184,7 +2192,7 @@ msgstr "隐私模式：模糊所有素材并打乱姓名"
 msgid "Processed"
 msgstr "已处理"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:224
 msgid "Producers"
 msgstr "制作者"
 
@@ -2192,11 +2200,11 @@ msgstr "制作者"
 msgid "Progress"
 msgstr "进度"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:158 web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:160 web/lib/settingLabels.ts:203
 msgid "Provider"
 msgstr "提供方"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:162 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:164 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "公开 URL"
 
@@ -2301,7 +2309,7 @@ msgstr "从此剪辑中移除"
 msgid "Remove this relationship"
 msgstr "移除此关系"
 
-#: web/routes/runs/[run_id]/+page.svelte:278
+#: web/routes/runs/[run_id]/+page.svelte:283
 msgid "Removed"
 msgstr "已移除"
 
@@ -2353,12 +2361,12 @@ msgstr "正在复用已保存的图片检查结果"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "请先查看报告，再复制。不会自动发送任何内容。"
 
-#: web/lib/RenderPanel.svelte:186 web/routes/runs/[run_id]/+page.svelte:339
+#: web/lib/RenderPanel.svelte:186 web/routes/runs/[run_id]/+page.svelte:344
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "修订 {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:335
+#: web/routes/runs/[run_id]/+page.svelte:340
 msgid "Revisions"
 msgstr "修订"
 
@@ -2371,7 +2379,7 @@ msgstr "角色（可选建议或自行输入）"
 msgid "Ruled out: {statement}"
 msgstr "已排除：{statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/[run_id]/+page.svelte:362
 msgid "Run details"
 msgstr "任务详情"
 
@@ -2409,7 +2417,7 @@ msgid "Running the preflight checks..."
 msgstr "正在运行预检..."
 
 #: web/routes/+layout.svelte:36 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "任务"
 
@@ -2450,7 +2458,7 @@ msgstr "保存为 SVG"
 msgid "Save group"
 msgstr "保存分组"
 
-#: web/routes/runs/[run_id]/+page.svelte:326
+#: web/routes/runs/[run_id]/+page.svelte:331
 msgid "Save revision"
 msgstr "保存修订"
 
@@ -2458,7 +2466,7 @@ msgstr "保存修订"
 msgid "Saved - type a new key to replace it"
 msgstr "已保存，输入新密钥可替换它"
 
-#: web/routes/runs/[run_id]/+page.svelte:329
+#: web/routes/runs/[run_id]/+page.svelte:334
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "已保存为修订 {number}。"
@@ -2481,7 +2489,7 @@ msgstr "已在此保存，但 {name} 无法解密：正在使用默认值"
 msgid "Saved to the database"
 msgstr "已保存到数据库"
 
-#: web/routes/runs/[run_id]/+page.svelte:358
+#: web/routes/runs/[run_id]/+page.svelte:363
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "已保存至：{output_path}"
@@ -2502,7 +2510,7 @@ msgstr "已计划"
 msgid "Schema"
 msgstr "架构"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:168
 msgid "Scope"
 msgstr "范围"
 
@@ -2545,7 +2553,7 @@ msgstr "服务器"
 msgid "Server URL"
 msgstr "服务器 URL"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:161
 msgid "Session length (hours)"
 msgstr "会话时长（小时）"
 
@@ -2572,11 +2580,11 @@ msgstr "可分享"
 msgid "Sharing level"
 msgstr "分享级别"
 
-#: web/routes/runs/[run_id]/+page.svelte:220
+#: web/routes/runs/[run_id]/+page.svelte:225
 msgid "Show"
 msgstr "显示"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:142
 msgid "Show month dividers"
 msgstr "显示月份分隔"
 
@@ -2589,7 +2597,7 @@ msgstr "显示更多"
 msgid "Sign in"
 msgstr "登录"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:169
 msgid "Sign in automatically"
 msgstr "自动登录"
 
@@ -2597,7 +2605,7 @@ msgstr "自动登录"
 msgid "Sign in through the proxy in front of this server."
 msgstr "通过此服务器前端的代理登录。"
 
-#: web/routes/+layout.svelte:73
+#: web/routes/+layout.svelte:76
 msgid "Sign out"
 msgstr "退出登录"
 
@@ -2657,7 +2665,7 @@ msgstr "南半球"
 msgid "Special day"
 msgstr "特别的日子"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:185
 msgid "Special days per year"
 msgstr "每年特殊日子数量"
 
@@ -2689,11 +2697,11 @@ msgstr "状态"
 msgid "Still"
 msgstr "静态素材"
 
-#: web/routes/runs/[run_id]/+page.svelte:147
+#: web/routes/runs/[run_id]/+page.svelte:152
 msgid "Stills"
 msgstr "静态图片"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:349
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:354
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "任务在保存影片前已停止。原始剪辑保存在“任务”中创建它的那次任务里。"
 
@@ -2701,7 +2709,7 @@ msgstr "任务在保存影片前已停止。原始剪辑保存在“任务”中
 msgid "Stopped."
 msgstr "已停止。"
 
-#: web/routes/runs/[run_id]/+page.svelte:141 web/routes/runs/[run_id]/+page.svelte:237
+#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:242
 msgid "Stories"
 msgstr "故事"
 
@@ -2709,7 +2717,7 @@ msgstr "故事"
 msgid "Streaming video assembly..."
 msgstr "正在流式合成视频…"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:217
 msgid "Strict sharing"
 msgstr "严格分享"
 
@@ -2717,7 +2725,7 @@ msgstr "严格分享"
 msgid "Structured output"
 msgstr "结构化输出"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:140
 msgid "Style mode"
 msgstr "风格模式"
 
@@ -2746,7 +2754,7 @@ msgstr "夏季"
 msgid "Supporting"
 msgstr "次要"
 
-#: web/routes/runs/[run_id]/+page.svelte:282
+#: web/routes/runs/[run_id]/+page.svelte:287
 msgid "Swapped"
 msgstr "已替换"
 
@@ -2831,7 +2839,7 @@ msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "文件在此浏览器中生成，不会上传任何内容。"
 
 #: web/lib/AskPanel.svelte:28 web/lib/RenderPanel.svelte:169
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:180
 msgid "The film"
 msgstr "影片"
 
@@ -2915,7 +2923,7 @@ msgstr "渲染无法启动。"
 msgid "The report could not be loaded."
 msgstr "无法加载报告。"
 
-#: web/lib/RenderPanel.svelte:98 web/routes/runs/[run_id]/+page.svelte:93
+#: web/lib/RenderPanel.svelte:98 web/routes/runs/[run_id]/+page.svelte:98
 #: web/routes/runs/[run_id]/pool/+page.svelte:121
 msgid "The revision could not be saved."
 msgstr "无法保存修订。"
@@ -2948,7 +2956,7 @@ msgstr "这些人物出现在最近两次人物回忆中。"
 msgid "Thin"
 msgstr "可用素材较少"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:216
 msgid "Thin model layer"
 msgstr "精简模型层"
 
@@ -2993,7 +3001,7 @@ msgid "Time not known yet"
 msgstr "时间尚不清楚"
 
 #: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:134 web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:222
 msgid "Timeout (seconds)"
 msgstr "超时（秒）"
 
@@ -3013,7 +3021,7 @@ msgstr "标题画面"
 msgid "Title style"
 msgstr "标题样式"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:144
 msgid "Titles written by the model"
 msgstr "由模型撰写的标题"
 
@@ -3065,7 +3073,7 @@ msgstr "旅行检测失败。"
 msgid "Trips"
 msgstr "旅行"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:175
 msgid "Trusted proxies"
 msgstr "受信任的代理"
 
@@ -3081,7 +3089,7 @@ msgstr "开启"
 msgid "Turned on. Cut again to use them."
 msgstr "已开启。再剪辑一次即可使用它们。"
 
-#: web/routes/runs/[run_id]/+page.svelte:323 web/routes/runs/[run_id]/pool/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:328 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "撤销"
 
@@ -3151,7 +3159,7 @@ msgstr "正在上传到 Immich…"
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "请使用媒体库中的准确姓名，每个素材都须符合此条件。此条件将替代上方选择的姓名。"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:134
 msgid "Use the language model"
 msgstr "使用语言模型"
 
@@ -3159,11 +3167,11 @@ msgstr "使用语言模型"
 msgid "Use this picture instead"
 msgstr "改用这个素材"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:173
 msgid "User header"
 msgstr "用户标头"
 
-#: web/lib/settingLabels.ts:160 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:162 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "用户名"
 
@@ -3175,8 +3183,8 @@ msgstr "正在校验所选来源的时间"
 msgid "Verdict"
 msgstr "结论"
 
-#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:254
-#: web/routes/runs/[run_id]/+page.svelte:286 web/routes/runs/[run_id]/pool/+page.svelte:167
+#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:259
+#: web/routes/runs/[run_id]/+page.svelte:291 web/routes/runs/[run_id]/pool/+page.svelte:167
 msgid "Video"
 msgstr "视频"
 
@@ -3192,7 +3200,7 @@ msgstr "视频缓存保留时间（天）"
 msgid "Video cache size (GB)"
 msgstr "视频缓存大小（GB）"
 
-#: web/routes/runs/[run_id]/+page.svelte:146
+#: web/routes/runs/[run_id]/+page.svelte:151
 msgid "Videos"
 msgstr "视频"
 
@@ -3201,17 +3209,17 @@ msgstr "视频"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "太长无法获取或没有时长的视频：{n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:168
+#: web/routes/runs/[run_id]/+page.svelte:173
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "视频：{count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:212
+#: web/routes/runs/[run_id]/+page.svelte:217
 msgid "View"
 msgstr "查看"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:181
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "View in Immich"
 msgstr "在 Immich 中查看"
 
@@ -3326,11 +3334,11 @@ msgstr "冬季"
 msgid "With"
 msgstr "对象"
 
-#: web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:226
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:227
 msgid "WordNet URL"
 msgstr "WordNet URL"
 
@@ -3398,7 +3406,7 @@ msgstr "登录已过期。请重新登录以查看任务状态。"
 msgid "a guess: the longest span and the most pictures"
 msgstr "猜测：时间跨度最长且素材最多"
 
-#: web/routes/runs/[run_id]/+page.svelte:170
+#: web/routes/runs/[run_id]/+page.svelte:175
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "影片约 {film}"
@@ -3724,12 +3732,12 @@ msgstr "{a}是{b}的双胞胎"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}是{b}的叔叔或舅舅"
 
-#: web/routes/runs/[run_id]/+page.svelte:169
+#: web/routes/runs/[run_id]/+page.svelte:174
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "素材和视频共 {content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:318
+#: web/routes/runs/[run_id]/+page.svelte:323
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}：为了全部收录，影片会超过原定的 {budget}"

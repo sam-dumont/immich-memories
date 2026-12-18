@@ -27,6 +27,7 @@ PAIRS = [
     ),
     ("musicgen.base_url", "musicgen.api_key", "https://musicgen.example.test"),
     ("ace_step.api_url", "ace_step.api_key", "https://acestep.example.test"),
+    ("ace_step.flash_api_url", "ace_step.flash_api_key", "https://flash.example.test"),
 ]
 
 

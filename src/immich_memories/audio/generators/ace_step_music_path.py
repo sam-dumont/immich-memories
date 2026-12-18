@@ -11,6 +11,7 @@ XL. Everything else plays a bundled track.
 | lib  | flash                | host memory, Flash installed  | Flash, else bundled    |
 | lib  | an XL variant        | nothing: used as written      | XL                     |
 | lib  | turbo / base / other | nothing: used as written      | 2B, with a warning     |
+| api  | auto / flash, with flash_api_url | nothing: the Flash service decides | Flash service, else bundled |
 | api  | xl-turbo (asserted)  | the owner says the server runs XL | server's model     |
 | api  | anything else        | the server's /health          | XL, else bundled       |
 
@@ -45,6 +46,9 @@ from immich_memories.audio.generators.flash_plan import FlashPlan
 from immich_memories.operational_warnings import coded
 
 logger = logging.getLogger(__name__)
+
+# The engine of a film whose Flash takes are made by a Flash service on another host.
+FLASH_API_ENGINE = "flash_api"
 
 _PROBE_TIMEOUT_SECONDS = 5.0
 _PROBE_ATTEMPTS = 3
@@ -173,6 +177,15 @@ def server_model(api_url: str) -> str | None:
     return None
 
 
+def _flash_service_wanted(settings) -> bool:
+    """Whether films take Flash from a Flash service: API mode, a service URL, Flash or auto."""
+    return bool(
+        settings.mode == "api"
+        and settings.flash_api_url
+        and (is_flash(settings.model_variant) or is_auto(settings.model_variant))
+    )
+
+
 def music_path_for(settings) -> MusicPath:
     """The path for a configured ACE-Step: measures this host, or asks the server."""
     from immich_memories.audio.generators.ace_step_isolated import isolated_python
@@ -183,7 +196,11 @@ def music_path_for(settings) -> MusicPath:
         is_flash(settings.model_variant) or (is_auto(settings.model_variant) and flash)
     )
     runs_here = settings.mode == "lib" and (isolated_python() or is_ace_step_importable())
-    if wants_flash:
+    if _flash_service_wanted(settings):
+        # Not probed here: a service that does not answer fails the take, and the film plays
+        # the bundled library (`FlashApiBackend.is_available`).
+        path = MusicPath(True, engine=FLASH_API_ENGINE)
+    elif wants_flash:
         path = decide_music_path(
             mode="lib",
             configured=settings.model_variant,
@@ -217,6 +234,7 @@ def music_path_for(settings) -> MusicPath:
 
 
 __all__ = [
+    "FLASH_API_ENGINE",
     "XL_VARIANT",
     "MusicPath",
     "decide_music_path",
@@ -229,6 +247,8 @@ __all__ = [
 def ladder_text(path: MusicPath) -> str:
     """The rungs a film's music tries on this host, best first, ending at the bundled library."""
     names = [f"Flash {rung.name}" for rung in path.rungs]
+    if path.engine == FLASH_API_ENGINE:
+        names = ["Flash server"]
     if path.xl_after:
         names.append("ACE-Step XL")
     return " -> ".join([*names, "bundled library"])

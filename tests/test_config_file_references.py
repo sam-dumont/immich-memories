@@ -30,6 +30,8 @@ REFERENCE_FIELDS = [
     ("musicgen.api_key", EXPANDED_VALUE),
     ("ace_step.api_url", EXPANDED_URL),
     ("ace_step.api_key", EXPANDED_VALUE),
+    ("ace_step.flash_api_url", EXPANDED_URL),
+    ("ace_step.flash_api_key", EXPANDED_VALUE),
     ("editorial.annotation_database", "/expanded/annotations.sqlite"),
     ("editorial.laya_checkpoint", "/expanded/laya.onnx"),
     ("editorial.preparation.head_bundle", "/expanded/heads"),
@@ -49,6 +51,7 @@ LITERAL_FIELDS = [
     "llm.api_key",
     "musicgen.api_key",
     "ace_step.api_key",
+    "ace_step.flash_api_key",
 ]
 
 

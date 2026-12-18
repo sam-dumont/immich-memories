@@ -347,6 +347,8 @@ _ENV_ALIASES: dict[str, tuple[str, Callable[[str], Any]]] = {
     "ace_step.mode": ("ACE_STEP_MODE", lambda raw: raw if raw in ("lib", "api") else None),
     "ace_step.api_url": ("ACE_STEP_API_URL", str),
     "ace_step.api_key": ("ACE_STEP_API_KEY", str),
+    "ace_step.flash_api_url": ("ACE_STEP_FLASH_API_URL", str),
+    "ace_step.flash_api_key": ("ACE_STEP_FLASH_API_KEY", str),
 }
 _AUTH_SHORTCUT = ("IMMICH_MEMORIES_AUTH_USERNAME", "IMMICH_MEMORIES_AUTH_PASSWORD")
 

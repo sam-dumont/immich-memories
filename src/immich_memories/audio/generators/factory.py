@@ -23,7 +23,7 @@ def create_generator(
     """Create a music generation backend.
 
     Args:
-        backend: Backend name - 'musicgen', 'ace_step', 'ace-step' or 'flash'.
+        backend: Backend name - 'musicgen', 'ace_step', 'ace-step', 'flash' or 'flash_api'.
         plan: The Flash rung to run (`flash_plan.rungs`); None reads this host's best.
         config: Backend-specific configuration object.
             - For 'musicgen': MusicGenClientConfig or app's MusicGenConfig
@@ -65,20 +65,41 @@ def create_generator(
         return ACEStepBackend(config)
 
     elif backend_lower == "flash":
-        from immich_memories.audio.generators.flash_backend import FlashBackend, FlashConfig
+        return _flash_backend(config, plan)
 
-        return FlashBackend(
-            FlashConfig(timeout_seconds=getattr(config, "timeout_seconds", 3600))
-            if config is not None
-            else None,
-            plan,
-        )
+    elif backend_lower == "flash_api":
+        return _flash_api_backend(config)
 
     else:
         raise ValueError(
             f"Unknown music generation backend: {backend!r}. "
-            f"Supported backends: 'musicgen', 'ace_step', 'flash'"
+            f"Supported backends: 'musicgen', 'ace_step', 'flash', 'flash_api'"
         )
+
+
+def _flash_backend(config: Any | None, plan: Any | None) -> MusicGenerator:
+    from immich_memories.audio.generators.flash_backend import FlashBackend, FlashConfig
+
+    timeout = getattr(config, "timeout_seconds", 3600)
+    return FlashBackend(FlashConfig(timeout_seconds=timeout) if config is not None else None, plan)
+
+
+def _flash_api_backend(config: Any | None) -> MusicGenerator:
+    """The backend for a Flash service: the ace_step settings say where it is."""
+    from immich_memories.audio.generators.flash_api_backend import (
+        FlashApiBackend,
+        FlashApiConfig,
+    )
+
+    if config is None:
+        raise ValueError("The 'flash_api' backend needs the ace_step settings")
+    return FlashApiBackend(
+        FlashApiConfig(
+            api_url=config.flash_api_url,
+            api_key=config.flash_api_key,
+            timeout_seconds=config.timeout_seconds,
+        )
+    )
 
 
 def app_config_to_ace_step(app_config) -> Any:

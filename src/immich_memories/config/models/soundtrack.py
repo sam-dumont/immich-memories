@@ -114,7 +114,9 @@ class ACEStepConfig(BaseModel):
     or via a remote Gradio API server.
     """
 
-    ENV_REFERENCE_FIELDS: ClassVar[frozenset[str]] = frozenset({"api_url", "api_key"})
+    ENV_REFERENCE_FIELDS: ClassVar[frozenset[str]] = frozenset(
+        {"api_url", "api_key", "flash_api_url", "flash_api_key"}
+    )
 
     enabled: bool = Field(
         default=False,
@@ -132,6 +134,19 @@ class ACEStepConfig(BaseModel):
         default="",
         description="API key for ACE-Step server authentication (optional)",
     )
+    flash_api_url: str = Field(
+        default="",
+        description=(
+            "URL of a Flash service (`python -m immich_memories.audio.generators.flash_service`) "
+            "that makes ACE Music V1 Flash takes for this host. Used in API mode with "
+            "model_variant 'auto' or 'flash'; empty uses the ACE-Step server above. When the "
+            "service does not answer, the film plays the bundled library"
+        ),
+    )
+    flash_api_key: str = Field(
+        default="",
+        description="Bearer token of the Flash service (optional; the service sets its own)",
+    )
     model_variant: str = Field(
         default="auto",
         description=(
@@ -140,8 +155,8 @@ class ACEStepConfig(BaseModel):
             "an NVIDIA GPU with 4 GB or more); a host that cannot run Flash uses the 4B XL turbo "
             "ACE-Step model on a Mac with 64 GB or more or a GPU with 16 GB or more, and plays "
             "the bundled library below that or when the model fails to load (never the 2B "
-            "model). 'flash' pins Flash. In API mode it generates only when the server reports "
-            "an XL model. 'xl-turbo' pins ACE-Step XL (in API mode: states that the server runs "
+            "model). 'flash' pins Flash. In API mode with flash_api_url set, Flash is made by that "
+            "service; otherwise it generates only when the ACE-Step server reports an XL model. 'xl-turbo' pins ACE-Step XL (in API mode: states that the server runs "
             "XL); 'turbo'/'base' pin the weaker 2B family and log a warning"
         ),
     )

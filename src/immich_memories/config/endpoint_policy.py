@@ -23,6 +23,7 @@ def validate_service_endpoints(config: Config) -> None:
         "network.geocoding_url": config.network.geocoding_url,
         "musicgen.base_url": config.musicgen.base_url,
         "ace_step.api_url": config.ace_step.api_url,
+        "ace_step.flash_api_url": config.ace_step.flash_api_url,
         "render.worker_base_url": config.render.worker_base_url,
         "inference.facts_base_url": config.inference.facts_base_url,
     }
