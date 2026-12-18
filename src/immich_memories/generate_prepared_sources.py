@@ -63,7 +63,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-RECIPE_VERSION = "prepared-source-v6"
+# v7: an MPO JPEG (iPhone gain map or depth map) is turned upright (#3123); every
+# v6 still of one was banked sideways.
+RECIPE_VERSION = "prepared-source-v7"
 
 # Config sections source preparation never reads. They are left out because several
 # carry credentials, addresses or storage paths, not because they were judged

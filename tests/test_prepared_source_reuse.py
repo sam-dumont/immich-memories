@@ -269,6 +269,12 @@ def test_a_new_recipe_version_retires_every_entry(tmp_path, monkeypatch):
     assert preparation_key(_request(_video(), tmp_path)) != before
 
 
+def test_stills_banked_sideways_before_the_mpo_fix_are_prepared_again(tmp_path):
+    # An MPO still banked by v6 kept its stored, sideways pixels (#3123).
+    identity = generate_prepared_sources.preparation_identity(_request(_photo(), tmp_path))
+    assert identity["recipe"] not in {f"prepared-source-v{n}" for n in range(1, 7)}
+
+
 def test_a_new_app_version_retires_every_entry(tmp_path, monkeypatch):
     before = preparation_key(_request(_video(), tmp_path))
     monkeypatch.setattr(generate_prepared_sources, "__version__", "99.0.0")
