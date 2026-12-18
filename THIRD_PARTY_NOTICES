@@ -832,7 +832,7 @@ python-multipart 0.0.34
   License: Apache-2.0
   URL: https://github.com/Kludex/python-multipart
 
-pyyaml 6.0.4
+pyyaml 6.0.5
   License: MIT
   URL: https://github.com/yaml/pyyaml
 
