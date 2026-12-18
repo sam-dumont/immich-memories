@@ -96,9 +96,11 @@ jobs:
   analyze:
     name: Analyze Commits & Branches
     runs-on: ubuntu-24.04
+    # A patch release publishes from its release/X.Y.x branch (docs-site/docs/contribute/releasing.md).
     if: >-
       github.repository_id == '1174219883' &&
-      (github.ref == 'refs/heads/main' || inputs.dry_run || inputs.inference_only || inputs.app_only)
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') ||
+       inputs.dry_run || inputs.inference_only || inputs.app_only)
     outputs:
       should_release: ${{ steps.analyze.outputs.should_release || steps.nightly.outputs.should_release }}
       next_version: ${{ steps.analyze.outputs.next_version || steps.nightly.outputs.next_version }}
@@ -621,11 +623,14 @@ jobs:
   # so we call the docs workflow directly instead of relying on release:published).
   # It rebuilds every track (stable, next, dev) from the published state; this
   # release lands at the root or under /next as scripts/docs_release.py decides.
+  # Only from main: the github-pages environment admits main alone, and every track is
+  # built from its own tag or commit anyway, so a patch released from a release branch
+  # reaches the site at main's next deploy (the next nightly).
   deploy-docs:
     name: Deploy Docs
     needs: [analyze, release, deployment-bundle, pypi-publish]
     if: >-
-      github.repository_id == '1174219883' &&
+      github.repository_id == '1174219883' && github.ref == 'refs/heads/main' &&
       !cancelled() && !inputs.dry_run && needs.analyze.outputs.should_release == 'true' &&
       needs.release.result == 'success' &&
       needs.deployment-bundle.result == 'success' &&

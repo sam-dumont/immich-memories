@@ -16,7 +16,8 @@ git push origin HEAD:refs/heads/history/my-integration
 Link that branch in the PR before squashing. Keep the archive when deleting the working branch.
 
 Merging to `main` does not publish a release. The maintainer opens **Actions → Release → Run
-workflow**, selects `main`, and chooses the version bump. `auto` reads conventional commits,
+workflow**, selects `main` (or a release branch, see [Patch releases](#patch-releases)), and
+chooses the version bump. `auto` reads conventional commits,
 including `!` and `BREAKING CHANGE:` markers in the squash message. Select **Dry run** to build
 the candidate package without publishing tags, images, packages or docs.
 
@@ -130,6 +131,41 @@ rc.10), because that is what someone upgrading reads.
    ```bash
    gh release edit v1.0.0 --notes-file notes.md
    ```
+
+### Patch releases
+
+A patch for an older line is for a fix that can't wait for the next minor while `main` already
+carries work that isn't ready to ship. 1.1.2 is the example: Immich 4.0 came out, 1.1.1 refused to
+write to it, and `main` was halfway to 1.2.0.
+
+1. **Branch from the tag.** The line gets one branch, `release/X.Y.x`, made from its last release:
+
+   ```bash
+   git push origin 'v1.1.1^{commit}:refs/heads/release/1.1.x'
+   ```
+
+2. **Land fixes through PRs into it.** Branch from `origin/release/1.1.x`, open the PR against
+   `release/1.1.x`, and backport only what the fix needs. The release branch has no required
+   checks, so auto-merge merges at once: wait for `CI Success` before you merge. A fix that `main`
+   also needs lands on `main` in its own PR.
+3. **Dispatch the release from the branch**, dry run first:
+
+   ```bash
+   gh workflow run release.yml --ref release/1.1.x -f channel=stable -f force_version=patch -f dry_run=true
+   gh workflow run release.yml --ref release/1.1.x -f channel=stable -f force_version=patch
+   ```
+
+   The run is the same as one from `main`: full CI, the real-Immich gate, the smoke film, the tag
+   on the branch's commit, PyPI. The newest final owns "Latest" and the `latest` image tags, so a
+   patch moves them like any final. The docs site is the exception: the `github-pages`
+   environment deploys from `main` only, so the run skips **Deploy Docs**, and the root picks up
+   the patch at `main`'s next deploy (the next nightly), which builds stable from the newest tag.
+4. **Write the notes** as for any final ([Release notes](#release-notes)), from the previous
+   release of the line: `scripts/release_notes.py v1.1.1 v1.1.2`.
+
+`main` keeps its own pins. Nothing on the release branch touches it; the first commit on `main`
+after the patch moves its setup files to the patch through the pin hook, and the next release
+from `main` refuses to start until it has.
 
 ### Docs tracks
 
