@@ -7,10 +7,14 @@ phase event, with the last count it knew, whenever nothing has reported for an i
 
 from __future__ import annotations
 
+import functools
 import logging
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from typing import ParamSpec, TypeVar
 
 from immich_memories.operations.phases import OperationalPhase
 
@@ -19,6 +23,41 @@ logger = logging.getLogger(__name__)
 HEARTBEAT_SECONDS = 30.0
 
 Emit = Callable[[OperationalPhase, int, int, str], None]
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+# The heartbeats started inside the innermost `heartbeat_scope`, stopped when it ends.
+_scope: ContextVar[list[PhaseHeartbeat] | None] = ContextVar("heartbeat_scope", default=None)
+
+
+@contextmanager
+def heartbeat_scope() -> Iterator[None]:
+    """Stop every heartbeat started inside, however the block ends.
+
+    A run leaves early in several places (a dry run, an empty cut, no render, an error); a
+    heartbeat stopped only on the happy path kept beating after its run, into whatever the
+    process did next.
+    """
+    started: list[PhaseHeartbeat] = []
+    token = _scope.set(started)
+    try:
+        yield
+    finally:
+        _scope.reset(token)
+        for heartbeat in started:
+            heartbeat.stop()
+
+
+def stops_its_heartbeats(function: Callable[_P, _R]) -> Callable[_P, _R]:
+    """Run `function` in a `heartbeat_scope`."""
+
+    @functools.wraps(function)
+    def scoped(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+        with heartbeat_scope():
+            return function(*args, **kwargs)
+
+    return scoped
 
 
 def _spent(seconds: float) -> str:
@@ -92,6 +131,9 @@ class PhaseHeartbeat:
         """Beat from a daemon thread until `stop`."""
         if self._thread is not None:
             return
+        scope = _scope.get()
+        if scope is not None:
+            scope.append(self)
         self._thread = threading.Thread(target=self._loop, name="phase-heartbeat", daemon=True)
         self._thread.start()
 

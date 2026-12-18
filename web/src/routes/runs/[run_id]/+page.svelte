@@ -39,8 +39,11 @@
   const unsaved = $derived(!!editor && JSON.stringify(editor.edits) !== saved?.edits);
   // Edits no saved revision holds yet: a render or the pool works from a saved one, so they'd be left out.
   const pending = $derived(!!editor?.count && unsaved);
+  // The revision the address asked for, until the revisions arrive and it is opened (or not found):
+  // the Pool link must start from it even when clicked before it has loaded.
+  let opening = $state<number | null>(null);
   // The revision on screen, the one Render and the pool start from; none while it is the cut as chosen.
-  const showing = $derived(editor?.count ? (saved?.number ?? null) : null);
+  const showing = $derived(opening ?? (editor?.count ? (saved?.number ?? null) : null));
   const poolHref = (number: number | null) =>
     `/app/runs/${encodeURIComponent(run.run_id)}/pool${number == null ? '' : `?revision=${number}`}`;
 
@@ -66,11 +69,13 @@
     refusal = '';
     // The pool's Preview lands here with the revision it saved, opened and ready to render.
     const asked = Number(new URLSearchParams(location.search).get('revision'));
+    opening = hasCut && asked > 0 ? asked : null;
     if (hasCut)
       void api<Revision[]>(`/runs/${encodeURIComponent(id)}/revisions`).then((found) => {
         revisions = found;
         const opened = found.find((revision) => revision.number === asked);
         if (opened) open(opened);
+        opening = null;
       });
   });
 

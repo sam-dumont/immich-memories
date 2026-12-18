@@ -330,6 +330,21 @@ def no_account_file_opened() -> Iterator[None]:
         pytest.fail(f"this test opened files under the developer's own data: {opened}")
 
 
+@pytest.fixture(autouse=True)
+def no_heartbeat_outlives_its_test() -> Iterator[None]:
+    """Fail the test that left a phase heartbeat beating: it writes into later tests' logs.
+
+    A heartbeat thread that outlived its run once put "process alive; no new progress" into
+    another test's captured output on the same worker, failing that test instead.
+    """
+    yield
+    import threading
+
+    alive = [t for t in threading.enumerate() if t.name == "phase-heartbeat" and t.is_alive()]
+    if alive:
+        pytest.fail(f"this test left {len(alive)} phase heartbeat thread(s) running")
+
+
 def _account_home() -> Path:
     """The account's own home, whatever $HOME says.
 
