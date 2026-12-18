@@ -23,8 +23,17 @@ Docker:
 docker compose exec immich-memories immich-memories hardware
 ```
 
-The app tests a one-frame encode, not just whether FFmpeg lists the codec. During a render, the
-log names the encoder used. Prepared facts do not need rebuilding after an encoder change.
+The app tests a one-frame encode, not just whether FFmpeg lists the codec. Each render logs one
+line naming the encoder that made the film, its backend, the backend you asked for and the decode
+backend, plus the reason when the film didn't go through the asked hardware:
+
+```text
+Phase Render: Encoded with h264_vaapi (backend vaapi, asked vaapi; decode vaapi) (0s)
+Phase Render: Encoded with libx264 (backend software, asked vaapi; decode vaapi): h264_vaapi failed during the render (0s)
+```
+
+A scheduled run prints it in the container log; `immich-memories runs show` and the `report`
+(`system.render_hardware`) keep it. Prepared facts do not need rebuilding after an encoder change.
 
 With `advanced.hardware.gpu_decode` on (the default), the render also decodes H.264 and HEVC
 clips on the hardware. On an NVIDIA card (CUDA) or a Mac (VideoToolbox), the clip then stays on

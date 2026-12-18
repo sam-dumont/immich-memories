@@ -1027,6 +1027,7 @@ src/immich_memories/
 │   ├── ffmpeg_runner.py        # FFmpeg execution with progress
 │   ├── ffmpeg_threads.py       # Thread pools of every FFmpeg and of OpenCV, sized from the CPU limit
 │   ├── render_control.py       # Stop flag + owned FFmpeg children: a running render can be told to stop
+│   ├── render_hardware.py      # RenderHardware: the once-per-render line naming encoder, backend, pin and fallback reason
 │   ├── hardware.py             # Hardware detection (GPU, encoders)
 │   ├── hardware_detection.py   # detect_hardware_acceleration: the one backend resolution (pin, fallback, cache)
 │   ├── hardware_encode.py      # VAAPI/QSV device init + hwupload for built commands
