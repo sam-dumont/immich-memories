@@ -75,30 +75,37 @@ def _checked(response: httpx.Response) -> Any:
     return response.json() if response.content else None
 
 
-def _api_key(url: str) -> str:
-    _checked(
-        httpx.post(
-            f"{url}/api/auth/admin-sign-up",
-            json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD, "name": "Gate"},
-            timeout=30.0,
+def admin_session(http: httpx.Client, email: str, password: str, *, name: str) -> str:
+    """A logged-in admin's access token, signing the admin up first on a server that has none.
+
+    ``http`` points at the server's ``/api``.
+    """
+    if not _checked(http.get("/server/config")).get("isInitialized"):
+        _checked(
+            http.post(
+                "/auth/admin-sign-up", json={"email": email, "password": password, "name": name}
+            )
         )
-    )
-    login = _checked(
-        httpx.post(
-            f"{url}/api/auth/login",
-            json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD},
-            timeout=30.0,
-        )
-    )
+    login = _checked(http.post("/auth/login", json={"email": email, "password": password}))
+    return login["accessToken"]
+
+
+def create_api_key(http: httpx.Client, token: str, *, key_name: str) -> str:
+    """An API key with every permission, made by the admin session ``token``."""
     key = _checked(
-        httpx.post(
-            f"{url}/api/api-keys",
-            json={"name": "immich-gate", "permissions": ["all"]},
-            headers={"Authorization": f"Bearer {login['accessToken']}"},
-            timeout=30.0,
+        http.post(
+            "/api-keys",
+            json={"name": key_name, "permissions": ["all"]},
+            headers={"Authorization": f"Bearer {token}"},
         )
     )
     return key["secret"]
+
+
+def _api_key(url: str) -> str:
+    with httpx.Client(base_url=f"{url}/api", timeout=30.0) as http:
+        token = admin_session(http, ADMIN_EMAIL, ADMIN_PASSWORD, name="Gate")
+        return create_api_key(http, token, key_name="immich-gate")
 
 
 class Seeder:
@@ -169,9 +176,26 @@ class Seeder:
                 json={"latitude": where.latitude, "longitude": where.longitude},
             )
 
-    def tag_people(self, asset_ids: list[str], files: list[media.GateFile]) -> None:
-        """Create the cast and draw each face box the fixture pins, by hand."""
-        people = {name: self.call("POST", "/people", json={"name": name})["id"] for name in CAST}
+    def tag_people(
+        self,
+        asset_ids: list[str],
+        files: list[media.GateFile],
+        birth_dates: dict[str, str] | None = None,
+    ) -> dict[str, str]:
+        """Create the cast and draw each face box the fixture pins, by hand.
+
+        Returns each cast member's person id. ``birth_dates`` go on the people as Immich
+        keeps them.
+        """
+        born = birth_dates or {}
+        people = {
+            name: self.call(
+                "POST",
+                "/people",
+                json={"name": name} | ({"birthDate": born[name]} if name in born else {}),
+            )["id"]
+            for name in CAST
+        }
         featured: set[str] = set()
         for asset_id, gate_file in zip(asset_ids, files, strict=True):
             picture = gate_file.picture
@@ -197,6 +221,7 @@ class Seeder:
                     self.call(
                         "PUT", f"/people/{people[name]}", json={"featureFaceAssetId": asset_id}
                     )
+        return people
 
     def album(self, name: str, asset_ids: list[str]) -> str:
         album_id = self.call("POST", "/albums", json={"albumName": name})["id"]

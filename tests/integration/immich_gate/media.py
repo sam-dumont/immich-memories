@@ -5,8 +5,8 @@ Two sets, both public, never anyone's library:
 * The July 2025 household of ``tests/e2e/fake_library.py``: every still is the
   library's own file carrying a camera and its capture time and offset in EXIF
   (selection drops a still that names no camera), every clip the library's own
-  clip stamped with the same instant and the same camera (a clip that names none reads as a
-  forwarded copy, and no cut would hold a video). Places are set through the API after upload.
+  clip stamped with the same instant, the phone's wall clock and the same camera (a clip that
+  names none reads as a forwarded copy, and no cut would hold a video). Places are set through the API after upload.
 * Two dated sets for the memory types that need a second year on the same days: the
   busiest June day again a year earlier (``ECHO_DAY``, for on this day) and a set on
   25 December in two years (``CHRISTMAS_YEARS``, for the named holiday). Their stills are
@@ -82,7 +82,8 @@ def _exif(moment: datetime, *, camera: bool) -> Image.Exif:
         exif[_EXIF_MAKE], exif[_EXIF_MODEL] = CAMERA
     details = exif.get_ifd(_EXIF_IFD)
     details[_DATETIME_ORIGINAL] = moment.strftime("%Y:%m:%d %H:%M:%S")
-    details[_OFFSET_TIME_ORIGINAL] = moment.strftime("%:z") if moment.tzinfo else "+00:00"
+    # The ISO tail, "+02:00": strftime's "%:z" needs Python 3.12.
+    details[_OFFSET_TIME_ORIGINAL] = moment.isoformat()[-6:] if moment.tzinfo else "+00:00"
     return exif
 
 
@@ -100,20 +101,21 @@ def _write_photo(
     image.save(target, "JPEG", quality=85, exif=_exif(moment or taken_at(picture), camera=True))
 
 
-def _write_video(picture: Picture, target: Path) -> None:
-    """The library's clip as it is, stamped with the instant it was taken and its camera."""
-    subprocess.run(  # noqa: S603 -- fixed argv, fixture paths only
-        [
-            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-            "-i", str(picture.source), "-c", "copy",
-            "-metadata", f"creation_time={picture.taken_at}",
-            "-metadata", f"com.apple.quicktime.make={CAMERA[0]}",
-            "-metadata", f"com.apple.quicktime.model={CAMERA[1]}",
-            "-movflags", "+faststart+use_metadata_tags", str(target),
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
+def stamp_video(source: Path, target: Path, moment: datetime) -> None:
+    """The clip with its capture time, zone and camera as a phone writes them, streams copied."""
+    make, model = CAMERA
+    # The instant in UTC, and the phone's own wall clock with its offset, as an iPhone writes.
+    stamp = moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3]
+    local = moment.strftime("%Y-%m-%dT%H:%M:%S") + moment.strftime("%z")
+    subprocess.run(  # noqa: S603 -- fixed ffmpeg argv, our own media
+        ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source),
+         "-map", "0", "-c", "copy",
+         "-metadata", f"creation_time={stamp}Z",
+         "-metadata", f"com.apple.quicktime.creationdate={local}",
+         "-metadata", f"com.apple.quicktime.make={make}",
+         "-metadata", f"com.apple.quicktime.model={model}",
+         "-movflags", "use_metadata_tags+faststart", "-f", "mp4", str(target)],
+        capture_output=True, text=True, check=True,
     )  # fmt: skip
 
 
@@ -185,23 +187,28 @@ def bulk_files(root: Path) -> list[GateFile]:
     ]
 
 
+def write_files(files: list[GateFile]) -> None:
+    """Write each library file as a phone would have: its own pixels, camera and capture time."""
+    for gate_file in files:
+        picture = gate_file.picture
+        assert picture is not None
+        gate_file.path.parent.mkdir(parents=True, exist_ok=True)
+        if picture.is_video:
+            stamp_video(picture.source, gate_file.path, gate_file.taken_at)
+        else:
+            _write_photo(picture, gate_file.path, gate_file.taken_at)
+
+
 def build(root: Path) -> None:
     """Write every gate file under ``root`` unless an identical build is already there."""
     stamp = root / "fingerprint"
     fingerprint = _fingerprint()
     if stamp.exists() and stamp.read_text() == fingerprint:
         return
-    (root / "library").mkdir(parents=True, exist_ok=True)
     (root / "bulk").mkdir(parents=True, exist_ok=True)
     (root / "dated").mkdir(parents=True, exist_ok=True)
     _write_dated(root)
-    for gate_file in library_files(root):
-        picture = gate_file.picture
-        assert picture is not None
-        if picture.is_video:
-            _write_video(picture, gate_file.path)
-        else:
-            _write_photo(picture, gate_file.path)
+    write_files(library_files(root))
     for index, gate_file in enumerate(bulk_files(root)):
         _write_bulk(index, gate_file.path)
     stamp.write_text(fingerprint)
