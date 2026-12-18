@@ -23,10 +23,11 @@ TorchInductor off and the decoder in float32 (it has no BF16, and the float16 de
 non-finite audio). Triton (the INT4 path) compiles a small C helper at run time, and without a C
 compiler it fails with "Failed to find C compiler". `make install-flash` installs the `ziglang`
 package behind a `cc` wrapper in Flash's environment on NVIDIA hosts, and the worker points `CC` at
-it when `CC` is unset and no `cc`, `gcc` or `clang` is on `PATH`. A GTX 1070 (8 GB) ran INT4 that way
-in 199 s warm with 3,305 MiB of VRAM. A staged take needs 14 GiB of host
-memory for any card, so a 16 GB machine (it reports 15 GiB) passes: the worst peak was 12.7 GB
-(T1000 with the BF16 model), and 8 GiB was killed.
+it when `CC` is unset and neither `gcc` nor `clang` is on `PATH` (Triton looks at `CC`, then `gcc`, then `clang`, never `cc`). A GTX 1070 (8 GB) ran INT4 that way
+in 199 s warm with 3,305 MiB of VRAM. A staged take needs 12 GiB of host
+memory for any card, so a pod with a 12 GiB limit and a 16 GB machine (it reports 15 GiB) pass: the
+worst peak was 12.7 GB (T1000 with the BF16 model) and 11.6 GiB on a GTX 1070 for a full song, and
+8 GiB was killed.
 
 Tested, each with a 30 s take through `scripts/flash_probe.py`: a GTX 1070 (8 GB) with the BF16
 model, 350 s, peak 7,473 MiB of VRAM; a T1000 (8 GB) with BF16, 313 s cold, peak 7,320 MiB, and

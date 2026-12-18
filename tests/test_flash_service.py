@@ -144,6 +144,10 @@ def test_a_failed_take_says_why_without_the_workers_own_words(tmp_path):
     _wait(job, "failed")
 
     assert job.describe()["error"] == "out of memory"
+    # The state shows before the lock is let go, so wait for the worker thread to finish.
+    deadline = time.monotonic() + 5
+    while service.health()["busy"] and time.monotonic() < deadline:
+        time.sleep(0.01)
     assert service.health()["busy"] is False
 
 

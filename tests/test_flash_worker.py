@@ -164,11 +164,17 @@ def _fake_venv(tmp_path: Path, *, wrapper: bool) -> str:
     return str(bin_dir / "python")
 
 
-def test_triton_gets_the_zig_wrapper_when_the_host_has_no_c_compiler(tmp_path, monkeypatch):
-    # WHY: the int4 path runs Triton, which compiles a C helper; a bare host or container died
-    # with "Failed to find C compiler" until CC pointed at the ziglang wrapper in Flash's venv.
+def _only_on_path(monkeypatch, *names):
+    monkeypatch.setattr(
+        flash_worker.shutil, "which", lambda n: f"/usr/bin/{n}" if n in names else None
+    )
+
+
+def test_triton_gets_the_zig_wrapper_when_only_cc_is_on_path(tmp_path, monkeypatch):
+    # WHY: Triton looks at $CC, then gcc, then clang, and never `cc`. A host with a bare `cc`
+    # still died with "Failed to find C compiler" until CC pointed at the wrapper in Flash's venv.
     monkeypatch.delenv("CC", raising=False)
-    monkeypatch.setattr(flash_worker.shutil, "which", lambda _name: None)
+    _only_on_path(monkeypatch, "cc")
     monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=True))
 
     flash_worker._use_a_c_compiler()
@@ -176,14 +182,24 @@ def test_triton_gets_the_zig_wrapper_when_the_host_has_no_c_compiler(tmp_path, m
     assert flash_worker.os.environ["CC"] == str(tmp_path / "venv" / "bin" / "cc")
 
 
-@pytest.mark.parametrize("has_compiler,preset", [(True, None), (False, "/opt/my-cc")])
-def test_a_real_compiler_or_a_set_cc_is_left_alone(tmp_path, monkeypatch, has_compiler, preset):
+def test_triton_gets_the_zig_wrapper_when_the_host_has_no_c_compiler(tmp_path, monkeypatch):
+    monkeypatch.delenv("CC", raising=False)
+    _only_on_path(monkeypatch)
+    monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=True))
+
+    flash_worker._use_a_c_compiler()
+
+    assert flash_worker.os.environ["CC"] == str(tmp_path / "venv" / "bin" / "cc")
+
+
+@pytest.mark.parametrize(
+    "on_path,preset", [(("gcc",), None), (("clang",), None), (("cc",), "/opt/my-cc")]
+)
+def test_a_gcc_or_clang_or_a_set_cc_is_left_alone(tmp_path, monkeypatch, on_path, preset):
     monkeypatch.delenv("CC", raising=False)
     if preset:
         monkeypatch.setenv("CC", preset)
-    monkeypatch.setattr(
-        flash_worker.shutil, "which", lambda _name: "/usr/bin/gcc" if has_compiler else None
-    )
+    _only_on_path(monkeypatch, *on_path)
     monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=True))
 
     flash_worker._use_a_c_compiler()
@@ -193,7 +209,7 @@ def test_a_real_compiler_or_a_set_cc_is_left_alone(tmp_path, monkeypatch, has_co
 
 def test_no_wrapper_means_cc_stays_unset(tmp_path, monkeypatch):
     monkeypatch.delenv("CC", raising=False)
-    monkeypatch.setattr(flash_worker.shutil, "which", lambda _name: None)
+    _only_on_path(monkeypatch)
     monkeypatch.setattr(sys, "executable", _fake_venv(tmp_path, wrapper=False))
 
     flash_worker._use_a_c_compiler()
