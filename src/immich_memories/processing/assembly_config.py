@@ -19,6 +19,7 @@ from immich_memories.processing.map_move_timing import MapMoveTiming
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from immich_memories.processing.beat_cuts import StillLengths
     from immich_memories.processing.film_timeline import FilmTimeline
     from immich_memories.processing.hardware import HWAccelCapabilities
 
@@ -162,6 +163,13 @@ class AssemblySettings:
     # included): timeline windows where a clip's own audio is music, so the
     # music phase can step the soundtrack aside (#466).
     music_mute_windows: list[tuple[float, float]] | None = None
+    # The film's music, made before the film is drawn: the second of each beat and the
+    # beat's length. The engine moves each join onto a beat it can reach (#2473).
+    beat_times: tuple[float, ...] = ()
+    beat_period: float = 0.0
+    # Draws a still again at the length the beat gave it, so its move stays whole. Given
+    # by the run, which can render one; without it, stills keep their length.
+    still_lengths: StillLengths | None = None
     # Recorded by the assembly engine: clips that decoded to no frame and left the
     # film, so the run's cut and its timeline can drop them too (#2824).
     undecodable_clips: list[AssemblyClip] = field(default_factory=list)
@@ -249,6 +257,9 @@ class AssemblyClip:
     # seconds on that sound's clock: where a J or L cut may move its sound (#2474).
     speech: tuple[tuple[float, float], ...] = ()
     sound_margins: Path | None = None
+    # Seconds of picture the segment holds past `duration`, which a join may grow into
+    # to land on the music's beat (#2473); the selected window itself never shrinks.
+    tail_reach: float = 0.0
 
 
 def get_rotation_filter(rotation: int) -> str:

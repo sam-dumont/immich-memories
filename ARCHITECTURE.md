@@ -474,6 +474,8 @@ The four core orchestrators and their composed services:
 - `AssemblyEngine` (assembly_engine.py): strategy-based multi-clip assembly
 - `join_policy.py`: the kind of every join (cut, fade, long fade, dip) and the frames it takes; `smart` reads moment, place, day and chapter cards, never chance
 - `split_edits.py`: J and L cuts, pure: where the sound changes hands at each join between two videos, from the speech the cut heard, and the sample windows that keep the film's length; `streaming_audio.py` renders them
+- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo a beat either way, a video up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat
+- `beat_layout.py`: runs `beat_cuts` on the film as it will be composed (`timeline_preview.film_sequence`), before the title borrows the first clip's opening and the ending the last clip's close, so a still it redraws is drawn once and the title plays from that drawing; `TitleInserter` calls it on every film
 - `margin_sound.py`: a video cut's sound beyond its window, kept beside the segment at preparation (and banked with it), and where the picture's sound sits in it, found by matching the sound itself
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
 - `TitleInserter` (title_inserter.py): title screen concatenation
@@ -564,11 +566,10 @@ these helper modules:
   `processing/preparation_fallbacks.py` where it decides, and is never banked
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
 - `generate_music.py`: music resolution, AI generation, audio mixing
-- `generate_music_early.py`: a remote film's generated music, started once the worker has the job;
-  kept only when the returned film asks for the same `MusicPlan`, else made again. Only when every
-  generator is a server on another host than the worker (`music_apart_from_render`) and the XL
-  gate lets it generate; anything else stays sequential, so the two never compete for one device.
-  The take's stems wait for the film (`music_pipeline.separate_track`)
+- `generate_music_first.py`: the film's music, made or chosen before the film is drawn from the
+  cut's layout (`remote_render_plan.planned_cut`, `remote_render.expected_film`), and its
+  beats (`audio/beat_grid.music_beats`); assembly moves joins onto them (#2473), on the worker
+  too, and the same track is mixed in after the render
 - `generate_privacy.py`: GPS anonymization, fake names/cities, trip titles
 - `generate_settings.py`: assembly/title settings, assembler creation; owns temporary bundled-music work through mixing
 - `generate_render.py`: local source preparation/assembly or configured worker handoff
@@ -990,6 +991,8 @@ src/immich_memories/
 │   ├── video_assembler.py      # VideoAssembler (composes 5 services)
 │   ├── assembly_engine.py      # AssemblyEngine: strategy-based multi-clip assembly
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
+│   ├── beat_cuts.py            # joins moved onto the music's beat
+│   ├── beat_layout.py          # the beat's lengths, set before titles borrow
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── assembly_config.py      # Dataclasses: AssemblySettings, AssemblyClip, etc.
 │   ├── streaming_assembler.py  # StreamingEncoder + assemble_streaming(): low-memory 4K assembly
@@ -1057,7 +1060,7 @@ src/immich_memories/
 │   ├── take_join.py            # One film's generated takes joined on bar lines; one library track looped onto itself
 │   ├── bundled_music.py        # The 28 bundled royalty-free tracks (`music` extra), used with no backend
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
-│   ├── beat_grid.py            # Ask the generator for a tempo whose beat divides the photo cut cadence
+│   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, tracked for cuts on the beat
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
 │   └── generators/             # Music generation backends
 │       ├── base.py             # MusicGenerator ABC + StemSeparator Protocol
@@ -1568,7 +1571,7 @@ src/immich_memories/
 ├── delivery_timestamp.py       # The day a memory is filed under: its last picture, in the zone most share
 ├── generate_downloads.py       # Parallel asset downloads
 ├── generate_music.py           # Music resolution, AI generation, audio mixing
-├── generate_music_early.py     # Music generated while a render worker draws the film
+├── generate_music_first.py     # Music made before the film is drawn, and its beats
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
 ├── generate_progress.py        # Adapters from pipeline progress to caller-supplied callbacks

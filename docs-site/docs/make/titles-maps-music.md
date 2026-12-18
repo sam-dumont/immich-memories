@@ -100,6 +100,16 @@ A split never cuts a word of the video that gives way, so when both videos talk 
 
 Expect a few per long film, not one per join: clips are already chosen to end between words. The render log names each one, for example `Sound at the joins: 1 J, 0 L, 29 with their picture: J 0.50 s at 0:25.8`.
 
+### Cuts on the beat
+
+The music is chosen or made before the film is drawn, so the joins can land on its beat. Each join can move as far as its outgoing shot allows, and the lengths are chosen for the whole film at once, so the most joins land on a beat:
+
+- a photo can hold up to one beat longer or shorter, and always keeps at least a second of its own outside its fades;
+- a video can only run longer, by up to 150 ms of footage past the part the cut chose, and only when its file has that footage;
+- title screens, dividers, location cards, maps and Live Photos never move.
+
+The beat is read from the track itself and followed from start to end, so a generated track joined from several takes keeps it. It is the kick and the snare, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. On a fade, the middle of the fade lands on the beat. The film's length moves by at most one beat in total. Nothing changes a fade into a cut or a cut into a fade: only the timing moves. A track without a clear beat (a held drone, ambient noise) leaves every join where the cut put it. The render log says how many joins landed, for example `Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s`.
+
 ## Styles
 
 Choose **Title style** under **Render** for one film. **As configured** keeps the saved default. The choices are **Auto (match the mood)**, **Random**, **Modern warm**, **Elegant minimal**, **Vintage charm**, **Playful bright** and **Soft romantic**. For a lasting default:

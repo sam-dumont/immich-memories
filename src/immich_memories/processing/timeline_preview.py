@@ -148,3 +148,28 @@ def preview_timeline(
         if index < len(transitions):
             start -= overlap_seconds(transitions[index], transition_duration)
     return positions, max(0.0, start)
+
+
+def film_sequence(
+    clips: list[AssemblyClip], titles: TitleScreenSettings | None
+) -> list[AssemblyClip]:
+    """The sequence assembly will compose around these clips, before any card is drawn.
+
+    The title, cards and ending at their settings' lengths, and the first and last
+    clips shortened by what the title and the ending borrow from them.
+    """
+    if titles is None or not titles.enabled:
+        return clips.copy()
+    trip = titles.memory_type == "trip"
+    sequence = TitleDividerPlanner(_PreviewCards(), titles).select_divider_strategy(
+        clips.copy(), None, trip
+    )
+    map_intro = bool(trip and titles.trip_locations and titles.trip_title_text)
+    home = (titles.home_lat, titles.home_lon)
+    opening = titles.title_duration
+    if map_intro and titles.map_tiles and home[0] is not None and home[1] is not None:
+        opening = titles.map_move.intro_seconds((home[0], home[1]), titles.trip_locations or [])
+    _open_with_title(sequence, opening, not map_intro)
+    if titles.show_ending_screen:
+        _close_with_ending(sequence, titles.ending_duration)
+    return sequence

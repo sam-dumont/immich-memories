@@ -315,7 +315,8 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
         segment_path = extract_clip(
             video_path,
             start_time=start_time,
-            end_time=end_time,
+            # A little footage past the window, for a join to grow into onto a beat (#2473).
+            end_time=end_time + _footage_past(clip, end_time),
             config=params.config,
             scratch_dir=extraction.scratch,
         )
@@ -342,6 +343,25 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
     return _segment_clip(extraction, clip, segment_path, duration)
 
 
+def _footage_past(clip, end_time: float) -> float:
+    """Seconds of source after a window that a segment can hold, up to a beat cut's reach."""
+    from immich_memories.processing.beat_cuts import VIDEO_REACH_SECONDS
+
+    if not clip.duration_seconds:
+        return VIDEO_REACH_SECONDS
+    return min(VIDEO_REACH_SECONDS, max(0.0, clip.duration_seconds - end_time))
+
+
+def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: float) -> float:
+    """Seconds the segment's picture runs past the window it plays; none for a Live Photo."""
+    from immich_memories.processing.beat_cuts import VIDEO_REACH_SECONDS
+
+    if clip.editorial_live_manifest is not None:
+        return 0.0
+    actual = probe_file_duration(segment_path, probe_cache=extraction.probe_cache)
+    return min(VIDEO_REACH_SECONDS, max(0.0, (actual or duration) - duration))
+
+
 def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: float):
     """Label a prepared segment with this run's view of it: date, place, rotation, mood."""
     from immich_memories.analysis.facts.framing_target import picture_faces
@@ -363,6 +383,7 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
         location_name=clip_location_name(exif),
         has_music=bool(directive.has_music) if directive is not None else False,
         known_faces=picture_faces(clip.asset, memory_subjects(params)),
+        tail_reach=_tail_reach(extraction, clip, segment_path, duration),
         **_window_sound(params, clip, directive, segment_path),
     )
 
@@ -761,6 +782,8 @@ def cleanup_temp_dirs(output_dir: Path) -> None:
         ".assembly_temps",
         ".temporary_downloads",
         ".source_preparation",
+        ".music-first",
+        ".on-beat",
         "photos",
     ):
         path = output_dir / subdir

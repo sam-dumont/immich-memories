@@ -105,6 +105,32 @@ class TitleInserter:
         self._validate_certified_content(clips)
         return assemble_fn(clips, output_path, progress_callback)
 
+    def _on_the_beat(self, clips: list[AssemblyClip]) -> list[AssemblyClip]:
+        """The clips at the lengths that land the film's joins on the music's beat (#2473).
+
+        WHY before anything is borrowed: the title and the ending play frames of the
+        first and last clips, so those clips must already be at their final length.
+        """
+        if not self.settings.beat_times:
+            return clips
+        from immich_memories.processing.beat_layout import lengths_on_the_beat
+
+        timed = lengths_on_the_beat(clips, self.settings, self.prober.detect_max_framerate(clips))
+        for old, new in zip(clips, timed, strict=True):
+            if new.duration != old.duration and old.asset_id in self._certified_intervals:
+                # The beat's new length is the one the rest of composition must keep.
+                start = self._certified_intervals[old.asset_id][0]
+                self._certified_intervals[old.asset_id] = (start, start + new.duration)
+        if self.settings.film_timeline is not None and timed != clips:
+            from immich_memories.processing.film_timeline import measure_film_timeline
+            from immich_memories.processing.timeline_preview import film_sequence
+
+            titles = self.settings.title_screens
+            self.settings.film_timeline = measure_film_timeline(
+                film_sequence(timed, titles), titles
+            )
+        return timed
+
     def _borrow(self, asset_id: str, *, head: float = 0.0, tail: float = 0.0) -> None:
         was_head, was_tail = self._borrowed.get(asset_id, (0.0, 0.0))
         self._borrowed[asset_id] = (was_head + head, was_tail + tail)
@@ -350,7 +376,7 @@ class TitleInserter:
             raise ValueError("No clips provided")
         # WHY a copy: the caller's list is the selected cut, which the render
         # worker checks against the plan. What the titles borrow is composition.
-        clips = clips.copy()
+        clips = self._on_the_beat(clips.copy())
 
         title_settings = self.settings.title_screens
         if title_settings is None or not title_settings.enabled:

@@ -39,7 +39,6 @@ if TYPE_CHECKING:
         VideoTimeline,
     )
     from immich_memories.config.loader import Config
-    from immich_memories.generate_music_early import MusicMemo
 
 logger = logging.getLogger(__name__)
 
@@ -71,15 +70,7 @@ class MusicSelection:
 
 @dataclass(frozen=True, slots=True)
 class MusicPlan:
-    """Everything generated music is made from, as the generator is asked for it.
-
-    A take made from one plan fits another when both ask for the same scenes in the same
-    order (moods, months), cadence, mood and style, and the take is at least as long as the
-    film. Scene lengths follow the film's length, and generated music is cut where the
-    film ends; a take made for a slightly longer film is the same music cut a moment
-    later. Each take draws a fresh seed, so the same plan never means the same samples;
-    it means the music the film would have been given.
-    """
+    """Everything generated music is made from, as the generator is asked for it."""
 
     scenes: tuple[tuple[tuple[str, Any], ...], ...]
     film_duration: float | None
@@ -113,27 +104,6 @@ class MusicPlan:
             mood_detail=mood_detail,
             style_gate=style_gate,
         )
-
-    def mismatch(self, film: MusicPlan) -> str | None:
-        """Why this take does not fit ``film``, in words, or None when it does."""
-        if self.film_duration is None or film.film_duration is None:
-            if self.film_duration != film.film_duration:
-                return "film length"
-        elif self.film_duration < film.film_duration:
-            return "film length"  # the take would end before the film
-        if _scene_order(self.scenes) != _scene_order(film.scenes):
-            return "scenes"
-        for name in ("fps", "cadence", "memory_type", "hemisphere"):
-            if getattr(self, name) != getattr(film, name):
-                return name
-        if self.style_gate != film.style_gate:
-            return "style gate"
-        return "mood" if self.mood_detail != film.mood_detail else None
-
-
-def _scene_order(scenes: tuple[tuple[tuple[str, Any], ...], ...]) -> list[dict[str, Any]]:
-    """The scenes without their lengths, which follow the film's length."""
-    return [{key: value for key, value in scene if key != "duration"} for scene in scenes]
 
 
 def optional_music_warning(exc: Exception, config: Config | None = None) -> str:
@@ -198,7 +168,6 @@ def resolve_music(
     video_duration: float | None = None,
     fps: float = 30,
     work_dir: Path | None = None,
-    early: MusicMemo | None = None,
 ) -> MusicSelection:
     """Determine the music to use: provided path, generated, bundled, or none.
 
@@ -213,8 +182,6 @@ def resolve_music(
     Callers that cannot supply it leave the looping to the mixer and get a
     length estimated from the clips.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
-    ``early`` is music started alongside a remote render; its mood and take are used when
-    they were made from what this film asks for (`generate_music_early`).
     """
     if no_music:
         return MusicSelection(None)
@@ -223,7 +190,7 @@ def resolve_music(
         return MusicSelection(music_path if music_path.exists() else None)
 
     assembly_clips, music_mood, mood_detail = music_evidence(
-        config, assembly_clips, editorial_attempt_dir, memory_type, early=early
+        config, assembly_clips, editorial_attempt_dir, memory_type
     )
 
     warning: str | None = None
@@ -245,7 +212,6 @@ def resolve_music(
                 fps=fps,
                 mood_detail=mood_detail,
                 video_duration=video_duration,
-                early=early,
             )
         except Exception as exc:  # WHY: optional music must not invalidate the base artifact
             # A configured generator that fails used to be worse than no generator
@@ -376,8 +342,6 @@ def music_evidence(
     clips: list[AssemblyClip],
     attempt: Path | None,
     memory_type: str | None,
-    *,
-    early: MusicMemo | None = None,
 ) -> tuple[list[AssemblyClip], str, VideoMood | None]:
     """Apply the film's mood to music copies; preserve facts used by titles and replay.
 
@@ -397,7 +361,7 @@ def music_evidence(
     def read_mood():
         return asyncio.run(mood_for_cut(config, attempt, asset_ids, facts=facts))
 
-    choice = early.mood((asset_ids, facts), read_mood) if early is not None else read_mood()
+    choice = read_mood()
     mood = choice.mood.primary_mood
     detail = choice.mood if choice.source == "cut_text" else None
     return [replace(clip, llm_emotion=mood) for clip in clips], mood, detail
@@ -472,7 +436,6 @@ def auto_generate_music(
     fps: float = 30,
     mood_detail: VideoMood | None = None,
     video_duration: float | None = None,
-    early: MusicMemo | None = None,
     run: Callable[[Coroutine[Any, Any, Any]], Any] = asyncio.run,
     separate_stems: bool = True,
 ) -> GeneratedMusic | None:
@@ -484,10 +447,7 @@ def auto_generate_music(
 
     Returns the selected track and stems, or None when no backend
     is available. Backend failures propagate to the optional phase boundary.
-    ``early`` hands over a take already made from the same plan; ``run`` drives the
-    generation coroutine (the early take runs it where it can be cancelled). The early
-    take skips its stems (``separate_stems=False``): they are separated once it is handed
-    over, when the render no longer needs the worker's GPU.
+    ``run`` drives the generation coroutine; ``separate_stems=False`` skips the stems.
     """
     if not music_config_available(config):
         return None
@@ -528,26 +488,7 @@ def auto_generate_music(
             config, timeline, plan, run_output_dir, report_fn, run, separate_stems
         )
 
-    def with_stems(made: GeneratedMusic) -> GeneratedMusic:
-        if made.stems is None and separate_stems:
-            from immich_memories.audio.music_pipeline import separate_track
-
-            made.stems = run(
-                separate_track(
-                    config, made.full_mix, run_output_dir / "music", _stem_progress(report_fn)
-                )
-            )
-        return made
-
-    return early.take(plan, make, report_fn, with_stems) if early is not None else make()
-
-
-def _stem_progress(report_fn: Callable[[str, float, str], None] | None):
-    def progress(_version: int, status: str, progress: float, _detail: object) -> None:
-        if report_fn:
-            report_fn("music", progress / 100.0, as_stage(status, Stage.MUSIC_STEMS))
-
-    return progress
+    return make()
 
 
 def _generate_take(

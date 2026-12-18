@@ -531,7 +531,7 @@ def test_no_render_directive_preserves_legacy_video_extraction(
     video_extract.assert_called_once_with(
         source,
         start_time=1.25,
-        end_time=3.75,
+        end_time=pytest.approx(3.75 + 0.15),  # plus footage for a beat cut (#2473)
         config=params.config,
         scratch_dir=ANY,
     )

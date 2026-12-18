@@ -138,10 +138,8 @@ loses the task (three polls in a row with no progress, or `/v1/stats` showing it
 times while the task still reads as queued), the app submits it once more; a second loss falls
 back to a library track at once instead of waiting out `timeout_seconds`.
 
-When the film renders on a [render worker](./output-rendering.md) and every enabled music server
-runs on a different host from that worker, the music is generated while the worker renders,
-for the film the app expects back. On a shared host, in `lib` mode or with a local render, music
-waits for the film.
+The music is generated before the film renders, locally or on a [render worker](./output-rendering.md),
+for the film the cut will make, so its cuts can land on the beat.
 
 Use this image, which frees a shared card's VRAM after an out-of-memory error:
 

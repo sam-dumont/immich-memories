@@ -69,6 +69,8 @@ def validate_final_duration(
         budget = plan.soft_max_duration
 
     budget += max(0.0, map_extra_seconds)
+    # Cuts moved onto the music's beat may run the film up to a beat long (#2473).
+    budget += max(0.0, params.beat_period)
     tolerated, hard_limit = _duration_limits(budget)
     if actual_duration > hard_limit:
         from immich_memories.generate import GenerationError

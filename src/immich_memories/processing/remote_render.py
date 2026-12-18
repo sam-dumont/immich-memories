@@ -112,15 +112,12 @@ class RemoteRenderClient:
         params: GenerationParams,
         output_path: Path,
         progress: Progress,
-        *,
-        on_submitted: Callable[[dict], None] | None = None,
     ) -> PreparedGeneration:
         """Send the frozen cut, wait as long as its work needs, then retrieve it.
 
         The film stays staged: music is mixed into it there, and ``publish`` on
         the result decodes it once, or not at all when the worker's decode
-        provably covers the same bytes. ``on_submitted`` hears the request once
-        the worker has accepted it, while the worker renders.
+        provably covers the same bytes.
         """
         staged = output_path.with_name(f".{output_path.stem}.receiving.mp4")
         # A received film that is returned, or that fails its check, stays on disk.
@@ -131,8 +128,6 @@ class RemoteRenderClient:
             request = build_render_request(params)
             deadline = time.monotonic() + _wait_budget(request, self.settings.timeout_seconds)
             status = self._json("POST", "/jobs", json=request)
-            if on_submitted is not None:
-                on_submitted(request)
             status = self._wait(params, request, status, deadline, progress)
             plan = _encoding_plan(status["encoding_plan"])
             clips = _assembly_clips(status["clips"], output_path.parent)
@@ -318,8 +313,8 @@ def expected_film(
     """The clips, longest length and frame rate the worker is expected to return for ``request``.
 
     Read the way the worker reads them (clip dates, places, photo or motion, the film's
-    rate from its footage) before it has drawn a frame. Only a guess: music made from it is
-    kept only when the returned film asks for the same music (`generate_music_early`).
+    rate from its footage) before it has drawn a frame. The film's music is made for it
+    before the render (`generate_music_first`).
     """
     from immich_memories.generate_privacy import clip_location_name
     from immich_memories.processing.ffmpeg_prober import film_frame_rate
@@ -354,24 +349,27 @@ def expected_film(
     return tuple(clips), longest, float(fps)
 
 
-def film_length_bounds(expected: float, clips) -> tuple[float, float]:
-    """The shortest and longest film the worker may return for a planned ``expected`` length."""
-    tolerance = max(_duration_slack(clips), expected * FILM_LENGTH_MARGIN)
+def film_length_bounds(expected: float, clips, beat: float = 0.0) -> tuple[float, float]:
+    """The shortest and longest film the worker may return for a planned ``expected`` length.
+
+    ``beat`` is the music's beat when the cuts were moved onto it: up to one more either way.
+    """
+    tolerance = max(_duration_slack(clips), expected * FILM_LENGTH_MARGIN) + max(0.0, beat)
     return max(0.0, expected - tolerance), expected + tolerance
 
 
-def check_film_length(actual: float, expected: float, clips) -> str | None:
+def check_film_length(actual: float, expected: float, clips, beat: float = 0.0) -> str | None:
     """Accept a film within its margin of the plan; fail one past it, naming both lengths.
 
     Returns a warning for a film past frame rounding but inside the margin, else None.
     """
-    shortest, longest = film_length_bounds(expected, clips)
+    shortest, longest = film_length_bounds(expected, clips, beat)
     if not shortest <= actual <= longest:
         raise GenerationError(
             f"Render worker changed the film duration: {actual:.1f}s against "
             f"the {expected:.1f}s planned"
         )
-    if math.isclose(actual, expected, abs_tol=_duration_slack(clips)):
+    if math.isclose(actual, expected, abs_tol=_duration_slack(clips) + max(0.0, beat)):
         return None
     return operational_warnings.coded(
         "worker_length_off",
@@ -388,7 +386,8 @@ def _validate_result(params, request, status, clips, probe, plan) -> str | None:
     _validate_cut(request, clips)
     _validate_encoding(request["output"], probe, plan)
     expected = _expected_duration(params, request, clips)
-    warning = check_film_length(probe.duration_seconds, expected, clips)
+    beat = float(request["plan"].get("beat_period", 0.0))  # the cuts were moved onto it
+    warning = check_film_length(probe.duration_seconds, expected, clips, beat)
     if warning:
         logger.warning("%s", operational_warnings.render_warning(warning))
     for start, end in status.get("music_mute_windows") or ():

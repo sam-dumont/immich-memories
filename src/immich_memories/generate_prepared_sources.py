@@ -69,6 +69,8 @@ RECIPE_VERSION = "prepared-source-v7"
 # A video cut's banked margin sound (`processing/margin_sound.py`). Bump it when that
 # file changes, so a cut banked without one, or with an older one, is cut again.
 SEGMENT_MARGINS_VERSION = "margin-sound-v1"
+# A video segment holds a little picture past its window, for a beat cut (#2473).
+SEGMENT_REACH_VERSION = "beat-reach-v1"
 
 # Config sections source preparation never reads. They are left out because several
 # carry credentials, addresses or storage paths, not because they were judged
@@ -227,6 +229,7 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
     if route == "segment":
         # A video cut keeps its sound beyond the window beside it (#2474).
         identity["margins"] = SEGMENT_MARGINS_VERSION
+        identity["reach"] = SEGMENT_REACH_VERSION
     return identity
 
 

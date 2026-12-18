@@ -57,7 +57,7 @@ if TYPE_CHECKING:
     from immich_memories.config.loader import Config
     from immich_memories.generate import GenerationParams
     from immich_memories.generate_music import MusicPhaseResult
-    from immich_memories.generate_music_early import EarlyMusic
+    from immich_memories.generate_music_first import FilmMusic
     from immich_memories.processing.encoding_plan import EncodingPlan
     from immich_memories.processing.probe_cache import ProbeCache
     from immich_memories.tracking import RunTracker
@@ -126,6 +126,8 @@ def build_assembly_settings(
             else None
         ),
         encode_capabilities=capabilities,
+        beat_times=params.beat_times,
+        beat_period=params.beat_period,
         captured_at=film_capture_instant(clip.asset for clip in params.clips),
         transition=transition_type,
         transition_duration=params.transition_duration,
@@ -514,12 +516,12 @@ def run_music_phase(
     encoding_plan: EncodingPlan,
     mute_windows: list[tuple[float, float]] | None = None,
     source: MusicSource = MusicSource.AUTO,
-    early: EarlyMusic | None = None,
+    music: FilmMusic | None = None,
 ) -> MusicPhaseResult:
     """Resolve and apply music to the assembled video.
 
-    ``early`` is the music started while a worker rendered the film; it is used only where
-    this film asks for the same music.
+    ``music`` is the track made before the film was drawn (`generate_music_first`); it is
+    mixed as it is. Without it, the music is resolved from the finished film.
     """
     from immich_memories.generate_music import (
         MusicPhaseResult,
@@ -527,6 +529,9 @@ def run_music_phase(
         resolve_music,
         transition_overlap_seconds,
     )
+
+    if music is not None:
+        return _mix_film_music(params, music, result_path, run_tracker, encoding_plan, mute_windows)
 
     def _report_fn(phase: str, progress: float, msg: str) -> None:
         if params.progress_callback:
@@ -556,7 +561,6 @@ def run_music_phase(
                 editorial_attempt_dir=params.editorial_attempt_dir,
                 video_duration=video_duration,
                 fps=fps,
-                early=early,
             )
             if not selection.path:
                 return _complete_music_without_track(selection.warning, phase_started, run_tracker)
@@ -582,6 +586,38 @@ def run_music_phase(
             phase_started=phase_started,
         )
     run_tracker.complete_phase(items_processed=1)
+    return MusicPhaseResult(applied=True, warning=selection.warning)
+
+
+def _mix_film_music(
+    params: GenerationParams,
+    music: FilmMusic,
+    result_path: Path,
+    run_tracker: RunTracker,
+    encoding_plan: EncodingPlan,
+    mute_windows: list[tuple[float, float]] | None,
+) -> MusicPhaseResult:
+    """Mix the music made before the render into the drawn film."""
+    from immich_memories.generate_music import MusicPhaseResult, apply_music_file
+
+    selection = music.selection
+    if not selection.path:
+        return MusicPhaseResult(applied=False, warning=selection.warning)
+    if params.progress_callback:
+        params.progress_callback("music", 0.9, coded(Stage.RENDER_MUSIC_MIX))
+    try:
+        apply_music_file(
+            result_path,
+            selection.path,
+            params.music_volume,
+            encoding_plan,
+            mute_windows=mute_windows,
+            stems=selection.stems,
+        )
+    except Exception as exc:  # WHY: optional music must not invalidate the base artifact
+        return _complete_music_failure(
+            exc, config=params.config, run_tracker=run_tracker, phase_started=False
+        )
     return MusicPhaseResult(applied=True, warning=selection.warning)
 
 

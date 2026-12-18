@@ -166,10 +166,39 @@ class TestExtractClips:
             mock_cache = MagicMock()
             extract_clips(params, mock_cache, tmp_path)
 
-        # Verify the custom segment bounds were passed to extract_clip
+        # Verify the custom segment bounds were passed to extract_clip, with the
+        # footage past the window a beat cut may grow into (#2473).
         _, kwargs = mock_extract.call_args
         assert kwargs["start_time"] == 2.0
-        assert kwargs["end_time"] == 7.0
+        assert kwargs["end_time"] == pytest.approx(7.15)
+
+    def test_a_window_at_the_end_of_its_video_asks_for_no_footage_past_it(self, tmp_path):
+        clip = make_clip("clip-1", duration=7.05)
+        video_file = tmp_path / "video.mp4"
+        video_file.write_bytes(b"fake video data")
+        segment_file = tmp_path / "segment.mp4"
+        segment_file.write_bytes(b"segment data")
+        params = GenerationParams(
+            clips=[clip],
+            output_path=tmp_path / "out.mp4",
+            config=Config(),
+            client=MagicMock(),
+            clip_segments={"clip-1": (2.0, 7.0)},
+        )
+        # WHY: download and FFmpeg are the boundaries; what extraction asks for is the test.
+        with (
+            # WHY: see above.
+            patch("immich_memories.generate_downloads.download_clip", return_value=video_file),
+            # WHY: see above.
+            patch(
+                "immich_memories.processing.clips.extract_clip",
+                return_value=segment_file,
+            ) as mock_extract,
+        ):
+            extract_clips(params, MagicMock(), tmp_path)
+
+        _, kwargs = mock_extract.call_args
+        assert kwargs["end_time"] == pytest.approx(7.05)
 
     def test_rotation_override_propagates(self, tmp_path):
         clip = make_clip("clip-1", duration=5.0)

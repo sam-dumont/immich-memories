@@ -1,0 +1,295 @@
+"""The beat pass moves each join onto the music's beat, within what each shot allows (#2473)."""
+
+from __future__ import annotations
+
+import pytest
+
+from immich_memories.processing.beat_cuts import Shot, beat_frames, join_frames
+
+FPS = 30
+FADE = 15  # frames
+PERIOD = 0.5  # 120 BPM
+
+
+def _beats(offset: float = 0.0, seconds: float = 120.0) -> list[float]:
+    return [offset + i * PERIOD for i in range(int(seconds / PERIOD))]
+
+
+def test_join_frames_put_a_fade_in_the_middle_of_its_overlap() -> None:
+    assert join_frames([90, 90, 90], ["cut", "fade"], FADE) == [90.0, 172.5]
+
+
+def test_photos_move_their_joins_onto_the_nearest_beat() -> None:
+    # Joins at 3.1 s and 6.1 s; beats every half second.
+    shots = [Shot(93, grow=15, shrink=15), Shot(90, grow=15, shrink=15), Shot(90)]
+    frames = beat_frames(shots, ["cut", "cut"], FADE, FPS, _beats(), PERIOD)
+    assert join_frames(frames, ["cut", "cut"], FADE) == [90.0, 180.0]
+
+
+def test_a_video_only_grows_and_by_at_most_150_ms() -> None:
+    # Join at 3.05 s: the beat before is out of reach (a video never loses selected
+    # frames), the one after (3.5 s) is 450 ms away. It stays where it was.
+    shots = [Shot(91, grow=4), Shot(90)]
+    assert beat_frames(shots, ["cut"], FADE, FPS, _beats(), PERIOD) == [91, 90]
+    # Join at 3.4 s: the beat at 3.5 s is three frames on.
+    shots = [Shot(102, grow=4), Shot(90)]
+    assert beat_frames(shots, ["cut"], FADE, FPS, _beats(), PERIOD) == [105, 90]
+
+
+def test_a_shot_that_cannot_move_keeps_its_length() -> None:
+    shots = [Shot(97), Shot(90)]  # a title card or a Live Photo's certified interval
+    assert beat_frames(shots, ["cut"], FADE, FPS, _beats(), PERIOD) == [97, 90]
+
+
+def test_a_fade_is_centred_on_the_beat() -> None:
+    shots = [Shot(100, grow=15, shrink=15), Shot(90)]
+    frames = beat_frames(shots, ["fade"], FADE, FPS, _beats(), PERIOD)
+    middle = join_frames(frames, ["fade"], FADE)[0]
+    assert middle / FPS == pytest.approx(3.0, abs=0.5 / FPS)
+
+
+def test_the_film_drifts_by_at_most_one_beat() -> None:
+    # Every photo is a third of a beat long: each join wants to move the same way.
+    shots = [Shot(95, grow=15, shrink=15) for _ in range(40)]
+    frames = beat_frames(shots, ["cut"] * 39, FADE, FPS, _beats(), PERIOD)
+    assert abs(sum(frames) - 95 * 40) <= PERIOD * FPS
+
+
+def test_with_no_beat_the_film_is_unchanged() -> None:
+    shots = [Shot(93, grow=15, shrink=15), Shot(91, grow=4), Shot(90)]
+    assert beat_frames(shots, ["cut", "fade"], FADE, FPS, [], PERIOD) == [93, 91, 90]
+
+
+def test_a_metronome_film_lands_most_joins_on_the_beat() -> None:
+    # A mixed film: photos of 2.4 to 4.4 s, videos with a little footage past their window.
+    lengths = [72, 101, 88, 131, 95, 77, 120, 84, 99, 110, 93, 86, 125, 79, 104, 90]
+    shots = [
+        Shot(n, grow=15, shrink=15) if i % 3 else Shot(n, grow=4) for i, n in enumerate(lengths)
+    ]
+    kinds = ["cut", "fade"] * 7 + ["cut"]
+    frames = beat_frames(shots, kinds, FADE, FPS, _beats(offset=0.12), PERIOD)
+    beats = [b * FPS for b in _beats(offset=0.12)]
+    on_beat = [min(abs(join - b) for b in beats) <= 1 for join in join_frames(frames, kinds, FADE)]
+    # A photo can reach any beat; a video's lands when a beat is within its 150 ms.
+    assert sum(on_beat) >= 0.8 * len(on_beat)
+
+
+def test_a_join_is_not_moved_when_it_would_push_later_joins_off_the_beat() -> None:
+    # A photo 3 frames short of a beat, then two long videos whose cuts are on the beat
+    # already: moving the photo's cut would push both videos' cuts 3 frames late, and a
+    # video can't give the frames back. One-at-a-time choice lands 1 join; the pass lands 2.
+    shots = [Shot(87, grow=15, shrink=15), Shot(363, grow=4), Shot(360, grow=4), Shot(90)]
+    frames = beat_frames(shots, ["cut"] * 3, FADE, FPS, _beats(), PERIOD)
+    assert frames[:3] == [87, 363, 360]
+
+
+def _clicks(bpm: float, offset: float, seconds: float = 20.0, rate: int = 48_000):
+    import numpy as np
+
+    rng = np.random.default_rng(7)
+    mono = 0.02 * rng.standard_normal(int(seconds * rate)).astype(np.float32)
+    for beat in np.arange(offset, seconds, 60.0 / bpm):
+        start = int(beat * rate)
+        mono[start : start + 480] += np.hanning(480).astype(np.float32) * np.sign(
+            rng.standard_normal(480)
+        ).astype(np.float32)
+    return mono
+
+
+def test_a_click_track_reads_back_its_beats_within_a_frame() -> None:
+    from immich_memories.audio.beat_grid import beats_in
+
+    beats, period = beats_in(_clicks(120, 0.37), 120)
+    assert period == pytest.approx(0.5, abs=0.005)
+    expected = [0.37 + i * 0.5 for i in range(len(beats))]
+    assert len(beats) >= 38
+    assert max(abs(a - b) for a, b in zip(beats, expected, strict=False)) <= 1 / FPS
+
+
+@pytest.mark.parametrize(("read", "pulse"), [(63.0, 126.0), (140.0, 140.0), (240.0, 120.0)])
+def test_a_tempo_read_at_half_or_double_time_is_folded_onto_the_pulse(read, pulse) -> None:
+    from immich_memories.audio.beat_grid import pulse_tempo
+
+    assert pulse_tempo(read) == pytest.approx(pulse)
+
+
+def test_a_half_time_read_still_finds_every_beat() -> None:
+    from immich_memories.audio.beat_grid import beats_in, pulse_tempo
+
+    beats, period = beats_in(_clicks(126.0, 0.2), pulse_tempo(63.0))
+    assert period == pytest.approx(60 / 126, abs=0.01)
+
+
+def test_noise_or_a_held_note_has_no_beat() -> None:
+    import numpy as np
+
+    from immich_memories.audio.beat_grid import beats_in
+
+    rng = np.random.default_rng(3)
+    noise = 0.3 * rng.standard_normal(20 * 48_000).astype(np.float32)
+    assert beats_in(noise, 120) == ((), 0.0)
+    t = np.arange(20 * 48_000) / 48_000
+    held = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
+    assert beats_in(held, 120) == ((), 0.0)
+
+
+def _clip(seconds: float, **kind):
+    from pathlib import Path
+
+    from immich_memories.processing.assembly_config import AssemblyClip
+
+    return AssemblyClip(Path("clip.mp4"), seconds, **kind)
+
+
+def test_on_the_beat_moves_photos_and_videos_and_leaves_cards() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    clips = [
+        _clip(3.0, is_title_screen=True),  # a card never moves
+        _clip(3.1, is_photo=True),  # its join at 6.1 s moves to 6.0 s
+        _clip(3.0, tail_reach=0.15),  # join at 9.0 s: on a beat already
+        _clip(3.4, tail_reach=0.15),  # join at 12.4 s: grows to 12.5 s
+        _clip(3.0, is_photo=True),
+    ]
+    moved = on_the_beat(clips, ["cut"] * 4, FPS, FADE, _beats(), PERIOD)
+    assert [int(c.duration * FPS) for c in moved] == [90, 90, 90, 105, 90]
+    assert moved[0] is clips[0]
+
+
+def test_a_photo_the_run_cannot_draw_again_keeps_its_length() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    # Its move is planned over its length: held longer it would freeze on its last frame.
+    clips = [_clip(3.1, is_photo=True), _clip(3.0, is_photo=True)]
+    moved = on_the_beat(clips, ["cut"], FPS, FADE, _beats(), PERIOD, redrawn=lambda _clip: False)
+    assert moved == clips
+
+
+def test_on_the_beat_keeps_a_photo_long_enough_for_its_fades() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    # A 2.2 s photo between two long fades (1 s each side) has less than a second of
+    # its own: it may grow onto a beat, never shrink.
+    clips = [_clip(3.0, is_photo=True), _clip(2.2, is_photo=True), _clip(3.0, is_photo=True)]
+    moved = on_the_beat(clips, ["long_fade", "long_fade"], FPS, FADE, _beats(0.2), PERIOD)
+    assert int(moved[1].duration * FPS) >= 66
+
+
+def test_on_the_beat_without_beats_hands_back_the_same_clips() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    clips = [_clip(3.1, is_photo=True), _clip(3.0)]
+    assert on_the_beat(clips, ["cut"], FPS, FADE, (), 0.0) == clips
+
+
+def test_a_worker_film_a_beat_long_passes_only_when_its_cuts_were_on_the_beat() -> None:
+    from immich_memories.generate import GenerationError
+    from immich_memories.processing.remote_render import check_film_length
+
+    clips = [object()] * 6  # a frame of slack per clip: 0.25 s
+    with pytest.raises(GenerationError):
+        check_film_length(20.9, 20.0, clips)
+    assert check_film_length(20.4, 20.0, clips, beat=0.5) is None
+
+
+def test_a_local_film_a_beat_over_budget_is_not_a_warning(tmp_path) -> None:
+    from immich_memories.config.loader import Config
+    from immich_memories.generate import GenerationParams
+    from immich_memories.generate_timeline import validate_final_duration
+
+    params = GenerationParams(
+        clips=[], output_path=tmp_path / "film.mp4", config=Config(), target_duration_seconds=60.0
+    )
+    over = validate_final_duration(params, 61.6)
+    params.beat_period = 0.6
+    assert over is not None
+    assert validate_final_duration(params, 61.6) is None
+
+
+def _groove(seconds: float = 20.0, rate: int = 48_000):
+    """A drum loop at 112 BPM from 0.16 s: kick on each beat, snare on two and four, and a
+    hi-hat on every off-beat, quieter but the brightest sound in the loop."""
+    import numpy as np
+
+    rng = np.random.default_rng(11)
+    mono = np.zeros(int(seconds * rate), dtype=np.float32)
+    period = 60.0 / 112
+    tail = np.arange(int(0.15 * rate)) / rate
+    kick = (np.sin(2 * np.pi * 55 * tail) * np.exp(-tail * 25)).astype(np.float32)
+    snare = (rng.standard_normal(tail.size) * np.exp(-tail * 30)).astype(np.float32)
+    hat = (np.diff(rng.standard_normal(481)) * np.exp(-np.arange(480) / 60.0)).astype(np.float32)
+    kicks = np.arange(0.16, seconds - 0.3, period)
+    for count, beat in enumerate(kicks):
+        start = int(beat * rate)
+        mono[start : start + kick.size] += 0.8 * kick
+        if count % 2:
+            mono[start : start + snare.size] += 0.3 * snare
+        off = int((beat + period / 2) * rate)
+        mono[off : off + hat.size] += 0.3 * hat
+    return mono, kicks
+
+
+def test_the_beat_is_the_kick_not_the_brighter_hi_hat_between_kicks() -> None:
+    import numpy as np
+
+    from immich_memories.audio.beat_grid import beats_in
+
+    mono, kicks = _groove()
+    beats, _period = beats_in(mono, None)
+    assert len(beats) >= 30
+    assert max(min(abs(kicks - beat)) for beat in beats) <= 1 / FPS
+    assert isinstance(beats[0], float) and np.all(np.diff(beats) > 0)
+
+
+def test_the_beat_is_followed_across_two_takes_joined_off_each_others_phase() -> None:
+    import numpy as np
+
+    from immich_memories.audio.beat_grid import beats_in
+
+    first, second = _clicks(117.0, 0.1), _clicks(117.0, 0.35)
+    beats, _period = beats_in(np.concatenate([first, second]), None)
+    clicks = np.concatenate(
+        [np.arange(0.1, 20.0, 60 / 117.0), 20.0 + np.arange(0.35, 20.0, 60 / 117.0)]
+    )
+    settled = [beat for beat in beats if abs(beat - 20.0) > 2.0]
+    assert len(settled) >= 60
+    assert max(min(abs(clicks - beat)) for beat in settled) <= 1 / FPS
+
+
+class _Prober:
+    def detect_max_framerate(self, _clips) -> int:
+        return FPS
+
+
+def test_a_certified_clip_keeps_the_length_the_beat_gave_it_through_composition() -> None:
+    """The beat sets lengths before titles; the composition check holds clips to them."""
+    from pathlib import Path
+
+    from immich_memories.processing.assembly_config import (
+        AssemblyClip,
+        AssemblySettings,
+        TransitionType,
+        standalone_assembly_encoding_plan,
+    )
+    from immich_memories.processing.title_inserter import TitleInserter
+
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(28),
+        transition=TransitionType.CUT,
+        beat_times=tuple(0.5 * i for i in range(20)),
+        beat_period=0.5,
+        certified_content_intervals={"video": (0.0, 2.9)},
+    )
+    clips = [
+        AssemblyClip(Path("video.mp4"), 2.9, asset_id="video", tail_reach=0.15),
+        AssemblyClip(Path("after.mp4"), 2.0, asset_id="after"),
+    ]
+    played: list[AssemblyClip] = []
+
+    def assemble(final, output, _progress=None):
+        played.extend(final)
+        return output
+
+    TitleInserter(settings, _Prober()).assemble_with_titles(clips, Path("film.mp4"), assemble)
+
+    assert int(played[0].duration * FPS) == 90
