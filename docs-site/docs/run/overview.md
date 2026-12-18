@@ -15,6 +15,7 @@ Start with [Quick start](../get-started/quick-start.md) for Basic, GPU or Full b
 | Python on your own host | [pip / uv](uv-pip.md) |
 | Kubernetes cluster | [Kubernetes](kubernetes.md) |
 | Infrastructure managed as code | [Terraform](terraform.md) |
+| Shipping the app in an app store or template | [Packaging](packaging.md) |
 
 [Requirements](requirements.md) explains hardware limits and what extra resources buy you.
 
