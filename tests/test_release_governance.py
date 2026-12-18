@@ -51,6 +51,20 @@ def test_a_merge_to_main_does_not_publish_a_release():
     assert set(release_workflow()["on"]) == {"workflow_dispatch", "workflow_call"}
 
 
+def test_a_patch_release_publishes_from_its_release_branch():
+    # main or release/X.Y.x publish; any other branch only dry-runs or builds images.
+    condition = " ".join(release_workflow()["jobs"]["analyze"]["if"].split())
+    assert "github.ref == 'refs/heads/main'" in condition
+    assert "startsWith(github.ref, 'refs/heads/release/')" in condition
+
+
+def test_only_main_deploys_the_docs_site():
+    # The github-pages environment admits main alone; a release branch's patch
+    # reaches the site at main's next deploy, which builds stable from the newest tag.
+    condition = " ".join(release_workflow()["jobs"]["deploy-docs"]["if"].split())
+    assert "github.ref == 'refs/heads/main'" in condition
+
+
 def test_release_publication_waits_for_the_image_smoke_test():
     jobs = release_workflow()["jobs"]
     dependencies = {name: set(job.get("needs", [])) for name, job in jobs.items()}
