@@ -20,7 +20,7 @@ Allow this **in addition to what Immich uses**:
 | Disk | about 25 GB plus 0.35 GB per 1,000 pictures and videos in your library for the persistent data volume (about 45 GB for 56,000), plus the image and finished films |
 | Immich | v2, v3 or v4, reachable from the app, with an API key |
 | Docker | Engine with Compose v2; Docker Desktop also works |
-| Python install | Python 3.13 (3.11 and 3.12 still work) and FFmpeg; see [uv / pip](./uv-pip.md) |
+| Python install | Python 3.13 (3.11 and 3.12 still work) and FFmpeg on Linux or an Apple Silicon Mac; see [uv / pip](./uv-pip.md). An Intel Mac gets a [reduced install](./uv-pip.md#intel-mac) on Basic, or every feature in [Docker](./docker.md) |
 
 Previews are the part that grows with the library: a year, a lifetime or a captioning pass reads
 every picture in scope, at about 0.32 MB each (two real installs: 16 GB for 50,600 previews, 19 GB

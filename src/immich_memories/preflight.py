@@ -417,6 +417,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
         scheduled_local_network_rows,
     )
     from immich_memories.preflight_output import output_directory_rows
+    from immich_memories.preflight_platform import platform_rows
     from immich_memories.preflight_render import check_render_worker
     from immich_memories.preflight_run import (
         check_detector_export,
@@ -430,6 +431,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
 
     inference_gpu = inference_gpu_available(config)
     return [
+        *platform_rows(),
         *check_unknown_config_keys(config),
         check_immich(config),
         check_stored_settings(config),

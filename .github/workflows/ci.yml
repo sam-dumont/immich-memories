@@ -54,6 +54,7 @@ jobs:
       launch: ${{ steps.scope.outputs.launch }}
       render_worker: ${{ steps.scope.outputs.render_worker }}
       extras: ${{ steps.scope.outputs.extras }}
+      intel_mac: ${{ steps.scope.outputs.intel_mac }}
       unit_matrix: ${{ steps.scope.outputs.unit_matrix }}
       integration_suites: ${{ steps.scope.outputs.integration_suites }}
     steps:
@@ -223,7 +224,7 @@ jobs:
       - name: pip-audit (dependency CVEs)
         run: make pip-audit
 
-      - name: Documented installs resolve (Apple Silicon with laya-mlx, Linux, CUDA)
+      - name: Documented installs resolve (Apple Silicon with laya-mlx, Intel Mac, Linux, CUDA)
         run: make install-resolve-check
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -643,6 +644,32 @@ jobs:
           name: dist-ci
           path: dist/
 
+  # The Intel Mac's reduced native install (`[music,auth]`: ONNX Runtime, PyTorch and MLX
+  # publish no Intel Mac builds) on a real Intel Mac: the built wheel installs, starts, and
+  # preflight names the reduced install. A pull request runs it when it touches what can drop
+  # the platform (pyproject.toml, uv.lock, the files every job reads); the release and the
+  # nightly always do. A push to main does not: the next nightly covers it.
+  intel-mac:
+    name: Intel Mac install (reduced)
+    if: >-
+      github.repository_id == '1174219883' && !cancelled()
+      && needs.changes.outputs.intel_mac == 'true'
+      && github.event_name != 'push'
+      && needs.build.result == 'success'
+    needs: [changes, build]
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-ci
+          path: dist/
+      - name: Install the wheel with the Intel Mac extras, start it, run preflight
+        run: make intel-mac-smoke
+
   docker:
     name: Docker (${{ matrix.platform }})
     needs: [changes]
@@ -888,7 +915,7 @@ jobs:
   # ends cancelled, and a superseded run's verdict no longer counts anyway.
   ci-success:
     name: CI Success
-    needs: [changes, setup, quality, security, test, integration-coverage, integration-macos, integration-image-ffmpeg, coverage, test-extras, test-store, build, docker, container-e2e, docs, docs-tests, launch-check, features, render-worker]
+    needs: [changes, setup, quality, security, test, integration-coverage, integration-macos, integration-image-ffmpeg, intel-mac, coverage, test-extras, test-store, build, docker, container-e2e, docs, docs-tests, launch-check, features, render-worker]
     runs-on: ubuntu-24.04
     if: always() && github.repository_id == '1174219883'
     steps:

@@ -102,6 +102,27 @@ It runs the job's connection check through launchd. Click **Allow** when macOS a
 `auto install` again to confirm. See
 [macOS and an Immich on your network](../reference/python-install.md#macos-and-an-immich-on-your-network).
 
+### Intel Macs: a reduced native install, or Docker
+
+An Intel Mac has an install of its own: `immich-memories[music,auth]` on Basic. ONNX Runtime
+publishes no macOS x86_64 build from 1.31 on, which the app needs, PyTorch stopped shipping Intel
+Mac builds after 2.2.2, and MLX runs on Apple Silicon only. So on an Intel Mac:
+
+- pictures are prepared from their metadata only: no picture checks, detectors or family-viewing
+  pre-screen, and every picture is held to family viewing;
+- there is no Demucs, no local MLX model and no animated title effects;
+- rendering, titles, maps, the bundled music, upload and the web UI work as before.
+
+Upgrade with the extras that install there, keeping your version and any other options:
+
+```bash
+uv tool install --python 3.13 "immich-memories[music,auth]==X.Y.Z"
+```
+
+`immich-memories preflight` shows the reduced install as a warning. For every feature, run the
+[Docker image](../docker.md) under Docker Desktop: it renders on the CPU, because Docker Desktop on
+a Mac passes no GPU to containers. See [Intel Mac](../uv-pip.md#intel-mac).
+
 ## From 1.0 to 1.1.0
 
 ### A special day needs an occasion
@@ -123,11 +144,11 @@ text model, `--replace` judges births and birthdays only and keeps the year's ot
 an older row is titled by what the day was: a birth or a birthday is read from the people registry
 and the day's pictures, as a new scan would.
 
-### Intel Macs are not supported
+### The Intel Mac install
 
-macOS means Apple Silicon. The Intel Mac install the 1.0 docs described has not installed since 1.0.0:
-the app needs onnxruntime 1.31 or newer, and onnxruntime's last macOS x86_64 build is 1.23.2. The docs
-no longer list it.
+The Intel Mac install the 1.0 docs described stopped resolving at 1.0.0: its `editorial` extra
+needs onnxruntime 1.31 or newer, and onnxruntime's last macOS x86_64 build is 1.23.2. 1.2.0 gives
+Intel Macs a [reduced install](../uv-pip.md#intel-mac) without that extra.
 
 ## From 1.0.0-rc.10 to 1.0.0
 
@@ -779,7 +800,8 @@ current package command for your platform:
 <InstallationFiles kind="native" />
 
 Keep any extras you added: on Apple Silicon with OIDC, change `[all-mac]` to `[all-mac,auth]` and
-retain `--with "laya-mlx>=0.2,<0.6"`. This updates the app environment and leaves its configuration and store
+retain `--with "laya-mlx>=0.2,<0.6"`. An Intel Mac installs `[music,auth]` instead
+([Intel Mac](../uv-pip.md#intel-mac)). This updates the app environment and leaves its configuration and store
 in place. See [uv's version-constraint rule](https://docs.astral.sh/uv/guides/tools/#upgrading-tools).
 
 For pip, run `python -m pip install --upgrade` inside the app's virtual environment with the same

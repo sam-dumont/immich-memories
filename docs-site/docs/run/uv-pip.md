@@ -8,9 +8,9 @@ import SetupBuilder from '@site/src/components/SetupBuilder';
 
 # Native Mac or Linux
 
-Run the app directly on your machine. Macs need Apple Silicon (Intel Macs are not supported); it
-uses Metal for GPU and Full, which Docker on a Mac cannot. Linux can run Basic locally or use a
-separate NVIDIA inference service.
+Run the app directly on your machine. An Apple Silicon Mac gets every tier: it uses Metal for
+GPU and Full, which Docker on a Mac cannot. An Intel Mac gets a [reduced install](#intel-mac) on
+Basic. Linux can run Basic locally or use a separate NVIDIA inference service.
 You need FFmpeg with the `zscale` filter and Python 3.13, the default and the one we recommend
 (the images ship it too). Python 3.11 and 3.12 still work.
 
@@ -30,6 +30,31 @@ Save the generated config at the path shown in the commands, replace the API-key
 with your [scoped Immich key](./docker.md#the-api-key), then run the remaining commands.
 When preflight passes, open the localhost URL and make [your first film](../get-started/first-film.mdx).
 Keep the terminal running while using the app.
+
+## Intel Mac {#intel-mac}
+
+ONNX Runtime, PyTorch and MLX publish no Intel Mac builds the app can use, so an Intel Mac
+installs `immich-memories[music,auth]` and runs Basic. What that leaves out:
+
+- **Picture checks.** The encoder, its heads, the detectors and the family-viewing pre-screen
+  all run on ONNX Runtime. Pictures are prepared from their metadata only, and every picture is
+  held to family viewing.
+- **Demucs stem separation**, which needs PyTorch.
+- **Local MLX models**: the caption server and generated music on this Mac.
+- **Animated title effects.** Their GPU kernels have no Intel Mac build, so titles use the
+  simpler renderer.
+
+Rendering (VideoToolbox), titles, maps, the bundled music, upload to Immich and the web UI all
+work. A text model on another machine still writes titles and picks the music mood.
+`immich-memories preflight` lists the same. For everything, run the [Docker image](./docker.md)
+under Docker Desktop instead: it renders on the CPU, because Docker Desktop on a Mac passes no
+GPU to containers.
+
+<SetupBuilder initialPlatform="intel-mac" showPlatform={false} />
+
+The steps after the builder are the same as on Apple Silicon. A Python running under Rosetta on an
+Apple Silicon Mac is an Intel Python and gets this reduced install too: reinstall with an arm64
+Python (uv's managed Python is one).
 
 ## Linux {#install}
 

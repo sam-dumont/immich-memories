@@ -17,6 +17,8 @@ never goes to an LLM on any tier.
 from __future__ import annotations
 
 import logging
+import platform
+import sys
 from typing import TYPE_CHECKING, Any, Literal
 
 from immich_memories.analysis.captions.identity import llm_caption_identity
@@ -98,11 +100,43 @@ def apply_tier(config: Config) -> dict[str, Any]:
             config.tier,
         )
     # A source that set one of these keys was already named by `warn_unsupported_keys`.
-    for (path, field), value in TIERS[config.tier].items():
+    contract = TIERS[config.tier]
+    if not onnx_runtime_available():
+        contract = contract | _WITHOUT_ONNX
+        _say_without_onnx()
+    for (path, field), value in contract.items():
         section = _section(config, path)
         setattr(section, field, value)
         applied[".".join((*path, field))] = value
     return applied
+
+
+# ONNX Runtime publishes no Intel Mac build the app can use, so an Intel Mac installs
+# without the `editorial` extra: the encoder, heads, detectors and Laya cannot open there,
+# and preparation reads metadata only. Decided by the platform, not by probing the
+# import: the unit suite runs without the extra on purpose (`make dev-test`).
+_WITHOUT_ONNX: dict[tuple[tuple[str, ...], str], Any] = {
+    _PREPARATION: "metadata_only",
+    _LAYA: False,
+    _DETECTORS: False,
+}
+_said_without_onnx: list[bool] = [False]
+
+
+def onnx_runtime_available() -> bool:
+    """False on an Intel Mac (or an x86_64 Python under Rosetta), where it has no build."""
+    return not (sys.platform == "darwin" and platform.machine() == "x86_64")
+
+
+def _say_without_onnx() -> None:
+    if _said_without_onnx[0]:
+        return
+    _said_without_onnx[0] = True
+    logger.warning(
+        "Intel Mac: ONNX Runtime has no build here, so pictures are prepared on metadata "
+        "only: no picture checks, detectors or family-viewing pre-screen, and every picture "
+        "is held to family viewing. The Docker image runs every feature"
+    )
 
 
 def _apply_caption_provider(config: Config) -> dict[str, Any]:

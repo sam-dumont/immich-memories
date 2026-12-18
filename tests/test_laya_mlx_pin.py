@@ -41,6 +41,6 @@ def test_docs_install_lines_pin_laya_mlx():
 
 
 def test_update_command_pins_laya_mlx_on_a_mac():
-    command = update_command("pip", "v1.0.0", platform="darwin")
+    command = update_command("pip", "v1.0.0", platform="darwin", machine="arm64")
     assert command is not None
     assert f'--with "{LAYA_MLX_REQUIREMENT}"' in command

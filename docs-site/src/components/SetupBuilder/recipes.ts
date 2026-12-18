@@ -1,7 +1,9 @@
 import {Block, plain, toYaml} from './yaml.ts';
 import {composeHostPort} from '../../compose-port.ts';
 
-export type Platform = 'linux' | 'synology' | 'mac' | 'kubernetes';
+export type Platform = 'linux' | 'synology' | 'mac' | 'intel-mac' | 'kubernetes';
+// A native Mac install: Apple Silicon, or an Intel Mac's reduced install.
+export const isNativeMac = (platform: Platform): boolean => platform === 'mac' || platform === 'intel-mac';
 export type Tier = 'basic' | 'gpu' | 'full';
 export interface Setup {
   platform: Platform;
@@ -62,7 +64,9 @@ export function assetBase(version: string): string {
 // re-run against the MLX threshold's calibration captions.
 const LAYA_MLX_REQUIREMENT = 'laya-mlx>=0.2,<0.6';
 
-export function nativeInstallCommand(version: string, extras: 'all' | 'all-mac'): string {
+// An Intel Mac gets the extras that resolve there: ONNX Runtime (`editorial`), PyTorch
+// (`demucs`) and MLX publish no Intel Mac builds the app can use.
+export function nativeInstallCommand(version: string, extras: 'all' | 'all-mac' | 'music,auth'): string {
   const release = releaseVersion(version);
   if (!release) return '';
   const python = release.replace('-rc.', 'rc');
@@ -83,8 +87,8 @@ export function looksInternal(url: string): boolean {
 }
 
 export function validateSetup(setup: Setup): string | null {
-  const uiPort = setup.uiPort ?? (setup.platform === 'mac' ? 8080 : composeHostPort(setup.version));
-  if (['linux', 'synology', 'mac'].includes(setup.platform) &&
+  const uiPort = setup.uiPort ?? (isNativeMac(setup.platform) ? 8080 : composeHostPort(setup.version));
+  if (['linux', 'synology', 'mac', 'intel-mac'].includes(setup.platform) &&
       (!Number.isInteger(uiPort) || uiPort < 1 || uiPort > 65535)) {
     return 'UI host port must be a whole number from 1 to 65535.';
   }
@@ -113,7 +117,10 @@ export function validateSetup(setup: Setup): string | null {
       }
     } catch { return `${label} needs a complete URL.`; }
   }
-  if (setup.gpuBox && ['mac', 'kubernetes'].includes(setup.platform)) return 'Remote GPU box setup is available for Docker Compose.';
+  if (setup.platform === 'intel-mac' && setup.tier !== 'basic') {
+    return 'An Intel Mac runs Basic natively. For GPU or Full, use an Apple Silicon Mac or the Docker image with a GPU or reader elsewhere.';
+  }
+  if (setup.gpuBox && ['mac', 'intel-mac', 'kubernetes'].includes(setup.platform)) return 'Remote GPU box setup is available for Docker Compose.';
   if ((setup.inline || setup.platform === 'kubernetes') && !/^[a-f0-9]{64}$/.test(setup.secretKey || '')) {
     return setup.platform === 'kubernetes'
       ? 'Generate a private settings key before exporting Kubernetes setup files.'
@@ -175,15 +182,16 @@ const pinVersion = (text: string, version: string): string =>
 
 function macRecipe(setup: Setup): Result {
   const full = setup.tier === 'full';
+  const intel = setup.platform === 'intel-mac';
   const config: Mapping = {
     immich: {url: setup.immichUrl, ...(setup.immichPublicUrl ? {public_url: setup.immichPublicUrl} : {}), api_key: API_KEY_PLACEHOLDER}, tier: setup.tier,
     advanced: {
       // An empty caption_base_url is rejected by the app; Basic simply leaves the key out.
-      ...(setup.tier === 'basic' ? {} : {editorial: {preparation: {caption_base_url: 'http://127.0.0.1:8092/v1'}}}),
+      ...(setup.tier === 'basic' || intel ? {} : {editorial: {preparation: {caption_base_url: 'http://127.0.0.1:8092/v1'}}}),
       llm: {enabled: full, base_url: setup.readerUrl, api_key: readerKey(setup), model: setup.readerModel || 'gemma-4-E4B-it-Q4_0'},
     },
   };
-  const caption = setup.tier === 'basic' ? [] : [
+  const caption = setup.tier === 'basic' || intel ? [] : [
     'brew install lablup/tap/mlxcel',
     'SNAPSHOT=$(uvx --from huggingface-hub hf download mlx-community/SmolVLM2-500M-Video-Instruct-mlx --revision fa57db46815177fbdfd65cc85a2b3416a8332268)',
     'mlxcel serve --model "$SNAPSHOT" --alias smolvlm2-500m-base-public --host 127.0.0.1 --port 8092 > captioner.log 2>&1 &',
@@ -192,7 +200,8 @@ function macRecipe(setup: Setup): Result {
     `brew install uv ffmpeg${full && !setup.readerUrl ? ' llama.cpp' : ''}`,
     'ffmpeg -hide_banner -filters | grep zscale',
     '# No output? HDR conversion needs zscale: brew install ffmpeg-full, then put $(brew --prefix ffmpeg-full)/bin first on your PATH.',
-    nativeInstallCommand(setup.version, 'all-mac'),
+    ...(intel ? ['# Intel Mac: the reduced install. Picture checks, Demucs and local MLX models need Apple Silicon or the Docker image.'] : []),
+    nativeInstallCommand(setup.version, intel ? 'music,auth' : 'all-mac'),
     'umask 077',
     'mkdir -p ~/.immich-memories',
     '# Save the generated config.yaml in ~/.immich-memories (after umask 077, so only you can read your API key).',
@@ -201,7 +210,7 @@ function macRecipe(setup: Setup): Result {
     'test -f ~/.immich-memories/secret-key || openssl rand -hex 32 > ~/.immich-memories/secret-key',
     'export IMMICH_MEMORIES_SECRET_KEY="$(cat ~/.immich-memories/secret-key)"',
     ...caption,
-    `immich-memories config move-to-db tier ${setup.tier === 'basic' ? '' : 'editorial.preparation.caption_base_url '}llm.enabled llm.base_url llm.model llm.api_key`,
+    `immich-memories config move-to-db tier ${setup.tier === 'basic' || intel ? '' : 'editorial.preparation.caption_base_url '}llm.enabled llm.base_url llm.model llm.api_key`,
     '# move-to-db keeps the full file as config.yaml.bak, API key included. Once the app runs, delete it:',
     '# rm ~/.immich-memories/config.yaml.bak',
     'immich-memories models fetch',
@@ -219,7 +228,7 @@ export function buildSetup(setup: Setup, sources: Sources, buildVersion: string)
   };
   const error = validateSetup(setup);
   if (error) return {files: [], commands: '', error};
-  if (setup.platform === 'mac') return macRecipe(setup);
+  if (isNativeMac(setup.platform)) return macRecipe(setup);
   if (setup.platform === 'kubernetes') {
     const tag = releaseVersion(setup.version)!;
     const ns = setup.namespace ?? 'immich-memories';

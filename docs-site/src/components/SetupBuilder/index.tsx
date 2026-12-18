@@ -2,7 +2,7 @@ import {useEffect, useState, type ReactNode} from 'react';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import CodeBlock from '@theme/CodeBlock';
 import Link from '@docusaurus/Link';
-import {API_KEY_PLACEHOLDER, buildSetup, looksInternal, type Setup, type Sources, type Platform} from './recipes';
+import {API_KEY_PLACEHOLDER, buildSetup, isNativeMac, looksInternal, type Setup, type Sources, type Platform} from './recipes';
 import sources from './sources.json';
 import styles from './styles.module.css';
 import {track} from '@site/src/analytics/events';
@@ -44,8 +44,9 @@ export default function SetupBuilder({initialPlatform = 'linux', initialInline =
   };
   const result = buildSetup(setup, sources as Sources, buildVersion);
   const compose = setup.platform === 'linux' || setup.platform === 'synology';
-  const hostPort = compose || setup.platform === 'mac';
-  const uiPort = setup.uiPort ?? (setup.platform === 'mac' ? 8080 : composeHostPort(setup.version));
+  const nativeMac = isNativeMac(setup.platform);
+  const hostPort = compose || nativeMac;
+  const uiPort = setup.uiPort ?? (nativeMac ? 8080 : composeHostPort(setup.version));
   return <section className={styles.builder} aria-label="Setup builder">
     <p className={styles.note}><strong>This page runs entirely in your browser.</strong> What you type here is never
       sent anywhere: no requests, no analytics, no tracking. The files are built on this page and stay on it until you copy or download them.</p>
@@ -54,7 +55,8 @@ export default function SetupBuilder({initialPlatform = 'linux', initialInline =
         <select aria-label="Where will it run?" value={setup.platform} onChange={event => update({platform: event.target.value as Setup['platform'], gpuBox: '', cuda: false})}>
           <option value="linux">Linux · Docker Compose</option>
           <option value="synology">Synology · Container Manager</option>
-          <option value="mac">Mac · native</option>
+          <option value="mac">Mac (Apple Silicon) · native</option>
+          <option value="intel-mac">Intel Mac · native, reduced</option>
           <option value="kubernetes">Kubernetes</option>
         </select>
       </label>}
@@ -147,7 +149,7 @@ export default function SetupBuilder({initialPlatform = 'linux', initialInline =
         {' '}<Link href="https://github.com/sam-dumont/immich-memories/issues/new">Tried it? Report your platform, release and preflight result.</Link>
       </p>
       : <p className={styles.note}><strong>Not yet tested as an end-to-end generated installation</strong> on
-        {' '}{({linux: 'Linux Docker Compose', synology: 'Synology Container Manager', mac: 'native Mac'})[setup.platform]}.
+        {' '}{({linux: 'Linux Docker Compose', synology: 'Synology Container Manager', mac: 'native Mac', 'intel-mac': 'native Intel Mac'})[setup.platform]}.
         {' '}Files are checked with Compose and the form is checked in a browser. Those checks do not run this installation.
         {' '}Earlier NAS, Mac and GPU Kubernetes checks are recorded in the <Link to="/docs/better/measured#cold-start-time-by-hardware-and-tier">measured results</Link>.
         {' '}<Link href="https://github.com/sam-dumont/immich-memories/issues/new">Tried it? Report your platform, release and preflight result.</Link>

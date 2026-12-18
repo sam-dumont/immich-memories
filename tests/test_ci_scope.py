@@ -41,6 +41,7 @@ ALL_JOBS = {
     "immich",
     "render_worker",
     "extras",
+    "intel_mac",
 }
 
 
@@ -544,3 +545,18 @@ def test_only_a_pull_request_runs_the_integration_coverage(ci_scope):
 
     assert ci_scope.outputs(titles, event="pull_request")["integration_suites"] == '["titles"]'
     assert ci_scope.outputs(titles, event="push")["integration_suites"] == "[]"
+
+
+def test_the_intel_mac_install_runs_on_an_intel_runner_but_not_on_every_push():
+    job = yaml_load(WORKFLOWS / "ci.yml")["jobs"]["intel-mac"]
+    condition = " ".join(str(job["if"]).split())
+
+    assert job["runs-on"] == "macos-15-intel"
+    assert "needs.changes.outputs.intel_mac == 'true'" in condition
+    assert "github.event_name != 'push'" in condition  # the release and the nightly run it
+    assert "make intel-mac-smoke" in [step.get("run") for step in job["steps"]]
+
+
+def test_only_what_can_drop_the_intel_mac_runs_its_install_on_a_pull_request(ci_scope):
+    assert "intel_mac" not in _running(ci_scope, ["src/immich_memories/api/immich.py"])
+    assert "intel_mac" in _running(ci_scope, ["uv.lock"])

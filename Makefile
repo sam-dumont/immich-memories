@@ -957,13 +957,33 @@ pip-audit:  ## Audit dev and the all extra shipped in the application image
 # its huggingface-hub ceiling once made that command unsatisfiable while every gate stayed green.
 # The requirement is read from the source the docs and the app's messages are checked against.
 # MACOSX_DEPLOYMENT_TARGET matches the oldest macOS the onnxruntime wheels support.
-install-resolve-check:  ## Resolve the documented installs (Mac all-mac + laya-mlx, Linux all, CUDA editorial)
+# On an Intel Mac: the built wheel with the extras that resolve there, started, and preflight
+# naming the reduced install. CI runs it on GitHub's Intel Mac runner (ci.yml `intel-mac`).
+.PHONY: intel-mac-smoke
+intel-mac-smoke:  ## Install dist/'s wheel with the Intel Mac extras, run --version and preflight
+	@set -eu; \
+	wheel=$$(ls dist/immich_memories-*.whl | head -1); \
+	work=$$(mktemp -d); mkdir -p "$$work/home"; \
+	uv venv --quiet --python $(or $(PYTHON_VERSION),3.13) "$$work/venv"; \
+	uv pip install --quiet --python "$$work/venv/bin/python" "$$wheel[music,auth]"; \
+	if "$$work/venv/bin/python" -c 'import onnxruntime' 2>/dev/null; then \
+		echo "onnxruntime installed: this is not the reduced install"; exit 1; fi; \
+	"$$work/venv/bin/immich-memories" --version; \
+	HOME="$$work/home" COLUMNS=240 "$$work/venv/bin/immich-memories" preflight > "$$work/preflight.txt" 2>&1 || true; \
+	cat "$$work/preflight.txt"; \
+	if grep -q Traceback "$$work/preflight.txt"; then echo "preflight crashed"; exit 1; fi; \
+	grep -q "Intel Mac: reduced install" "$$work/preflight.txt" || { echo "no Intel Mac row"; exit 1; }; \
+	grep -q "metadata only" "$$work/preflight.txt" || { echo "tier did not fall back to metadata only"; exit 1; }; \
+	echo "Intel Mac reduced install: installs, starts, preflight runs"
+
+install-resolve-check:  ## Resolve the documented installs (Mac all-mac + laya-mlx, Intel Mac music+auth, Linux all, CUDA editorial)
 	@set -eu; \
 	LAYA=$$(uv run --no-sync python -c 'from immich_memories.laya_checkpoints import LAYA_MLX_REQUIREMENT as r; print(r)'); \
 	resolve() { platform="$$1"; shift; echo "resolving $$* for $$platform"; \
 		printf '%s\n' "$$@" | MACOSX_DEPLOYMENT_TARGET=14.0 uv pip compile - --quiet --no-header \
 			--python-version 3.13 --python-platform "$$platform" >/dev/null; }; \
 	resolve aarch64-apple-darwin '.[all-mac]' "$$LAYA"; \
+	resolve x86_64-apple-darwin '.[music,auth]'; \
 	resolve x86_64-manylinux_2_28 '.[all]'; \
 	resolve aarch64-manylinux_2_28 '.[all]'; \
 	resolve x86_64-manylinux_2_28 '.[editorial-cuda]'; \

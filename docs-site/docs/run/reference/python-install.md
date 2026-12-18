@@ -17,6 +17,9 @@ title: "Python installation details"
 | `all` | `editorial`, `music`, `auth` and `demucs` (no `demucs` on Linux ARM64, where it has no wheel) |
 | `all-mac` | `all` plus `mac` |
 
+An Intel Mac installs `music` and `auth` only: the libraries behind `editorial` and `demucs` have no Intel Mac
+build to install ([Intel Mac](../uv-pip.md#intel-mac)).
+
 Never install `editorial` and `editorial-cuda` together: `onnxruntime` and `onnxruntime-gpu` own
 the same import name, and the one that answers is whichever pip wrote last.
 
