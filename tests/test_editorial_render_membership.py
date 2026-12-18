@@ -10,7 +10,11 @@ from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_clips import extract_clips
-from immich_memories.generate_timeline import apply_final_content_budget, validate_certified_content
+from immich_memories.generate_timeline import (
+    apply_final_content_budget,
+    validate_certified_content,
+    with_departed_sources,
+)
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.editorial_timing import (
     bind_editorial_timeline,
@@ -131,6 +135,7 @@ def test_a_source_that_cannot_be_prepared_leaves_a_shorter_film(tmp_path, monkey
     monkeypatch.setattr("immich_memories.generate_clips._download_video_path", lambda *_: None)
     rendered = extract_clips(params, None, tmp_path)
     assert [clip.asset_id for clip in rendered] == ["source-1"]
+    params = with_departed_sources(params, rendered)
     assert params.departed_sources == ("source-0",)
     assert apply_final_content_budget(params, rendered) == rendered
 
@@ -157,6 +162,7 @@ def test_a_certified_live_that_fails_plays_its_still_or_leaves(
 
     monkeypatch.setattr("immich_memories.generate_clips._download_video_path", fails_certification)
     rendered = extract_clips(params, None, tmp_path)
+    params = with_departed_sources(params, rendered)
     if still_renders:
         assert [(clip.asset_id, clip.is_photo) for clip in rendered] == [
             ("source-0", True),
@@ -190,3 +196,75 @@ def test_standalone_unbound_generation_keeps_its_partial_source_behavior(tmp_pat
     params.editorial_render_timing = None
     rendered = _rendered(params, tmp_path)[1:]
     assert validate_certified_content(params, rendered) == set()
+
+
+class _ReachedAssembly(Exception):
+    """The render got past every membership check and began building the film."""
+
+
+def _render_until_assembly(params, tmp_path, monkeypatch, write_file):
+    """Run `render_local` on stills until it builds the film's settings; the cut it built."""
+    from immich_memories.generate_render import render_local
+    from tests.immich_fakes import fake_immich_client
+
+    params.config.cache.video_cache_enabled = False
+    params.client = fake_immich_client()
+    # WHY: without connection settings the stills prepare in this thread, not in workers
+    # that would open their own connection to a server this test has none of.
+    del params.client.base_url
+
+    def render(**kwargs):
+        asset_id = kwargs["asset"].id
+        if asset_id == "source-0":
+            return None
+        path = tmp_path / f"{asset_id}.mp4"
+        if write_file:
+            path.write_bytes(b"prepared still")
+        return AssemblyClip(
+            path=path, duration=kwargs["config"].duration, asset_id=asset_id, is_photo=True
+        )
+
+    reached = {}
+
+    def settings(params, assembly_clips, **_kwargs):
+        reached["departed"] = params.departed_sources
+        reached["cut"] = [clip.asset_id for clip in assembly_clips]
+        raise _ReachedAssembly
+
+    # WHY: the still renderer is the boundary where a source fails to prepare.
+    monkeypatch.setattr("immich_memories.photos.photo_pipeline.render_single_photo", render)
+    # WHY: resolution detection reads the downloaded original, which these fakes have none of.
+    monkeypatch.setattr(
+        "immich_memories.generate_photos.detect_photo_resolution", lambda *_: (1920, 1080)
+    )
+    # WHY: the encoder's settings are where membership is settled; the encode is not under test.
+    monkeypatch.setattr(
+        "immich_memories.generate_render._build_settings_with_optional_probe_cache", settings
+    )
+    run = (params, tmp_path / "out.mp4", tmp_path, MagicMock(), MagicMock(), MagicMock(), {})
+    with pytest.raises(_ReachedAssembly):
+        render_local(*run)
+    return reached
+
+
+def test_a_still_that_leaves_during_render_preparation_does_not_fail_the_film(
+    tmp_path, monkeypatch
+):
+    # #3140: preparation ran on a copy of the parameters, so the render checked the cut
+    # against a selection that still expected the source that left, and lost the film.
+    params = _bound_params(tmp_path, ("still", "still", "still"))
+    prepare_certified_timeline(params)
+
+    reached = _render_until_assembly(params, tmp_path, monkeypatch, write_file=True)
+
+    assert reached == {"departed": ("source-0",), "cut": ["source-1", "source-2"]}
+
+
+def test_a_prepared_clip_that_vanishes_says_so_instead_of_a_membership_error(tmp_path, monkeypatch):
+    from immich_memories.generate import GenerationError
+
+    params = _bound_params(tmp_path, ("still", "still", "still"))
+    prepare_certified_timeline(params)
+
+    with pytest.raises(GenerationError, match="disappeared before assembly"):
+        _render_until_assembly(params, tmp_path, monkeypatch, write_file=False)

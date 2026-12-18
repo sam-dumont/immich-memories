@@ -144,5 +144,5 @@ def test_a_dropped_selected_asset_fails_the_job_rather_than_returning_another_fi
     ]
     with pytest.raises(Exception) as failure:
         _render(tmp_path, bodies, clips)
-    assert "Editorial selected content changed before assembly" in str(failure.value)
+    assert "Renderer changed the selected cut" in str(failure.value)
     assert dropped in str(failure.value)

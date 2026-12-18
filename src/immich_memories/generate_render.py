@@ -42,6 +42,7 @@ from immich_memories.generate_timeline import (
 from immich_memories.generate_timeline import (
     check_rendered_film,
     validate_certified_content,
+    with_departed_sources,
 )
 from immich_memories.operations.phases import OperationalPhase
 from immich_memories.processing.clip_validation import validate_clips
@@ -420,13 +421,19 @@ def render_local(
         phase_times["prepare"] = extraction.duration
         pp.report("download", 1.0, coded(Stage.RENDER_CLIPS_PREPARED))
 
-        # Pre-assembly validation: skip clips with missing/empty files
-        assembly_clips, skipped = validate_clips(assembly_clips)
-        validate_certified_content(params, assembly_clips)
-        _refuse_vanished_clips(skipped)
-
+        # From here on every check reads the one set of parameters that knows which
+        # selected sources preparation let go (#3140).
+        params = with_departed_sources(params, assembly_clips)
         if not assembly_clips:
-            raise GenerationError("No clips could be processed")
+            raise GenerationError(
+                "No clips could be processed: every selected source failed to prepare,"
+                " and the log names each one's reason"
+            )
+        # A prepared file that is gone now is named as such, before the membership
+        # check would report it as a changed selection.
+        assembly_clips, skipped = validate_clips(assembly_clips)
+        _refuse_vanished_clips(skipped)
+        validate_certified_content(params, assembly_clips)
 
         # Privacy mode: anonymize GPS + names before title/assembly
         if params.privacy_mode:
@@ -484,7 +491,7 @@ def render_local(
                     frame_preview_callback=params.frame_preview_callback,
                 )
             assembly_clips = with_stand_ins(assembly_clips, settings)
-            assembly_clips = without_undecodable_clips(params, assembly_clips, settings)
+            assembly_clips = without_undecodable_clips(assembly_clips, settings)
             # Titles included: every second of it was this machine producing the
             # film, and decoding the result can only be faster.
             encode_seconds = encode.duration
@@ -611,19 +618,17 @@ def with_stand_ins(assembly_clips: list, settings: AssemblySettings) -> list:
     return [settings.stood_in.get(clip.asset_id, clip) for clip in assembly_clips]
 
 
-def without_undecodable_clips(
-    params: GenerationParams, assembly_clips: list, settings: AssemblySettings
-) -> list:
+def without_undecodable_clips(assembly_clips: list, settings: AssemblySettings) -> list:
     """The cut without the clips that decoded to no frame and left the film (#2824).
 
-    They join the sources preparation let go, and the film's content time loses them.
-    A render worker's film then lists a different cut than it was asked for, and
-    the same cut is rendered locally, as for a source its preparation dropped.
+    The film's content time loses them. A render worker's film then lists a different
+    cut than it was asked for, and the same cut is rendered locally, as for a source
+    its preparation dropped. The cut is checked before the encode, so nothing reads
+    the sources that left here from the parameters.
     """
     gone = {clip.asset_id: clip.duration for clip in settings.undecodable_clips}
     if not gone:
         return assembly_clips
-    params.departed_sources = (*params.departed_sources, *gone)
     if settings.film_timeline is not None:
         settings.film_timeline = replace(
             settings.film_timeline,
