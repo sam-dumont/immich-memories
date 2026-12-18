@@ -773,6 +773,16 @@ proxy, not an upgrade step. Originals are unchanged.
 - **Native people sharing** is tested on 3.3.3. It also accepts 3.3.0-rc.1, later
   3.3.0 release candidates and every 3.3 release. See [A second Immich account](../multi-account.mdx).
 
+### Immich 3.4 and 4.0
+
+- **Upgrade the app first.** 1.1.1 and earlier stop every film upload, album, description and
+  tag on Immich 4 with "Unsupported Immich major version 4", and the health check answers 503.
+  1.1.2 sends 4.x the same requests as 3.x, with `api_version: auto`. If you set
+  `api_version: v3` to get around that, set it back to `auto`. Run `immich-memories config test`
+  after the upgrade to see the server version it found.
+- **Native people sharing** works on 3.4 and 4.x the same way it does on 3.3. Earlier releases of
+  the app refused both.
+
 ## Scheduled runs
 
 A schedule set up with `auto install` before 1.0 has `--cooldown 24` written into its command, which

@@ -72,7 +72,7 @@ def seed(url: str, root: Path, media_root: Path, database_container: str | None 
         person = a.call("POST", "/people", json={"name": "Shared Child"})["id"]
         tagger = b
         face_person = person
-        if version["minor"] == 3:
+        if (version["major"], version["minor"]) >= (3, 3):
             a.call(
                 "PUT",
                 "/people/users",
@@ -104,7 +104,7 @@ def seed(url: str, root: Path, media_root: Path, database_container: str | None 
             },
         )
         a.wait_for_queues()
-        if version["minor"] == 2:
+        if (version["major"], version["minor"]) == (3, 2):
             # Recognition normally supplies the shared group. Manual boxes test identity
             # semantics without an ML model; this mutation is confined to the gate DB.
             old, new = str(UUID(face_person)), str(UUID(person))
