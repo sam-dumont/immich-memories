@@ -111,7 +111,7 @@ def _music_path_row(config: Config) -> Capability | None:
         return None
     path = music_path_for(config.ace_step)
     if path.generate:
-        model = "ACE Music V1 Flash" if path.engine == "flash" else "the XL model"
+        model = "ACE Music V1 Flash" if path.engine.startswith("flash") else "the XL model"
         return Capability("Music source", "ok", f"Films generate their music with {model}")
     reason = render_warning(path.reason)
     return Capability("Music source", "bundled", f"Films play a bundled track: {reason}")

@@ -35,10 +35,11 @@ async def send_with_retry(
     what: str,
     *,
     window: float | None = None,
+    service: str = "ACE-Step",
 ) -> Any:
     """Await ``send()`` and raise for status; repeat transient failures until the window ends.
 
-    ``window`` defaults to ``TRANSIENT_WINDOW_SECONDS``. The last error is raised once it
+    ``window`` defaults to ``TRANSIENT_WINDOW_SECONDS``; ``service`` names the server in the log. The last error is raised once it
     passes, so the caller's own failure handling (and its log) sees the real cause.
     """
     deadline = time.monotonic() + (TRANSIENT_WINDOW_SECONDS if window is None else window)
@@ -52,7 +53,7 @@ async def send_with_retry(
             if not is_transient(exc) or time.monotonic() + delay > deadline:
                 raise
             logger.warning(
-                "ACE-Step %s hit %s; retrying in %.0f s", what, type(exc).__name__, delay
+                "%s %s hit %s; retrying in %.0f s", service, what, type(exc).__name__, delay
             )
             await asyncio.sleep(delay)
             delay = min(delay * 2, _MAX_DELAY_SECONDS)

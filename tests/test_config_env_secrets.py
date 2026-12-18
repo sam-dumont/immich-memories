@@ -68,6 +68,7 @@ _CREDENTIAL_ALIASES = [
     ("llm.api_key", "ANTHROPIC_API_KEY"),
     ("musicgen.api_key", "MUSICGEN_API_KEY"),
     ("ace_step.api_key", "ACE_STEP_API_KEY"),
+    ("ace_step.flash_api_key", "ACE_STEP_FLASH_API_KEY"),
     ("auth.password", "IMMICH_MEMORIES_AUTH_PASSWORD"),
 ]
 

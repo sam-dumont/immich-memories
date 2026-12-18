@@ -27,6 +27,7 @@ needs none.
 | `ANTHROPIC_API_KEY` | `llm.api_key` under the same rule, read instead of `OPENAI_API_KEY` when `llm.provider` is `anthropic` or `zai` |
 | `MUSICGEN_ENABLED`, `MUSICGEN_BASE_URL`, `MUSICGEN_API_KEY` | `musicgen.enabled`, `.base_url`, `.api_key` |
 | `ACE_STEP_ENABLED`, `ACE_STEP_API_URL`, `ACE_STEP_API_KEY` | `ace_step.enabled`, `.api_url`, `.api_key` |
+| `ACE_STEP_FLASH_API_URL`, `ACE_STEP_FLASH_API_KEY` | `ace_step.flash_api_url`, `.flash_api_key` |
 | `ACE_STEP_MODE` | `ace_step.mode` (`api` or `lib`; other values ignored) |
 | `IMMICH_MEMORIES_AUTH_USERNAME` + `IMMICH_MEMORIES_AUTH_PASSWORD` | `auth.username` and `auth.password`, and sets `auth.enabled=true`, `auth.provider=basic`. Both must be set |
 
@@ -59,6 +60,9 @@ replace a key that is in the file, use `IMMICH_MEMORIES_LLM__API_KEY`.
 | `IMMICH_MEMORIES_MUSIC_DIR` | Where `models fetch` unpacks the bundled `music-v4` library and where films look for it (default `~/.immich-memories/models/music-v4`; the image sets its own) |
 | `IMMICH_MEMORIES_OWNER` | Who "you" is in the people registry, for `people scan` (same as `--owner`) |
 | `ACEMUSIC_MODELS_DIR` | ACE Music V1 Flash: where `make install-flash` puts its weights and where films look for them (default `~/.local/share/acemusic/models`, the folder Flash's own tools use) |
+| `FLASH_SERVICE_HOST`, `FLASH_SERVICE_PORT` | The [Flash service](../../better/music.md#flash-from-a-mac-for-other-hosts), not the app: the address it binds (default `127.0.0.1`, port `8002`) |
+| `FLASH_SERVICE_TOKEN_FILE`, `FLASH_SERVICE_TOKEN` | The Flash service's bearer token, read from a file (preferred, so the token stays out of a service definition) or the variable. With neither, the service takes any request |
+| `FLASH_SERVICE_TAKE_TIMEOUT` | The Flash service: seconds one take may run before it fails (default `1800`) |
 | `ACESTEP_CHECKPOINTS_DIR` | ACE-Step `lib` mode: where checkpoints go (default `~/.cache/ace-step/checkpoints`) |
 | `ACESTEP_MLX_VAE_CHUNK` | ACE-Step `lib` mode on Apple Silicon: VAE decode chunk in latent frames (minimum 192). Lower it if MLX runs out of memory |
 | `IMMICH_MEMORIES_ACESTEP_MLX_DIT_FP32` | ACE-Step `lib` mode on Apple Silicon: `1` keeps the decoder in fp32 (about twice the memory) |

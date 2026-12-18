@@ -128,6 +128,7 @@ _CREDENTIAL_PAIRS = {
     "editorial.preparation.caption_base_url": "editorial.preparation.caption_api_key",
     "musicgen.base_url": "musicgen.api_key",
     "ace_step.api_url": "ace_step.api_key",
+    "ace_step.flash_api_url": "ace_step.flash_api_key",
 }
 
 

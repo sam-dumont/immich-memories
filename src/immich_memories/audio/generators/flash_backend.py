@@ -67,30 +67,80 @@ def worker_failure(returncode: int, stderr: str) -> str:
     return f"worker exited with status {returncode}"
 
 
-def worker_request(
-    request: GenerationRequest, models: Path, plan: FlashPlan, output: Path
-) -> tuple[dict[str, Any], Any]:
-    """What the worker is told for one take, and the caption it was built from."""
+def run_worker(python: Path, payload: dict[str, Any], timeout_seconds: float) -> dict[str, Any]:
+    """Run the worker for one take and return its result; the model is gone when it returns."""
+    # Weights come from `make install-flash`; a render never downloads, and the library
+    # installs the Hugging Face hub, which would otherwise look for updates.
+    env = os.environ | {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+    with tempfile.TemporaryDirectory(prefix="flash-result-") as directory:
+        result_path = Path(directory) / "result.json"
+        try:
+            done = subprocess.run(
+                [str(python), "-I", str(_WORKER), str(result_path)],
+                input=json.dumps(payload),
+                text=True,
+                stderr=subprocess.PIPE,
+                timeout=timeout_seconds,
+                env=env,
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise GenerationFailure("Flash worker timed out", reason="timed out") from exc
+        if done.returncode != 0:
+            reason = worker_failure(done.returncode, done.stderr or "")
+            raise GenerationFailure(f"Flash worker failed: {reason}", reason=reason)
+        return json.loads(result_path.read_text())
+
+
+def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
+    """What a take is asked of Flash, as a host that runs Flash reads it, and its caption.
+
+    The same fields go to the worker here and over the wire to a Flash service
+    (`flash_api_backend`, `flash_service`): the film's caption, key, meter and seed, and the
+    tempo band of its mood and style. The key is spelled as the app writes it.
+    """
     caption = caption_for(request)
     key_scale, time_signature = pinned_key_and_meter(request, caption)
-    seed = take_seed(request)
-    payload = {
+    fields = {
+        "caption": caption.caption,
+        "keyscale": key_scale,
+        "timesignature": time_signature,
+        "duration": take_duration(request),
+        # Flash draws a seed itself when it gets none; a film's takes need theirs to stay related.
+        "seed": take_seed(request),
+        "bpm_band": list(tempo_band(caption.mood_key, caption.style_key)),
+        "mood": caption.mood_key,
+        "style": caption.style_key,
+    }
+    return fields, caption
+
+
+def worker_payload(
+    fields: dict[str, Any], models: Path, plan: FlashPlan, output: Path
+) -> dict[str, Any]:
+    """The JSON the worker reads on stdin for one take of `take_fields` on one rung."""
+    return {
         "models": str(models),
         "staged": plan.staged,
         "bits": plan.bits,
         "runtime": plan.runtime,
         "language_model": plan.language_model_folder,
         "env": plan.env,
-        "caption": caption.caption,
-        "keyscale": _flash_key(key_scale),
-        "timesignature": time_signature,
-        "duration": take_duration(request),
-        # Flash draws a seed itself when it gets none; a film's takes need theirs to stay related.
-        "seed": seed,
-        "bpm_band": list(tempo_band(caption.mood_key, caption.style_key)),
+        "caption": fields["caption"],
+        "keyscale": _flash_key(fields["keyscale"]),
+        "timesignature": fields["timesignature"],
+        "duration": fields["duration"],
+        "seed": fields["seed"],
+        "bpm_band": list(fields["bpm_band"]),
         "output": str(output),
     }
-    return payload, caption
+
+
+def worker_request(
+    request: GenerationRequest, models: Path, plan: FlashPlan, output: Path
+) -> tuple[dict[str, Any], Any]:
+    """What the worker is told for one take, and the caption it was built from."""
+    fields, caption = take_fields(request)
+    return worker_payload(fields, models, plan, output), caption
 
 
 def _flash_key(key_scale: str) -> str:
@@ -192,27 +242,7 @@ class FlashBackend(MusicGenerator):
         )
 
     async def _run_worker(self, python: Path, payload: dict[str, Any]) -> dict[str, Any]:
-        # Weights come from `make install-flash`; a render never downloads, and the library
-        # installs the Hugging Face hub, which would otherwise look for updates.
-        env = os.environ | {"HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
-        with tempfile.TemporaryDirectory(prefix="flash-result-") as directory:
-            result_path = Path(directory) / "result.json"
-            try:
-                done = await asyncio.to_thread(
-                    subprocess.run,
-                    [str(python), "-I", str(_WORKER), str(result_path)],
-                    input=json.dumps(payload),
-                    text=True,
-                    stderr=subprocess.PIPE,
-                    timeout=self.config.timeout_seconds,
-                    env=env,
-                )
-            except subprocess.TimeoutExpired as exc:
-                raise GenerationFailure("Flash worker timed out", reason="timed out") from exc
-            if done.returncode != 0:
-                reason = worker_failure(done.returncode, done.stderr or "")
-                raise GenerationFailure(f"Flash worker failed: {reason}", reason=reason)
-            return json.loads(result_path.read_text())
+        return await asyncio.to_thread(run_worker, python, payload, self.config.timeout_seconds)
 
     async def health_check(self) -> dict[str, Any]:
         return {"backend": self.name, "available": await self.is_available()}

@@ -15,6 +15,7 @@ from immich_memories.settings_store import nest_dotted
         "network.geocoding_url",
         "musicgen.base_url",
         "ace_step.api_url",
+        "ace_step.flash_api_url",
         "render.worker_base_url",
         "inference.facts_base_url",
     ],

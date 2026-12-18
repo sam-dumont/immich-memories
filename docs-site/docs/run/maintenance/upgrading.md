@@ -43,6 +43,14 @@ you run it on a pip install, films play the older, shorter tracks from the `musi
 tracks are under MIT-style terms that add one condition: no training or improving an AI model with
 them. The `music-v3/` folder is no longer read and is safe to delete.
 
+### Flash music from a server
+
+Two optional keys, `advanced.ace_step.flash_api_url` and `flash_api_key`, let a host that cannot
+run Flash take its music from a Mac that can ([how](../../better/music.md#flash-from-a-mac-for-other-hosts)).
+Both are empty by default, so nothing changes until you set them. With a URL set, `api` mode asks
+the Flash service instead of the ACE-Step server for `model_variant` `auto` or `flash`; leave the
+URL empty to keep the ACE-Step server.
+
 ### `transition: none` is `cut`
 
 `none` always rendered exactly like `cut`. A config, `--transition none` or a saved cut that says
