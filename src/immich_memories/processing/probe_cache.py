@@ -297,8 +297,23 @@ class ProbeCache:
             # MOV edit lists retain reference packets that are decoded but never
             # displayed. They cannot establish a visible frame or its cadence.
             packets = [p for p in data["packets"] if "D" not in p.get("flags", "")]
-            if clock <= 0 or not packets or any(type(p.get("pts")) is not int for p in packets):
-                raise ValueError("missing presentation timestamps")
+            if clock <= 0:
+                raise ValueError("missing presentation clock")
+            if not packets or any(type(p.get("pts")) is not int for p in packets):
+                # A stream ffprobe read whose visible packets carry no timestamps
+                # cannot be placed in time: evidence about these bytes (#3124).
+                raise PresentationIntegrityError(
+                    "no-presentation-timestamps",
+                    self._presentation_identity(
+                        source,
+                        probe,
+                        {
+                            "video_visible_packets": len(packets),
+                            "video_compressed_packets": len(data["packets"]),
+                        },
+                        key,
+                    ),
+                )
             packets.sort(key=itemgetter("pts"))
             if len({p["pts"] for p in packets}) != len(packets):
                 raise PresentationIntegrityError(

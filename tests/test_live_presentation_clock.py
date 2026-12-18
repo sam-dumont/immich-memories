@@ -118,7 +118,9 @@ def test_complete_final_display_interval_does_not_require_a_reference_at_the_end
     assert proof["video_end_ticks"] == 140
 
 
-@pytest.mark.parametrize("invalid", ["backwards", "missing", "duplicate", "decoder-error"])
+@pytest.mark.parametrize(
+    "invalid", ["backwards", "missing", "duplicate", "decoder-error", "no-timestamps"]
+)
 def test_positive_invalid_media_evidence_is_typed_and_bound_to_exact_bytes(reordered_mov, invalid):
     source, response, _commands = reordered_mov
     if invalid == "backwards":
@@ -128,6 +130,9 @@ def test_positive_invalid_media_evidence_is_typed_and_bound_to_exact_bytes(reord
         response["stream"]["nb_read_frames"] = "3"
     elif invalid == "duplicate":
         response["packets"][1]["pts"] = 0
+    elif invalid == "no-timestamps":
+        for packet in response["packets"]:
+            packet.pop("pts")
     else:
         response["error"] = "[hevc] Could not find ref with POC 10"
 

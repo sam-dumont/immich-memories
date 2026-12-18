@@ -1,7 +1,11 @@
 """Integrity proof reuse is bound to original bytes and the decoding contract."""
 
 import hashlib
+import shutil
+import subprocess
 from types import SimpleNamespace
+
+import pytest
 
 from immich_memories.analysis.runtime.live_source_integrity import OriginalSourceIntegrity
 
@@ -179,9 +183,8 @@ def test_positive_media_refusal_is_cached_with_byte_bound_reason(tmp_path):
     assert decoder.calls == 1
 
 
-def test_decoder_infrastructure_failure_is_not_cached_or_reclassified(tmp_path):
-    import pytest
-
+def test_an_unverified_clip_is_a_still_this_run_and_is_asked_again_next_run(tmp_path):
+    """No media evidence, no stored verdict; one clip never ends the film over it (#3124)."""
     from immich_memories.processing.probe_cache import ProbeError
 
     original = tmp_path / "original.mov"
@@ -201,10 +204,63 @@ def test_decoder_infrastructure_failure_is_not_cached_or_reclassified(tmp_path):
         policy="synthetic-policy-v1",
     )
     for _ in range(2):
-        with pytest.raises(ProbeError, match="invocation unavailable"):
-            verifier(["video"])
+        verdict = verifier(["video"])["video"]
+        assert verdict["valid"] is False
+        assert verdict["reason"] == "presentation-unverified"
     assert decoder.calls == 2
     assert not list(directory.glob("*.json"))
+
+
+def test_an_original_ffprobe_cannot_open_is_a_still_this_run(tmp_path):
+    from immich_memories.processing.probe_cache import ProbeError
+
+    original = tmp_path / "original.mov"
+    original.write_bytes(b"not a movie")
+
+    class UnreadableDecoder(Decoder):
+        def get(self, path):
+            raise ProbeError("ffprobe could not inspect original.mov")
+
+    directory = tmp_path / "proofs"
+    verifier = OriginalSourceIntegrity(
+        fetch=lambda _: original,
+        directory=directory,
+        probes=UnreadableDecoder(),
+        policy="synthetic-policy-v1",
+    )
+    verdict = verifier(["video"])["video"]
+    assert (verdict["valid"], verdict["reason"]) == (False, "presentation-unverified")
+    assert not list(directory.glob("*.json"))
+
+
+@pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs FFmpeg")
+def test_a_clip_without_presentation_timestamps_is_a_stored_invalid_verdict(tmp_path):
+    """A raw H.264 stream has packets but no timestamps, as the reported Live clip did."""
+    from immich_memories.processing.probe_cache import PRESENTATION_POLICY, ProbeCache
+
+    original = tmp_path / "original.mp4"
+    subprocess.run(
+        [
+            "ffmpeg", "-v", "error", "-y", "-f", "lavfi",
+            "-i", "testsrc=size=64x64:rate=10:duration=1",
+            "-c:v", "libx264", "-bf", "0", "-f", "h264", str(original),
+        ],
+        check=True,
+    )  # fmt: skip
+    directory = tmp_path / "proofs"
+    verifier = OriginalSourceIntegrity(
+        fetch=lambda _: original,
+        directory=directory,
+        probes=ProbeCache(),
+        policy=PRESENTATION_POLICY,
+    )
+
+    verdict = verifier(["video"])["video"]
+
+    assert verdict["valid"] is False
+    assert verdict["reason"] == "no-presentation-timestamps"
+    assert verdict["source_sha256"] == hashlib.sha256(original.read_bytes()).hexdigest()
+    assert len(list(directory.glob("*.json"))) == 1
 
 
 def test_production_original_acquisition_is_lazy_and_closes_owned_client(tmp_path, monkeypatch):
