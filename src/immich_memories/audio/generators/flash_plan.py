@@ -28,8 +28,8 @@ Flash v0.3.1 and the `pytorch` extra, a 30 s take through `scripts/flash_probe.p
   failed with `non-finite latent or PCM` (Turing has no BF16); with the float32 decoder at 8 GiB
   of host memory it was OOM-killed.
 
-The worst peak of host memory is 12.7 GB, so `MIN_NVIDIA_HOST_RAM_GIB` is 14 GiB: a 16 GB machine
-reports 15 GiB and must pass. Cards of 8.5 GiB and below load `lm-int4`. These cards take 3 to 6
+The worst measured peak of host memory is 11.6 GiB RSS (a full song on a GTX 1070), so
+`MIN_NVIDIA_HOST_RAM_GIB` is 12 GiB: a pod with a 12 GiB limit and a 16 GB machine must pass. Cards of 8.5 GiB and below load `lm-int4`. These cards take 3 to 6
 minutes for 30 s of music; they are a way to make music on a machine that has one, and a cluster
 should use the Mac instead.
 
@@ -52,9 +52,10 @@ SMALLEST_GPU_GIB = 3.5
 # Apple silicon: a staged 60 s take measured about 7 GB of system memory; see the docs.
 APPLE_FLOOR_GIB = 16.0
 # Host memory a staged NVIDIA take needs: the worst measured peak is 12.7 GB resident (Turing,
-# BF16), and 8 GiB was OOM-killed. A 16 GB machine reports about 15 GiB, so the floor is 14 GiB:
-# that is the peak plus a margin, and it keeps 16 GB hosts in.
-MIN_NVIDIA_HOST_RAM_GIB = 14.0
+# BF16), 11.6 GiB RSS for a full song on a GTX 1070, and 8 GiB was OOM-killed. The floor is
+# 12 GiB, so a pod with a 12 GiB limit (the cgroup limit reads as exactly 12.0) and a 16 GB
+# machine (about 15 GiB) both pass.
+MIN_NVIDIA_HOST_RAM_GIB = 12.0
 # torch builds with kernels for Pascal and Volta; the default wheel has none.
 OLD_GPU_TORCH = "torch==2.14.1"
 OLD_GPU_TORCH_INDEX = "https://download.pytorch.org/whl/cu126"

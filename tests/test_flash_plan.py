@@ -37,12 +37,27 @@ def test_a_turing_card_turns_compile_off_and_the_half_decoder_off_and_keeps_the_
     assert plan.torch_spec is None
 
 
-def test_a_staged_nvidia_take_needs_14_gib_of_host_memory_so_a_16_gb_machine_passes():
-    # Measured peaks: Pascal 11.1 GB, Turing 12.7 GB resident; 8 GiB was killed; 16 GB reports 15.
+def test_a_staged_nvidia_take_needs_12_gib_of_host_memory_so_a_12_gib_pod_passes():
+    # Measured peaks: 11.6 GiB RSS on a GTX 1070 for a full song; 8 GiB was killed.
     for cc in (6.1, 7.5, 8.6):
         assert plan_for_gpu(8.0, cc, 8.0) is None
-        assert plan_for_gpu(8.0, cc, 13.9) is None
+        assert plan_for_gpu(8.0, cc, 11.9) is None
+        assert plan_for_gpu(8.0, cc, 12.0) is not None
         assert plan_for_gpu(8.0, cc, 15.0) is not None
+
+
+def test_a_12_gib_cgroup_limit_reads_as_12_gib_and_is_accepted(tmp_path, monkeypatch):
+    limit = tmp_path / "memory.max"
+    limit.write_text(str(12 * 2**30) + "\n")
+    real_path = plan_module.Path
+    monkeypatch.setattr(
+        plan_module,
+        "Path",
+        lambda p: limit if p == "/sys/fs/cgroup/memory.max" else real_path(p),
+    )
+
+    assert plan_module.host_ram_gib() == 12.0
+    assert plan_for_gpu(8.0, 6.1, plan_module.host_ram_gib()) is not None
 
 
 def test_an_8_gb_turing_card_loads_int4_with_every_low_memory_switch():

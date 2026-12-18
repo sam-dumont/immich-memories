@@ -50,8 +50,11 @@ def _models_arguments(request: dict) -> argparse.Namespace:
 
 
 def _use_a_c_compiler() -> None:
-    """Point Triton at the `cc` wrapper `install_flash.sh` left beside this Python, if no system one."""
-    if os.environ.get("CC") or any(shutil.which(name) for name in ("cc", "gcc", "clang")):
+    """Point Triton at the `cc` wrapper `install_flash.sh` left beside this Python, if needed.
+
+    Triton's build looks at `$CC`, then `gcc`, then `clang`, and never `cc`.
+    """
+    if os.environ.get("CC") or any(shutil.which(name) for name in ("gcc", "clang")):
         return
     wrapper = Path(sys.executable).parent / "cc"
     if wrapper.is_file():
