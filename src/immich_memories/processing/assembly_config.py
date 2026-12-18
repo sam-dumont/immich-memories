@@ -198,6 +198,9 @@ class AssemblySettings:
     # The hardware the assembly may decode its clips on (`hardware.gpu_decode`);
     # None decodes in software.
     decode_capabilities: HWAccelCapabilities | None = None
+    # The hardware the film's encoder was chosen from, fallback pin included; None
+    # when the caller built the plan itself.
+    encode_capabilities: HWAccelCapabilities | None = None
 
     @property
     def effective_transition_duration(self) -> float:

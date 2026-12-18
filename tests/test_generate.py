@@ -442,7 +442,12 @@ def test_direct_generation_normalizes_staged_and_final_paths_to_plan_container(
         "Delivery not requested"
     )
     render_messages = [event.message for event in phase_events if event.phase.value == "render"]
-    assert render_messages == ["Rendering memory", "Render complete"]
+    assert render_messages == [
+        "Rendering memory",
+        "Encoded with prores_ks (backend software, asked auto; decode software): "
+        "ProRes is always encoded in software",
+        "Render complete",
+    ]
     tracker.complete_phase.assert_any_call(
         items_processed=1,
         extra_metrics={

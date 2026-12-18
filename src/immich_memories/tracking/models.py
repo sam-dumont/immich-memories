@@ -52,6 +52,9 @@ class SystemInfo:
     gpu_kernels_available: bool = False
     # False when the run never started title kernels, so `gpu_kernels_available` is no verdict.
     gpu_kernels_probed: bool = True
+    # What the film's render asked for and what encoded it: encoder, backend, decode,
+    # requested, reason. None before a render finishes, and in records older than it.
+    render_hardware: dict[str, str] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
@@ -70,6 +73,7 @@ class SystemInfo:
             "opencv_version": self.opencv_version,
             "gpu_kernels_available": self.gpu_kernels_available,
             "gpu_kernels_probed": self.gpu_kernels_probed,
+            "render_hardware": self.render_hardware,
         }
 
     @classmethod
@@ -90,6 +94,7 @@ class SystemInfo:
             opencv_version=data.get("opencv_version"),
             gpu_kernels_available=data.get("gpu_kernels_available", False),
             gpu_kernels_probed=data.get("gpu_kernels_probed", True),
+            render_hardware=data.get("render_hardware"),
         )
 
 

@@ -158,6 +158,17 @@ class RunTracker:
         run.system_info.hw_accel_backend = backend
         self.db.record_system_info(self.run_id, run.system_info.to_dict())
 
+    def record_render_hardware(self, hardware: dict[str, str]) -> None:
+        """Keep what the render asked for and what encoded the film, for `report` and `runs show`.
+
+        A run with no diagnostics yet keeps none, as for the worker's backend.
+        """
+        run = self._require_started()
+        if run.system_info is None:
+            return
+        run.system_info.render_hardware = hardware.copy()
+        self.db.record_system_info(self.run_id, run.system_info.to_dict())
+
     def _save_new_run(self, run: RunMetadata) -> None:
         """Record the run under its lease, redrawing a generated id that is already taken.
 

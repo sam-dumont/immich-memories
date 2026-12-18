@@ -273,6 +273,10 @@ def _print_run_system_info(si) -> None:
         console.print(f"  GPU: {si.gpu_name}{vram_str}")
     if si.hw_accel_backend:
         console.print(f"  HW Accel: {si.hw_accel_backend}")
+    if si.render_hardware:
+        from immich_memories.processing.render_hardware import RenderHardware
+
+        console.print(f"  Render: {RenderHardware(**si.render_hardware).line()}", markup=False)
     if si.ffmpeg_version:
         console.print(f"  FFmpeg: {si.ffmpeg_version}")
 

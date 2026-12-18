@@ -125,6 +125,7 @@ def build_assembly_settings(
             if config.hardware.enabled and config.hardware.gpu_decode and capabilities.has_decoding
             else None
         ),
+        encode_capabilities=capabilities,
         captured_at=film_capture_instant(clip.asset for clip in params.clips),
         transition=transition_type,
         transition_duration=params.transition_duration,

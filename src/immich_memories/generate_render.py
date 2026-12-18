@@ -47,6 +47,11 @@ from immich_memories.operations.phases import OperationalPhase
 from immich_memories.processing.clip_validation import validate_clips
 from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.probe_cache import ProbeCache
+from immich_memories.processing.render_hardware import (
+    RenderHardware,
+    local_render_hardware,
+    worker_render_hardware,
+)
 from immich_memories.progress_text import Stage, coded
 from immich_memories.tracking.timed import timed
 from immich_memories.tracking.timing import span
@@ -351,6 +356,12 @@ def render_base(
             )
             if result.render_backend:
                 tracker.record_render_backend(result.render_backend)
+            _announce_render_hardware(
+                worker_render_hardware(result.encoding_plan, result.render_backend),
+                tracker,
+                operational,
+                result.clips_selected,
+            )
             operational.emit(
                 OperationalPhase.RENDER,
                 result.clips_selected,
@@ -464,6 +475,7 @@ def render_local(
             staged_output_path = result_output_path.with_name(
                 f"{result_output_path.stem}.assembling{result_output_path.suffix}"
             )
+            planned_plan = settings.encoding_plan
             with span("render.encode", items=len(assembly_clips)) as encode:
                 staged_result_path = assembler.assemble_with_titles(
                     assembly_clips,
@@ -487,6 +499,19 @@ def render_local(
                 film_timeline.map_extra_seconds if film_timeline is not None else 0.0,
             )
             run_tracker.complete_phase(items_processed=len(assembly_clips), extra_metrics=metrics)
+            _announce_render_hardware(
+                local_render_hardware(
+                    requested=params.config.hardware.backend,
+                    hardware_enabled=params.config.hardware.enabled,
+                    capabilities=settings.encode_capabilities,
+                    planned=planned_plan,
+                    used=plan,
+                    decode=settings.decode_capabilities,
+                ),
+                run_tracker,
+                operational,
+                len(assembly_clips),
+            )
             operational.emit(
                 OperationalPhase.RENDER,
                 len(assembly_clips),
@@ -508,6 +533,26 @@ def render_local(
         )
     finally:
         _release_cut_segments(params, assembly_clips, run_output_dir, run_scratch)
+
+
+def _announce_render_hardware(
+    hardware: RenderHardware,
+    run_tracker: RunTracker,
+    operational: OperationalProgress,
+    clips: int,
+) -> None:
+    """Say once which encoder made the film: in this log, and as a render phase event.
+
+    A scheduled run captures the generation's own output; its log shows only the phase
+    events the runner relays, so the line has to be one to reach `kubectl logs`.
+    """
+    logger.info(hardware.line())
+    try:
+        run_tracker.record_render_hardware(hardware.to_dict())
+    except Exception:  # WHY: a diagnostics write never costs the film its render
+        logger.warning("Could not record the render hardware")
+        logger.debug("Render hardware not recorded", exc_info=True)
+    operational.emit(OperationalPhase.RENDER, clips, clips, hardware.line())
 
 
 _STILL_ERRORS = (OSError, subprocess.SubprocessError, RuntimeError, ValueError)
