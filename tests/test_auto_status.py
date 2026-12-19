@@ -81,6 +81,9 @@ def test_status_json_reports_durable_attempt_rotation_and_scheduler(tmp_path: Pa
     """Status combines durable state without running detection or changing the scheduler."""
     config = _config(tmp_path)
     state = AutomationStateStore()
+    # The attempt that made the two auto films below; the failed one came after it.
+    scheduled = state.start_attempt("daily wake").id
+    state.finish_attempt(scheduled, AutoOutcome.COMPLETED, "generation completed")
     attempt = state.start_attempt("daily wake")
     state.update_phase(
         attempt.id,
@@ -107,6 +110,7 @@ def test_status_json_reports_durable_attempt_rotation_and_scheduler(tmp_path: Pa
                 source="auto",
                 memory_type=category,
                 memory_category=category,
+                automation_attempt_id=scheduled,
             )
         )
     db.save_run(

@@ -623,6 +623,13 @@ class TestSuggestEmptyLibrary:
         assert candidates == []
 
 
+def _scheduled_attempt(runner: AutoRunner) -> str:
+    """The id of a finished, unforced attempt: the one a scheduled film runs under."""
+    attempt = runner.state.start_attempt("daily wake")
+    runner.state.finish_attempt(attempt.id, AutoOutcome.COMPLETED, "generation completed")
+    return attempt.id
+
+
 class TestRunOneCooldown:
     def test_recent_completed_auto_run_returns_skipped_and_finishes_attempt_once(
         self, config: Config
@@ -634,6 +641,7 @@ class TestRunOneCooldown:
             created_at=datetime.now(tz=UTC) - timedelta(hours=1),
             status="completed",
             source="auto",
+            automation_attempt_id=_scheduled_attempt(runner),
         )
         runner.db.save_run(recent_run)
 
@@ -667,6 +675,7 @@ class TestRunOneCooldown:
                 completed_at=started + timedelta(minutes=40),
                 status="completed",
                 source="auto",
+                automation_attempt_id=_scheduled_attempt(runner),
             )
         )
 
@@ -687,6 +696,7 @@ class TestRunOneCooldown:
                 completed_at=started + timedelta(minutes=30),
                 status="completed",
                 source="auto",
+                automation_attempt_id=_scheduled_attempt(runner),
             )
         )
 

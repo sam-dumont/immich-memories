@@ -364,18 +364,29 @@ def record_film(
     people: tuple[str, ...] = (),
     hours_ago: float = 40 * 24,
 ) -> None:
-    """A completed film in the run history, as a finished `generate` leaves it."""
+    """A completed film in the run history, as a finished `generate` leaves it.
+
+    An automatic film is the one an automation attempt started, so it carries the attempt.
+    """
+    from immich_memories.automation.models import AutoOutcome
+    from immich_memories.automation.state_store import AutomationStateStore
     from immich_memories.config.loader import Config
     from immich_memories.db import open_store
     from immich_memories.tracking.models import RunMetadata
     from immich_memories.tracking.run_database import RunDatabase
 
+    store = open_store(Config.from_yaml(config_path))
+    attempt_id = None
+    if source == "auto":
+        state = AutomationStateStore(store)
+        attempt_id = state.start_attempt("daily wake").id
+        state.finish_attempt(attempt_id, AutoOutcome.COMPLETED, "generation completed")
     finished = datetime.now(tz=UTC) - timedelta(hours=hours_ago)
     run_id = f"film-{uuid4().hex[:12]}"
     film = config_path.parent / "films" / f"{run_id}.mp4"
     film.parent.mkdir(parents=True, exist_ok=True)
     film.write_bytes(b"film")
-    RunDatabase(open_store(Config.from_yaml(config_path))).save_run(
+    RunDatabase(store).save_run(
         RunMetadata(
             run_id=run_id,
             created_at=finished - timedelta(minutes=10),
@@ -387,5 +398,6 @@ def record_film(
             memory_category=category,
             memory_people=people,
             output_path=str(film),
+            automation_attempt_id=attempt_id,
         )
     )

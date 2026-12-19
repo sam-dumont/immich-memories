@@ -174,9 +174,22 @@ def test_cooldown_and_dedup_read_the_completed_auto_history(store):
     )
     db.save_run(_run("failed", status="failed", memory_key="trip:b", source="auto"))
 
+    # `generate --source=auto` typed by hand: an automatic film no attempt made.
+    db.save_run(
+        RunMetadata(
+            run_id="by-hand",
+            created_at=recent,
+            completed_at=recent,
+            status="completed",
+            source="auto",
+            output_path="/films/by-hand.mp4",
+        )
+    )
+
     assert is_within_cooldown(db, 24) is False
     assert db.get_generated_memory_keys() == {"trip:a"}
 
+    attempt = AutomationStateStore(store).start_attempt("daily wake")
     db.save_run(
         RunMetadata(
             run_id="auto",
@@ -186,6 +199,7 @@ def test_cooldown_and_dedup_read_the_completed_auto_history(store):
             memory_key="year:2025",
             source="auto",
             output_path="/films/year-2025.mp4",
+            automation_attempt_id=attempt.id,
         )
     )
 
