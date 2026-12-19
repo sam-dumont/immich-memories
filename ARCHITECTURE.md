@@ -1422,6 +1422,9 @@ src/immich_memories/
 │   │                           # admitting stage and pick; missing words read/offered/picked/in the pool
 │   ├── printed.py              # ImmichPrintedText: the PrintedText port on Immich's /search/metadata
 │   │                           # `ocr` filter (the store banks no OCR text)
+│   ├── face_reads.py           # ImmichFaceReader: the pool's FaceReader port on Immich's faces endpoint,
+│   │                           # for a "no people" request's pictures no preparation read faces for;
+│   │                           # banked with remember_faces, so each picture is read once (#2327)
 │   ├── subject.py              # subject_words(): the head noun per coordinated part of the what-spans
 │   │                           # (time phrase cut; people, picture words never), -ing activities add
 │   │                           # WordNet's derived nouns, "X making" is X. build_subject(): candidates

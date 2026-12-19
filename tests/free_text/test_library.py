@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime
 
 from immich_memories.config.models.editorial import EditorialConfig
 from immich_memories.free_text.library import read_library
+from immich_memories.store.editorial_preparation import FACE_PRODUCER
 from tests.annotation_rows import add_rows
 from tests.people_registry_seed import seed_people
 
@@ -153,3 +154,29 @@ def test_the_owner_is_the_people_file_owner_under_their_first_id() -> None:
 
     assert read_library(store, EDITORIAL).owner_id == "immich-alex"
     assert read_library(seed_people(PEOPLE), EDITORIAL).owner_id is None
+
+
+def test_faces_never_read_are_unknown_not_zero() -> None:
+    """#2327: preparation reads faces only on pictures that name somebody, so a picture nobody
+    read faces for must not pass as a picture with no face in it."""
+    store = seed_people(PEOPLE)
+    _dated(
+        store,
+        ("never-read", "2023-01-01T08:00:00+00:00"),
+        ("read-empty", "2023-01-02T08:00:00+00:00"),
+        ("anonymous", "2023-01-03T08:00:00+00:00"),
+    )
+    add_rows(
+        store,
+        "face_reads",
+        *({"asset_id": a, "producer": FACE_PRODUCER} for a in ("read-empty", "anonymous")),
+    )
+    add_rows(
+        store,
+        "face_boxes",
+        {"asset_id": "anonymous", "named": False, "x1": 0.1, "y1": 0.1, "x2": 0.3, "y2": 0.3},
+    )
+
+    pictures = {p.asset_id: p.face_count for p in read_library(store, EDITORIAL).pictures}
+
+    assert pictures == {"never-read": None, "read-empty": 0, "anonymous": 1}

@@ -72,6 +72,11 @@ GROUPS: dict[str, tuple[str, int, str, int, dict[str, Any]]] = {
         0,
         {"people": frozenset({"p-partner"})},
     ),
+    # A seaside week nobody is named in: a "no people" request keeps the empty views and
+    # loses the ones a caption or an unnamed face puts someone in (#2327).
+    "shore": ("Waves breaking on an empty beach", 14, "2023-08-01", 1, {}),
+    "promenade": ("Runners along the beach at sunset", 4, "2023-08-02", 2, {}),
+    "pier": ("Individuals fishing from a pier on the beach", 3, "2023-08-03", 3, {}),
     # The son's birth date: a dated occasion whose pictures no caption calls a birth.
     "newborn": (
         "A newborn sleeping in a cot",
@@ -87,6 +92,9 @@ def _group(name: str, hour: int) -> list[LibraryPicture]:
     caption, count, first, apart, fields = GROUPS[name]
     start = datetime.fromisoformat(first).replace(hour=hour, tzinfo=UTC)
     fields = {"city": "Homeburg", "country": "Homeland"} | fields
+    # Preparation reads faces where somebody is named; everywhere else they are unread.
+    if "people" in fields:
+        fields |= {"face_count": len(fields["people"])}
     if "latitude" not in fields:
         fields |= {"latitude": HOME[0], "longitude": HOME[1]}
     return [
