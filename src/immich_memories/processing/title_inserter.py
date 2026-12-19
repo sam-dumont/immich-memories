@@ -89,7 +89,8 @@ class TitleInserter:
                 isinstance(clip.duration, bool)
                 or not math.isfinite(clip.duration)
                 or not math.isclose(clip.duration, interval[1] - interval[0] - head - tail)
-                or not math.isclose(clip.input_seek, head)
+                # The clip plays its merged material from the certified start (#3094).
+                or not math.isclose(clip.input_seek, interval[0] + head)
             ):
                 raise ValueError(
                     "Certified editorial Live interval changed during title composition"
@@ -149,7 +150,8 @@ class TitleInserter:
         clips[0] = replace(
             first,
             duration=first.duration - trim_seconds,
-            input_seek=trim_seconds,
+            # From where it started: a Live clip already starts inside its material.
+            input_seek=first.input_seek + trim_seconds,
         )
 
     def _build_title_config(

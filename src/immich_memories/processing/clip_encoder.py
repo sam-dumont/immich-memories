@@ -231,6 +231,8 @@ class ClipEncoder:
             return [
                 "ffmpeg",
                 "-y",
+                # A Live clip plays its window of the merged material (#3094).
+                *(["-ss", str(clip.input_seek)] if clip.input_seek > 0 else []),
                 "-i",
                 str(clip.path),
                 "-filter_complex",

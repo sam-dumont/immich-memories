@@ -65,8 +65,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # v8: a copied video cut starts on its window, not on the keyframe before it (#3153);
-# every v7 cut of a window starting mid-GOP was banked up to a GOP early.
-RECIPE_VERSION = "prepared-source-v8"
+# every v7 cut of a window starting mid-GOP was banked up to a GOP early. v9: a
+# certified Live clip banks its merged material, which plays from the certified start
+# (#3094); a v8 entry is the cut itself.
+RECIPE_VERSION = "prepared-source-v9"
 # A video cut's banked margin sound (`processing/margin_sound.py`). Bump it when that
 # file changes, so a cut banked without one, or with an older one, is cut again.
 SEGMENT_MARGINS_VERSION = "margin-sound-v2"

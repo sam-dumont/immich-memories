@@ -62,7 +62,9 @@ of 4K HLG tone-mapped to SDR went from 107 s of CPU to 3 s.
 
 Photo moves are cut on the GPU when title effects run on one (CUDA or Metal), and a Live Photo
 burst is decoded on the GPU. On NVIDIA its merge is encoded with NVENC's lossless mode, which gives
-back exactly the frames x264 would. Crossfades stay on the CPU: sending two 4K frames to the card
+back exactly the frames x264 would. The film then decodes the chosen moment straight from the merge,
+with the same decoder as every other clip, instead of cutting it into a lossless x264 file first: on
+an Intel iGPU that took about 26 s of CPU out of eight Live Photo cuts. Crossfades stay on the CPU: sending two 4K frames to the card
 and one back costs more than the blend itself.
 
 ## Backends

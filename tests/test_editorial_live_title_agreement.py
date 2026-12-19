@@ -83,8 +83,9 @@ def title_path(tmp_path, monkeypatch):
     return settings, build, generator
 
 
-def content(name):
-    return AssemblyClip(path=Path(f"/{name}.mp4"), asset_id=name, duration=4.0)
+def content(name, start=0.0):
+    # A certified clip plays its merged material from the certified start (#3094).
+    return AssemblyClip(path=Path(f"/{name}.mp4"), asset_id=name, duration=4.0, input_seek=start)
 
 
 @pytest.mark.parametrize("certified_ids", [(), ("first",), ("last",), ("first", "last")])
@@ -93,7 +94,10 @@ def test_titles_borrow_the_same_half_second_from_certified_clips(
 ):
     _, build, generator = title_path
     certified = dict.fromkeys(certified_ids, (0.25, 4.25))
-    inserter, clips, assemble, delivered = build(certified, [content("first"), content("last")])
+    start = {name: certified[name][0] if name in certified else 0.0 for name in ("first", "last")}
+    inserter, clips, assemble, delivered = build(
+        certified, [content("first", start["first"]), content("last", start["last"])]
+    )
     assert (
         inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble) == tmp_path / "out.mp4"
     )
@@ -102,8 +106,8 @@ def test_titles_borrow_the_same_half_second_from_certified_clips(
     # half-second in slow motion and the ending its last, so the clip gives
     # those frames up. Certified or not, every second is shown exactly once;
     # keeping them in the clip too replayed them and the picture jumped back.
-    assert (by_id["first"].duration, by_id["first"].input_seek) == (3.5, 0.5)
-    assert (by_id["last"].duration, by_id["last"].input_seek) == (3.5, 0.0)
+    assert (by_id["first"].duration, by_id["first"].input_seek) == (3.5, start["first"] + 0.5)
+    assert (by_id["last"].duration, by_id["last"].input_seek) == (3.5, start["last"])
     assert [clip.asset_id for clip in delivered] == [
         "title_screen",
         "first",
@@ -122,11 +126,11 @@ def test_titles_borrow_the_same_half_second_from_certified_clips(
 
 def test_single_certified_clip_survives_both_title_consumption_paths(title_path, tmp_path):
     _, build, _ = title_path
-    inserter, clips, assemble, delivered = build({"only": (1.0, 5.0)}, [content("only")])
+    inserter, clips, assemble, delivered = build({"only": (1.0, 5.0)}, [content("only", 1.0)])
     inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble)
     selected = [clip for clip in delivered if clip.asset_id == "only"]
-    # The title shows 0-0.5 s, the clip 0.5-3.5 s, the ending 3.5-4 s.
-    assert len(selected) == 1 and selected[0].duration == 3.0 and selected[0].input_seek == 0.5
+    # The title shows 1-1.5 s of the material, the clip 1.5-4.5 s, the ending 4.5-5 s.
+    assert len(selected) == 1 and selected[0].duration == 3.0 and selected[0].input_seek == 1.5
 
 
 @pytest.mark.parametrize(
@@ -211,7 +215,7 @@ def test_generation_settings_bind_actual_source_certificate(tmp_path, monkeypatc
         "immich_memories.generate_settings.detect_dominant_hdr_transfer",
         lambda *_a, **_kw: HdrTransfer.NONE,
     )
-    rendered = content("still")
+    rendered = content("still", 0.25)
     settings = build_assembly_settings(params, [rendered])
     assert settings.certified_content_intervals == {"still": (0.25, 4.25)}
     with pytest.raises(ValueError, match="Certified editorial Live interval changed"):
