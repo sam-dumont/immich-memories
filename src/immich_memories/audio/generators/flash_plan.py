@@ -3,7 +3,7 @@
 Standard library only, so `scripts/install_flash.sh` can run this file by itself on a bare
 machine before anything of the app is installed (`python3 flash_plan.py shell`).
 
-Apple silicon follows Flash's own launch table (`src/crates/acemusic/src/plan.rs`, v0.3.1, the
+Apple silicon follows Flash's own launch table (`src/crates/acemusic/src/plan.rs`, v0.3.2, unchanged since v0.3.1, the
 code behind `acemusic hardware`, which no Python function exposes): a Max or Ultra streams, every
 other chip stages, both on MLX with the 4-bit language model.
 
