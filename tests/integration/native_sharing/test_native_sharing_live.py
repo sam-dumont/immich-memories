@@ -168,14 +168,15 @@ def test_owner_reads_preserve_duplicates_favourites_and_scope_with_timeline_off(
                 *source.get_photos_for_date_range(window),
                 *source.get_videos_for_date_range(window),
             ]
-            # The fixture library's month, split between the two accounts, plus the shared
-            # duplicate; a Live Photo's motion clip is hidden, so it counts once.
-            assert len(assets) == len(ALL_PICTURES) + 1
+            # The fixture library's month, split between the two accounts, the shared
+            # duplicate, the near-duplicate pair and each owner's off-timeline pictures: the
+            # read returns them all, and admission drops what is off the timeline.
+            assert len(assets) == len(ALL_PICTURES) + 1 + len(_extras(state))
             assert state["outside_asset"] not in {asset.id for asset in assets}
             duplicate = next(asset for asset in assets if asset.id == state["duplicate"])
             assert duplicate.is_favorite
             folded = fold_exact_copies(assets, primary_owner_id=primary)
-            assert len(folded.pool) == len(ALL_PICTURES)
+            assert len(folded.pool) == len(ALL_PICTURES) + len(_extras(state))
             assert next(
                 asset for asset in folded.pool if asset.checksum == duplicate.checksum
             ).is_favorite
@@ -187,6 +188,76 @@ def test_owner_reads_preserve_duplicates_favourites_and_scope_with_timeline_off(
             b.call("DELETE", f"/partners/{primary}")
         a.http.close()
         b.http.close()
+
+
+def _extras(state) -> list[str]:
+    """What the seed adds to the month beyond the library and its duplicate."""
+    return [
+        *(asset for owner in state["off_timeline"].values() for asset in owner.values()),
+        *state["near_pair"],
+    ]
+
+
+def _native_pool(state, client):
+    """The month as a film's admission sees it, read through both owners' accounts."""
+    from immich_memories.analysis.corpus.admission import (
+        EditorialDependencies,
+        EditorialSelectionRequest,
+        SourceScope,
+        prepare_editorial_source,
+    )
+    from immich_memories.analysis.sources.pool import discover_source_context
+    from immich_memories.api.models import asset_of
+
+    # A run resolves its people first, which is what turns native identities on.
+    client.native_people(("primary", "partner"))
+    assert client.uses_native_identities
+    window = DateRange(_MONTH.start.replace(tzinfo=None), _MONTH.end.replace(tzinfo=None))
+    # Synthetic fixtures carry no phone provenance and the clips are short: only the
+    # visibility, copy and Live Photo rules decide here.
+    scope = SourceScope(date_ranges=(window,), accept_any_provenance=True)
+    read: list[str] = []
+
+    def fetch(scope):
+        sources = discover_source_context(client, scope, accounts=("primary", "partner"))
+        read.extend(asset_of(source).id for source in sources)
+        return sources
+
+    prepared = prepare_editorial_source(
+        EditorialSelectionRequest(scope, primary_owner_id=state["users"]["primary"]["id"]),
+        EditorialDependencies(source_fetcher=fetch),
+        group=False,
+    )
+    return set(read), prepared
+
+
+def test_native_reads_never_admit_archived_hidden_or_motion_halves(household):
+    state, _, client = household
+    read, prepared = _native_pool(state, client)
+    kept = set(prepared.candidate_ids)
+    for owner in ("primary", "partner"):
+        assets = state["off_timeline"][owner]
+        # Linking the clip to its still is what hides it, as for a phone's Live Photo.
+        assert client.get_asset(assets["motion"]).visibility == "hidden"
+        # The read itself returns all three: the gate is ours, not Immich's.
+        assert {assets["archived"], assets["hidden"], assets["motion"]} <= read
+        assert not {assets["archived"], assets["hidden"], assets["motion"]} & kept
+        assert assets["live_still"] in kept
+    assert state["outside_asset"] not in read
+
+
+def test_near_duplicates_stay_two_pictures_after_the_household_merge(household):
+    state, _, client = household
+    read, prepared = _native_pool(state, client)
+    kept = set(prepared.candidate_ids)
+    assert set(state["near_pair"]) <= kept
+    groups = [{ref.asset_id for ref in group.references} for group in prepared.copy_groups]
+    assert not any(set(state["near_pair"]) & members for members in groups)
+    # The exact copy beside them still folds: the merge runs, it just keeps the pair apart.
+    (members,) = [members for members in groups if state["duplicate"] in members]
+    assert len(members) == 2
+    assert members <= read
+    assert len(members & kept) == 1
 
 
 def test_people_role_downgrade_and_revocation_are_checked_each_run(household):
