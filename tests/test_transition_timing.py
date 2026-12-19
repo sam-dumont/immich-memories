@@ -100,6 +100,26 @@ def test_a_card_that_is_not_a_chapter_fades():
     assert engine.get_transition_types(sequence) == ["fade", "fade"]
 
 
+def test_a_chapter_card_fades_into_a_shared_slot_and_still_dips_into_a_single_shot():
+    """A shared slot (#2468) opens on its own colour wash: a dip would hold the screen on
+    the fade colour before it, so a card fades into it. Every other card join keeps its
+    dip."""
+    engine, titles = assembly(TransitionType.SMART)
+    single = shot("a", "2025-07-01T10:00:00+02:00", BEACH)
+    slot = replace(
+        shot("b", "2025-07-01T10:04:00+02:00", BEACH),
+        cells=(single, shot("c", "2025-07-01T10:05:00+02:00", BEACH)),
+    )
+    for chapter in ("location_sceaux", "month_divider_08", "year_divider_2025"):
+        into_slot = [card(chapter), slot, card("ending_screen")]
+        into_shot = [card(chapter), single, card("ending_screen")]
+        assert engine.get_transition_types(into_slot) == ["fade", "fade"]
+        assert titles._decide_transitions_for_final_clips(into_slot) == ["fade", "fade"]
+        assert engine.get_transition_types(into_shot) == ["dip", "fade"]
+    # Out of a slot into a chapter card, the dip stays.
+    assert engine.get_transition_types([slot, card("location_town")]) == ["dip"]
+
+
 @pytest.mark.parametrize(
     "mode, expected",
     [

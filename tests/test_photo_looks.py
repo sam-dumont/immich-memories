@@ -152,6 +152,34 @@ def test_a_crop_too_small_for_the_move_keeps_the_blur():
     assert not still.cropped and still.fill == "blur"
 
 
+def test_a_cell_s_still_crops_to_fill_however_few_its_pixels_and_keeps_its_move():
+    """A shared slot's cell must be filled: an enlarged crop beats a blurred band inside
+    the cell. It still makes the move a single photo makes on that canvas."""
+    from immich_memories.processing.shot_layout import cell_boxes
+
+    box = cell_boxes((640, 360), 2)[0]
+    small = np.ascontiguousarray(_photo(KID)[::2, ::2])
+    assert small.shape[1] < box.width
+
+    def framed(fills_cell: bool):
+        return framed_still(
+            "a-still",
+            small,
+            _faces(KID),
+            FilmSubject.PERSON,
+            (box.width, box.height),
+            "crop",
+            fps=10,
+            duration=1.0,
+            fills_cell=fills_cell,
+        )
+
+    in_cell, alone = framed(fills_cell=True), framed(fills_cell=False)
+    assert in_cell.cropped and not alone.cropped
+    move = in_cell.params
+    assert (move.zoom_start, move.pan_start) != (move.zoom_end, move.pan_end)
+
+
 def test_a_picture_that_already_fills_the_canvas_is_not_cropped():
     assert crop_window(_faces(KID), FilmSubject.PERSON, (640, 360), CANVAS, "crop") is None
 
@@ -214,3 +242,26 @@ def test_the_cli_offers_the_new_looks_and_not_the_retired_names(path):
     choices = _scale_mode_choices(*path)
 
     assert {"blur", "fit", "crop", "auto"} == set(choices)
+
+
+@pytest.mark.parametrize("look", ["crop", "auto"])
+def test_a_shared_slot_s_cell_never_cuts_a_face_near_the_picture_s_edge(look):
+    from immich_memories.processing.shot_layout import cell_boxes
+
+    box = cell_boxes((640, 360), 2)[0]
+    cell = (box.width, box.height)
+    near_top = FaceBox(0.40, 0.03, 0.58, 0.16, named=True, person_id="kid")
+    picture = _photo(near_top)
+
+    still = framed_still(
+        "a-still", picture, _faces(near_top), FilmSubject.PERSON, cell, look, fps=10, duration=1.0
+    )
+    layers = ken_burns_layers(still.pixels, *cell, still.params, scale_mode=still.fill)
+
+    for i, frame in enumerate(ken_burns_frames(layers, still.params)):
+        assert frame.shape[:2] == (cell[1], cell[0])
+        reds = np.argwhere(np.all(np.abs(frame.astype(int) - FACE) <= 2, axis=2))
+        assert len(reds), f"the face left frame {i}"
+        top, left = reds.min(axis=0)
+        bottom, right = reds.max(axis=0)
+        assert top > 0 and bottom < cell[1] - 1 and left > 0 and right < cell[0] - 1, i

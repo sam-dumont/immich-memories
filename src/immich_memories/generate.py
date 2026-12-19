@@ -46,6 +46,7 @@ if TYPE_CHECKING:
     from immich_memories.config.loader import Config
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
+    from immich_memories.processing.shot_layout import ShotLayout
     from immich_memories.processing.timeline_budget import TimelinePlan
     from immich_memories.tracking import RunTracker
     from immich_memories.tracking.models import RunMetadata
@@ -117,6 +118,9 @@ class GenerationParams:
     clip_segments: dict[str, tuple[float, float]] = field(default_factory=dict)
     clip_rotations: dict[str, int | None] = field(default_factory=dict)
     editorial_selections: tuple[EditorialSelection, ...] = ()
+    # Neighbouring shots of the canvas's other shape that share one slot (#2468):
+    # decided once before preparation, or carried by a render worker's plan.
+    shot_layout: ShotLayout | None = None
 
     # Output format and display
     scale_mode: str | None = None
@@ -736,7 +740,7 @@ def _generate_memory_inner(
             delivery_requested=params.upload_enabled,
             delivery_album=params.upload_album,
             clips_analyzed=len(params.clips),
-            clips_selected=len(assembly_clips),
+            clips_selected=prepared.clips_selected,
         )
         record_run_attempt(
             run_id, params.editorial_attempt_dir, result_path, store=run_tracker.db.store

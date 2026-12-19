@@ -35,6 +35,7 @@ from immich_memories.analysis.selection.completion import ACCEPTED_SHORTFALL_FRA
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck, PairLooksAlike
 from immich_memories.analysis.selection.places import place_shares
 from immich_memories.analysis.selection.replacement_pool import unfunded_pool
+from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.standing import StandingGate
 from immich_memories.analysis.selection.unused_reasons import unused_by_the_plan
 from immich_memories.analysis.stories.banked_facts import (
@@ -532,6 +533,7 @@ def select_story_first(
     near_home: Callable[[str], bool | None] | None = None,
     banked: BankedFacts = NO_BANKED_FACTS,
     close_family_of: Callable[[str], Collection[str]] = lambda _asset: (),
+    screen: ScreenTime | None = None,
 ) -> StorySelection:
     """Read the period into weighed stories, fund them, and choose captioned pictures.
 
@@ -567,6 +569,9 @@ def select_story_first(
     `occurrence_is_subject` is a film about the dates themselves: every partition gets its voice
     from its first story that stands, whatever that story weighs, and standing still applies.
     `story_shares` is a film about a person: no story deepens past its share of the cut.
+    `screen` counts the cut as it shows on screen (`selection.screen_time`): a shared slot is
+    one page and its shots' time counts once, so the page and the time a slot frees go to
+    more of the period's moments, chosen by the same rules as every other shot.
     """
     calls = {
         "story_pages": 0,
@@ -741,6 +746,7 @@ def select_story_first(
         vouched=vouched,
         content_budget_seconds=content_budget_seconds,
         content_tolerance_seconds=content_budget_seconds * ACCEPTED_SHORTFALL_FRACTION,
+        screen=screen,
     )
     admission.run()
     record("story-places", places.record())

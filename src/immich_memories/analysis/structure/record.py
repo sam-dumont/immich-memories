@@ -96,12 +96,23 @@ def _speech_safe_shave(carrier: dict, floor_for_stills: float) -> float | None:
     return duration if seconds - duration >= TIMELINE_SECONDS else None
 
 
-def shave_content_duration(carriers, content_cap, *, floor_for_stills=MIN_CARRIER_SECONDS):
-    """Shorten holds before inspection, preserving speech and exact source intervals."""
+def shave_content_duration(
+    carriers, content_cap, *, floor_for_stills=MIN_CARRIER_SECONDS, screen_seconds=None
+):
+    """Shorten holds before inspection, preserving speech and exact source intervals.
+
+    ``screen_seconds`` counts the cut's time on screen (a shared slot's shots once); without
+    it, every shot's seconds add up.
+    """
     from immich_memories.speech.cuts import set_duration
 
+    def total() -> float:
+        if screen_seconds is None:
+            return sum(x["seconds"] for x in carriers)
+        return screen_seconds(carriers)
+
     shaved = 0
-    while sum(x["seconds"] for x in carriers) > content_cap:
+    while total() > content_cap:
         offers = [
             (c, d) for c in carriers if (d := _speech_safe_shave(c, floor_for_stills)) is not None
         ]
@@ -160,6 +171,8 @@ class PlanOutcome:
     # Set once the metrics collector closes and the final content shave has run.
     metrics: dict = field(default_factory=dict)
     content_cap: float = 0.0
+    # The cut's seconds on screen, a shared slot's shots once (#2468); None adds them up.
+    screen_seconds: float | None = None
     shaved: int = 0
     timing_binding: dict = field(default_factory=dict)
 
@@ -550,7 +563,12 @@ def _summary(facts: PlanFacts, outcome: PlanOutcome, plan: dict, judged) -> dict
 
 def build_result(source, ports, facts: PlanFacts, outcome: PlanOutcome) -> StructurePlanningResult:
     """The plan dict, the contract text, the selection sheet and the run summary."""
-    content = round(sum(x["seconds"] for x in outcome.carriers), 2)
+    content = round(
+        sum(x["seconds"] for x in outcome.carriers)
+        if outcome.screen_seconds is None
+        else outcome.screen_seconds,
+        2,
+    )
     assembly = _assembly_repair(outcome.carriers_at_selection)
     judged = {
         "content": content,

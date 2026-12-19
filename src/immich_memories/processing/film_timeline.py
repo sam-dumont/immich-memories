@@ -8,6 +8,7 @@ the requested length rather than out of the pictures, and is reported as such.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -21,15 +22,26 @@ class FilmTimeline:
     content_seconds: float
     title_seconds: float
     map_extra_seconds: float
+    # Slots where two or three shots share the canvas, and the shots they show (#2468).
+    shared_slots: int = 0
+    shared_shots: int = 0
 
     def as_dict(self) -> dict[str, float]:
-        """The rounded numbers a run record keeps."""
-        return {key: round(value, 1) for key, value in asdict(self).items()}
+        """The rounded numbers a run record keeps; shared slots only when the film has some."""
+        kept = {key: round(value, 1) for key, value in asdict(self).items()}
+        if not self.shared_slots:
+            del kept["shared_slots"], kept["shared_shots"]
+        return kept
 
     def describe(self) -> str:
         """One line for a log or a run summary."""
+        shared = (
+            f" ({self.shared_shots} shots in {self.shared_slots} shared slots)"
+            if self.shared_slots
+            else ""
+        )
         return (
-            f"{self.content_seconds:.1f}s content + {self.title_seconds:.1f}s titles"
+            f"{self.content_seconds:.1f}s content{shared} + {self.title_seconds:.1f}s titles"
             f" + {self.map_extra_seconds:.1f}s map extra"
         )
 
@@ -43,9 +55,15 @@ def _regular_seconds(clip: AssemblyClip, title_settings: Any) -> float | None:
     return None
 
 
+def shots_shown(clips: Iterable[AssemblyClip]) -> int:
+    """How many of the cut's shots the film shows: a shared slot counts each of its shots."""
+    return sum(len(clip.cells) or 1 for clip in clips if not clip.is_title_screen)
+
+
 def measure_film_timeline(final_clips: list[AssemblyClip], title_settings: Any) -> FilmTimeline:
     """Split a composed clip list into content, regular title time and map extra."""
     content = titles = extra = 0.0
+    shared = [clip for clip in final_clips if clip.cells]
     for clip in final_clips:
         if not clip.is_title_screen:
             content += clip.duration
@@ -54,4 +72,4 @@ def measure_film_timeline(final_clips: list[AssemblyClip], title_settings: Any) 
         over = max(0.0, clip.duration - regular) if regular is not None else 0.0
         titles += clip.duration - over
         extra += over
-    return FilmTimeline(content, titles, extra)
+    return FilmTimeline(content, titles, extra, len(shared), sum(len(c.cells) for c in shared))

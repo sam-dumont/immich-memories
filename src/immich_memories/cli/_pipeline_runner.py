@@ -18,6 +18,7 @@ from immich_memories.analysis.llm.usage_record import write_llm_usage
 from immich_memories.analysis.runtime.duration_advisory import editorial_duration_warning
 from immich_memories.cli._editorial_context import (
     build_editorial_context,
+    film_screen_for,
     narrow_to_special_event,
     resolve_editorial_pool,
     with_the_days_occasion,
@@ -443,6 +444,7 @@ def run_pipeline_and_generate(
         owner_required_asset_ids=owner_required_asset_ids,
         owner_excluded_asset_ids=owner_excluded_asset_ids,
         forwarded_stand_ins=tuple(sorted(stand_ins.ids)),
+        film_screen=film_screen_for(output_canvas, scale_mode, config),
     )
     if dry_run:
         from immich_memories.cli._generation_preview import print_dry_run_preparation

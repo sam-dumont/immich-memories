@@ -15,6 +15,7 @@ from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.clip_caption import (
     ClipCaption,
     caption_filters,
+    caption_frame_windows,
     captions_for_timeline,
 )
 
@@ -50,6 +51,60 @@ class TestPlaceInTheCaption:
         (caption,) = captions_for_timeline([_clip(date=None, place="Paris, France")], place=True)
 
         assert caption.place == "Paris, France" and caption.date == ""
+
+    def test_a_shared_slot_has_one_caption_block_in_the_date_s_corner(self):
+        slot = AssemblyClip(
+            path=Path("/x.mp4"),
+            duration=4.0,
+            date="2026-01-05",
+            asset_id="x",
+            location_name="Paris, France",
+            cells=(_clip(), _clip()),
+        )
+        (caption,) = captions_for_timeline([slot], place=True)
+
+        place, day = caption_filters(caption, 1920, 1080, drawtext=True)
+
+        assert caption.stacked
+        # Right-aligned with the date, one line above it.
+        assert place.endswith(":x=w-tw-59:y=h-159")
+        assert day.endswith(":x=w-tw-59:y=h-59-50")
+
+    def test_a_shared_slot_s_caption_shows_only_while_its_cells_are_in_place(self):
+        single = _clip()
+        slot = AssemblyClip(
+            path=Path("/x.mp4"),
+            duration=5.3,
+            asset_id="s",
+            cells=(_clip(), _clip()),
+            cells_landed=(0.9, 4.4),
+        )
+
+        windows = caption_frame_windows([single, slot, single], ["fade", "fade"], 30, 15)
+
+        assert windows[1] == (27, 132)
+
+    def test_a_shorter_join_than_the_cells_were_timed_to_still_waits_for_them(self):
+        """A card put in front of a slot after it was made turns the long fade its cells
+        come in over into a fade: the caption still waits for the cells."""
+        slot = AssemblyClip(
+            path=Path("/x.mp4"),
+            duration=5.4,
+            asset_id="s",
+            cells=(_clip(), _clip()),
+            cells_landed=(1.0, 4.5),
+        )
+
+        windows = caption_frame_windows([_clip(), slot, _clip()], ["fade", "fade"], 30, 15)
+
+        assert windows[1] == (30, 135)
+
+    def test_a_single_shot_keeps_the_place_top_left(self):
+        (caption,) = captions_for_timeline([_clip(place="Paris, France")], place=True)
+
+        place, _ = caption_filters(caption, 1920, 1080, drawtext=True)
+
+        assert not caption.stacked and ":x=59:y=59" in place
 
 
 class TestEscaping:

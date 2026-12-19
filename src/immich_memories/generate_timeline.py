@@ -197,6 +197,19 @@ def validate_certified_content(
     }
 
 
+def _screen_seconds(params: GenerationParams, clips: list[AssemblyClip]) -> float:
+    """The content's time on screen: shots that share a slot count its length once (#2468)."""
+    if params.shot_layout is None:
+        return sum(clip.duration for clip in clips)
+    from immich_memories.processing.slot_timing import slot_extensions
+
+    join = 0.5 if params.transition_duration is None else params.transition_duration
+    return params.shot_layout.screen_seconds(
+        ((clip.asset_id, clip.duration) for clip in clips),
+        slot_extensions(params.shot_layout.slots, join),
+    )
+
+
 def apply_final_content_budget(
     params: GenerationParams,
     assembly_clips: list[AssemblyClip],
@@ -221,7 +234,7 @@ def apply_final_content_budget(
         )
 
     budget = params.timeline_plan.content_budget
-    total = sum(clip.duration for clip in assembly_clips)
+    total = _screen_seconds(params, assembly_clips)
     if total <= budget or total <= 0.0:
         return assembly_clips
     if certified:
@@ -231,7 +244,7 @@ def apply_final_content_budget(
         )
 
     assembly_clips = _sample_for_minimum_duration(assembly_clips, budget)
-    total = sum(clip.duration for clip in assembly_clips)
+    total = _screen_seconds(params, assembly_clips)
     ratio = budget / total
     logger.info(
         "Trimming selected content from %.1fs to %.1fs across %d clips",

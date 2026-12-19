@@ -50,6 +50,8 @@ from immich_memories.analysis.selection.final_hash_review import (
 from immich_memories.analysis.selection.lookalike import hash_pair_relation
 from immich_memories.analysis.selection.picture_admission import picture_admission, shows_life
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
+from immich_memories.analysis.selection.screen_time import ScreenTime
+from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_planner import select_story_first
 from immich_memories.analysis.stories.banked_facts import (
     NO_BANKED_FACTS,
@@ -73,6 +75,7 @@ from immich_memories.analysis.structure.finishing import (
     drop_filler_nothing_vouches_for,
     final_duplicate_review,
     frame_quality_of,
+    record_slot_repeats,
     replacement_offers,
     resolve_motion_and_timing,
     seat_again_after_review,
@@ -103,7 +106,6 @@ from immich_memories.analysis.structure.record import (
     contract_texts,
     merged_threads_log,
     provider_metrics,
-    shave_content_duration,
 )
 from immich_memories.analysis.structure.thin_step import polish_the_draft
 from immich_memories.analysis.structure.unvouched_filler import (
@@ -213,10 +215,13 @@ def _plan_structure(
     prior_assets = (
         {c["asset_id"] for c in source.prior_plan["carriers"]} if source.prior_plan else set()
     )
+    # Two takes of one picture never share a slot: the duplicate review's own readings.
+    repeats = SlotRepeats(ports.thumbnail_hash, ports.scene_print)
     run = PlanRun(
         final_content_cap=source.case.target_seconds - CONTENT_RESERVE_SECONDS,
         bind_stitch=material.builder.measured_stitch,
         still_floor=still_floor(source.config.photos.duration),
+        screen=ScreenTime(source.film_screen, source.assets, repeats),
     )
     reader = ports.laya.cache_identity if ports.laya else "rules"
     library = AudienceBank(
@@ -243,15 +248,15 @@ def _plan_structure(
             library.flush()
     metrics = provider_metrics(counters)
     if run.render_timeline is None:
-        run.shaved += shave_content_duration(
-            run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
-        )
-    elif sum(c["seconds"] for c in run.carriers) > run.final_content_cap:
+        run.shave()
+    elif run.screen_seconds() > run.final_content_cap:
         raise ValueError("Certified editorial content grew after its timing was fixed")
     outcome.metrics = metrics
     outcome.shaved = run.shaved
     outcome.content_cap = run.final_content_cap
+    outcome.screen_seconds = run.screen_seconds() if run.screen.screen is not None else None
     outcome.timing_binding = _timing_binding(source, run)
+    record_slot_repeats(run, repeats, audit_dir)
     write_for_cut(source, run.carriers, outcome.share_log.get("verdicts", {}))
     facts = PlanFacts(
         label=source.case.label,
@@ -382,6 +387,7 @@ def _select(
         looks_alike=hash_pair_relation(ports.thumbnail_hash),
         scene_alike=scene_pair_relation(ports.scene_print) if ports.scene_print else None,
         capacity_hash_alike=hash_repeat_relation(ports.thumbnail_hash),
+        screen=run.screen,
     )
     run.carriers = list(selection.carriers)
     gates = picture_admission(source, ports, material, selection, gate)
@@ -569,6 +575,7 @@ def _story_selection(
     looks_alike=None,
     scene_alike=None,
     capacity_hash_alike=None,
+    screen=None,
 ):
     if ports.draft is not None:
         carriers = deepcopy(ports.draft.carriers)
@@ -662,6 +669,7 @@ def _story_selection(
         near_home=near_home_test(source, wall),
         banked=banked,
         close_family_of=lambda asset_id: close_family(source.annotations.get(asset_id, "")),
+        screen=screen,
     )
 
 

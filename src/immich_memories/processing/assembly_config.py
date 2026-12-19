@@ -260,6 +260,12 @@ class AssemblyClip:
     # Seconds of picture the segment holds past `duration`, which a join may grow into
     # to land on the music's beat (#2473); the selected window itself never shrinks.
     tail_reach: float = 0.0
+    # The shots that share this one's canvas, side by side or stacked (#2468), in the
+    # film's order; empty for a shot on its own.
+    cells: tuple[AssemblyClip, ...] = ()
+    # From when to when, in seconds into a shared slot, its cells are in place and still
+    # (`slot_timing.SlotTiming.landed`): its caption shows only then.
+    cells_landed: tuple[float, float] | None = None
 
 
 def get_rotation_filter(rotation: int) -> str:

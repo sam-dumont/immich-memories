@@ -122,6 +122,11 @@ def _print_run_details_table(run, format_duration, immich: ImmichConfig) -> None
             f"{timeline.get('title_seconds', 0.0):.1f}s titles + "
             f"{timeline.get('map_extra_seconds', 0.0):.1f}s map extra",
         )
+        if timeline.get("shared_slots"):
+            table.add_row(
+                "Shared Slots",
+                f"{timeline['shared_shots']:.0f} shots in {timeline['shared_slots']:.0f} slots",
+            )
 
     if run.output_path:
         table.add_row("Output", _output_cell(run))

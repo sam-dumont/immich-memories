@@ -30,6 +30,7 @@ from immich_memories.analysis.selection.depth import depth_ladder, neighbours
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck
 from immich_memories.analysis.selection.picture_admission import PictureAdmission
 from immich_memories.analysis.selection.places import PlaceShares
+from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.standing import WEIGHED_STORY_WEIGHTS, StandingGate
 from immich_memories.analysis.stories.shortlist import DepictedChoice
 from immich_memories.analysis.stories.slots import PartitionedSlots, weight_caps
@@ -64,6 +65,9 @@ class DepthFillHost(Protocol):
     _used_choice_keys: set[str]
     _content_budget_seconds: float | None
     _content_tolerance_seconds: float
+    screen: ScreenTime
+
+    def pages(self) -> int: ...
 
     def free(self, asset: str) -> bool: ...
     def _crowds_its_place(self, s, choice, index, asset) -> bool: ...
@@ -94,14 +98,16 @@ class DepthFill:
         still relies on (#2083)."""
         host = self._host
         if host._content_budget_seconds is None:
-            return len(host.carriers) >= host.slots
+            return host.pages() >= host.slots
         return (
             self._content_seconds()
             >= host._content_budget_seconds - host._content_tolerance_seconds
         )
 
     def _content_seconds(self) -> float:
-        return sum(float(c.get("seconds") or 0.0) for c in self._host.carriers)
+        """The cut's seconds on screen: a shared slot's shots count once (#2468), so the
+        time a slot frees goes to further distinct shots like any other free time."""
+        return self._host.screen.seconds(self._host.carriers)
 
     # -- the round-robin walk ------------------------------------------------------
 
