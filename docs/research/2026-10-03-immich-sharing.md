@@ -64,6 +64,18 @@ What we need is optional, permission-controlled access to the owner's favourite 
 
 **Migration and revoked access: our responsibility, still untested.** Keep canonical store IDs, saved expressions, relationships and confirmations stable when upstream IDs change. Match explicit IDs and server identity, not names. Test upstream person merges, leaving a cluster group, unilateral sharing, expired keys, lost person permissions, reruns and remote rendering. Do not silently reuse stale identity or access facts after a sharing change.
 
+### Recheck on 2026-12-19: 3.4.3 and 4.0.0
+
+The three upstream gaps above, called U1 (partner favourites), U2 (partner search tied to the timeline toggle) and U3 (cross-account exact copies) in the tracking issue, were rechecked by reading the server source at the `v3.4.3` and `v4.0.0` tags. Nothing was run against a live 3.4 or 4.0 server for this recheck; the native-sharing gate covers those versions separately.
+
+| Gap | 3.4.3 | 4.0.0 | What stays ours |
+| --- | --- | --- | --- |
+| U1 partner favourites | Still masked: `server/src/dtos/asset-response.dto.ts` maps `isFavorite: options.auth?.user.id === entity.ownerId && entity.isFavorite`. | Unchanged, same expression. | Favourites read with each owner's key, unioned. |
+| U2 partner search | `server/src/services/search.service.ts` still resolves partner ids with `timelineEnabled: true`. | Unchanged. | Owner-key reads, so the toggle cannot shrink a film. |
+| U3 cross-account copies | No open upstream issue found for folding the same file across owners; [12614](https://github.com/immich-app/immich/issues/12614) is still open under its feature freeze. | Same. | The checksum fold, the favourite and people union, and keeping near duplicates apart. |
+
+The `GET/PUT/DELETE /people/users` routes in `server/src/controllers/person.controller.ts` are unchanged in both tags, which is why native mode accepts 3.4 and 4.x. Metadata search still applies no visibility filter unless asked (`server/src/utils/database.ts`), so archived pictures and hidden Live Photo motion halves come back from a plain read; our own visibility rule is what keeps them out of a film, and the native-sharing gate now seeds both per owner to prove it. Nothing was filed upstream.
+
 ## Proposed version and setting behavior
 
 This is a design for later implementation, not a shipped setting.
