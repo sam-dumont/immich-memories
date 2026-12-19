@@ -95,6 +95,9 @@ class RenderPlan(Contract):
     clips: list[Clip] = Field(min_length=1, max_length=500)
     transition: Literal["cut", "crossfade", "smart", "none"] = "crossfade"
     transition_duration: float = Field(default=0.5, ge=0, le=3)
+    # The film's music beats, made before the render, for cuts on the beat (#2473).
+    beats: list[float] = Field(default_factory=list, max_length=20_000)
+    beat_period: float = Field(default=0.0, ge=0, le=4)
 
     @model_validator(mode="after")
     def bounded_cut(self):

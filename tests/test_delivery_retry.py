@@ -998,6 +998,8 @@ def _prepare_generation(
     )
     monkeypatch.setattr(generate_render_module, "create_assembler", lambda *_args: Assembler())
     monkeypatch.setattr(generate_module, "run_music_phase", music_phase)
+    # WHY: this harness has no cut to lay out, so its music is the phase above, after the render.
+    monkeypatch.setattr(generate_module, "make_film_music", lambda *_args: None)
     monkeypatch.setattr("immich_memories.generate_delivery.upload_to_immich", upload)
     monkeypatch.setattr(generate_module, "cleanup_temp_clips", lambda _clips: None)
     monkeypatch.setattr(output_contract.subprocess, "run", run_probe)

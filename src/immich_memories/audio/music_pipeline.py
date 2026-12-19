@@ -627,24 +627,6 @@ def _stem_separator(app_config, musicgen: MusicGenerator | None) -> StemSeparato
     return _try_local_demucs()
 
 
-async def separate_track(
-    app_config, track: Path, output_dir: Path, progress_callback: Any | None = None
-) -> MusicStems | None:
-    """Stems for a track generated without them, from the separator a pipeline would use.
-
-    A take made while a render worker draws the film skips its stems: the separator may
-    be that worker's GPU. They are separated here once the film is back.
-    """
-    pipeline = MusicPipeline([], _stem_separator(app_config, _musicgen(app_config)))
-    async with pipeline:
-        return await pipeline._try_separate_stems(
-            GenerationResult(audio_path=track),
-            GenerationRequest(output_dir=output_dir),
-            progress_callback,
-            0,
-        )
-
-
 def _block_seconds(app_config) -> int:
     """The longest single take before auto mode joins takes of one identity."""
     audio = getattr(app_config, "audio", None)

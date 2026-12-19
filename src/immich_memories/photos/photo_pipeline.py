@@ -56,7 +56,7 @@ logger = logging.getLogger(__name__)
 # How much of a photo's score the pixels are allowed to decide. The metadata
 # terms keep their meaning, but they no longer decide the whole ordering on
 # their own.
-def _source_photo_path(asset: Asset, work_dir: Path) -> Path:
+def source_photo_path(asset: Asset, work_dir: Path) -> Path:
     ext = Path(asset.original_file_name).suffix if asset.original_file_name else ".jpg"
     return work_dir / f"{asset.id}{ext}"
 
@@ -121,7 +121,7 @@ def render_single_photo(
     ends on their faces. `film_transfer`, when known, is the HDR film's: the still is made in it.
     """
     try:
-        raw_path = _source_photo_path(asset, work_dir) if source_path is None else source_path
+        raw_path = source_photo_path(asset, work_dir) if source_path is None else source_path
         if source_path is None and not raw_path.exists():
             _download_photo(download_fn, asset, raw_path)
         framed = _framed_source(

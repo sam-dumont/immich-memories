@@ -23,7 +23,6 @@ if TYPE_CHECKING:
 def build_render_request(params: GenerationParams) -> dict:
     """Freeze the kept intervals without running selection or reading any media."""
     from immich_memories.generate import build_memory_key
-    from immich_memories.generate_clips import validated_render_directives
     from immich_memories.processing.encoding_plan import resolve_output_selection
     from immich_memories.processing.remote_render_access import render_access
 
@@ -34,10 +33,8 @@ def build_render_request(params: GenerationParams) -> dict:
     )
     if output.container != "mp4":
         raise ValueError("Render workers support H.264 or H.265 MP4; use local rendering for MOV")
-    prepare_certified_timeline(params)
-    directives = validated_render_directives(params)
-    clips = [_clip_request(clip, params, directives.get(clip.asset.id)) for clip in params.clips]
-    params, binding = _timing_binding(params, clips)
+    params, cut = planned_cut(params)
+    clips, binding = cut["plan"]["clips"], cut["timing"]
     canvas = resolve_generation_canvas(params)
     # The worker never resolves "auto" itself, so the host's language is
     # decided here, before the plan leaves this process.
@@ -49,11 +46,7 @@ def build_render_request(params: GenerationParams) -> dict:
         "render_attempt": str(uuid4()),
         "memory_key": build_memory_key(params) or binding["sha256"],
         **render_access(params, clips),
-        "plan": {
-            "clips": clips,
-            "transition": params.transition,
-            "transition_duration": params.transition_duration,
-        },
+        "plan": cut["plan"] | {"beats": list(params.beat_times), "beat_period": params.beat_period},
         "memory": {
             "memory_type": params.memory_type,
             "target_duration_seconds": params.target_duration_seconds,
@@ -94,6 +87,27 @@ def build_render_request(params: GenerationParams) -> dict:
             "homebase_latitude": params.config.trips.homebase_latitude,
             "homebase_longitude": params.config.trips.homebase_longitude,
         },
+    }
+
+
+def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
+    """The cut's clips and frozen timing as a worker reads them, without reading any media.
+
+    Enough to lay the film out before it is drawn, for its music (#2473).
+    """
+    from immich_memories.generate_clips import validated_render_directives
+
+    prepare_certified_timeline(params)
+    directives = validated_render_directives(params)
+    clips = [_clip_request(clip, params, directives.get(clip.asset.id)) for clip in params.clips]
+    params, binding = _timing_binding(params, clips)
+    return params, {
+        "plan": {
+            "clips": clips,
+            "transition": params.transition,
+            "transition_duration": params.transition_duration,
+        },
+        "timing": binding,
     }
 
 

@@ -11,7 +11,6 @@ from immich_memories.audio.generators.flash_api_backend import FlashApiBackend
 from immich_memories.audio.music_pipeline import _ace_step_generators, create_pipeline
 from immich_memories.config.loader import Config
 from immich_memories.generate_music import ace_step_bundled_reason
-from immich_memories.generate_music_early import music_apart_from_render
 from immich_memories.preflight import CheckStatus
 from immich_memories.preflight_music import check_music
 
@@ -85,14 +84,6 @@ def test_the_factory_builds_the_service_backend():
 
     assert isinstance(backend, FlashApiBackend)
     assert backend.name == "ACE Music V1 Flash (server)"
-
-
-def test_music_starts_early_only_when_the_service_is_not_on_the_workers_host():
-    assert music_apart_from_render(_config())
-    on_the_worker = _config(
-        flash_api_url="http://worker.example.test:8002", api_url="http://other.example.test:8000"
-    )
-    assert not music_apart_from_render(on_the_worker)
 
 
 def test_preflight_says_a_flash_server_makes_the_music():

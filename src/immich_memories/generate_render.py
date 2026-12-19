@@ -307,27 +307,10 @@ def anonymized_params(params: GenerationParams) -> GenerationParams:
 
 
 @timed("render")
-def render_base(
-    params, output_path, directory, tracker, operational, progress, phase_times, *, early=None
-):
-    """Choose the configured renderer and keep one progress and run-tracking lifecycle.
-
-    ``early`` (`generate_music_early.EarlyMusic`) starts the film's music once the worker has
-    the job; a film that falls back to a local render stops it, so the two never compete.
-    """
+def render_base(params, output_path, directory, tracker, operational, progress, phase_times):
+    """Choose the configured renderer and keep one progress and run-tracking lifecycle."""
     from immich_memories.generate import GenerationError
-    from immich_memories.processing.remote_render import RemoteRenderClient, expected_film
-
-    def submitted(request: dict) -> None:
-        if early is None:
-            return
-        try:
-            film = expected_film(params, request, output_path.parent)
-        except Exception:  # WHY: a head start for the music never costs the film its render
-            logger.warning("Music starts after the render: the expected film could not be read")
-            logger.debug("Expected film unreadable", exc_info=True)
-            return
-        early.begin(*film)
+    from immich_memories.processing.remote_render import RemoteRenderClient
 
     if params.config.render.enabled:
         operational.emit_unperformed_prerequisites(OperationalPhase.SELECTION)
@@ -342,14 +325,11 @@ def render_base(
                     params,
                     output_path.with_suffix(".mp4"),
                     progress.report,
-                    on_submitted=submitted,
                 )
         except GenerationError:
             if not params.config.render.fallback_to_local:
                 raise
             logger.warning("Render worker failed; rendering the same selected cut locally")
-            if early is not None:
-                early.cancel()
             tracker.complete_phase(items_processed=0, errors=[{"error": "Worker render failed"}])
         else:
             tracker.complete_phase(
@@ -474,6 +454,9 @@ def render_local(
             settings.stand_in = live_still_stand_in(
                 params, assembly_clips, run_output_dir, settings, probe_cache=probe_cache
             )
+            settings.still_lengths = BeatStills(
+                params, assembly_clips, run_output_dir, settings, probe_cache
+            )
             assembler = _create_assembler_with_optional_probe_cache(
                 settings,
                 params.config,
@@ -565,6 +548,27 @@ def _announce_render_hardware(
 _STILL_ERRORS = (OSError, subprocess.SubprocessError, RuntimeError, ValueError)
 
 
+def _stills_at_film_rate(
+    params: GenerationParams,
+    assembly_clips: list,
+    settings: AssemblySettings,
+    probe_cache: ProbeCache | None,
+) -> GenerationParams:
+    """The run's params for a still drawn during assembly: the rate and transfer of the others.
+
+    The film's other stills were rendered at them (#2475, #2709).
+    """
+    from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
+
+    transfer = settings.encoding_plan.target_transfer
+    return replace(
+        params,
+        photo_fps=params.photo_fps
+        or film_frame_rate(assembly_clips, partial(probe_rate, probe_cache or ProbeCache())),
+        photo_transfer=None if transfer is HdrTransfer.NONE else transfer,
+    )
+
+
 def live_still_stand_in(
     params: GenerationParams,
     assembly_clips: list,
@@ -580,7 +584,6 @@ def live_still_stand_in(
     other clip, or a still that can't be rendered, gets None and leaves the film.
     """
     from immich_memories.api.models import AssetType
-    from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
 
     live = {
         clip.asset.id: clip
@@ -594,14 +597,7 @@ def live_still_stand_in(
         source = live.get(dead.asset_id)
         if source is None:
             return None
-        # The rate and transfer the film's other stills were rendered at (#2475, #2709).
-        transfer = settings.encoding_plan.target_transfer
-        at_film_rate = replace(
-            params,
-            photo_fps=params.photo_fps
-            or film_frame_rate(assembly_clips, partial(probe_rate, probe_cache or ProbeCache())),
-            photo_transfer=None if transfer is HdrTransfer.NONE else transfer,
-        )
+        at_film_rate = _stills_at_film_rate(params, assembly_clips, settings, probe_cache)
         try:
             return render_photo_as_clip(
                 source, at_film_rate, output_dir, duration_seconds=dead.duration
@@ -611,6 +607,64 @@ def live_still_stand_in(
             return None
 
     return stand_in
+
+
+BEAT_STILLS_DIR = ".on-beat"
+
+
+class BeatStills:
+    """The run's photos drawn again at the length the music's beat gave them (#2473).
+
+    A photo's move is planned over its length, so a photo held longer or cut shorter is
+    drawn again rather than frozen on its last frame or cut before its move ends. Each
+    one is drawn from the picture its first render downloaded, into its own folder.
+    """
+
+    def __init__(
+        self,
+        params: GenerationParams,
+        assembly_clips: list,
+        output_dir: Path,
+        settings: AssemblySettings,
+        probe_cache: ProbeCache | None = None,
+    ) -> None:
+        from immich_memories.api.models import AssetType
+
+        self._params = params
+        self._clips = assembly_clips
+        self._output_dir = output_dir
+        self._settings = settings
+        self._probe_cache = probe_cache
+        self._sources = {
+            clip.asset.id: clip for clip in params.clips if clip.asset.type == AssetType.IMAGE
+        }
+
+    def can(self, clip: AssemblyClip) -> bool:
+        return clip.is_photo and not clip.is_title_screen and clip.asset_id in self._sources
+
+    def __call__(self, clip: AssemblyClip) -> AssemblyClip | None:
+        from immich_memories.generate_photos import render_photo_as_clip
+        from immich_memories.photos.photo_pipeline import source_photo_path
+
+        source = self._sources.get(clip.asset_id) if clip.asset_id else None
+        if source is None:
+            return None
+        downloaded = source_photo_path(source.asset, self._output_dir / "photos")
+        (self._output_dir / BEAT_STILLS_DIR).mkdir(parents=True, exist_ok=True)
+        at_film_rate = _stills_at_film_rate(
+            self._params, self._clips, self._settings, self._probe_cache
+        )
+        try:
+            return render_photo_as_clip(
+                source,
+                at_film_rate,
+                self._output_dir / BEAT_STILLS_DIR,
+                source_path=downloaded if downloaded.exists() else None,
+                duration_seconds=clip.duration,
+            )
+        except _STILL_ERRORS as exc:
+            logger.warning("%s could not be drawn at its beat length: %s", clip.asset_id, exc)
+            return None
 
 
 def with_stand_ins(assembly_clips: list, settings: AssemblySettings) -> list:

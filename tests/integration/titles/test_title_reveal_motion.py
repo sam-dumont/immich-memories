@@ -67,7 +67,9 @@ def _texture(path: Path, width: int) -> np.ndarray:
     return cv2.cvtColor(texture, cv2.COLOR_BGR2GRAY).astype(np.float32)
 
 
-def _panning_clip(texture: Path, out: Path, fps: int, seconds: float) -> None:
+def _panning_clip(
+    texture: Path, out: Path, fps: int, seconds: float, speed: float = PAN_PX_PER_FRAME
+) -> None:
     subprocess.run(  # noqa: S603, S607 — fixed argv, no shell
         [
             "ffmpeg",
@@ -83,7 +85,7 @@ def _panning_clip(texture: Path, out: Path, fps: int, seconds: float) -> None:
             "-t",
             str(seconds),
             "-vf",
-            f"crop={WIDTH}:{HEIGHT}:x='n*{PAN_PX_PER_FRAME}':y=0,format=yuv420p",
+            f"crop={WIDTH}:{HEIGHT}:x='n*{speed}':y=0,format=yuv420p",
             "-c:v",
             "libx264",
             "-qp",
@@ -277,3 +279,82 @@ def test_a_still_title_shows_the_frame_before_the_clip_resumes(
     assert abs(shows - max(lent - 1, 0)) <= 1, (
         f"the still shows clip frame {shows}; the clip resumes at frame {lent}"
     )
+
+
+class _RedrawnMove:
+    """Draws a photo's move again at a new length: the same path, over the new time."""
+
+    def __init__(self, texture: Path, folder: Path, fps: int, path_px: float) -> None:
+        self.texture, self.folder, self.fps, self.path_px = texture, folder, fps, path_px
+        self.drawn: list[float] = []
+
+    def can(self, clip: AssemblyClip) -> bool:
+        return clip.is_photo
+
+    def __call__(self, clip: AssemblyClip) -> AssemblyClip:
+        from dataclasses import replace
+
+        self.drawn.append(clip.duration)
+        speed = self.path_px / (clip.duration * self.fps)
+        out = self.folder / f"redrawn-{len(self.drawn)}.mp4"
+        _panning_clip(self.texture, out, self.fps, clip.duration, speed)
+        return replace(clip, path=out)
+
+
+@pytest.mark.parametrize("kernels", [True, False])
+def test_a_first_photo_the_beat_redraws_carries_on_from_the_title(
+    kernels: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The title plays the first photo's opening, so the beat redraws it before the title.
+
+    A photo whose length the beat changes is drawn again with its move spread over the
+    new length. Drawn after the title had borrowed from the old drawing, it played its
+    move again from the start at the title's cut: the picture jumped back (#2473).
+    """
+    _title_renderer(monkeypatch, kernels=kernels)
+    fps = 30
+    texture_path = tmp_path / "texture.png"
+    texture = _texture(texture_path, WIDTH + 2 * int(CLIP_SECONDS * fps) * PAN_PX_PER_FRAME)
+    photo = tmp_path / "photo.mp4"
+    _panning_clip(texture_path, photo, fps, CLIP_SECONDS)
+    after = tmp_path / "after.mp4"
+    _panning_clip(texture_path, after, fps, 2.0)
+    redraw = _RedrawnMove(texture_path, tmp_path, fps, CLIP_SECONDS * fps * PAN_PX_PER_FRAME)
+    # The photo's cut falls at 6.0 s (a 3.5 s title, then 2.5 s of the photo); the beat
+    # sits at 6.2 s, so the photo grows by 0.2 s and is drawn again.
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(16),
+        transition=TransitionType.CUT,
+        auto_resolution=False,
+        target_resolution=(WIDTH, HEIGHT),
+        normalize_clip_audio=False,
+        title_screens=TitleScreenSettings(
+            year=2024,
+            title_duration=TITLE_SECONDS,
+            show_ending_screen=False,
+            show_month_dividers=False,
+        ),
+        beat_times=tuple(0.2 + 0.5 * k for k in range(20)),
+        beat_period=0.5,
+        still_lengths=redraw,
+    )
+    film = tmp_path / "film.mp4"
+    VideoAssembler(settings).assemble_with_titles(
+        [
+            AssemblyClip(path=photo, duration=CLIP_SECONDS, is_photo=True),
+            AssemblyClip(path=after, duration=2.0),
+        ],
+        film,
+    )
+    frames = _gray_frames(film)
+    cut = int(TITLE_SECONDS * fps)
+
+    assert redraw.drawn == [pytest.approx(CLIP_SECONDS + 0.2, abs=1 / fps)]
+    speed = CLIP_SECONDS * PAN_PX_PER_FRAME / (CLIP_SECONDS + 0.2)
+    resumes_at = _place_on_texture(frames[cut], texture)
+    lent = math.ceil(BORROWED_SECONDS * fps)
+    assert abs(resumes_at - lent * speed) < 0.5 * speed, (
+        f"the photo resumed at {resumes_at:.1f} px; the title lent it {lent * speed:.1f} px"
+    )
+    steps = np.diff([_place_on_texture(frames[n], texture) for n in range(cut, cut + 10)])
+    assert np.allclose(steps, speed, atol=0.25 * speed), steps

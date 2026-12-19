@@ -242,6 +242,8 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     params.editorial_selections = (
         EditorialSelection(clip.asset.id, has_music=True, speech=((1.0, 2.5),)),
     )
+    params.beat_times = (0.25, 0.75, 1.25)
+    params.beat_period = 0.5
 
     from immich_memories.i18n import resolve_film_locale
 
@@ -268,6 +270,9 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     assert received.editorial_selections[0].has_music is True
     # The worker splits the film's sound at its joins from the same speech (#2474).
     assert received.editorial_selections[0].speech == ((1.0, 2.5),)
+    # Its joins land on the beats of the music the app made first (#2473).
+    assert received.beat_times == (0.25, 0.75, 1.25)
+    assert received.beat_period == 0.5
     assert received.clips[0].llm_emotion == "happy"
 
 

@@ -27,12 +27,13 @@ from pathlib import Path
 
 import numpy as np
 
+from immich_memories.audio.beat_grid import HOP, attack_envelope, fit_beat_grid, snap_to_onset
 from immich_memories.audio.track_tempo import detect_bpm
 
 logger = logging.getLogger(__name__)
 
 RATE = 48000
-_HOP = 512
+_HOP = HOP
 _BEATS_PER_BAR = 4
 # Long enough to hide the splice, short enough that the takes never play together.
 _CROSSFADE_SECONDS = 0.3
@@ -236,44 +237,15 @@ def _rms(audio: np.ndarray) -> float:
 
 def _downbeats(mono: np.ndarray, bpm: float) -> np.ndarray:
     """Sample positions of the bar lines: a beat comb fitted near ``bpm``, its loudest beat of four."""
-    onset = _onset_envelope(mono)
-    period, phase = _fit_beat_grid(onset, 60.0 * RATE / _HOP / bpm)
+    # WHY the sharp attacks, not the mel onsets the beat reader uses: the bar grid of a
+    # looped bundled track was tuned on them, and its seams must keep it.
+    onset = attack_envelope(mono)
+    period, phase = fit_beat_grid(onset, 60.0 * RATE / _HOP / bpm)
     beats = np.arange(phase, onset.size - 1, period)
     strength = onset[np.round(beats).astype(int)]
     bar_phase = int(np.argmax([strength[i::_BEATS_PER_BAR].mean() for i in range(_BEATS_PER_BAR)]))
     bars = beats[bar_phase::_BEATS_PER_BAR]
-    return np.array([_snap(onset, frame) * _HOP for frame in bars], dtype=np.int64)
-
-
-def _onset_envelope(mono: np.ndarray) -> np.ndarray:
-    """Rises in high-frequency energy per hop: drum hits, plucks and note attacks."""
-    edge = np.diff(mono, prepend=mono[:1])
-    frames = edge[: edge.size // _HOP * _HOP].reshape(-1, _HOP)
-    energy = np.log1p(1000 * np.sqrt(np.mean(np.square(frames), axis=1)))
-    return np.maximum(np.diff(energy, prepend=energy[:1]), 0)
-
-
-def _fit_beat_grid(onset: np.ndarray, period: float) -> tuple[float, float]:
-    """The (period, phase) in frames whose beat comb lands on the most onset energy.
-
-    A generated take keeps close to the tempo it was asked for, so the search
-    stays within a few percent of it rather than risking a half- or double-time grid.
-    """
-    best = (period, 0.0, -1.0)
-    for candidate in period * np.linspace(0.97, 1.03, 25):
-        ticks = np.arange(0, onset.size - candidate, candidate)
-        for phase in np.arange(0, candidate, 1.0):
-            score = onset[np.round(ticks + phase).astype(int) % onset.size].mean()
-            if score > best[2]:
-                best = (candidate, phase, score)
-    return best[0], best[1]
-
-
-def _snap(onset: np.ndarray, frame: float) -> int:
-    """The strongest onset within a few frames of a grid line, against slow tempo drift."""
-    centre = int(round(frame))
-    lo, hi = max(centre - 3, 0), min(centre + 4, onset.size)
-    return lo + int(np.argmax(onset[lo:hi]))
+    return np.array([snap_to_onset(onset, frame) * _HOP for frame in bars], dtype=np.int64)
 
 
 def _half_fade() -> int:

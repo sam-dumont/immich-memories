@@ -66,6 +66,15 @@ moves. A film re-rendered from a saved cut gets the new joins; a year film with 
 changes the most. `defaults.transition: crossfade` or `cut` keeps one join everywhere, and the new
 `dip` dips at every join. See [How shots join](../../make/titles-maps-music.md#how-shots-join).
 
+### Music comes before the film
+
+The film's music is now chosen or made before the film is drawn, so its cuts can land on the beat
+([how](../../make/titles-maps-music.md#cuts-on-the-beat)). With a render worker and a music server on
+two machines, music used to be made while the worker rendered; that overlap is gone, so such a run
+takes as long as the music and the render added together, about a minute more on a three-minute
+film. A film can run up to one beat longer or shorter than before. Nothing to change in your
+config.
+
 ### The images run Python 3.13
 
 The app image and both inference images (CPU and CUDA) moved from Python 3.11 to 3.13. A container

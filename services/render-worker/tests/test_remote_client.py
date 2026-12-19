@@ -354,17 +354,12 @@ def test_worker_failures_stop_without_publishing_or_leaking_tokens(tmp_path, mon
     assert not (tmp_path / "film.mp4").exists()
 
 
-class _SlowMusic:
-    """The music backend: a real tone, made while the test watches whether the render runs."""
+class _Music:
+    """The music backend: a real tone, recording whether the worker was drawing the film."""
 
-    def __init__(self, rendering, *, expect_overlap):
-        import threading
-
+    def __init__(self, rendering):
         self.rendering = rendering
-        self.expect_overlap = expect_overlap
-        self.started = threading.Event()
         self.heard_render_running: list[bool] = []
-        self.stems_during_render: list[bool] = []
 
     async def __call__(self, *, timeline, output_dir, **_kwargs):
         import subprocess
@@ -374,11 +369,7 @@ class _SlowMusic:
             MusicGenerationResult,
         )
 
-        if self.expect_overlap:
-            # The music may start a moment before the worker's render call: wait for it.
-            self.rendering.wait(30)
         self.heard_render_running.append(self.rendering.is_set())
-        self.started.set()
         track = output_dir / f"take_{len(self.heard_render_running)}.wav"
         subprocess.run(
             ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=d=6", str(track)],
@@ -389,7 +380,7 @@ class _SlowMusic:
         )
 
 
-def _music_run(tmp_path, monkeypatch, *, fails, music_url="http://music.example.lan:8000"):
+def _music_run(tmp_path, monkeypatch, *, fails):
     import threading
 
     from immich_memories.config.models.render import RenderWorkerConfig
@@ -404,31 +395,22 @@ def _music_run(tmp_path, monkeypatch, *, fails, music_url="http://music.example.
         worker_base_url="http://127.0.0.1", worker_token=WORKER_TOKEN
     )
     params.config.ace_step.enabled = True
-    params.config.ace_step.api_url = music_url
+    params.config.ace_step.api_url = "http://music.example.lan:8000"
     params.config.ace_step.model_variant = "xl-turbo"  # states the server runs XL: no probe
-    overlaps = music_url != "http://localhost:8000"
     params.original_audio = False  # the stub film is silent: music is its only sound
     rendering = threading.Event()
-    music = _SlowMusic(rendering, expect_overlap=overlaps)
+    music = _Music(rendering)
     # WHY: the music model is the boundary; mood, plan, mix and the worker API stay real.
     monkeypatch.setattr("immich_memories.audio.music_generator.generate_music_for_video", music)
-
-    async def separate(_config, _track, _output_dir, _progress=None):
-        music.stems_during_render.append(rendering.is_set())
-
-    # WHY: the stem separator may be the worker's GPU; the test asks when it is used.
-    monkeypatch.setattr("immich_memories.audio.music_pipeline.separate_track", separate)
+    requests: list[dict] = []
 
     class Renderer:
         def health(self):
             return {"ready": True, "accelerated": False}
 
         def render(self, request, directory, progress):
+            requests.append(request)
             rendering.set()
-            # The film is still being drawn when its music starts.
-            if overlaps:
-                music.started.wait(30)
-            rendering.clear()
             if fails:
                 raise RuntimeError("the encoder stopped")
             return stub_artifact(
@@ -456,35 +438,26 @@ def _music_run(tmp_path, monkeypatch, *, fails, music_url="http://music.example.
         if fails:
             with pytest.raises(GenerationError):
                 generate_memory(params, run_tracker=tracker)
-            return music, None
-        return music, generate_memory(params, run_tracker=tracker)
+            return music, None, requests
+        return music, generate_memory(params, run_tracker=tracker), requests
 
 
-def test_a_remote_films_music_is_made_while_the_worker_renders_it(tmp_path, monkeypatch):
+def test_a_remote_films_music_is_made_before_the_worker_draws_it(tmp_path, monkeypatch):
+    """Music first, so the cuts can land on its beat (#2473); the same take is mixed in after."""
     from immich_memories.processing.probe_cache import ProbeCache
 
-    music, film = _music_run(tmp_path, monkeypatch, fails=False)
+    music, film, requests = _music_run(tmp_path, monkeypatch, fails=False)
 
-    assert music.heard_render_running == [True]  # one take, made during the render
-    assert music.stems_during_render == [False]  # its stems wait for the worker's GPU
+    assert music.heard_render_running == [False]  # one take, made before the film was drawn
     assert ProbeCache().get(film).has_audio
+    # A steady tone has no beat: the worker is asked for the cut as it was.
+    assert requests[0].plan.beats == []
 
 
-def test_music_served_from_the_workers_host_is_made_after_the_film(tmp_path, monkeypatch):
-    """The worker and the music server on one machine may share one card: no overlap."""
-    music, film = _music_run(tmp_path, monkeypatch, fails=False, music_url="http://localhost:8000")
+def test_a_failed_render_makes_no_second_take(tmp_path, monkeypatch):
+    music, _, _ = _music_run(tmp_path, monkeypatch, fails=True)
 
-    assert music.heard_render_running == [False]  # one take, made once the film was back
-    assert film is not None
-
-
-def test_a_failed_render_leaves_no_music_running(tmp_path, monkeypatch):
-    import threading
-
-    music, _ = _music_run(tmp_path, monkeypatch, fails=True)
-
-    assert music.heard_render_running == [True]
-    assert not [thread for thread in threading.enumerate() if thread.name == "early-music"]
+    assert music.heard_render_running == [False]
 
 
 @pytest.mark.parametrize(

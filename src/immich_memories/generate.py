@@ -21,7 +21,7 @@ from immich_memories.generate_delivery import (
     deliver_with_operational_progress,
     safe_delivery_message,
 )
-from immich_memories.generate_music_early import EarlyMusic
+from immich_memories.generate_music_first import FilmMusic, make_film_music
 from immich_memories.generate_settings import run_music_phase
 from immich_memories.operational_warnings import render_warning
 from immich_memories.operations.cancellation import PipelineCancelled
@@ -138,6 +138,10 @@ class GenerationParams:
     editorial_render_timing: dict | None = None
     # Selected sources preparation could not render, which left the film (#2679).
     departed_sources: tuple[str, ...] = ()
+    # The film's music is made before it is drawn: its beats, in seconds, and the beat's
+    # length. Assembly moves each join onto a beat it can reach (#2473).
+    beat_times: tuple[float, ...] = ()
+    beat_period: float = 0.0
     editorial_duration_realization: dict | None = None
     # The attempt the cut was selected from, so the run id can find its plan and trace.
     editorial_attempt_dir: Path | None = None
@@ -389,9 +393,12 @@ def _complete_music_phase(
     operational: OperationalProgress,
     progress: PipelineProgress,
     mute_windows: list[tuple[float, float]] | None = None,
-    early: EarlyMusic | None = None,
+    music: FilmMusic | None = None,
 ):
-    """Run or explicitly skip music while emitting the shared outer phase."""
+    """Run or explicitly skip music while emitting the shared outer phase.
+
+    ``music`` is the track made before the film was drawn, which is mixed as it is.
+    """
     if not params.original_audio:
         from immich_memories.generate_music import mute_original_audio
 
@@ -416,7 +423,7 @@ def _complete_music_phase(
         run_tracker,
         encoding_plan=encoding_plan,
         mute_windows=mute_windows,
-        early=early,
+        music=music,
     )
     progress.report(
         "music",
@@ -430,6 +437,45 @@ def _complete_music_phase(
         render_warning(result.warning) if result.warning else "Music ready",
     )
     return result
+
+
+def _music_first(
+    params: GenerationParams,
+    run_output_dir: Path,
+    run_tracker: RunTracker,
+    progress: PipelineProgress,
+    phase_times: dict[str, float],
+    *,
+    deferred: bool,
+) -> tuple[GenerationParams, FilmMusic | None]:
+    """Make the film's music before drawing it, and hand its beats to the render.
+
+    No music (None) leaves it to after the render. Its progress is its own step,
+    ``music_first``: the public phases and the bar only move forward, and the music
+    phase after the render mixes it in. A deferred run (the worker) leaves its music to
+    the app that asked for the film.
+    """
+    if deferred or params.no_music:
+        return params, None
+    from immich_memories.tracking import timing
+
+    def report(_phase: str, fraction: float, message: str) -> None:
+        progress.report("music_first", fraction, message)
+
+    report("music", 0.0, coded(Stage.RENDER_MUSIC))
+    run_tracker.start_phase("music", 1)
+    with timing.span("render.music_first") as span:
+        try:
+            music = make_film_music(params, run_output_dir, report)
+        except Exception:  # WHY: optional music never costs the film; it is tried again after
+            logger.warning("Music could not be made before the render; it is made after it")
+            logger.debug("Music first failed", exc_info=True)
+            music = None
+    phase_times["music"] = span.duration
+    run_tracker.complete_phase(items_processed=1 if music is not None else 0)
+    if music is not None and music.beats:
+        params = replace(params, beat_times=music.beats, beat_period=music.period)
+    return params, music
 
 
 def _fail_run_if_running(run_tracker: RunTracker, message: str) -> None:
@@ -484,12 +530,8 @@ def _clear_run_intermediates(
     params: GenerationParams,
     assembly_clips: list,
     run_output_dir: Path,
-    early: EarlyMusic | None = None,
 ) -> None:
     """Cleanup never masks the outcome of the run it is closing."""
-    if early is not None:
-        # A render that failed or stopped takes its music with it, never leaving it running.
-        early.cancel()
     try:
         if params.debug_preserve_intermediates:
             keep_temp_clips(assembly_clips, run_output_dir / ".intermediates")
@@ -622,8 +664,7 @@ def _generate_memory_inner(
 
     assembly_clips: list = []  # WHY: populated in try, needed in finally for cleanup
     pending_error: GenerationError | None = None
-    # A deferred caller (the worker) owns its music; only a run that mixes here starts it early.
-    early = EarlyMusic.for_run(params, run_output_dir, deferred=defer_finalization)
+    music: FilmMusic | None = None
 
     try:
         from immich_memories.tracking import timing
@@ -640,6 +681,10 @@ def _generate_memory_inner(
         # Selection has closed its scorers. Reap the warm reader and idle native buffers
         # before source preparation and titles compete for the same device memory.
         run_sync(local_models.release(unused_buffers=True))
+        # The music comes first, so the film's cuts can land on its beat (#2473).
+        params, music = _music_first(
+            params, run_output_dir, run_tracker, pp, _phase_times, deferred=defer_finalization
+        )
         prepared = render_base(
             params,
             requested_output_path,
@@ -648,7 +693,6 @@ def _generate_memory_inner(
             operational,
             pp,
             _phase_times,
-            early=early,
         )
         assembly_clips = list(prepared.assembly_clips)
         result_path = prepared.path
@@ -676,9 +720,9 @@ def _generate_memory_inner(
                 operational,
                 pp,
                 mute_windows=prepared.music_mute_windows,
-                early=early,
+                music=music,
             )
-        _phase_times["music"] = music_span.duration
+        _phase_times["music"] = _phase_times.get("music", 0.0) + music_span.duration
         prepared = _with_decode_kept(prepared, worker_video)
 
         final_probe = prepared.publish(decode_check)
@@ -732,7 +776,7 @@ def _generate_memory_inner(
         _fail_run_if_running(run_tracker, safe_msg)
         pending_error = GenerationError(f"Generation failed: {safe_msg}")
     finally:
-        _clear_run_intermediates(params, assembly_clips, run_output_dir, early)
+        _clear_run_intermediates(params, assembly_clips, run_output_dir)
         set_current_run_id(None)
 
     assert pending_error is not None  # one of the non-delivery exception branches set it

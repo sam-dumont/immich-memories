@@ -1,0 +1,92 @@
+"""The film's music, made before the film is drawn, so its cuts can land on the beat (#2473).
+
+A film used to get its music after it was rendered, from the finished film's length.
+Now the cut is laid out first, without reading any media (the same layout a render
+worker is checked against), the music is made or chosen for that film, and its beats
+are measured. Assembly then moves each join onto a beat it can reach
+(`processing.beat_cuts`), locally or on a worker, and the same music is mixed into the
+film once it is drawn. This replaces the head start a remote render used to give its
+music (#2723): the music now comes first on every path.
+
+A film whose layout cannot be read gets its music after the render, as before, with
+its cuts where selection put them. So does a film whose music has no clear beat.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from immich_memories.generate import GenerationParams
+    from immich_memories.generate_music import MusicSelection
+
+logger = logging.getLogger(__name__)
+
+# The beat pass may lengthen the film by up to a beat: the music runs on past the
+# longest film the layout allows, and the mixer fades it out with the film.
+_BEAT_ROOM_SECONDS = 2.0
+MUSIC_WORK_DIR = ".music-first"
+
+
+@dataclass(frozen=True)
+class FilmMusic:
+    """The track a film will be mixed with, and the beats its cuts are moved onto."""
+
+    selection: MusicSelection
+    beats: tuple[float, ...] = ()
+    period: float = 0.0
+
+
+def planned_film(params: GenerationParams, directory: Path):
+    """The clips, longest length and frame rate the cut will render to, read before drawing it."""
+    from immich_memories.processing.remote_render import expected_film
+    from immich_memories.processing.remote_render_plan import planned_cut
+
+    params, cut = planned_cut(params)
+    return expected_film(params, cut, directory)
+
+
+def make_film_music(
+    params: GenerationParams,
+    run_output_dir: Path,
+    report_fn: Callable[[str, float, str], None] | None = None,
+) -> FilmMusic | None:
+    """Make or choose the music for the film the cut will render to; None leaves it for later."""
+    from immich_memories.audio.beat_grid import music_beats
+    from immich_memories.generate_music import resolve_music, transition_overlap_seconds
+
+    try:
+        clips, longest, fps = planned_film(params, run_output_dir)
+    except Exception:  # WHY: a layout that cannot be read costs the cuts their beat, not the film
+        logger.warning("The film could not be laid out before drawing it; music comes after")
+        logger.debug("Planned film unreadable", exc_info=True)
+        return None
+    work_dir = run_output_dir / MUSIC_WORK_DIR
+    work_dir.mkdir(parents=True, exist_ok=True)
+    selection = resolve_music(
+        config=params.config,
+        music_path=params.music_path,
+        no_music=params.no_music,
+        assembly_clips=list(clips),
+        run_output_dir=run_output_dir,
+        work_dir=work_dir,
+        memory_type=params.memory_type,
+        report_fn=report_fn,
+        transition_overlap=transition_overlap_seconds(
+            params.transition, params.transition_duration
+        ),
+        editorial_attempt_dir=params.editorial_attempt_dir,
+        video_duration=longest + _BEAT_ROOM_SECONDS,
+        fps=fps,
+    )
+    if selection.path is None:
+        return FilmMusic(selection)
+    beats, period = music_beats(selection.path, None)
+    if beats:
+        logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
+    return FilmMusic(selection, beats, period)

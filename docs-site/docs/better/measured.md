@@ -121,10 +121,10 @@ Per step, on the same worker and Mac:
 
 The GPU frames land within a few 10-bit code values of the CPU result.
 
-Generated music now starts while a render worker renders, when the music server is on another
-machine. A three-minute, 47-clip film rendered on the same NVENC worker with an ACE-Step XL server
-on another machine took 376 and 433 seconds with music after the render, and 289 and 345 seconds
-with the two overlapping (two runs each).
+From 1.0 to 1.1, generated music started while a render worker rendered, when the music server was
+on another machine: a three-minute, 47-clip film went from 376 and 433 seconds to 289 and 345 (two
+runs each). From 1.2.0 the music comes first again, so the cuts can land on its beat, and that
+saving is gone.
 
 ## Hosted reader: time and cost per provider {#hosted-reader-time-and-cost}
 

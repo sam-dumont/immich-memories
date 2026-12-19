@@ -87,6 +87,8 @@ def generation_params(
         client=client,
         transition=request.plan.transition,
         transition_duration=request.plan.transition_duration,
+        beat_times=tuple(request.plan.beats),
+        beat_period=request.plan.beat_period,
         output_resolution=request.output.resolution,
         output_orientation=request.output.orientation,
         output_crf=request.output.crf,
