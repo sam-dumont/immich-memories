@@ -516,3 +516,33 @@ def test_a_second_run_asks_only_about_new_places_and_never_twice_about_nothing()
         later.localities_at([(51.1682, 4.3931, None)])[0] == "Antwerpen"
     )  # a second surface, no new question
     assert len(nominatim.asked) == 3
+
+
+def test_a_stay_is_labelled_with_its_village_before_its_town():
+    answers = {
+        48.85: {"village": "Harbour", "town": "Clifftown", "country_code": "fr"},
+        48.86: {"village": "Harbour", "town": "Clifftown", "country_code": "fr"},
+    }
+    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
+
+    assert names.localities_at((lat, 2.35, "France") for lat in answers) == ["Harbour"] * 2
+
+
+def test_a_stay_across_villages_of_one_city_keeps_the_city():
+    answers = {
+        48.85: {
+            "city": "River City",
+            "village": "Harbour",
+            "town": "Clifftown",
+            "country_code": "fr",
+        },
+        48.86: {
+            "city": "River City",
+            "village": "Hilltop",
+            "town": "Clifftown",
+            "country_code": "fr",
+        },
+    }
+    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
+
+    assert names.localities_at((lat, 2.35, "France") for lat in answers) == ["River City"] * 2

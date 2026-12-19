@@ -206,7 +206,7 @@ def _stay_labels(members: list[int], addresses: Sequence[Address]) -> dict[int, 
         # retain their parent locality rather than inheriting a guessed district.
         if len(counts) == 1 or count / len(members) >= COVERING_SHARE:
             return {i: label for i in members if districts[i] == label}
-    common = shared_place_name([addresses[i] for i in members], ("city", "town", "village"))
+    common = shared_place_name([addresses[i] for i in members], ("city", "village", "town"))
     return dict.fromkeys(members, common) if common else {}
 
 
