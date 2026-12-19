@@ -1,8 +1,8 @@
-"""A video cut's margin sound holds what its picture plays, wherever the cut really starts (#2474).
+"""A video cut's margin sound holds what its picture plays (#2474).
 
-A stream-copied segment opens on the keyframe before its window, so its picture and
-sound begin up to a GOP early. The margin sound reaches back far enough to hold
-that, and the picture's sound is found in it by its content, to the millisecond.
+A stream-copied segment starts on its window, even mid-GOP (#3153). The picture's
+sound is found in the margin sound by its content, to the millisecond, and sits where
+the window starts.
 """
 
 from __future__ import annotations
@@ -36,15 +36,6 @@ def _video(path: Path, gop: int) -> Path:
     return path
 
 
-def _first_keyframe_at_or_before(path: Path, second: float) -> float:
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
-         "-show_entries", "frame=pts_time", "-of", "csv=p=0", str(path)],
-        check=True, capture_output=True, text=True,
-    ).stdout  # fmt: skip
-    return max(t for t in map(float, out.replace(",", " ").split()) if t <= second + 1e-6)
-
-
 def _audio_lead(segment: Path) -> float:
     """How much earlier than its first frame a copied segment's sound starts."""
     out = subprocess.run(
@@ -74,9 +65,9 @@ def test_a_copied_cut_is_found_in_its_margin_sound(tmp_path: Path, gop: int, sta
 
     assert located is not None
     before, after = located
-    # The picture's sound starts where the copied cut does: on its keyframe, give or take
-    # the audio packet it opens on, exactly as the segment itself plays it.
-    played_from = _first_keyframe_at_or_before(source, start) - _audio_lead(segment)
+    # The picture's sound starts on the window, give or take the audio packet the
+    # segment opens on, exactly as the segment itself plays it.
+    played_from = start - _audio_lead(segment)
     assert margin_start(start) + before == pytest.approx(played_from, abs=0.025)
     assert after > 0.7
 

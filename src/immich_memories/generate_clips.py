@@ -323,11 +323,11 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
         # The sound around the window, while the source is on disk, for a J or L cut (#2474).
         extract_margin_sound(video_path, start_time, end_time, segment_path)
 
-        # WHY: extract_clip with -c copy can produce files shorter OR longer
-        # than requested due to keyframe boundaries. Use min(actual, nominal)
-        # so we never claim more duration than the file actually has (prevents
-        # frame underruns) but also never more than what was requested
-        # (prevents audio starting early).
+        # WHY: the segment plays its window. A copy starts on the window (#3153), and
+        # its length runs a few frames past the request, to the packets the copy kept,
+        # and past the window by the footage asked for after it. The window caps it;
+        # a file shorter than the window (a damaged source) caps it lower, so a clip
+        # never claims frames it does not have.
         nominal_duration = end_time - start_time
         actual_duration = (
             probe_file_duration(segment_path, probe_cache=extraction.probe_cache)
@@ -354,12 +354,13 @@ def _footage_past(clip, end_time: float) -> float:
 
 def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: float) -> float:
     """Seconds the segment's picture runs past the window it plays; none for a Live Photo."""
-    from immich_memories.processing.beat_cuts import VIDEO_REACH_SECONDS
-
     if clip.editorial_live_manifest is not None:
         return 0.0
     actual = probe_file_duration(segment_path, probe_cache=extraction.probe_cache)
-    return min(VIDEO_REACH_SECONDS, max(0.0, (actual or duration) - duration))
+    # The source past the window is what the cut asked for; frames a copy carries
+    # beyond its request, to finish its last packets, are not footage to reach into.
+    past = _footage_past(clip, segment_window(extraction.params, clip)[1])
+    return min(past, max(0.0, (actual or duration) - duration))
 
 
 def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: float):

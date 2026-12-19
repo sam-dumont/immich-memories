@@ -4,9 +4,8 @@ A prepared video segment holds exactly the selected window, so the sound a split
 lets lead or trail the picture has to be read from the source while it is on disk:
 `extract_margin_sound` keeps it, losslessly, in a file beside the segment.
 
-A segment cut by stream copy starts on the keyframe before the window, not on the
-window itself, so where the picture's sound sits in that file is measured rather than
-assumed, and the file reaches back far enough to hold it: `locate_picture_sound` finds the loudest second the picture plays inside it.
+Where the picture's sound sits in that file is measured rather than assumed:
+`locate_picture_sound` finds the loudest second the picture plays inside it.
 Sound that cannot be found (silence, a source without audio) is no split, never a
 guess, and the clip keeps its sound with its picture.
 """
@@ -24,9 +23,6 @@ from immich_memories.processing.split_edits import MARGIN_SECONDS
 logger = logging.getLogger(__name__)
 
 MARGIN_SUFFIX = ".sound.m4a"
-# A stream-copied segment opens on the keyframe before its window, up to a GOP early:
-# the margin reaches back this much further so the picture's sound is still inside it.
-_KEYFRAME_REACH = 3.0
 # Sound is matched at this rate: a sample is an eighth of a millisecond.
 _MATCH_RATE = 8_000
 # The stretch of the picture's sound matched against the file.
@@ -54,7 +50,7 @@ def margin_sound_path(segment: Path) -> Path:
 
 def margin_start(start: float) -> float:
     """Where in the source a window's margin sound begins: its clock's zero."""
-    return max(0.0, start - MARGIN_SECONDS - _KEYFRAME_REACH)
+    return max(0.0, start - MARGIN_SECONDS)
 
 
 def extract_margin_sound(source: Path, start: float, end: float, segment: Path) -> Path | None:

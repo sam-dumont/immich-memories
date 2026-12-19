@@ -211,6 +211,15 @@ class ClipExtractor:
         return buffered_segment, output_filename
 
     def _extract_copy(self, segment: ClipSegment, output_path: Path) -> None:
+        """Copy a window's packets; the container's edit list starts it on the window.
+
+        WHY (#3153): a copy can only start on the keyframe before the window, so the
+        frames up to the window come along with negative timestamps. Left as they are,
+        the muxer writes an edit list that skips them, and FFmpeg decodes from the
+        window's first frame with its sound in step. `-avoid_negative_ts make_zero`
+        shifted them to zero instead: every film played up to a GOP early, and the
+        sound trailed the picture by the B-frame delay.
+        """
         validate_video_path(segment.source_path, must_exist=True)
         cmd = [
             "ffmpeg",
@@ -223,8 +232,6 @@ class ClipExtractor:
             str(segment.duration),
             "-c",
             "copy",
-            "-avoid_negative_ts",
-            "make_zero",
             str(output_path),
         ]
 
