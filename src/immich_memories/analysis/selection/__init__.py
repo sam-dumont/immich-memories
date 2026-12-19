@@ -10,6 +10,8 @@ __all__ = [
     "pick_contract",
     "picture_admission",
     "replacement_pool",
+    "screen_time",
+    "slot_repeats",
     "story_planner",
     "trim",
     "vote",

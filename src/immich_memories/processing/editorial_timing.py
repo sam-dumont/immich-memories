@@ -95,8 +95,14 @@ class EditorialTimingPolicy:
             transition_duration=self.transition_duration,
         ).content_budget
 
-    def resolve(self, carriers: list[dict], assets: Mapping) -> TimelinePlan:
-        """Reserve selected title overhead and credit the configured transition overlap."""
+    def resolve(
+        self, carriers: list[dict], assets: Mapping, screen_seconds: float | None = None
+    ) -> TimelinePlan:
+        """Reserve selected title overhead and credit the configured transition overlap.
+
+        ``screen_seconds`` is the cut's time on screen when shared slots count a shot once
+        (`analysis.selection.screen_time`); without it, every shot's seconds add up.
+        """
         ids = [row["asset_id"] for row in carriers]
         if len(ids) != len(set(ids)) or any(key not in assets for key in ids):
             raise ValueError("Editorial timing escaped selected source metadata")
@@ -115,7 +121,11 @@ class EditorialTimingPolicy:
         return finalize_selected_timeline(
             preliminary,
             selected,
-            selected_duration=sum(row["seconds"] for row in carriers),
+            selected_duration=(
+                sum(row["seconds"] for row in carriers)
+                if screen_seconds is None
+                else screen_seconds
+            ),
             title_settings=titles,
             memory_type=self.memory_type,
             transition_mode=self.transition,

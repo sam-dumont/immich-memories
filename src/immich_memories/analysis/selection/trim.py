@@ -20,6 +20,7 @@ def trim_to_timing_budget(
     vouched: Callable[[Mapping[str, Any]], bool] = lambda _carrier: True,
     era_of: Callable[[str], str | None] | None = None,
     floor_for_stills: float | None = None,
+    screen_seconds: Callable[[list[dict]], float] | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Drop carriers until their minimum content fits the production content budget of what remains.
 
@@ -32,13 +33,15 @@ def trim_to_timing_budget(
     (`era_of`), a partition's only shot goes after every other. A dropped carrier carries the
     reason it was cut, which the selection sheet prints. `floor_for_stills`, when given, is a
     still's minimum instead of `min_seconds`: a longer photo duration keeps fewer stills.
+    `screen_seconds`, when given, counts the minimum holds as they show on screen, a shared
+    slot's shots once (`analysis.selection.screen_time`).
     """
 
     kept = carriers.copy()
     dropped: list[dict] = []
     while kept:
         budget = content_budget_of(kept)
-        if _minimum_content(kept, min_seconds, floor_for_stills) <= budget + 1e-6:
+        if _minimum_content(kept, min_seconds, floor_for_stills, screen_seconds) <= budget + 1e-6:
             break
         counts: dict[str, int] = {}
         for c in kept:
@@ -77,16 +80,25 @@ def trim_to_timing_budget(
 
 
 def _minimum_content(
-    carriers: list[dict], min_seconds: float, floor_for_stills: float | None
+    carriers: list[dict],
+    min_seconds: float,
+    floor_for_stills: float | None,
+    screen_seconds: Callable[[list[dict]], float] | None = None,
 ) -> float:
     from immich_memories.speech.cuts import minimum_duration
 
-    return sum(
-        minimum_duration(
-            c, min_seconds if floor_for_stills is None else hold_floor(c, floor_for_stills)
-        )
+    shortest = [
+        c
+        | {
+            "seconds": minimum_duration(
+                c, min_seconds if floor_for_stills is None else hold_floor(c, floor_for_stills)
+            )
+        }
         for c in carriers
-    )
+    ]
+    if screen_seconds is not None:
+        return screen_seconds(shortest)
+    return sum(c["seconds"] for c in shortest)
 
 
 _DROP_ORDER = {"none": 0, "glimpse": 1, "minor": 2, "major": 3, "dominant": 4}

@@ -9,11 +9,13 @@ that build one.
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from operator import itemgetter
+from pathlib import Path
 from typing import Any
 
 from immich_memories.analysis.audience import shareability as _share
@@ -34,6 +36,8 @@ from immich_memories.analysis.film.material import Material, UnitBuilder, Wall
 from immich_memories.analysis.selection.completion import RetainedMotion
 from immich_memories.analysis.selection.final_hash_review import Admits, review_cut_by_cached_hashes
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
+from immich_memories.analysis.selection.screen_time import ScreenTime
+from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.trim import trim_to_timing_budget
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
 from immich_memories.analysis.structure.record import shave_content_duration
@@ -44,7 +48,9 @@ from immich_memories.analysis.structure.unvouched_filler import (
     owner_vouches_for,
 )
 from immich_memories.operations.cut_progress import StageUpdate, announce_stage
+from immich_memories.processing.slot_timing import slot_entrances
 from immich_memories.progress_text import Stage
+from immich_memories.security import write_secret_file
 
 
 def announce_count(pictures: int, point: Stage) -> None:
@@ -102,6 +108,50 @@ class PlanRun:
     bind_stitch: Callable[[dict], dict] | None = None
     # The shortest the fit may cut a still to; a longer photo duration raises it (#2131).
     still_floor: float = MIN_CARRIER_SECONDS
+    # The cut's time on screen, its shared slots counted once (#2468).
+    screen: ScreenTime = field(default_factory=ScreenTime)
+
+    def screen_seconds(self, carriers: list[dict] | None = None) -> float:
+        """Seconds the cut (``carriers``, else the run's own) takes on screen."""
+        return self.screen.seconds(self.carriers if carriers is None else carriers)
+
+    def shave(self) -> None:
+        """Shorten holds until the cut's screen time fits the cap."""
+        self.shaved += shave_content_duration(
+            self.carriers,
+            self.final_content_cap,
+            floor_for_stills=self.still_floor,
+            screen_seconds=self.screen.seconds,
+        )
+
+
+def record_slot_repeats(run: PlanRun, repeats: SlotRepeats, audit_dir: Path) -> None:
+    """Mark on each kept shot the neighbours it repeats, so no slot puts two takes of one
+    picture side by side (#2468), and keep what was read for the audit."""
+    readings = repeats.mark(run.carriers)
+    layout = run.screen.layout(run.carriers)
+    write_secret_file(
+        audit_dir / "slot-repeats.private.json",
+        json.dumps(
+            {
+                "readings": [
+                    {
+                        "shots": [read.first, read.second],
+                        "hash_distance": read.hash_distance,
+                        "scene_similarity": read.scene_similarity,
+                        "repeat": repeats.alike(read.first, read.second),
+                    }
+                    for read in readings
+                ],
+                "slots": [list(slot.asset_ids) for slot in layout.slots] if layout else [],
+                "entrances": list(slot_entrances(layout.slots)) if layout else [],
+                "shots": len(run.carriers),
+                "screen_seconds": round(run.screen_seconds(), 3),
+                "seconds": round(sum(float(c["seconds"]) for c in run.carriers), 3),
+            },
+            separators=(",", ":"),
+        ),
+    )
 
 
 def resolve_motion_and_timing(
@@ -118,7 +168,7 @@ def resolve_motion_and_timing(
     run.motion_metrics = retained_motion.metrics
     run.carriers = retire_unprojectable(run.carriers, source, run.cut_carriers)
     if ports.resolve_windows is not None:
-        run.carriers = ports.resolve_windows(_grown_holds(run.carriers, source))
+        run.carriers = ports.resolve_windows(_grown_holds(run.carriers, source, run.screen))
     if ports.resolve_speech is not None:
         chosen = {c["asset_id"]: float(c["seconds"]) for c in run.carriers}
         run.carriers = _spoken_within_shares(ports.resolve_speech(run.carriers), chosen, source)
@@ -132,20 +182,19 @@ def resolve_motion_and_timing(
         raise ValueError("Editorial render timing disagrees with the requested memory")
     run.carriers, dropped = trim_to_timing_budget(
         run.carriers,
-        lambda cs: timing.resolve(cs, source.assets).content_budget,
+        lambda cs: timing.resolve(cs, source.assets, run.screen.seconds(cs)).content_budget,
         MIN_CARRIER_SECONDS,
         protected=frozenset(source.owner_required_asset_ids),
         vouched=partial(owner_vouches_for, evidence=filler_evidence(source)),
         era_of=voiced_era_of(source.intent),
         floor_for_stills=run.still_floor,
+        screen_seconds=run.screen.seconds,
     )
     run.cut_carriers.extend(dropped)
-    run.render_timeline = timing.resolve(run.carriers, source.assets)
+    run.render_timeline = timing.resolve(run.carriers, source.assets, run.screen_seconds())
     run.final_content_cap = run.render_timeline.content_budget
-    run.shaved += shave_content_duration(
-        run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
-    )
-    if sum(c["seconds"] for c in run.carriers) > run.final_content_cap:
+    run.shave()
+    if run.screen_seconds() > run.final_content_cap:
         raise ValueError("Editorial minimum content cannot fit the production title budget")
 
 
@@ -162,7 +211,9 @@ def _spoken_within_shares(
     return within_era_shares(carriers, chosen, budget, era_of)
 
 
-def _grown_holds(carriers: list[dict], source: StructurePlanningInput) -> list[dict]:
+def _grown_holds(
+    carriers: list[dict], source: StructurePlanningInput, screen: ScreenTime
+) -> list[dict]:
     """The cut with its videos' holds grown into the content budget the film has left (#2090).
 
     Only a film short by at least one shot's minimum hold is short: anything less is the
@@ -170,8 +221,9 @@ def _grown_holds(carriers: list[dict], source: StructurePlanningInput) -> list[d
     """
     if source.render_timing is None:
         return carriers
-    budget = source.render_timing.resolve(carriers, source.assets).content_budget
-    spare = budget - sum(c["seconds"] for c in carriers)
+    on_screen = screen.seconds(carriers)
+    budget = source.render_timing.resolve(carriers, source.assets, on_screen).content_budget
+    spare = budget - on_screen
     if spare < MIN_CARRIER_SECONDS:
         return carriers
     # A film about the dates grows each occurrence's videos within its even share of the time.
@@ -191,18 +243,16 @@ def admit_retained_originals(
     run.carriers = admitted
     if not changed:
         return
-    run.shaved += shave_content_duration(
-        run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
-    )
+    run.shave()
     if source.render_timing is not None:
-        resolved = source.render_timing.resolve(run.carriers, source.assets)
+        resolved = source.render_timing.resolve(run.carriers, source.assets, run.screen_seconds())
         run.final_content_cap = min(run.final_content_cap, resolved.content_budget)
-        run.shaved += shave_content_duration(
-            run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
+        run.shave()
+        run.render_timeline = source.render_timing.resolve(
+            run.carriers, source.assets, run.screen_seconds()
         )
-        run.render_timeline = source.render_timing.resolve(run.carriers, source.assets)
         run.final_content_cap = min(run.final_content_cap, run.render_timeline.content_budget)
-    if sum(carrier["seconds"] for carrier in run.carriers) > run.final_content_cap:
+    if run.screen_seconds() > run.final_content_cap:
         raise ValueError(
             "Original Live still disposition cannot fit without removing selected pictures"
         )
@@ -251,13 +301,11 @@ def _settle_replacements(run: PlanRun, ports: StructurePlannerPorts, added: Sequ
     run.carriers = [resolved.get(c["asset_id"], c) for c in run.carriers]
     if run.final_content_cap <= 0:
         return
-    run.shaved += shave_content_duration(
-        run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
-    )
+    run.shave()
     # A refill whose own minimum hold (a sentence it cannot cut) runs past the room its slot
     # left does not come in: the removal stands and the slot stays empty, latest refill first.
     for asset in reversed(added):
-        if sum(c["seconds"] for c in run.carriers) <= run.final_content_cap:
+        if run.screen_seconds() <= run.final_content_cap:
             return
         refill = next((c for c in run.carriers if c["asset_id"] == asset), None)
         if refill is None:
@@ -270,9 +318,7 @@ def _settle_replacements(run: PlanRun, ports: StructurePlannerPorts, added: Sequ
                 "review_stage": "final-duplicates",
             }
         )
-        run.shaved += shave_content_duration(
-            run.carriers, run.final_content_cap, floor_for_stills=run.still_floor
-        )
+        run.shave()
 
 
 def final_duplicate_review(
@@ -456,12 +502,15 @@ def trim_to_timing(
         return
     run.carriers, dropped = trim_to_timing_budget(
         run.carriers,
-        lambda cs: source.render_timing.resolve(cs, source.assets).content_budget,
+        lambda cs: (
+            source.render_timing.resolve(cs, source.assets, run.screen.seconds(cs)).content_budget
+        ),
         MIN_CARRIER_SECONDS,
         protected=protected,
         vouched=partial(owner_vouches_for, evidence=filler_evidence(source)),
         era_of=voiced_era_of(source.intent),
         floor_for_stills=run.still_floor,
+        screen_seconds=run.screen.seconds,
     )
     run.cut_carriers.extend(dropped)
     record("timing-trim", {"dropped": [c["asset_id"] for c in dropped], "kept": len(run.carriers)})

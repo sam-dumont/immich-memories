@@ -69,3 +69,20 @@ def test_a_map_trip_previews_its_flights_at_their_own_length():
 
     assert starts["a"][0] == intro
     assert seconds == intro + 4 + card + 3.5 + 5
+
+
+def test_shots_that_share_a_slot_share_its_start_and_its_hold():
+    """A shared slot (#2468) plays its shots at once, as long as its longest."""
+    clips = [
+        AssemblyClip(Path(), length, date="2024-01-01", asset_id=asset_id)
+        for asset_id, length in (("a", 4), ("b", 3), ("c", 2), ("d", 4))
+    ]
+    plan = TimelinePlan(30, 20, 10, 3, 5, 2, 1)
+    titles = TitleScreenSettings(enabled=False, divider_mode="none")
+
+    _, one_by_one = preview_timeline(clips, plan, titles, "cut", 0.5)
+    starts, seconds = preview_timeline(clips, plan, titles, "cut", 0.5, [("b", "c")])
+
+    assert starts["b"] == starts["c"] == (starts["a"][0] + starts["a"][1], 3)
+    assert starts["d"][0] == starts["b"][0] + 3
+    assert seconds == one_by_one - 2

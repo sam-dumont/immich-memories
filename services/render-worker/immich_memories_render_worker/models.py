@@ -98,6 +98,8 @@ class RenderPlan(Contract):
     # The film's music beats, made before the render, for cuts on the beat (#2473).
     beats: list[float] = Field(default_factory=list, max_length=20_000)
     beat_period: float = Field(default=0.0, ge=0, le=4)
+    # Neighbouring clips that share one slot of the canvas, as the app decided (#2468).
+    shared_slots: list[list[UUID]] = Field(default_factory=list, max_length=250)
 
     @model_validator(mode="after")
     def bounded_cut(self):
@@ -106,6 +108,20 @@ class RenderPlan(Contract):
             raise ValueError("a cut cannot repeat an asset")
         if sum(clip.end - clip.start for clip in self.clips) > 3600:
             raise ValueError("a cut cannot exceed one hour of content")
+        return self
+
+    @model_validator(mode="after")
+    def neighbouring_slots(self):
+        ids = [clip.asset_id for clip in self.clips]
+        shared = [asset_id for slot in self.shared_slots for asset_id in slot]
+        if len(set(shared)) != len(shared):
+            raise ValueError("a clip shares at most one slot")
+        for slot in self.shared_slots:
+            if not 2 <= len(slot) <= 3 or any(asset_id not in ids for asset_id in slot):
+                raise ValueError("a shared slot holds two or three clips of the cut")
+            start = ids.index(slot[0])
+            if ids[start : start + len(slot)] != slot:
+                raise ValueError("a shared slot holds neighbouring clips in the cut's order")
         return self
 
 

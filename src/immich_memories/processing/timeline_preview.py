@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,6 +14,7 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.assembly_engine import decide_transitions
 from immich_memories.processing.film_timeline import measure_film_timeline
 from immich_memories.processing.join_policy import fit_joins, overlap_seconds
+from immich_memories.processing.shot_layout import grouped
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.processing.title_inserter import title_borrow
@@ -117,11 +118,26 @@ def _composed(
     return sequence, settings
 
 
+def _sharing(
+    clips: list[AssemblyClip], shared_slots: Sequence[Sequence[str]]
+) -> list[AssemblyClip]:
+    """One shot per shared slot (#2468), as long as its longest shot, with its shots as cells."""
+    return [
+        group[0]
+        if len(group) == 1
+        else replace(group[0], duration=max(c.duration for c in group), cells=tuple(group))
+        for group in grouped(clips, shared_slots)
+    ]
+
+
 def preview_map_extra(
-    clips: list[AssemblyClip], plan: TimelinePlan, titles: TitleScreenSettings
+    clips: list[AssemblyClip],
+    plan: TimelinePlan,
+    titles: TitleScreenSettings,
+    shared_slots: Sequence[Sequence[str]] = (),
 ) -> float:
     """Seconds the film's maps run past the title and cards they replace (on top of the film)."""
-    sequence, settings = _composed(clips, plan, titles)
+    sequence, settings = _composed(_sharing(clips, shared_slots), plan, titles)
     return measure_film_timeline(sequence, settings).map_extra_seconds
 
 
@@ -131,9 +147,13 @@ def preview_timeline(
     titles: TitleScreenSettings,
     transition: str,
     transition_duration: float,
+    shared_slots: Sequence[Sequence[str]] = (),
 ) -> tuple[dict[str, tuple[float, float]], float]:
-    """Content starts and holds, plus film length, using the assembler's boundary policy."""
-    sequence, _ = _composed(clips, plan, titles)
+    """Content starts and holds, plus film length, using the assembler's boundary policy.
+
+    Shots that share a slot share its start and hold.
+    """
+    sequence, _ = _composed(_sharing(clips, shared_slots), plan, titles)
     transitions = fit_joins(
         decide_transitions(sequence, transition_type(transition), transition_duration),
         [clip.duration for clip in sequence],
@@ -143,7 +163,8 @@ def preview_timeline(
     start = 0.0
     for index, clip in enumerate(sequence):
         if not clip.is_title_screen:
-            positions[clip.asset_id] = (start, clip.duration)
+            for shot in clip.cells or (clip,):
+                positions[shot.asset_id] = (start, clip.duration)
         start += clip.duration
         if index < len(transitions):
             start -= overlap_seconds(transitions[index], transition_duration)

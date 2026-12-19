@@ -53,8 +53,43 @@ compression. In an HDR film, a still is rendered in the film's transfer. On Basi
 hardware H.264 but no hardware HEVC prepares photos as SDR H.264, tone-mapping HDR photos first.
 With hardware encoding off, preparation runs in software.
 
-Each shot is one picture on the canvas; no layout puts two pictures in one frame.
-Video clips are never cropped. A landscape clip in a portrait film keeps its whole frame and
+Two or three neighbouring shots of the canvas's other shape (portrait on a landscape canvas,
+landscape on a portrait one) from one occasion (the same day, and within 10 minutes, within 2 km
+or with a person in common) share the canvas, three before two, never under `scale_mode: fit`.
+A frame of 2 % of the short side runs around the cells, and 4 % between two of them. Every cell is filled by
+cropping: a photo is rendered at its cell's size with the `crop` look (around its faces) and no
+move; a video cell is decoded at its cell's size, scaled past it and cropped about its centre (GPU
+scaling included). A shot whose crop would cut one of its Immich faces is not paired, and neither
+is a shot the final duplicate review reads as a repeat of its neighbour (preview hash within 6 bits,
+or scene print similarity of 0.65 or more), even where the review kept both in the film. At most one
+page in six (a shot alone or a shared slot) is a shared slot; when more could form, the ones kept
+are spread across the film.
+The frame and the space around a cell on its way in show the slot's wash: each cell's own picture
+enlarged over its part of the frame (its cell, the frame around it and half of each gap), blurred
+by 10 % of the frame's long side so no shape is left, only its colours and big light areas, the parts
+running into each other only near the gaps. It is made again for every frame. The joins are the
+film's own, predicted from the slot's neighbours when it is put together. Every cell moves on the
+same frames with the same curve. Each slot comes in one of three ways, picked per slot from the
+cut itself (the same cut always gets the same ones, and two slots in a row never share one): the
+cells fade in where they stand, grow in from 85 % of their box, or slide in across the layout,
+neighbours from opposite sides (side by side: top, bottom, top; stacked: left, right, left). The way
+in starts slowly under the incoming join, covering under a third of the way while it plays (0.3 to
+0.5 s), then speeds up once the join is over and lands eased: 0.6 s more for a grow or a slide,
+0.35 s for a fade. The way out is the same reversed, so two slots in a row both move slowly
+through the join between them. The motion sits around the slot's budget, not inside it: the cells
+hold still for the budget less at most 0.25 s at each end, and the slot is made longer by the rest
+of its motion and joins (between two default fades, 1.7 s for a grow or a slide, 1.2 s for a
+fade). A slot of photos makes one push inside every cell at once (zoom 1.0
+to 1.06, the photo move's easing) while the frame and the cells stay where they are; a slot with a
+video holds. The slot's place and date captions are one block,
+the place over the date in the bottom corner. The frame is encoded as an x264 intermediate
+(8-bit SDR, 10-bit in the film's transfer for HDR), with the longest video's audio, and the film
+joins it like any other shot. The slot's budget is its longest shot's, and it counts once, with
+its added motion, against the length budget. Selection counts the cut the same way, with the render's canvas and look: a
+slot is one page and its time counts once (its added motion too, rounded up to pages), so the pages and seconds it frees go to further moments
+through the ordinary passes, depth fill and duplicate checks. Faces are read only at the render: a
+slot they refuse there leaves the film slightly long, and the render trims its holds to fit.
+A video clip playing alone is never cropped. A landscape clip in a portrait film keeps its whole frame and
 [`scale_mode`](config-reference.md) fills the rest: `blur` (default) puts a blurred, zoomed
 copy behind the sharp one, `fit` uses black bars. A photo that does not fill the canvas gets the
 same bands, unless `scale_mode` is `crop` or `auto`: then the photo fills the frame, cut around its

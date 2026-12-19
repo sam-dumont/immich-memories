@@ -37,10 +37,14 @@ class EditorialSelection:
     # Speech heard in a video, as (start, end) seconds on the source's own clock: where a
     # J or L cut may let its sound lead or trail the picture without cutting a word (#2474).
     speech: tuple[tuple[float, float], ...] = ()
+    # Shots of the cut this one repeats by the duplicate review's own reading (its preview
+    # hash or scene print): it never shares a slot with them (#2468).
+    repeats: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         # Read back from JSON, the ranges arrive as lists.
         object.__setattr__(self, "speech", speech_ranges(self.speech))
+        object.__setattr__(self, "repeats", tuple(map(str, self.repeats)))
         if not isinstance(self.asset_id, str) or not self.asset_id.strip():
             raise ValueError("editorial selection asset ID cannot be blank")
         for name, value in (

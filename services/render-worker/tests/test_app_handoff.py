@@ -505,3 +505,65 @@ def test_a_request_without_memory_people_frames_person_name_alone(tmp_path):
 
     assert memory.memory_people == ()
     assert memory.person_name == "Kid"
+
+
+def _portrait_video(asset_id: str, minute: int):
+    from immich_memories.api.models import Asset, VideoClipInfo
+
+    asset = Asset(
+        id=asset_id,
+        type="VIDEO",
+        originalFileName=f"{asset_id}.mov",
+        fileCreatedAt=f"2026-01-01T12:{minute:02d}:00Z",
+        fileModifiedAt="2026-01-01T12:00:00Z",
+        updatedAt="2026-01-01T12:00:00Z",
+        duration="00:00:04",
+        width=1080,
+        height=1920,
+    )
+    return VideoClipInfo(asset=asset, duration_seconds=4, width=1080, height=1920)
+
+
+def test_the_worker_renders_the_shared_slots_the_app_decided(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from immich_memories.processing import shot_layout
+
+    # A two-shot film: the share of shared pages has tests of its own.
+    monkeypatch.setattr(shot_layout, "SHARED_PAGE_SHARE", 1.0)
+
+    params = manual_params(tmp_path)
+    first, second = str(uuid4()), str(uuid4())
+    params = replace(
+        params,
+        clips=[_portrait_video(first, 0), _portrait_video(second, 2)],
+        output_orientation="landscape",
+        clip_segments={},
+    )
+
+    received, body = round_trip(params, tmp_path)
+
+    assert body["plan"]["shared_slots"] == [[first, second]]
+    assert [slot.asset_ids for slot in received.shot_layout.slots] == [(first, second)]
+
+
+def test_a_plan_without_slots_pairs_nothing_on_the_worker(tmp_path):
+    received, body = round_trip(manual_params(tmp_path), tmp_path)
+
+    assert "shared_slots" not in body["plan"]
+    assert received.shot_layout.slots == ()
+
+
+def test_the_worker_refuses_slots_that_are_not_neighbours():
+    import pytest
+    from immich_memories_render_worker.models import RenderPlan
+    from pydantic import ValidationError
+
+    ids = [str(uuid4()) for _ in range(3)]
+    clips = [{"asset_id": i, "start": 0, "end": 3, "render_mode": "motion"} for i in ids]
+
+    assert RenderPlan(clips=clips, shared_slots=[ids[:2]]).shared_slots
+    assert RenderPlan(clips=clips, shared_slots=[ids]).shared_slots
+    for slots in ([[ids[0], ids[2]]], [[ids[0]]], [ids[:2], ids[1:]], [[ids[1], ids[0]]]):
+        with pytest.raises(ValidationError):
+            RenderPlan(clips=clips, shared_slots=slots)

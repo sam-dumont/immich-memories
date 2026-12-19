@@ -8,14 +8,15 @@
 * ``auto``: ``crop`` for a picture with faces, ``blur`` for one without.
 
 A crop never cuts the faces it is framed on. When they cannot all fit, or the crop
-holds too few pixels for the move's closest frame, the still keeps the blur. Videos
+holds too few pixels for the move's closest frame, the still keeps the blur (a held
+still, a shared slot's cell, crops however few its pixels). Videos
 have no crop: under ``crop`` and ``auto`` they keep the blur.
 """
 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -145,9 +146,23 @@ def framed_still(
     *,
     fps: int,
     duration: float,
+    moving: bool = True,
 ) -> FramedStill:
-    """The still as ``look`` shows it on ``canvas``, with the move planned on what is shown."""
+    """The still as ``look`` shows it on ``canvas``, with the move planned on what is shown.
+
+    A still that is not ``moving`` holds its whole framed picture: a shared slot (#2468)
+    keeps its cells still, so they don't all zoom at once.
+    """
     fill = "fit" if look == "fit" else "blur"
+
+    def planned(inside: PictureFaces, portrait: bool) -> KenBurnsParams:
+        params = planned_move(seed_key, inside, film, fps=fps, duration=duration, portrait=portrait)
+        if moving:
+            return params
+        return replace(
+            params, zoom_start=1.0, zoom_end=1.0, pan_start=(0.5, 0.5), pan_end=(0.5, 0.5)
+        )
+
     ph, pw = pixels.shape[:2]
     window = crop_window(faces, film, (pw, ph), canvas, look)
     if window is not None:
@@ -159,14 +174,13 @@ def framed_still(
             tuple(box for box in (window.within(face) for face in faces.faces) if box.area > 0),
             faces.subject_ids,
         )
-        params = planned_move(
-            seed_key, inside, film, fps=fps, duration=duration, portrait=y1 - y0 > x1 - x0
-        )
+        params = planned(inside, portrait=y1 - y0 > x1 - x0)
         closest = max(params.zoom_start, params.zoom_end)
-        if (x1 - x0) >= canvas[0] * closest - 1:
+        # A held still (a shared slot's cell) must fill its cell: a slight enlargement
+        # is softer than a blurred band inside the cell.
+        if not moving or (x1 - x0) >= canvas[0] * closest - 1:
             return FramedStill(cropped, params, fill, cropped=True)
         logger.info(
             "A still has too few pixels to fill the frame at its closest; it keeps the blur"
         )
-    params = planned_move(seed_key, faces, film, fps=fps, duration=duration, portrait=ph > pw)
-    return FramedStill(pixels, params, fill)
+    return FramedStill(pixels, planned(faces, portrait=ph > pw), fill)

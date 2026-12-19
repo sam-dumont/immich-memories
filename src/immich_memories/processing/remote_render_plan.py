@@ -46,7 +46,9 @@ def build_render_request(params: GenerationParams) -> dict:
         "render_attempt": str(uuid4()),
         "memory_key": build_memory_key(params) or binding["sha256"],
         **render_access(params, clips),
-        "plan": cut["plan"] | {"beats": list(params.beat_times), "beat_period": params.beat_period},
+        "plan": cut["plan"]
+        | {"beats": list(params.beat_times), "beat_period": params.beat_period}
+        | _shared_slots(params),
         "memory": {
             "memory_type": params.memory_type,
             "target_duration_seconds": params.target_duration_seconds,
@@ -109,6 +111,16 @@ def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
         },
         "timing": binding,
     }
+
+
+def _shared_slots(params: GenerationParams) -> dict:
+    """The neighbours that share a slot (#2468), decided here so the worker renders the same film."""
+    from immich_memories.generate_shot_layout import shot_layout
+
+    layout = params.shot_layout or shot_layout(params)
+    if not layout.slots:
+        return {}
+    return {"shared_slots": [list(slot.asset_ids) for slot in layout.slots]}
 
 
 def _calendar_date(value: date | None) -> str | None:

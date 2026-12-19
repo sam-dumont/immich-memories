@@ -652,3 +652,15 @@ def test_the_speech_a_cut_heard_never_changes_how_a_source_is_prepared(tmp_path)
     assert preparation_key(_request(_video(), tmp_path, quiet)) == preparation_key(
         _request(_video(), tmp_path, talking)
     )
+
+
+def test_a_still_that_shares_a_slot_is_another_preparation(tmp_path):
+    from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
+
+    clip = _photo()
+    shared = ShotLayout((1920, 1080), (SharedSlot(("photo-1", "photo-2"), 3.0),))
+
+    alone = preparation_key(_request(clip, tmp_path))
+    paired = preparation_key(_request(clip, tmp_path, shot_layout=shared))
+
+    assert alone != paired
