@@ -16,7 +16,7 @@ Requirements:
 
 Model cache locations:
     ACE-Step: ~/.cache/ace-step/checkpoints/  (~20GB for XL-turbo + shared assets, ~28GB with 4B LM)
-    Demucs:   ~/.cache/torch/hub/        (~80MB for htdemucs)
+    Demucs:   ~/.cache/huggingface/hub/  (~80MB for htdemucs)
 """
 
 from __future__ import annotations
@@ -65,7 +65,7 @@ def check_dependencies() -> dict[str, bool]:
     import importlib.util
 
     deps = {}
-    for pkg in ("acestep", "demucs", "torch", "torchaudio"):
+    for pkg in ("acestep", "demucs", "torch"):
         deps[pkg] = importlib.util.find_spec(pkg) is not None
     from immich_memories.audio.generators.ace_step_isolated import isolated_python
 

@@ -104,9 +104,9 @@ auth = [
     "authlib>=1.9.1",
 ]
 # Local Demucs stem separation (in-process, no API server needed)
-# Model cache: ~/.cache/torch/hub/ (~80MB for htdemucs)
+# Model cache: the Hugging Face hub cache (~80MB for htdemucs)
 demucs = [
-    "demucs>=4.0",
+    "demucs>=4.1",
     "soundfile>=0.14.0",
 ]
 # Local ACE-Step music generation (in-process, no API server needed)
@@ -428,6 +428,9 @@ module = [
     # Optional audio dependencies
     "soundfile.*",
     "demucs.*",
+    # Demucs 4.1 brings it; the ACE-Step weight readers import it too.
+    "safetensors",
+    "safetensors.*",
     "acestep.*",
     "acemusic.*",
     "loguru.*",

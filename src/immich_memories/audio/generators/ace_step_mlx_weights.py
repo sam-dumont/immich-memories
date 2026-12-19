@@ -74,7 +74,7 @@ class ParkedWeights:
     def restore(self, checkpoint: Path, device: str) -> None:
         """Stream one checkpoint tensor at a time; failed loads leave no partial native model."""
         import torch
-        from safetensors import safe_open  # type: ignore[import-not-found]
+        from safetensors import safe_open
 
         state = {}
         destination = None

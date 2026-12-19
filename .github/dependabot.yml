@@ -13,6 +13,7 @@ updates:
     exclude-paths:
       - "docker/demucs-*-requirements.txt"
       - "docker/demucs-requirements.in"
+      - "docker/demucs-cuda-overrides.txt"
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
@@ -32,6 +33,7 @@ updates:
         versions: [">=0.4.8"]
       # Demucs (and the torch it pulls) moves by hand after a listening check (#3099).
       - dependency-name: "demucs"
+      - dependency-name: "torch"
   - package-ecosystem: npm
     directories:
       - /web

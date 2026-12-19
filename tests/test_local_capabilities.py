@@ -1,5 +1,7 @@
 """Local capability reports distinguish configuration from actual execution."""
 
+import pytest
+
 from immich_memories.audio.generators.ace_step_model_choice import HostMemory
 from immich_memories.config import Config
 from immich_memories.local_capabilities import local_capabilities
@@ -359,3 +361,41 @@ def test_auto_music_on_a_small_host_says_films_play_the_bundled_library(monkeypa
 
     assert music.status == "disabled"
     assert "bundled" in music.message and "8 GB" in music.message
+
+
+async def test_stem_verification_reads_hugging_face_weights_from_the_cache_only(
+    monkeypatch, tmp_path
+):
+    # Demucs 4.1 fetches htdemucs from the Hugging Face hub (#3099); --verify-local
+    # must use a cached copy and never download one.
+    import sys
+    import types
+
+    huggingface_hub = pytest.importorskip("huggingface_hub")
+    from immich_memories.local_capabilities import _verify_stems
+
+    # WHY: the Torch Hub refusal patches torch.hub; a stub keeps this test torch-free.
+    torch_hub = types.ModuleType("torch.hub")
+    torch_hub.download_url_to_file = None
+    torch = types.ModuleType("torch")
+    torch.hub = torch_hub
+    monkeypatch.setitem(sys.modules, "torch", torch)
+    monkeypatch.setitem(sys.modules, "torch.hub", torch_hub)
+    calls = []
+
+    def download(*args, **kwargs):
+        calls.append(kwargs)
+        raise RuntimeError("stop after the lookup")
+
+    async def separate(self, audio_path, output_dir, progress_callback=None):
+        # Looked up at call time, as demucs.hf does.
+        return huggingface_hub.hf_hub_download("adefossez/HTDemucs", "htdemucs.yaml")
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    monkeypatch.setattr(
+        "immich_memories.audio.generators.demucs_local.DemucsLocalBackend.separate_stems",
+        separate,
+    )
+    with pytest.raises(RuntimeError, match="stop after the lookup"):
+        await _verify_stems(Config(), tmp_path / "in.wav", tmp_path)
+    assert calls == [{"local_files_only": True}]

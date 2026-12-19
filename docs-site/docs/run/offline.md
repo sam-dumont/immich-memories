@@ -45,7 +45,8 @@ It does not fetch a reader when `llm.enabled` is false.
 snapshots from Hugging Face. GPU/Full also fetch Laya; the configured owned default reader
 fetches its model and image projector from Hugging Face. This is more than Basic needs.
 `models fetch` does **not** prepare every optional service: captioner startup has its own
-checkpoint fetch; Demucs obtains Torch Hub weights from `dl.fbaipublicfiles.com`; ACE-Step
+checkpoint fetch; Demucs obtains its weights from `huggingface.co`, or Torch Hub weights from
+`dl.fbaipublicfiles.com` when the hub is out of reach; ACE-Step
 has its own pinned snapshot downloader. See the [inventory](reference/privacy-egress.md).
 
 The seed machine needs HTTPS to `github.com`, `raw.githubusercontent.com` and, for the

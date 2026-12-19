@@ -41,6 +41,31 @@ def _save_audio(output_path: Path, waveform, sample_rate: int) -> None:
     sf.write(output_path, samples, sample_rate, subtype="PCM_16")
 
 
+# Demucs 4.1 downloads a model from the `main` revision of its Hugging Face repository, and
+# the safetensors metadata names the class it builds. The Torch Hub checkpoint it replaced
+# carried a hash in its file name; a fixed revision is that check again. When the pinned
+# revision can't be had, Demucs falls back to the hashed Torch Hub checkpoint.
+_HUB_REVISIONS = {"htdemucs": "cbc8a9b1a87023b7fd74e7b3412e6321c0eab003"}
+
+
+def load_pretrained(name: str) -> Any:
+    """Load a pretrained Demucs model, from its pinned hub revision when it has one."""
+    from demucs.pretrained import get_model  # type: ignore[import-not-found]
+
+    revision = _HUB_REVISIONS.get(name)
+    if revision is None:
+        return get_model(name)
+
+    from functools import partial
+    from unittest.mock import patch
+
+    import huggingface_hub
+
+    pinned = partial(huggingface_hub.hf_hub_download, revision=revision)
+    with patch("huggingface_hub.hf_hub_download", pinned):
+        return get_model(name)
+
+
 def is_demucs_importable() -> bool:
     """Check if the demucs package is installed."""
     try:
@@ -91,14 +116,12 @@ class DemucsLocalBackend:
         if self._model is not None:
             return
 
-        from demucs.pretrained import get_model  # type: ignore[import-not-found]
-
         from immich_memories.processing.ffmpeg_threads import limit_torch_threads
 
         # Separation on the CPU, and the preprocessing around a GPU one, run on this pool.
         limit_torch_threads()
         logger.info(f"Loading Demucs model: {self._model_name}")
-        self._model = get_model(self._model_name)
+        self._model = load_pretrained(self._model_name)
 
         device = self._device or _detect_device()
         if device != "cpu":

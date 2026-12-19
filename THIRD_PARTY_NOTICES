@@ -384,7 +384,7 @@ of public domain, BSD and GPL parts. Nothing here changes the project's MIT
 licence for its own code, but a downstream that vendors the environment
 should know.
 
-138 packages, computed from uv.lock: everything reachable from
+132 packages, computed from uv.lock: everything reachable from
 immich-memories through the runtime extras (never the dev tools). Regenerate
 with `make notices`; `make notices-check` fails when this list is stale.
 
@@ -399,10 +399,6 @@ annotated-doc 0.0.4
 annotated-types 0.7.0
   License: MIT
   URL: https://github.com/annotated-types/annotated-types
-
-antlr4-python3-runtime 4.9.3
-  License: BSD
-  URL: http://www.antlr.org
 
 anyio 4.14.2
   License: MIT
@@ -460,25 +456,21 @@ cuda-pathfinder 1.8.1
   License: Apache-2.0
   URL: https://github.com/NVIDIA/cuda-python
 
-cuda-toolkit 13.0.3.0
+cuda-toolkit 13.2.2
   License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://developer.nvidia.com/cuda-toolkit
+  URL: https://docs.nvidia.com/cuda/eula/
 
 defusedxml 0.7.1
   License: PSF-2.0
   URL: https://github.com/tiran/defusedxml
 
-demucs 4.0.1
+demucs 4.1.0
   License: MIT
-  URL: https://github.com/facebookresearch/demucs
+  URL: https://github.com/adefossez/demucs
 
 dill 0.4.1
   License: BSD
   URL: https://github.com/uqfoundation/dill
-
-dora-search 0.1.12
-  License: MIT
-  URL: https://github.com/facebookresearch/dora
 
 einops 0.8.2
   License: MIT
@@ -624,45 +616,45 @@ numpy 2.4.6
   License: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
   URL: https://numpy.org
 
-nvidia-cublas 13.1.1.3
-  License: LicenseRef-NVIDIA-Proprietary
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cublas 13.4.1.3
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cuda-cupti 13.0.85
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cuda-cccl 13.3.5.0.6
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cuda-nvrtc 13.0.88
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cuda-cupti 13.2.86
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cuda-runtime 13.0.96
-  License: LicenseRef-NVIDIA-Proprietary
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cuda-nvrtc 13.2.86
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cudnn-cu13 9.24.0.43
-  License: LicenseRef-NVIDIA-Proprietary
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cuda-runtime 13.2.86
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cufft 12.0.0.61
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cudnn-cu13 9.26.0.51
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cufile 1.15.1.6
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cufft 12.2.0.57
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-curand 10.4.0.35
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cufile 1.17.1.22
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cusolver 12.0.4.66
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cusolver 12.2.0.11
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-cusparse 12.6.3.3
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-cusparse 12.7.10.12
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
 nvidia-cusparselt-cu13 0.8.1
   License: NVIDIA Proprietary Software
@@ -676,21 +668,17 @@ nvidia-nvjitlink 13.4.52
   License: LicenseRef-NVIDIA-Proprietary
   URL: https://developer.nvidia.com/cuda-zone
 
-nvidia-nvshmem-cu13 3.4.5
-  License: LicenseRef-NVIDIA-Proprietary
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-nvshmem-cu13 3.7.2
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
-nvidia-nvtx 13.0.85
-  License: Other/Proprietary License
-  URL: https://developer.nvidia.com/cuda-zone
+nvidia-nvtx 13.2.86
+  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
+  URL: https://docs.nvidia.com/cuda/eula/
 
 oauthlib 4.0.1
   License: BSD-3-Clause
   URL: https://github.com/oauthlib/oauthlib
-
-omegaconf 2.3.0
-  License: BSD
-  URL: https://github.com/omry/omegaconf
 
 onnxruntime 1.32.0
   License: MIT
@@ -759,10 +747,6 @@ opentelemetry-semantic-conventions 0.67b1
 opentelemetry-util-http 0.67b1
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/util/opentelemetry-util-http
-
-openunmix 1.3.0
-  License: MIT
-  URL: https://github.com/sigsep/open-unmix-pytorch
 
 packaging 26.4
   License: Apache-2.0 OR BSD-2-Clause
@@ -852,13 +836,13 @@ requests-oauthlib 2.0.0
   License: BSD
   URL: https://github.com/requests/requests-oauthlib
 
-retrying 1.4.2
-  License: Apache-2.0
-  URL: https://github.com/groodt/retrying
-
 rich 15.0.0
   License: MIT
   URL: https://github.com/Textualize/rich
+
+safetensors 0.8.0
+  License: Apache-2.0
+  URL: https://github.com/huggingface/safetensors
 
 setuptools 84.2.0
   License: MIT
@@ -867,6 +851,10 @@ setuptools 84.2.0
 soundfile 0.14.0
   License: BSD
   URL: https://github.com/bastibe/python-soundfile
+
+sphn 0.2.1
+  License: Apache-2.0
+  URL: https://github.com/kyutai-labs/sphn
 
 sqlalchemy 2.1.10
   License: MIT
@@ -880,10 +868,6 @@ staticmap 0.5.7
   License: Apache-2.0
   URL: https://github.com/komoot/staticmap
 
-submitit 1.5.4
-  License: MIT
-  URL: https://github.com/facebookincubator/submitit
-
 sympy 1.14.0
   License: BSD
   URL: https://github.com/sympy/sympy
@@ -892,25 +876,17 @@ tokenizers 0.23.3
   License: Apache-2.0
   URL: https://github.com/huggingface/tokenizers
 
-torch 2.14.1
-  License: Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT
+torch 2.15.0
+  License: Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib
   URL: https://pytorch.org
-
-torchaudio 2.11.0
-  License: BSD
-  URL: https://github.com/pytorch/audio
 
 tqdm 4.67.3
   License: MPL-2.0 AND MIT
   URL: https://tqdm.github.io
 
-treetable 0.2.6
-  License: Unlicense license
-  URL: https://github.com/adefossez/treetable
-
-triton 3.8.0
+triton 3.9.0
   License: MIT
-  URL: https://github.com/triton-lang/triton/
+  URL: https://github.com/triton-lang/triton
 
 truststore 0.10.5
   License: MIT

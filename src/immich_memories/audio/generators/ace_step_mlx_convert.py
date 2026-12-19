@@ -9,7 +9,7 @@ def load_checkpoint_decoder(checkpoint: Path, decoder: Any) -> None:
     """Materialize native weights only after Torch conditioning weights are parked."""
     import mlx.core as mx  # type: ignore[import-not-found]
     from acestep.models.mlx.dit_convert import convert_decoder_weights
-    from safetensors import safe_open  # type: ignore[import-not-found]
+    from safetensors import safe_open
 
     with safe_open(checkpoint, framework="pt", device="cpu") as weights:
         keys = weights.keys()
