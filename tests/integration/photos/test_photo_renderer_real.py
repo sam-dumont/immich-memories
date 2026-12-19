@@ -1,7 +1,6 @@
 """Integration tests for photo animation renderer.
 
-Tests render_ken_burns_streaming and render_split with real
-numpy image data. No mocks.
+Tests render_ken_burns_streaming with real numpy image data. No mocks.
 
 Run: make test-integration-photos
 """
@@ -15,7 +14,6 @@ import pytest
 from immich_memories.photos.renderer import (
     KenBurnsParams,
     render_ken_burns_streaming,
-    render_split,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -46,20 +44,6 @@ def portrait_img():
     img[:, :, 2] = 0.2
     cv2.circle(img, (450, 800), 80, (0.1, 0.8, 0.3), -1)
     return img
-
-
-@pytest.fixture(scope="module")
-def small_photos():
-    """4 distinct small images for collage/split tests."""
-    colors = [(0.8, 0.1, 0.1), (0.1, 0.7, 0.1), (0.1, 0.1, 0.8), (0.7, 0.7, 0.1)]
-    photos = []
-    for r, g, b in colors:
-        img = np.zeros((600, 800, 3), dtype=np.float32)
-        img[:, :, 0] = r
-        img[:, :, 1] = g
-        img[:, :, 2] = b
-        photos.append(img)
-    return photos
 
 
 # ---- Ken Burns ----
@@ -99,39 +83,3 @@ class TestKenBurns:
         frames = list(render_ken_burns_streaming(portrait_img, VP_W, VP_H, params))
         assert len(frames) == 30
         assert frames[0].shape == (VP_H, VP_W, 3)
-
-
-# ---- Split ----
-
-
-class TestSplit:
-    def test_two_photo_split(self, small_photos):
-        """2-photo split should produce correct frames."""
-        frames = render_split(small_photos[:2], VP_W, VP_H, fps=30, duration=1.0)
-        assert len(frames) == 30
-        assert frames[0].shape == (VP_H, VP_W, 3)
-
-    def test_three_photo_split_layout(self, small_photos):
-        """3-photo split: 1 large left + 2 stacked right."""
-        frames = render_split(small_photos[:3], VP_W, VP_H, fps=30, duration=1.0)
-        assert len(frames) == 30
-        # Left half should be dominated by first photo (red-ish)
-        left_region = frames[0][:, : VP_W // 3, 0].mean()
-        assert left_region > 0.3, "Left region should have red from first photo"
-
-    def test_four_photo_split_grid(self, small_photos):
-        """4-photo split: 2x2 grid."""
-        frames = render_split(small_photos[:4], VP_W, VP_H, fps=30, duration=1.0)
-        assert len(frames) == 30
-        assert frames[0].shape == (VP_H, VP_W, 3)
-
-    def test_split_rejects_single_photo(self, small_photos):
-        """Split requires 2-4 photos."""
-        with pytest.raises(ValueError, match="2-4"):
-            render_split(small_photos[:1], VP_W, VP_H)
-
-    def test_split_frames_not_blank(self, small_photos):
-        """Split output should not be all-black or all-white."""
-        frames = render_split(small_photos[:2], VP_W, VP_H, fps=30, duration=1.0)
-        assert frames[0].mean() > 0.05
-        assert frames[0].std() > 0.01

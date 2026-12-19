@@ -8,7 +8,9 @@ next one up from it; the shots never overlap, so a dip costs the timeline nothin
 `smart` picks the kind from what the two shots are, never from chance: a cut inside
 one moment (the same rule as selection's moments, 10 minutes and 2 km), a fade
 between two moments of one day, a long fade when the day changes, and a dip into and
-out of a chapter card (a month or year divider, a location card or map move).
+out of a chapter card (a month or year divider, a location card or map move), except
+from a card into a shared slot (#2468): that one fades, since the slot opens on its own
+colour wash and a dip would hold the screen on the fade colour before it.
 """
 
 from __future__ import annotations
@@ -88,13 +90,15 @@ class ShotFacts:
     """What the join policy reads about one shot.
 
     `day` is the day on the picture's own clock; a shot known only to the day has
-    no `taken_at`, and can still tell a new day from the same one.
+    no `taken_at`, and can still tell a new day from the same one. `shared` marks a
+    shared slot, several shots on one canvas (#2468).
     """
 
     taken_at: datetime | None = None
     place: tuple[float, float] | None = None
     card: str | None = None
     day: date | None = None
+    shared: bool = False
 
     def __post_init__(self) -> None:
         if self.day is None and self.taken_at is not None:
@@ -127,7 +131,7 @@ def clip_facts(clip: Any) -> ShotFacts:
     )
     latitude, longitude = getattr(clip, "latitude", None), getattr(clip, "longitude", None)
     place = None if latitude is None or longitude is None else (float(latitude), float(longitude))
-    return ShotFacts(taken_at=taken_at, place=place)
+    return ShotFacts(taken_at=taken_at, place=place, shared=bool(getattr(clip, "cells", ())))
 
 
 def _same_moment(before: ShotFacts, after: ShotFacts) -> bool:
@@ -143,6 +147,8 @@ def _same_moment(before: ShotFacts, after: ShotFacts) -> bool:
 
 def smart_join(before: ShotFacts, after: ShotFacts) -> str:
     """The join `smart` gives two neighbouring shots."""
+    if before.card is not None and after.shared:
+        return FADE
     if before.opens_chapter or after.opens_chapter:
         return DIP
     if before.card is not None or after.card is not None:

@@ -130,6 +130,14 @@ class GpuFrameGraph:
             fitted = (_even(display_w * height / display_h), height)
         else:
             fitted = (width, _even(display_h * width / display_w))
+        if scale_mode == "cover":
+            # A shared slot's cell (#2468): scaled on the GPU past the cell, cropped about
+            # its centre once downloaded.
+            cover = max(width / display_w, height / display_h)
+            covering = (_even(ceil(display_w * cover) + 1), _even(ceil(display_h * cover) + 1))
+            planar = "yuv420p10le" if ten_bit else "yuv420p"
+            sized = self._sized(covering, ten_bit, "lanczos")
+            return f"{sized},format={planar},crop={width}:{height}:exact=1"
         if scale_mode != "blur":
             x, y = (width - fitted[0]) // 4 * 2, (height - fitted[1]) // 4 * 2
             sharp = self._sized(fitted, ten_bit, "lanczos")

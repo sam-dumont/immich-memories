@@ -23,6 +23,8 @@ if TYPE_CHECKING:
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.cli._run_inputs import ResolvedRunInputs
     from immich_memories.config.loader import Config
+    from immich_memories.processing.output_canvas import OutputCanvas
+    from immich_memories.processing.shot_layout import FilmScreen
 
 
 def narrow_to_special_event(
@@ -105,6 +107,7 @@ def build_editorial_context(
     owner_required_asset_ids: tuple[str, ...] = (),
     owner_excluded_asset_ids: tuple[str, ...] = (),
     forwarded_stand_ins: tuple[str, ...] = (),
+    film_screen: FilmScreen | None = None,
 ) -> EditorialRunContext:
     """Bind the run's identity, scope and timing before any source is touched."""
     from immich_memories.processing.editorial_timing import build_editorial_timing_policy
@@ -139,6 +142,7 @@ def build_editorial_context(
         occasion=_occasion(product, resolved, date_range, config, person_names),
         forwarded_stand_ins=forwarded_stand_ins,
         window_origin=resolved.preset_params.get("window_origin"),
+        film_screen=film_screen,
         render_timing=build_editorial_timing_policy(
             config=config,
             target_seconds=duration,
@@ -173,6 +177,15 @@ def build_editorial_context(
         resolved_person_condition=_resolved_person_condition(resolved),
         face_accounts=dict(resolved.preset_params.get("face_accounts") or {}),
     )
+
+
+def film_screen_for(canvas: OutputCanvas, scale_mode: str | None, config: Config) -> FilmScreen:
+    """The canvas and look the render will use, so selection counts shared slots once."""
+    from immich_memories.config.models.render import normalize_scale_mode
+    from immich_memories.processing.shot_layout import FilmScreen
+
+    look = normalize_scale_mode(scale_mode or config.defaults.scale_mode)
+    return FilmScreen((canvas.width, canvas.height), look, config.defaults.transition_duration)
 
 
 def _celebrated_birthday(

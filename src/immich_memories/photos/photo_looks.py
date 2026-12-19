@@ -8,7 +8,8 @@
 * ``auto``: ``crop`` for a picture with faces, ``blur`` for one without.
 
 A crop never cuts the faces it is framed on. When they cannot all fit, or the crop
-holds too few pixels for the move's closest frame, the still keeps the blur. Videos
+holds too few pixels for the move's closest frame, the still keeps the blur (a shared
+slot's cell crops however few its pixels). Videos
 have no crop: under ``crop`` and ``auto`` they keep the blur.
 """
 
@@ -145,8 +146,14 @@ def framed_still(
     *,
     fps: int,
     duration: float,
+    fills_cell: bool = False,
 ) -> FramedStill:
-    """The still as ``look`` shows it on ``canvas``, with the move planned on what is shown."""
+    """The still as ``look`` shows it on ``canvas``, with the move planned on what is shown.
+
+    A still that ``fills_cell`` (a shared slot's cell, #2468, whose ``canvas`` is the
+    cell) keeps its crop however few its pixels: a slight enlargement is softer than a
+    blurred band inside the cell. It moves as any single photo does.
+    """
     fill = "fit" if look == "fit" else "blur"
     ph, pw = pixels.shape[:2]
     window = crop_window(faces, film, (pw, ph), canvas, look)
@@ -163,7 +170,7 @@ def framed_still(
             seed_key, inside, film, fps=fps, duration=duration, portrait=y1 - y0 > x1 - x0
         )
         closest = max(params.zoom_start, params.zoom_end)
-        if (x1 - x0) >= canvas[0] * closest - 1:
+        if fills_cell or (x1 - x0) >= canvas[0] * closest - 1:
             return FramedStill(cropped, params, fill, cropped=True)
         logger.info(
             "A still has too few pixels to fill the frame at its closest; it keeps the blur"

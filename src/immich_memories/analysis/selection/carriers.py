@@ -25,6 +25,7 @@ from immich_memories.analysis.selection.depth_fill import DepthFill
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck
 from immich_memories.analysis.selection.picture_admission import PictureAdmission
 from immich_memories.analysis.selection.places import PlaceShares
+from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.standing import (
     WEIGHED_STORY_WEIGHTS,
     StandingGate,
@@ -123,12 +124,16 @@ class CarrierAdmission:
         vouched: Callable[[Mapping[str, Any]], bool] = lambda _carrier: True,
         content_budget_seconds: float | None = None,
         content_tolerance_seconds: float = 0.0,
+        screen: ScreenTime | None = None,
     ) -> None:
         # The depth fill's own stop condition (#2083): seconds of distinct material against
         # the film's real content budget, not a picture count. None keeps the slot count the
         # only bound, for callers (and tests) that never sized a budget in seconds.
         self._content_budget_seconds = content_budget_seconds
         self._content_tolerance_seconds = content_tolerance_seconds
+        # The cut as it shows on screen (#2468): a shared slot is one page, its shots' time
+        # counted once, so the page and the time it frees go to more of the period.
+        self.screen = screen or ScreenTime()
         self._judge = judge
         self._strangers_only = strangers_only
         self._vouched = vouched
@@ -556,7 +561,7 @@ class CarrierAdmission:
         grants, partition_grants = self.parts.allocate(
             self.stories,
             open_of,
-            self.slots - len(self.carriers),
+            self.slots - self.pages(),
             carriers=self.carriers,
             already={k: len(v) for k, v in self.chosen_by_story.items()},
             silent=self.silent,
@@ -587,7 +592,7 @@ class CarrierAdmission:
         picks = {s["key"]: self._pick_story(s, short_of, partition_grants) for s in funded}
         pass_record = {
             "pass": passes,
-            "free_slots": self.slots - len(self.carriers),
+            "free_slots": self.slots - self.pages(),
             "grants": {k: n for k, n in grants.items() if n},
             "eligible": {s["key"]: len(picks.get(s["key"], [])) for s in funded},
         }
@@ -602,7 +607,7 @@ class CarrierAdmission:
         passes = 0
         # A refusal for looking alike frees a slot, so it buys the pass that refills it; so does
         # a story falling silent, whose partition's voice the next pass gives to another story.
-        while len(self.carriers) < self.slots and passes < MAX_PASSES + self._retries():
+        while self.pages() < self.slots and passes < MAX_PASSES + self._retries():
             passes += 1
             retries = self._retries()
             if self._one_pass(passes) == 0 and self._retries() == retries:
@@ -613,10 +618,17 @@ class CarrierAdmission:
         fill.run()
         self.film_full = fill.budget_met()
         self._favourites_before_the_unvouched()
-        self.lookalike.readmit(lambda: len(self.carriers) < self.slots)
+        self.lookalike.readmit(lambda: self.pages() < self.slots)
         self.calls["failed_standing"] = len(self.failed_standing)
         self.calls["kept_without_standing"] = len(self.kept_without_standing)
         self.carriers.sort(key=itemgetter("taken"))
+
+    def pages(self) -> int:
+        """The pages the cut fills: a shared slot's shots are one page, its cells' way in
+        and out counted in pages of the budget's time (#2468)."""
+        budget = self._content_budget_seconds
+        page_seconds = budget / self.slots if budget and self.slots else 0.0
+        return self.screen.pages(self.carriers, page_seconds)
 
     def _retries(self) -> int:
         return len(self.lookalike.refused) + len(self.silent)
@@ -636,7 +648,7 @@ class CarrierAdmission:
             lambda asset: bool(self._unit_by_asset.get(asset, (None, {}))[1].get("favourite"))
         )
         for row in waiting:
-            if len(self.carriers) < self.slots and self.lookalike.readmit_one(row):
+            if self.pages() < self.slots and self.lookalike.readmit_one(row):
                 continue
             victim = self._weakest_unvouched()
             if victim is None:
@@ -700,7 +712,7 @@ class CarrierAdmission:
             s["weight"] in WEIGHED_STORY_WEIGHTS
             and (s["gate"] == "remarkable" or s["seen"]["favourites"] > 0)
             and not self.chosen_by_story[s["key"]]
-            and len(self.carriers) < self.slots
+            and self.pages() < self.slots
         )
 
     def _last_resort_choices(self, s) -> list[DepictedChoice]:

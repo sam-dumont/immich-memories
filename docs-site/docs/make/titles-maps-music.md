@@ -86,7 +86,7 @@ The same colour is the one a film dips through between shots: see [How shots joi
 - two shots of one moment (taken within 10 minutes and 2 km of each other) are cut together;
 - a new moment the same day fades in over the transition length (0.5 s by default);
 - a new day fades in over twice that;
-- a month or year divider, a location card or a map move gets a dip: the shot before it goes to the fade colour, the card comes up out of it, and the same on the way out.
+- a month or year divider, a location card or a map move gets a dip: the shot before it goes to the fade colour, the card comes up out of it, and the same on the way out. When the next shot is a pair or three shots side by side, the card fades into them instead.
 
 The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
 

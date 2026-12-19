@@ -115,7 +115,14 @@ class NativeRenderer:
                 capture_system=False,
             )
             result = generate_memory(params, run_tracker=tracker, defer_finalization=True)
-        actual_ids = [clip.asset_id for clip in result.assembly_clips if not clip.is_title_screen]
+        # A shared slot (#2468) is one shot of the film and its shots are the cut's.
+        shots = [
+            shot
+            for clip in result.assembly_clips
+            if not clip.is_title_screen
+            for shot in clip.cells or (clip,)
+        ]
+        actual_ids = [clip.asset_id for clip in shots]
         requested_ids = [str(clip.asset_id) for clip in request.plan.clips]
         if actual_ids != requested_ids:
             # A source that could not be prepared leaves a local film shorter (#2679); the
@@ -155,8 +162,7 @@ class NativeRenderer:
                     "longitude": clip.longitude,
                     "location_name": clip.location_name,
                 }
-                for clip in result.assembly_clips
-                if not clip.is_title_screen
+                for clip in shots
             ),
             degradations=tuple(degradations),
             backend=capabilities.get("backend"),

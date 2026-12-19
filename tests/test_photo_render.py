@@ -279,3 +279,43 @@ def test_a_still_whose_one_pass_conversion_fails_converts_per_frame(tmp_path):
 
     assert command[command.index("-pix_fmt") + 1] == "rgb48le"
     assert "tin=linear" in command[command.index("-vf") + 1]
+
+
+def test_a_still_that_shares_a_slot_is_made_for_its_cell_and_the_slot_s_time(tmp_path):
+    import subprocess
+
+    from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
+
+    params = GenerationParams(
+        clips=[make_clip("photo")],
+        output_path=tmp_path / "film.mp4",
+        config=Config(),
+        output_resolution="720p",
+        output_orientation="landscape",
+        photo_fps=5,
+        shot_layout=ShotLayout((1280, 720), (SharedSlot(("other", "photo"), 1.6),)),
+    )
+
+    clip = render_photo_as_clip(
+        make_clip("photo"),
+        params,
+        tmp_path,
+        source_path=_sdr_photo(tmp_path),
+        duration_seconds=1.0,
+    )
+
+    assert clip is not None
+    # The still counts its own hold; its move runs as long as the slot, its motion around
+    # the budget included, so every still of the slot moves together from end to end.
+    from immich_memories.processing.slot_timing import slot_extensions
+
+    slot = params.shot_layout.slots[0]
+    assert clip.duration == 1.0
+    size, seconds = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+         "stream=width,height:format=duration", "-of", "csv=p=0", str(clip.path)],
+        check=True, capture_output=True, text=True,
+    ).stdout.split()  # fmt: skip
+    # Its cell on 720p: half the width less the 2 % frame and half the 4 % gap.
+    assert size == "612,692"
+    assert abs(float(seconds) - (1.6 + slot_extensions([slot], 0.5)[slot])) < 0.25

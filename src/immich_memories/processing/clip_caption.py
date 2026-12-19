@@ -7,6 +7,7 @@ text and geometry, and it is worth testing without spinning up FFmpeg.
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -51,10 +52,15 @@ _SDR_RGB = (0xFF, 0xFF, 0xFF)
 
 @dataclass(frozen=True)
 class ClipCaption:
-    """What one clip shows: a place (left) and a date (right), either empty."""
+    """What one clip shows: a place (left) and a date (right), either empty.
+
+    A shared slot's caption is `stacked`: one block for the whole slot, the place
+    over the date in the date's corner, so neither line reads as one cell's.
+    """
 
     place: str = ""
     date: str = ""
+    stacked: bool = False
 
     def __bool__(self) -> bool:
         return bool(self.place or self.date)
@@ -99,6 +105,7 @@ def captions_for_timeline(
                 date=_worded(taken, same_month, same_year, locale_code)
                 if taken != last_date
                 else "",
+                stacked=bool(getattr(clip, "cells", ())),
             )
         )
         if taken is not None:
@@ -211,7 +218,8 @@ def caption_filters(
     frame_window: tuple[int, int] | None = None,
     drawtext: bool = True,
 ) -> list[str]:
-    """FFmpeg drawtext filters: the place top-left, the date bottom-right.
+    """FFmpeg drawtext filters: the place top-left, the date bottom-right (a stacked
+    caption puts the place over the date).
 
     Small translucent uppercase, anchored at constant y in both orientations.
     A light outline preserves readability without making every clip a title.
@@ -233,8 +241,18 @@ def caption_filters(
     if font_path and place and Path(font_path).is_file():
         place, place_size = _fitted_place(place, font_path, font_size, width - 2 * inset)
     day = display_upper(caption.date)
+    # Stacked, the place sits over the date, right-aligned with it, or on the date's
+    # own line when there is none.
+    rise = inset + line + (round(place_size * 1.05) if day else 0)
+
+    def place_image_at(style: CaptionStyle) -> tuple[int, int]:
+        if caption.stacked:
+            return width - text_width(place, style) - inset, height - rise
+        return inset, inset
+
+    place_at = (f"w-tw-{inset}", f"h-{rise}") if caption.stacked else (str(inset), str(inset))
     drawn = [
-        pen.draw("place", place, place_size, (str(inset), str(inset)), lambda _: (inset, inset)),
+        pen.draw("place", place, place_size, place_at, place_image_at),
         pen.draw(
             "date",
             day,
@@ -357,6 +375,13 @@ def caption_frame_windows(
     ):
         start = edge_frames(incoming, fade_frames)
         end = int(clip.duration * fps) - edge_frames(outgoing, fade_frames)
+        landed = getattr(clip, "cells_landed", None)
+        if landed is not None:
+            # A shared slot's caption shows only while its cells are in place. They were
+            # timed to the joins predicted when the slot was made; a card put in front of
+            # it later can only make the film's own join shorter.
+            start = max(start, math.ceil(landed[0] * fps))
+            end = min(end, int(landed[1] * fps))
         windows.append((start, end) if start < end else None)
     return windows
 

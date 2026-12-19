@@ -25,7 +25,9 @@ camera roll:
 
 Under the default `smart` transition, a divider, a location card or a map move is entered and left
 with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
-length, the card fades up from it, and the reverse on the way out. A dip overlaps nothing, so it
+length, the card fades up from it, and the reverse on the way out. A card going into a shared
+slot (shots side by side) fades into it instead, since the slot opens on its own colour wash. A
+dip overlaps nothing, so it
 leaves the film's length alone; a fade overlaps its two clips by its length. Between two clips,
 `smart` cuts inside one moment (10 minutes and 2 km, the same rule selection groups moments by),
 fades between moments and fades twice as long when the day changes. The sound follows the picture:
