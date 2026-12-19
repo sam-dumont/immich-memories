@@ -36,6 +36,7 @@ from immich_memories.processing.hdr_utilities import (
 )
 from immich_memories.processing.memory_budget import available_cpus
 from immich_memories.processing.probe_cache import ProbeCache
+from immich_memories.processing.split_edits import SAMPLE_RATE
 from immich_memories.security import validate_video_path
 
 logger = logging.getLogger(__name__)
@@ -200,9 +201,17 @@ class ClipEncoder:
         use_loudnorm = self.settings.normalize_clip_audio and not clip.is_title_screen
         loudnorm = ",loudnorm=I=-16:TP=-1.5:LRA=11" if use_loudnorm else ""
         if has_audio:
+            # WHY (#3153): one-pass loudnorm hands back its sound at 192 kHz with a gap
+            # in its timestamps when the first frame is short, as a copied cut's is: the
+            # film's sound had a ~0.1 s hole and ended that much early. Padded to length
+            # first, back at 48 kHz after, retimed by its samples and recounted, as each
+            # clip of a longer film is (`streaming_audio._segment_chain`).
+            count = round(clip.duration * SAMPLE_RATE)
             audio_filter = (
-                f"[0:a]{audio_format},asetpts=PTS-STARTPTS{loudnorm},"
-                f"apad=whole_dur={clip.duration},atrim=0:{clip.duration},asetpts=PTS-STARTPTS[aout]"
+                f"[0:a]{audio_format},aresample=async=1,asetpts=PTS-STARTPTS,"
+                f"apad=whole_dur={clip.duration},atrim=0:{clip.duration}{loudnorm},"
+                f"{audio_format},asetpts=N/SR/TB,apad=whole_len={count},"
+                f"atrim=end_sample={count}[aout]"
             )
         else:
             audio_filter = (

@@ -200,6 +200,48 @@ class TestExtractClips:
         _, kwargs = mock_extract.call_args
         assert kwargs["end_time"] == pytest.approx(7.05)
 
+    @pytest.mark.parametrize(
+        ("clip_duration", "segment_seconds", "reach"),
+        [
+            # The window ends with its video: frames a copy carries past it are not footage.
+            (7.0, 5.13, 0.0),
+            # 0.05 s of source past the window, however long the segment says it runs.
+            (7.05, 5.6, 0.05),
+            # Footage to spare: the reach is the beat cut's own limit.
+            (10.0, 5.6, 0.15),
+        ],
+    )
+    def test_a_segment_reaches_only_into_the_source_past_its_window(
+        self, tmp_path, clip_duration, segment_seconds, reach
+    ):
+        clip = make_clip("clip-1", duration=clip_duration)
+        video_file = tmp_path / "video.mp4"
+        video_file.write_bytes(b"fake video data")
+        segment_file = tmp_path / "segment.mp4"
+        segment_file.write_bytes(b"segment data")
+        params = GenerationParams(
+            clips=[clip],
+            output_path=tmp_path / "out.mp4",
+            config=Config(),
+            client=MagicMock(),
+            clip_segments={"clip-1": (2.0, 7.0)},
+        )
+        # WHY: download, FFmpeg and ffprobe are the boundaries; the reach claimed is the test.
+        with (
+            # WHY: see above.
+            patch("immich_memories.generate_downloads.download_clip", return_value=video_file),
+            # WHY: see above.
+            patch("immich_memories.processing.clips.extract_clip", return_value=segment_file),
+            # WHY: ffprobe's length of the cut, which counts frames a copy carries.
+            patch(
+                "immich_memories.generate_clips.probe_file_duration", return_value=segment_seconds
+            ),
+        ):
+            result = extract_clips(params, MagicMock(), tmp_path)
+
+        assert result[0].duration == pytest.approx(5.0)
+        assert result[0].tail_reach == pytest.approx(reach)
+
     def test_rotation_override_propagates(self, tmp_path):
         clip = make_clip("clip-1", duration=5.0)
         video_file = tmp_path / "video.mp4"
