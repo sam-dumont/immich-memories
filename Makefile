@@ -103,7 +103,7 @@ install-acestep:  ## Install the tested ACE-Step 1.5 inference stack and local D
 # ACE Music V1 Flash makes the film music. It runs from its own sibling environment, like ACE-Step
 # above: Flash needs a newer Transformers than the editor does. The weights are shared between
 # checkouts (ACEMUSIC_MODELS_DIR, else ~/.local/share/acemusic/models).
-FLASH_REF ?= v0.3.1
+FLASH_REF ?= v0.3.2
 .PHONY: install-flash
 install-flash:  ## Install ACE Music V1 Flash (the film music model) and download its weights
 	uv sync --extra demucs --inexact

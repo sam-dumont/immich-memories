@@ -12,7 +12,7 @@
 #   - a `cc` wrapper (the ziglang package) for Triton, which the worker uses when the host has no C compiler.
 set -eu
 
-REF="${FLASH_REF:-v0.3.1}"
+REF="${FLASH_REF:-v0.3.2}"
 VENV="${FLASH_VENV:-.venv-flash}"
 MODELS="${ACEMUSIC_MODELS_DIR:-$HOME/.local/share/acemusic/models}"
 TOOLS="$VENV/flash"
