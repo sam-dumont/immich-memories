@@ -48,6 +48,12 @@ Progress = Callable[[str, float, str], None]
 # share of the plan the film is a different one (a lost card or a run of shots), and it
 # fails. Short films keep about a frame per clip (`_duration_slack`) as their floor.
 FILM_LENGTH_MARGIN = 0.03
+# The worker closes a keep-alive connection that sat idle past its timeout; a poll sent on
+# it at that moment is reset before the worker reads it. A status read changes nothing on
+# the worker, so it goes out again on a fresh connection; a worker that is really gone
+# still fails on the last attempt.
+_RESET_POLL = (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError, httpx.ConnectError)
+_POLL_ATTEMPTS = 3
 
 
 class RemoteRenderClient:
@@ -191,7 +197,15 @@ class RemoteRenderClient:
                 raise GenerationError(f"Render worker made no progress for {minutes} minutes")
             _check_deadline(deadline)
             time.sleep(min(0.5, max(0, deadline - time.monotonic())))
-            status = self._json("GET", f"/jobs/{job_id}")
+            status = self._status(job_id)
+
+    def _status(self, job_id: str) -> dict:
+        for _ in range(_POLL_ATTEMPTS - 1):
+            try:
+                return self._json("GET", f"/jobs/{job_id}")
+            except _RESET_POLL:
+                logger.info("Render worker poll reset; asking again on a fresh connection")
+        return self._json("GET", f"/jobs/{job_id}")
 
     def _report(self, params, status: dict, progress: Progress) -> tuple[str, object, str]:
         """Pass the job's progress on; return what it reported, to tell a stall from a wait."""
