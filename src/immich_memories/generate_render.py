@@ -36,6 +36,7 @@ from immich_memories.generate_settings import (
     build_assembly_settings,
     create_assembler,
 )
+from immich_memories.generate_shot_layout import shot_layout
 from immich_memories.generate_timeline import (
     apply_final_content_budget as _apply_final_content_budget,
 )
@@ -47,6 +48,7 @@ from immich_memories.generate_timeline import (
 from immich_memories.operations.phases import OperationalPhase
 from immich_memories.processing.clip_validation import validate_clips
 from immich_memories.processing.encoding_plan import HdrTransfer
+from immich_memories.processing.film_timeline import shots_shown
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.render_hardware import (
     RenderHardware,
@@ -369,6 +371,9 @@ def render_local(
     probe_cache = ProbeCache()
     run_scratch = new_run_scratch()
     assembly_clips: list = []
+    if params.shot_layout is None:
+        # Decided before preparation, which makes a still that shares a slot for its cell.
+        params = replace(params, shot_layout=shot_layout(params))
     try:
         with span("render.clip_extraction", items=len(params.clips)) as extraction:
             # Phase 1: Download and extract clips
@@ -441,6 +446,9 @@ def render_local(
                 params,
                 assembly_clips,
                 probe_cache=probe_cache,
+            )
+            assembly_clips = _with_shared_slots(
+                params, assembly_clips, settings, probe_cache, run_scratch
             )
             assembly_clips = prepare_location_captions(
                 params, assembly_clips, title_settings=settings.title_screens
@@ -515,7 +523,7 @@ def render_local(
             encoding_plan=plan,
             assembly_clips=tuple(assembly_clips),
             clips_analyzed=len(params.clips),
-            clips_selected=len(assembly_clips),
+            clips_selected=shots_shown(assembly_clips),
             music_mute_windows=settings.music_mute_windows,
             duration_warning=duration_warning,
             render_metrics=metrics,
@@ -523,6 +531,37 @@ def render_local(
         )
     finally:
         _release_cut_segments(params, assembly_clips, run_output_dir, run_scratch)
+
+
+def _with_shared_slots(
+    params: GenerationParams,
+    assembly_clips: list,
+    settings: AssemblySettings,
+    probe_cache: ProbeCache,
+    work_dir: Path,
+) -> list:
+    """The prepared shots with each shared slot's neighbours on one canvas (#2468)."""
+    from immich_memories.processing.ffmpeg_prober import FFmpegProber
+    from immich_memories.processing.output_canvas import resolve_generation_canvas
+    from immich_memories.processing.shared_slot_renderer import compose_shared_slots
+
+    if params.shot_layout is None or not params.shot_layout.slots:
+        return assembly_clips
+    prober = FFmpegProber(settings, probe_cache=probe_cache)
+    canvas = settings.target_resolution or (
+        resolve_generation_canvas(params).width,
+        resolve_generation_canvas(params).height,
+    )
+    with span("render.shared_slots", items=len(params.shot_layout.slots)):
+        return compose_shared_slots(
+            assembly_clips,
+            params.shot_layout,
+            canvas,
+            prober.detect_max_framerate(assembly_clips),
+            settings,
+            prober,
+            work_dir,
+        )
 
 
 def _announce_render_hardware(

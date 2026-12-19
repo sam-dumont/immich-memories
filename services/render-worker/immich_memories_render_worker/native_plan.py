@@ -6,6 +6,7 @@ from immich_memories.config import Config
 from immich_memories.config.models.network import NetworkConfig
 from immich_memories.config.models.render import RenderWorkerConfig, TitleScreenConfig
 from immich_memories.generate import GenerationParams
+from immich_memories.generate_shot_layout import shot_layout
 from immich_memories_render_worker.settings import HardwareBackend
 
 
@@ -80,7 +81,7 @@ def generation_params(
         elif asset.type == AssetType.IMAGE and chosen.render_mode == "motion":
             raise ValueError("Moving Live Photos require their certified source material")
         clips.append(clip)
-    return GenerationParams(
+    params = GenerationParams(
         clips=clips,
         output_path=directory / "render.mp4",
         config=config,
@@ -130,6 +131,11 @@ def generation_params(
             for c in request.plan.clips
         ),
     )
+    # The app decided which neighbours share a slot (#2468); none means none here too.
+    params.shot_layout = shot_layout(
+        params, [[str(asset_id) for asset_id in slot] for slot in request.plan.shared_slots]
+    )
+    return params
 
 
 def _restore_live(clip, certificate) -> None:

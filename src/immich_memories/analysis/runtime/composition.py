@@ -81,6 +81,7 @@ from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.operations.cut_progress import ANALYSIS_PHASE, StageUpdate, announcing_stages
 from immich_memories.planning.auto_duration import DURATION_FROM_DURATION_FLAG
 from immich_memories.processing.editorial_timing import EditorialTimingPolicy
+from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.progress_text import Stage
 from immich_memories.security import write_secret_file
 from immich_memories.store.episode_readings import EpisodeReadingProducer
@@ -137,6 +138,8 @@ class EditorialRunContext:
     motion_outcome_replay: MotionOutcomeReplay | None = None
     person_expression: PersonExpression | None = None
     render_timing: EditorialTimingPolicy | None = None
+    # The film's canvas and look, for selection to count shared slots once (#2468).
+    film_screen: FilmScreen | None = None
     hemisphere: Literal["north", "south"] = "north"
     # The birthday a birthday film celebrates ("MM-DD"), from `--birthday`: its subject's
     # birthday is a story of its own on every photographed occurrence of it.

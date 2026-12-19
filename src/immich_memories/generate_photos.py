@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -90,6 +91,20 @@ def render_photo_as_clip(
     photo_config = params.config.photos
     if duration_seconds is not None:
         photo_config = photo_config.model_copy(update={"duration": duration_seconds})
+    held = photo_config.duration
+    layout = params.shot_layout
+    slot = None if layout is None else layout.slot_of(clip.asset.id)
+    cell = None if layout is None else layout.cell_of(clip.asset.id)
+    if slot is not None and cell is not None:
+        # A still that shares a slot (#2468) is cropped around its faces to fill its
+        # cell, holds still (cells moving at once distract), and lasts the whole slot;
+        # it still counts its own time, which the slot is the longest of.
+        target_w, target_h = cell.width, cell.height
+        look = "crop"
+        photo_config = photo_config.model_copy(update={"duration": max(held, slot.seconds)})
+    else:
+        slot = None
+        look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
 
     result = render_single_photo(
         asset=with_face_boxes(clip.asset, params.client),
@@ -107,13 +122,15 @@ def render_photo_as_clip(
             if params.config.hardware.enabled
             else HWAccelCapabilities()
         ),
-        scale_mode=normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode),
+        scale_mode=look,
         subjects=memory_subjects(params),
         film_transfer=params.photo_transfer,
+        moving=slot is None,
     )
     if result is None:
         logger.warning(f"Failed to render photo {clip.asset.id}")
-    return result
+        return None
+    return result if slot is None else replace(result, duration=held)
 
 
 def render_video_frame_as_clip(

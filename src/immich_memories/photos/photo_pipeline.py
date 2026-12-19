@@ -111,14 +111,14 @@ def render_single_photo(
     scale_mode: str = "blur",
     subjects: Collection[str | None] = (),
     film_transfer: HdrTransfer | None = None,
+    moving: bool = True,
 ) -> AssemblyClip | None:
     """Download, prepare, render (streaming), and encode a single photo.
 
-    `scale_mode` is the look a still takes on a canvas of another shape
-    (`photo_looks`): its own blur in the bands ("blur"), black ("fit"), a crop that
-    fills the canvas around the faces ("crop"), or a crop only when it has faces ("auto").
-    `subjects` are the people the memory is about, by name or person id; the move
-    ends on their faces. `film_transfer`, when known, is the HDR film's: the still is made in it.
+    `scale_mode` is the look on a canvas of another shape (`photo_looks`): "blur", "fit",
+    a "crop" filling the canvas around the faces, or "auto" (a crop only with faces).
+    `subjects` (names or person ids) are whom the move ends on; `film_transfer`, when known,
+    is the HDR film's, made in it. A still that is not `moving` holds its framed picture.
     """
     try:
         raw_path = source_photo_path(asset, work_dir) if source_path is None else source_path
@@ -126,7 +126,7 @@ def render_single_photo(
             _download_photo(download_fn, asset, raw_path)
         framed = _framed_source(
             asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects,
-            fps=fps, duration=config.duration,
+            fps=fps, duration=config.duration, moving=moving,
         )  # fmt: skip
         if framed is None:
             return None
@@ -183,6 +183,7 @@ def _framed_source(
     *,
     fps: int,
     duration: float,
+    moving: bool = True,
 ) -> tuple[Any, FramedStill] | None:
     """The prepared source and the still as the look shows it, or None when unreadable."""
     faces = picture_faces(asset, subjects)
@@ -193,7 +194,15 @@ def _framed_source(
     prepared, img = loaded
     # The prepared pixels are upright (EXIF applied), so their shape is the picture's own.
     still = framed_still(
-        asset.id, img, faces, film_subject(subjects), canvas, look, fps=fps, duration=duration
+        asset.id,
+        img,
+        faces,
+        film_subject(subjects),
+        canvas,
+        look,
+        fps=fps,
+        duration=duration,
+        moving=moving,
     )
     return prepared, still
 

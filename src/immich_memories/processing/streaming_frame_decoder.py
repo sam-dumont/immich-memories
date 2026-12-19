@@ -187,6 +187,13 @@ class FrameDecoder:
             # about 5 s of CPU and 130 MB per clip for pixels nobody sees.
             self._use_filter_complex = False
             return [f"scale={self._width}:{self._height}:flags=lanczos"]
+        if self._scale_mode == "cover":
+            # A shared slot's cell (#2468): the picture fills it, cropped about its centre.
+            self._use_filter_complex = False
+            return [
+                f"scale={self._width}:{self._height}:force_original_aspect_ratio=increase:flags=lanczos",
+                f"crop={self._width}:{self._height}:exact=1",
+            ]
         if self._scale_mode == "blur":
             # WHY: Blur background fills the entire frame with a blurred, zoomed version
             # of the source, then overlays the sharp scaled version centered on top.

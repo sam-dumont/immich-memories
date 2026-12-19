@@ -428,7 +428,7 @@ def _map_extra(params, request, clips) -> float:
     from immich_memories.processing.timeline_preview import preview_map_extra
 
     timeline, titles = _preview_inputs(params, request, clips)
-    return preview_map_extra(list(clips), timeline, titles)
+    return preview_map_extra(list(clips), timeline, titles, request["plan"].get("shared_slots", ()))
 
 
 def _duration_slack(clips) -> float:
@@ -446,6 +446,8 @@ def _expected_duration(params, request, clips) -> float:
         titles,
         params.transition,
         params.transition_duration,
+        # Shots that share a slot play at once (#2468).
+        request["plan"].get("shared_slots", ()),
     )
     return duration
 

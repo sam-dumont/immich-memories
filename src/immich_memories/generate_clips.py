@@ -727,11 +727,9 @@ def _temp_clip_paths(assembly_clips: list[AssemblyClip]) -> list[Path]:
     from immich_memories.security import private_temp_dir
 
     scratch = private_temp_dir("clips")
-    return [
-        clip.path
-        for clip in assembly_clips
-        if clip.path.is_relative_to(scratch) and clip.path.exists()
-    ]
+    # A shared slot's own shots were cut there too (#2468).
+    shots = [shot for clip in assembly_clips for shot in (clip, *clip.cells)]
+    return [shot.path for shot in shots if shot.path.is_relative_to(scratch) and shot.path.exists()]
 
 
 def _remove_emptied_run_dirs(paths: list[Path]) -> None:

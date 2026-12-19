@@ -1,0 +1,169 @@
+"""When a shared slot's cells move, how they move, and how long the slot lasts for it (#2468).
+
+A slot's budget is the seconds selection gave it: its longest shot's. Its cells come in
+and go out around that budget, not inside it:
+
+* the entrance starts slowly under the incoming join, covering only part of the way
+  while the join plays, speeds up once the join is over and lands eased over the clean
+  wash; the exit is the same reversed: it leaves eased, is fastest before the outgoing
+  join and slows to its end inside it. Two slots back to back both move slowly through
+  the join between them;
+* between the two the cells hold, in place and still, for the budget less at most
+  `MOTION_ALLOWANCE` at each end that moves: half a second in all;
+* the slot is made longer by whatever of its motion and joins the budget doesn't cover
+  (`SlotTiming.around`), and selection counts that length (`slot_extensions`), so the
+  film still meets its length.
+
+Every cell of a slot moves on the same frames, with the same curve, computed for each
+frame. Each slot comes in one of `ENTRANCES`, picked per slot from the cut itself
+(`slot_entrances`): the same cut always gets the same ones, and two slots in a row never
+share one.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from immich_memories.processing.shot_layout import SharedSlot
+
+__all__ = [
+    "ENTRANCES",
+    "MOTION_ALLOWANCE",
+    "SlotTiming",
+    "slot_entrances",
+    "slot_extensions",
+]
+
+ENTRANCES = ("none", "grow", "slide")
+# Tests and measurements pin one entrance; None picks one per slot.
+SLOT_ENTRANCE: str | None = None
+# Seconds of the fast part of the way in, after the join, by entrance (a fade needs less).
+_FAST = {"none": 0.35, "grow": 0.6, "slide": 0.6}
+# The slow part spans the end of the join: at least this long, at most that long.
+_SLOW_LEAST, _SLOW_MOST = 0.3, 0.5
+# The slow part eases in (power 4), the fast part eases out to a stop (power 2); the share
+# of the way covered slowly is set so the speed carries on smoothly from one to the other.
+_EASE_IN, _EASE_OUT = 4, 2
+# Of the motion and the join at each end, the most the slot's budget gives up.
+MOTION_ALLOWANCE = 0.25
+
+
+@dataclass(frozen=True)
+class _Way:
+    """One end's motion: its slow part, ending ``turn`` seconds from that end, then its
+    fast part."""
+
+    slow: float
+    fast: float
+    turn: float
+
+    @property
+    def share(self) -> float:
+        """The share of the way covered slowly: the speed at the turn is the same on both sides."""
+        return _EASE_OUT * self.slow / (_EASE_IN * self.fast + _EASE_OUT * self.slow)
+
+    @property
+    def length(self) -> float:
+        """Seconds from that end to where the cells are in place."""
+        return self.turn + self.fast
+
+    def progress(self, t: float) -> float:
+        """How far in the cells are ``t`` seconds from that end, 0 to 1."""
+        if self.fast <= 0:
+            return 1.0
+        start = self.turn - self.slow
+        if t <= start:
+            return 0.0
+        if t < self.turn:
+            return self.share * ((t - start) / self.slow) ** _EASE_IN
+        if t < self.length:
+            v = (t - self.turn) / self.fast
+            return self.share + (1 - self.share) * (1 - (1 - v) ** _EASE_OUT)
+        return 1.0
+
+
+def _way(join: float, entrance: str, moves: bool) -> _Way:
+    if not moves:
+        return _Way(0.0, 0.0, join)
+    slow = min(_SLOW_MOST, max(_SLOW_LEAST, join))
+    return _Way(slow, _FAST[entrance], max(join, slow))
+
+
+@dataclass(frozen=True)
+class SlotTiming:
+    """How long the slot lasts, the joins that overlap either end, and its entrance."""
+
+    seconds: float
+    opening: float = 0.0
+    closing: float = 0.0
+    entrance: str = "none"
+
+    @classmethod
+    def around(
+        cls, budget: float, opening: float = 0.0, closing: float = 0.0, entrance: str = "none"
+    ) -> SlotTiming:
+        """The slot made for ``budget`` seconds of cells in place, its motion added."""
+        timing = cls(budget, opening, closing, entrance)
+        start, end = timing.regions
+        extra = max(0.0, start - MOTION_ALLOWANCE) + max(0.0, end - MOTION_ALLOWANCE)
+        return replace(timing, seconds=budget + extra)
+
+    @property
+    def way_in(self) -> _Way:
+        """Cells that only fade are simply there in a slot that cuts in."""
+        return _way(self.opening, self.entrance, self.entrance != "none" or self.opening > 0)
+
+    @property
+    def way_out(self) -> _Way:
+        """The cells stay to the end of a slot that cuts out."""
+        return _way(self.closing, self.entrance, self.closing > 0)
+
+    @property
+    def regions(self) -> tuple[float, float]:
+        """Seconds at the start, and at the end, given to the joins and the motion."""
+        return self.way_in.length, self.way_out.length
+
+    @property
+    def landed(self) -> tuple[float, float]:
+        """From when to when every cell is in place and still."""
+        start, end = self.regions
+        return start, self.seconds - end
+
+    @property
+    def lead(self) -> float:
+        """Seconds the slot runs before its budget starts: where a video cell starts playing."""
+        return max(0.0, self.regions[0] - MOTION_ALLOWANCE)
+
+    def progress(self, t: float) -> float:
+        """How far in the cells are at ``t``: 0 out, 1 in place."""
+        return min(self.way_in.progress(t), self.way_out.progress(self.seconds - t))
+
+
+def _pick(seed: str, choices: Sequence[str]) -> str:
+    digest = hashlib.sha256(seed.encode()).digest()
+    return choices[int.from_bytes(digest[:8], "big") % len(choices)]
+
+
+def slot_entrances(slots: Sequence[SharedSlot]) -> tuple[str, ...]:
+    """Each slot's entrance, in film order: picked from the cut's own shots, so the same cut
+    always gets the same ones, never the same for two slots in a row."""
+    if SLOT_ENTRANCE is not None:
+        return (SLOT_ENTRANCE,) * len(slots)
+    cut = "|".join(",".join(slot.asset_ids) for slot in slots)
+    picked: list[str] = []
+    for number, slot in enumerate(slots):
+        choices = [name for name in ENTRANCES if not picked or name != picked[-1]]
+        picked.append(_pick(f"{cut}#{number}:{','.join(slot.asset_ids)}", choices))
+    return tuple(picked)
+
+
+def slot_extensions(slots: Sequence[SharedSlot], join: float) -> dict[SharedSlot, float]:
+    """Seconds each slot adds to its budget between two joins of ``join`` seconds."""
+    return {
+        slot: SlotTiming.around(0.0, join, join, entrance).seconds
+        for slot, entrance in zip(slots, slot_entrances(slots), strict=True)
+    }

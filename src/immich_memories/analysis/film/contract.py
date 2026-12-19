@@ -19,6 +19,7 @@ from immich_memories.analysis.reading.people_identities import EditorialPeople
 from immich_memories.api.models import Asset
 from immich_memories.config.loader import Config
 from immich_memories.processing.editorial_timing import EditorialTimingPolicy
+from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.security import write_secret_file
 
 if TYPE_CHECKING:
@@ -180,6 +181,9 @@ class StructurePlanningInput:
     # Owner ticks after a cut: admitted after the read, so no prompt or digest input changes.
     owner_required_asset_ids: tuple[str, ...] = ()
     render_timing: EditorialTimingPolicy | None = None
+    # The film's canvas and look, so selection counts shared slots once (#2468). None counts
+    # every shot's seconds, as selection always did.
+    film_screen: FilmScreen | None = None
     # The people registry's facts and links, so a film about people can tell who is close to them
     # rather than to the owner. None reads as it always did: every relation is the owner's.
     people: EditorialPeople | None = None

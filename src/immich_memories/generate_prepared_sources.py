@@ -17,7 +17,8 @@ fields someone judged relevant:
   window (`generate_clips.segment_window`) and the time a still stays on screen
   (`generate_clips.photo_hold_seconds`, else `photos.duration`);
 - which of Immich's files a still is rendered from (`photo_pipeline.photo_rendition`);
-- the canvas, the output format and the scale mode this run resolved;
+- the canvas, the output format and the scale mode this run resolved, and the cell
+  and time of a shot that shares a slot (`generate_shot_layout`);
 - the people the film is about, since a still's move heads for them;
 - the configuration, every section but those preparation never reads, which
   hold credentials, addresses and storage paths (`_UNREAD_SECTIONS`);
@@ -199,6 +200,12 @@ def _rendering(request: PreparationRequest) -> dict[str, Any]:
         # ... and in the film's own transfer, once its videos settle it (#2709).
         "photo_transfer": None if params.photo_transfer is None else params.photo_transfer.value,
         "live": {"render": RENDER_VERSION, "frames": FRAME_QUANTIZATION},
+        # A still that shares a slot is made at its cell's size, for the slot's time (#2468).
+        "shared_slot": (
+            None
+            if params.shot_layout is None
+            else params.shot_layout.identity(request.clip.asset.id)
+        ),
     }
 
 
@@ -215,10 +222,14 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
         "clip": clip.model_dump(mode="json"),
         "edit": _immich_edit(request),
         "local_source": _local_source(clip.local_path),
-        # Speech steers the film's sound at its joins, never how a source is prepared.
+        # Speech steers the film's sound at its joins, and what a shot repeats which slot
+        # it may share: never how a source is prepared.
         "directive": None
         if directive is None
-        else dataclasses.asdict(directive) | {"speech": None},
+        else {
+            key: value for key, value in dataclasses.asdict(directive).items() if key != "repeats"
+        }
+        | {"speech": None},
         "timing": _timing(request),
         "rendering": _rendering(request),
         "config": config.model_dump(mode="json", exclude=_UNREAD_SECTIONS),

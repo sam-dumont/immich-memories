@@ -319,3 +319,14 @@ def test_a_p010_preview_shows_the_same_picture_as_planar():
 
     first, second = (np.asarray(Image.open(io.BytesIO(jpeg))) for jpeg in previews)
     assert np.array_equal(first, second)
+
+
+def test_a_shared_slot_cell_is_filled_by_a_centred_crop():
+    """A cell of a shared slot (#2468) shows no fill: scaled past it, cropped about its centre."""
+    graph = GpuFrameGraph("cuda", (1080, 1920), turn=0, ten_bit=False)
+
+    fill = graph.fill((948, 1080), "cover")
+
+    assert "scale_cuda=948:1686" in fill
+    assert fill.endswith("format=yuv420p,crop=948:1080:exact=1")
+    assert "pad=" not in fill and "gblur" not in fill
