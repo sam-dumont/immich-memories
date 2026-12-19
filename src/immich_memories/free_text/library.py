@@ -26,6 +26,7 @@ from immich_memories.store.asset_annotations import (
     StoredAssetAnnotationFacts,
 )
 from immich_memories.store.batches import id_in, in_chunks
+from immich_memories.store.editorial_preparation import faces_unread
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +59,9 @@ class LibraryPicture:
     people: frozenset[str] = frozenset()
     # Every detected face box, named or not: a stranger's face still proves someone is
     # there, which `people` (library-known faces only) cannot say on its own (#2061).
-    face_count: int = 0
+    # None when no face read covered the picture: preparation reads faces only where
+    # somebody is named, and an unread picture is unknown, never empty (#2327).
+    face_count: int | None = None
 
 
 @dataclass(frozen=True)
@@ -99,9 +102,10 @@ def read_library(
     if batch.unavailable_asset_ids:
         raise LibraryUnavailable("; ".join(batch.warnings) or "the store could not be read")
     facts = batch.as_mapping()
+    unread = frozenset(faces_unread(store, [row["asset_id"] for row in sources]))
     pictures = sorted(
         (
-            _picture(row, taken, facts[row["asset_id"]], canonical)
+            _picture(row, taken, facts[row["asset_id"]], canonical, unread)
             for row in sources
             if (taken := from_db(row["taken_at"]))
         ),
@@ -149,8 +153,10 @@ def _picture(
     taken_at: datetime,
     fact: StoredAssetAnnotationFacts,
     canonical: Mapping[str, str],
+    unread: frozenset[str],
 ) -> LibraryPicture:
     heads = dict(fact.heads)
+    read = bool(fact.faces) or row["asset_id"] not in unread
     return LibraryPicture(
         asset_id=row["asset_id"],
         taken_at=taken_at,
@@ -166,5 +172,5 @@ def _picture(
         people=frozenset(
             canonical[person.person_id] for person in fact.people if person.person_id in canonical
         ),
-        face_count=len(fact.faces),
+        face_count=len(fact.faces) if read else None,
     )

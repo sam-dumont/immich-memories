@@ -40,6 +40,9 @@ class CarrierView:
     # The picture's own caption, read only to count a planted violation of the intent's
     # exclusions (#2061); None for a caller that never reads captions.
     caption: str | None = None
+    # Immich found a face on it, anyone's (#2327): a "no people" rule is broken by a
+    # stranger the caption never mentions.
+    face: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,18 +176,25 @@ def _excluded_violations(
     """
     if not intent.excluded:
         return []
-    return [
-        Violation(
-            "excluded_subject_shown",
-            "structural",
-            None,
-            f"{carrier.asset_id} was selected but its caption shows what the request asked "
-            f"left out: {carrier.caption}",
-            asset_id=carrier.asset_id,
+    no_people = any(phrase.strip().lower() == "people" for phrase in intent.excluded)
+    violations = []
+    for carrier in carriers:
+        if carrier.caption and _shows_excluded(intent.excluded, carrier.caption):
+            shown = f"its caption shows what the request asked left out: {carrier.caption}"
+        elif no_people and carrier.face:
+            shown = "Immich found a face on it and the request asked for no people"
+        else:
+            continue
+        violations.append(
+            Violation(
+                "excluded_subject_shown",
+                "structural",
+                None,
+                f"{carrier.asset_id} was selected but {shown}",
+                asset_id=carrier.asset_id,
+            )
         )
-        for carrier in carriers
-        if carrier.caption and _shows_excluded(intent.excluded, carrier.caption)
-    ]
+    return violations
 
 
 def _shows_excluded(excluded: Sequence[str], caption: str) -> bool:

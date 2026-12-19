@@ -32,6 +32,7 @@ from immich_memories.free_text.account_scope import (
     resolve_account_scope,
     visible_pictures,
 )
+from immich_memories.free_text.face_reads import ImmichFaceReader
 from immich_memories.free_text.handoff import CatalogueEvent, Film, film_for
 from immich_memories.free_text.lexicon import WordNetUnavailable, load_wordnet
 from immich_memories.free_text.library import (
@@ -260,6 +261,7 @@ def translate_ask(
                 today=date.today(),
                 trips=config.trips,
                 printed=ImmichPrintedText(client),
+                faces=ImmichFaceReader(client, store, workers=config.analysis.download_workers),
                 face_accounts=scope.face_accounts,
                 picture_accounts=scope.picture_accounts,
                 prepare_window=prepare_window,

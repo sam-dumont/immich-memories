@@ -27,6 +27,7 @@ from immich_memories.free_text.linking import (
 )
 from immich_memories.free_text.pool import (
     NEEDS_PREPARATION,
+    FaceReader,
     Pool,
     PrintedText,
     Translation,
@@ -71,6 +72,7 @@ def translate(
     today: date,
     trips: TripRules | None = None,
     printed: PrintedText | None = None,
+    faces: FaceReader | None = None,
     face_accounts: Mapping[str, str | frozenset[str]] = MappingProxyType({}),
     picture_accounts: Mapping[str, str] = MappingProxyType({}),
     prepare_window: Callable[[WhenLink, PlaceFilter | None], _PreparedView] | None = None,
@@ -79,6 +81,7 @@ def translate(
 
     In a household run (#2044), `view` already holds only the pictures the asking accounts
     can see, and `face_accounts`/`picture_accounts` carry that same scope into the pool.
+    `faces` reads, for a request for no people, the faces no preparation read (#2327).
 
     `prepare_window`, when given, is called with the request's own dates, and the test for
     the pictures its place could keep when metadata alone settles that place (#2749: "at
@@ -126,6 +129,7 @@ def translate(
         asker,
         trips=trips,
         printed=printed,
+        faces=faces,
         face_accounts=face_accounts,
         picture_accounts=picture_accounts,
     )

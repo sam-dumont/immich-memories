@@ -278,6 +278,11 @@ def _named_exclusion_violations(
     return frozenset(carrier_ids) & held
 
 
+def _shows_a_face(asset: Asset | None) -> bool:
+    """Whether Immich found anyone's face on the asset, named or not (#2327)."""
+    return asset is not None and bool(asset.people or asset.faces)
+
+
 def _contract_check(
     intent,
     outcome: PlanOutcome,
@@ -303,6 +308,7 @@ def _contract_check(
                 x["event"],
                 float(x["seconds"]),
                 caption=captions.get(x["asset_id"]),
+                face=_shows_a_face(assets.get(x["asset_id"])),
             )
             for x in outcome.carriers
         ],

@@ -65,8 +65,14 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      plurals like "humans".
    - "No", "without" and each language's own negation word turn that company into an absence
      instead of a requirement: "landscapes, no humans" drops any picture with a face or a
-     caption subject who is a person, "sans les enfants" drops children instead of requiring
-     them. A negated name ("without Alex") drops that person's own pictures the same way. The
+     caption naming a person, "sans les enfants" drops children instead of requiring
+     them. A person in a caption is a word on a list kept by hand ("runners", "someone",
+     "individuals", "a bride"), since the dictionary also files "fields" and "village" under
+     people. Preparation only reads faces on pictures that name somebody, so a "no people"
+     request reads the rest from Immich on the spot, once, and keeps the answer. A picture
+     whose faces still can't be read stays on its caption alone, and the trace counts it. A
+     person no face detector and no caption caught can still be in frame: the trace says so
+     too. A negated name ("without Alex") drops that person's own pictures the same way. The
      audience words carry the case a negation puts them in: Russian "без публики", "без толпы",
      "без зрителей" and Polish "bez publiczności" match. Each
      clause of the sentence is read for its own negation, so "with the kids, no rain" keeps

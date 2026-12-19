@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from types import MappingProxyType, SimpleNamespace
 from typing import Protocol, cast
@@ -135,6 +135,14 @@ class PrintedText(Protocol):
         ...
 
 
+class FaceReader(Protocol):
+    """Immich's face detection, for pictures whose faces no preparation read (#2327)."""
+
+    def face_counts(self, asset_ids: Sequence[str]) -> Mapping[str, int]:
+        """How many faces each picture holds; a picture whose read failed is left out."""
+        ...
+
+
 def build_pool(
     translation: Translation,
     view: LibraryView,
@@ -144,6 +152,7 @@ def build_pool(
     *,
     trips: TripRules | None = None,
     printed: PrintedText | None = None,
+    faces: FaceReader | None = None,
     face_accounts: Mapping[str, str | frozenset[str]] = MappingProxyType({}),
     picture_accounts: Mapping[str, str] = MappingProxyType({}),
 ) -> Pool:
@@ -155,6 +164,8 @@ def build_pool(
     and without it no printed word is looked for. In a household run (#2044), `view` already
     holds only the asking accounts' pictures, `picture_accounts` names each one's owner and
     `face_accounts` holds each face to its own account's pictures; empty outside one.
+    `faces` reads the faces a request for no people still needs; without it an unread
+    picture is judged by its caption alone, and the trace says how many were.
     """
     funnel = _Funnel(view.pictures)
     excluded, left_out_reason = left_out(translation.reading.request, asker)
@@ -173,7 +184,7 @@ def build_pool(
         )
         notes = (names_reason, left_out_reason)
         _subject(funnel, translation.subject, names, excluded, lexicon, notes)
-    _company(funnel, translation.who, lexicon)
+    _company(funnel, translation.who, lexicon, faces)
     return _verdict(
         funnel,
         (*excluded, *_company_exclusions(translation.who, view)),
@@ -440,13 +451,15 @@ def _in_episodes(
 _CURATED_REQUIRED_KINDS = frozenset({"performers", "teens", "audience"})
 
 
-def _company(funnel: _Funnel, who: WhoLink, lexicon: Lexicon) -> None:
+def _company(
+    funnel: _Funnel, who: WhoLink, lexicon: Lexicon, faces: FaceReader | None = None
+) -> None:
     # A required ("positive") company stays on main's own WordNet match (#2061 round 4):
     # the curated list replacing it lost real photos (skiers, a father and son embracing)
     # whose captions use ordinary words WordNet already recognised as people. The curated
     # list is for the absent/excluded path, and for a kind main never had ("performers").
     if who.absent_company is not None:
-        _drop_company(funnel, who.absent_company)
+        _drop_company(funnel, who.absent_company, faces)
     if who.company is None:
         return
     kind = who.company
@@ -487,23 +500,57 @@ def _names_another_kind(picture: LibraryPicture, kind: str) -> bool:
     )
 
 
-def _drop_company(funnel: _Funnel, kind: str) -> None:
+def _drop_company(funnel: _Funnel, kind: str, faces: FaceReader | None) -> None:
     # Absence of people must not rely on captions alone (#2061): any detected face box,
     # named or not, proves someone is there even when the caption never writes a word for
     # people. A generic "people" absence drops every detected face; a specific kind
     # ("children", "teens", "performers", "audience") only drops that kind's own word.
-    def has_company(picture: LibraryPicture) -> bool:
-        words = words_of(picture.caption or "")
-        if any(
+    def named(picture: LibraryPicture) -> bool:
+        return any(
             (found := caption_words.caption_kind_of(word)) is not None and kind in ("people", found)
-            for word in words
-        ):
-            return True
-        return kind == "people" and picture.face_count > 0
+            for word in words_of(picture.caption or "")
+        )
 
-    kept = [picture for picture in funnel.pictures if not has_company(picture)]
-    rule = f"no caption naming {kind}" + ("; no detected face" if kind == "people" else "")
+    kept = [picture for picture in funnel.pictures if not named(picture)]
+    rule = f"no caption naming {kind}"
+    if kind == "people":
+        kept, faced = _faceless(kept, faces)
+        rule += faced
     funnel.keep("absent company", kept, Reason(kind, rule, f"no {kind} in the photos"))
+
+
+# What neither evidence can rule out, said on every "no people" pool rather than promised away.
+_UNSEEN = "a person no face detector and no caption caught can still be in frame"
+
+
+def _faceless(
+    pictures: Sequence[LibraryPicture], faces: FaceReader | None
+) -> tuple[list[LibraryPicture], str]:
+    """The pictures with no detected face, and the rule's words on how that was known.
+
+    A picture whose faces no preparation read is read now when `faces` can (#2327): unknown is
+    never zero. One that still could not be read stays, judged by its caption, and is counted.
+    """
+    unread = [picture.asset_id for picture in pictures if picture.face_count is None]
+    counts = faces.face_counts(unread) if faces is not None and unread else {}
+    known = [
+        replace(picture, face_count=counts[picture.asset_id])
+        if picture.asset_id in counts
+        else picture
+        for picture in pictures
+    ]
+    kept = [picture for picture in known if not picture.face_count]
+    said = ["no detected face"]
+    if counts:
+        said.append(f"faces read now for {len(counts)} pictures")
+    if unknown := len(unread) - len(counts):
+        said.append(
+            f"{unknown} picture's faces could not be read"
+            if unknown == 1
+            else f"{unknown} pictures' faces could not be read"
+        )
+    said.append(_UNSEEN)
+    return kept, "; " + "; ".join(said)
 
 
 def _subject(

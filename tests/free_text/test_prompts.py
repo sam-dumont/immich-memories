@@ -8,12 +8,14 @@ and every name, place and caption in it is invented.
 Expectations, each optional: `reading` (the agreed parts), `who` (`present`, `anchors`,
 `company`), `when` ([start, end]), `where` (the scope), `subject` (the main words), `facts`
 (the library fields linked), `funnel` (the step names), `pool` (exactly these groups of the library, or asset ids),
-`verdict`, `film` (the handoff's route).
+`verdict`, `film` (the handoff's route). `printed` and `faces` stand in for Immich's OCR
+search and face detection: the pictures a word reads on, and the faces a picture holds.
 """
 
 from __future__ import annotations
 
 import json
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -39,6 +41,16 @@ class _Printed:
         return frozenset(self.found.get(text, ()))
 
 
+class _Faces:
+    # WHY: stands in for Immich's face detection, read through its faces endpoint: a picture
+    # the fixture names holds that many faces, any other none.
+    def __init__(self, found: dict[str, int]) -> None:
+        self.found = found
+
+    def face_counts(self, asset_ids: Sequence[str]) -> dict[str, int]:
+        return {asset_id: self.found.get(asset_id, 0) for asset_id in asset_ids}
+
+
 def _translated(fixture: dict[str, Any], lexicon: Lexicon) -> tuple[Ask, str]:
     view = household_library()
     # WHY: stands in for the model server: its answers were recorded with the fixture.
@@ -51,6 +63,7 @@ def _translated(fixture: dict[str, Any], lexicon: Lexicon) -> tuple[Ask, str]:
         asker,
         today=date.fromisoformat(fixture.get("today", "2026-09-01")),
         printed=_Printed(fixture.get("printed", {})),
+        faces=_Faces(fixture.get("faces", {})),
     )
     film = film_for(asked, asker, events_on=lambda _day: [])
     return asked, film.route

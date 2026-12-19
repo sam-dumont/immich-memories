@@ -87,3 +87,33 @@ def test_a_bare_people_kind_hard_rule_catches_a_man_not_only_the_literal_word():
 
     assert report.status == "structural_violation"
     assert any(v.code == "excluded_subject_shown" for v in report.violations)
+
+
+def test_a_face_on_a_carrier_breaks_a_no_people_rule_whatever_its_caption_says():
+    # #2327: a stranger's face proves someone is there when the caption never says so.
+    intent = _intent(["people"])
+    carriers = [
+        CarrierView("view", DAY, "track", 4.0, caption="A pier over calm water"),
+        CarrierView("stranger", DAY, "track", 4.0, caption="A pier over calm water", face=True),
+    ]
+
+    report = validate_intent(
+        intent, carriers=carriers, evidence_partitions=set(), requested_seconds=30
+    )
+
+    (violation,) = report.violations
+    assert (violation.code, violation.asset_id) == ("excluded_subject_shown", "stranger")
+
+
+def test_a_face_alone_never_breaks_an_exclusion_of_one_kind_of_people():
+    # A face does not say whose: "no children" is judged by the caption alone.
+    intent = _intent(["children"])
+    carriers = [
+        CarrierView("adult", DAY, "track", 4.0, caption="A pier over calm water", face=True)
+    ]
+
+    report = validate_intent(
+        intent, carriers=carriers, evidence_partitions=set(), requested_seconds=30
+    )
+
+    assert not report.violations

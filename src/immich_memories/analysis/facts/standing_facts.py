@@ -170,9 +170,6 @@ _GOODS = re.compile(
 )
 _NOBODY_SEEN = frozenset({"none", "undetermined"})
 
-# "dad", "mom", "bride" and "groom" are this module's own: the exclusion matcher below never
-# needed them, so the curated list does not carry them.
-_PEOPLE_WORDS_EXTRA = ("dad", "mom", "bride", "groom")
 _ANIMAL_WORDS = (
     "dog dogs puppy puppies cat cats kitten kittens horse horses pony",
     "ponies cow cows sheep goat goats pig pigs bird birds duck ducks rabbit rabbits deer elephant",
@@ -191,14 +188,14 @@ def _people_pattern() -> re.Pattern[str]:
     """
     from immich_memories.free_text.caption_words import PERSON_WORDS
 
-    return _words(*PERSON_WORDS, *_PEOPLE_WORDS_EXTRA)
+    return _words(*PERSON_WORDS)
 
 
 @lru_cache(maxsize=1)
 def _alive_pattern() -> re.Pattern[str]:
     from immich_memories.free_text.caption_words import PERSON_WORDS
 
-    return _words(*PERSON_WORDS, *_PEOPLE_WORDS_EXTRA, *_ANIMAL_WORDS)
+    return _words(*PERSON_WORDS, *_ANIMAL_WORDS)
 
 
 # A likeness of a living thing, or something made for one, is an object: "a stuffed bear", "a
