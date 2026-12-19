@@ -177,9 +177,9 @@ def is_within_cooldown(db: CompletedRunReader, cooldown_hours: int) -> bool:
     status = cooldown_status(db.last_pacing_auto_run(), cooldown_hours)
     if status.active:
         assert status.until is not None
-        hours_since = cooldown_hours - (
-            (status.until - datetime.now(tz=UTC)).total_seconds() / 3600
-        )
+        # `until` is shortened by the schedule tolerance; the time since the start is not.
+        started = status.until + _COOLDOWN_SCHEDULE_TOLERANCE - timedelta(hours=cooldown_hours)
+        hours_since = (datetime.now(tz=UTC) - started).total_seconds() / 3600
         logger.info(
             "Cooldown active: %.1fh since last run (need %dh)",
             hours_since,

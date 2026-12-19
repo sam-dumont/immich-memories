@@ -47,6 +47,7 @@ def test_the_scheduled_command_honours_the_configured_cooldown(tmp_path: Path) -
     import json
     from datetime import UTC, datetime, timedelta
 
+    from immich_memories.automation.state_store import AutomationStateStore
     from immich_memories.config.loader import Config
     from immich_memories.db import open_store
     from immich_memories.tracking.models import RunMetadata
@@ -58,7 +59,9 @@ def test_the_scheduled_command_honours_the_configured_cooldown(tmp_path: Path) -
         "advanced:\n  automation:\n    cooldown_hours: 72\n"
     )
     yesterday = datetime.now(tz=UTC) - timedelta(hours=30)
-    RunDatabase(open_store(Config.from_yaml(config_path))).save_run(
+    store = open_store(Config.from_yaml(config_path))
+    scheduled = AutomationStateStore(store).start_attempt("daily wake")
+    RunDatabase(store).save_run(
         RunMetadata(
             run_id="yesterday",
             created_at=yesterday,
@@ -66,6 +69,7 @@ def test_the_scheduled_command_honours_the_configured_cooldown(tmp_path: Path) -
             status="completed",
             source="auto",
             memory_type="monthly_highlights",
+            automation_attempt_id=scheduled.id,
         )
     )
     # What the installed job runs, now that it carries no --cooldown of its own.

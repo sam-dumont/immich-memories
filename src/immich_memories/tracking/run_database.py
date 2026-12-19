@@ -558,19 +558,20 @@ class RunDatabase:
     def last_pacing_auto_run(self) -> RunMetadata | None:
         """The last completed automatic film that paces the next one.
 
-        A film from a forced attempt (`auto run --force`, Run this suggestion) was asked for
-        on purpose: the cooldown runs from the scheduled film before it.
+        Only a film an unforced automation attempt made paces: the timer, the installed
+        job, the HTTP trigger, a plain `auto run`. A forced attempt (`auto run --force`,
+        Run this suggestion) and a `generate --source=auto` typed by hand, which has no
+        attempt at all, were asked for on purpose: the cooldown runs from the film before.
         """
-        forced = sa.select(automation_attempts.c.id).where(automation_attempts.c.forced.is_(True))
+        unforced = sa.select(automation_attempts.c.id).where(
+            automation_attempts.c.forced.is_not(True)
+        )
         query = (
             sa.select(*_SUMMARY_COLUMNS)
             .where(
                 _RUNS.status == "completed",
                 _RUNS.source == "auto",
-                sa.or_(
-                    _RUNS.automation_attempt_id.is_(None),
-                    _RUNS.automation_attempt_id.not_in(forced),
-                ),
+                _RUNS.automation_attempt_id.in_(unforced),
             )
             .order_by(*_COMPLETION_ORDER)
             .limit(1)

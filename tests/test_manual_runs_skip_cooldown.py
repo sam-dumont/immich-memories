@@ -152,3 +152,80 @@ class TestTheDailyTimerAfterAForcedFilm:
         asyncio.run(timer.tick())
 
         assert fired == ["fire"]
+
+
+class TestAFilmMadeByHandStartsNoCooldown:
+    """`generate --source=auto` typed by hand records an automatic film with no attempt.
+
+    Nothing in the app starts that command without an attempt, so the run is a film
+    somebody asked for: it paces nothing, as a forced attempt paces nothing.
+    """
+
+    @staticmethod
+    def _by_hand(config_path: Path, child: FakeGenerateChild) -> None:
+        child(
+            [
+                "immich-memories",
+                "--config",
+                str(config_path),
+                "generate",
+                "--memory-type",
+                "special_day",
+                "--source=auto",
+            ]
+        )
+
+    @pytest.mark.feature("automation.forced-runs-skip-pacing")
+    def test_a_hand_run_auto_film_leaves_the_cooldown_where_it_was(
+        self, tmp_path: Path, child: FakeGenerateChild
+    ) -> None:
+        config = load_config_file(tmp_path)
+
+        self._by_hand(tmp_path / "config.yaml", child)
+
+        assert not _cooling(config)
+        assert not AutoRunner(config).status().cooldown.active
+
+    @pytest.mark.feature("automation.forced-runs-skip-pacing")
+    def test_the_next_trigger_still_makes_its_film(
+        self, tmp_path: Path, child: FakeGenerateChild
+    ) -> None:
+        config = load_config_file(tmp_path)
+        self._by_hand(tmp_path / "config.yaml", child)
+
+        with immich_serving(library_with_last_month()):
+            triggered = AutoRunner(config).start_one(reason="http trigger").execute()
+
+        assert triggered.reason != COOLDOWN_ACTIVE
+        assert triggered.outcome is AutoOutcome.COMPLETED
+        assert _cooling(config)
+
+
+@pytest.mark.feature("automation.forced-runs-skip-pacing")
+def test_the_skip_log_says_how_long_ago_the_film_started(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    from datetime import UTC, timedelta
+
+    from immich_memories.tracking.models import RunMetadata
+
+    config = load_config_file(tmp_path)
+    store = open_store(config)
+    attempt = AutomationStateStore(store).start_attempt("daily wake")
+    started = datetime.now(tz=UTC) - timedelta(hours=10)
+    RunDatabase(store).save_run(
+        RunMetadata(
+            run_id="scheduled",
+            created_at=started,
+            completed_at=started + timedelta(minutes=3),
+            status="completed",
+            source="auto",
+            automation_attempt_id=attempt.id,
+            output_path=str(tmp_path / "film.mp4"),
+        )
+    )
+
+    with caplog.at_level("INFO", logger="immich_memories.automation.status"):
+        assert _cooling(config)
+
+    assert "Cooldown active: 10.0h since last run (need 24h)" in caplog.text

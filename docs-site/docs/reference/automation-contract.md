@@ -235,14 +235,14 @@ people discovery counts is skipped. It shares the multi-person cap and rotation 
 One action per run, one memory per invocation: retry the oldest pending upload if there is one, otherwise make the top candidate.
 
 The cooldown (`--cooldown`, default `advanced.automation.cooldown_hours`, 24) runs from the start of the last
-completed automatic film that wasn't forced, with 30 minutes of slack so a daily timer fires every day.
+completed film an unforced automation attempt made, with 30 minutes of slack so a daily timer fires every day.
 `auto status`, the built-in timer and the HTTP trigger read the same cooldown.
 
 | Started by | Skips the cooldown | Starts the next one |
 |---|---|---|
 | the built-in timer, the installed job, `auto run`, `POST /api/trigger` | no | yes |
 | `auto run --force`, `POST /api/trigger?force=true`, **Run this suggestion** | yes | no |
-| `generate`, a web UI render | not an automatic run | no |
+| `generate` run by hand (even one copied from an automation log), a web UI render | not an automatic run | no |
 
 A forced film still counts for the rotation rules; it just never pushes back the next scheduled film.
 
