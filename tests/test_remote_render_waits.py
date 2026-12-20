@@ -158,3 +158,34 @@ def test_a_special_days_dates_come_back_from_the_cut_it_kept(tmp_path):
     kept = read_cut_titles(tmp_path)
     assert kept is not None
     assert kept.preset_params == params | {"window": list(params["window"])}
+
+
+def test_a_poll_the_worker_resets_is_sent_again_on_a_fresh_connection(tmp_path, monkeypatch):
+    """The worker closes an idle keep-alive connection as the next poll goes out: one reset
+    poll is read again, and the render still ends on the worker's own answer."""
+    import httpx
+
+    polls = []
+
+    def state_at(minute):
+        polls.append(minute)
+        if len(polls) == 2:
+            raise httpx.ReadError("[Errno 54] Connection reset by peer")
+        if minute < 3:
+            return _encoding(minute)
+        return {"state": "failed", "error": "the encoder stopped at the last clip"}
+
+    message, _ = _render(tmp_path, monkeypatch, manual_params(tmp_path), state_at)
+    assert "the encoder stopped at the last clip" in message
+
+
+def test_a_worker_that_keeps_refusing_polls_still_fails(tmp_path, monkeypatch):
+    import httpx
+
+    def state_at(minute):
+        if minute == 0:
+            return _encoding(minute)
+        raise httpx.ConnectError("[Errno 61] Connection refused")
+
+    message, _ = _render(tmp_path, monkeypatch, manual_params(tmp_path), state_at)
+    assert "Connection refused" in message
