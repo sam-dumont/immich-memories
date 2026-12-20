@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
@@ -88,6 +89,8 @@ from immich_memories.store.editorial_preparation import (
 )
 from immich_memories.tracking import timing
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class PreparationResult:
@@ -118,6 +121,9 @@ class PreparationResult:
     unservable_sources: Mapping[str, str] = field(default_factory=dict)
     # Bytes, requests and model calls a stage paid for, where pictures are not the cost.
     transfer_by_stage: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
+    # Pictures whose stored evidence is damaged, with the reason, one entry each. They
+    # leave the film like an unservable source instead of failing the whole run.
+    dropped_sources: Mapping[str, str] = field(default_factory=dict)
 
     @property
     def complete(self) -> bool:
@@ -246,6 +252,9 @@ class _Acquisition:
     # Sources the server refused by name, kept apart from `failures` so the
     # completeness check never reads them as a producer that went down.
     unservable: dict[str, str] = field(default_factory=dict)
+    # Pictures whose own stored evidence is damaged: they leave the film, named, and the
+    # run goes on without them (a bad picture drops, never the film).
+    dropped: dict[str, str] = field(default_factory=dict)
     # Seconds and pictures per stage, so one real run over a real library yields the
     # per-producer numbers a wall-clock total cannot: the tier decision turns on them.
     seconds: dict[str, float] = field(default_factory=dict)
@@ -269,13 +278,15 @@ class _Acquisition:
     def result(self, before, after, preview_missing, *, requested, caption_provenance):
         produced = {key: len(values) - len(after.get(key, ())) for key, values in before.items()}
         # A server-refused source is an exclusion, not a gap in each dependent producer.
-        after = _without(after, self.unservable)
-        if still_missing := [a for a in preview_missing if a not in self.unservable]:
+        excluded = self.unservable | self.dropped
+        after = _without(after, excluded)
+        if still_missing := [a for a in preview_missing if a not in excluded]:
             after["preview"] = tuple(still_missing)
         demanded = _demanded_producers(self.preparation_config)
         if collected := timing.active():
             collected.diagnostics["cache"] = "cold" if any(produced.values()) else "warm"
             collected.diagnostics["missing_capabilities"] = list(self.failures)
+            collected.diagnostics["dropped_sources"] = len(self.dropped)
         return PreparationResult(
             requested,
             {key: value for key, value in after.items() if demanded(key)},
@@ -288,6 +299,7 @@ class _Acquisition:
             caption_provenance=caption_provenance,
             unservable_sources=dict(sorted(self.unservable.items())),
             transfer_by_stage=self.transfers(),
+            dropped_sources=dict(sorted(self.dropped.items())),
         )
 
     @contextmanager
@@ -873,15 +885,22 @@ def _acquire_captions(
             f"no packaged producer for {description_model}; accepted producer is {accepted}"
         )
         return
-    # Do not pay for captions that would collide with malformed immutable rows.
-    conflicting = conflicting_caption_ids(stage.store, asset_ids, description_model)
+    # Do not pay for captions that would collide with malformed immutable rows. Such a
+    # picture leaves the film, named; the rest of the window still makes one (#3177).
+    conflicting = conflicting_caption_ids(
+        stage.store, asset_ids, description_model, preview_for=stage.preview_for
+    )
     clean_ids = []
     for asset_id in asset_ids:
         if asset_id in conflicting:
-            stage.failures[f"caption:{asset_id}"] = (
+            stage.dropped[asset_id] = (
                 "invalid or conflicting existing compact caption evidence; store repair is required"
             )
         else:
             clean_ids.append(asset_id)
+    if dropped := len(conflicting.intersection(asset_ids)):
+        logger.warning(
+            "%d pictures leave the film: their stored caption evidence conflicts", dropped
+        )
     if clean_ids:
         stage.captions(clean_ids)

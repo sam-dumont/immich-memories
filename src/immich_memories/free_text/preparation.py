@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import statistics
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 import sqlalchemy as sa
@@ -287,4 +287,13 @@ def prepare_for_request(  # noqa: PLR0913 - every argument is one external bound
         )
     if report:
         report(coded(Stage.ASK_PREPARED, count=pictures), 1.0, 0.0)
-    return read_library(store, config.editorial), notice
+    prepared = read_library(store, config.editorial)
+    if dropped := result.dropped_sources:
+        # A picture with damaged stored evidence leaves the request; the request still runs (#3177).
+        print_line(
+            f"{len(dropped):,} pictures left out: {'; '.join(sorted(set(dropped.values())))}"
+        )
+        prepared = replace(
+            prepared, pictures=tuple(p for p in prepared.pictures if p.asset_id not in dropped)
+        )
+    return prepared, notice

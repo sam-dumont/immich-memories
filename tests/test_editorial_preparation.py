@@ -20,7 +20,13 @@ from immich_memories.analysis.captions.contract import (
     DESCRIPTION_SOURCE,
     validate_envelope,
 )
+from immich_memories.analysis.captions.outcomes import (
+    digest,
+    make_unavailable,
+    remember_unavailable,
+)
 from immich_memories.analysis.captions.requests import _remember_captions
+from immich_memories.analysis.captions.wire import request_bytes, tile_preview
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.analysis.preparation.acquire import (
     PreparationPorts,
@@ -479,8 +485,49 @@ def test_partial_description_rows_do_not_trigger_paid_retries(tmp_path):
     calls = []
     result = run(tmp_path, ports=successful_ports(calls), fetch_preview=lambda _: preview())
     assert ("captions", ("bb2",)) in calls
-    assert not result.complete
-    assert "repair" in result.failures["caption:aa1"]
+    assert not any(asset_id == "aa1" for _, ids in calls for asset_id in ids if _ == "captions")
+    # One picture's damaged rows drop that picture, never the run (#3177).
+    assert result.complete
+    assert "repair" in result.dropped_sources["aa1"]
+    assert "caption:aa1" not in result.failures
+
+
+def _older_preview():
+    buffer = io.BytesIO()
+    Image.new("RGB", (80, 60), (20, 90, 160)).save(buffer, "JPEG")
+    return buffer.getvalue()
+
+
+def _capped_attempt(image: bytes) -> dict:
+    raw = '{"description": "A long'
+    return {
+        "envelope": None,
+        "error": "invalid:truncated",
+        "elapsed_seconds": 0.5,
+        "finish_reason": "length",
+        "completion_tokens": 140,
+        "prompt_tokens": 30,
+        "raw_sha256": digest(raw.encode()),
+        "raw_content": raw,
+        "request_sha256": digest(request_bytes(image)),
+        "image_sha256": digest(image),
+    }
+
+
+def test_a_mark_left_by_an_older_preview_is_captioned_again(tmp_path):
+    """The preview changed since the captioner gave up: the old mark is stale, not damage."""
+    store = annotation_store()
+    old = _older_preview()
+    attempts = [_capped_attempt(tile_preview(old))] * 2
+    remember_unavailable(
+        store, make_unavailable("aa1", old, attempts, written_at="2024-01-03T00:00:00Z"), old
+    )
+    calls = []
+    result = run(tmp_path, ports=successful_ports(calls), fetch_preview=lambda _: preview())
+    assert ("captions", ("aa1", "bb2")) in calls
+    assert result.complete and not result.dropped_sources
+    assert count_rows(store, "description_unavailable") == 0
+    assert count_rows(store, "descriptions") == 2
 
 
 def test_metadata_migration_uses_live_source_and_preserves_owner_flags(tmp_path):

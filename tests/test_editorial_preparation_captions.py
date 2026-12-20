@@ -61,12 +61,16 @@ def _probed():
 def run(store, **kwargs):
     return captions.prepare_captions(
         store=store,
-        preview_for=lambda _: preview(),
         timeout=5,
         concurrency=2,
         check_cancelled=check_cancelled,
         progress=lambda *_: None,
-        **{"base_url": "http://localhost:8092/v1", "asset_ids": ("a",), **kwargs},
+        **{
+            "base_url": "http://localhost:8092/v1",
+            "asset_ids": ("a",),
+            "preview_for": lambda _: preview(),
+            **kwargs,
+        },
     )
 
 
@@ -578,3 +582,44 @@ def test_a_worker_busy_with_another_gpu_phase_is_not_a_wrong_caption_url(monkeyp
 
     with pytest.raises(CaptionServerBusy, match="stayed busy"):
         _model_inventory("http://worker.test/v1", timeout=1, api_key="")
+
+
+def _other_preview():
+    out = io.BytesIO()
+    Image.new("RGB", (100, 80), (20, 90, 160)).save(out, "JPEG")
+    return out.getvalue()
+
+
+def _mark_on_an_older_preview(monkeypatch, store):
+    """A picture marked unavailable on a preview Immich has since replaced (#3177)."""
+    monkeypatch.setattr(captions, "check_provider", lambda *_, **__: _probed())
+    # WHY: the caption model boundary; two capped completions make the mark.
+    monkeypatch.setattr(
+        captions, "_ask_one", lambda _url, image, **_: outcome(image, finish_reason="length")
+    )
+    assert run(store, preview_for=lambda _: _other_preview()) == {}
+    with store.connect() as connection:
+        assert unavailable_for(connection, ("a",), preview_for=lambda _: _other_preview())
+
+
+def test_a_recaption_over_a_stale_mark_replaces_it_with_the_caption(monkeypatch):
+    store = annotation_store()
+    _mark_on_an_older_preview(monkeypatch, store)
+    envelope = validate_envelope({"description": "People sit together.", "setting": "a room"})
+    # WHY: the caption model boundary; the new preview captions fine.
+    monkeypatch.setattr(
+        captions, "_ask_one", lambda _url, image, **_: outcome(image, envelope=envelope, error=None)
+    )
+    assert run(store) == {}
+    assert count_rows(store, "description_unavailable") == 0
+    assert [row["text"] for row in read_rows(store, "descriptions")] == ["People sit together."]
+
+
+def test_a_stale_mark_whose_recaption_fails_again_gets_a_fresh_mark(monkeypatch):
+    store = annotation_store()
+    _mark_on_an_older_preview(monkeypatch, store)
+    assert run(store) == {}
+    assert count_rows(store, "description_unavailable") == 1
+    with store.connect() as connection:
+        found = unavailable_for(connection, ("a",), preview_for=lambda _: preview())
+    assert found["a"]["preview_sha256"] == digest(preview())
