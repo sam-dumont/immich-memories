@@ -40,9 +40,14 @@ FROM ${PYTHON_BASE} AS builder-cpu
 
 ENV INFERENCE_EXTRA=editorial
 ENV TORCH_INDEX=cpu
+# Demucs 4.1 needs sphn, which ships no Linux arm64 wheel (#3099): pip builds it from
+# source there, fetching a Rust toolchain itself; cmake builds its bundled Opus into the
+# extension, so the runtime needs no libopus. That Opus asks for a CMake older than 3.5,
+# which CMake 4 refuses without the policy floor.
+ENV CMAKE_POLICY_VERSION_MINIMUM=3.5
 RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     sh /tmp/apt-install.sh \
-    build-essential \
+    build-essential cmake \
     && rm -rf /var/lib/apt/lists/*
 
 
@@ -124,7 +129,10 @@ RUN pip install --no-cache-dir --require-hashes \
 
 FROM builder AS bundled-cuda-models
 RUN python -m immich_memories.model_bundle /opt/immich-models
-RUN TORCH_HOME=/opt/immich-models/torch python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+# Demucs 4.1 takes htdemucs from the Hugging Face hub cache (#3099); the runtime
+# below reads the same cache offline. TORCH_HOME stays for its legacy fallback.
+RUN HF_HUB_CACHE=/opt/immich-models/huggingface TORCH_HOME=/opt/immich-models/torch \
+    python -c "from immich_memories.audio.generators.demucs_local import load_pretrained; load_pretrained('htdemucs')"
 RUN IMMICH_MEMORIES_FONTS_DIR=/opt/immich-models/fonts python -c "from immich_memories.titles.script_fonts import install_script_fonts; install_script_fonts()"
 
 
@@ -169,6 +177,7 @@ ENV IMMICH_MEMORIES_EDITORIAL__PREPARATION__DETECTOR_CACHE_DIR=/opt/immich-model
 ENV IMMICH_MEMORIES_EDITORIAL__LAYA_CHECKPOINT=/opt/immich-models/laya
 ENV IMMICH_MEMORIES_EDITORIAL__LAYA_AUDIENCE_THRESHOLD=0.185
 ENV HF_HUB_OFFLINE=1
+ENV HF_HUB_CACHE=/opt/immich-models/huggingface
 ENV TORCH_HOME=/opt/immich-models/torch
 # The pinned caption runtime can JIT for older cards: keep the
 # driver's JIT cache on the model-cache volume so it outlives the container,

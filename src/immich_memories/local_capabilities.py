@@ -157,18 +157,26 @@ async def _verify_owned(config: Config) -> list[Capability]:
 
 
 async def _verify_stems(config: Config, audio_path: Path, directory: Path) -> Capability:
+    from functools import partial
     from unittest.mock import patch
+
+    import huggingface_hub
 
     from immich_memories.audio.generators.demucs_local import DemucsLocalBackend
 
     stems = DemucsLocalBackend()
     try:
-        # Demucs uses Torch Hub rather than Hugging Face. Refuse its download
-        # boundary so a missing cached checkpoint fails before network access.
-        with patch(
-            "torch.hub.download_url_to_file",
-            side_effect=RuntimeError(
-                "Demucs weights missing; install separately before --verify-local"
+        # Demucs 4.1 reads htdemucs from the Hugging Face cache, then falls back to a
+        # Torch Hub checkpoint. Both read a cached copy only, so missing weights fail
+        # before any network access.
+        cache_only = partial(huggingface_hub.hf_hub_download, local_files_only=True)
+        with (
+            patch("huggingface_hub.hf_hub_download", cache_only),
+            patch(
+                "torch.hub.download_url_to_file",
+                side_effect=RuntimeError(
+                    "Demucs weights missing; install separately before --verify-local"
+                ),
             ),
         ):
             result_stems = await stems.separate_stems(audio_path, directory / "stems")

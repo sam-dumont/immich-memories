@@ -37,13 +37,14 @@ EXCLUDED_EXTRAS = {"dev", "all", "all-mac"}
 KNOWN = {
     "demucs": ("MIT", "https://github.com/facebookresearch/demucs"),
     "torch": ("BSD-3-Clause", "https://pytorch.org/"),
-    "torchaudio": ("BSD-2-Clause", "https://pytorch.org/audio"),
     "onnxruntime-gpu": ("MIT", "https://onnxruntime.ai"),
     "pyobjc-core": ("MIT", "https://github.com/ronaldoussoren/pyobjc"),
     "pyobjc-framework-cocoa": ("MIT", "https://github.com/ronaldoussoren/pyobjc"),
     "pyobjc-framework-metal": ("MIT", "https://github.com/ronaldoussoren/pyobjc"),
     "quadrants": ("Apache-2.0", "https://github.com/Genesis-Embodied-AI/quadrants"),
     "staticmap": ("Apache-2.0", "https://github.com/komoot/staticmap"),
+    # Its wheel metadata names no licence; the repository is Apache-2.0.
+    "sphn": ("Apache-2.0", "https://github.com/kyutai-labs/sphn"),
     "immich-memories-music": (
         "MIT (tracks generated locally, see LICENSE-MUSIC)",
         "packages/immich-memories-music",

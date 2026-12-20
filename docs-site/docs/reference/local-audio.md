@@ -82,7 +82,7 @@ weights; `--verify-local` never does.
 
 Per file, under `~/.cache/ace-step/checkpoints/`: the 2B models about 4.5 GB each, XL-turbo about
 19 GB, the planners 1.2, 3.4 and 7.8 GB (0.6B, 1.7B, 4B), the shared VAE and embedding about
-1.4 GB. Demucs' htdemucs is about 80 MB under `~/.cache/torch/hub/`. Old checkpoints are never
+1.4 GB. Demucs' htdemucs is about 80 MB under `~/.cache/huggingface/hub/`. Old checkpoints are never
 removed for you.
 
 The budgets cover weights, not peak memory: generation also allocates working buffers. The MLX

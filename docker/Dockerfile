@@ -69,8 +69,8 @@ RUN grep -E '^[A-Za-z0-9_.[-]+==' /constraints.txt > /constraints.pins && \
 # retires the failure where a CPU-index torch met a PyPI torchvision, the C++
 # operators never registered, and the detector died on import with `operator
 # torchvision::nms does not exist` (#805, #806).
-# TorchAudio comes from that same CPU index: its PyPI wheel requires CUDA
-# shared libraries even when Torch itself is CPU-only (#1627).
+# TorchAudio is gone with Demucs 4.1, which reads and writes audio without it
+# (#3099); its PyPI wheel used to drag in CUDA libraries on a CPU-only Torch (#1627).
 # The wheels are built into their own directory, not /wheels, so a torch-free
 # INSTALL_EXTRAS never installs them, and uv.lock is untouched so Apple
 # development resolves exactly as before. The case list is what release.yml
@@ -81,7 +81,7 @@ RUN mkdir -p /torch-cpu && \
         amd64|arm64) \
             pip wheel --no-cache-dir --no-deps --wheel-dir=/torch-cpu \
                 --index-url https://download.pytorch.org/whl/cpu \
-                --constraint /constraints.txt torch torchaudio ;; \
+                --constraint /constraints.txt torch ;; \
     esac
 
 # The dependency wheels for INSTALL_EXTRAS, fetched from the lock alone so this

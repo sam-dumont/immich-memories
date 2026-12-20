@@ -1,7 +1,7 @@
 """Integration tests for local Demucs stem separation.
 
 Runs the REAL Demucs htdemucs model on test audio.
-Model cache: ~/.cache/torch/hub/ (~80MB first run)
+Model cache: ~/.cache/huggingface/hub/ (~80MB first run)
 
 Run: make test-integration-audio
 """

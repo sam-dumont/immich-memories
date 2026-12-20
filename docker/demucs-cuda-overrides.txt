@@ -1,0 +1,5 @@
+# The CUDA image keeps torch 2.14.1 from the cu126 index (#3099). Torch 2.15 ships CUDA 13.2
+# wheels only: they have no Pascal or Volta kernels, and their cuDNN 9 for CUDA 13 would share
+# libcudnn.so.9 with the CUDA 12 cuDNN that onnxruntime-gpu loads in the same worker. This pin
+# goes when the CUDA image moves to CUDA 13 with onnxruntime-gpu 1.27.
+torch==2.14.1

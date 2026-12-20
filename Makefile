@@ -1565,12 +1565,13 @@ llm-conformance:  ## Exercise production LLM features on synthetic evidence: CON
 .PHONY: demucs-locks
 demucs-locks:  ## Refresh the Linux inference audio locks without changing Mac dependencies
 	@constraints=$$(mktemp); trap 'rm -f "$$constraints"' EXIT; \
-	uv export --frozen --no-dev --extra demucs --extra editorial --prune torch --prune torchaudio \
+	uv export --frozen --no-dev --extra demucs --extra editorial --prune torch \
 	  --no-emit-project --no-emit-package immich-memories-music --no-hashes -o "$$constraints" >/dev/null && \
 	uv pip compile docker/demucs-requirements.in --constraint "$$constraints" --python-version 3.13 \
 	  --python-platform linux --torch-backend cpu --generate-hashes --no-annotate --no-header \
 	  -o docker/demucs-cpu-requirements.txt && \
 	uv pip compile docker/demucs-requirements.in --constraint "$$constraints" --python-version 3.13 \
+	  --override docker/demucs-cuda-overrides.txt \
 	  --python-platform linux --torch-backend cu126 --generate-hashes --no-annotate --no-header \
 	  -o docker/demucs-cuda-requirements.txt
 

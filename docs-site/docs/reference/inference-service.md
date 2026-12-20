@@ -203,9 +203,10 @@ is not the service's `/cache` volume. Match the service's configured paths when
 copying artifacts. With `ALLOW_MODEL_DOWNLOADS=false`, a missing model returns
 503 naming the artifact and expected path.
 
-Offline CPU stem separation additionally needs the `htdemucs` Torch checkpoint cache under
-`/cache/torch`. `ALLOW_MODEL_DOWNLOADS` controls classifier downloads, not Demucs. Provision
-that cache before disconnecting the service, or use the CUDA image with bundled stem weights.
+Offline CPU stem separation additionally needs the `htdemucs` weights: Demucs fetches them from
+the Hugging Face hub into `/cache/huggingface`, and falls back to a Torch checkpoint already
+under `/cache/torch`. `ALLOW_MODEL_DOWNLOADS` controls classifier downloads, not Demucs. Run one
+separation before disconnecting the service, or use the CUDA image with bundled stem weights.
 
 The pod's root filesystem is read-only, so the overlay sets `HF_HOME=/cache/huggingface` and
 `TMPDIR=/tmp`. Without them the download has nowhere to put its temporary files, fails with

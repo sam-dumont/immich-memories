@@ -202,6 +202,17 @@ def test_the_model_cache_is_a_volume_the_service_user_can_write() -> None:
     assert compose_service()["volumes"] == ["immich-memories-model-cache:/cache"]
 
 
+def test_the_cuda_image_reads_the_demucs_weights_it_bundles() -> None:
+    # Demucs 4.1 fetches htdemucs from the Hugging Face hub into the hub cache, not
+    # TORCH_HOME (#3099). The bundle has to land in the cache the offline worker
+    # reads, or the first separation tries the network and the CUDA worker loses stems.
+    models = " ".join(stage("bundled-cuda-models"))
+    cuda = " ".join(stage("prod-cuda"))
+    assert "HF_HUB_CACHE=/opt/immich-models/huggingface" in models
+    assert "load_pretrained('htdemucs')" in models
+    assert "HF_HUB_CACHE=/opt/immich-models/huggingface" in cuda
+
+
 def test_compose_keeps_the_hugging_face_caches_on_the_model_volume() -> None:
     # Left to itself huggingface_hub puts its hub, xet and assets caches under
     # $HOME, which here is the container's writable layer: every recreate
