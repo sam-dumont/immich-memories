@@ -38,6 +38,8 @@ from app.catchall import CatchAll
 from app.config import Settings
 from app.features import FEATURES
 from app.headers import HEADERS, HeaderCap, SecurityHeaders
+from app.metrics import Metrics, Reason, Scope
+from app.metrics_server import start_metrics_server
 from app.quota import DailyQuota
 from app.ratelimit import RateLimiter
 from app.schema import Submission
@@ -119,15 +121,17 @@ async def read_capped(request: Request, limit: int, timeout_s: float) -> bytes |
     return body
 
 
-def cheap_refusal(request: Request, needs_json: bool) -> JSONResponse | None:
+def cheap_refusal(request: Request, needs_json: bool, metrics: Metrics) -> JSONResponse | None:
     """Refusals that cost nothing, made before any limiter so they can't spend anyone's bucket."""
     if cross_site(request):
+        metrics.refuse(Reason.BAD_ORIGIN)
         return JSONResponse(
             {"error": "Cross-site requests are refused."}, status_code=403, headers=HEADERS
         )
     if needs_json and request.headers.get("content-type", "").split(";")[0].strip().lower() != (
         "application/json"
     ):
+        metrics.refuse(Reason.BAD_CONTENT_TYPE)
         return JSONResponse({"error": "Send application/json."}, status_code=415, headers=HEADERS)
     return None
 
@@ -141,8 +145,10 @@ class Swept(Protocol):
 
 
 class SurveyApp(FastAPI):
+    metrics: Metrics
+
     def build_middleware_stack(self) -> ASGIApp:
-        return CatchAll(super().build_middleware_stack())
+        return CatchAll(super().build_middleware_stack(), self.metrics)
 
 
 def create_app(
@@ -180,6 +186,11 @@ def create_app(
         migrate_dsn=settings.migrate_database_url,
     )
     page = render_page()
+    metrics = Metrics()
+
+    def refuse(reason: Reason, scope: Scope | None = None) -> None:
+        metrics.refuse(reason, scope)
+
     memory: list[Swept] = [submit_limit, challenge_limit, quota]
 
     async def prune_forever() -> None:
@@ -196,15 +207,24 @@ def create_app(
     async def lifespan(_: FastAPI):
         await db.init()  # prunes once at start
         pruner = asyncio.create_task(prune_forever())
+        # On its own port, never the public one; 0 (tests, embedding) starts none.
+        exporter = (
+            await start_metrics_server(metrics, settings.host, settings.metrics_port)
+            if settings.metrics_port
+            else None
+        )
         try:
             yield
         finally:
+            if exporter:
+                exporter.close()
             pruner.cancel()
             await db.close()
 
     app = SurveyApp(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.metrics = metrics
     app.state.memory = memory
-    app.add_middleware(HeaderCap)
+    app.add_middleware(HeaderCap, metrics=metrics)
     app.add_middleware(SecurityHeaders)  # outermost: the 431 gets the security headers too
 
     def reply(content: dict, status: int = 200) -> JSONResponse:
@@ -213,6 +233,7 @@ def create_app(
     @app.exception_handler(Exception)
     async def unexpected(_: Request, exc: Exception) -> JSONResponse:
         log.error("unhandled %s", type(exc).__name__)  # the type only: never request data
+        refuse(Reason.INTERNAL_ERROR)
         return reply({"error": "Something went wrong."}, 500)
 
     @app.get("/healthz")
@@ -225,41 +246,56 @@ def create_app(
 
     @app.get("/api/challenge")
     async def challenge(request: Request) -> JSONResponse:
-        if (refused := cheap_refusal(request, needs_json=False)) is not None:
+        if (refused := cheap_refusal(request, False, metrics)) is not None:
             return refused
-        if not challenge_limit.allow(client_address(request)):
+        client = client_address(request)
+        if not challenge_limit.allow_client(client):
+            refuse(Reason.RATE_LIMITED, Scope.CLIENT)
             return reply(RESTING, 429)
+        if not challenge_limit.allow_blocks(client):
+            refuse(Reason.RATE_LIMITED, Scope.BLOCK)
+            return reply(RESTING, 429)
+        metrics.challenge_issued()
         return reply(captcha.challenge())
 
     @app.post("/api/responses")
     async def responses(request: Request) -> JSONResponse:
-        if (refused := cheap_refusal(request, needs_json=True)) is not None:
+        if (refused := cheap_refusal(request, True, metrics)) is not None:
             return refused
         client = client_address(request)
         # The client's own bucket first, then the wide attempt buckets of its blocks: both before
         # the body is read. The valid-challenge buckets are charged only for a proof that checked out
         # (a signed challenge is free to get): junk must not lock out the network it sits in.
-        if not submit_limit.allow_client(client) or not submit_limit.allow_attempt(client):
+        if not submit_limit.allow_client(client):
+            refuse(Reason.RATE_LIMITED, Scope.CLIENT)
+            return reply(RESTING, 429)
+        if not submit_limit.allow_attempt(client):
+            refuse(Reason.RATE_LIMITED, Scope.ATTEMPT_BLOCK)
             return reply(RESTING, 429)
         try:
             body = await read_capped(request, settings.max_body_bytes, settings.body_timeout_s)
         except ClientDisconnect:
+            refuse(Reason.CUT_OFF)
             return reply({"error": "The request was cut off."}, 400)  # nobody is listening
         except TimeoutError:
+            refuse(Reason.SLOW_BODY)
             return reply({"error": "Too slow."}, 408)
         if body is None:
+            refuse(Reason.TOO_LARGE)
             return reply({"error": "Too large."}, 413)
         try:
             parsed = json.loads(body)  # parsed once; the schema reads this same object
         except (ValueError, RecursionError):
-            return reply({"error": "Invalid submission."}, 422)
+            parsed = None
         if not isinstance(parsed, dict):
+            refuse(Reason.BAD_JSON)
             return reply({"error": "Invalid submission."}, 422)
         # The signature and expiry first: a body that does not carry a challenge we signed never
         # reaches schema validation or text cleaning, the dearest part of reading it.
         payload = parsed.get("altcha")
         challenge = captcha.precheck(payload) if isinstance(payload, str) else None
         if challenge is None:
+            refuse(Reason.BAD_CHALLENGE)
             return reply({"error": ANTI_BOT}, 400)
         return await accept(parsed, challenge, client)
 
@@ -269,8 +305,10 @@ def create_app(
     async def accept(parsed: dict, challenge: Challenge, client: str) -> JSONResponse:
         nonlocal full_day
         if full_day == utc_day():  # the database already said so: spend nothing on today's rest
+            refuse(Reason.DAILY_CAP)
             return reply(RESTING, 429)
         if not quota.has_room(client):  # this network block has had its share of today's rows
+            refuse(Reason.BLOCK_QUOTA)
             return reply(RESTING, 429)
         try:
             # Spent first, before the body is validated and whether or not the proof is right: a
@@ -278,39 +316,51 @@ def create_app(
             fresh = await db.first_use(challenge.sig_hash, challenge.expires_at)
         except Exception as exc:
             log.error("store failed %s", type(exc).__name__)
+            refuse(Reason.STORE_FAILED)
             return reply(RESTING, 503)
         if not fresh:
+            refuse(Reason.REPLAYED)
             return reply({"error": ANTI_BOT}, 400)
         try:
             sub = Submission.model_validate(parsed)
         except ValidationError:
+            refuse(Reason.INVALID_ANSWER)
             return reply({"error": "Invalid submission."}, 422)
         if sub.website:  # honeypot: look like success, store nothing
+            refuse(Reason.HONEYPOT)
             return reply({"ok": True})
         try:
             proven = await captcha.prove(challenge)
         except Busy:
+            refuse(Reason.BUSY)
             return reply(RESTING, 503)
         if not proven:
+            refuse(Reason.BAD_PROOF)
             return reply({"error": ANTI_BOT}, 400)
         # The wider blocks' valid-challenge buckets are charged only for a proof that checked
         # out, so junk with a signed (free) challenge cannot drain them for its neighbours.
         if not submit_limit.allow_blocks(client):
+            refuse(Reason.RATE_LIMITED, Scope.BLOCK)
             return reply(RESTING, 429)
         if captcha.age_s(challenge) < settings.min_fill_s:  # too fast to be a person
+            refuse(Reason.TOO_FAST)
             return reply({"ok": True})
         if not quota.reserve(client):  # re-checked now: concurrent proofs may have filled it
+            refuse(Reason.BLOCK_QUOTA)
             return reply(RESTING, 429)
         try:
             stored = await db.insert(sub, settings.daily_cap)
         except Exception as exc:
             quota.release(client)
             log.error("insert failed %s", type(exc).__name__)
+            refuse(Reason.STORE_FAILED)
             return reply(RESTING, 503)
         if not stored.stored:
             quota.release(client)
             full_day = stored.day  # the day the insert counted, which may not be today any more
+            refuse(Reason.DAILY_CAP)
             return reply(RESTING, 429)
+        metrics.stored()
         return reply({"ok": True})
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")

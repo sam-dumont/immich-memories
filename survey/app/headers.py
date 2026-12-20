@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.metrics import Metrics, Reason
+
 # The ALTCHA widget solves its proof of work in a Web Worker built from a blob: URL, and falls
 # back to a data: URL when the browser refuses that one. Current browsers read worker-src; older
 # Safari reads child-src for workers, so both carry the same list. Only our own script (script-src
@@ -45,13 +47,16 @@ class HeaderCap:
     checked. This is the bound the app holds itself to, and the proxy in front should hold it lower.
     """
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, metrics: Metrics | None = None) -> None:
         self.app = app
+        self.metrics = metrics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and (
             sum(len(name) + len(value) + 4 for name, value in scope["headers"]) > MAX_HEADER_BYTES
         ):
+            if self.metrics:
+                self.metrics.refuse(Reason.HEADER_TOO_LARGE)
             body = b'{"error":"Request headers too large."}'
             headers = [
                 (b"content-type", b"application/json"),

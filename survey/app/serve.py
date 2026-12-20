@@ -47,11 +47,14 @@ def checked_proxies(raw: str) -> str:
 
 def build_config(env: Mapping[str, str], app: object = "app.main:app_factory") -> uvicorn.Config:
     allow = checked_proxies(env.get("SURVEY_FORWARDED_ALLOW_IPS", "").strip())
+    port = whole_number(env, "SURVEY_PORT", 8000, low=1, high=65_535)
+    if port == whole_number(env, "SURVEY_METRICS_PORT", 9100, low=1, high=65_535):
+        raise ConfigError("SURVEY_METRICS_PORT must differ from SURVEY_PORT")
     return uvicorn.Config(
         app,  # type: ignore[arg-type]
         factory=isinstance(app, str),
         host=env.get("SURVEY_HOST", "127.0.0.1"),
-        port=whole_number(env, "SURVEY_PORT", 8000, low=1, high=65_535),
+        port=port,
         proxy_headers=bool(allow),
         forwarded_allow_ips=allow or None,
         access_log=False,  # the request line and client address must never be written down

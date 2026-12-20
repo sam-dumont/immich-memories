@@ -12,13 +12,15 @@ import logging
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.headers import HEADERS
+from app.metrics import Metrics, Reason
 
 log = logging.getLogger("survey")
 
 
 class CatchAll:
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, metrics: Metrics | None = None) -> None:
         self.app = app
+        self.metrics = metrics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -37,6 +39,8 @@ class CatchAll:
             if started:
                 return  # the inner layers already answered; this is only starlette's re-raise
             log.error("unhandled %s", type(exc).__name__)  # the type only: never request data
+            if self.metrics:
+                self.metrics.refuse(Reason.INTERNAL_ERROR)
             headers = [(k.lower().encode(), v.encode()) for k, v in HEADERS.items()]
             headers.append((b"content-type", b"text/plain; charset=utf-8"))
             await send({"type": "http.response.start", "status": 500, "headers": headers})

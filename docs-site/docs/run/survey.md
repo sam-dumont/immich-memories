@@ -36,6 +36,8 @@ challenge, a honeypot field and an in-memory rate limit keep bots out, and none 
 identifies you. The rate limit does hold a salted hash of your address and of its wider network
 blocks in the server's memory, for 10 to 15 minutes after your last request, and never writes it
 down.
+The server also counts refusals by reason (a bad proof, a full day, a rate limit) for the
+operator's monitoring: a few totals, with no address, hash, time or answer in them.
 
 ## When it asks
 

@@ -58,6 +58,7 @@ cannot be de-duplicated; README replies are less trustworthy and small numbers a
 | `SURVEY_LIMIT_CONCURRENCY` | requests in flight before uvicorn answers 503 at once (default 200), 1 to 100,000 |
 | `SURVEY_TIMEOUT_KEEP_ALIVE` | seconds an idle keep-alive connection stays open (default 5), 1 to 3,600 |
 | `SURVEY_FORWARDED_ALLOW_IPS` | proxies whose `X-Forwarded-For` uvicorn may believe, comma separated addresses or networks. Unset (the default) means proxy headers are ignored. `*` and any network wider than /8 (IPv4) or /32 (IPv6) are refused at start |
+| `SURVEY_METRICS_PORT` | port of the metrics server, bound to `SURVEY_HOST` (default 9100), 1 to 65,535 and not `SURVEY_PORT`. See "Metrics" |
 | `SURVEY_HOST`, `SURVEY_PORT` | bind address and port (default `127.0.0.1:8000`; the image binds `0.0.0.0`; the port is 1 to 65,535) |
 
 A number outside its range, or not a number, stops the service at start with exit status 2 and one
@@ -82,6 +83,8 @@ never carry request data. The page says the same facts, in the same order:
   exist. The salt is random per process but lives in the same process memory, and an IPv4 address
   can be tried in full in minutes, so it protects nothing against a memory dump; it only keeps the
   hashes from being matched across restarts or to anything on disk.
+- The service counts refusals by reason (see "Metrics"): a handful of numbers, no addresses, no
+  hashes, no times and nothing a client wrote.
 - A record that the anti-bot check was used is kept for up to about 90 minutes (see below), so it
   cannot be reused. It is not linked to the answers.
 - **The reverse proxy in front may record errors with addresses.** The app cannot control that;
@@ -214,6 +217,54 @@ What these do not stop, said plainly:
   client and nobody can check them; a reply that says it came from the app is not more trustworthy
   than one that says it came from the README. Read the results as opinions from self-selected
   strangers.
+
+## Metrics
+
+A second, tiny server answers `GET /metrics` in the Prometheus text format on `SURVEY_METRICS_PORT`
+(default 9100), bound to `SURVEY_HOST`. It is on by default, on its own port: the public app on
+`SURVEY_PORT` answers 404 to `/metrics`. Everything else on the metrics port is 404 too; it reads
+at most 8 KB per request, keeps at most 8 connections, closes each after one answer and logs
+nothing. **It must never be routed publicly**: keep it out of the Service and the Ingress and let
+a NetworkPolicy admit the monitoring namespace only (the example manifest does).
+
+Counters only, and no label ever holds anything a client wrote: `reason` and `scope` come from
+fixed lists in the code, so there is no address, hash, path, user agent, origin, version, answer
+or timestamp in any series. Every series exists from the start at zero.
+
+| Series | Meaning |
+|---|---|
+| `survey_challenges_issued_total` | anti-bot challenges handed out |
+| `survey_answers_stored_total` | answers stored |
+| `survey_refusals_total{reason="..."}` | one count per refusal, by reason (below) |
+| `survey_refusals_total{reason="rate_limited",scope="..."}` | rate limits, by which bucket was empty |
+
+Reasons, in the order a submission meets them:
+
+- `bad_origin`: `Sec-Fetch-Site` or `Origin` says another site made the request (403)
+- `bad_content_type`: a submission that is not `application/json` (415)
+- `header_too_large`: request headers over 16 KB (431)
+- `rate_limited`: a token bucket was empty (429). `scope` says which: `client` (the client's own
+  bucket, on challenges and submissions), `attempt_block` (a wider block's generous pre-body
+  bucket) or `block` (a wider block's bucket, charged per challenge and per proven submission)
+- `too_large`: body over 16 KB (413)
+- `slow_body`: the body took over 10 seconds (408)
+- `cut_off`: the client hung up mid-body
+- `bad_json`: the body is not a JSON object (422)
+- `bad_challenge`: no challenge this service signed, or an expired one (400)
+- `block_quota`: the network block had its daily share of stored rows (429)
+- `daily_cap`: the day's rows are all stored (429)
+- `store_failed`: the database failed while spending a challenge or inserting (503)
+- `replayed`: the challenge was already spent (400)
+- `invalid_answer`: the body fails the schema (422)
+- `honeypot`: the hidden field was filled; answered `ok`, nothing stored
+- `busy`: every proof-check slot stayed busy (503)
+- `bad_proof`: the proof of work does not check out (400)
+- `too_fast`: filled in faster than a person; answered `ok`, nothing stored
+- `internal_error`: an unexpected exception (500)
+
+Useful alerts: a sustained rate of `bad_proof`, `replayed`, `honeypot` or `rate_limited` far above
+the stored answers is a bot; `daily_cap` above zero means the day is full; any `store_failed` or
+`internal_error` is an operator problem. `/healthz` and static files are not counted.
 
 ## Deploy
 

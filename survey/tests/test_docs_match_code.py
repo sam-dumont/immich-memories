@@ -138,3 +138,36 @@ def test_uvicorn_is_documented_as_never_directly_exposed():
 @pytest.mark.parametrize("needle", ["crit", "traefik", "ingress-nginx", "error-log-level"])
 def test_the_example_shows_how_to_keep_the_proxy_error_log_free_of_addresses(needle):
     assert needle in EXAMPLE.lower()
+
+
+# The metrics port: every reason is explained, and the example keeps the port off the public path
+
+
+def test_the_readme_explains_every_metric_reason_and_scope():
+    from app.metrics import Reason, Scope
+
+    metrics = flat(README.split("## Metrics")[1].split("\n## ")[0])
+    for name in (*Reason, *Scope):
+        assert f"`{name.value}`" in metrics, name
+    for series in ("survey_refusals_total", "survey_answers_stored_total"):
+        assert series in metrics
+    assert "survey_challenges_issued_total" in metrics
+    assert (
+        "never be routed publicly" in metrics.lower() or "never routed publicly" in metrics.lower()
+    )
+    assert f"(default {Settings.from_env().metrics_port})" in flat(README)
+
+
+def test_the_example_keeps_the_metrics_port_off_the_public_service_and_the_ingress():
+    assert "name: metrics" in EXAMPLE and "containerPort: 9100" in EXAMPLE
+    service = EXAMPLE.split("kind: Service\n")[1].split("\n---")[0]
+    assert "9100" not in service and "metrics" not in service
+    ingress = EXAMPLE.split("kind: Ingress\n")[1]
+    assert "9100" not in ingress and "metrics" not in ingress.split("spec:")[1]
+    policy = EXAMPLE.split("name: survey-metrics")[1].split("\n---")[0]
+    assert "port: 9100" in policy and "monitoring" in policy
+
+
+def test_the_privacy_section_says_refusals_are_counted_without_addresses():
+    privacy = flat(README.split("## Privacy")[1].split("## Security")[0])
+    assert "counts refusals by reason" in privacy and "no addresses" in privacy
