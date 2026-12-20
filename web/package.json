@@ -9,7 +9,7 @@
     "api-types": "openapi-typescript ../src/immich_memories/web/openapi.json -o src/lib/api-types.ts"
   },
   "devDependencies": {
-    "@immich/ui": "0.96.0",
+    "@immich/ui": "0.96.1",
     "@mdi/js": "7.4.47",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/core": "3.2.0",
@@ -25,10 +25,10 @@
     "@tailwindcss/vite": "4.3.5",
     "openapi-typescript": "7.13.0",
     "svelte": "5.61.1",
-    "svelte-check": "4.8.0",
+    "svelte-check": "4.8.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "8.4.3"
+    "vite": "8.4.4"
   },
   "overrides": {
     "openapi-typescript": {
