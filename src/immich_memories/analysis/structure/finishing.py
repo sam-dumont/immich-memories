@@ -127,9 +127,14 @@ class PlanRun:
 
 def record_slot_repeats(run: PlanRun, repeats: SlotRepeats, audit_dir: Path) -> None:
     """Mark on each kept shot the neighbours it repeats, so no slot puts two takes of one
-    picture side by side (#2468), and keep what was read for the audit."""
+    picture side by side (#2468), and the slot it shares (its own id alone for none): the
+    render shows these slots as given. Keep what was read for the audit."""
     readings = repeats.mark(run.carriers)
     layout = run.screen.layout(run.carriers)
+    if layout is not None:
+        for row in run.carriers:
+            slot = layout.slot_of(row["asset_id"])
+            row["slot"] = list(slot.asset_ids) if slot else [row["asset_id"]]
     write_secret_file(
         audit_dir / "slot-repeats.private.json",
         json.dumps(
@@ -148,6 +153,8 @@ def record_slot_repeats(run: PlanRun, repeats: SlotRepeats, audit_dir: Path) -> 
                 "shots": len(run.carriers),
                 "screen_seconds": round(run.screen_seconds(), 3),
                 "seconds": round(sum(float(c["seconds"]) for c in run.carriers), 3),
+                # Face reads sent to Immich to decide the slots, over the whole selection.
+                "face_requests": run.screen.face_requests,
             },
             separators=(",", ":"),
         ),

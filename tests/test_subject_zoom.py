@@ -283,7 +283,7 @@ def test_a_still_fetches_its_face_boxes_before_it_moves(tmp_path: Path, monkeypa
 
 def test_a_failed_face_read_leaves_the_still_without_faces():
     from immich_memories.api.immich import ImmichAPIError
-    from immich_memories.generate_photos import with_face_boxes
+    from immich_memories.processing.shot_faces import with_face_boxes
     from tests.immich_fakes import fake_immich_client
 
     client = fake_immich_client()

@@ -4,25 +4,31 @@ A shared slot shows two or three shots for the longest one's time, plus its cell
 and out (`processing.slot_timing.slot_extensions`), so a cut with slots takes less of the
 film than its shots' seconds add up to. Selection counts the cut
 this way against its content budget: the time a slot frees goes to more of the film's
-moments, through the same selection rules as any other shot. The slots are the ones the
-render will make: the same planner (`processing.shot_layout.plan_shot_layout`) on the
-film's own canvas and look, its cap on shared pages included, with the repeats the
-duplicate review reads (`slot_repeats`). Faces are read only at the render; a slot they
-refuse there leaves the film a little long, and the render trims its holds to fit.
+moments, through the same selection rules as any other shot.
+
+The slots are decided here, once, and the render shows them as given: the planner
+(`processing.shot_layout.plan_shot_layout`) on the canvas the film will have (turned to
+the cut's majority shape when its orientation is automatic) and its look, its cap on
+shared pages included, with the repeats the duplicate review reads (`slot_repeats`) and
+the faces a cell's crop must keep. Faces are read only for a shot that could pair at all
+(`pairable`), and once per run (`processing.shot_faces.ShotFaces`).
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
+from immich_memories.processing.shot_faces import FaceShare
 from immich_memories.processing.shot_layout import (
     FilmScreen,
     LayoutShot,
     ShotLayout,
+    pairable,
     plan_shot_layout,
 )
 from immich_memories.processing.slot_timing import slot_extensions
@@ -44,10 +50,18 @@ class ScreenTime:
         screen: FilmScreen | None = None,
         assets: Mapping[str, Any] | None = None,
         repeats: SlotRepeats | None = None,
+        faces: Callable[[Any], tuple[FaceShare, ...]] | None = None,
     ) -> None:
         self.screen = screen
         self._assets = assets or {}
         self._repeats = repeats or SlotRepeats(None, None)
+        # Where each shot's faces sit (`ShotFaces`); None reads no faces.
+        self._faces = faces
+
+    @property
+    def face_requests(self) -> int:
+        """Face reads sent to Immich so far, for the run's record of what the slots cost."""
+        return int(getattr(self._faces, "requests", 0))
 
     def layout(self, carriers: Sequence[Mapping[str, Any]]) -> ShotLayout | None:
         """The slots the render would make of this cut, or None with no film screen."""
@@ -60,7 +74,16 @@ class ScreenTime:
                 alike.setdefault(read.first, set()).add(read.second)
                 alike.setdefault(read.second, set()).add(read.first)
         shots = [self._shot(row, frozenset(alike.get(row["asset_id"], ()))) for row in ordered]
-        return plan_shot_layout(shots, self.screen.canvas, self.screen.look)
+        canvas = self.screen.canvas_for(shots)
+        if self._faces is not None and self.screen.look != "fit":
+            could_pair = pairable(shots, canvas)
+            shots = [
+                replace(shot, faces=self._faces(self._assets[shot.asset_id]))
+                if shot.asset_id in could_pair and shot.asset_id in self._assets
+                else shot
+                for shot in shots
+            ]
+        return plan_shot_layout(shots, canvas, self.screen.look)
 
     def _shot(self, row: Mapping[str, Any], repeats: frozenset[str]) -> LayoutShot:
         asset = self._assets.get(row["asset_id"])

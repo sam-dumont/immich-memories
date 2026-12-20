@@ -179,13 +179,26 @@ def build_editorial_context(
     )
 
 
-def film_screen_for(canvas: OutputCanvas, scale_mode: str | None, config: Config) -> FilmScreen:
-    """The canvas and look the render will use, so selection counts shared slots once."""
+def film_screen_for(
+    canvas: OutputCanvas, scale_mode: str | None, config: Config, *, turns: bool = False
+) -> FilmScreen:
+    """The canvas and look the render will use, so selection decides the shared slots.
+
+    With ``turns`` (the orientation left automatic), the run turns the canvas to the cut's
+    majority shape once the cut is chosen; selection turns it the same way, a tie keeping
+    the configured orientation as the run's does.
+    """
     from immich_memories.config.models.render import normalize_scale_mode
     from immich_memories.processing.shot_layout import FilmScreen
 
     look = normalize_scale_mode(scale_mode or config.defaults.scale_mode)
-    return FilmScreen((canvas.width, canvas.height), look, config.defaults.transition_duration)
+    width, height = config.output.resolution_tuple
+    return FilmScreen(
+        (canvas.width, canvas.height),
+        look,
+        config.defaults.transition_duration,
+        turns=("portrait" if height > width else "landscape") if turns else None,
+    )
 
 
 def _celebrated_birthday(

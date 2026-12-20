@@ -291,6 +291,9 @@ class StructurePlannerPorts:
     # Whether a picture's preview is a collage's page of tiles (`corpus.collages`); None reads
     # no preview for it.
     composed: Callable[[str], bool] | None = None
+    # Where the faces sit in a picture (`processing.shot_faces.ShotFaces`), for the shared
+    # slots selection decides; None decides them without faces.
+    face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None
 
 
 @dataclass(frozen=True)

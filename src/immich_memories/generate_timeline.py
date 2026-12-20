@@ -210,11 +210,62 @@ def _screen_seconds(params: GenerationParams, clips: list[AssemblyClip]) -> floa
     )
 
 
+def _trim_around_certified(
+    params: GenerationParams,
+    clips: list[AssemblyClip],
+    certified: set[str],
+    budget: float,
+) -> list[AssemblyClip]:
+    """Fit the content to its budget by shortening only the shots that hold no certified
+    Live interval: each by the same share, none below `MIN_CLIP_DURATION`.
+
+    A certified interval plays exactly as certified, so the time it cannot give goes to the
+    stills and plain videos around it. Selection counts the cut within its budget, so this
+    only takes up what the render shows differently, a fraction of a second; a cut it
+    cannot fit fails with the seconds it is over.
+    """
+
+    def shortened(share: float) -> list[AssemblyClip]:
+        return [
+            clip
+            if clip.asset_id in certified or clip.duration <= MIN_CLIP_DURATION
+            else replace(clip, duration=max(MIN_CLIP_DURATION, clip.duration * share))
+            for clip in clips
+        ]
+
+    shortest = _screen_seconds(params, shortened(0.0))
+    if shortest > budget:
+        over = _screen_seconds(params, clips) - budget
+        raise ValueError(
+            "Final timeline budget contradicts certified editorial Live intervals: the "
+            f"content is {over:.2f}s over its {budget:.2f}s budget, and shortening every "
+            f"other shot to {MIN_CLIP_DURATION:.1f}s still leaves it "
+            f"{shortest - budget:.2f}s over"
+        )
+    # The longest share that fits: the time on screen grows with it.
+    low, high = 0.0, 1.0
+    for _ in range(40):
+        middle = (low + high) / 2
+        if _screen_seconds(params, shortened(middle)) <= budget:
+            low = middle
+        else:
+            high = middle
+    logger.info(
+        "Shortening the shots around certified Live intervals to %.0f%% to fit %.1fs of content",
+        low * 100,
+        budget,
+    )
+    return shortened(low)
+
+
 def apply_final_content_budget(
     params: GenerationParams,
     assembly_clips: list[AssemblyClip],
 ) -> list[AssemblyClip]:
-    """Resolve a timeline when needed and trim every clip proportionally to its content budget."""
+    """Resolve a timeline when needed and trim the clips proportionally to the content budget.
+
+    A certified Live interval keeps its exact length; the other shots absorb the trim.
+    """
     certified = validate_certified_content(params, assembly_clips)
     if params.target_duration_seconds is None or not assembly_clips:
         return assembly_clips
@@ -238,10 +289,7 @@ def apply_final_content_budget(
     if total <= budget or total <= 0.0:
         return assembly_clips
     if certified:
-        raise ValueError(
-            "Final timeline budget contradicts certified editorial Live intervals; "
-            "the selection must be planned within the render budget"
-        )
+        return _trim_around_certified(params, assembly_clips, certified, budget)
 
     assembly_clips = _sample_for_minimum_duration(assembly_clips, budget)
     total = _screen_seconds(params, assembly_clips)

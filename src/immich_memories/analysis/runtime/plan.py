@@ -40,11 +40,17 @@ class EditorialSelection:
     # Shots of the cut this one repeats by the duplicate review's own reading (its preview
     # hash or scene print): it never shares a slot with them (#2468).
     repeats: tuple[str, ...] = ()
+    # The shots this one is shown with in one shared slot, in order, itself included (itself
+    # alone when it has the screen to itself), as selection decided it (#2468). None for a
+    # cut made before selection decided the slots: the render decides them for it.
+    slot: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         # Read back from JSON, the ranges arrive as lists.
         object.__setattr__(self, "speech", speech_ranges(self.speech))
         object.__setattr__(self, "repeats", tuple(map(str, self.repeats)))
+        if self.slot is not None:
+            object.__setattr__(self, "slot", tuple(map(str, self.slot)))
         if not isinstance(self.asset_id, str) or not self.asset_id.strip():
             raise ValueError("editorial selection asset ID cannot be blank")
         for name, value in (

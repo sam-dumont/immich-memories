@@ -26,8 +26,11 @@ _LANDSCAPE_RESOLUTIONS: dict[str, tuple[int, int]] = {
 class _SizedClip(Protocol):
     """The metadata needed to resolve a canvas without probing media files."""
 
-    width: int
-    height: int
+    @property
+    def width(self) -> int: ...
+
+    @property
+    def height(self) -> int: ...
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,6 +87,15 @@ def _orient(width: int, height: int, orientation: Orientation) -> OutputCanvas:
     if orientation == "square":
         return OutputCanvas(short_edge, short_edge, orientation)
     return OutputCanvas(long_edge, short_edge, orientation)
+
+
+def turned_to(
+    canvas: tuple[int, int], clips: Sequence[_SizedClip], fallback: Orientation
+) -> tuple[int, int]:
+    """``canvas`` turned to the shape most of ``clips`` have, a tie keeping ``fallback``:
+    the orientation an automatic one resolves to once the cut is known."""
+    turned = _orient(*canvas, _orientation_for(clips, fallback))
+    return turned.width, turned.height
 
 
 def _memory_bounded(tier: str, hardware_hevc: Callable[[], bool], *, explicit: bool) -> str:

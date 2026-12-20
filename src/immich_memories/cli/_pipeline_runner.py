@@ -444,7 +444,9 @@ def run_pipeline_and_generate(
         owner_required_asset_ids=owner_required_asset_ids,
         owner_excluded_asset_ids=owner_excluded_asset_ids,
         forwarded_stand_ins=tuple(sorted(stand_ins.ids)),
-        film_screen=film_screen_for(output_canvas, scale_mode, config),
+        film_screen=film_screen_for(
+            output_canvas, scale_mode, config, turns=output_orientation in {None, "auto"}
+        ),
     )
     if dry_run:
         from immich_memories.cli._generation_preview import print_dry_run_preparation

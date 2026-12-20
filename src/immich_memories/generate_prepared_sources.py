@@ -222,12 +222,15 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
         "clip": clip.model_dump(mode="json"),
         "edit": _immich_edit(request),
         "local_source": _local_source(clip.local_path),
-        # Speech steers the film's sound at its joins, and what a shot repeats which slot
-        # it may share: never how a source is prepared.
+        # Speech steers the film's sound at its joins, and what a shot repeats and the slot
+        # it shares where it is shown: never how a source is prepared (a still's cell is
+        # under "rendering").
         "directive": None
         if directive is None
         else {
-            key: value for key, value in dataclasses.asdict(directive).items() if key != "repeats"
+            key: value
+            for key, value in dataclasses.asdict(directive).items()
+            if key not in {"repeats", "slot"}
         }
         | {"speech": None},
         "timing": _timing(request),

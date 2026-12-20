@@ -128,3 +128,38 @@ def test_without_a_film_screen_the_cut_s_seconds_add_up():
     ]
 
     assert ScreenTime().seconds(carriers) == 7.0
+
+
+def test_each_kept_shot_carries_the_slot_the_render_will_show_it_in(tmp_path):
+    source = _portrait_day(tmp_path, screen=LANDSCAPE)
+
+    plan = _plan(source)
+
+    record = _slot_record(source)
+    slots = {tuple(row["slot"]) for row in plan["carriers"]}
+    assert sorted(slot for slot in slots if len(slot) > 1) == sorted(
+        tuple(slot) for slot in record["slots"]
+    )
+    assert all(row["asset_id"] in row["slot"] for row in plan["carriers"])
+
+
+def test_selection_counts_no_slot_whose_crops_would_cut_a_face(tmp_path):
+    source = _portrait_day(tmp_path, screen=LANDSCAPE)
+    asked: list[str] = []
+
+    def faces(asset):
+        asked.append(asset.id)
+        # A face in opposite corners of the frame: no cell's crop keeps both.
+        return ((0.02, 0.02, 0.08, 0.08), (0.92, 0.92, 0.98, 0.98))
+
+    ports = StructurePlannerPorts(
+        judge=NoModelJudge(),
+        thumbnail_hash=_apart,
+        rules=RuleStructureReader(source),
+        face_boxes=faces,
+    )
+    plan = plan_structure(source, ports).plan
+
+    assert _slot_record(source)["slots"] == []
+    assert all(row["slot"] == [row["asset_id"]] for row in plan["carriers"])
+    assert asked

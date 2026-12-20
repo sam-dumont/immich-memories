@@ -49,6 +49,7 @@ from immich_memories.analysis.corpus.moment_grouping import (
     metres_between,
 )
 from immich_memories.processing.join_policy import ShotFacts
+from immich_memories.processing.output_canvas import Orientation, turned_to
 
 __all__ = [
     "SHARED_PAGE_SHARE",
@@ -59,6 +60,7 @@ __all__ = [
     "ShotLayout",
     "cell_boxes",
     "grouped",
+    "pairable",
     "plan_shot_layout",
 ]
 
@@ -117,6 +119,16 @@ class FilmScreen:
     look: str
     # The film's fade, in seconds: a slot's cells move over its joins (`slot_timing`).
     join: float = 0.5
+    # With the film's orientation left automatic, the orientation a tie between the cut's
+    # portrait and landscape shots keeps; None when the canvas is fixed. The canvas then
+    # turns to the cut's majority shape, as the run resolves it once the cut is chosen.
+    turns: Orientation | None = None
+
+    def canvas_for(self, shots: Sequence[LayoutShot]) -> tuple[int, int]:
+        """The canvas these shots will be shown on."""
+        if self.turns is None:
+            return self.canvas
+        return turned_to(self.canvas, shots, self.turns)
 
 
 @dataclass(frozen=True, slots=True)
@@ -295,6 +307,25 @@ def _together(shots: Sequence[LayoutShot], canvas: tuple[int, int]) -> bool:
     if not all(starmap(_one_occasion, pairwise(shots))):
         return False
     return _lengths_hold(shots)
+
+
+def pairable(shots: Sequence[LayoutShot], canvas: tuple[int, int]) -> frozenset[str]:
+    """The shots that could share a slot, before anyone reads their faces.
+
+    A slot holds neighbours of the canvas's other shape, of one occasion, never two takes
+    of one picture; a shot with no such neighbour shares no slot whatever its faces, so its
+    faces need not be read.
+    """
+    ids: set[str] = set()
+    for before, after in pairwise(shots):
+        if (
+            _other_shape(before, canvas)
+            and _other_shape(after, canvas)
+            and not _repeats_inside((before, after))
+            and _one_occasion(before, after)
+        ):
+            ids.update((before.asset_id, after.asset_id))
+    return frozenset(ids)
 
 
 def _repeats_inside(shots: Sequence[LayoutShot]) -> bool:
