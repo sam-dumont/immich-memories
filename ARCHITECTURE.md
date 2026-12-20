@@ -1438,9 +1438,11 @@ src/immich_memories/
 │   │                           # said or formed from the request; the model votes the main subject (2-of-3,
 │   │                           # fallback: the request's words); a quality stays when the model says it
 │   │                           # narrows AND captions say it; own parts/kinds are the subject, inherited
-│   │                           # parts only for a place. in_caption_language(): a head no caption
-│   │                           # writes is named in English by the reader first (the word as written
-│   │                           # stays a head). Subject.heads feed link_where; subject_kind()
+│   │                           # parts only for a place. in_caption_language(): a what-phrase whose
+│   │                           # head no caption writes, or with a word neither captions nor WordNet
+│   │                           # know, is put in English by the reader first; the grammar reads that
+│   │                           # (Subject.written keeps the words as written). Subject.heads and
+│   │                           # .written feed link_where; subject_kind()
 │   │                           # (the model's place/animal/thing/activity vote)
 │   ├── pool.py                 # build_pool(Translation, LibraryView, ...): the funnel, each Step keeps a
 │   │                           # count and a Reason: when; who (a face on the picture itself, strict per

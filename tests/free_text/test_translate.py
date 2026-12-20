@@ -528,3 +528,37 @@ def test_a_dated_start_that_is_no_one_day_occasion_keeps_its_open_window(
     )
 
     assert windows == [(BORN, None)]
+
+
+def test_a_place_subject_in_another_language_is_no_place_beyond_itself(lexicon: Lexicon) -> None:
+    """#3199: "het meer", filed under both where and what, kept its noun in the place phrase
+    after a wrong head, and the model read the water as away from home. The phrase's own words
+    are the subject, so the place says nothing more and nobody is asked."""
+    first = date(2031, 7, 1)
+    shots = [("lake", "A calm lake with a wooden jetty"), ("hills", "Green hills and a fence")]
+    pictures = [
+        _picture(f"{name}-{n}", first + timedelta(days=3 * n + offset), caption)
+        for offset, (name, caption) in enumerate(shots)
+        for n in range(4)
+    ]
+    library = LibraryView(pictures=tuple(pictures), people={}, sharpness_line=None)
+    answers = {
+        "Split the owner's request": {
+            "who": [],
+            "when": ["in de zomer van 2031"],
+            "where": ["het meer"],
+            "what": ["het meer"],
+        },
+        "Give the date range": {"date_from": "2031-06-21", "date_to": "2031-09-22"},
+        "captions are written in English": {"reason": "banked", "english": "the lake"},
+        "one single occasion": {"reason": "banked", "choice": "many occasions"},
+        "name the main subject itself too": {"reason": "banked", "choices": []},
+    }
+    # WHY: stands in for the model server; it has no answer for a place question.
+    asker = QuestionAsker(answers)
+
+    asked = translate("het meer in de zomer van 2031", library, NOBODY, lexicon, asker, today=TODAY)
+
+    assert asked.translation.subject.heads == ("lake",)
+    assert asked.translation.where.scope == "anywhere"
+    assert _group(asked) == {"lake"}

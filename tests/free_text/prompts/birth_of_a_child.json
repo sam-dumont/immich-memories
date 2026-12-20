@@ -39,7 +39,7 @@
     },
     "captions are written in English": {
       "reason": "banked",
-      "english": "birth"
+      "english": "the birth"
     }
   },
   "expect": {

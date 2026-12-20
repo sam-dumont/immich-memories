@@ -70,6 +70,7 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "bucket": ("noun.artifact",),
     "cake": ("noun.food",),
     "birthday": ("noun.time",),
+    "holiday": ("noun.time",),
     "pool": ("noun.artifact",),
     "home": ("noun.location",),
     "eye": ("noun.body",),

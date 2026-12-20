@@ -216,7 +216,7 @@ def printed_words(
         for word in words_of(phrase)
         if not word.isdigit() or _YEAR.match(word)
     }
-    named = {word.lower() for word in (*subject.heads, *subject.words)}
+    named = {word.lower() for word in (*subject.heads, *subject.words, *subject.written)}
     named |= {word for phrase in where for word in words_of(phrase)}
     offered = [
         word
