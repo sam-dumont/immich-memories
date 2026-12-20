@@ -1622,6 +1622,7 @@ export interface components {
             /** Request */
             request: string;
             rules?: components["schemas"]["AskRules"] | null;
+            unfinished_period?: components["schemas"]["UnfinishedPeriod"] | null;
             /** Verdict */
             verdict: string;
             /** Why */

@@ -55,6 +55,9 @@ class Film:
     # The special-day route: the day, and the catalogued occasion on it when there is one.
     day: date | None = None
     event_id: str | None = None
+    # A request refused because its period is not over (#3185): the period, and the first day
+    # its film can be made, for a watcher such as the web client to offer the override.
+    unfinished: tuple[str, date] | None = None
 
     def line(self) -> str:
         """The handoff as the trace prints it."""
@@ -175,4 +178,5 @@ def refuse_unfinished(film: Film, ask: Ask, *, today: date, allowed: bool) -> Fi
     return Film(
         "none",
         Reason("", "not possible yet: the period it asks for is not over", refusal(label, ready)),
+        unfinished=(label, ready),
     )

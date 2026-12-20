@@ -82,6 +82,11 @@ def trace_record(
         "verdict": ask.pool.verdict,
         "why": ask.pool.why,
         "film": {"route": film.route, "line": film.line(), "outcome": film.reason.outcome},
+        "unfinished_period": (
+            {"label": film.unfinished[0], "ready_on": film.unfinished[1].isoformat()}
+            if film.unfinished
+            else None
+        ),
         "preparation": (
             {
                 "pictures": preparation.pictures,

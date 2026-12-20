@@ -154,6 +154,8 @@ features:
       - tests/test_unfinished_period.py::TestTheCommandLine::test_a_period_not_over_is_refused_and_the_override_named
       - tests/test_unfinished_period.py::TestTheCommandLine::test_the_override_makes_this_one_film_and_says_so
       - tests/test_unfinished_period.py::test_a_re_render_asks_again
+      - tests/e2e/test_unfinished_period.py::test_create_and_render_make_a_period_not_over_only_when_asked_each_time
+      - tests/e2e/test_unfinished_period.py::test_the_free_text_panel_makes_a_period_not_over_only_when_asked
   - id: selection.accept-any-provenance
     promise: "--accept-any-provenance keeps forwarded and re-encoded media for one memory, while date, person and privacy boundaries still apply."
     doc: reference/cli-reference.md#generate

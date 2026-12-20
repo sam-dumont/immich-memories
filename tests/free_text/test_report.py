@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -17,9 +18,10 @@ from click.testing import CliRunner
 from immich_memories.config.loader import Config
 from immich_memories.config.models.editorial import EditorialConfig
 from immich_memories.db import open_store
-from immich_memories.free_text.handoff import film_for
+from immich_memories.free_text.handoff import film_for, refuse_unfinished
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPerson, LibraryPicture, LibraryView
+from immich_memories.free_text.linking import WhenLink
 from immich_memories.free_text.trace import (
     explain,
     save_picks,
@@ -30,6 +32,7 @@ from immich_memories.free_text.translate import Ask, household_of, translate
 from immich_memories.operations.run_index import record_run_attempt
 from immich_memories.tracking.report_service import report_for_run
 from immich_memories.tracking.run_observations import observe_run
+from immich_memories.web.schemas import AskPreview
 from tests.annotation_rows import add_rows
 from tests.free_text.banked import QuestionAsker
 from tests.test_revision_render import cut  # noqa: F401 - the saved-cut fixture
@@ -153,6 +156,30 @@ def test_the_report_carries_the_translation_record_the_preview_reads(
     translation = report.data["free_text"]["translation"]
     assert translation["pool"] == {"pictures": 2, "photos": 2, "videos": 0}
     assert [block["head"] for block in translation["blocks"]][:2] == ["READING", "WHO"]
+
+
+def test_a_refused_period_reaches_the_preview_so_the_page_can_offer_the_override(
+    lexicon: Lexicon,
+) -> None:
+    """#3185: the web panel offers "Make it anyway" only for this refusal, read from the record."""
+    asked = _asked(lexicon)
+    film = film_for(asked, QuestionAsker(ANSWERS), events_on=lambda _day: [])
+    # A request for a year still running on the day it is asked.
+    this_year = SimpleNamespace(
+        translation=SimpleNamespace(when=WhenLink(date(2026, 1, 1), date(2026, 12, 31)))
+    )
+    today = date(2026, 9, 1)
+
+    refused = refuse_unfinished(film, this_year, today=today, allowed=False)
+    allowed = refuse_unfinished(film, this_year, today=today, allowed=True)
+
+    preview = AskPreview.model_validate(trace_record(asked, refused))
+    assert preview.film.route == "none"
+    assert preview.unfinished_period is not None
+    assert preview.unfinished_period.label == "2026-01-01 to 2026-12-31"
+    assert preview.unfinished_period.ready_on == date(2027, 1, 3)
+    assert trace_record(asked, allowed)["unfinished_period"] is None
+    assert trace_record(asked, film)["unfinished_period"] is None
 
 
 def test_a_long_trace_is_pasted_whole_in_the_markdown(lexicon: Lexicon, tmp_path: Path) -> None:

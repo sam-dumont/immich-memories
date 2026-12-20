@@ -296,6 +296,16 @@
               }
             ]
           },
+          "unfinished_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnfinishedPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verdict": {
             "title": "Verdict",
             "type": "string"
