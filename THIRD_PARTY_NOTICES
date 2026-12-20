@@ -412,7 +412,7 @@ asgiref 3.13.0
   License: BSD-3-Clause
   URL: https://github.com/django/asgiref/
 
-authlib 1.9.11
+authlib 1.9.12
   License: BSD
   URL: https://github.com/authlib/authlib
 
@@ -458,7 +458,7 @@ cuda-pathfinder 1.8.1
 
 cuda-toolkit 13.2.2
   License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  URL: https://developer.nvidia.com/cuda-toolkit
 
 defusedxml 0.7.1
   License: PSF-2.0
@@ -520,7 +520,7 @@ hf-xet 1.8.2
   License: Apache-2.0
   URL: https://github.com/huggingface/xet-core
 
-holidays 0.110
+holidays 0.111
   License: MIT
   URL: https://github.com/vacanza/holidays/
 
@@ -572,7 +572,7 @@ julius 0.2.7
   License: MIT
   URL: https://github.com/adefossez/julius
 
-kaldi-native-fbank 1.23.3
+kaldi-native-fbank 1.24.0
   License: Apache-2.0
   URL: https://github.com/csukuangfj/kaldi-native-fbank
 
@@ -617,44 +617,44 @@ numpy 2.4.6
   URL: https://numpy.org
 
 nvidia-cublas 13.4.1.3
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cuda-cccl 13.3.5.0.6
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cuda-cupti 13.2.86
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cuda-nvrtc 13.2.86
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cuda-runtime 13.2.86
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cudnn-cu13 9.26.0.51
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cufft 12.2.0.57
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cufile 1.17.1.22
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cusolver 12.2.0.11
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cusparse 12.7.10.12
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-cusparselt-cu13 0.8.1
   License: NVIDIA Proprietary Software
@@ -669,12 +669,12 @@ nvidia-nvjitlink 13.4.52
   URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-nvshmem-cu13 3.7.2
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 nvidia-nvtx 13.2.86
-  License: NVIDIA proprietary (CUDA Toolkit EULA); pulled only by torch on Linux through the demucs extra
-  URL: https://docs.nvidia.com/cuda/eula/
+  License: LicenseRef-NVIDIA-Proprietary
+  URL: https://developer.nvidia.com/cuda-zone
 
 oauthlib 4.0.1
   License: BSD-3-Clause
@@ -886,7 +886,7 @@ tqdm 4.67.3
 
 triton 3.9.0
   License: MIT
-  URL: https://github.com/triton-lang/triton
+  URL: https://github.com/triton-lang/triton/
 
 truststore 0.10.5
   License: MIT
