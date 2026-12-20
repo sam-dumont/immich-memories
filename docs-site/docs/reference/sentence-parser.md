@@ -101,8 +101,10 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    measured qualities such as "best blurry pictures" still use the facts filter. "Best" does
    not become a subject just because the dictionary also lists it as a noun. Concrete heads such
    as "cat" in "black cat" keep their meaning. The trace names the modifier and the head it replaced.
-   Captions are written in English, so a subject word no caption uses ("gâteaux", "plage") is
-   first named in English by the model. WordNet adds the other everyday names and the thing's
+   Captions are written in English, and so is the dictionary that finds the head. A subject
+   phrase whose head no caption uses, or with a word the dictionary doesn't know ("la plage",
+   "der Wald im Nebel"), is first put in English by the model, whole, and the head is read from
+   that ("the forest in the fog": forest). WordNet adds the other everyday names and the thing's
    own kinds and parts, and the model votes which one is the main subject. For a thing, the
    model also picks the caption subjects that name it too ("kitten" for a cat); a place or an
    activity keeps WordNet's names only, since the model offers the setting around it

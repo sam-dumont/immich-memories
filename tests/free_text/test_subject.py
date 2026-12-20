@@ -367,3 +367,49 @@ def test_a_people_word_is_never_the_subject_head_without_a_negation(lexicon: Lex
     for text, head in cases.items():
         what_only = subject_words(_reading(text, what=(text,)), NOBODY, lexicon)
         assert what_only.heads == (head,), text
+
+
+def _english(phrase: str) -> dict[str, object]:
+    return {"reason": "", "english": phrase}
+
+
+HARBOUR = ("Boats moored in a harbour at sunset", "A harbour wall and a lighthouse")
+
+
+def test_a_phrase_in_another_language_takes_its_head_from_the_readers_english(
+    lexicon: Lexicon,
+) -> None:
+    """#3199: the English grammar read a French article as the head. A what-phrase with words
+    no caption writes is put in English by the reader once, then the grammar reads that."""
+    reading = _reading("le port au coucher du soleil", what=("le port au coucher du soleil",))
+    # WHY: stands in for the model server; one answer, the whole phrase in English.
+    asker = BankedAsker(_english("the harbour at sunset"))
+
+    subject = build_subject(reading, NOBODY, HARBOUR, lexicon, asker)
+
+    assert subject.heads == ("harbour",)
+    assert subject.main == ("harbour",)
+    assert {"le", "port", "coucher", "soleil"} <= set(subject.written)
+    assert len(asker.questions) == 1
+    assert "the harbour at sunset" in " ".join(reason.outcome for reason in subject.reasons)
+
+
+def test_a_phrase_whose_words_the_captions_write_is_not_put_to_the_reader(
+    lexicon: Lexicon,
+) -> None:
+    reading = _reading("the harbour at sunset", what=("the harbour at sunset",))
+
+    # WHY: stands in for the model server; an empty bank fails any question asked.
+    subject = build_subject(reading, NOBODY, HARBOUR, lexicon, BankedAsker())
+
+    assert (subject.heads, subject.written) == (("harbour",), ())
+
+
+def test_no_english_answer_keeps_the_phrase_as_written(lexicon: Lexicon) -> None:
+    reading = _reading("ein Hafen", what=("ein hafen",))
+    # WHY: stands in for the model server; both tries come back cut off.
+    asker = BankedAsker(None, None)
+
+    subject = build_subject(reading, NOBODY, HARBOUR, lexicon, asker)
+
+    assert (subject.heads, subject.written) == (("hafen",), ())

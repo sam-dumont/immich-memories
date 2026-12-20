@@ -19,7 +19,7 @@ from immich_memories.free_text.linking import (
 from immich_memories.free_text.pool import Pool, Translation
 from immich_memories.free_text.pool_questions import lasts_one_day, left_out, printed_words
 from immich_memories.free_text.reading import Reading, WireAsker, read_request
-from immich_memories.free_text.subject import Subject, english_noun, subject_kind
+from immich_memories.free_text.subject import Subject, english_phrase, subject_kind
 from immich_memories.free_text.translate import Ask
 
 _COMMON = frozenset({"free_text.reading:WireAsker.ask", "free_text.reading:ask_again_if_cut"})
@@ -32,9 +32,11 @@ def kind(llm: LLMConfig) -> str:
 
 
 def subject_in_english(llm: LLMConfig) -> str:
-    answer = english_noun("les gâteaux d'anniversaire en 2030", "gâteaux", WireAsker(llm))
-    assert answer in {"cake", "cakes"}, "the French subject was not named in English"
-    return "names gâteaux as cakes"
+    answer = english_phrase(
+        "les gâteaux d'anniversaire en 2030", "les gâteaux d'anniversaire", WireAsker(llm)
+    )
+    assert answer and "cake" in answer, "the French subject was not put in English"
+    return "puts les gâteaux d'anniversaire in English with cakes"
 
 
 def request_reading(llm: LLMConfig) -> str:
@@ -156,7 +158,7 @@ def free_text_cases(llm: LLMConfig) -> tuple[Case, ...]:
         Case(
             "free-text subject in English",
             partial(subject_in_english, llm),
-            _COMMON | {"free_text.subject:english_noun"},
+            _COMMON | {"free_text.subject:english_phrase"},
         ),
         Case(
             "free-text request reading",

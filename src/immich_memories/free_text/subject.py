@@ -63,9 +63,9 @@ other coordinated subjects. Pick one. Give a brief reason. Return JSON."""
 _NARROWS = "it narrows which ones belong"
 _QUALITIES = (_NARROWS, "every one the request means has it anyway")
 _IN_ENGLISH = """The photos' captions are written in English. The owner's request may be in another
-language. What is the English noun for the word, as the request uses it? Keep it singular or
-plural as written. Reason first. Return JSON."""
-_LONGEST_NOUN = 40
+language. Translate the phrase into English, with the meaning it has in the request. Keep
+singular or plural. Reason first. Return JSON."""
+_LONGEST_PHRASE = 80
 
 # A quality filters captions only when enough of them say it: "black cat" is written hundreds of
 # times, "live concert" hardly ever (a concert caption says "a band on stage").
@@ -303,6 +303,9 @@ class Subject:
 
     heads: tuple[str, ...] = ()
     words: tuple[str, ...] = ()
+    # The request's own words of a what-phrase the reader put in English: the subject as
+    # written, which a place phrase or a printed-text question leaves out like the heads.
+    written: tuple[str, ...] = ()
     # What a photo must mainly show to belong.
     main: tuple[str, ...] = ()
     # Its own kinds and parts (and, for a place, the parts it inherits): the subject too.
@@ -337,10 +340,11 @@ def build_subject(
     whose GPS proves which one, and the model says whether the subject is a place.
     """
     index = _CaptionWords(captions)
-    found = in_caption_language(
-        reading.request, subject_words(reading, household, lexicon), index, lexicon, asker
+    english, written, read_in_english = in_caption_language(
+        reading, household, index, lexicon, asker
     )
-    reasons = list(found.reasons)
+    found = subject_words(english, household, lexicon)
+    reasons = [*found.reasons, *read_in_english]
     allowed = _people_rule(reading, household, lexicon)
     relatives, candidates, labels = _candidates(found, allowed, index, lexicon, reasons)
     main, votes = _vote_main(reading.request, candidates, labels, asker, reasons)
@@ -364,6 +368,7 @@ def build_subject(
     return Subject(
         heads=found.heads,
         words=found.words,
+        written=written,
         main=tuple(main),
         extent=tuple(extent),
         also=tuple(word for word in candidates if word not in main and word not in extent),
@@ -375,52 +380,66 @@ def build_subject(
 
 
 def in_caption_language(
-    request: str, found: SubjectWords, index: _CaptionWords, lexicon: Lexicon, asker: Asker
-) -> SubjectWords:
-    """The subject words in English, the captions' language, before WordNet expands them.
+    reading: Reading, household: Household, index: _CaptionWords, lexicon: Lexicon, asker: Asker
+) -> tuple[Reading, tuple[str, ...], tuple[Reason, ...]]:
+    """The what-phrases in English, the captions' language, before the grammar picks their head.
 
-    A head no caption writes, nor its WordNet noun forms, kinds and parts, may be another
-    language's noun ("gâteaux", "plage"): the reader names it in English, and an answer
-    WordNet holds as a noun takes its place (#2136). The word as written stays a head, so a
-    place phrase or a printed-text question never reads it as something else.
+    The grammar is English WordNet: in another language's phrase an article reads as a noun
+    ("la", lanthanum) and the head goes wrong (#3199). A phrase whose head no caption writes,
+    or that holds a word no caption writes and WordNet does not know, is put in English by the
+    reader once, and the grammar reads its answer (#2136). A caption word counts in its WordNet
+    noun forms, kinds and parts too. The phrase's own words come back as written, so a place
+    phrase or a printed-text question never reads them as something else.
     """
-    english: dict[str, str] = {}
-    for head in found.heads:
-        forms = {lexicon.noun_base(head) or head} | lexicon.derived_nouns(head)
-        forms |= {relative.word for relative in lexicon.relatives(head)}
-        if any(index.knows(form) for form in forms):
+    skipped = GLUE | PREPOSITIONS | PICTURE_WORDS | people_words(reading, household, lexicon)
+    what: list[str] = []
+    written: list[str] = []
+    reasons: list[Reason] = []
+    for span in reading.what:
+        said = words_of(span)
+        heads = subject_words(replace(reading, what=(span,)), household, lexicon).heads
+        foreign = [
+            word
+            for word in said
+            if (word in heads or (_unknown(word, lexicon) and word not in skipped))
+            and not is_skip_word(word)
+            and not any(index.knows(form) for form in _forms(word, lexicon))
+        ]
+        english = english_phrase(reading.request, span, asker) if foreign else None
+        if not english or words_of(english) == said:
+            what.append(span)
             continue
-        named = english_noun(request, head, asker)
-        if named and named != head and lexicon.noun_base(named):
-            english[head] = named
-    if not english:
-        return found
-    reason = Reason(
-        ", ".join(english),
-        "no caption writes it; the reader named it in English, the captions' language",
-        ", ".join(f"{said} -> {word}" for said, word in english.items()),
-    )
-    return SubjectWords(
-        heads=tuple(dict.fromkeys((*found.heads, *english.values()))),
-        words=tuple(dict.fromkeys(english.get(word, word) for word in found.words)),
-        reasons=(*found.reasons, reason),
-    )
+        what.append(english)
+        written += [word for word in said if word not in GLUE and word not in words_of(english)]
+        reasons.append(
+            Reason(
+                span,
+                f"no caption writes {', '.join(foreign)}; the reader put the phrase in "
+                "English, the captions' language",
+                english,
+            )
+        )
+    return replace(reading, what=tuple(what)), tuple(dict.fromkeys(written)), tuple(reasons)
 
 
-def english_noun(request: str, word: str, asker: Asker) -> str | None:
-    """The reader's English noun for a word of the request, its last word when it wrote more
-    ("birthday cakes": cakes, the head in English); None when it gave none."""
+def _forms(word: str, lexicon: Lexicon) -> set[str]:
+    forms = {lexicon.noun_base(word) or word} | lexicon.derived_nouns(word)
+    return forms | {relative.word for relative in lexicon.relatives(word)}
+
+
+def english_phrase(request: str, phrase: str, asker: Asker) -> str | None:
+    """The reader's English for a phrase of the request; None when it gave none."""
     got = ask_again_if_cut(
         asker,
-        question(_IN_ENGLISH, {"owner_request": request, "word": word}),
+        question(_IN_ENGLISH, {"owner_request": request, "phrase": phrase}),
         object_schema(
             reason={"type": "string", "maxLength": 200},
-            english={"type": "string", "maxLength": _LONGEST_NOUN},
+            english={"type": "string", "maxLength": _LONGEST_PHRASE},
         ),
         max_tokens=300,
     )
-    named = words_of(str(got.get("english") or "")) if got else []
-    return named[-1] if named else None
+    english = " ".join(words_of(str(got.get("english") or ""))) if got else ""
+    return english or None
 
 
 def _candidates(

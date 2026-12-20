@@ -106,9 +106,9 @@ def translate(
     captions = [picture.caption for picture in view.pictures]
     subject = build_subject(reading, household, captions, lexicon, asker)
     when = _one_day_occasion(request, when, subject, lexicon, asker)
-    # Linking a place reads no caption (the subject's heads come from the request's words),
-    # so it comes first and tells preparation which pictures are worth reading.
-    where = link_where(request, reading.where, subject.heads, household, asker)
+    # Linking a place reads no caption (the subject's heads and words as written come from the
+    # request), so it comes first and tells preparation which pictures are worth reading.
+    where = link_where(request, reading.where, (*subject.heads, *subject.written), household, asker)
     facts = link_facts(request, view, lexicon)
     translation = Translation(reading, who, when, where, facts, subject)
     if prepare_window is not None and _depends_on_captions(subject, who):
