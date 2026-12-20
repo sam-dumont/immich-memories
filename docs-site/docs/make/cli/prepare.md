@@ -22,7 +22,7 @@ A whole year is useful overnight on a NAS. Scope can also be an explicit start/e
 
 Rerunning resumes missing work. Later cuts reuse compatible facts; a changed producer may need to refresh its own facts. Changing home coordinates or people roles does not invalidate picture facts.
 
-Exit 0 means preparation completed for the scope. Exit 1 means some facts are missing; the output names the producer and the count. On a captioned setup, check the caption service before rerunning.
+Exit 0 means preparation completed for the scope. A picture whose preview or facts can't be read leaves every cut, and the output names how many and why; that still exits 0. Exit 1 means a producer couldn't finish (Immich, the caption service or a model); the output names the producer and the count. On a captioned setup, check the caption service before rerunning.
 
 [Database and fact versions](../../run/database.md) explains refresh and migration contracts.
 

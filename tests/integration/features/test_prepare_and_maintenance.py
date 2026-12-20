@@ -129,9 +129,10 @@ def test_prepare_takes_generate_s_scope_and_prints_each_producer_s_rate_and_a_pr
 
 
 @pytest.mark.feature("prepare.scope-and-cost")
-def test_prepare_exits_one_naming_the_missing_producer_and_a_rerun_finishes_the_scope(
+def test_prepare_leaves_out_a_picture_whose_preview_is_not_a_picture_and_a_rerun_takes_it_back(
     home: UserHome, delivery_immich: FakeImmichServer, tmp_path: Path
 ):
+    """One bad picture costs that picture, never the pass (#3189)."""
     day = ("--start", QUIET_DAY, "--end", QUIET_DAY)
     # An unedited still: an edited one's preview is Immich's editor render, served under its own name.
     victim = next(
@@ -139,20 +140,19 @@ def test_prepare_exits_one_naming_the_missing_producer_and_a_rerun_finishes_the_
     )
 
     with _unreadable_preview(delivery_immich, victim.asset_id, tmp_path / "junk.jpg"):
-        failed = run(home, "prepare", *day)
-    after_failure = _prepared_ids(home)
+        dropped = run(home, "prepare", *day)
+    after_drop = _prepared_ids(home)
     resumed = run(home, "prepare", *day)
 
-    assert failed.returncode == 1, failed.explain()
-    assert f"preview:{victim.asset_id}" in failed.output
-    assert re.search(r"Still missing after this pass — .*pixel:[\w-]+: 1", failed.output), (
-        failed.explain()
+    assert dropped.returncode == 0, dropped.explain()
+    assert re.search(r"1 sources will leave any cut .*not a picture", dropped.output), (
+        dropped.explain()
     )
-    assert victim.asset_id not in after_failure
-    # The rerun resumes only what is missing: the one preview and its pixel facts.
+    assert "Still missing" not in dropped.output
+    assert victim.asset_id not in after_drop
+    # Once Immich serves a real preview, the rerun prepares only that picture.
     assert re.search(r"^pixels\s+1\s", resumed.output, re.M), resumed.explain()
     assert resumed.returncode == 0, resumed.explain()
-    assert "Still missing" not in resumed.output
     assert victim.asset_id in _prepared_ids(home)
 
 

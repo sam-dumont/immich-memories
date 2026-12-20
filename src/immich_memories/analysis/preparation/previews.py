@@ -19,6 +19,14 @@ class PreviewUnavailable(FileNotFoundError):
     status_code = 404
 
 
+class PreviewUnusable(ValueError):
+    """Immich answered with bytes that are not a picture: this one source leaves the film.
+
+    Unlike a timeout or a 5xx, the server did answer, and the next run would read the
+    same bytes again. An empty answer stays unfinished work (see `ensure_preview`).
+    """
+
+
 def preview_refused(exc: BaseException) -> bool:
     """Whether Immich answered about this source, rather than failing to answer at all.
 
@@ -71,8 +79,13 @@ def ensure_preview(path: Path, asset_id: str, fetch_preview, *, edited: bool = F
         raise PreviewUnavailable(f"Immich has no preview for {asset_id}")
     if not payload:
         raise FileNotFoundError(f"Immich sent an empty preview for {asset_id}")
-    with Image.open(io.BytesIO(payload)) as image:
-        image.verify()
+    try:
+        with Image.open(io.BytesIO(payload)) as image:
+            image.verify()
+    except (OSError, ValueError, SyntaxError) as exc:
+        raise PreviewUnusable(
+            f"Immich sent a preview that is not a picture ({type(exc).__name__})"
+        ) from exc
     path.parent.mkdir(parents=True, exist_ok=True)
     try:
         replaced = path.stat().st_size
