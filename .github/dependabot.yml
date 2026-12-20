@@ -34,6 +34,11 @@ updates:
       # Demucs (and the torch it pulls) moves by hand after a listening check (#3099).
       - dependency-name: "demucs"
       - dependency-name: "torch"
+      # Every laya-mlx release up to 0.12.0 requires tokenizers<1, so 1.x breaks the Apple
+      # Silicon install, and 1.0 rewrites the Python API (Tokenizer.compile(), no encode or
+      # token_to_id on Tokenizer). Lift it when laya-mlx allows 1.x; a port is ready.
+      - dependency-name: "tokenizers"
+        versions: [">=1"]
   - package-ecosystem: npm
     directories:
       - /web
