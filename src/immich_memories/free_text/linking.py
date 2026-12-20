@@ -63,6 +63,9 @@ _ARTICLES = frozenset(
     {"a", "an", "the", "some", "and", "or", "my", "our", "his", "her", "their", "its", "your"}
 )
 GLUE = _ARTICLES | frozenset({"at", "in", "on", "to", "from", "of", "by", "with", "near", "around"})
+# The words a prepositional phrase starts with: the noun before one heads it ("the skyline from
+# the bridge" shows a skyline).
+PREPOSITIONS = (GLUE - _ARTICLES) | _TIME_PREPOSITIONS
 # Nested scopes, narrowest first: several phrases give the widest one.
 _NESTED = ("home", "home_at_time", "near_home", "anywhere")
 

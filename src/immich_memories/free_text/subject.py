@@ -1,7 +1,8 @@
 """The subject: what the request's photos show, by grammar and WordNet first, the model's vote last.
 
-A phrase's subject is its head noun, the last one ("pictures of our cat": cat), one per
-coordinated part ("beaches and pools"). Its other nouns only modify it. Words for the picture
+A phrase's subject is its head noun: the last noun before a prepositional phrase ("the
+skyline from the bridge": skyline), past words for the picture ("pictures of our cat": cat), one
+per coordinated part ("beaches and pools"). Its other nouns only modify it. Words for the picture
 itself, for people and a trailing time phrase are never the subject: facts, faces and dates
 prove those.
 """
@@ -16,7 +17,14 @@ from itertools import pairwise
 
 from immich_memories.free_text.facts import PICTURE_WORDS
 from immich_memories.free_text.lexicon import Lexicon, Relative
-from immich_memories.free_text.linking import FIRST_PERSON, GLUE, Household, Reason, time_cut
+from immich_memories.free_text.linking import (
+    FIRST_PERSON,
+    GLUE,
+    PREPOSITIONS,
+    Household,
+    Reason,
+    time_cut,
+)
 from immich_memories.free_text.negation import is_skip_word, request_kind_of
 from immich_memories.free_text.reading import (
     Asker,
@@ -82,7 +90,8 @@ def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> S
     found: list[str] = []
     reasons: list[Reason] = []
     for span in reading.what:
-        for part in _parts(time_cut(span, lexicon)):
+        for whole in _parts(time_cut(span, lexicon)):
+            part = _head_phrase(whole, skipped, lexicon)
             people = _people_in(part, lexicon)
             subject_tokens = [
                 word
@@ -145,9 +154,43 @@ def recover_undated_subject(reading: Reading, lexicon: Lexicon) -> Reading:
     return replace(reading, what=tuple(dict.fromkeys((*reading.what, *recovered))))
 
 
+def _head_phrase(part: Sequence[str], skipped: frozenset[str], lexicon: Lexicon) -> list[str]:
+    """The stretch of the part its head noun stands in: the first one, up to a preposition, whose
+    head names a thing. The noun before a prepositional phrase heads it ("the skyline from the
+    bridge"); a stretch of only picture words, people or a generic container ("a walk in the
+    forest") passes the head on. None names a thing: the whole part, as written."""
+    stretches: list[list[str]] = [[]]
+    for word in part:
+        if word in PREPOSITIONS:
+            stretches.append([])
+        else:
+            stretches[-1].append(word)
+    people = _people_in(part, lexicon)
+    for stretch in stretches:
+        tokens = [
+            word
+            for word in stretch
+            if word not in skipped and word not in people and not is_skip_word(word)
+        ]
+        head, _ = _head_of(tokens, lexicon)
+        if head and _names_a_thing(head[0], lexicon):
+            return stretch
+    return list(part)
+
+
+def _names_a_thing(word: str, lexicon: Lexicon) -> bool:
+    if _is_container(word, lexicon):
+        return False
+    return bool(lexicon.noun_base(word) or lexicon.verb_base(word) or _unknown(word, lexicon))
+
+
+def _is_container(word: str, lexicon: Lexicon) -> bool:
+    return lexicon.is_time_period(word) or lexicon.noun_base(word) in _CONTAINER_HEADS
+
+
 def _container_modifier(words: Sequence[str], head: list[str], lexicon: Lexicon) -> str | None:
     if head:
-        if not (lexicon.is_time_period(head[0]) or lexicon.noun_base(head[0]) in _CONTAINER_HEADS):
+        if not _is_container(head[0], lexicon):
             return None
         words = words[: words.index(head[0])]
     elif len(words) > 1 and words[-1] in PICTURE_WORDS:
@@ -163,6 +206,9 @@ def _container_modifier(words: Sequence[str], head: list[str], lexicon: Lexicon)
 def _head_of(words: Sequence[str], lexicon: Lexicon) -> tuple[list[str], list[str]]:
     # A word WordNet does not hold is a noun, as in caption grammar: "app" is newer than 2006.
     nouns = [word for word in words if lexicon.noun_base(word) or _unknown(word, lexicon)]
+    # A season or a time of day says when the photos were taken, which dates prove: it heads
+    # the phrase only when nothing else does ("rainy weekends"), never "the harbour at dusk".
+    nouns = [word for word in nouns if not lexicon.is_time_period(word)] or nouns
     # "bread making": the -ing word names the doing and the noun before it what is photographed;
     # the making itself adds nothing (a maker is no subject).
     doing_of = None
