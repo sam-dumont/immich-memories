@@ -53,6 +53,7 @@ _PROCESS_KEYS = frozenset(
         "LOG_FORMAT",
         "LOG_LEVEL",
         "MUSIC_DIR",
+        "NO_SURVEY",
         "OWNER",
         "RENDER_WORKER_DIRECTORY",
         "RENDER_WORKER_GEOCODING_URL",

@@ -149,3 +149,8 @@ def test_every_variable_the_images_set_is_recognized(tmp_path, monkeypatch):
     for name, value in variables.items():
         monkeypatch.setenv(name, value)
     assert Config.from_yaml(tmp_path / "missing.yaml", stored={}).unknown_keys == ()
+
+
+def test_the_survey_opt_out_is_not_an_unknown_setting(tmp_path, monkeypatch):
+    monkeypatch.setenv("IMMICH_MEMORIES_NO_SURVEY", "1")
+    assert Config.from_yaml(tmp_path / "missing.yaml", stored={}).unknown_keys == ()

@@ -95,6 +95,7 @@ class _MemoriesGroup(click.Group):
     def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
         # The group callback runs before a subcommand's --help is parsed, so remember it here.
         ctx.meta["help_requested"] = "--help" in args
+        ctx.meta["raw_args"] = tuple(args)
         return super().parse_args(ctx, args)
 
     def invoke(self, ctx: click.Context) -> object:
@@ -203,6 +204,10 @@ def main(
         from immich_memories.db import open_store
 
         open_store(ctx.obj["config"])
+
+    from immich_memories.cli.survey_cmd import invite_at_start
+
+    invite_at_start(ctx, ctx.obj["config"])
     process_start.mark("config")
 
 
@@ -254,6 +259,7 @@ from immich_memories.cli.report import register_report_commands  # noqa: E402
 from immich_memories.cli.runs import register_runs_commands  # noqa: E402
 from immich_memories.cli.special_days_cmd import register_special_day_commands  # noqa: E402
 from immich_memories.cli.store_cmd import register_store_commands  # noqa: E402
+from immich_memories.cli.survey_cmd import register_survey_command  # noqa: E402
 from immich_memories.cli.titles import register_titles_commands  # noqa: E402
 from immich_memories.cli.version_cmd import register_version_command  # noqa: E402
 
@@ -273,6 +279,7 @@ register_models_commands(main)
 register_auto_commands(main)
 register_store_commands(main)
 register_version_command(main)
+register_survey_command(main)
 register_auth_commands(main)
 
 

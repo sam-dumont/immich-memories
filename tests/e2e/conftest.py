@@ -252,6 +252,8 @@ def _build_launch_environment(home: Path | None = None) -> dict[str, str]:
             "IMMICH_MEMORIES_STORAGE_SECRET": "launch-smoke-session-key-5d8e1f0a7c3b9264",
             "ENABLE_QUADRANTS_HEADER_PRINT": "0",
             "QD_LOG_LEVEL": "error",
+            # The survey banner has its own test; elsewhere it would sit above every page.
+            "IMMICH_MEMORIES_NO_SURVEY": "1",
         }
     )
     # The one variable a demo run hands through: which recorded real run the hermetic editor

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 13:32+0100\n"
+"POT-Creation-Date: 2026-12-20 16:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -28,6 +28,10 @@ msgstr "인물 필터에 이름을 붙이면 새 추억 페이지나 generate --
 #: web/lib/labels.ts:63
 msgid "A monthly review already finished this month."
 msgstr "이번 달에는 이미 월간 추억 영상을 만들었습니다."
+
+#: web/lib/SurveyBanner.svelte:27 web/lib/SurveyBanner.svelte:29
+msgid "A small favour?"
+msgstr "작은 부탁이 있어요"
 
 #: web/lib/settingLabels.ts:22
 msgid "ACE-Step music"
@@ -279,7 +283,7 @@ msgstr "자동"
 msgid "Automatic (as configured)"
 msgstr "자동(설정대로)"
 
-#: web/routes/+layout.svelte:63
+#: web/routes/+layout.svelte:64
 msgid "Automatic (browser)"
 msgstr "자동(브라우저)"
 
@@ -701,7 +705,7 @@ msgstr "기본값"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich에 전달했습니다. 디스크 공간을 아끼기 위해 로컬 파일을 삭제했습니다."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:67 web/routes/+layout.svelte:68
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
 msgid "Demo mode"
 msgstr "데모 모드"
 
@@ -789,6 +793,10 @@ msgstr "검색 실패: {error}"
 #: web/lib/UpdateBanner.svelte:35
 msgid "Dismiss"
 msgstr "닫기"
+
+#: web/lib/SurveyBanner.svelte:35
+msgid "Don't ask me again"
+msgstr "다시 묻지 않기"
 
 #: web/lib/JobPanel.svelte:71
 msgid "Done."
@@ -1286,6 +1294,15 @@ msgstr "Immich"
 msgid "Immich Connection"
 msgstr "Immich 연결"
 
+#: web/lib/SurveyBanner.svelte:30
+msgid ""
+"Immich Memories has no telemetry, on purpose, so I can't see how you use it or where it gets "
+"in your way. If you have three minutes, this anonymous survey would help a lot: no email, no "
+"name, your IP isn't stored, and you see exactly what gets sent before you send it."
+msgstr ""
+"Immich Memories에는 의도적으로 텔레메트리가 없습니다. 그래서 어떻게 쓰시는지, 어디서 불편하신지 제가 볼 수 없습니다. 3분 정도 시간이 되신다면 이 익명"
+" 설문이 큰 도움이 됩니다. 이메일도 이름도 필요 없고, IP 주소는 저장되지 않으며, 보내기 전에 전송될 내용을 그대로 확인할 수 있습니다."
+
 #: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "Immich 서버 URL"
@@ -1352,7 +1369,7 @@ msgstr "공유 앨범 포함"
 msgid "Inference"
 msgstr "추론"
 
-#: web/routes/+layout.svelte:61
+#: web/routes/+layout.svelte:62
 msgid "Interface language"
 msgstr "화면 언어"
 
@@ -1422,6 +1439,10 @@ msgstr "언어 모델 크기"
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "마지막으로 측정된 진행: {amount} 전."
+
+#: web/lib/SurveyBanner.svelte:34
+msgid "Later"
+msgstr "나중에"
 
 #: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint"
@@ -1510,7 +1531,7 @@ msgstr "연결된 것 같은 상대"
 msgid "Low"
 msgstr "낮음"
 
-#: web/routes/+layout.svelte:85 web/routes/+layout.svelte:97
+#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
 msgid "Main navigation"
 msgstr "주 메뉴"
 
@@ -1594,7 +1615,7 @@ msgstr "소재의 특성을 분석하는 중"
 msgid "Medium"
 msgstr "중간"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:34
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "추억"
 
@@ -2030,7 +2051,7 @@ msgstr "비밀번호"
 msgid "Pending"
 msgstr "대기 중"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:479
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:479
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2438,7 +2459,7 @@ msgstr "가족 시청 확인 실행 중"
 msgid "Running the preflight checks..."
 msgstr "사전 점검 중..."
 
-#: web/routes/+layout.svelte:36 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "작업 내역"
@@ -2589,7 +2610,7 @@ msgstr "{name}(환경 변수)로 설정됨"
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml의 {key}로 설정됨"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "설정"
@@ -2627,7 +2648,7 @@ msgstr "자동 로그인"
 msgid "Sign in through the proxy in front of this server."
 msgstr "이 서버 앞의 프록시를 통해 로그인합니다."
 
-#: web/routes/+layout.svelte:76
+#: web/routes/+layout.svelte:77
 msgid "Sign out"
 msgstr "로그아웃"
 
@@ -2759,7 +2780,7 @@ msgstr "부제목"
 msgid "Suggested"
 msgstr "제안됨"
 
-#: web/routes/+layout.svelte:35 web/routes/suggestions/+page.svelte:69
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
 #: web/routes/suggestions/+page.svelte:74
 msgid "Suggestions"
 msgstr "제안"
@@ -2783,6 +2804,10 @@ msgstr "교체됨"
 #: web/lib/ShotInspector.svelte:70
 msgid "Take out"
 msgstr "빼기"
+
+#: web/lib/SurveyBanner.svelte:33
+msgid "Take the survey"
+msgstr "설문 참여하기"
 
 #: web/routes/settings/+page.svelte:109
 msgid "Test Connection"

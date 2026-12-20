@@ -1,0 +1,27 @@
+# Example only, never applied from here. One small Postgres instance, here with CloudNativePG;
+# any Postgres 16 or newer works.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: survey-db
+  namespace: survey
+spec:
+  instances: 1
+  storage:
+    size: 1Gi   # answers are at most ~16 KB each and 2000 a day (~32 MB/day): a month of full days
+  bootstrap:
+    initdb:
+      database: survey
+      owner: survey
+  # CNPG creates the secret survey-db-app (the owner) with the connection URI under key "uri".
+  # The runtime role is created here and given its few privileges by the migration Job
+  # (SURVEY_RUNTIME_ROLE=survey_runtime). Create its secret first, with a random password:
+  #   kubectl -n survey create secret generic survey-db-runtime --type=kubernetes.io/basic-auth \
+  #     --from-literal=username=survey_runtime --from-literal=password="$(openssl rand -hex 24)"
+  # then add the "uri" key the Deployment reads, built from that password.
+  managed:
+    roles:
+      - name: survey_runtime
+        ensure: present
+        login: true
+        passwordSecret: {name: survey-db-runtime}

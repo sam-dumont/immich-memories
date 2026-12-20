@@ -1,0 +1,255 @@
+# Example only, never applied from here. Placeholder hostname: survey.example.org
+#
+# Create the secret by hand so no key is ever written in a file or in git:
+#   kubectl -n survey create secret generic survey-altcha \
+#     --from-literal=hmac-key="$(openssl rand -hex 32)"
+# The service refuses to start on a weak key.
+#
+# Two database roles, so a bug or a stolen pod cannot read or change stored answers:
+#   - the migration Job below runs as the database owner (secret survey-db-app, made by CNPG),
+#     creates the tables and grants the runtime role its few privileges, then exits;
+#   - the Deployment runs as `survey_runtime` (secret survey-db-runtime, key "uri" holds the DSN
+#     postgresql://survey_runtime:<password>@survey-db-rw:5432/survey): it can insert answers, count
+#     today's rows and manage spent challenges, nothing else. See survey/README.md, "Security".
+#
+# The client address: the rate limits, block limits and daily quotas all key on it, and the app
+# only ever sees the proxy, so the proxy MUST report the address of whoever connected to it and
+# must NEVER pass on an X-Forwarded-For (or PROXY protocol header) that a client wrote.
+#   - Load balancer in front of the ingress controller that keeps the client's source address
+#     (Service type LoadBalancer with `externalTrafficPolicy: Local`): do NOT enable
+#     `use-forwarded-headers` on ingress-nginx, or `forwardedHeaders.trustedIPs` on Traefik. The
+#     proxy then sees the real TCP peer and overwrites X-Forwarded-For with it. Turning those on
+#     here would make the proxy believe whatever a client puts in the header (ingress-nginx
+#     trusts every source unless `proxy-real-ip-cidr` says otherwise): anyone could pick their own
+#     address, and so their own rate limit bucket.
+#   - A trusted layer-7 load balancer in front, which adds the real address itself: enable
+#     `use-forwarded-headers` with `proxy-real-ip-cidr` set to that load balancer's addresses
+#     only (Traefik: `forwardedHeaders.trustedIPs` the same), and make sure nothing else can
+#     reach the proxy. The same goes for PROXY protocol: accept it from the load balancer only.
+# If it rewrites the source to its own address, every visitor shares one bucket and the survey
+# rests after a handful of requests. An address the app cannot parse counts as one shared client.
+#
+# Keep the proxy's own logs free of addresses too. The app logs nothing about a visitor, but the
+# proxy sits in front of it and an error log line normally names the client:
+#   - access log off for this route (set in the Ingress below);
+#   - ingress-nginx, ConfigMap of the controller: `error-log-level: crit`. Its error log is
+#     global, and at `crit` only a failing proxy writes, not a bad request from a client;
+#   - Traefik, static configuration: `accessLog` absent (it is off by default) and `log.level:
+#     ERROR`. Do not turn on its access log: it records the client address.
+# Never expose the app container itself: uvicorn has no header-read timeout, so the Service
+# below is ClusterIP and only the proxy reaches it. The proxy must buffer requests and time out
+# slow ones (header and body read timeouts of about 10 s).
+#
+# Disk: a stored answer is at most ~16 KB, the daily cap (SURVEY_DAILY_CAP) is 2000 rows, so at
+# most ~32 MB of answers per day. Spent challenges are a few dozen bytes each and pruned within
+# about 90 minutes. The 1 Gi volume in cnpg-cluster.example.yaml holds a month of full days;
+# size it up if you raise the cap.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: survey-migrate
+  namespace: survey
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels: {app: survey-migrate}
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: migrate
+          image: registry.example.org/survey@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          command: ["python", "-m", "app.migrate"]
+          env:
+            - name: SURVEY_MIGRATE_DATABASE_URL
+              valueFrom: {secretKeyRef: {name: survey-db-app, key: uri}}
+            - name: SURVEY_RUNTIME_ROLE
+              value: survey_runtime
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: survey
+  namespace: survey
+spec:
+  replicas: 1   # the rate limiter is per process: more replicas multiply every limit
+  selector:
+    matchLabels: {app: survey}
+  template:
+    metadata:
+      labels: {app: survey}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: survey
+          # Pin by digest (docker buildx imagetools inspect), never :latest.
+          image: registry.example.org/survey@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          ports: [{containerPort: 8000}]
+          env:
+            - name: SURVEY_DATABASE_URL   # the least-privilege runtime role, not the owner
+              valueFrom: {secretKeyRef: {name: survey-db-runtime, key: uri}}
+            - name: SURVEY_MIGRATE_ON_START   # the Job migrates; this role cannot
+              value: "0"
+            - name: SURVEY_ALTCHA_HMAC_KEY
+              valueFrom: {secretKeyRef: {name: survey-altcha, key: hmac-key}}
+            # Believe X-Forwarded-For only from the proxy pod's address range, never "*".
+            # Unset, the proxy header is ignored and every client looks like the proxy.
+            - name: SURVEY_FORWARDED_ALLOW_IPS
+              value: "10.0.0.0/8"   # example: the pod network of your ingress controller
+            - name: SURVEY_DAILY_CAP
+              value: "2000"
+            - name: SURVEY_DAILY_PER_BLOCK   # stored rows per IPv6 /48 or IPv4 /24 per day
+              value: "5"
+            - name: SURVEY_DAILY_PER_V6_32   # and per IPv6 /32 (a whole ISP allocation)
+              value: "50"
+            - name: SURVEY_POW_SLOTS   # proof checks at once: one per CPU, two at most
+              value: "1"
+            - name: SURVEY_LIMIT_CONCURRENCY   # requests in flight; beyond it uvicorn answers 503
+              value: "200"
+            - name: SURVEY_TIMEOUT_KEEP_ALIVE
+              value: "5"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          # Readiness over HTTP: a busy pod briefly leaves the Service. Liveness over TCP only: a
+          # flood that fills uvicorn's concurrency limit makes /healthz answer 503, and a
+          # restart would wipe the in-memory rate limits and daily quotas that were holding it.
+          readinessProbe:
+            httpGet: {path: /healthz, port: 8000}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: 8000}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: "1", memory: 192Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: survey
+  namespace: survey
+spec:
+  type: ClusterIP   # never a NodePort or LoadBalancer: only the reverse proxy may reach the app
+  selector: {app: survey}
+  ports: [{port: 80, targetPort: 8000}]
+---
+# The database accepts connections from the survey pods only. The survey pod accepts connections
+# from the ingress controller only, and may open connections to the database and to DNS only: no
+# internet, so a compromised pod has nowhere to send what it reads. Adjust the namespace selectors
+# to your controller and your DNS, and add the database operator's own namespace to the database
+# policy so it can still manage the pods.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: survey-app
+  namespace: survey
+spec:
+  podSelector: {matchLabels: {app: survey}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ingress}
+      ports: [{port: 8000}]
+  egress:
+    - to:
+        - podSelector: {matchLabels: {cnpg.io/cluster: survey-db}}
+      ports: [{port: 5432}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: survey-migrate
+  namespace: survey
+spec:
+  podSelector: {matchLabels: {app: survey-migrate}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        - podSelector: {matchLabels: {cnpg.io/cluster: survey-db}}
+      ports: [{port: 5432}]
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: survey-db
+  namespace: survey
+spec:
+  # The label your Postgres operator puts on the database pods.
+  podSelector: {matchLabels: {cnpg.io/cluster: survey-db}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {matchLabels: {app: survey}}
+        - podSelector: {matchLabels: {app: survey-migrate}}
+      ports: [{port: 5432}]
+---
+# EXAMPLE annotations for the ingress-nginx controller; another controller has its own names for
+# the same four settings, and all four matter:
+#   - access log OFF for this route: a proxy's access log would record client addresses and paths;
+#   - request body limit 32k (the app refuses more than 16 KB anyway, the proxy stops it first);
+#   - short read and send timeouts, so a slow client cannot hold a connection open;
+#   - a per-address connection limit.
+# The controller's client-header and client-body timeouts are global settings (for ingress-nginx
+# the keys client-header-timeout and client-body-timeout in its ConfigMap): set them to 10s.
+# The controller must also pass the real client address on, without trusting a client's own
+# header (see "The client address" at the top), and its pod network must be listed in
+# SURVEY_FORWARDED_ALLOW_IPS above. Its error log level is a controller-wide setting too:
+# `error-log-level: crit` in the ConfigMap.
+# HSTS may be set here too; the app already sends it.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: survey
+  namespace: survey
+  annotations:
+    nginx.ingress.kubernetes.io/enable-access-log: "false"
+    nginx.ingress.kubernetes.io/proxy-body-size: "32k"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "5"
+    nginx.ingress.kubernetes.io/limit-connections: "20"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: survey.example.org
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: survey
+                port: {number: 80}
+  tls:
+    - hosts: [survey.example.org]

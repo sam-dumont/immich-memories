@@ -4484,6 +4484,44 @@
         "title": "Suggestions",
         "type": "object"
       },
+      "SurveyBanner": {
+        "description": "Whether the banner shows, and the link its button opens.",
+        "properties": {
+          "show": {
+            "title": "Show",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "show",
+          "url"
+        ],
+        "title": "SurveyBanner",
+        "type": "object"
+      },
+      "SurveyChoice": {
+        "description": "What the person chose: opened it, not now, or never.",
+        "properties": {
+          "choice": {
+            "enum": [
+              "taken",
+              "later",
+              "never"
+            ],
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "SurveyChoice",
+        "type": "object"
+      },
       "TelemetryStatus": {
         "description": "Whether the server exports traces, and so whether the client loads its tracer.",
         "properties": {
@@ -7938,6 +7976,70 @@
         "summary": "Run Suggestion",
         "tags": [
           "suggestions"
+        ]
+      }
+    },
+    "/api/v1/survey": {
+      "get": {
+        "description": "The banner's state, computed here from the environment and what this install chose.",
+        "operationId": "banner_api_v1_survey_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyBanner"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Banner",
+        "tags": [
+          "survey"
+        ]
+      }
+    },
+    "/api/v1/survey/choice": {
+      "post": {
+        "description": "Record the choice in the local store. Nothing goes out.",
+        "operationId": "choose_api_v1_survey_choice_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurveyChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurveyBanner"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose",
+        "tags": [
+          "survey"
         ]
       }
     },

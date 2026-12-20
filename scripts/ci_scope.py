@@ -45,6 +45,7 @@ class Scope:
     immich: bool  # the real-Immich gate and the feature runs on real Immich
     render_worker: bool  # the render worker's own suite
     extras: bool  # the torch-family extras tests
+    survey: bool  # the survey service's own gates, tests and image build (survey/)
     # The Intel Mac install smoke: only what can drop that platform (pyproject.toml, uv.lock
     # and the files every job reads) runs it on a pull request.
     intel_mac: bool
@@ -53,6 +54,8 @@ class Scope:
         return {item.name: str(getattr(self, item.name)).lower() for item in fields(self)}
 
 
+# The survey service is its own uv project, never imported by the app: only its job reads it.
+SURVEY = ("survey/*",)
 DOCS_SITE = ("docs-site/*",)
 DOCS = (*DOCS_SITE, "docs/*", "*.md", ".github/ISSUE_TEMPLATE/*")
 STORE = (
@@ -228,14 +231,14 @@ def _top_of_the_package(path: str) -> bool:
 def _runs_everything(path: str) -> bool:
     if _matches(path, EVERY_JOB):
         return True
-    known = (*DOCS, *STORE, *CONTAINER, *CODE, *IMMICH, *RENDER_WORKER)
+    known = (*DOCS, *STORE, *CONTAINER, *CODE, *IMMICH, *RENDER_WORKER, *SURVEY)
     return not _matches(path, known)
 
 
 def _is_docs(path: str) -> bool:
     # A prompt under src/ or a README under deploy/ is Markdown the code or the
-    # image reads, so the code areas win over the `*.md` pattern.
-    return _matches(path, DOCS) and not _matches(path, (*STORE, *CONTAINER, *CODE))
+    # image reads, so the code areas win over the `*.md` pattern. The survey's README is its own.
+    return _matches(path, DOCS) and not _matches(path, (*STORE, *CONTAINER, *CODE, *SURVEY))
 
 
 def _named_by(path: str, suites: tuple[str, ...], repo: Path) -> bool:
@@ -258,23 +261,29 @@ def scope(paths: list[str], *, event: str, repo: Path = REPO) -> Scope:
         job: any(_named_by(path, suites, repo) for path in docs)
         for job, suites in SUITES_READING_DOCS.items()
     }
-    docs_only = len(docs) == len(paths)
 
     def touched(patterns: tuple[str, ...], *, with_top: bool = False) -> bool:
         return any(_matches(p, patterns) or (with_top and _top_of_the_package(p)) for p in paths)
+
+    # A change under survey/ alone runs the survey job: the app's suites never read it.
+    app_paths = [path for path in paths if not _matches(path, SURVEY)]
+    survey_only = not app_paths
+    # Pages next to a survey change still count as docs-only for the app's jobs.
+    docs_only = bool(docs) and len(docs) == len(app_paths)
 
     return Scope(
         docs_only=docs_only,
         docs_site=touched(DOCS_SITE),
         store=touched(STORE),
         container=touched(CONTAINER),
-        python=touched(PYTHON),
-        unit=not docs_only,
+        python=any(_matches(path, PYTHON) for path in app_paths),
+        unit=not docs_only and not survey_only,
         package=touched(PACKAGE),
         launch=touched(LAUNCH) or read["launch"],
         immich=touched(IMMICH) or read["immich"],
         render_worker=touched(RENDER_WORKER, with_top=True),
         extras=touched(EXTRAS, with_top=True),
+        survey=touched(SURVEY),
         # Its triggers are all in EVERY_JOB, which returned EVERYTHING above.
         intel_mac=False,
     )

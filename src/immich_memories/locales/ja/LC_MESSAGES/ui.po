@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 13:32+0100\n"
+"POT-Creation-Date: 2026-12-20 16:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -30,6 +30,10 @@ msgstr "人物の絞り込み条件に名前を付けます。「新しい思い
 #: web/lib/labels.ts:63
 msgid "A monthly review already finished this month."
 msgstr "今月はすでに月の振り返りムービーを作成しています。"
+
+#: web/lib/SurveyBanner.svelte:27 web/lib/SurveyBanner.svelte:29
+msgid "A small favour?"
+msgstr "ちょっとしたお願いです"
 
 #: web/lib/settingLabels.ts:22
 msgid "ACE-Step music"
@@ -281,7 +285,7 @@ msgstr "自動"
 msgid "Automatic (as configured)"
 msgstr "自動（設定どおり）"
 
-#: web/routes/+layout.svelte:63
+#: web/routes/+layout.svelte:64
 msgid "Automatic (browser)"
 msgstr "自動（ブラウザー）"
 
@@ -703,7 +707,7 @@ msgstr "既定値"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich に送信しました。ディスク容量を節約するため、ローカルファイルを削除しました。"
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:67 web/routes/+layout.svelte:68
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
 msgid "Demo mode"
 msgstr "デモモード"
 
@@ -791,6 +795,10 @@ msgstr "検索に失敗しました：{error}"
 #: web/lib/UpdateBanner.svelte:35
 msgid "Dismiss"
 msgstr "閉じる"
+
+#: web/lib/SurveyBanner.svelte:35
+msgid "Don't ask me again"
+msgstr "今後は表示しない"
 
 #: web/lib/JobPanel.svelte:71
 msgid "Done."
@@ -1282,6 +1290,16 @@ msgstr "Immich"
 msgid "Immich Connection"
 msgstr "Immich接続"
 
+#: web/lib/SurveyBanner.svelte:30
+msgid ""
+"Immich Memories has no telemetry, on purpose, so I can't see how you use it or where it gets "
+"in your way. If you have three minutes, this anonymous survey would help a lot: no email, no "
+"name, your IP isn't stored, and you see exactly what gets sent before you send it."
+msgstr ""
+"Immich Memories "
+"には、意図的にテレメトリがありません。そのため、どのように使われているか、どこで困っているかが私には見えません。3分ほど時間があれば、この匿名アンケートがとても助かります。メールアドレスも名前も不要で、IP"
+" アドレスは保存されず、送信前に送られる内容をそのまま確認できます。"
+
 #: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "Immichサーバーの URL"
@@ -1348,7 +1366,7 @@ msgstr "共有アルバムを含める"
 msgid "Inference"
 msgstr "推論"
 
-#: web/routes/+layout.svelte:61
+#: web/routes/+layout.svelte:62
 msgid "Interface language"
 msgstr "画面の言語"
 
@@ -1418,6 +1436,10 @@ msgstr "言語モデルのサイズ"
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "最後に進捗を計測したのは{amount}前です。"
+
+#: web/lib/SurveyBanner.svelte:34
+msgid "Later"
+msgstr "あとで"
 
 #: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint"
@@ -1506,7 +1528,7 @@ msgstr "リンクしていそう"
 msgid "Low"
 msgstr "低"
 
-#: web/routes/+layout.svelte:85 web/routes/+layout.svelte:97
+#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
 msgid "Main navigation"
 msgstr "メインナビゲーション"
 
@@ -1590,7 +1612,7 @@ msgstr "素材の特徴を分析しています"
 msgid "Medium"
 msgstr "中"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:34
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "思い出"
 
@@ -2026,7 +2048,7 @@ msgstr "パスワード"
 msgid "Pending"
 msgstr "待機中"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:479
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:479
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2434,7 +2456,7 @@ msgstr "家族向けチェックを実行中"
 msgid "Running the preflight checks..."
 msgstr "事前チェックを実行中..."
 
-#: web/routes/+layout.svelte:36 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "実行履歴"
@@ -2585,7 +2607,7 @@ msgstr "{name} で設定（環境変数）"
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml の {key} で設定"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "設定"
@@ -2623,7 +2645,7 @@ msgstr "自動でサインイン"
 msgid "Sign in through the proxy in front of this server."
 msgstr "このサーバーの前段にあるプロキシ経由でサインインします。"
 
-#: web/routes/+layout.svelte:76
+#: web/routes/+layout.svelte:77
 msgid "Sign out"
 msgstr "サインアウト"
 
@@ -2755,7 +2777,7 @@ msgstr "サブタイトル"
 msgid "Suggested"
 msgstr "提案"
 
-#: web/routes/+layout.svelte:35 web/routes/suggestions/+page.svelte:69
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
 #: web/routes/suggestions/+page.svelte:74
 msgid "Suggestions"
 msgstr "提案"
@@ -2779,6 +2801,10 @@ msgstr "差し替え"
 #: web/lib/ShotInspector.svelte:70
 msgid "Take out"
 msgstr "外す"
+
+#: web/lib/SurveyBanner.svelte:33
+msgid "Take the survey"
+msgstr "アンケートに答える"
 
 #: web/routes/settings/+page.svelte:109
 msgid "Test Connection"

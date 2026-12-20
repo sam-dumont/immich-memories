@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 13:32+0100\n"
+"POT-Creation-Date: 2026-12-20 16:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: fr\n"
@@ -32,6 +32,10 @@ msgstr ""
 #: web/lib/labels.ts:63
 msgid "A monthly review already finished this month."
 msgstr "Un récapitulatif mensuel a déjà été créé ce mois-ci."
+
+#: web/lib/SurveyBanner.svelte:27 web/lib/SurveyBanner.svelte:29
+msgid "A small favour?"
+msgstr "Un petit service ?"
 
 #: web/lib/settingLabels.ts:22
 msgid "ACE-Step music"
@@ -287,7 +291,7 @@ msgstr "Automatique"
 msgid "Automatic (as configured)"
 msgstr "Automatique (comme configuré)"
 
-#: web/routes/+layout.svelte:63
+#: web/routes/+layout.svelte:64
 msgid "Automatic (browser)"
 msgstr "Automatique (navigateur)"
 
@@ -711,7 +715,7 @@ msgstr "Par défaut"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Envoyé vers Immich. Le fichier local a été supprimé pour libérer de l’espace disque."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:67 web/routes/+layout.svelte:68
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
 msgid "Demo mode"
 msgstr "Mode démo"
 
@@ -799,6 +803,10 @@ msgstr "Échec de la recherche : {error}"
 #: web/lib/UpdateBanner.svelte:35
 msgid "Dismiss"
 msgstr "Fermer"
+
+#: web/lib/SurveyBanner.svelte:35
+msgid "Don't ask me again"
+msgstr "Ne plus me demander"
 
 #: web/lib/JobPanel.svelte:71
 msgid "Done."
@@ -1311,6 +1319,17 @@ msgstr "Immich"
 msgid "Immich Connection"
 msgstr "Connexion Immich"
 
+#: web/lib/SurveyBanner.svelte:30
+msgid ""
+"Immich Memories has no telemetry, on purpose, so I can't see how you use it or where it gets "
+"in your way. If you have three minutes, this anonymous survey would help a lot: no email, no "
+"name, your IP isn't stored, and you see exactly what gets sent before you send it."
+msgstr ""
+"Immich Memories n'a volontairement aucune télémétrie, donc je ne vois pas comment vous "
+"l'utilisez ni où il vous gêne. Si vous avez trois minutes, ce sondage anonyme m'aiderait "
+"beaucoup : pas d'e-mail, pas de nom, votre adresse IP n'est pas conservée, et vous voyez "
+"exactement ce qui part avant de l'envoyer."
+
 #: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "URL du serveur Immich"
@@ -1378,7 +1397,7 @@ msgstr "Inclure les albums partagés"
 msgid "Inference"
 msgstr "Inférence"
 
-#: web/routes/+layout.svelte:61
+#: web/routes/+layout.svelte:62
 msgid "Interface language"
 msgstr "Langue de l’interface"
 
@@ -1448,6 +1467,10 @@ msgstr "Taille du modèle de langage"
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "Dernière progression mesurée : il y a {amount}."
+
+#: web/lib/SurveyBanner.svelte:34
+msgid "Later"
+msgstr "Plus tard"
 
 #: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint"
@@ -1536,7 +1559,7 @@ msgstr "Semble lié à"
 msgid "Low"
 msgstr "Faible"
 
-#: web/routes/+layout.svelte:85 web/routes/+layout.svelte:97
+#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
 msgid "Main navigation"
 msgstr "Navigation principale"
 
@@ -1622,7 +1645,7 @@ msgstr "Analyse des caractéristiques des images"
 msgid "Medium"
 msgstr "Moyenne"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:34
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "Souvenir"
 
@@ -2071,7 +2094,7 @@ msgstr "Mot de passe"
 msgid "Pending"
 msgstr "En attente"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:479
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:479
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2479,7 +2502,7 @@ msgstr "Vérification pour un visionnage en famille"
 msgid "Running the preflight checks..."
 msgstr "Vérifications préalables en cours..."
 
-#: web/routes/+layout.svelte:36 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Exécutions"
@@ -2632,7 +2655,7 @@ msgstr "Défini par {name} (environnement)"
 msgid "Set in config.yaml as {key}"
 msgstr "Défini dans config.yaml comme {key}"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Réglages"
@@ -2670,7 +2693,7 @@ msgstr "Se connecter automatiquement"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Connectez-vous via le proxy placé devant ce serveur."
 
-#: web/routes/+layout.svelte:76
+#: web/routes/+layout.svelte:77
 msgid "Sign out"
 msgstr "Se déconnecter"
 
@@ -2806,7 +2829,7 @@ msgstr "Sous-titre"
 msgid "Suggested"
 msgstr "Suggéré"
 
-#: web/routes/+layout.svelte:35 web/routes/suggestions/+page.svelte:69
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
 #: web/routes/suggestions/+page.svelte:74
 msgid "Suggestions"
 msgstr "Suggestions"
@@ -2830,6 +2853,10 @@ msgstr "Remplacée"
 #: web/lib/ShotInspector.svelte:70
 msgid "Take out"
 msgstr "Retirer"
+
+#: web/lib/SurveyBanner.svelte:33
+msgid "Take the survey"
+msgstr "Répondre au sondage"
 
 #: web/routes/settings/+page.svelte:109
 msgid "Test Connection"

@@ -35,6 +35,7 @@ your own hardware or outside your network.
 | Notifications | Run outcome/details, optionally a thumbnail |
 | OIDC | The usual login flow to your provider |
 | Update check | One anonymous request for GitHub's public release list: no version, install id or setting |
+| User survey | Nothing from the app. Only if you open its link and press Send: your answers and rough setup, no IP address |
 | Model, music and font downloads | Requests for pinned files from Hugging Face and GitHub; no library data |
 
 The reader is disabled by default. Enable it with `llm.enabled: true`, blank `base_url` and `openai-compatible` or `ollama` for an owned local reader;
@@ -102,6 +103,12 @@ Nothing asks for a newer release until you do. **Check for updates** in Settings
 `updates.check_daily: true` to have the app ask at most once a day and show a banner when a release
 is out. The request is an anonymous `GET` of the public release list; the app compares versions
 locally.
+
+## The survey
+
+The app makes no network call for the [user survey](survey.md). It prints or shows a link, and
+nothing is sent until you open it and press **Send**. `DO_NOT_TRACK=1`,
+`IMMICH_MEMORIES_NO_SURVEY=1` or `immich-memories survey --never` stop the invitations.
 
 ## Fonts, models and music {#fonts}
 

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Immich Memories survey</title>
+<link rel="stylesheet" href="/static/survey.css">
+</head>
+<body>
+<main>
+  <h1>Immich Memories survey</h1>
+
+  <section id="step-intro" data-step>
+    <p>Immich Memories has no telemetry, on purpose. That also means I can't see how people use
+    it, what they like, what's missing and what gets in their way. This short survey is how I find out.</p>
+    <p>It takes about 3 minutes, every question is optional apart from the two choices that
+    describe your setup, and you can stop at any point without sending anything.</p>
+
+    <div class="box" id="what-is-sent">
+      <h2>What is sent and where</h2>
+      <ul>
+        <li>Only the answers you give here: version, interface (web UI or CLI), whether you also use the
+        other one, whether you use the scheduler, the kinds of films you make, and the four text boxes.</li>
+        <li>Rough setup: install type, whether music is generated, CPU cores, the type of acceleration (Apple, NVIDIA, Intel, AMD) and RAM in
+        ranges, and how it runs. No hardware models or exact numbers.</li>
+        <li>It goes to a small server run by the author of Immich Memories. Not to an analytics company.</li>
+        <li>Your address reaches the server to answer your request. The app never stores or logs it.
+        In memory only, it keeps a salted hash of your address (IPv4) or /64 (IPv6) and of its wider network blocks, for 10 to 15
+        minutes after your last request, and a salted hash of your network block with a count of
+        submissions until midnight UTC. Someone with access to the server's memory could recover
+        addresses from these hashes while they exist.</li>
+        <li>A record that your anti-bot check was used is kept for up to about 90 minutes, so it
+        can't be reused. It isn't linked to your answers.</li>
+        <li>The reverse proxy in front of the server may log errors, and those can include
+        addresses.</li>
+        <li>Your answer is stored with the day only, not the time. The database itself could still show
+        roughly the order answers arrived in.</li>
+        <li>No email, no name, no cookies, no tracking, nothing loaded from other websites.</li>
+        <li>Nothing is sent until you press <strong>Send</strong> on the last screen, after seeing
+        exactly what will go.</li>
+      </ul>
+    </div>
+
+    <p class="actions">
+      <button type="button" class="primary" id="start">Start</button>
+      <button type="button" class="quiet" data-stop>Stop, send nothing</button>
+    </p>
+  </section>
+
+  <form id="step-questions" data-step hidden autocomplete="off" novalidate>
+    <fieldset id="detected" hidden>
+      <legend>Detected from your app</legend>
+      <p>Version <strong id="detected-version"></strong>, <strong id="detected-interface"></strong>.</p>
+      <p>Rough setup:</p>
+      <ul id="detected-setup"></ul>
+    </fieldset>
+
+    <fieldset id="version-group">
+      <legend>Which version do you use?</legend>
+      <label for="version">Version (for example 1.1.2)</label>
+      <input id="version" name="version" type="text" maxlength="40" inputmode="text"
+             autocomplete="off" spellcheck="false">
+      <label class="check"><input id="version-unknown" type="checkbox"> I don't know</label>
+    </fieldset>
+
+    <fieldset id="interface-group">
+      <legend>How do you use Immich Memories?</legend>
+      <label class="check"><input type="radio" name="interface" value="gui"> Mostly in the web UI</label>
+      <label class="check"><input type="radio" name="interface" value="cli"> Mostly on the command line</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>The other way</legend>
+      <label class="check"><input id="other-interface" type="checkbox">
+        <span id="other-interface-label">I also use the other one (CLI or web UI)</span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Do you use the scheduler (automatic films)?</legend>
+      <label class="check"><input type="radio" name="scheduler" value="yes" required> Yes</label>
+      <label class="check"><input type="radio" name="scheduler" value="no"> No</label>
+      <label class="check"><input type="radio" name="scheduler" value="didnt_know"> I didn't know it existed</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Kinds of films I make</legend>
+<!--FEATURES-->
+    </fieldset>
+
+    <fieldset id="setup-group">
+      <legend>Your setup</legend>
+      <p class="note">Rough ranges only, no hardware models or exact numbers.</p>
+<!--SETUP-->
+    </fieldset>
+
+    <fieldset>
+      <legend>In your own words</legend>
+      <label for="liked_most">What do you like the most?</label>
+      <textarea id="liked_most" rows="3" maxlength="2000"></textarea>
+      <label for="missed_most">What do you miss the most?</label>
+      <textarea id="missed_most" rows="3" maxlength="2000"></textarea>
+      <label for="hurdles">Any hurdles (install, setup, using it)?</label>
+      <textarea id="hurdles" rows="3" maxlength="2000"></textarea>
+      <label for="other">Anything else?</label>
+      <textarea id="other" rows="3" maxlength="2000"></textarea>
+      <p class="note">Please don't include names, emails or anything that identifies you.</p>
+    </fieldset>
+
+    <div class="trap" aria-hidden="true">
+      <label for="website">Leave this empty</label>
+      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+    </div>
+
+    <p id="form-error" class="error" role="alert" hidden></p>
+    <p class="actions">
+      <button type="submit" class="primary">Review what will be sent</button>
+      <button type="button" class="quiet" data-stop>Stop, send nothing</button>
+    </p>
+  </form>
+
+  <section id="step-recap" data-step hidden>
+    <h2>This is exactly what will be sent</h2>
+    <p>To: <code id="destination"></code></p>
+    <pre id="payload" tabindex="0" aria-label="The data that will be sent"></pre>
+    <p class="note">On top of this, a small proof-of-work token is added, an anti-bot check that
+    your browser computes by itself and that contains nothing about you. The
+    <code>website</code> field is a trap for bots and is empty for people.</p>
+    <p id="send-error" class="error" role="alert" hidden></p>
+    <p class="actions">
+      <button type="button" id="back">Back to edit</button>
+      <button type="button" class="primary" id="send">Send</button>
+      <button type="button" class="quiet" data-stop>Stop, send nothing</button>
+    </p>
+  </section>
+
+  <section id="step-thanks" data-step hidden>
+    <h2>Thank you</h2>
+    <p>Your answers arrived. It really helps. Besides them, only what the first screen
+    describes was kept: the anti-bot record (up to about 90 minutes, not linked to your answers) and,
+    in the server's memory only, the hashes of your address and its wider network blocks (for 10 to 15 minutes after your last request)
+    and the hash of your network block with its count of submissions (until midnight UTC). This
+    survey won't ask again. You can close this tab.</p>
+  </section>
+
+  <section id="step-stopped" data-step hidden>
+    <h2>Nothing was sent</h2>
+    <p>Everything you typed has been cleared. You can close this tab.</p>
+  </section>
+</main>
+<script src="/static/altcha.min.js"></script>
+<script src="/static/survey.js"></script>
+</body>
+</html>

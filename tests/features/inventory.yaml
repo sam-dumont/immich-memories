@@ -1361,6 +1361,15 @@ features:
     tests:
       - tests/test_update_check.py::TestDailyCheck::test_on_it_asks_once_a_day_and_answers_from_the_store_in_between
       - tests/e2e/test_update_check.py::test_the_daily_banner_shows_a_new_release_and_stays_dismissed
+  - id: survey.command
+    promise: "immich-memories survey prints the survey link and what it asks; --open opens it, --never stops every invitation and --status says what this install did."
+    doc: run/survey.md#turning-it-off
+    covers: ["cli:survey", "cli:survey --open", "cli:survey --never", "cli:survey --status"]
+    tests:
+      - tests/test_survey.py::TestSurveyCommand::test_it_prints_the_explanation_and_the_link_and_goes_nowhere
+      - tests/test_survey.py::TestSurveyCommand::test_open_opens_the_link_and_marks_it_taken
+      - tests/test_survey.py::TestSurveyCommand::test_never_stops_every_invitation_and_status_says_so
+      - tests/test_survey.py::TestSurveyCommand::test_status_on_a_fresh_install_says_it_would_ask
   - id: web.settings-checks
     promise: "Settings shows what loading the config warns about (removed, unknown or unsupported keys) and runs the preflight checks on request, without reading the server log."
     doc: make/web-ui.mdx#change-settings

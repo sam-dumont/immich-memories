@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 13:32+0100\n"
+"POT-Creation-Date: 2026-12-20 16:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -32,6 +32,10 @@ msgstr ""
 #: web/lib/labels.ts:63
 msgid "A monthly review already finished this month."
 msgstr "En månadssammanfattning har redan skapats den här månaden."
+
+#: web/lib/SurveyBanner.svelte:27 web/lib/SurveyBanner.svelte:29
+msgid "A small favour?"
+msgstr "En liten tjänst?"
 
 #: web/lib/settingLabels.ts:22
 msgid "ACE-Step music"
@@ -287,7 +291,7 @@ msgstr "Automatisk"
 msgid "Automatic (as configured)"
 msgstr "Automatiskt (enligt konfigurationen)"
 
-#: web/routes/+layout.svelte:63
+#: web/routes/+layout.svelte:64
 msgid "Automatic (browser)"
 msgstr "Automatiskt (webbläsare)"
 
@@ -711,7 +715,7 @@ msgstr "Standard"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Levererad till Immich. Den lokala filen togs bort för att spara diskutrymme."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:67 web/routes/+layout.svelte:68
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
 msgid "Demo mode"
 msgstr "Demoläge"
 
@@ -799,6 +803,10 @@ msgstr "Sökningen misslyckades: {error}"
 #: web/lib/UpdateBanner.svelte:35
 msgid "Dismiss"
 msgstr "Stäng"
+
+#: web/lib/SurveyBanner.svelte:35
+msgid "Don't ask me again"
+msgstr "Fråga inte igen"
 
 #: web/lib/JobPanel.svelte:71
 msgid "Done."
@@ -1304,6 +1312,17 @@ msgstr "Immich"
 msgid "Immich Connection"
 msgstr "Immich-anslutning"
 
+#: web/lib/SurveyBanner.svelte:30
+msgid ""
+"Immich Memories has no telemetry, on purpose, so I can't see how you use it or where it gets "
+"in your way. If you have three minutes, this anonymous survey would help a lot: no email, no "
+"name, your IP isn't stored, and you see exactly what gets sent before you send it."
+msgstr ""
+"Immich Memories har ingen telemetri, med avsikt, så jag kan inte se hur du använder det eller"
+" var det skaver. Om du har tre minuter skulle den här anonyma enkäten hjälpa mycket: ingen "
+"e-post, inget namn, din IP-adress sparas inte och du ser exakt vad som skickas innan du "
+"skickar det."
+
 #: web/routes/settings/+page.svelte:95
 msgid "Immich Server URL"
 msgstr "Immich-serverns URL"
@@ -1371,7 +1390,7 @@ msgstr "Ta med delade album"
 msgid "Inference"
 msgstr "Inferens"
 
-#: web/routes/+layout.svelte:61
+#: web/routes/+layout.svelte:62
 msgid "Interface language"
 msgstr "Gränssnittets språk"
 
@@ -1441,6 +1460,10 @@ msgstr "Storlek på språkmodell"
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "Senaste uppmätta framsteg: för {amount} sedan."
+
+#: web/lib/SurveyBanner.svelte:34
+msgid "Later"
+msgstr "Senare"
 
 #: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint"
@@ -1529,7 +1552,7 @@ msgstr "Verkar vara länkad till"
 msgid "Low"
 msgstr "Låg"
 
-#: web/routes/+layout.svelte:85 web/routes/+layout.svelte:97
+#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
 msgid "Main navigation"
 msgstr "Huvudnavigering"
 
@@ -1615,7 +1638,7 @@ msgstr "Mäter bildernas egenskaper"
 msgid "Medium"
 msgstr "Medel"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:34
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "Minne"
 
@@ -2060,7 +2083,7 @@ msgstr "Lösenord"
 msgid "Pending"
 msgstr "Väntar"
 
-#: web/routes/+layout.svelte:37 web/routes/create/+page.svelte:479
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:479
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2468,7 +2491,7 @@ msgstr "Kör kontrollen för familjevisning"
 msgid "Running the preflight checks..."
 msgstr "Förkontrollerna körs..."
 
-#: web/routes/+layout.svelte:36 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Körningar"
@@ -2621,7 +2644,7 @@ msgstr "Satt av {name} (miljö)"
 msgid "Set in config.yaml as {key}"
 msgstr "Satt i config.yaml som {key}"
 
-#: web/routes/+layout.svelte:38 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Inställningar"
@@ -2659,7 +2682,7 @@ msgstr "Logga in automatiskt"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Logga in via proxyn framför den här servern."
 
-#: web/routes/+layout.svelte:76
+#: web/routes/+layout.svelte:77
 msgid "Sign out"
 msgstr "Logga ut"
 
@@ -2795,7 +2818,7 @@ msgstr "Undertitel"
 msgid "Suggested"
 msgstr "Föreslaget"
 
-#: web/routes/+layout.svelte:35 web/routes/suggestions/+page.svelte:69
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
 #: web/routes/suggestions/+page.svelte:74
 msgid "Suggestions"
 msgstr "Förslag"
@@ -2819,6 +2842,10 @@ msgstr "Utbytt"
 #: web/lib/ShotInspector.svelte:70
 msgid "Take out"
 msgstr "Ta bort"
+
+#: web/lib/SurveyBanner.svelte:33
+msgid "Take the survey"
+msgstr "Svara på enkäten"
 
 #: web/routes/settings/+page.svelte:109
 msgid "Test Connection"

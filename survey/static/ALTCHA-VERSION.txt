@@ -1,0 +1,4 @@
+ALTCHA widget 3.9.0 (npm "altcha"), MIT licence, vendored unmodified from dist/main/altcha.min.js.
+Checked against the npm tarball altcha-3.9.0.tgz (package/dist/main/altcha.min.js):
+sha256 7aafa044426e37fb7d57d59336e0d80d490b31eaa3c18263cf5a85cafedecd95
+Re-check after any change: npm pack altcha@3.9.0 in an empty directory, extract, shasum -a 256 both files.
