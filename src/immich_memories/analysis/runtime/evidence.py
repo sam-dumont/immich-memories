@@ -141,7 +141,7 @@ class EvidencePreparation:
                 indent=2,
             ),
         )
-        unservable: dict[str, Any] = dict(result.unservable_sources)
+        unservable: dict[str, Any] = dict(result.unservable_sources) | dict(result.dropped_sources)
         if unservable:
             logger.warning(
                 "%d of %d sources leave the film: %s",

@@ -1,6 +1,6 @@
 """Reuse a complete SmolVLM caption before an explicitly chosen LLM's description."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,6 +14,7 @@ from immich_memories.analysis.captions.contract import (
     validate_envelope,
 )
 from immich_memories.analysis.captions.identity import LLM_DESCRIPTION_SOURCE
+from immich_memories.analysis.captions.outcomes import stale_unavailable
 from immich_memories.db import Store
 from immich_memories.db.tables import description_fields, description_unavailable, descriptions
 from immich_memories.store.batches import id_in, in_chunks
@@ -64,8 +65,18 @@ def _complete_rows(
     return selected
 
 
-def conflicting_caption_ids(store: Store, asset_ids: Sequence[str], model: str) -> set[str]:
-    """Refuse partial or terminal rows before paying for a caption that cannot be inserted."""
+def conflicting_caption_ids(
+    store: Store,
+    asset_ids: Sequence[str],
+    model: str,
+    *,
+    preview_for: Callable[[str], bytes] | None = None,
+) -> set[str]:
+    """Refuse partial or terminal rows before paying for a caption that cannot be inserted.
+
+    With `preview_for`, a mark bound to a preview the picture no longer has is not a
+    conflict: the caption written next replaces it (#3177).
+    """
     wanted = list(dict.fromkeys(asset_ids))
     touched: set[str] = set()
     with store.connect() as connection:
@@ -78,4 +89,6 @@ def conflicting_caption_ids(store: Store, asset_ids: Sequence[str], model: str) 
                         )
                     ).scalars()
                 )
+        if preview_for is not None and model == DESCRIPTION_MODEL and touched:
+            touched -= stale_unavailable(connection, sorted(touched), preview_for)
     return touched

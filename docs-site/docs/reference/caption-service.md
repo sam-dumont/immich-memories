@@ -67,7 +67,10 @@ Before a single library picture goes on the wire, the app checks that `GET /mode
 requires a schema-valid answer to each. Then each picture is one 400 px JPEG tile, one request at
 temperature 0 with a repetition penalty of 1.1, a 140-token cap and a JSON schema the server has to
 honour. Two invalid answers bank `caption unavailable`; a timeout, a missing model or a transport
-error stays outstanding and the next run picks it up.
+error stays outstanding and the next run picks it up. The mark is tied to the preview it read: once
+Immich renders a new preview for that picture, the next run captions it again. A picture whose
+stored caption rows contradict each other leaves the film with a warning; the rest of the window
+still makes one.
 
 The alias is a promise about behaviour: any endpoint can claim it. It says the descriptions
 came from SmolVLM2-500M with this prompt and this schema, so captions banked months apart are

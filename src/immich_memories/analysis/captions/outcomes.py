@@ -204,10 +204,60 @@ def validate_unavailable(row: Mapping[str, Any], preview: bytes) -> None:
         raise ValueError("actual failed model requests differ from recorded input")
 
 
+def stale_unavailable(
+    connection: Connection, asset_ids: Sequence[str], preview_for: Callable[[str], bytes]
+) -> set[str]:
+    """Pictures whose only caption evidence is a mark bound to a preview they no longer have.
+
+    Immich re-renders a preview after an edit or a new thumbnail job. The mark described
+    the old bytes, so it is history, not corruption: the picture owes a caption again (#3177).
+    """
+    marked: dict[str, str] = {}
+    table = description_unavailable
+    for chunk in in_chunks(connection, sorted(set(asset_ids))):
+        marked.update(
+            (str(asset_id), str(sha))
+            for asset_id, sha in connection.execute(
+                sa.select(table.c.asset_id, table.c.preview_sha256).where(
+                    table.c.model == DESCRIPTION_MODEL, id_in(connection, table.c.asset_id, chunk)
+                )
+            )
+        )
+    stale = set()
+    for asset_id, sha in marked.items():
+        try:
+            current = digest(preview_for(asset_id))
+        except OSError:
+            continue
+        if sha != current and not _caption_rows_exist(connection, [asset_id]):
+            stale.add(asset_id)
+    return stale
+
+
+def forget_stale_marks(
+    connection: Connection, asset_ids: Sequence[str], preview_sha256: str = ""
+) -> None:
+    """Drop the marks a new outcome replaces, inside the caller's write.
+
+    With `preview_sha256`, only a mark bound to another preview goes: a mark for the same
+    preview is a duplicate outcome, and the insert after this refuses it as before.
+    """
+    table = description_unavailable
+    for chunk in in_chunks(connection, list(dict.fromkeys(asset_ids))):
+        query = sa.delete(table).where(
+            table.c.model == DESCRIPTION_MODEL, id_in(connection, table.c.asset_id, chunk)
+        )
+        if preview_sha256:
+            query = query.where(table.c.preview_sha256 != preview_sha256)
+        connection.execute(query)
+
+
 def remember_unavailable(store: Store, row: Mapping[str, Any], preview: bytes) -> None:
     validate_unavailable(row, preview)
-    # This is an outcome insertion, not replacement of older attempted evidence.
+    # A fresh outcome replaces a mark left by an older preview in the same write (#3177);
+    # a mark for this very preview is never overwritten.
     with store.begin() as connection:
+        forget_stale_marks(connection, [str(row["asset_id"])], str(row["preview_sha256"]))
         connection.execute(
             sa.insert(description_unavailable).values(
                 {**row, "written_at": to_db(row["written_at"])}

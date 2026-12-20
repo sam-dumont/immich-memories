@@ -352,3 +352,57 @@ def test_the_terminal_gets_a_few_lines_per_stage_not_one_per_picture(
     assert len(counted) <= 5
     # The watcher hears every count, as the pass's key, for the page to word.
     assert sum(heading(message)[0] == "captions" for message in reports) == 20
+
+
+def test_a_picture_with_damaged_caption_rows_leaves_the_request_and_the_request_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#3177: one picture's conflicting stored evidence drops that picture, not the request."""
+    from immich_memories.analysis.preparation.acquire import PreparationResult
+    from immich_memories.preflight import CheckResult, CheckStatus
+    from immich_memories.store.editorial_preparation import remember_assets
+    from tests.household_fake import PRIMARY_KEY, FakeHousehold, immich_config, picture
+
+    # WHY: replaces the Immich HTTP API; the window check's own discovery stays real.
+    FakeHousehold(
+        library={
+            PRIMARY_KEY: [
+                picture("p-cat-1", "primary", 1, ()),
+                picture("p-cat-2", "primary", 2, ()),
+            ]
+        }
+    ).install(monkeypatch)
+    # WHY: replaces reaching the real caption server over HTTP to check it answers.
+    monkeypatch.setattr(
+        "immich_memories.preflight.check_caption_endpoint",
+        lambda _config: CheckResult("Captions", CheckStatus.OK, "ok"),
+    )
+
+    def fake_prepare(**kwargs):
+        remember_assets(kwargs["store"], kwargs["assets"])
+        return PreparationResult(
+            requested=len(kwargs["assets"]),
+            missing_by_producer={},
+            failures={},
+            dropped_sources={"p-cat-1": "conflicting existing compact caption evidence"},
+        )
+
+    # WHY: replaces the real captioning model.
+    monkeypatch.setattr(
+        "immich_memories.analysis.preparation.acquire.prepare_editorial_annotations",
+        fake_prepare,
+    )
+    store = open_store()
+    config = Config()
+    config.immich = ImmichConfig(**immich_config())
+    lines: list[str] = []
+    when = WhenLink(start=date(2025, 6, 1), end=date(2025, 6, 30))
+    stale = LibraryView(pictures=(), people={}, sharpness_line=None)
+
+    with AccessBoundClient(config.immich) as client:
+        view, _notice = prep.prepare_for_request(
+            client, config, store, stale, when, today=date(2025, 6, 30), print_line=lines.append
+        )
+
+    assert [p.asset_id for p in view.pictures] == ["p-cat-2"]
+    assert any("1 pictures left out" in line for line in lines)

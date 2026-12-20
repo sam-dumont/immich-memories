@@ -626,6 +626,10 @@ def _remember_captions(
         return
     timestamp = now_db()
     with store.begin() as connection:
+        if model == DESCRIPTION_MODEL:
+            # Only a stale mark reaches here (`conflicting_caption_ids`); the caption replaces
+            # it in this write, so the picture is never left with neither (#3177).
+            caption_outcomes.forget_stale_marks(connection, list(captions))
         insert_rows(
             connection,
             descriptions,
