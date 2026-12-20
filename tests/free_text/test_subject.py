@@ -55,6 +55,57 @@ def test_people_and_a_trailing_time_phrase_are_never_the_subject(lexicon: Lexico
     assert named.heads == ("dog",)
 
 
+@pytest.mark.parametrize(
+    "phrase,head",
+    [
+        ("the skyline from the bridge", "skyline"),
+        ("the lighthouse near the harbour", "lighthouse"),
+        ("a bridge over the lake", "bridge"),
+        ("the lake in autumn 2022", "lake"),
+    ],
+)
+def test_the_head_noun_comes_before_its_prepositional_phrase(
+    lexicon: Lexicon, phrase: str, head: str
+) -> None:
+    found = subject_words(_reading(phrase, what=(phrase,)), NOBODY, lexicon)
+
+    assert found.heads == (head,)
+
+
+@pytest.mark.parametrize(
+    "phrase,head",
+    [
+        ("the harbour at dusk", "harbour"),
+        ("autumn lake", "lake"),
+        ("the lake autumn 2022", "lake"),
+    ],
+)
+def test_a_time_word_is_never_the_head_while_the_part_names_a_thing(
+    lexicon: Lexicon, phrase: str, head: str
+) -> None:
+    """A season or a time of day says when (dates prove it), not what the photos show."""
+    found = subject_words(_reading(phrase, what=(phrase,)), NOBODY, lexicon)
+
+    assert found.heads == (head,)
+
+
+@pytest.mark.parametrize(
+    "phrase,head",
+    [
+        ("a walk in the forest", "forest"),
+        ("a rainy day at the lake", "lake"),
+        ("photos of the harbour at dusk", "harbour"),
+        ("kids at the lake", "lake"),
+    ],
+)
+def test_a_container_picture_or_people_phrase_passes_the_head_on(
+    lexicon: Lexicon, phrase: str, head: str
+) -> None:
+    found = subject_words(_reading(phrase, what=(phrase,)), NOBODY, lexicon)
+
+    assert found.heads == (head,)
+
+
 def test_an_activity_adds_the_nouns_wordnet_forms_from_it(lexicon: Lexicon) -> None:
     hiking = subject_words(
         _reading("me hiking along the years", who=("me",), what=("hiking",)), NOBODY, lexicon

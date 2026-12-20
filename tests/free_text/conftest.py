@@ -90,6 +90,15 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "wheel": ("noun.artifact",),
     "team": (Sense("noun.artifact", parts=("player.n.01",)),),
     "player": (Sense("noun.person", kind_of="person.n.01"),),
+    # A head noun before its prepositional phrase, and time words that only say when.
+    "harbour": ("noun.location",),
+    "lake": ("noun.location",),
+    "skyline": ("noun.location",),
+    "bridge": ("noun.artifact",),
+    "forest": ("noun.location",),
+    "lighthouse": ("noun.artifact",),
+    "dusk": (Sense("noun.time", kind_of="time_period.n.01"),),
+    "autumn": (Sense("noun.time", kind_of="time_period.n.01"),),
 }
 # Irregular plurals, as WordNet's noun.exc lists them.
 EXCEPTIONS = {"children": "child"}
