@@ -20,6 +20,10 @@ refines the cut.
 
 **[Quick start](#make-your-first-film)** · **[Documentation](https://sam-dumont.github.io/immich-memories/docs/)** · **[Install guides](https://sam-dumont.github.io/immich-memories/docs/run/overview)** · **[Demo](https://sam-dumont.github.io/immich-memories/demo/demo.mp4)**
 
+> **3 minutes for a survey?** Immich Memories has no telemetry, on purpose, so I don't know
+> how you use it or where it gets in your way. [Tell me in this anonymous survey](https://survey.dropbars.be/):
+> no account, no email, your IP isn't stored, and you see exactly what gets sent before you send it.
+
 <p align="center">
   <a href="https://sam-dumont.github.io/immich-memories/demo/demo.mp4">
     <picture>
