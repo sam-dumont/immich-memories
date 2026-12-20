@@ -99,6 +99,7 @@ class FrameDecoder:
         scale_mode: str = "black",
         sdr_to_hdr_filter: str = "",
         input_seek: float = 0.0,
+        input_duration: float | None = None,
         audio_output: Path | None = None,
         caption: ClipCaption | None = None,
         caption_font: str | None = None,
@@ -126,6 +127,9 @@ class FrameDecoder:
         self._threads = threads
         self._source_frame_rate = source_frame_rate
         self._input_seek = input_seek
+        # The clip's window of its file ends here: a Live clip's merged material runs on
+        # past the certified interval it plays (#3094).
+        self._input_duration = input_duration
         self._audio_output = audio_output
         self._frame_limit = frame_limit
         self._width = width
@@ -408,6 +412,9 @@ class FrameDecoder:
             filter_args = ["-vf", vf]
 
         seek_args = ["-ss", str(self._input_seek)] if self._input_seek > 0 else []
+        if self._input_duration is not None:
+            # An input option: FFmpeg trims the decoded frames at input_seek + this, exactly.
+            seek_args += ["-t", str(self._input_duration)]
 
         # WHY: Extract audio alongside video in the same FFmpeg pass.
         # Audio timing matches the decoded video frames exactly, preventing
@@ -727,6 +734,7 @@ def make_decoder(
         scale_mode=scale_mode,
         sdr_to_hdr_filter=sdr_to_hdr_filter,
         input_seek=getattr(clip, "input_seek", 0.0),
+        input_duration=getattr(clip, "duration", None),
         audio_output=audio_output,
         caption=caption if not is_title else None,
         caption_font=caption_font,

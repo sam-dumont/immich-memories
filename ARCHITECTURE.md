@@ -533,9 +533,12 @@ zscale, through zscale on the CPU otherwise. Crossfades stay on the CPU: moving 
 and one back costs more than the blend. HDR frames cross the
 pipe as P010 when the plan's encoder reads P010 (`encoding_plan.hdr_pipe_format`). Photo moves, title cards and their
 backgrounds are intermediates (`intermediate_encoding_plan`: fast near-lossless x264 when
-the film encodes in software), and Live merges and certified cuts are lossless
+the film encodes in software), and Live merges are lossless
 (`lossless_encoding_plan`: NVENC's lossless mode on NVIDIA, x264 elsewhere), so the
-film's encode is a Live clip's only lossy step. Stills are rendered in the HDR film's
+film's encode is a Live clip's only lossy step. A certified Live clip is no file of its own:
+its `AssemblyClip` is the merge with `input_seek` at the certified start
+(`editorial_live_render.certified_live_window`), and every decoder reads a clip's window
+`[input_seek, input_seek + duration)` of its file, on the clip's usual hardware or software decoder. Stills are rendered in the HDR film's
 transfer once its videos settle it (`generate_settings.still_render_transfer`).
 The full assembler quantizes each fade to a frame count once, shares that count with the video
 and clip-audio paths, and converts the overlap to 48 kHz samples for audio mixing. A zero-frame

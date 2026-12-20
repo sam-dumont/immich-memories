@@ -193,8 +193,8 @@ def create_preview(
 
             truncated_path = extract_clip(
                 clip.path,
-                start_time=0,
-                end_time=remaining_duration,
+                start_time=clip.input_seek,
+                end_time=clip.input_seek + remaining_duration,
                 config=config,
             )
             preview_clips.append(

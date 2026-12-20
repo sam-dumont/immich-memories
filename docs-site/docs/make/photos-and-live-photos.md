@@ -72,7 +72,7 @@ Untick **Include Live Photos**, pass `--no-live-photos`, or set `advanced.analys
 
 Plain photos use an SDR H.264 clip during preparation, with hardware encoding when available. Gain-mapped HDR photos keep HDR only when the film uses HDR H.265; an SDR film tone-maps them during preparation. In an HDR film whose videos already decide its transfer (HLG for iPhone footage), every still is prepared in that transfer, so the film plays it without converting each frame. Without a hardware encoder these clips are fast, near-lossless x264 (CRF 12, ultrafast).
 
-Live Photo merges, their final-frame holds and the cut a film takes from them are lossless x264, so the film's own encode is the only lossy step a Live Photo goes through. Lossless clips are big: allow tens of megabytes of scratch space per Live Photo while the film renders.
+Live Photo merges and their final-frame holds are lossless (NVENC's lossless mode on NVIDIA, x264 everywhere else), so the film's own encode is the only lossy step a Live Photo goes through. The film doesn't cut the chosen moment out of the merge into another file: it decodes that stretch of the merge directly, on the GPU when the machine has one. Lossless merges are big: allow tens of megabytes of scratch space per Live Photo while the film renders.
 
 On the Basic tier, Live Photo merges are limited to 1080p. With automatic HDR output, a device with hardware H.264 but no hardware HEVC tone-maps HDR photos and companions to SDR during preparation. An explicit HDR output keeps photo HDR through software HEVC.
 

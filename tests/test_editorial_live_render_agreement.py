@@ -346,7 +346,7 @@ def extraction_config():
 
 @pytest.fixture
 def segment_probe(monkeypatch):
-    state = SimpleNamespace(calls=[], duration=1.52, fps=25.0)
+    state = SimpleNamespace(calls=[], duration=2.0, fps=25.0)
 
     class FakeProbeCache:
         def get(self, path):
@@ -358,115 +358,45 @@ def segment_probe(monkeypatch):
                 fps=state.fps,
             )
 
+    # WHY: the ffprobe boundary; the merged material's measured length and cadence.
     monkeypatch.setattr(certified, "ProbeCache", FakeProbeCache)
     return state
 
 
-def extracting(calls):
-    def extract(path, **kwargs):
-        calls.append((path, kwargs))
-        target = kwargs["output_path"]
-        target.write_bytes(b"accurately-extracted-segment")
-        return target
-
-    return extract
-
-
-def test_exact_extraction_interval_has_no_buffers_and_warm_skips_probe_and_extract(
-    source, segment_probe, extraction_config, tmp_path
+def test_the_certified_window_is_the_interval_on_the_merged_material(
+    source, segment_probe, tmp_path
 ):
+    # The assembly decodes the interval from the merged file itself: nothing is encoded
+    # (#3094), and the record still binds the certificate to the material's bytes.
     clip, paths, _ = source
-    calls = []
-    extract = extracting(calls)
-    first, duration = certified.extract_certified_live(
-        clip, paths[0], tmp_path, extract=extract, config=extraction_config
-    )
-    assert duration == 1.5
-    assert calls == [
-        (
-            paths[0],
-            {
-                "start_time": 0.25,
-                "end_time": 1.75,
-                "output_path": first,
-                "reencode": True,
-                "buffer_start": False,
-                "buffer_end": False,
-                "config": extraction_config,
-                "lossless": True,
-            },
-        )
-    ]
-    assert certified.extract_certified_live(
-        clip, paths[0], tmp_path, extract=extract, config=extraction_config
-    ) == (first, 1.5)
-    assert len(calls) == len(segment_probe.calls) == 1
-    record = json.loads(first.with_suffix(".json").read_text())
-    assert record["selected_duration_seconds"] == 1.5
-    assert record["encoded_duration_seconds"] == 1.52
-    assert record["frame_rounding_bound_seconds"] == 0.04
+    assert certified.certified_live_window(clip, paths[0], tmp_path) == (0.25, 1.5)
+    (record_path,) = (tmp_path / ".live_segments").glob("*")
+    assert record_path.suffix == ".json"
+    record = json.loads(record_path.read_text())
+    assert record["selected_interval"] == [0.25, 1.75]
+    assert record["material_seconds"] == 2.0
+    assert record["identity"]["certificate"] == clip.editorial_live_manifest
+    assert record["frame_quantization"]["contract"] == certified.FRAME_QUANTIZATION
 
 
-@pytest.mark.parametrize("changed", ["bytes", "interval", "config"])
-def test_extraction_cannot_reuse_segment_after_material_or_settings_change(
-    source, segment_probe, extraction_config, tmp_path, changed
-):
-    clip, paths, _ = source
-    calls = []
-    extract = extracting(calls)
-    first, _ = certified.extract_certified_live(
-        clip, paths[0], tmp_path, extract=extract, config=extraction_config
-    )
-    if changed == "bytes":
-        paths[0].write_bytes(b"different-merged-video")
-    elif changed == "interval":
-        clip.editorial_live_manifest["selected_interval"] = [0.0, 1.5]
-    else:
-        extraction_config.hardware.enabled = True
-    second, _ = certified.extract_certified_live(
-        clip, paths[0], tmp_path, extract=extract, config=extraction_config
-    )
-    assert first != second and first.exists() and second.exists()
-    assert len(calls) == len(segment_probe.calls) == 2
-
-
-@pytest.mark.parametrize("invalid", ["short", "long", "unknown_fps"])
-def test_certified_extraction_cannot_silently_shorten_or_extend_the_selection(
-    source, segment_probe, extraction_config, tmp_path, invalid
-):
+@pytest.mark.parametrize("invalid", ["short", "unknown_fps"])
+def test_a_window_the_material_cannot_fill_is_refused(source, segment_probe, tmp_path, invalid):
     clip, paths, _ = source
     if invalid == "short":
-        segment_probe.duration = 1.40
-    elif invalid == "long":
-        segment_probe.duration = 1.55
+        # More than one frame short of the certified end at 25 fps.
+        segment_probe.duration = 1.70
     else:
         segment_probe.fps = 0.0
-    with pytest.raises(ValueError, match="cannot fulfill its certified interval|shortfall exceeds"):
-        certified.extract_certified_live(
-            clip, paths[0], tmp_path, extract=extracting([]), config=extraction_config
-        )
-    assert not list((tmp_path / ".live_segments").glob("*.json"))
+    with pytest.raises(ValueError, match="cannot fulfill its certified interval"):
+        certified.certified_live_window(clip, paths[0], tmp_path)
+    assert not (tmp_path / ".live_segments").exists()
 
 
-@pytest.mark.parametrize("tamper", ["output", "certificate"])
-def test_tampered_segment_cache_is_a_failure_without_reencoding(
-    source, segment_probe, extraction_config, tmp_path, tamper
-):
+def test_a_subframe_short_material_still_plays_its_window(source, segment_probe, tmp_path):
+    # The decoder holds the last frame for the rest of a frame, as the cut's hold did.
     clip, paths, _ = source
-    calls = []
-    extract = extracting(calls)
-    target, _ = certified.extract_certified_live(
-        clip, paths[0], tmp_path, extract=extract, config=extraction_config
-    )
-    if tamper == "output":
-        target.write_bytes(b"unverified-video")
-    else:
-        target.with_suffix(".json").unlink()
-    with pytest.raises(ValueError, match="lacks exact conserved provenance"):
-        certified.extract_certified_live(
-            clip, paths[0], tmp_path, extract=extract, config=extraction_config
-        )
-    assert len(calls) == len(segment_probe.calls) == 1
+    segment_probe.duration = 1.72
+    assert certified.certified_live_window(clip, paths[0], tmp_path) == (0.25, 1.5)
 
 
 def generation_params(clip, config, tmp_path):
@@ -483,19 +413,18 @@ def test_actual_extraction_uses_certificate_when_optional_segment_map_is_empty(
 ):
     clip, paths, _ = source
     params = generation_params(clip, extraction_config, tmp_path)
-    calls = []
     monkeypatch.setattr(generate_clips, "_download_video_path", lambda *_args: paths[0])
-    monkeypatch.setattr("immich_memories.processing.clips.extract_clip", extracting(calls))
 
     def forbidden(*_args, **_kwargs):
-        pytest.fail("a certified extraction cannot use legacy duration shortening")
+        pytest.fail("a certified Live clip is neither cut again nor shortened (#3094)")
 
+    monkeypatch.setattr("immich_memories.processing.clips.extract_clip", forbidden)
     monkeypatch.setattr(generate_clips, "probe_file_duration", forbidden)
     result = generate_clips.extract_clips(params, None, tmp_path)
     assert len(result) == 1
     assert result[0].asset_id == clip.asset.id
-    assert result[0].duration == 1.5
-    assert (calls[0][1]["start_time"], calls[0][1]["end_time"]) == (0.25, 1.75)
+    # The merged material itself, played from the certified start for the interval.
+    assert (result[0].path, result[0].input_seek, result[0].duration) == (paths[0], 0.25, 1.5)
     assert params.clip_segments == {}
 
 

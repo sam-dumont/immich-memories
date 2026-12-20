@@ -73,7 +73,8 @@ def content(tmp_path):
     params.timeline_plan = SimpleNamespace(content_budget=2.0)
     path = tmp_path / "certified.mp4"
     path.write_bytes(b"verified-extraction")
-    return params, AssemblyClip(path=path, duration=1.5, asset_id="still")
+    # The merged material, played from the certified start (#3094).
+    return params, AssemblyClip(path=path, duration=1.5, asset_id="still", input_seek=0.25)
 
 
 def test_exact_content_and_all_source_aliases_survive_budget(content):

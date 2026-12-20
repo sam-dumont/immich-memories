@@ -106,8 +106,10 @@ not one face position.
 
 ## Live Photos
 
-A merge, its short final-frame hold and the certified cut are encoded losslessly: NVENC's
-lossless mode on an NVIDIA encoder, x264 at its fastest preset everywhere else. The film's own
+A merge and its short final-frame hold are encoded losslessly: NVENC's lossless mode on an
+NVIDIA encoder, x264 at its fastest preset everywhere else. The certified interval is not cut into
+a file of its own: the assembly opens the merge, seeks to the first frame of the interval and stops
+at its end, on the same hardware or software decoder it picks for any clip. The film's own
 encode is the only lossy step. The hold keeps the source cadence and records its encoder beside
 the verified frame count.
 

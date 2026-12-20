@@ -302,15 +302,11 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
 
     extraction.report("extract", progress, coded(Stage.RENDER_EXTRACTING, name=name))
     if clip.editorial_live_manifest is not None:
-        from immich_memories.processing.editorial_live_render import extract_certified_live
+        from immich_memories.processing.editorial_live_render import certified_live_window
 
-        segment_path, duration = extract_certified_live(
-            clip,
-            video_path,
-            extraction.output_dir,
-            extract=extract_clip,
-            config=params.config,
-        )
+        # The assembly decodes the interval from the merged file itself (#3094).
+        _start, duration = certified_live_window(clip, video_path, extraction.output_dir)
+        segment_path = video_path
     else:
         segment_path = extract_clip(
             video_path,
@@ -364,7 +360,11 @@ def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: flo
 
 
 def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: float):
-    """Label a prepared segment with this run's view of it: date, place, rotation, mood."""
+    """Label a prepared segment with this run's view of it: date, place, rotation, mood.
+
+    A certified Live clip's segment is its merged material, which plays from the
+    certified start.
+    """
     from immich_memories.analysis.facts.framing_target import picture_faces
     from immich_memories.generate_photos import memory_subjects
 
@@ -374,6 +374,7 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
     return AssemblyClip(
         path=segment_path,
         duration=duration,
+        input_seek=_certified_start(clip),
         date=clip.asset.local_taken_at.strftime("%Y-%m-%d"),
         captured_at=clip.asset.local_taken_at.isoformat(),
         asset_id=clip.asset.id,
@@ -387,6 +388,11 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
         tail_reach=_tail_reach(extraction, clip, segment_path, duration),
         **_window_sound(params, clip, directive, segment_path),
     )
+
+
+def _certified_start(clip) -> float:
+    manifest = clip.editorial_live_manifest
+    return 0.0 if manifest is None else float(manifest["selected_interval"][0])
 
 
 def _window_sound(params, clip, directive, segment_path: Path) -> dict[str, Any]:

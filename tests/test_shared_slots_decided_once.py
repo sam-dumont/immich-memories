@@ -245,7 +245,8 @@ def _certified(asset_id: str, minutes: float) -> tuple[VideoClipInfo, AssemblyCl
             "selected_interval": [0.25, 1.75],
         },
     )
-    return source, AssemblyClip(Path(f"{asset_id}.mp4"), 1.5, asset_id=asset_id)
+    # The prepared clip is the merged material, played from the certified start (#3094).
+    return source, AssemblyClip(Path(f"{asset_id}.mp4"), 1.5, asset_id=asset_id, input_seek=0.25)
 
 
 def _budgeted(tmp_path, sources, budget: float, layout: ShotLayout) -> GenerationParams:

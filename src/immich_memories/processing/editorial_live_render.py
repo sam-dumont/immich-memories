@@ -485,82 +485,58 @@ def render_certified_live(
     return target
 
 
-def extract_certified_live(clip, video_path, output_dir, *, extract, config) -> tuple[Path, float]:
-    """Extract the certified interval accurately, without an unbound path-only cache hit."""
+def certified_live_window(clip, video_path, output_dir) -> tuple[float, float]:
+    """Where the certified interval starts in its merged material, and how long it plays.
+
+    The assembly decodes the interval straight from the merged file (#3094): its decoder
+    seeks to the first frame at or after the start and stops at the end, which selects
+    the same frames a cut of the interval did. The film's encode stays the only lossy
+    step (#2692), and no intermediate is written: on a CPU it was an x264 encode and a
+    decode per clip, and on a GPU host it ran on the CPU all the same.
+    """
     validate_editorial_live_clip(clip)
     start, end = clip.editorial_live_manifest["selected_interval"]
     nominal = end - start
+    merged = ProbeCache().get(video_path)
+    available = _output_duration(merged)
+    fps = merged.fps
+    if (
+        not merged.has_video
+        or not math.isfinite(available)
+        or not math.isfinite(fps)
+        or fps <= 0
+        # A subframe shortfall is the frame the decoder holds; anything more is missing.
+        or end > available + 1 / fps + 1e-6
+    ):
+        raise ValueError("Editorial Live material cannot fulfill its certified interval")
     identity = {
         "version": RENDER_VERSION,
         "frame_quantization": FRAME_QUANTIZATION,
         "certificate": clip.editorial_live_manifest,
         "merged_sha256": _sha(video_path),
-        "reencode": True,
-        "hardware": config.hardware.model_dump(mode="json"),
-        "output": config.output.model_dump(mode="json"),
+        "decode": "assembly-window",
     }
     key = hashlib.sha256(
         json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
     directory = Path(output_dir) / ".live_segments"
     directory.mkdir(parents=True, exist_ok=True)
-    target = directory / f"editorial-{key}.mp4"
-    record_path = target.with_suffix(".json")
-    if target.is_file():
-        if record_path.is_file():
-            record = json.loads(record_path.read_text())
-            if record.get("identity") == identity and record.get("output_sha256") == _sha(target):
-                return target, nominal
-        raise ValueError("Cached editorial Live segment lacks exact conserved provenance")
-    result = extract(
-        video_path,
-        start_time=start,
-        end_time=end,
-        output_path=target,
-        reencode=True,
-        buffer_start=False,
-        buffer_end=False,
-        config=config,
-        # The film's encode is the only lossy step a Live clip takes (#2692).
-        lossless=True,
-    )
-    if result != target or not target.is_file():
-        raise ValueError("Certified editorial Live extraction failed")
-    actual = ProbeCache().get(target)
-    duration = _output_duration(actual)
-    hold = None
-    if actual.has_video and math.isfinite(duration) and duration < nominal:
-        hold = _hold_last_frame(target, nominal, actual, hardware_enabled=config.hardware.enabled)
-        actual = ProbeCache().get(target)
-        duration = _output_duration(actual)
-    if (
-        not actual.has_video
-        or not math.isfinite(duration)
-        or duration < nominal
-        or (
-            not math.isfinite(actual.fps)
-            or actual.fps <= 0
-            or duration > nominal + 1 / actual.fps + 1e-6
-        )
-    ):
-        raise ValueError("Editorial Live extraction cannot fulfill its certified interval")
     write_secret_file(
-        record_path,
+        directory / f"editorial-{key}.json",
         json.dumps(
             {
                 "identity": identity,
-                "output_sha256": _sha(target),
+                "selected_interval": [start, end],
                 "selected_duration_seconds": nominal,
-                "encoded_duration_seconds": duration,
-                "frame_rounding_bound_seconds": 1 / actual.fps,
+                "material_seconds": available,
+                "frame_rounding_bound_seconds": 1 / fps,
                 "frame_quantization": {
                     "contract": FRAME_QUANTIZATION,
-                    "final_frame_hold": hold,
-                    "nominal_to_encoded_seconds": duration - nominal,
+                    "material_to_selected_end_seconds": available - end,
                 },
             },
             sort_keys=True,
             indent=2,
         ),
     )
-    return target, nominal
+    return start, nominal

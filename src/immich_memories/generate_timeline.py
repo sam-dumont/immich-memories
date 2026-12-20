@@ -155,7 +155,7 @@ def _plays_certified_motion(
         isinstance(rendered.duration, bool)
         or not math.isfinite(rendered.duration)
         or rendered.duration != end - start
-        or rendered.input_seek != 0.0
+        or rendered.input_seek != start
     ):
         raise ValueError("Certified editorial Live interval changed before assembly")
     return True
