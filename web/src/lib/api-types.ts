@@ -1402,6 +1402,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/survey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Banner
+         * @description The banner's state, computed here from the environment and what this install chose.
+         */
+        get: operations["banner_api_v1_survey_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/survey/choice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose
+         * @description Record the choice in the local store. Nothing goes out.
+         */
+        post: operations["choose_api_v1_survey_choice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/telemetry": {
         parameters: {
             query?: never;
@@ -3128,6 +3168,27 @@ export interface components {
             refreshing: boolean;
             /** Skipped */
             skipped: components["schemas"]["Skipped"][];
+        };
+        /**
+         * SurveyBanner
+         * @description Whether the banner shows, and the link its button opens.
+         */
+        SurveyBanner: {
+            /** Show */
+            show: boolean;
+            /** Url */
+            url: string;
+        };
+        /**
+         * SurveyChoice
+         * @description What the person chose: opened it, not now, or never.
+         */
+        SurveyChoice: {
+            /**
+             * Choice
+             * @enum {string}
+             */
+            choice: "taken" | "later" | "never";
         };
         /**
          * TelemetryStatus
@@ -5476,6 +5537,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    banner_api_v1_survey_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyBanner"];
+                };
+            };
+        };
+    };
+    choose_api_v1_survey_choice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurveyChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurveyBanner"];
+                };
             };
             /** @description Validation Error */
             422: {

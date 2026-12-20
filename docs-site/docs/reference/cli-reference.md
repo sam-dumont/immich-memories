@@ -1152,6 +1152,22 @@ Backend, URL, schema, revision, import record, row counts and size.
 immich-memories store status [OPTIONS]
 ```
 
+## `survey`
+
+The anonymous user survey: its link, and how to stop being invited.
+
+Nothing is sent from here. The link is printed, and opened only with --open.
+
+```bash
+immich-memories survey [OPTIONS]
+```
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--open` | boolean | false | Open the survey in your browser |
+| `--never` | boolean | false | Never invite me to a survey again |
+| `--status` | boolean | false | Say what this install did with the invitation |
+
 ## `titles`
 
 Title screen generation and testing commands.

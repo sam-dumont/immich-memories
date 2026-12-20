@@ -695,7 +695,7 @@ e2e: web-client-present  ## Run required fake-service contracts and real hermeti
 	files=$$(python3 scripts/shard_tests.py pick e2e "$(E2E_SHARD)" tests/e2e/test_fake_immich.py tests/e2e/test_launch_smoke.py \
 		tests/e2e/test_memory_page.py tests/e2e/test_picture_decisions.py tests/e2e/test_sharing_levels.py \
 		tests/e2e/test_web_client.py tests/e2e/test_cut_editor.py tests/e2e/test_cut_album.py tests/e2e/test_job_errors.py tests/e2e/test_keep_intermediates.py \
-		tests/e2e/test_people_page.py tests/e2e/test_people_owner_and_links.py tests/e2e/test_people_accounts_and_groups.py tests/e2e/test_people_family_tree.py tests/e2e/test_settings_and_people_in_french.py tests/e2e/test_phone_width.py tests/e2e/test_automation_pages.py tests/e2e/test_ui_languages.py tests/e2e/test_web_features.py tests/e2e/test_generated_login.py tests/e2e/test_music_preview.py tests/e2e/test_update_check.py tests/e2e/test_first_run_connection.py tests/e2e/test_unfinished_period.py) && \
+		tests/e2e/test_people_page.py tests/e2e/test_people_owner_and_links.py tests/e2e/test_people_accounts_and_groups.py tests/e2e/test_people_family_tree.py tests/e2e/test_settings_and_people_in_french.py tests/e2e/test_phone_width.py tests/e2e/test_automation_pages.py tests/e2e/test_ui_languages.py tests/e2e/test_web_features.py tests/e2e/test_generated_login.py tests/e2e/test_music_preview.py tests/e2e/test_update_check.py tests/e2e/test_first_run_connection.py tests/e2e/test_unfinished_period.py tests/e2e/test_survey_banner.py) && \
 	uv run pytest $$files -v \
 		-m "e2e and not visual" --log-cli-level=INFO --tb=short -n $(E2E_WORKERS) --dist loadfile \
 		--junitxml=tests/e2e-junit.xml $(E2E_ARGS)
@@ -936,6 +936,53 @@ python-versions-check:  ## Fail when the shipped and CI Python versions disagree
 diff-cover:
 	uv run pytest $(PYTEST_WORKERS) $(COVERAGE_FLAGS) --cov-report=xml -q
 	uvx diff-cover coverage.xml --compare-branch=origin/main --fail-under=80
+
+# The user survey service (survey/): its own uv project, never imported by the app, so the
+# gates that read src/ and SERVICE_TREES do not see it. These are its own, run by `make ci`
+# and by the CI job `survey` (scripts/ci_scope.py: any path under survey/).
+# Its Postgres-backed tests start a throwaway postgres:16 like the store suite does, unless
+# SURVEY_TEST_DATABASE_URL names one (CI's service container does).
+SURVEY_IMAGE := immich-memories-survey
+
+.PHONY: survey-check survey-lint survey-typecheck survey-security survey-structure survey-audit survey-test survey-image
+survey-check: survey-lint survey-typecheck survey-security survey-structure survey-audit survey-test  ## Run every gate and test of survey/
+	@echo "Survey gates passed!"
+
+survey-lint:  ## Ruff lint and format check on survey/
+	uv run ruff check survey
+	uv run ruff format --check survey
+
+survey-typecheck:  ## mypy on survey/app, with the survey's own dependencies
+	cd survey && uv run --frozen --with mypy mypy app
+
+survey-security:  ## Bandit (no HIGH) and semgrep (no ERROR) on survey/app
+	uvx bandit -r survey/app --severity-level high -q
+	uvx semgrep scan --config auto --config p/python --error --severity ERROR survey/app
+
+survey-structure:  ## File length (1000 lines) and Xenon grade C on survey/app
+	@for f in $$(find survey/app survey/scripts -name '*.py'); do \
+		count=$$(wc -l < "$$f"); \
+		if [ "$$count" -gt $(HARD_LINES) ]; then echo "ERROR: $$f has $$count lines"; exit 1; fi; \
+	done
+	cd /tmp && uvx xenon --max-absolute C --max-modules D --max-average C $(CURDIR)/survey/app
+
+# The same fail-closed audit as pip-audit, over the survey's own lock.
+survey-audit:  ## pip-audit over survey/uv.lock
+	@set -eu; \
+	REQS=$$(mktemp "$${TMPDIR:-/tmp}/survey-audit.XXXXXX"); \
+	trap 'rm -f "$$REQS"' EXIT; \
+	uv export --project survey --frozen --no-dev --no-emit-project --no-hashes > "$$REQS"; \
+	COUNT=$$(grep -c '==' "$$REQS" || true); \
+	if [ "$$COUNT" -lt 5 ]; then echo "survey export produced $$COUNT pinned packages: refusing a clean audit"; exit 2; fi; \
+	echo "auditing $$COUNT pinned packages"; \
+	uvx pip-audit -r "$$REQS" --no-deps --disable-pip --timeout 60 --strict
+
+survey-test:  ## Survey tests, Postgres-backed ones included (starts postgres:16 in Docker unless SURVEY_TEST_DATABASE_URL is set)
+	scripts/with_throwaway_postgres.sh SURVEY_TEST_DATABASE_URL $(STORE_TEST_POSTGRES_IMAGE) -- \
+		uv run --project survey pytest survey/tests -v -p no:cacheprovider
+
+survey-image:  ## Build the survey image from survey/deploy/Dockerfile
+	docker build -f survey/deploy/Dockerfile -t $(SURVEY_IMAGE):local survey
 
 # Dependency vulnerability audit
 # Fails closed: a truncated export or a crashed pip-audit must not read as a clean audit.
@@ -1178,7 +1225,7 @@ launch-check-ci-postgres: ensure-dev
 	@echo "Hermetic launch check (PostgreSQL) passed!"
 
 # Full CI-equivalent pipeline (locally)
-ci: ensure-dev research-data-check lint format-check typecheck file-length complexity cognitive-complexity dead-code security-lint semgrep refurb dep-check arch-check private-imports python-versions-check duplication critique docs-cli-check docs-config-check feature-check docs-brand docs-commands docs-voice notices-check compose-check web-check test
+ci: ensure-dev research-data-check lint format-check typecheck file-length complexity cognitive-complexity dead-code security-lint semgrep refurb dep-check arch-check private-imports python-versions-check duplication critique docs-cli-check docs-config-check feature-check docs-brand docs-commands docs-voice notices-check compose-check web-check survey-check test
 	@echo "Full CI pipeline passed!"
 
 # Self-critique for AI code smells

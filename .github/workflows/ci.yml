@@ -54,6 +54,7 @@ jobs:
       launch: ${{ steps.scope.outputs.launch }}
       render_worker: ${{ steps.scope.outputs.render_worker }}
       extras: ${{ steps.scope.outputs.extras }}
+      survey: ${{ steps.scope.outputs.survey }}
       intel_mac: ${{ steps.scope.outputs.intel_mac }}
       unit_matrix: ${{ steps.scope.outputs.unit_matrix }}
       integration_suites: ${{ steps.scope.outputs.integration_suites }}
@@ -908,6 +909,46 @@ jobs:
       - run: make -C services/render-worker coverage
       - run: make -C services/render-worker package
 
+  # The survey service (survey/): its own lint, types, security scans, lock audit and tests
+  # (`make survey-check`) against a postgres:16 service, and its image built, never pushed.
+  # The image is pushed from survey-image.yml, on main and on a release.
+  survey:
+    name: Survey Service
+    if: github.repository_id == '1174219883' && needs.changes.outputs.survey == 'true'
+    needs: [changes]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: docker.io/library/postgres:16@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
+        env:
+          POSTGRES_PASSWORD: survey-test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -h 127.0.0.1"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up uv and Python
+        uses: ./.github/actions/setup-uv-python
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          install: dev-ci
+      - run: make survey-check
+        env:
+          SURVEY_TEST_DATABASE_URL: postgresql://postgres:survey-test@127.0.0.1:5432/postgres
+      - name: Hadolint (survey Dockerfile)
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: survey/deploy/Dockerfile
+          config: .hadolint.yaml
+          failure-threshold: error
+      - name: Build the image
+        run: make survey-image
+
   # ── Summary gate ──────────────────────────────────────────────────────────
   # The one check branch protection requires. A job the change scope skipped
   # reports "skipped"; one skipped because a job it needs failed is caught by
@@ -915,7 +956,7 @@ jobs:
   # ends cancelled, and a superseded run's verdict no longer counts anyway.
   ci-success:
     name: CI Success
-    needs: [changes, setup, quality, security, test, integration-coverage, integration-macos, integration-image-ffmpeg, intel-mac, coverage, test-extras, test-store, build, docker, container-e2e, docs, docs-tests, launch-check, features, render-worker]
+    needs: [changes, setup, quality, security, test, integration-coverage, integration-macos, integration-image-ffmpeg, intel-mac, coverage, test-extras, test-store, build, docker, container-e2e, docs, docs-tests, launch-check, features, render-worker, survey]
     runs-on: ubuntu-24.04
     if: always() && github.repository_id == '1174219883'
     steps:

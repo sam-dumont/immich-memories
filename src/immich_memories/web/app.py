@@ -29,6 +29,7 @@ from immich_memories.web import (
     session,
     settings,
     suggestions,
+    survey_banner,
     telemetry,
     updates,
 )
@@ -92,6 +93,7 @@ def mount_web(app: FastAPI, *, client_dir: Path = BUILT_CLIENT) -> None:
     app.include_router(people_accounts.router)
     app.include_router(settings.router)
     app.include_router(updates.router)
+    app.include_router(survey_banner.router)
     app.include_router(connection.router)
     app.include_router(session.router)
     app.include_router(media.router)

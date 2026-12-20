@@ -41,6 +41,7 @@ ALL_JOBS = {
     "immich",
     "render_worker",
     "extras",
+    "survey",
     "intel_mac",
 }
 
@@ -68,6 +69,28 @@ def test_a_page_the_feature_suites_read_runs_them(ci_scope):
     running = _running(ci_scope, ["docs-site/docs/run/maintenance/upgrading.md"])
 
     assert {"docs_only", "docs_site", "launch", "immich"} == running
+
+
+def test_a_survey_change_runs_the_survey_job_and_none_of_the_app_suites(ci_scope):
+    running = _running(
+        ci_scope,
+        ["survey/app/main.py", "survey/tests/test_submit.py", "survey/README.md"],
+    )
+
+    assert running == {"survey"}
+
+
+def test_survey_notes_next_to_a_docs_page_stay_docs_only_for_the_app(ci_scope):
+    running = _running(ci_scope, ["survey/deploy/Dockerfile", "docs-site/docs/run/privacy.md"])
+
+    assert running == {"survey", "docs_only", "docs_site"}
+
+
+def test_the_app_side_of_the_survey_runs_the_app_suites_and_not_the_survey_job(ci_scope):
+    running = _running(ci_scope, ["src/immich_memories/survey.py", "tests/test_survey.py"])
+
+    assert "survey" not in running
+    assert {"python", "unit"} <= running
 
 
 def test_a_test_only_change_runs_the_unit_suite_and_nothing_heavy(ci_scope):
@@ -295,6 +318,7 @@ CI_JOBS = {
     "features": "launch",
     "coverage": "unit",
     "render-worker": "render_worker",
+    "survey": "survey",
 }
 
 

@@ -9,6 +9,7 @@
   import { chooseLanguage, chosenLanguage, languages, t } from '#lib/i18n.svelte.ts';
   import { demoMode } from '#lib/demo-mode.svelte.ts';
   import UpdateBanner from '#lib/UpdateBanner.svelte';
+  import SurveyBanner from '#lib/SurveyBanner.svelte';
   import { mdiEyeOffOutline, mdiEyeOutline } from '@mdi/js';
 
   let { children, data } = $props();
@@ -90,6 +91,7 @@
   </AppShellSidebar>
   <main class="mx-auto w-full max-w-7xl px-4 pt-6 pb-24 md:px-8 md:pb-6">
     <UpdateBanner />
+    {#if page.url.pathname.startsWith('/app/create')}<SurveyBanner />{/if}
     {@render children()}
   </main>
 </AppShell>

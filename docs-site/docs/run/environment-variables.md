@@ -52,6 +52,7 @@ docker compose up -d
 | `IMMICH_MEMORIES_SECRET_KEY` | Encrypt credentials saved in Settings; shipped `.env` support |
 | `IMMICH_MEMORIES_UPLOAD__ENABLED`, `IMMICH_MEMORIES_UPLOAD__ALBUM_NAME` | Upload CLI/daily films; add to `environment:` |
 | `IMMICH_MEMORIES_DEPLOYMENT_TIER` | The deployment's tier: `auto`, `basic`, `gpu` or `full` (Compose `.env`: `TIER`) |
+| `DO_NOT_TRACK`, `IMMICH_MEMORIES_NO_SURVEY` | Set either to `1` and the app never shows the [user survey](survey.md): no banner, no prompt |
 | `IMMICH_MEMORIES_DATABASE_URL` | Optional PostgreSQL store; set only in the PostgreSQL and maximalist Compose files |
 
 For service setup, use the [reader](../better/reader.md), [caption](../better/captions.md),
