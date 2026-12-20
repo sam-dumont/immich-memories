@@ -177,6 +177,7 @@ const SETTINGS: Record<string, string> = {
   'automation.enabled': N_('Enabled'),
   'automation.daily_at': N_('Daily at'),
   'automation.cooldown_hours': N_('Cooldown (hours)'),
+  'automation.prepare_hours': N_('Prepare the library after the film (hours)'),
   'automation.max_delivery_attempts': N_('Maximum delivery attempts'),
   'automation.detect_monthly': N_('Detect months'),
   'automation.detect_yearly': N_('Detect years'),

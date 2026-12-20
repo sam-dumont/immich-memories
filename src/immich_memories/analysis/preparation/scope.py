@@ -154,8 +154,8 @@ class Unprepared:
         )
 
 
-def unprepared_pictures(config: Config, store, asset_ids: Sequence[str]) -> Unprepared:
-    """What a run over these pictures would still have to prepare, read from the store only.
+def owed_by_producer(config: Config, store, asset_ids: Sequence[str]) -> dict[str, set[str]]:
+    """The pictures each producer this tier asks for still owes, read from the store only.
 
     Counts only the producers this tier asks for: a metadata-only NAS never owes a caption.
     Nothing is fetched and nothing is written, so a dry run can afford to ask.
@@ -179,6 +179,12 @@ def unprepared_pictures(config: Config, store, asset_ids: Sequence[str]) -> Unpr
         if kind == "description" and not preparation.demands_captions:
             continue
         owed.setdefault(_PRODUCER_WORDS.get(kind, kind), set()).update(ids)
+    return owed
+
+
+def unprepared_pictures(config: Config, store, asset_ids: Sequence[str]) -> Unprepared:
+    """What a run over these pictures would still have to prepare (`owed_by_producer`)."""
+    owed = owed_by_producer(config, store, asset_ids)
     pictures = set().union(*owed.values()) if owed else set()
     return Unprepared(
         pictures=len(pictures),

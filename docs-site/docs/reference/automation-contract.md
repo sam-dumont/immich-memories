@@ -264,6 +264,27 @@ An attempt killed mid-run reads `failed`, reason `interrupted: …`, as describe
 {"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": []}
 ```
 
+### Library preparation after the film
+
+An unforced, non-dry run that got as far as a decision (a film, a failure, or a day with nothing worth a
+film) then keeps preparing the library until `advanced.automation.prepare_hours` (4) after the attempt
+started: the pictures nothing has prepared yet, newest first, through the same preparation `prepare` runs.
+A cooldown skip, a held lock, a forced run and a dry run don't prepare anything. The automation lock is
+released first, so a trigger or a **Run this suggestion** during preparation starts normally; preparation
+stops at its next request once it sees that run, or any film or request still `running` in the store. It
+records no run, so it never touches the cooldown. The process (or, in Docker, the timer's thread) stays busy
+until preparation ends.
+
+Quiet output and `auto status --json` carry it under `library_fill`, `null` when nothing ran:
+
+```json
+"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "readings": 3, "readings_remaining": 41, "reached": "2026-09"}
+```
+
+`ended` is `done`, `deadline`, `yielded` (a film started), `endpoint unreachable` or `error`. `remaining` is
+`null` when it stopped before it had counted the whole library. The next run starts over from what the store
+says is unprepared, so nothing is lost or repeated.
+
 An upload that keeps failing is dropped after `automation.max_delivery_attempts` (5) tries, with a
 notification carrying the error; the video stays on disk.
 
@@ -275,7 +296,7 @@ Every attempt writes its full output to `automation-output/<attempt-id>.private.
 owner-readable, credentials redacted, downloadable from the **Runs** page.
 
 `auto status` shows the running code's version and commit, the scheduler in use, the last attempt, the
-cooldown, notification health and pending deliveries. It refreshes discovery and puts the outcome and
+cooldown, notification health, pending deliveries and the last library preparation. It refreshes discovery and puts the outcome and
 error under `suggestion` without naming the next candidate: `auto suggest` does that.
 
 ## Check on it

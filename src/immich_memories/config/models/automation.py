@@ -62,6 +62,15 @@ class AutomationConfig(BaseModel):
         description="Local wall-clock time (HH:MM) for the in-process daily run",
     )
     cooldown_hours: int = Field(default=24, ge=1, le=168)
+    prepare_hours: float = Field(
+        default=4,
+        ge=0,
+        le=24,
+        description=(
+            "Hours from the start of the daily run during which, once its film is done, it keeps "
+            "preparing the library, newest pictures first; 0 stops after the film"
+        ),
+    )
     max_delivery_attempts: int = Field(
         default=5,
         ge=1,

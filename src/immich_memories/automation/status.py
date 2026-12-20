@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Any, Protocol
 
+from immich_memories.automation.library_fill import FillReport
 from immich_memories.automation.models import AutomationAttempt
 from immich_memories.automation.notification_state import NotificationHealth
 from immich_memories.tracking.models import RunMetadata
@@ -75,6 +76,7 @@ class AutomationStatus:
     oldest_pending_delivery: RunMetadata | None
     notification_health: NotificationHealth | None
     notification_cooldown_hours: int
+    library_fill: FillReport | None = None
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the stable machine-facing automation status contract."""
@@ -146,6 +148,7 @@ class AutomationStatus:
                 if self.notification_health is not None
                 else None
             ),
+            "library_fill": self.library_fill.to_dict() if self.library_fill else None,
         }
 
 

@@ -1503,6 +1503,8 @@ src/immich_memories/
 │   ├── interrupted_attempts.py # Attempts a dead process left running: ended interrupted, one notice
 │   ├── phase_log.py            # Logs a generation child's stored phase events while it runs
 │   ├── scheduler_in_use.py     # Which scheduler drives auto runs: built-in timer, system unit or external trigger
+│   ├── library_fill.py         # After the scheduled film: prepare unprepared pictures newest first until
+│   │                           # automation.prepare_hours; yields to a live run, resumes from the store
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry

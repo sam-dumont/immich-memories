@@ -153,6 +153,7 @@ def test_status_json_reports_durable_attempt_rotation_and_scheduler(tmp_path: Pa
         "pending_delivery_count",
         "oldest_pending_delivery",
         "notification_health",
+        "library_fill",
         "runtime",
         "local_network",
     }
@@ -164,6 +165,7 @@ def test_status_json_reports_durable_attempt_rotation_and_scheduler(tmp_path: Pa
     assert payload["cooldown"]["hours"] == 24
     assert payload["cooldown"]["active"] is True
     assert payload["notification_health"] is None
+    assert payload["library_fill"] is None
     assert payload["cooldown"]["until"] is not None
     assert payload["rejection_reasons"] == []
     assert payload["pending_delivery_count"] == 0

@@ -737,6 +737,11 @@ Prepare a scope's annotations, print what each producer cost, and stop.
 # --overviews goes one step further and banks what each month was about,
 # which a cut of that month then reads instead of working it out again:
   immich-memories prepare --year 2024 --month 6 --overviews
+#
+# --library prepares what the daily run prepares after its film: every
+# picture not prepared yet, newest first, until --hours run out, and each
+# month's readings when a model reader is configured:
+  immich-memories prepare --library --hours 2
 ```
 
 ```bash
@@ -751,6 +756,8 @@ immich-memories prepare [OPTIONS]
 | `--end` | text | - | End date (use with --start) |
 | `--period` | text | - | Period from the start date (e.g. 6m, 1y, 2w) |
 | `--overviews` | boolean | false | Also bank each month's episode readings and the account the model polish reads |
+| `--library` | boolean | false | The whole library, newest unprepared pictures first, until --hours run out |
+| `--hours` | float range | - | With --library: stop after this many hours (default: automation.prepare_hours) |
 | `--library-size` | integer | 1000 | Project the measured rate onto a library of this many pictures |
 
 ## `report`
