@@ -354,10 +354,19 @@ def test_the_terminal_gets_a_few_lines_per_stage_not_one_per_picture(
     assert sum(heading(message)[0] == "captions" for message in reports) == 20
 
 
-def test_a_picture_with_damaged_caption_rows_leaves_the_request_and_the_request_runs(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    "reason",
+    [
+        "conflicting existing compact caption evidence",
+        # #3189: a picture missing a demanded fact after its producer answered.
+        "Immich sent a preview that is not a picture (UnidentifiedImageError)",
+        "pixel facts could not be measured from its preview (ValueError)",
+    ],
+)
+def test_a_picture_that_drops_leaves_the_request_named_and_the_request_runs(
+    monkeypatch: pytest.MonkeyPatch, reason: str
 ) -> None:
-    """#3177: one picture's conflicting stored evidence drops that picture, not the request."""
+    """#3177, #3189: one picture that drops leaves the request, named; the request runs."""
     from immich_memories.analysis.preparation.acquire import PreparationResult
     from immich_memories.preflight import CheckResult, CheckStatus
     from immich_memories.store.editorial_preparation import remember_assets
@@ -384,7 +393,7 @@ def test_a_picture_with_damaged_caption_rows_leaves_the_request_and_the_request_
             requested=len(kwargs["assets"]),
             missing_by_producer={},
             failures={},
-            dropped_sources={"p-cat-1": "conflicting existing compact caption evidence"},
+            dropped_sources={"p-cat-1": reason},
         )
 
     # WHY: replaces the real captioning model.
@@ -405,4 +414,4 @@ def test_a_picture_with_damaged_caption_rows_leaves_the_request_and_the_request_
         )
 
     assert [p.asset_id for p in view.pictures] == ["p-cat-2"]
-    assert any("1 pictures left out" in line for line in lines)
+    assert any(line == f"1 pictures left out: {reason}" for line in lines)

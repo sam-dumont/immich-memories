@@ -133,6 +133,27 @@ def test_prepare_names_the_sources_immich_will_not_serve_without_calling_the_pas
     assert "preview unavailable at Immich (HTTP 404)" in result.output
 
 
+def test_prepare_names_a_picture_that_dropped_out_and_still_succeeds(tmp_path, monkeypatch) -> None:
+    """#3189: a picture its producer could not read drops; the pass names it and exits 0."""
+    reason = "Immich sent a preview that is not a picture (UnidentifiedImageError)"
+
+    def dropped(**kwargs) -> PreparationResult:
+        return replace(_prepared(**kwargs), dropped_sources={"a1": reason})
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+
+    result = _invoke(
+        ["prepare", "--year", "2024"],
+        _config(),
+        photos=[_photo("a1"), _photo("a2")],
+        prepared=dropped,
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "1 sources will leave any cut" in result.output
+    assert reason in result.output
+
+
 def test_prepare_says_so_when_the_scope_is_empty(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
 

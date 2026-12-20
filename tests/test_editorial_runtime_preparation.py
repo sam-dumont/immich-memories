@@ -271,6 +271,40 @@ def test_a_source_immich_cannot_preview_leaves_the_film_by_name(tmp_path, monkey
     assert not report["missing_by_producer"] and not report["failures"]
 
 
+def test_a_preview_that_is_not_a_picture_leaves_the_film_and_the_film_goes_on(
+    tmp_path, monkeypatch
+):
+    """Immich answered for this one picture with bytes that do not decode (#3189)."""
+
+    def serve(asset_id):
+        # WHY: Immich is the external boundary; a proxy page instead of a JPEG.
+        return b"<html>sign in</html>" if asset_id == "display" else preview()
+
+    planner, sources, _ = build(
+        tmp_path, providers=successful_ports([]), fetched=[], preview_port=serve
+    )
+    observed = []
+
+    def editor(_candidates, *, prepared, trace, **_kwargs):
+        observed.append((prepared, trace))
+        return EditorialPlan()
+
+    monkeypatch.setattr(planner._planner, "plan_prepared", editor)
+    planner.plan_source(sources, trace=Trace())
+
+    prepared, trace = observed[0]
+    assert set(prepared.candidate_ids) == {"ordinary", "later"}
+    rejected = {
+        decision.asset_id: decision.reason
+        for editorial_pass in trace.editorial_passes
+        if editorial_pass.name == "source-eligibility"
+        for decision in editorial_pass.rejected
+    }
+    assert "not a picture" in rejected["display"]
+    report = json.loads((planner.last_attempt_directory / "preparation.private.json").read_text())
+    assert "not a picture" in report["dropped_sources"]["display"]
+
+
 def test_a_preview_that_timed_out_still_stops_the_run(tmp_path, monkeypatch):
     """A transport that gave up is unfinished work for the next run, not an answer."""
 

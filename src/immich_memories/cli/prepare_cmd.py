@@ -63,7 +63,7 @@ def _print_outcome(
         print_error(f"{len(result.failures)} producer failures; the first few:")
         for key, detail in list(result.failures.items())[:5]:
             console.print(f"  {key}: {detail}", highlight=False)
-    if excluded := result.unservable_sources:
+    if excluded := {**result.unservable_sources, **result.dropped_sources}:
         reasons = ", ".join(sorted(set(excluded.values())))
         print_info(f"{len(excluded):,} sources will leave any cut — {reasons}")
     optional = sum(
@@ -173,7 +173,13 @@ def register_prepare_commands(cli_group: click.Group) -> None:
             print_info(f"Preparing {len(assets):,} pictures over {len(windows)} window(s)")
             clock, result = run_preparation(client, config, assets)
             if overviews and result.complete:
-                _bank_overviews(client, config, scope, sources, result.unservable_sources)
+                _bank_overviews(
+                    client,
+                    config,
+                    scope,
+                    sources,
+                    {**result.unservable_sources, **result.dropped_sources},
+                )
 
         _print_outcome(clock, result, pictures=len(assets), library_size=library_size)
         if not result.complete:

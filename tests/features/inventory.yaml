@@ -396,12 +396,12 @@ features:
     tests:
       - tests/integration/immich_gate/test_store_round_trip.py::test_a_second_preparation_reuses_the_banked_facts
   - id: prepare.scope-and-cost
-    promise: "prepare takes the same start/end/period scope as generate, prints each producer's time and rate, projects it on --library-size, and exits 1 when facts are missing."
+    promise: "prepare takes the same start/end/period scope as generate, prints each producer's time and rate, projects it on --library-size, and exits 1 when a producer could not finish; a picture it could not read leaves with its reason."
     doc: make/cli/prepare.md#measure-the-cost
     covers: ["cli:prepare --start", "cli:prepare --end", "cli:prepare --period", "cli:prepare --library-size"]
     tests:
       - tests/integration/features/test_prepare_and_maintenance.py::test_prepare_takes_generate_s_scope_and_prints_each_producer_s_rate_and_a_projection
-      - tests/integration/features/test_prepare_and_maintenance.py::test_prepare_exits_one_naming_the_missing_producer_and_a_rerun_finishes_the_scope
+      - tests/integration/features/test_prepare_and_maintenance.py::test_prepare_leaves_out_a_picture_whose_preview_is_not_a_picture_and_a_rerun_takes_it_back
   - id: prepare.overviews
     promise: "prepare --overviews banks episode and month summaries once picture facts are complete; the rules reader refuses it."
     doc: make/cli/prepare.md#optional-text-summaries

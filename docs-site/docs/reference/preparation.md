@@ -67,6 +67,12 @@ prepared with its still.
 On GPU and Full the usual cause of exit 1 is a caption server that isn't running; a 401 or 403
 names `advanced.editorial.preparation.caption_api_key`. Rerunning is cheap: run it until it exits 0.
 
+One bad picture never costs the film. When Immich sends a preview that isn't a picture, or the
+pixel, head or detector readers can't decode one, that picture leaves every cut with its reason
+(`N sources will leave any cut`), and the run still exits 0. A service that can't be reached is
+different: Immich down or answering 5xx, a caption server that is down or times out, or a model
+that won't load stops the run with exit 1, and the next run picks the work up.
+
 Preparation sends previews to the caption and inference endpoints you configure, and nowhere
 else; the default Basic setup sends none. See [Privacy](../run/privacy.md).
 

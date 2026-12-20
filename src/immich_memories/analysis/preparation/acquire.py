@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
@@ -36,7 +37,11 @@ from immich_memories.analysis.preparation.edits import (
     ids_owing_faces,
     owing_flipped_edits,
 )
-from immich_memories.analysis.preparation.heads import prepare_clip_frames, prepare_heads
+from immich_memories.analysis.preparation.heads import (
+    PUBLIC_STAGE,
+    prepare_clip_frames,
+    prepare_heads,
+)
 from immich_memories.analysis.preparation.model_facts import (
     CLIP_COMPANION,
     acquire_clip_companions,
@@ -60,6 +65,7 @@ from immich_memories.analysis.preparation.pixels import (
 )
 from immich_memories.analysis.preparation.previews import (
     PREVIEW_UNAVAILABLE,
+    PreviewUnusable,
     ensure_preview,
     preview_refused,
 )
@@ -91,10 +97,22 @@ from immich_memories.tracking import timing
 
 logger = logging.getLogger(__name__)
 
+# What a local reader raises when one picture's bytes do not decode. Anything else (a
+# missing library, a bug) is the producer failing, and it still stops the run.
+_UNREADABLE_PICTURE = (OSError, ValueError)
+
 
 @dataclass(frozen=True)
 class PreparationResult:
-    """Unavailable captions are accounted failures; missing demanded facts still block selection.
+    """What preparation produced, what is still owed, and which pictures left the film.
+
+    A picture whose producer answered but left it without a demanded fact (a preview
+    that is not a picture, pixel facts or a head row its reader could not decode) drops
+    out of the film with its reason in ``dropped_sources``; the run goes on. A producer
+    that could not be reached or could not run (Immich unreachable or answering 5xx, the
+    captioner down or timing out, a model that will not load) stays in ``failures`` and
+    blocks selection: that is unfinished work the next run picks up. Unavailable
+    captions are accounted failures.
 
     ``tier`` names which producers this run asked for. A producer the tier does not
     demand is absent from ``missing_by_producer`` entirely, so it can neither block
@@ -121,8 +139,9 @@ class PreparationResult:
     unservable_sources: Mapping[str, str] = field(default_factory=dict)
     # Bytes, requests and model calls a stage paid for, where pictures are not the cost.
     transfer_by_stage: Mapping[str, Mapping[str, int]] = field(default_factory=dict)
-    # Pictures whose stored evidence is damaged, with the reason, one entry each. They
-    # leave the film like an unservable source instead of failing the whole run.
+    # Pictures missing a demanded fact after its producer answered, or whose stored
+    # evidence is damaged, with the reason, one entry each. They leave the film like an
+    # unservable source instead of failing the whole run.
     dropped_sources: Mapping[str, str] = field(default_factory=dict)
 
     @property
@@ -252,9 +271,14 @@ class _Acquisition:
     # Sources the server refused by name, kept apart from `failures` so the
     # completeness check never reads them as a producer that went down.
     unservable: dict[str, str] = field(default_factory=dict)
-    # Pictures whose own stored evidence is damaged: they leave the film, named, and the
-    # run goes on without them (a bad picture drops, never the film).
+    # Pictures a producer answered for but left without a demanded fact, or whose own
+    # stored evidence is damaged: they leave the film, named, and the run goes on without
+    # them (a bad picture drops, never the film). A producer that could not be reached
+    # stays in `failures` and still stops the run.
     dropped: dict[str, str] = field(default_factory=dict)
+    # The run's own sources. An attached clip read on the side is not one: when it cannot
+    # be read, its still stays in the film and the clip is a named, non-blocking failure.
+    sources: frozenset[str] = frozenset()
     # Seconds and pictures per stage, so one real run over a real library yields the
     # per-producer numbers a wall-clock total cannot: the tier decision turns on them.
     seconds: dict[str, float] = field(default_factory=dict)
@@ -272,6 +296,13 @@ class _Acquisition:
             self, report=lambda stage, done, total: self.report(f"{scope}.{stage}", done, total)
         )
 
+    def drop(self, asset_id: str, reason: str) -> None:
+        """One picture leaves the film with its reason; the producer itself answered."""
+        if asset_id in self.sources:
+            self.dropped.setdefault(asset_id, reason)
+        else:
+            self.failures[f"{CLIP_COMPANION}:{asset_id}"] = reason
+
     def transfers(self) -> dict[str, dict[str, int]]:
         return {stage: counts.copy() for stage, counts in self.transfer.items()}
 
@@ -287,6 +318,13 @@ class _Acquisition:
             collected.diagnostics["cache"] = "cold" if any(produced.values()) else "warm"
             collected.diagnostics["missing_capabilities"] = list(self.failures)
             collected.diagnostics["dropped_sources"] = len(self.dropped)
+            collected.diagnostics["dropped_reasons"] = _reason_counts(self.dropped)
+        if self.dropped:
+            logger.warning(
+                "%d pictures leave the film: %s",
+                len(self.dropped),
+                "; ".join(f"{reason} ({n})" for reason, n in _reason_counts(self.dropped).items()),
+            )
         return PreparationResult(
             requested,
             {key: value for key, value in after.items() if demanded(key)},
@@ -345,6 +383,8 @@ class _Acquisition:
                     unusable.append(asset_id)
                     if preview_refused(exc):
                         self.unservable[asset_id] = PREVIEW_UNAVAILABLE
+                    elif isinstance(exc, PreviewUnusable):
+                        self.drop(asset_id, str(exc))
                     else:
                         self.failures[f"preview:{asset_id}"] = f"{type(exc).__name__}: {exc}"
                 self.report("previews", index, len(ids))
@@ -358,7 +398,13 @@ class _Acquisition:
         with self.timed("pixels", len(asset_ids)):
             try:
                 for index, (asset_id, row) in enumerate(rows, 1):
-                    if isinstance(row, Exception):
+                    if isinstance(row, _UNREADABLE_PICTURE):
+                        self.drop(
+                            asset_id,
+                            f"pixel facts could not be measured from its preview "
+                            f"({type(row).__name__})",
+                        )
+                    elif isinstance(row, Exception):
                         self.failures[f"pixel:{asset_id}"] = f"{type(row).__name__}: {row}"
                     else:
                         measured.append(row)
@@ -431,7 +477,17 @@ class _Acquisition:
                     obstruction_bundle_path=self.preparation_config.obstruction_bundle_path,
                     scene_prints=self.scene_prints,
                 )
-            self.failures.update(failures or {})
+            for key, reason in (failures or {}).items():
+                head, _, asset_id = key.partition(":")
+                if head == PUBLIC_STAGE and asset_id:
+                    # The encoder ran and could not read this one preview.
+                    self.drop(
+                        asset_id,
+                        f"no head row: the public heads could not read its preview "
+                        f"({reason.partition(':')[0]})",
+                    )
+                else:
+                    self.failures[key] = reason
         except AccountReadFailed:
             raise
         except Exception as exc:
@@ -500,7 +556,13 @@ class _Acquisition:
                     check_cancelled=self.check,
                     progress=self.report,
                 )
-            self.failures.update({f"detector:{key}": value for key, value in errors.items()})
+            for key, value in errors.items():
+                head, _, asset_id = key.rpartition(":")
+                if asset_id in pending.get(head, ()):
+                    # The detector ran and could not open this source's preview or frames.
+                    self.drop(asset_id, f"no {head} row: its detector could not read it")
+                else:
+                    self.failures[f"detector:{key}"] = value
         except AccountReadFailed:
             raise
         except Exception as exc:
@@ -724,6 +786,7 @@ def prepare_editorial_annotations(
         wrote=getattr(thumbnail_cache, "note_written", None) or (lambda _bytes: None),
         read_workers=read_workers,
         scene_prints=scene_prints,
+        sources=frozenset(ids),
     )
     stage.check()
     flipped_edits = edited_mismatch_ids(store, source)  # before `remember_assets` overwrites it
@@ -814,6 +877,12 @@ def prepare_editorial_annotations(
     )
 
 
+def _reason_counts(dropped: Mapping[str, str]) -> dict[str, int]:
+    """How many pictures left for each reason, largest first."""
+    counts = Counter(dropped.values())
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
 def _without(
     missing: Mapping[str, tuple[str, ...]], excluded: Mapping[str, str]
 ) -> dict[str, tuple[str, ...]]:
@@ -898,9 +967,5 @@ def _acquire_captions(
             )
         else:
             clean_ids.append(asset_id)
-    if dropped := len(conflicting.intersection(asset_ids)):
-        logger.warning(
-            "%d pictures leave the film: their stored caption evidence conflicts", dropped
-        )
     if clean_ids:
         stage.captions(clean_ids)
