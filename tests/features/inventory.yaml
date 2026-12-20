@@ -407,6 +407,14 @@ features:
     doc: make/cli/prepare.md#optional-text-summaries
     covers: ["cli:prepare --overviews"]
     status: "lane_only: needs a configured model reader"
+  - id: prepare.library
+    promise: "prepare --library prepares every unprepared picture, newest first and back in time, until --hours run out, the same pass the daily run makes after its film, and resumes from the store the next time."
+    doc: make/cli/prepare.md#the-whole-library-newest-first
+    covers: ["cli:prepare --library", "cli:prepare --hours"]
+    tests:
+      - tests/test_library_fill.py::TestPrepareLibrary::test_it_fills_until_the_hours_given_and_says_what_it_did
+      - tests/test_library_fill.py::TestOrder::test_newest_month_first_then_back_in_time_newest_picture_first
+      - tests/store/test_library_fill_resume.py::test_a_second_night_resumes_where_the_first_stopped
   - id: special-days.discover
     promise: "discover-days builds the special-days catalogue from --since to --until, resumes by default, and --replace rescans a year."
     doc: make/cli/discover-days.md#build-the-catalogue

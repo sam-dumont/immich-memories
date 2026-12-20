@@ -105,6 +105,53 @@ def _bank_overviews(client, config: Config, scope, sources, unservable) -> None:
         print_info(f"{len(unread):,} episode(s) stayed unread; their months say less.")
 
 
+def _refuse_unusable(config: Config, *, overviews: bool) -> None:
+    """Stop before any work when Immich isn't configured or --overviews has no reader."""
+    if not config.immich.url or not config.immich.api_key:
+        print_error("Immich not configured. Run 'immich-memories config' first.")
+        sys.exit(1)
+    if overviews and config.editorial.resolve_reader(config.llm.model) == "rules":
+        raise click.UsageError("--overviews needs a configured model reader")
+
+
+def _library_mode(whole_library: bool, hours: float | None, *, scoped: bool) -> bool:
+    """Whether this is `prepare --library`; refuses dates with it and --hours without it."""
+    if whole_library and scoped:
+        raise click.UsageError("--library prepares every period; give no dates with it")
+    if hours is not None and not whole_library:
+        raise click.UsageError("--hours goes with --library")
+    return whole_library
+
+
+def _fill_library(config: Config, hours: float | None) -> None:
+    """`prepare --library`: what the daily run does after its film, once, until `hours` pass."""
+    from datetime import UTC, datetime, timedelta
+
+    from immich_memories.automation.library_fill import (
+        FillEnd,
+        fill_library,
+        manual_work_running,
+    )
+    from immich_memories.automation.runner import automation_lease
+    from immich_memories.db import open_store
+
+    hours = hours if hours is not None else config.automation.prepare_hours
+    if hours <= 0:
+        raise click.UsageError("--library needs --hours while automation.prepare_hours is 0")
+    refuse_blocked_host(config, output_directory=None)
+    store = open_store(config)
+    lease = automation_lease(config)
+    report = fill_library(
+        config,
+        deadline=datetime.now(tz=UTC) + timedelta(hours=hours),
+        busy=lambda: manual_work_running(store, lease.held_elsewhere),
+    )
+    if report.ended in (FillEnd.ENDPOINT, FillEnd.ERROR):
+        print_error(report.line())
+        sys.exit(1)
+    print_success(report.line())
+
+
 def register_prepare_commands(cli_group: click.Group) -> None:
     """Register the preparation-only command on the main CLI group."""
 
@@ -118,6 +165,17 @@ def register_prepare_commands(cli_group: click.Group) -> None:
         "--overviews",
         is_flag=True,
         help="Also bank each month's episode readings and the account the model polish reads",
+    )
+    @click.option(
+        "--library",
+        "whole_library",
+        is_flag=True,
+        help="The whole library, newest unprepared pictures first, until --hours run out",
+    )
+    @click.option(
+        "--hours",
+        type=click.FloatRange(min=0, min_open=True),
+        help="With --library: stop after this many hours (default: automation.prepare_hours)",
     )
     @click.option(
         "--library-size",
@@ -136,6 +194,8 @@ def register_prepare_commands(cli_group: click.Group) -> None:
         end: str | None,
         period: str | None,
         overviews: bool,
+        whole_library: bool,
+        hours: float | None,
         library_size: int,
     ) -> None:
         """Prepare a scope's annotations, print what each producer cost, and stop.
@@ -149,15 +209,20 @@ def register_prepare_commands(cli_group: click.Group) -> None:
         --overviews goes one step further and banks what each month was about,
         which a cut of that month then reads instead of working it out again:
           immich-memories prepare --year 2024 --month 6 --overviews
+        \b
+        --library prepares what the daily run prepares after its film: every
+        picture not prepared yet, newest first, until --hours run out, and each
+        month's readings when a model reader is configured:
+          immich-memories prepare --library --hours 2
         """
         from immich_memories.api.sync_client import SyncImmichClient
 
         config: Config = ctx.obj["config"]
-        if not config.immich.url or not config.immich.api_key:
-            print_error("Immich not configured. Run 'immich-memories config' first.")
-            sys.exit(1)
-        if overviews and config.editorial.resolve_reader(config.llm.model) == "rules":
-            raise click.UsageError("--overviews needs a configured model reader")
+        _refuse_unusable(config, overviews=overviews)
+        scoped = any((year, month, start, end, period, overviews))
+        if _library_mode(whole_library, hours, scoped=scoped):
+            _fill_library(config, hours)
+            return
 
         windows = _windows(year=year, month=month, start=start, end=end, period=period)
         refuse_blocked_host(config, output_directory=None)

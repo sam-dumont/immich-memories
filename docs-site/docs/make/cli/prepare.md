@@ -18,6 +18,14 @@ In Docker, prefix commands with `docker compose exec immich-memories`. Run `immi
 
 A whole year is useful overnight on a NAS. Scope can also be an explicit start/end or start/period, using the same date options as `generate`.
 
+## The whole library, newest first
+
+```bash
+immich-memories prepare --library --hours 2
+```
+
+This prepares every picture nothing has prepared yet, newest first and back in time, plus each month's readings when a model reader is configured, and stops after `--hours` (default `automation.prepare_hours`). It's what the [daily run does after its film](../automate.md#after-the-film-preparing-the-rest-of-the-library). It stops early when somebody starts a film, and exits 1 when a model service didn't answer.
+
 ## Resume and reuse
 
 Rerunning resumes missing work. Later cuts reuse compatible facts; a changed producer may need to refresh its own facts. Changing home coordinates or people roles does not invalidate picture facts.

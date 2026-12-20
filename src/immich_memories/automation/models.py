@@ -6,10 +6,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.automation.candidates import MemoryCandidate
 from immich_memories.operations.phases import OperationalPhase
+
+if TYPE_CHECKING:
+    from immich_memories.automation.library_fill import FillReport
 
 
 class AutoOutcome(StrEnum):
@@ -67,6 +70,8 @@ class AutoRunResult:
     error: str | None = None
     recent_categories: tuple[str, ...] = ()
     rejections: tuple[AutoRejection, ...] = ()
+    # What the library preparation after the film did (`automation.library_fill`), if it ran.
+    library_fill: FillReport | None = None
 
 
 @dataclass(frozen=True)

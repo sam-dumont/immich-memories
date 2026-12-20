@@ -527,6 +527,7 @@ class TestAutoRunOutput:
             "output_path": str(output),
             "recent_categories": [],
             "rejections": [],
+            "library_fill": None,
         }
 
     def test_stale_checkout_warns_on_stderr_even_when_quiet(self) -> None:
@@ -603,6 +604,7 @@ class TestAutoRunOutput:
             "output_path": None,
             "recent_categories": [],
             "rejections": [],
+            "library_fill": None,
         }
 
     def test_dry_run_is_zero_success(self) -> None:
@@ -663,6 +665,7 @@ class TestAutoRunOutput:
                     "rule": "same_category_as_previous",
                 }
             ],
+            "library_fill": None,
         }
 
     def test_human_dry_run_explains_variety_rejection(self) -> None:
@@ -720,6 +723,7 @@ class TestAutoRunOutput:
             "output_path": None,
             "recent_categories": [],
             "rejections": [],
+            "library_fill": None,
         }
         assert "root cause on stdout" in result.stderr
 

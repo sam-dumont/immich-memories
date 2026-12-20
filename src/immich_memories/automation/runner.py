@@ -17,6 +17,12 @@ from immich_memories.automation.candidate_discovery import (
 from immich_memories.automation.candidates import DEFAULT_SUGGESTION_LIMIT, MemoryCandidate
 from immich_memories.automation.delivery_retry import PendingDeliveryRetry, abandon_if_exhausted
 from immich_memories.automation.interrupted_attempts import as_it_stands, end_interrupted_attempts
+from immich_memories.automation.library_fill import (
+    FillReport,
+    fill_after,
+    fill_library,
+    last_fill,
+)
 from immich_memories.automation.models import (
     ALREADY_RUNNING,
     COOLDOWN_ACTIVE,
@@ -100,6 +106,11 @@ class AutomationLease:
         self.release()
 
 
+def automation_lease(config: Config) -> AutomationLease:
+    """The lease every automation decision of this config takes, whichever process runs it."""
+    return AutomationLease(config.cache.database_path.parent / ".auto.lock", open_store(config))
+
+
 @dataclass(frozen=True)
 class StartedAutoRun:
     """A held automation lease plus the durable attempt that owns it.
@@ -123,9 +134,13 @@ class StartedAutoRun:
         dry_run: bool = False,
         candidate_key: str | None = None,
     ) -> AutoRunResult:
-        """Run the decision this attempt owns, releasing its lease when it ends."""
+        """Run the decision this attempt owns, releasing its lease when it ends.
+
+        A scheduled run then keeps preparing the library until its window closes, with the
+        lease already released so a film somebody starts meanwhile is never refused.
+        """
         try:
-            return self.runner._run_one_under_lease(
+            result = self.runner._run_one_under_lease(
                 self.attempt,
                 force=force,
                 cooldown_hours=cooldown_hours,
@@ -135,6 +150,10 @@ class StartedAutoRun:
             )
         finally:
             self.lease.release()
+        if force or dry_run or self.attempt.forced:
+            return result
+        runner = self.runner
+        return fill_after(runner.config, self.attempt, result, runner._lease, runner._fill)
 
 
 @dataclass(frozen=True)
@@ -214,8 +233,10 @@ class AutoRunner:
         config: Config,
         execute: Callable[[list[str]], ProcessResult] | None = None,
         config_path: Path | None = None,
+        fill: Callable[..., FillReport] = fill_library,
     ):
         self.config = config
+        self._fill = fill
         self.db = RunDatabase(open_store(config))
         self.state = AutomationStateStore(open_store(config))
         self.notification_state = NotificationStateStore(open_store(config))
@@ -279,6 +300,7 @@ class AutoRunner:
             oldest_pending_delivery=self.db.get_oldest_pending_delivery(source="auto"),
             notification_health=self.notification_state.get(),
             notification_cooldown_hours=self.config.notifications.cooldown_hours,
+            library_fill=last_fill(open_store(self.config)),
         )
 
     def _recent_auto_runs(self) -> list[RunMetadata]:
@@ -583,9 +605,7 @@ class AutoRunner:
         return discovered.candidates
 
     def _lease(self) -> AutomationLease:
-        return AutomationLease(
-            self.config.cache.database_path.parent / ".auto.lock", open_store(self.config)
-        )
+        return automation_lease(self.config)
 
     def settle_interrupted_attempts(self) -> list[AutomationAttempt]:
         """End attempts a dead process left running, unless a live one holds the lease.

@@ -110,6 +110,7 @@ def _auto_result_to_json(result: AutoRunResult, runtime: dict[str, Any]) -> str:
                 }
                 for rejection in result.rejections
             ],
+            "library_fill": result.library_fill.to_dict() if result.library_fill else None,
         }
     )
 
@@ -127,6 +128,8 @@ def _print_auto_run_result(result: AutoRunResult) -> None:
         print_info(f"Recent auto categories: {', '.join(result.recent_categories)}")
     for rejection in result.rejections:
         print_info(f"Rejected {rejection.category} ({rejection.memory_key}): {rejection.rule}")
+    if result.library_fill is not None:
+        print_info(result.library_fill.line())
 
 
 def _print_pending_delivery_status(payload: dict[str, Any]) -> None:
@@ -382,6 +385,11 @@ def status(ctx: click.Context, as_json: bool) -> None:
         print_info(f"Suggestion snapshot unavailable: {suggestion['error']}")
     _print_notification_status(payload)
     _print_pending_delivery_status(payload)
+    if fill := payload["library_fill"]:
+        from immich_memories.automation.library_fill import FillReport
+
+        report = FillReport.from_dict(fill)
+        print_info(f"{report.line()}, last run {report.finished_at.astimezone():%Y-%m-%d %H:%M}")
 
 
 def _check_local_network(config: Config, config_path: Path | None, *, shim: Path) -> None:
