@@ -52,8 +52,8 @@ With delivery enabled:
 1. Upload the finished film as a new asset.
 2. Tag it `immich-memories/generated`, so it is not selected as source footage later, plus
    `immich-memories/version/<release>` and `immich-memories/generated-on/<YYYY-MM-DD>`: the
-   release that made the film and the day it finished, on the server's clock. A film's dates end
-   on its last picture, so these say when it was made. A run older than 1.0.0 has no recorded
+   release that made the film and the day it finished, on the server's clock. A film is dated by
+   what it is about (`upload.film_date`), so these say when it was made. A run older than 1.0.0 has no recorded
    release and gets no version tag.
 3. Describe it: the description is the film's title and subtitle, for example `July 2025`. With
    `title_screens.llm_titles: true` (experimental) its story summary follows. With

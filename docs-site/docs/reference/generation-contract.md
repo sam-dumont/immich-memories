@@ -312,9 +312,10 @@ its output until `runs delete` removes it.
 `--upload-to-immich --album "2024 Memories"` creates the album if it does not exist; the
 persistent form is `upload.enabled: true` and `upload.album_name`.
 
-The film is filed on the day of its last picture, in the timezone most of its pictures share, so it
-sits in your timeline where the memory ends instead of on the day you rendered it. With no usable time on
-any picture in the cut, it gets the render day.
+The film is filed by what it is about: On This Day on that day this year, every other film at the
+end of its period or window, in the timezone most of its pictures share. `upload.film_date: created`
+files it when it was made instead; [the config reference](./config-reference.md#upload-to-immich)
+has the table.
 
 ## Two ways to skip the video
 

@@ -35,6 +35,14 @@ line to the run log. It is off by default because it is a call to GitHub; the
 
 ## From 1.1 to 1.2.0
 
+### Films are dated by what they are about
+
+An uploaded film used to carry the date of its newest clip, so an On This Day film made this
+morning landed a year back in the timeline. A film is now dated by what it is about: On This Day
+on that day this year, every other film at the end of its period or window. The new
+`upload.film_date` key keeps that (`logical`, the default) or dates a film when it was made
+(`created`). Films already in Immich keep their date; a re-render takes the new one.
+
 ### The bundled music library is music-v4
 
 The bundled library moves from `music-v3` to `music-v4`: 63 tracks made with ACE Music V1 Flash,

@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 from immich_memories.config.models.render import normalize_scale_mode, video_fill
-from immich_memories.delivery_timestamp import film_capture_instant
+from immich_memories.delivery_timestamp import film_date
 from immich_memories.generate_music import MusicSource
 from immich_memories.generate_privacy import (
     extract_trip_pins,
@@ -63,6 +63,17 @@ if TYPE_CHECKING:
     from immich_memories.tracking import RunTracker
 
 logger = logging.getLogger(__name__)
+
+
+def film_date_of(params: GenerationParams) -> datetime:
+    """The instant this film is filed under in Immich, by `upload.film_date` (`film_date`)."""
+    return film_date(
+        mode=params.config.upload.film_date,
+        memory_type=params.memory_type,
+        date_start=params.date_start,
+        date_end=params.date_end,
+        assets=(clip.asset for clip in params.clips),
+    )
 
 
 def build_assembly_settings(
@@ -128,7 +139,7 @@ def build_assembly_settings(
         encode_capabilities=capabilities,
         beat_times=params.beat_times,
         beat_period=params.beat_period,
-        captured_at=film_capture_instant(clip.asset for clip in params.clips),
+        captured_at=film_date_of(params),
         transition=transition_type,
         transition_duration=params.transition_duration,
         auto_resolution=auto_resolution,

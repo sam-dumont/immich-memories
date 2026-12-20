@@ -139,7 +139,7 @@ class _Clip:
     input_seek: float = 0.0
 
 
-@pytest.mark.feature("upload.film-dated-by-last-picture")
+@pytest.mark.feature("upload.film-dated-by-what-it-is-about")
 def test_immich_files_a_rendered_film_by_its_own_capture_tags(
     gate_client, test_clip_720p, test_music_short, tmp_path
 ):
@@ -184,3 +184,67 @@ def test_immich_files_a_rendered_film_by_its_own_capture_tags(
     assert datetime.fromisoformat(asset["fileCreatedAt"]) == filed_at
     assert asset["localDateTime"].startswith("2023-08-14T21:30:00")
     assert asset["exifInfo"]["timeZone"] == "UTC+2"
+
+
+@pytest.mark.feature("upload.film-dated-by-what-it-is-about")
+def test_an_on_this_day_film_is_filed_on_that_day_this_year(gate_client, test_clip_720p, tmp_path):
+    """Dated the way a generate run dates it: the film's own tags and the upload fields agree.
+
+    Its newest clip is from the day after the anniversary last year, the date such a film
+    used to get (#3179).
+    """
+    import httpx
+
+    from immich_memories.api.models import Asset, AssetType
+    from immich_memories.delivery_timestamp import film_date
+    from immich_memories.memory_types.date_builders import build_on_this_day
+    from immich_memories.processing.streaming_assembler import streaming_assemble_full
+
+    new_york = timezone(timedelta(hours=-5))
+    newest = datetime(2025, 3, 5, 17, 28, tzinfo=new_york)
+    clip = Asset(
+        id="gate-newest-clip",
+        type=AssetType.VIDEO,
+        fileCreatedAt=newest.astimezone(UTC),
+        fileModifiedAt=newest.astimezone(UTC),
+        updatedAt=newest.astimezone(UTC),
+        localDateTime=newest.replace(tzinfo=UTC),
+    )
+    windows = build_on_this_day(datetime(2026, 3, 4).date(), years_back=3)
+    filed = film_date(
+        mode="logical",
+        memory_type="on_this_day",
+        date_start=windows[-1].start,
+        date_end=windows[0].end,
+        assets=[clip],
+    )
+    film = tmp_path / f"gate_on_this_day_{uuid.uuid4().hex[:8]}.mp4"
+    streaming_assemble_full(
+        clips=[_Clip(test_clip_720p, 1.0)],
+        transitions=[],
+        output_path=film,
+        width=1280,
+        height=720,
+        fps=30,
+        captured_at=filed,
+    )
+
+    answer = gate_client.upload_memory(film, None, captured_at=filed)
+    with httpx.Client(
+        base_url=f"{gate_client.base_url}/api",
+        headers={"x-api-key": gate_client.api_key},
+        timeout=30,
+    ) as admin:
+        try:
+            assert _read_by_immich(gate_client, answer["asset_id"])
+            asset = admin.get(f"/assets/{answer['asset_id']}").raise_for_status().json()
+        finally:
+            admin.request(
+                "DELETE", "/assets", json={"ids": [answer["asset_id"]], "force": True}
+            ).raise_for_status()
+
+    assert datetime.fromisoformat(asset["fileCreatedAt"]) == datetime(
+        2026, 3, 5, 4, 59, 59, tzinfo=UTC
+    )
+    assert asset["localDateTime"].startswith("2026-03-04T23:59:59")
+    assert asset["exifInfo"]["timeZone"] == "UTC-5"
