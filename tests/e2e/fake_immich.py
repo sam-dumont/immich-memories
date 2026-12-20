@@ -1102,6 +1102,25 @@ def _handler_type(
                 )
                 self._send_json(200, {"people": people, "total": len(people), "hidden": 0})
                 return
+            if path == "/api/search/person":
+                # Immich matches the start of any word of the name, case aside.
+                wanted = query.get("name", [""])[0].casefold()
+                people = (
+                    [_partner_person_payload(*person) for person in PARTNER_PEOPLE]
+                    if partner
+                    else [_person_payload(name, birth_dates) for name in CAST]
+                )
+                self._send_json(
+                    200,
+                    [
+                        person
+                        for person in people
+                        if any(
+                            word.startswith(wanted) for word in person["name"].casefold().split()
+                        )
+                    ],
+                )
+                return
             if path.startswith("/api/people/") and path.endswith("/statistics"):
                 person_id = path.split("/")[-2]
                 if partner:

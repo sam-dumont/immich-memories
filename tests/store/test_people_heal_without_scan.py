@@ -164,6 +164,66 @@ def test_a_name_with_no_single_face_still_stops_the_film(store, monkeypatch):
     assert _alex(store)[NEEDS_RELINK] is True
 
 
+def _immich_32(*searchable, roster=({"id": "kit", "name": "Kit"},)):
+    """Immich 3.2: `/people` leaves out a person with no visible face on the owner's own
+    pictures (every face on a partner's, or archived), but its person search still finds them."""
+    return FakeHousehold(
+        roster={PRIMARY_KEY: list(roster)},
+        direct_people={PRIMARY_KEY: [{"id": face, "name": name} for face, name in searchable]},
+    )
+
+
+def test_a_person_the_roster_leaves_out_is_found_by_name(store, monkeypatch):
+    immich = _immich_32(("alex-new", "Alex")).install(monkeypatch)
+    import_document(store, GONE)
+
+    people = _resolve(store, ["alex"])
+
+    assert people.person_ids == ["alex-new"]
+    assert _alex(store)["retired"] == ["alex-gone"]
+    assert "/api/search/person" in immich.requests
+    # The next film finds them the same way, and the saved face stays live.
+    assert _resolve(store, ["Alex"]).person_ids == ["alex-new"]
+    assert _alex(store)["retired"] == ["alex-gone"]
+
+
+def test_a_roster_that_names_the_person_asks_no_search(store, monkeypatch):
+    immich = _immich_32(roster=({"id": "alex-new", "name": "Alex"}, {"id": "kit", "name": "Kit"}))
+    immich.install(monkeypatch)
+    import_document(store, GONE)
+
+    assert _resolve(store, ["Alex"]).person_ids == ["alex-new"]
+    assert "/api/search/person" not in immich.requests
+
+
+@pytest.mark.parametrize(
+    "searchable",
+    [
+        pytest.param((), id="nobody"),
+        pytest.param((("a", "Alex"), ("b", "ALEX")), id="two-of-that-name"),
+        pytest.param((("a", "Alexandra"), ("b", "Alex Two")), id="only-longer-names"),
+    ],
+)
+def test_a_search_without_one_exact_name_still_stops_the_film(store, monkeypatch, searchable):
+    _immich_32(*searchable).install(monkeypatch)
+    import_document(store, GONE)
+
+    with pytest.raises(click.UsageError, match="exactly one person"):
+        _resolve(store, ["Alex"])
+
+    assert "retired" not in _alex(store)
+
+
+def test_a_failed_search_keeps_the_refusal(store, monkeypatch):
+    immich = _immich_32(("alex-new", "Alex"))
+    immich.errors["/api/search/person"] = 403
+    immich.install(monkeypatch)
+    import_document(store, GONE)
+
+    with pytest.raises(click.UsageError, match="exactly one person"):
+        _resolve(store, ["Alex"])
+
+
 def test_a_household_run_reads_the_partner_faces_unchanged(store, monkeypatch):
     FakeHousehold(roster={PRIMARY_KEY: [{"id": "kit", "name": "Kit"}]}).install(monkeypatch)
     import_document(store, {"version": 1, "people": [_person({"partner": ["kit-q"]}, "Kit")]})

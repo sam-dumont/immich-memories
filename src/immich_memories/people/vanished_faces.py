@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import functools
 import logging
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
@@ -113,6 +113,55 @@ def picture_counter(client: Any) -> Callable[[str], int]:
         return int(client.get_person_asset_count(face))
 
     return count
+
+
+def faces_found_by_name(
+    document: dict[str, Any],
+    roster: Mapping[str, str],
+    search: Callable[[str], Sequence[tuple[str, str]]],
+) -> dict[str, str]:
+    """Primary faces (face id -> name) the roster leaves out, found by their person's name.
+
+    Immich 3.2 lists a person at `/people` only with a visible face on its owner's own
+    timeline pictures: merged into a person whose faces all sit on a partner's pictures, or on
+    archived ones, someone drops off the roster while Immich still has them. Only a store
+    person with no live primary face on the roster and no roster face of their name is looked
+    up, with `search` (name -> (face id, name) pairs, `name_search`), and only exactly one
+    case-insensitive exact name counts. Callers add the result to the roster before healing
+    and following. From 3.3 the roster lists these people, so nothing is searched there. On
+    3.2 the roster can be empty while Immich still holds the people: an empty roster searches
+    too, and only what the search confirms is added.
+    """
+    named = {name.strip().casefold() for name in roster.values() if name.strip()}
+    found: dict[str, str] = {}
+    for entry in people_entries(document):
+        name = str(entry.get("name") or "").strip()
+        faces = live_ids_by_account(entry).get(PRIMARY_ACCOUNT, [])
+        if (
+            not name
+            or name.casefold() in named
+            or not faces
+            or any(face.startswith(_MANUAL_PREFIX) or face in roster for face in faces)
+        ):
+            continue
+        hits = {face: other for face, other in search(name) if _same_name(other, name)}
+        if len(hits) == 1:
+            found.update(hits)
+    return found
+
+
+def name_search(client: Any) -> Callable[[str], list[tuple[str, str]]]:
+    """`client`'s person search by name as (face id, name) pairs, for `faces_found_by_name`;
+    a search that fails finds nobody, so the person stays unresolved as before."""
+
+    def search(name: str) -> list[tuple[str, str]]:
+        try:
+            return [(person.id, person.name) for person in client.search_people_by_name(name)]
+        except Exception as error:  # noqa: BLE001 - a failed search only keeps today's refusal
+            logger.warning("Could not search Immich's people by name (%s)", type(error).__name__)
+            return []
+
+    return search
 
 
 def _pictures(count: Callable[[str], int], face: str) -> int:

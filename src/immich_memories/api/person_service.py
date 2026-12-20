@@ -47,6 +47,18 @@ class PersonService:
         data = await self._request("GET", f"/people/{person_id}")
         return Person(**data)
 
+    async def search_people_by_name(self, name: str) -> list[Person]:
+        """The account's people whose name `/search/person` matches, hidden ones included.
+
+        Immich matches the start of any word, so callers pick exact names themselves. Unlike
+        `/people`, Immich 3.2 lists a person here without a visible face on its owner's own
+        pictures.
+        """
+        data = await self._request(
+            "GET", "/search/person", params={"name": name, "withHidden": "true"}
+        )
+        return [Person(**person) for person in data or []]
+
     async def get_person_thumbnail(self, person_id: str) -> bytes:
         """The face crop Immich shows for this person."""
         return await self._request("GET", f"/people/{person_id}/thumbnail")

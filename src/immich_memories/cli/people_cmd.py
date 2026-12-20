@@ -154,8 +154,14 @@ def _register_scan(people: click.Group) -> None:
 
 def _heal_vanished_faces(store: Any, roster: dict[str, str], client: Any) -> None:
     """Re-link people whose Immich face changed (`people.vanished_faces`), and say so."""
-    from immich_memories.people.vanished_faces import heal_store, picture_counter
+    from immich_memories.people.vanished_faces import (
+        faces_found_by_name,
+        heal_store,
+        name_search,
+        picture_counter,
+    )
 
+    roster = roster | faces_found_by_name(load_document(store), roster, name_search(client))
     healed = heal_store(store, roster, picture_counter(client), scan=True)
     for name in (*healed.folded, *healed.relinked):
         print_success(f"{name}: re-linked to the face Immich has for them now")
