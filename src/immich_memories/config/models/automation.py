@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
+from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -176,6 +177,13 @@ class UploadConfig(BaseModel):
     film_tags: bool = Field(
         default=False,
         description="Tag each uploaded film with its memory type, years and stories",
+    )
+    film_date: Literal["logical", "created"] = Field(
+        default="logical",
+        description=(
+            "Date an uploaded film by what it is about (logical: the end of its period, "
+            "or that day this year for On This Day) or by when it was made (created)"
+        ),
     )
 
     def wanted(self, flag: bool | None) -> bool:

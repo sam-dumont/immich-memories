@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-18 06:11+0100\n"
+"POT-Creation-Date: 2026-12-20 09:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -91,7 +91,7 @@ msgstr "Přijímat přeposlaná a stažená média"
 msgid "Account owner"
 msgstr "Vlastník účtu"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:186
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:187
 msgid "Accounts"
 msgstr "Účty"
 
@@ -179,7 +179,7 @@ msgstr "Všichni vybraní"
 msgid "All pictures"
 msgstr "Všechny snímky"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:216
 msgid "Allow model downloads"
 msgstr "Povolit stahování modelů"
 
@@ -187,11 +187,11 @@ msgstr "Povolit stahování modelů"
 msgid "Allow plain HTTP"
 msgstr "Povolit nešifrované HTTP"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:173
 msgid "Allowed domains"
 msgstr "Povolené domény"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:172
 msgid "Allowed email addresses"
 msgstr "Povolené e-mailové adresy"
 
@@ -228,7 +228,7 @@ msgstr ""
 "Nejprve výročí, potom ostatní dny. Plánovač navrhuje den pouze při jeho výročí. Zde můžete "
 "vybrat libovolný den z katalogu."
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:219
 msgid "Annotation database"
 msgstr "Databáze anotací"
 
@@ -267,7 +267,7 @@ msgstr ""
 "Vyžádá si z GitHubu veřejný seznam vydání. Požadavek se odešle až po kliknutí a neobsahuje "
 "údaje o této instalaci."
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:200
 msgid "Attach a thumbnail"
 msgstr "Přiložit miniaturu"
 
@@ -359,7 +359,7 @@ msgstr "Procházet všechny dostupné záběry"
 msgid "Building editorial cards"
 msgstr "Příprava podkladů pro střih"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:171
 msgid "Button text"
 msgstr "Text tlačítka"
 
@@ -383,11 +383,11 @@ msgstr "Zrušeno"
 msgid "Candidate key"
 msgstr "Klíč kandidáta"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:208
 msgid "Caption API key"
 msgstr "Klíč API pro popisky"
 
-#: web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:206
 msgid "Caption base URL"
 msgstr "Základní URL pro popisky"
 
@@ -395,19 +395,19 @@ msgstr "Základní URL pro popisky"
 msgid "Caption clips with their place"
 msgstr "Uvádět v popiscích klipů místo pořízení"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:210
 msgid "Caption concurrency"
 msgstr "Počet souběžných požadavků na popisky"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:207
 msgid "Caption model"
 msgstr "Model pro popisky"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:205
 msgid "Caption provider"
 msgstr "Poskytovatel popisků"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:209
 msgid "Caption timeout (seconds)"
 msgstr "Časový limit pro popisky (sekundy)"
 
@@ -432,7 +432,7 @@ msgstr "Ověřit způsobilost"
 msgid "Check for updates"
 msgstr "Zkontrolovat aktualizace"
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:159
 msgid "Check for updates daily"
 msgstr "Denně kontrolovat aktualizace"
 
@@ -530,11 +530,11 @@ msgstr "Zrušit toto pozastavení?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Počet položek smazaných z mezipaměti {cache}: {count}."
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:167
 msgid "Client ID"
 msgstr "ID klienta"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:168
 msgid "Client secret"
 msgstr "Tajný klíč klienta"
 
@@ -610,7 +610,7 @@ msgstr "Faktor konstantní kvality"
 msgid "Contact sheet"
 msgstr "Arch náhledů"
 
-#: web/lib/settingLabels.ts:178 web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:201
 msgid "Cooldown (hours)"
 msgstr "Odstup mezi běhy (hodiny)"
 
@@ -671,7 +671,7 @@ msgstr "Střih"
 msgid "Cut contact sheet"
 msgstr "Arch náhledů střihu"
 
-#: web/lib/settingLabels.ts:177
+#: web/lib/settingLabels.ts:178
 msgid "Daily at"
 msgstr "Denně v"
 
@@ -731,43 +731,43 @@ msgstr "Popisování snímků"
 msgid "Descriptions not requested"
 msgstr "Popisy nebyly vyžádány"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:192
 msgid "Detect a person's month"
 msgstr "Hledat měsíční přehledy jednotlivých osob"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:191
 msgid "Detect albums"
 msgstr "Hledat alba"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:185
 msgid "Detect bursts of activity"
 msgstr "Hledat období zvýšené aktivity"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:188
 msgid "Detect groups"
 msgstr "Hledat skupiny"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:190
 msgid "Detect holidays"
 msgstr "Hledat svátky"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:181
 msgid "Detect months"
 msgstr "Hledat měsíce"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:184
 msgid "Detect person spotlights"
 msgstr "Hledat příležitosti pro portréty osob"
 
-#: web/lib/settingLabels.ts:188
+#: web/lib/settingLabels.ts:189
 msgid "Detect seasons"
 msgstr "Hledat roční období"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:183
 msgid "Detect trips"
 msgstr "Hledat výlety"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:182
 msgid "Detect years"
 msgstr "Hledat roky"
 
@@ -775,11 +775,11 @@ msgstr "Hledat roky"
 msgid "Detecting trips from GPS data..."
 msgstr "Hledání výletů podle údajů GPS…"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:212
 msgid "Detector Python"
 msgstr "Python pro detektory"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:213
 msgid "Detector cache folder"
 msgstr "Složka mezipaměti detektoru"
 
@@ -872,7 +872,7 @@ msgstr ""
 "Vychází z potvrzených vztahů. Tečkovaná čára označuje návrh. Potvrdíte jej zaškrtnutím. "
 "Kliknutím na osobu otevřete její kartu."
 
-#: web/lib/settingLabels.ts:149
+#: web/lib/settingLabels.ts:150
 msgid "Duration per photo"
 msgstr "Doba zobrazení fotky"
 
@@ -951,22 +951,22 @@ msgstr "Při výběru tohoto záběru připadaly v úvahu i tyto možnosti. Otev
 msgid "Eligible. No video was generated."
 msgstr "Podmínky jsou splněny. Video nebylo vytvořeno."
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:175
 msgid "Email header"
 msgstr "Hlavička s e-mailovou adresou"
 
 #: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
 #: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:148 web/lib/settingLabels.ts:159
-#: web/lib/settingLabels.ts:176 web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
+#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:196
 msgid "Enabled"
 msgstr "Zapnuto"
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:202
 msgid "Encoder"
 msgstr "Kodér"
 
-#: web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:203
 msgid "Encoder URL"
 msgstr "URL kodéru"
 
@@ -1047,7 +1047,7 @@ msgstr "Experimentální"
 msgid "Expression"
 msgstr "Výraz"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:194
 msgid "Extra holidays"
 msgstr "Další svátky"
 
@@ -1070,11 +1070,11 @@ msgstr ""
 "druhý je skoro prázdný. Samotné počty nic nevypovídají. Záznamy můžete v Immich sloučit nebo "
 "je ponechat oddělené."
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:222
 msgid "Facts base URL"
 msgstr "Základní URL služby pro zjišťování údajů"
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:224
 msgid "Facts concurrency"
 msgstr "Počet souběžných požadavků na zjištění údajů"
 
@@ -1086,7 +1086,7 @@ msgstr "Barva prolínání"
 msgid "Failed"
 msgstr "Selhalo"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:226
 msgid "Fall back to this machine"
 msgstr "V případě selhání použít tento počítač"
 
@@ -1115,6 +1115,10 @@ msgstr "Načítání náhledů videoklipů"
 #: web/lib/AskPanel.svelte:177
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Vyhovuje méně než 12 snímků. Film bude krátký."
+
+#: web/lib/settingLabels.ts:148
+msgid "Film date"
+msgstr "Datum filmu"
 
 #: web/lib/settingLabels.ts:11
 msgid "Film defaults"
@@ -1231,7 +1235,7 @@ msgstr "Ostrý střih"
 msgid "Hardware"
 msgstr "Hardware"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:211
 msgid "Head bundle"
 msgstr "Sada detektorů"
 
@@ -1261,11 +1265,11 @@ msgstr "Vysoká"
 msgid "Holiday"
 msgstr "Svátek"
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Home latitude"
 msgstr "Zeměpisná šířka domova"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home longitude"
 msgstr "Zeměpisná délka domova"
 
@@ -1360,7 +1364,7 @@ msgstr "Zahrnout popisky označených fotek"
 msgid "Include photos"
 msgstr "Zahrnout fotky"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:195
 msgid "Include shared albums"
 msgstr "Zahrnout sdílená alba"
 
@@ -1380,7 +1384,7 @@ msgstr "Přerušeno"
 msgid "Invalid username or password"
 msgstr "Neplatné uživatelské jméno nebo heslo"
 
-#: web/lib/settingLabels.ts:165
+#: web/lib/settingLabels.ts:166
 msgid "Issuer URL"
 msgstr "URL vydavatele"
 
@@ -1439,11 +1443,11 @@ msgstr "Velikost jazykového modelu"
 msgid "Last measured progress: {amount} ago."
 msgstr "Poslední naměřený pokrok před {amount}."
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:220
 msgid "Laya checkpoint"
 msgstr "Kontrolní bod Laya"
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:221
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
 
@@ -1554,7 +1558,7 @@ msgstr "Ručně"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "Ruční a automatické běhy včetně neúspěšných. Otevřením běhu zobrazíte střih a dobu zpracování."
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:158
 msgid "Map tiles"
 msgstr "Mapové dlaždice"
 
@@ -1562,11 +1566,11 @@ msgstr "Mapové dlaždice"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Označeno jako Nikdy nepoužít. Zaškrtnutím snímek zahrnete do této verze."
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:215
 msgid "Marqo ONNX URL"
 msgstr "URL modelu Marqo ONNX"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:214
 msgid "Marqo ONNX model"
 msgstr "Model Marqo ONNX"
 
@@ -1574,11 +1578,11 @@ msgstr "Model Marqo ONNX"
 msgid "Match the sources"
 msgstr "Podle zdrojových záběrů"
 
-#: web/lib/settingLabels.ts:179
+#: web/lib/settingLabels.ts:180
 msgid "Maximum delivery attempts"
 msgstr "Maximální počet pokusů o doručení"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Maximum gap (days)"
 msgstr "Největší mezera (dny)"
 
@@ -1614,11 +1618,11 @@ msgstr "Vzpomínka"
 msgid "Memory type"
 msgstr "Typ vzpomínky"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Minimum distance (km)"
 msgstr "Minimální vzdálenost (km)"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum duration (days)"
 msgstr "Minimální délka (dny)"
 
@@ -1687,7 +1691,7 @@ msgstr "Předěl měsíce {index} z {count}"
 msgid "Monthly Highlights"
 msgstr "To nejlepší z měsíce"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:193
 msgid "Months to backfill"
 msgstr "Počet měsíců ke zpětnému doplnění"
 
@@ -1909,7 +1913,7 @@ msgstr "Poznámky"
 msgid "Nothing recorded yet."
 msgstr "Zatím nebylo nic zaznamenáno."
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:197
 msgid "Notification URLs"
 msgstr "URL pro oznámení"
 
@@ -1917,11 +1921,11 @@ msgstr "URL pro oznámení"
 msgid "Notifications"
 msgstr "Oznámení"
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:199
 msgid "Notify on failure"
 msgstr "Upozornit při selhání"
 
-#: web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:198
 msgid "Notify on success"
 msgstr "Upozornit při úspěchu"
 
@@ -2043,7 +2047,7 @@ msgstr "Parametry bez uvažování"
 msgid "Passed {stages}"
 msgstr "Dokončené fáze: {stages}"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Heslo"
 
@@ -2125,11 +2129,11 @@ msgstr "Snímky s osobami"
 msgid "Pictures: {count}"
 msgstr "Počet snímků: {count}"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Place lookup"
 msgstr "Vyhledávání míst"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:157
 msgid "Place lookup URL"
 msgstr "URL pro vyhledávání míst"
 
@@ -2231,7 +2235,7 @@ msgstr "Soukromý režim: rozostřit všechny snímky a zamaskovat jména"
 msgid "Processed"
 msgstr "Zpracováno"
 
-#: web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:225
 msgid "Producers"
 msgstr "Zdroje údajů"
 
@@ -2239,11 +2243,11 @@ msgstr "Zdroje údajů"
 msgid "Progress"
 msgstr "Průběh"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:160 web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:204
 msgid "Provider"
 msgstr "Poskytovatel"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:164 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Veřejná URL"
 
@@ -2549,7 +2553,7 @@ msgstr "Naplánováno"
 msgid "Schema"
 msgstr "Schéma"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:169
 msgid "Scope"
 msgstr "Rozsah"
 
@@ -2594,7 +2598,7 @@ msgstr "Server"
 msgid "Server URL"
 msgstr "URL serveru"
 
-#: web/lib/settingLabels.ts:161
+#: web/lib/settingLabels.ts:162
 msgid "Session length (hours)"
 msgstr "Délka relace (hodiny)"
 
@@ -2638,7 +2642,7 @@ msgstr "Zobrazit více"
 msgid "Sign in"
 msgstr "Přihlásit se"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:170
 msgid "Sign in automatically"
 msgstr "Přihlásit se automaticky"
 
@@ -2708,7 +2712,7 @@ msgstr "Jih"
 msgid "Special day"
 msgstr "Významný den"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:186
 msgid "Special days per year"
 msgstr "Počet významných dnů za rok"
 
@@ -2762,7 +2766,7 @@ msgstr "Příběhy"
 msgid "Streaming video assembly..."
 msgstr "Průběžné sestavování videa…"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:218
 msgid "Strict sharing"
 msgstr "Přísná pravidla sdílení"
 
@@ -3009,7 +3013,7 @@ msgstr "Tyto osoby se objevují v posledních dvou vzpomínkách o lidech."
 msgid "Thin"
 msgstr "Omezená"
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:217
 msgid "Thin model layer"
 msgstr "Omezené využití modelu"
 
@@ -3054,7 +3058,7 @@ msgid "Time not known yet"
 msgstr "Čas zatím není znám"
 
 #: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:223
 msgid "Timeout (seconds)"
 msgstr "Časový limit (sekundy)"
 
@@ -3126,7 +3130,7 @@ msgstr "Hledání výletů se nezdařilo."
 msgid "Trips"
 msgstr "Výlety"
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:176
 msgid "Trusted proxies"
 msgstr "Důvěryhodné proxy servery"
 
@@ -3222,11 +3226,11 @@ msgstr "Použít jazykový model"
 msgid "Use this picture instead"
 msgstr "Použít tento snímek"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:174
 msgid "User header"
 msgstr "Hlavička se jménem uživatele"
 
-#: web/lib/settingLabels.ts:162 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Uživatelské jméno"
 
@@ -3393,11 +3397,11 @@ msgstr "Zima"
 msgid "With"
 msgstr "S"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:227
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:228
 msgid "WordNet URL"
 msgstr "URL služby WordNet"
 

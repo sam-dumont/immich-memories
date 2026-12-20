@@ -111,38 +111,6 @@ class TestCaptureMetadataArgs:
         assert capture_metadata_args(None) == []
 
 
-class TestDeliveryFilesTheMemoryOnItsOwnDay:
-    def test_upload_carries_the_last_picture_s_instant(self, tmp_path):
-        from unittest.mock import MagicMock
-
-        from immich_memories.api.models import VideoClipInfo
-        from immich_memories.generate import GenerationParams
-        from immich_memories.generate_delivery import deliver_completed_artifact
-
-        film = tmp_path / "memory.mp4"
-        film.write_bytes(b"film")
-        clips = [
-            VideoClipInfo(asset=_picture(datetime(2024, 6, 19, 9, 0, tzinfo=PARIS_SUMMER))),
-            VideoClipInfo(asset=_picture(datetime(2024, 6, 20, 18, 45, tzinfo=PARIS_SUMMER))),
-        ]
-        # WHY: uploading is a write against a live Immich server.
-        client = MagicMock()
-        client.upload_memory.return_value = {"asset_id": "asset-1"}
-        params = GenerationParams(
-            clips=clips,
-            output_path=film,
-            config=MagicMock(),
-            client=client,
-            upload_enabled=True,
-        )
-
-        deliver_completed_artifact(params, film, MagicMock())
-
-        assert client.upload_memory.call_args.kwargs["captured_at"] == datetime(
-            2024, 6, 20, 18, 45, tzinfo=PARIS_SUMMER
-        )
-
-
 requires_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
 
 

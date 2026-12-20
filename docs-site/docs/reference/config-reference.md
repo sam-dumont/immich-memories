@@ -977,6 +977,7 @@ upload:
   album_name: null               # Created if missing, reused if exists
                                  # enabled and album_name cover manual and automatic films
   film_tags: false               # Tag each film with its type, years and stories
+  film_date: logical             # logical (what it is about) or created (when it was made)
 ```
 
 Each uploaded film gets a description in Immich: its title and subtitle, then its story summary.
@@ -986,9 +987,21 @@ trip it shows, so you can find every trip film or every film of a year from Immi
 birthday film that looks back five years but has no picture from two of them gets three year tags. The
 `immich-memories/generated` tag is always set: it is how a later run recognises its own films.
 
-An uploaded memory is filed on the day of its last picture, in the timezone most of its pictures
-share, so it lands in your timeline where the memory ends instead of on the day it was rendered.
-The render day is what you get when no picture in the cut carries a usable time.
+`film_date` decides where an uploaded film sits in your timeline. With `logical` (the default) it
+is dated by what it is about, at the last second of that day:
+
+| Film | Dated |
+|---|---|
+| On This Day | that day, this year: the 20 December film made in 2026 is dated 20 December 2026 |
+| Year, season, month or a custom period | the last day of the period |
+| Trip, person, album, holiday, special day | the last day of its window |
+| Free text (`--ask`) | the last day of the window the request resolved to |
+
+The time is told in the timezone most of the film's pictures were shot in, so a trip abroad sits
+with its own pictures; with no zone on any picture, the server's. A film of a period that hasn't
+ended yet (this year's film made in December) is dated at the end of the period. `created` dates
+the film when it was made instead, on the server's clock. The date is written into the film itself
+as well as the upload, so a film uploaded later (`runs upload`, a delivery retry) keeps it.
 
 ## Automation
 

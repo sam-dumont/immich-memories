@@ -1,8 +1,9 @@
-"""When a finished memory happened, and how that instant is written down.
+"""The date a finished film is filed under, and how that instant is written down.
 
-A memory is a stretch of days that ends somewhere. The render day says nothing
-about it, so both the container tags and the Immich upload fields are stamped
-with the memory's own last moment instead.
+A film is about a stretch of days: a year, a trip, a day remembered across the
+years. By default (`upload.film_date: logical`) both the container tags and the
+Immich upload fields carry the last moment of that stretch, so the film sits in
+the timeline where what it shows ends; `created` files it when it was made.
 """
 
 from __future__ import annotations
@@ -10,8 +11,12 @@ from __future__ import annotations
 import os
 import struct
 from collections import Counter
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta, timezone
 from typing import TYPE_CHECKING, BinaryIO
+
+from immich_memories.memory_types.date_builders import on_this_day_anniversary
+from immich_memories.memory_types.registry import MemoryType
+from immich_memories.timeperiod import same_day_in_year
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -25,10 +30,12 @@ __all__ = [
     "capture_metadata_args",
     "carry_capture_instant",
     "film_capture_instant",
+    "film_date",
     "stamp_capture_instant",
 ]
 
 _QUARTER_HOUR = timedelta(minutes=15)
+_LAST_SECOND = time(23, 59, 59)
 
 # What FFmpeg's demuxer reports from an input's movie header and file type
 # box. `use_metadata_tags` writes every key the output is given into the Keys
@@ -79,38 +86,96 @@ def _asset_offset(asset: Asset) -> timedelta | None:
     return None
 
 
-def film_capture_instant(assets: Iterable[Asset]) -> datetime | None:
-    """The capture instant a finished memory should be filed under.
+def _dated(assets: Iterable[Asset]) -> list[tuple[datetime, datetime, timedelta]]:
+    """Each picture with a usable time: its local wall clock, its instant and its offset."""
+    return [
+        (asset.file_created_at + offset, asset.file_created_at, offset)
+        for asset in assets
+        if (offset := _asset_offset(asset)) is not None
+    ]
 
-    The memory is filed on the day of its **last** picture, told in the timezone
-    **most** of its pictures were shot in — so a trip abroad still lands in the
-    timeline where the rest of the memory sits.
+
+def _modal_offset(dated: list[tuple[datetime, datetime, timedelta]]) -> timedelta:
+    """The offset most pictures share; a tie goes to the one whose pictures run latest."""
+    counts = Counter(offset for _, _, offset in dated)
+    latest_per_offset = {
+        offset: max(wall for wall, _, own in dated if own == offset) for offset in counts
+    }
+    return max(counts, key=lambda offset: (counts[offset], latest_per_offset[offset]))
+
+
+def _as_day(value: date) -> date:
+    return value.date() if isinstance(value, datetime) else value
+
+
+def _logical_day(
+    memory_type: str | None, date_start: date | None, date_end: date | None
+) -> date | None:
+    """The day a film is about: the last day of its period or window.
+
+    On This Day is about the anniversary in the year it is made for: its window
+    spans the same day in earlier years, so the day is the anniversary one year
+    after the latest of them. Every other film, a calendar period, a trip, a
+    person, an album or a free-text request, ends where its window ends.
+    None when the film has no window.
+    """
+    if date_end is None:
+        return None
+    end = _as_day(date_end)
+    if memory_type == MemoryType.ON_THIS_DAY:
+        anniversary = on_this_day_anniversary(_as_day(date_start or end), end)
+        return same_day_in_year(anniversary, anniversary.year + 1)
+    return end
+
+
+def film_date(
+    *,
+    mode: str,
+    memory_type: str | None,
+    date_start: date | None,
+    date_end: date | None,
+    assets: Iterable[Asset],
+    now: datetime | None = None,
+) -> datetime:
+    """The instant an uploaded film is filed under, with its UTC offset.
+
+    ``logical`` (the default) is the last second of the day the film is about
+    (`_logical_day`), on the wall clock of the zone most of its pictures were
+    shot in, else this machine's zone on that day. ``created`` is ``now``, when
+    the film was made, in this machine's zone. A film with no window falls back
+    to ``created``: no single clip's date says what a whole film is about.
+    """
+    made = now or datetime.now(UTC).astimezone()
+    if mode == "created":
+        return made
+    day = _logical_day(memory_type, date_start, date_end)
+    if day is None:
+        return made
+    wall_clock = datetime.combine(day, _LAST_SECOND)
+    dated = _dated(assets)
+    if not dated:
+        # The machine's zone as it stood on that day, summer or winter time included.
+        return wall_clock.astimezone()
+    return wall_clock.replace(tzinfo=timezone(_modal_offset(dated)))
+
+
+def film_capture_instant(assets: Iterable[Asset]) -> datetime | None:
+    """The latest picture's instant, told in the timezone most pictures were shot in.
 
     A picture's offset is ``localDateTime - fileCreatedAt`` rounded to the
     quarter hour (every real zone is a multiple of one), or the offset EXIF's
     ``dateTimeOriginal`` carries when Immich reports no local clock. Offsets are
     counted; the most common one wins, ties going to the one whose own pictures
-    run latest. "Last" is by local wall clock.
+    run latest. "Latest" is by local wall clock. A photos-only album's still
+    takes its uploaded film's own date this way.
 
-    Returns None when no picture carries a usable time, which leaves the caller
-    on its previous behaviour — for an upload, the render day.
+    Returns None when no picture carries a usable time.
     """
-    dated = [
-        (asset.file_created_at + offset, asset.file_created_at, offset)
-        for asset in assets
-        if (offset := _asset_offset(asset)) is not None
-    ]
+    dated = _dated(assets)
     if not dated:
         return None
-
-    counts = Counter(offset for _, _, offset in dated)
-    latest_per_offset = {
-        offset: max(wall for wall, _, own in dated if own == offset) for offset in counts
-    }
-    modal_offset = max(counts, key=lambda offset: (counts[offset], latest_per_offset[offset]))
-
     last_instant = max(dated)[1]
-    return last_instant.astimezone(timezone(modal_offset))
+    return last_instant.astimezone(timezone(_modal_offset(dated)))
 
 
 def capture_metadata_args(captured_at: datetime | None) -> list[str]:

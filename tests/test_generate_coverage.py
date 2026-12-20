@@ -889,7 +889,7 @@ class TestGenerateMemoryRun:
             upload_mock.return_value = {"asset_id": "uploaded-asset"}
             generate_memory(params)
 
-        upload_mock.assert_called_once_with(mock_client, result_path, "test-album", None, ANY)
+        upload_mock.assert_called_once_with(mock_client, result_path, "test-album", ANY, ANY)
         mocks["tracker"].return_value.mark_delivered.assert_called_once_with("uploaded-asset")
 
     def test_upload_not_called_when_disabled(self, tmp_path):

@@ -604,7 +604,7 @@ these helper modules:
   for the saved cut's titles and the worker request
 - `generate_timeline.py`: final-duration validation and content budget guards
 - `generate_delivery.py`: Immich upload of a finished artifact + delivered/pending/failed run state
-- `delivery_timestamp.py`: the capture instant a film is filed under, and the container tag and movie header carrying it
+- `delivery_timestamp.py`: the instant a film is filed under (`upload.film_date`: what it is about, or when it was made), and the container tag and movie header carrying it
 
 ## Analysis stages
 
@@ -1582,7 +1582,7 @@ src/immich_memories/
 ├── generate.py                 # End-to-end generation orchestrator
 ├── generate_clips.py           # Clip extraction, probing, cleanup
 ├── generate_delivery.py        # Immich upload + delivered/pending/failed run state
-├── delivery_timestamp.py       # The day a memory is filed under: its last picture, in the zone most share
+├── delivery_timestamp.py       # The date a film is filed under: the end of what it is about, or when it was made
 ├── generate_downloads.py       # Parallel asset downloads
 ├── generate_music.py           # Music resolution, AI generation, audio mixing
 ├── generate_music_first.py     # Music made before the film is drawn, and its beats

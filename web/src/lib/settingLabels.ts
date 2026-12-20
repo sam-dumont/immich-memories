@@ -145,6 +145,7 @@ const SETTINGS: Record<string, string> = {
   'upload.enabled': N_('Enabled'),
   'upload.album_name': N_('Album name'),
   'upload.film_tags': N_('Film tags'),
+  'upload.film_date': N_('Film date'),
   'photos.enabled': N_('Enabled'),
   'photos.duration': N_('Duration per photo'),
   'trips.homebase_latitude': N_('Home latitude'),

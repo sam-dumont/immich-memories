@@ -12,9 +12,8 @@ import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, NoReturn
 
-from immich_memories.delivery_timestamp import film_capture_instant
 from immich_memories.generate_progress import report_progress
-from immich_memories.generate_settings import upload_to_immich
+from immich_memories.generate_settings import film_date_of, upload_to_immich
 from immich_memories.operational_warnings import (
     JOINER,
     render_warning,
@@ -120,7 +119,7 @@ def deliver_completed_artifact(
             params.client,
             result_path,
             params.upload_album,
-            film_capture_instant(clip.asset for clip in params.clips),
+            film_date_of(params),
             label_for_params(params, result_path),
         )
         asset_id = result.get("asset_id")
