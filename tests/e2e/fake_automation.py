@@ -25,8 +25,8 @@ def _fixture_date(state_dir: Path) -> type[date]:
             clock = state_dir / CLOCK_FILE
             if clock.is_file():
                 return cls.fromisoformat(clock.read_text().strip())
-            # The day after the fixture month: the month just ended is the one to suggest.
-            return cls(2025, 8, 1)
+            # The fixture month has just ended and settled (`SETTLE_DAYS`): it is the one to suggest.
+            return cls(2025, 8, 3)
 
     return FixtureDate
 

@@ -998,8 +998,9 @@ is dated by what it is about, at the last second of that day:
 | Free text (`--ask`) | the last day of the window the request resolved to |
 
 The time is told in the timezone most of the film's pictures were shot in, so a trip abroad sits
-with its own pictures; with no zone on any picture, the server's. A film of a period that hasn't
-ended yet (this year's film made in December) is dated at the end of the period. `created` dates
+with its own pictures; with no zone on any picture, the server's. A film of a period that is not
+over is refused unless asked for with `--allow-unfinished-period`; such a film is dated when it was
+made, never at the end of a period still running. `created` dates
 the film when it was made instead, on the server's clock. The date is written into the film itself
 as well as the upload, so a film uploaded later (`runs upload`, a delivery retry) keeps it.
 

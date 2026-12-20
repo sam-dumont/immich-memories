@@ -46,8 +46,8 @@ def test_a_five_year_range_asks_for_the_ten_minute_cap():
 
 @pytest.mark.feature("planning.long-range-length")
 def test_a_longer_range_never_asks_for_less_film():
-    ends = ("2024-01-31", "2024-06-30", "2024-12-31", "2025-12-31", "2026-12-31", "2028-12-31")
-    lengths = [_asked_length("2024-01-01", end) for end in ends]
+    ends = ("2018-01-31", "2018-06-30", "2018-12-31", "2019-12-31", "2020-12-31", "2022-12-31")
+    lengths = [_asked_length("2018-01-01", end) for end in ends]
 
     assert lengths == sorted(lengths)
     assert 60.0 <= lengths[0] < 65.0

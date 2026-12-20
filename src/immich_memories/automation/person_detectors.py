@@ -12,6 +12,7 @@ from immich_memories.automation.candidates import (
     MemoryCandidate,
     make_manual_memory_key,
 )
+from immich_memories.unfinished_period import is_finished
 
 
 class PersonMonthlyDetector:
@@ -41,7 +42,9 @@ class PersonMonthlyDetector:
             year, month = today.year, today.month
             for back in range(self.LOOKBACK_MONTHS):
                 year, month = _previous_month(year, month)
-                found, short = self._month(person, counted, year, month, back, generated_keys)
+                found, short = self._month(
+                    person, counted, (year, month, back), generated_keys, today
+                )
                 if found:
                     candidates.append(found)
                 elif short and back == 0:
@@ -70,13 +73,16 @@ class PersonMonthlyDetector:
         self,
         person,
         counted: Mapping[date, int],
-        year: int,
-        month: int,
-        back: int,
+        when: tuple[int, int, int],
         generated_keys: Collection[str],
+        today: date,
     ) -> tuple[MemoryCandidate | None, bool]:
+        """The film of one month ``back`` months before this one; (year, month, back) is ``when``."""
+        year, month, back = when
         first = date(year, month, 1)
         last = date(year, month, calendar.monthrange(year, month)[1])
+        if not is_finished(last, today):
+            return None, False
         key = make_manual_memory_key("monthly_highlights", first, last, [person.name])
         if key in generated_keys:
             return None, False

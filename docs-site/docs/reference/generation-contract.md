@@ -313,7 +313,9 @@ its output until `runs delete` removes it.
 persistent form is `upload.enabled: true` and `upload.album_name`.
 
 The film is filed by what it is about: On This Day on that day this year, every other film at the
-end of its period or window, in the timezone most of its pictures share. `upload.film_date: created`
+end of its period or window, in the timezone most of its pictures share, and never later than the
+moment it is made. A period that is not over is refused unless `--allow-unfinished-period` asks for
+that one film anyway. `upload.film_date: created`
 files it when it was made instead; [the config reference](./config-reference.md#upload-to-immich)
 has the table.
 

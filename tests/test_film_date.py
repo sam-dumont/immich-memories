@@ -58,11 +58,18 @@ def paris_clock(monkeypatch):
 
 class TestLogicalDate:
     def test_on_this_day_is_that_day_this_year_not_its_newest_clip(self):
-        """The real case: made on 20 December, its newest clip from 21 December last year."""
+        """Made a day later for 20 December, its newest clip from 21 December last year."""
         ranges = build_on_this_day(date(2026, 12, 20), years_back=5)
         newest_clip = _picture(datetime(2025, 12, 21, 17, 28, tzinfo=PARIS_WINTER))
 
-        filed = _logical(MemoryType.ON_THIS_DAY, ranges[-1].start, ranges[0].end, [newest_clip])
+        filed = film_date(
+            mode="logical",
+            memory_type=MemoryType.ON_THIS_DAY,
+            date_start=ranges[-1].start,
+            date_end=ranges[0].end,
+            assets=[newest_clip],
+            now=MADE + timedelta(days=1),
+        )
 
         assert filed == _end_of(date(2026, 12, 20), PARIS_WINTER)
 
@@ -76,7 +83,7 @@ class TestLogicalDate:
 
     @pytest.mark.parametrize(
         ("anniversary"),
-        [date(2026, 1, 1), date(2026, 12, 31)],
+        [date(2026, 1, 1), date(2025, 12, 31)],
         ids=["new-year", "new-year-eve"],
     )
     def test_on_this_day_at_the_turn_of_the_year(self, anniversary):
@@ -133,6 +140,51 @@ class TestLogicalDate:
         clip = _picture(datetime(2025, 12, 21, 17, 28, tzinfo=PARIS_WINTER))
 
         assert _logical(None, None, None, [clip]) == MADE
+
+
+class TestNeverAfterItWasMade:
+    """No film is about the future: the date stops at the moment the film is made (#3185)."""
+
+    def test_this_year_s_film_made_in_december_is_dated_when_it_was_made(self):
+        """`--year 2026` on 20 December: 31 December has not happened yet."""
+        filed = _logical(
+            MemoryType.YEAR_IN_REVIEW,
+            date(2026, 1, 1),
+            date(2026, 12, 31),
+            [_picture(datetime(2026, 12, 19, 15, 0, tzinfo=PARIS_WINTER))],
+        )
+
+        assert filed == MADE
+
+    def test_the_moment_it_was_made_is_told_in_the_pictures_zone(self):
+        """The same time-zone rule as the logical date: the zone most pictures share."""
+        filed = _logical(
+            MemoryType.YEAR_IN_REVIEW,
+            date(2026, 1, 1),
+            date(2026, 12, 31),
+            [_picture(datetime(2026, 12, 18, 9, 0, tzinfo=NEW_YORK_WINTER))],
+        )
+
+        assert filed == MADE
+        assert filed.utcoffset() == NEW_YORK_WINTER.utcoffset(None)
+
+    def test_an_end_in_the_future_is_dated_when_it_was_made(self):
+        """`--start 2026-12-01 --end 2027-03-31`: the film covers what has happened so far."""
+        assert _logical(None, date(2026, 12, 1), date(2027, 3, 31)) == MADE
+
+    def test_on_this_day_made_on_the_day_is_dated_when_it_was_made(self):
+        """Today's On This Day is about today, and today is not over yet."""
+        ranges = build_on_this_day(date(2026, 12, 20), years_back=5)
+
+        filed = _logical(MemoryType.ON_THIS_DAY, ranges[-1].start, ranges[0].end)
+
+        assert filed == MADE
+
+    def test_a_period_that_ended_keeps_its_last_moment(self):
+        """Last month, made this morning: the cap changes nothing."""
+        filed = _logical(MemoryType.MONTHLY_HIGHLIGHTS, date(2026, 11, 1), date(2026, 11, 30))
+
+        assert filed.replace(tzinfo=None) == datetime(2026, 11, 30, 23, 59, 59)
 
 
 class TestZone:

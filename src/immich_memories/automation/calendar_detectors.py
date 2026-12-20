@@ -20,6 +20,7 @@ from immich_memories.config.loader import Config
 from immich_memories.i18n import get_ordinal
 from immich_memories.memory_types.date_builders import build_birthday_windows
 from immich_memories.timeperiod import DateRange, birthday_year, same_day_in_year
+from immich_memories.unfinished_period import SETTLE_DAYS, is_finished
 
 
 class MonthlyDetector:
@@ -41,6 +42,8 @@ class MonthlyDetector:
         candidates = []
 
         for i, (year, month) in enumerate(months):
+            if not is_finished(date(year, month, calendar.monthrange(year, month)[1]), today):
+                continue
             key_str = f"{year}-{month:02d}"
             count = assets_by_month.get(key_str, 0)
             if count == 0:
@@ -463,12 +466,12 @@ def _completed_birthday_window(bday: date, today: date) -> tuple[date, date, dat
 
 def _birthday_in_window(bday: date, today: date) -> date | None:
     """The birthday just gone by, when it is old enough to have synced and recent enough to mark."""
-    # WHY: 2-day minimum buffer after birthday to let photo sync happen
+    # WHY: the shared settle days after the birthday let its pictures sync (#3185)
     most_recent_bday = same_day_in_year(bday, today.year)
     if most_recent_bday > today:
         most_recent_bday = same_day_in_year(bday, today.year - 1)
     days_since = (today - most_recent_bday).days
-    if days_since < 2 or days_since > BirthdayDetector.WINDOW_DAYS:
+    if days_since < SETTLE_DAYS or days_since > BirthdayDetector.WINDOW_DAYS:
         return None
     return most_recent_bday
 

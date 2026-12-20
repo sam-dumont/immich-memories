@@ -660,8 +660,17 @@ class TelemetryStatus(BaseModel):
     traces: bool
 
 
+class UnfinishedPeriod(BaseModel):
+    """A film refused because its period is not over: which period, and when it will be."""
+
+    label: str
+    ready_on: date
+
+
 class JobView(Job):
     command: str
     progress: JobProgress
     # Set for a failed cut whose admission dropped every picture.
     empty_cut: EmptyCut | None = None
+    # Set for a failed cut or render refused because its period is not over yet.
+    unfinished_period: UnfinishedPeriod | None = None

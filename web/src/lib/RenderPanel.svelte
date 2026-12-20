@@ -8,6 +8,7 @@
   import { t } from './i18n.svelte';
   import { followJob } from './job.svelte';
   import JobPanel from './JobPanel.svelte';
+  import UnfinishedPeriodNote from './UnfinishedPeriodNote.svelte';
 
   type Revision = components['schemas']['Revision'];
   type RenderCapabilities = components['schemas']['RenderCapabilities'];
@@ -39,6 +40,8 @@
   let addDate = $state(captions.add_date);
   let addPlace = $state(captions.add_place);
   let privacy = $state(false);
+  // A run whose period is not over yet: offered only after its render is refused, never kept.
+  let unfinished = $state(false);
   let naming = $state<'' | 'model' | 'rules'>('');
   // audio.no_music, the rule generate and automation read too: the owner can still pick music.
   let music = $state<string>(page.data.session?.music_off ? 'none' : 'auto');
@@ -121,7 +124,10 @@
       music_volume: music === 'none' ? null : volume,
       upload_to_immich: upload && !!uploadCapability?.upload_available,
       album: upload ? orNull(album) : null,
+      allow_unfinished_period: unfinished,
     });
+    // The override covers this render; the next one asks again.
+    unfinished = false;
     const started = status === 202 ? body : status === 409 ? body.job : null;
     if (!started) {
       problem = body.detail ?? t('The render could not start.');
@@ -163,6 +169,7 @@
   <Heading size="tiny" tag="h2">{t('Render')}</Heading>
   {#if job}
     <JobPanel {job} onCancel={() => job && cancel(job)} />
+    {#if job.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} bind:allowed={unfinished} />{/if}
     {#if job.status === 'succeeded' && job.result_run_id}
       <div class="flex flex-col items-start gap-3" bind:this={result}>
         <!-- svelte-ignore a11y_media_has_caption -->

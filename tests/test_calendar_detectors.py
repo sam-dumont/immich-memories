@@ -115,7 +115,7 @@ class TestMonthlyDetector:
         assert result[0].date_range_end == date(2025, 12, 31)
 
     def test_memory_key_format(self):
-        today = date(2026, 4, 1)
+        today = date(2026, 4, 3)
         assets = {"2026-03": 10}
 
         result = MonthlyDetector().detect(assets, [], set(), _make_config(), today)
@@ -361,7 +361,7 @@ class TestBirthdayDetector:
             [person],
             set(),
             _make_config(),
-            date(2026, 1, 2),
+            date(2026, 1, 3),
             person_asset_counts={person.id: 75},
         )
 

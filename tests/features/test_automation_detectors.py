@@ -76,8 +76,8 @@ def _birthday_library(pictures: int = 50, days: int = 3) -> Library:
 
 
 @pytest.mark.feature("detector.birthday")
-@pytest.mark.parametrize("today", [date(2026, 3, 12), date(2026, 5, 9)], ids=["2-days", "60-days"])
-def test_a_birthday_2_to_60_days_ago_is_proposed(tmp_path: Path, today: date) -> None:
+@pytest.mark.parametrize("today", [date(2026, 3, 13), date(2026, 5, 9)], ids=["3-days", "60-days"])
+def test_a_birthday_3_to_60_days_ago_is_proposed(tmp_path: Path, today: date) -> None:
     rows = suggestions(write_config(tmp_path), _birthday_library(), today)
 
     birthdays = of_category(rows, "birthday")
@@ -87,8 +87,8 @@ def test_a_birthday_2_to_60_days_ago_is_proposed(tmp_path: Path, today: date) ->
 
 
 @pytest.mark.feature("detector.birthday")
-@pytest.mark.parametrize("today", [date(2026, 3, 11), date(2026, 5, 10)], ids=["1-day", "61-days"])
-def test_a_birthday_outside_2_to_60_days_is_not_proposed(tmp_path: Path, today: date) -> None:
+@pytest.mark.parametrize("today", [date(2026, 3, 12), date(2026, 5, 10)], ids=["2-days", "61-days"])
+def test_a_birthday_outside_3_to_60_days_is_not_proposed(tmp_path: Path, today: date) -> None:
     rows = suggestions(write_config(tmp_path), _birthday_library(), today)
 
     assert of_category(rows, "birthday") == []
@@ -97,7 +97,7 @@ def test_a_birthday_outside_2_to_60_days_is_not_proposed(tmp_path: Path, today: 
 @pytest.mark.feature("detector.birthday")
 def test_a_birthday_under_50_pictures_says_why_instead(tmp_path: Path) -> None:
     config = write_config(tmp_path)
-    today = date(2026, 3, 12)
+    today = date(2026, 3, 13)
 
     rows = suggestions(config, _birthday_library(pictures=49), today)
     printed = suggest_text(config, _birthday_library(pictures=49), today)
@@ -109,7 +109,7 @@ def test_a_birthday_under_50_pictures_says_why_instead(tmp_path: Path) -> None:
 @pytest.mark.feature("detector.birthday")
 def test_a_birthday_on_two_days_says_why_instead(tmp_path: Path) -> None:
     config = write_config(tmp_path)
-    today = date(2026, 3, 12)
+    today = date(2026, 3, 13)
 
     rows = suggestions(config, _birthday_library(pictures=60, days=2), today)
     printed = suggest_text(config, _birthday_library(pictures=60, days=2), today)
@@ -478,12 +478,12 @@ def _national_days() -> Library:
 
 
 @pytest.mark.feature("detector.holiday")
-def test_a_home_country_holiday_is_proposed_from_3_days_after_it(
+def test_a_home_country_holiday_is_proposed_from_3_days_after_its_window(
     tmp_path: Path, immich_geodata: LocalHttp
 ) -> None:
     config = write_config(tmp_path, immich_url=immich_geodata.url, home_base=True)
 
-    rows = suggestions(config, _national_days(), date(2026, 7, 24))
+    rows = suggestions(config, _national_days(), date(2026, 7, 26))
 
     holidays = of_category(rows, "holiday")
     # Every year a library can hold: the 2026 one and the 29 before, two days either side.
@@ -495,12 +495,13 @@ def test_a_home_country_holiday_is_proposed_from_3_days_after_it(
 
 
 @pytest.mark.feature("detector.holiday")
-def test_a_holiday_two_days_ago_is_not_proposed_yet(
+def test_a_holiday_whose_window_has_not_settled_is_not_proposed_yet(
     tmp_path: Path, immich_geodata: LocalHttp
 ) -> None:
+    """Its window ends two days after it, then settles three days (#3185)."""
     config = write_config(tmp_path, immich_url=immich_geodata.url, home_base=True)
 
-    rows = suggestions(config, _national_days(), date(2026, 7, 23))
+    rows = suggestions(config, _national_days(), date(2026, 7, 25))
 
     assert of_category(rows, "holiday") == []
 
@@ -512,7 +513,7 @@ def test_a_day_from_extra_holidays_is_proposed_without_a_home_base(tmp_path: Pat
         Library().on(date(2025, 12, 6), 12).on(date(2024, 12, 6), 12).on(date(2023, 12, 6), 12)
     )
 
-    rows = suggestions(config, library, date(2026, 12, 9))
+    rows = suggestions(config, library, date(2026, 12, 11))
 
     holidays = of_category(rows, "holiday")
     assert _ranges(holidays) == ["1997-12-04 to 2026-12-08"]

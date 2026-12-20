@@ -33,7 +33,7 @@ from immich_memories.free_text.account_scope import (
     visible_pictures,
 )
 from immich_memories.free_text.face_reads import ImmichFaceReader
-from immich_memories.free_text.handoff import CatalogueEvent, Film, film_for
+from immich_memories.free_text.handoff import CatalogueEvent, Film, film_for, refuse_unfinished
 from immich_memories.free_text.lexicon import WordNetUnavailable, load_wordnet
 from immich_memories.free_text.library import (
     LibraryPerson,
@@ -127,6 +127,7 @@ def scope_of_ask(
     trace_file: Path | None = None,
     progress_file: Path | None = None,
     accounts: Sequence[str] = (),
+    allow_unfinished_period: bool = False,
 ) -> RunScope:
     """The run's scope: as typed without `--ask`, else the one its sentence asks for.
 
@@ -152,6 +153,7 @@ def scope_of_ask(
         trace_file=trace_file,
         progress_file=progress_file,
         accounts=accounts,
+        allow_unfinished_period=allow_unfinished_period,
     )
     if film is None:
         sys.exit(0)
@@ -185,6 +187,7 @@ def translate_ask(
     trace_file: Path | None = None,
     progress_file: Path | None = None,
     accounts: Sequence[str] = (),
+    allow_unfinished_period: bool = False,
 ) -> Film | None:
     """Translate the sentence and print its trace; the film to make, or None for no film.
 
@@ -266,7 +269,12 @@ def translate_ask(
                 picture_accounts=scope.picture_accounts,
                 prepare_window=prepare_window,
             )
-            film = film_for(asked, asker, events_on=catalogue_events)
+            film = refuse_unfinished(
+                film_for(asked, asker, events_on=catalogue_events),
+                asked,
+                today=date.today(),
+                allowed=allow_unfinished_period,
+            )
             # What the rules would drop from the pool: shown by a dry run, kept with a film
             # run so its report says which rules its pictures met.
             rules = _rule_preview(client, config, store, film)

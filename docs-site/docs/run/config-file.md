@@ -246,7 +246,8 @@ Off by default. The web Render panel has its own upload choice. An uploaded film
 its Immich description (and its story summary, when the experimental `title_screens.llm_titles` is
 on), and tags naming the release that made it and the day. `film_tags: true` also tags it with
 its memory type, years and stories. It is dated by what it is about (the end of its period, or
-the day itself for On This Day); `film_date: created` dates it when it was made.
+the day itself for On This Day, capped at the time the film is made); `film_date: created` dates
+it when it was made.
 [Privacy](./privacy.md#what-immich-sees) lists every write.
 
 ## Outside calls

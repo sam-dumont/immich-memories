@@ -139,6 +139,7 @@ def _birthday_window(client, tmp_path, output=None):
         "hemisphere": "north",
         "years_back": None,
         "on_this_day_target": None,
+        "allow_unfinished_period": False,
     }
     return birthday_window_from_immich(
         client,

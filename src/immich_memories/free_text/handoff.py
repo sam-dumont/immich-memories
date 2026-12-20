@@ -9,7 +9,7 @@ show makes no film and says why.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Literal
 
@@ -19,6 +19,7 @@ from immich_memories.free_text.pool_questions import tally
 from immich_memories.free_text.reading import Asker, choose
 from immich_memories.free_text.translate import Ask
 from immich_memories.timeperiod import DateRange
+from immich_memories.unfinished_period import OVERRIDE_FLAG, refusal, unfinished_until
 
 _WHICH_EVENT = """The owner asked for a film of one occasion (owner_request). The library found these
 occasions on that day. Which one is the occasion asked for? Pick one. Reason first. Return JSON."""
@@ -150,4 +151,28 @@ def _special_day(
         rule += f"; the model picked the day's occasion ({tally(votes)})"
     return Film(
         "special_day", Reason("", rule, f"{day}, {picked}"), day=day, event_id=event.event_id
+    )
+
+
+def refuse_unfinished(film: Film, ask: Ask, *, today: date, allowed: bool) -> Film:
+    """No film of a request whose dates end in a period that is not over yet (#3185).
+
+    "This year", or an age range still running, is filmable once it ends, unless the person
+    asking allows it for this one film. A request with no end date is about everything up to
+    now, as a person's film with no dates is, and stays allowed.
+    """
+    when = ask.translation.when
+    if film.route == "none" or when.end is None:
+        return film
+    ready = unfinished_until(None, [when.end], today)
+    if ready is None:
+        return film
+    if allowed:
+        # The trace, and so the run's report, says the film was made early on purpose.
+        made_early = f"{film.reason.rule}; made before its period is over, with {OVERRIDE_FLAG}"
+        return replace(film, reason=replace(film.reason, rule=made_early))
+    label = f"{when.start.isoformat() if when.start else 'Any time'} to {when.end.isoformat()}"
+    return Film(
+        "none",
+        Reason("", "not possible yet: the period it asks for is not over", refusal(label, ready)),
     )

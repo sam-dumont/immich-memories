@@ -364,6 +364,7 @@ immich-memories generate [OPTIONS]
 | `--subtitle` | text | - | Override video subtitle text |
 | `--include-live-photos`, `--no-live-photos` | boolean | - | Include Live Photo clips: one plays as motion when its clip (merged when burst-captured) lasts at least 2.5 s and moves |
 | `--include-photos`, `--no-photos` | boolean | - | Include photos as animated Ken Burns clips (blur background, face-aware pan) |
+| `--allow-unfinished-period` | boolean | false | Make this one film of a period that is not over yet (this year, this month, an --end still ahead); it ends today. Without it such a film is refused until 3 days after the period ends. Never set by automation |
 | `--accept-any-provenance` | boolean | false | Keep forwarded and re-encoded media for this memory; date, person, privacy, and Live Photo boundaries still apply |
 | `--photo-duration` | float | - | Duration per photo clip in seconds (default: 4.0) |
 | `--trip-index` | integer | - | Select a specific trip by index (use with --memory-type trip) |
@@ -919,6 +920,7 @@ immich-memories runs render [OPTIONS] [RUN_ID]
 | `--privacy-mode` | boolean | false | Demo mode: blur every clip frame, scramble the audio, fake the person names |
 | `--upload-to-immich`, `--no-upload-to-immich` | boolean | - | Upload the film to Immich after rendering, or keep it local for this run (default: upload.enabled) |
 | `--album` | text | - | Immich album for the upload |
+| `--allow-unfinished-period` | boolean | false | Render this run although its period is not over yet; asked again on every render, never kept with the run |
 | `--progress-file` | file | - | Keep the render's progress in this JSON file, for a watcher such as the web client |
 
 **Arguments:**
