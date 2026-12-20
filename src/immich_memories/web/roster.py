@@ -34,7 +34,12 @@ from immich_memories.people.editor import (
 )
 from immich_memories.people.groups import add_group, list_groups, remove_group
 from immich_memories.people.relationships import RELATIONSHIP_CHOICES
-from immich_memories.people.vanished_faces import heal_store, picture_counter
+from immich_memories.people.vanished_faces import (
+    faces_found_by_name,
+    heal_store,
+    name_search,
+    picture_counter,
+)
 from immich_memories.web.dependencies import current_config
 from immich_memories.web.schemas import (
     FamilyTree,
@@ -80,6 +85,7 @@ def face_follower(config: RosterConfig) -> Callable[[Store], None]:
             ) as client:
                 client.get_api_version(retry=False)
                 roster = {p.id: p.name for p in client.get_all_people(with_hidden=True)}
+                roster |= faces_found_by_name(load_document(store), roster, name_search(client))
                 heal_store(store, roster, picture_counter(client))
         except Exception as error:  # noqa: BLE001 - the page opens as saved whatever Immich says
             logger.warning(

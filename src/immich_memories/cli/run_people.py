@@ -38,7 +38,12 @@ from immich_memories.cli._helpers import print_error, print_success, print_warni
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT, ImmichConfig
 from immich_memories.db import open_store
 from immich_memories.people.companion import load_document
-from immich_memories.people.vanished_faces import heal_store, picture_counter
+from immich_memories.people.vanished_faces import (
+    faces_found_by_name,
+    heal_store,
+    name_search,
+    picture_counter,
+)
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Person
@@ -143,8 +148,9 @@ def resolve_run_people(
     lost: Sequence[StorePerson] = ()
     primary = _primary_faces(held, accounts, native, roster)
     if primary is not None:
-        counter = native.opened[PRIMARY_ACCOUNT].client if native is not None else client
-        held, lost = _live_faces(store, primary, picture_counter(counter))
+        reader = native.opened[PRIMARY_ACCOUNT].client if native is not None else client
+        primary |= faces_found_by_name(load_document(store), primary, name_search(reader))
+        held, lost = _live_faces(store, primary, picture_counter(reader))
     _refuse_lost(expression.leaf_values if expression else person_names, lost)
     try:
         if expression is not None:

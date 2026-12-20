@@ -703,6 +703,9 @@ class ImmichClient:
     async def get_person_by_name(self, name: str) -> Person | None:
         return await self.people.get_person_by_name(name)
 
+    async def search_people_by_name(self, name: str) -> list[Person]:
+        return await self.people.search_people_by_name(name)
+
     # ---- Delegate to AlbumService ----
 
     async def get_albums(self) -> list[dict]:

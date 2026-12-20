@@ -282,6 +282,20 @@
    },
    "query": {}
   },
+  "GET /search/person": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "withHidden": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
+  },
   "GET /server/ping": {
    "body": null,
    "path": {},
@@ -1485,6 +1499,20 @@
     }
    },
    "query": {}
+  },
+  "GET /search/person": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "withHidden": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
   },
   "GET /server/ping": {
    "body": null,
@@ -6752,6 +6780,20 @@
    },
    "query": {}
   },
+  "GET /search/person": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "withHidden": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
+  },
   "GET /server/ping": {
    "body": null,
    "path": {},
@@ -12016,6 +12058,20 @@
     }
    },
    "query": {}
+  },
+  "GET /search/person": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "withHidden": {
+     "required": false,
+     "type": "boolean"
+    }
+   }
   },
   "GET /server/ping": {
    "body": null,

@@ -51,6 +51,7 @@ ENDPOINTS: tuple[tuple[str, str], ...] = (
     ("GET", "/people/{id}"),
     ("GET", "/people/{id}/statistics"),
     ("GET", "/people/{id}/thumbnail"),
+    ("GET", "/search/person"),
     ("POST", "/search/metadata"),
     ("POST", "/search/statistics"),
     ("GET", "/server/ping"),

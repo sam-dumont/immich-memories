@@ -84,6 +84,19 @@ class FakeHousehold:
             return httpx.Response(
                 200, json={"people": people[start:end], "hasNextPage": end < len(people)}
             )
+        if request.url.path.endswith("/search/person"):
+            # Immich matches the start of any word of the name, case-insensitively.
+            wanted = request.url.params["name"].casefold()
+            people = [*self.roster.get(key, []), *self.direct_people.get(key, [])]
+            return httpx.Response(
+                200,
+                json=[
+                    p
+                    for p in people
+                    if any(word.startswith(wanted) for word in p["name"].casefold().split())
+                    or p["name"].casefold().startswith(wanted)
+                ],
+            )
         if "/people/" in request.url.path:
             face = request.url.path.rsplit("/", 1)[1]
             person = next(

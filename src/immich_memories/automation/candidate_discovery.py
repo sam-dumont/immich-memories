@@ -47,7 +47,12 @@ from immich_memories.home_country import known_home_country
 from immich_memories.people.companion import load_document
 from immich_memories.people.context import load_people_prompt_context
 from immich_memories.people.groups import SavedGroup, list_groups
-from immich_memories.people.vanished_faces import heal_store, picture_counter
+from immich_memories.people.vanished_faces import (
+    faces_found_by_name,
+    heal_store,
+    name_search,
+    picture_counter,
+)
 from immich_memories.timeperiod import DateRange, same_day_in_year
 from immich_memories.tracking.models import RunMetadata
 
@@ -591,6 +596,7 @@ def _followed_canon(store: Any, document: dict, primary: OpenAccount) -> dict[tu
     if not _primary_store_faces(document):
         return {}
     roster = {person.id: person.name for person in primary.client.get_all_people(with_hidden=True)}
+    roster |= faces_found_by_name(document, roster, name_search(primary.client))
     healed = _healed(store, document, roster, picture_counter(primary.client))
     faces = follow_vanished_faces(store_people(healed), roster)
     for person, _face in faces.followed:
