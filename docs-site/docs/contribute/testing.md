@@ -327,3 +327,10 @@ favourites on absorbed copies, read-only keys and upstream person merges. The 3.
 check people-sharing roles and revocation. The 3.2 fixture connects manually assigned faces
 through the disposable database; it does not test recognition accuracy. Production fetching
 never writes cluster or sharing state. The pinned versions are 3.2.4, 3.3.3, 3.4.3 and 4.0.0.
+
+`make test-native-sharing-worker` takes the same `NATIVE_GATE_VERSION` and `NATIVE_GATE_DATABASE`
+and renders a real film from that household on a local render worker, then renders its run again
+with `runs render`. A proxy in front of Immich notes which account read each original, so the test
+checks that the worker fetched the primary's pictures with the primary key and the partner's with
+the partner key, both times. Upload and notifications stay off. It takes about five minutes and
+runs locally only.

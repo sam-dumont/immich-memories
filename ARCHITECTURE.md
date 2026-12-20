@@ -1931,4 +1931,6 @@ explicitly. Automation expands saved canonical aliases only across accounts prov
 same native identity on the same server. People counts use each account's owned pictures, since
 Immich's statistics also include partner-visible assets. The web linking view uses these native
 identities without rewriting saved bindings. Live validation against the pinned final server,
-with both store backends, lives in `tests/integration/native_sharing/`.
+with both store backends, lives in `tests/integration/native_sharing/`; its worker film
+(`make test-native-sharing-worker`) renders a two-owner cut on a local render worker and again
+with `runs render`, behind a proxy that records which account read each original.

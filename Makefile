@@ -528,7 +528,13 @@ NATIVE_GATE_PORT ?= 2304
 NATIVE_GATE_DATABASE ?= sqlite
 NATIVE_GATE_HOME = $(CURDIR)/$(IMMICH_GATE_DIR)/home-native-$(NATIVE_GATE_VERSION)-$(NATIVE_GATE_DATABASE)
 NATIVE_GATE_STATE = $(CURDIR)/$(IMMICH_GATE_DIR)/$(NATIVE_GATE_VERSION)
-.PHONY: test-native-sharing native-sharing-run
+# The worker film renders twice on a local render worker (~5 min): its own target, local only.
+NATIVE_WORKER_FILM_TEST = tests/integration/native_sharing/test_native_worker_film.py
+NATIVE_GATE_TESTS ?= tests/integration/native_sharing --ignore=$(NATIVE_WORKER_FILM_TEST)
+.PHONY: test-native-sharing native-sharing-run test-native-sharing-worker
+test-native-sharing-worker:  ## A two-owner native film rendered, then rerun, on a local render worker (NATIVE_GATE_VERSION, NATIVE_GATE_DATABASE)
+	$(MAKE) --no-print-directory test-native-sharing NATIVE_GATE_TESTS=$(NATIVE_WORKER_FILM_TEST)
+
 test-native-sharing:  ## Pinned native identities + owner reads; NATIVE_GATE_VERSION=v32-sharing|v33-sharing|v34-sharing|v4-sharing|rc-sharing
 	@case "$(NATIVE_GATE_DATABASE)" in sqlite|postgresql) ;; \
 		*) echo "NATIVE_GATE_DATABASE must be sqlite or postgresql"; exit 2 ;; esac
@@ -548,7 +554,7 @@ test-native-sharing:  ## Pinned native identities + owner reads; NATIVE_GATE_VER
 native-sharing-run:
 	@mkdir -p $(NATIVE_GATE_HOME)
 	IMMICH_SHARING_STATE=$(NATIVE_GATE_STATE)/state.json uv run env HOME=$(NATIVE_GATE_HOME) \
-		pytest tests/integration/native_sharing -m integration -v --tb=short -p no:cacheprovider \
+		pytest $(NATIVE_GATE_TESTS) -m integration -v --tb=short -p no:cacheprovider \
 		--junitxml=tests/native-sharing-$(NATIVE_GATE_VERSION)-$(NATIVE_GATE_DATABASE)-junit.xml
 
 IMMICH_GATE_DATABASE ?= sqlite
