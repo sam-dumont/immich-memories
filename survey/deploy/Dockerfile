@@ -23,6 +23,8 @@ ENV PATH="/srv/.venv/bin:$PATH" SURVEY_HOST=0.0.0.0 SURVEY_PORT=8000 PYTHONDONTW
 # arrives slowly, so a few hundred idle sockets lock everyone out. Put a buffering reverse proxy
 # with header and body read timeouts in front, and keep the Service cluster-internal.
 EXPOSE 8000
+# The metrics port (SURVEY_METRICS_PORT, 9100): for the monitoring system only, never routed publicly.
+EXPOSE 9100
 # app.serve starts uvicorn with access logs off (the request line and client address must never
 # be written down) and with proxy headers off unless SURVEY_FORWARDED_ALLOW_IPS lists the proxy.
 # The migration job runs the same image: python -m app.migrate

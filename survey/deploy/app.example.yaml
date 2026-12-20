@@ -100,7 +100,11 @@ spec:
         - name: survey
           # Pin by digest (docker buildx imagetools inspect), never :latest.
           image: registry.example.org/survey@sha256:0000000000000000000000000000000000000000000000000000000000000000
-          ports: [{containerPort: 8000}]
+          ports:
+            - {containerPort: 8000}
+            # Counters by refusal reason, on their own port. Never add it to the Service below or
+            # the Ingress; the NetworkPolicy survey-metrics admits the monitoring namespace only.
+            - {name: metrics, containerPort: 9100}
           env:
             - name: SURVEY_DATABASE_URL   # the least-privilege runtime role, not the owner
               valueFrom: {secretKeyRef: {name: survey-db-runtime, key: uri}}
@@ -170,6 +174,7 @@ spec:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: ingress}
       ports: [{port: 8000}]
+    # The metrics port is NOT open to the ingress: see the survey-metrics policy below.
   egress:
     - to:
         - podSelector: {matchLabels: {cnpg.io/cluster: survey-db}}
@@ -180,6 +185,31 @@ spec:
           podSelector: {matchLabels: {k8s-app: kube-dns}}
       ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
 ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: survey-metrics
+  namespace: survey
+spec:
+  # Policies add up: this one opens the metrics port to the monitoring namespace, and the
+  # survey-app policy above does not, so nothing else can reach it. Adjust the selector.
+  podSelector: {matchLabels: {app: survey}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: monitoring}
+      ports: [{port: 9100}]
+---
+# EXAMPLE scrape config for the Prometheus operator (VictoriaMetrics' VMPodScrape is the same
+# idea). PodMonitor, because the port is on the pod and not on the public Service:
+#
+# apiVersion: monitoring.coreos.com/v1
+# kind: PodMonitor
+# metadata: {name: survey, namespace: survey}
+# spec:
+#   selector: {matchLabels: {app: survey}}
+#   podMetricsEndpoints: [{port: metrics, path: /metrics, interval: 30s}]
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

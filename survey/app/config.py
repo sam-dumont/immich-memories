@@ -69,6 +69,10 @@ class Settings:
     # waits for a slot.
     pow_slots: int = field(default_factory=lambda: min(os.cpu_count() or 1, 2))
     pow_wait_s: float = 2.0
+    # Where the metrics are served (app/metrics_server.py), bound to `host`. 0 starts no server:
+    # for tests and embedding; from_env always gives a real port.
+    host: str = "127.0.0.1"
+    metrics_port: int = 0
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -84,6 +88,8 @@ class Settings:
             daily_per_v6_32=whole_number(
                 env, "SURVEY_DAILY_PER_V6_32", 10 * per_block, low=1, high=1_000_000
             ),
+            host=env.get("SURVEY_HOST", "127.0.0.1"),
+            metrics_port=whole_number(env, "SURVEY_METRICS_PORT", 9100, low=1, high=65_535),
             migrate_database_url=env.get("SURVEY_MIGRATE_DATABASE_URL", ""),
             migrate_on_start=env.get("SURVEY_MIGRATE_ON_START", "1") != "0",
             pow_slots=whole_number(

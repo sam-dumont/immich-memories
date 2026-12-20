@@ -85,11 +85,19 @@ SURVEY_DIR = Path(__file__).resolve().parent.parent
 KEY = "75fd3b07d127931f7b5a4b1e415c9526608e69fce6702e1a05f8b3d07b00b766"  # gitleaks:allow
 
 
+def free_metrics_port() -> int:
+    """Each server process gets its own metrics port: the default 9100 would collide."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 def start_process(port: int, dsn: str, **extra: str) -> subprocess.Popen:
     env = {
         **os.environ,
         "SURVEY_HOST": "127.0.0.1",
         "SURVEY_PORT": str(port),
+        "SURVEY_METRICS_PORT": str(free_metrics_port()),
         "SURVEY_DATABASE_URL": dsn,
         "SURVEY_ALTCHA_HMAC_KEY": KEY,
         **extra,

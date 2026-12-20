@@ -127,11 +127,19 @@ def raw_exchange(port: int, request: bytes) -> bytes:
         return b"".join(chunks)
 
 
+def free_metrics_port() -> int:
+    """Each server process gets its own metrics port: the default 9100 would collide."""
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
 def start_server(port: int, dsn: str, **extra: str) -> subprocess.Popen:
     env = {
         **os.environ,
         "SURVEY_HOST": "127.0.0.1",
         "SURVEY_PORT": str(port),
+        "SURVEY_METRICS_PORT": str(free_metrics_port()),
         "SURVEY_DATABASE_URL": dsn,
         "SURVEY_ALTCHA_HMAC_KEY": KEY_FOR_PROCESSES,
         **extra,
