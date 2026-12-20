@@ -280,6 +280,22 @@ async def test_the_runtime_role_can_serve_and_nothing_more(runtime_role):
     assert len(rows()) == 1
 
 
+async def test_the_runtime_role_can_connect_where_public_cannot(runtime_role):
+    # CloudNativePG's databases don't let PUBLIC connect: the migration grants CONNECT itself.
+    _fresh_schema()
+    with psycopg.connect(TEST_DSN, autocommit=True) as conn:
+        database = conn.execute("SELECT current_database()").fetchone()[0]
+        conn.execute(f'REVOKE CONNECT ON DATABASE "{database}" FROM PUBLIC')
+    try:
+        await apply_migrations(TEST_DSN, runtime_role=runtime_role)
+        with psycopg.connect(_as_runtime(runtime_role), autocommit=True) as conn:
+            assert conn.execute("SELECT 1").fetchone() == (1,)
+    finally:
+        with psycopg.connect(TEST_DSN, autocommit=True) as conn:
+            conn.execute(f'GRANT CONNECT ON DATABASE "{database}" TO PUBLIC')
+            conn.execute(f'REVOKE CONNECT ON DATABASE "{database}" FROM {runtime_role}')
+
+
 async def test_the_runtime_role_cannot_run_migrations(runtime_role):
     _fresh_schema()
     await apply_migrations(TEST_DSN, runtime_role=runtime_role)

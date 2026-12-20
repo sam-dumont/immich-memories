@@ -158,7 +158,9 @@ below depends on the browser.
   10 seconds to arrive is cut off with 408.
 - **Database roles**: the service should not run as the database owner. `python -m app.migrate`
   (run as a Job with the owner's DSN in `SURVEY_MIGRATE_DATABASE_URL`, and `SURVEY_RUNTIME_ROLE`
-  naming the runtime role) creates the tables and leaves that role with only: INSERT on
+  naming the runtime role) creates the tables and leaves that role with only: CONNECT on the
+  database (granted to the role itself: some hosts, CloudNativePG among them, don't let `PUBLIC`
+  connect), INSERT on
   `survey_responses` plus SELECT of its `day` column (the daily cap counts today's rows), INSERT on
   `used_challenges`, and EXECUTE on `prune_used_challenges()`, a `SECURITY DEFINER` function that
   deletes only challenges that expired more than two minutes ago. It cannot read an answer back,
