@@ -64,11 +64,11 @@ model). The web client shows the same warning in its preview, before it starts.
 
 In the web UI, open **Describe the film in your own words** under the memory types on **New memory** and inspect the preview. Read
 the translated people, dates, places and subject. Check the pool: a plausible sentence does not
-guarantee the right pictures. The preview's verdict is one of four: **possible** (enough
+guarantee the right pictures. The preview's verdict is one of five: **possible** (enough
 pictures, the film is made), **thin** (fewer, a short film is made and the run says why),
-**not possible** (the pool is empty) or **needs preparation** (the window above). A sentence
-about a period that is not over yet ("this year") makes no film until 3 days after it ends; tick
-**Make it anyway** under the verdict to make that one film now, ending today
+**not possible** (the pool is empty), **needs preparation** (the window above) or **not yet**.
+A sentence about a period that is not over yet ("this year") is **not yet**: no film until 3 days
+after it ends. Tick **Make it anyway** under the verdict to make that one film now, ending today
 (`--allow-unfinished-period` on the command line). When it looks right:
 
 ```bash

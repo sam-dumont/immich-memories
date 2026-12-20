@@ -11,7 +11,7 @@ import copy
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from immich_memories.free_text.handoff import Film
+from immich_memories.free_text.handoff import Film, verdict_of
 from immich_memories.free_text.library import LibraryPerson
 from immich_memories.free_text.linking import Reason
 from immich_memories.free_text.pool import Translation
@@ -54,7 +54,7 @@ def trace_blocks(
         ("FACTS", list(translation.facts.reasons)),
         ("POOL", [path, *steps, *occasion]),
         ("RULES", rules.lines() if rules else []),
-        ("VERDICT", [f"{pool.verdict}: {pool.why}"]),
+        ("VERDICT", [f"{verdict_of(ask, film)}: {pool.why}"]),
         ("FILM", [film.line()] if film else []),
     ]
     return [(head, said) for head, said in blocks if said]
@@ -79,7 +79,7 @@ def trace_record(
         "blocks": [{"head": head, "lines": said} for head, said in blocks],
         "pool": pool_counts(ask),
         "rules": rules.record() if rules else None,
-        "verdict": ask.pool.verdict,
+        "verdict": verdict_of(ask, film),
         "why": ask.pool.why,
         "film": {"route": film.route, "line": film.line(), "outcome": film.reason.outcome},
         "unfinished_period": (
@@ -144,7 +144,7 @@ def save_with_run(
         "request": ask.request,
         "trace": trace,
         "translation": dict(record or {}),
-        "verdict": pool.verdict,
+        "verdict": verdict_of(ask, film),
         "film": film.route if film else None,
         "spec": _spec(translation, [name for name, _ in people_roles]),
         "funnel": {"in_scope": scoped[-1] if scoped else 0, "pool": len(pool.pictures)},

@@ -157,7 +157,7 @@ French title.
 line usually says where. A subject count of 3 means the captioner never writes your word. A count
 that barely moves means the filter did nothing.
 
-`VERDICT` is one of four:
+`VERDICT` is one of five:
 
 | Verdict | Meaning | What happens |
 |---|---|---|
@@ -165,6 +165,7 @@ that barely moves means the filter did nothing.
 | thin | fewer than 12 | a short film is made, and the run says why |
 | not possible | the pool is empty, on a library the request's window has already read | no film; the trace names the filter that emptied it |
 | needs preparation | a caption-dependent request's window has not been read yet | the run warns, prepares the window, then answers with one of the other three |
+| not yet | the pool fits, but the period the request asks for is not over | no film until 3 days after it ends, unless allowed for this one film (`--allow-unfinished-period`) |
 
 A computed selection ("the first picture of each person") is never called thin, however short.
 The run does not pad a request it cannot show with something else. `needs preparation` is never

@@ -158,7 +158,7 @@ _REFUSED_PREVIEW = {
     ],
     "pool": {"pictures": 14, "photos": 14, "videos": 0},
     "rules": None,
-    "verdict": "possible",
+    "verdict": "not yet",
     "why": "14 pictures",
     "film": {"route": "none", "line": "no film", "outcome": "not over yet"},
     "preparation": None,
@@ -216,6 +216,10 @@ def test_the_free_text_panel_makes_a_period_not_over_only_when_asked(page, launc
     expect(box).not_to_be_checked()
     make = panel.get_by_role("button", name="Make the film")
     expect(make).to_have_count(0)
+    # The badge agrees with the refusal: the pool fits, but the film is not possible yet.
+    summary = panel.get_by_label("Preview", exact=True)
+    expect(summary.get_by_text("Not yet", exact=True)).to_be_visible()
+    expect(summary.get_by_text("Possible", exact=True)).to_have_count(0)
     _evidence(panel, "unfinished-period-ask")
 
     box.check()

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 18:57+0100\n"
+"POT-Creation-Date: 2026-12-20 20:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: web/lib/AskPanel.svelte:145
+#: web/lib/AskPanel.svelte:147
 msgid ""
 "A film from a sentence needs the model tier: set advanced.llm.base_url and advanced.llm.model"
 " to the reader that answers it (tier: full)."
@@ -689,7 +689,7 @@ msgstr "날짜"
 msgid "Day (MM-DD)"
 msgstr "날짜 (MM-DD)"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Decided while cutting"
 msgstr "편집 중에 결정"
 
@@ -709,11 +709,11 @@ msgstr "Immich에 전달했습니다. 디스크 공간을 아끼기 위해 로�
 msgid "Demo mode"
 msgstr "데모 모드"
 
-#: web/lib/AskPanel.svelte:135
+#: web/lib/AskPanel.svelte:137
 msgid "Describe the film in your own words"
 msgstr "원하는 영상을 직접 설명하기"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "Describe the film you want"
 msgstr "만들고 싶은 영상을 설명하세요"
 
@@ -1031,7 +1031,7 @@ msgstr "그 해의 모든 여행"
 msgid "Excluded file name patterns"
 msgstr "제외할 파일 이름 패턴"
 
-#: web/lib/AskPanel.svelte:138
+#: web/lib/AskPanel.svelte:140
 msgid "Experimental"
 msgstr "실험적"
 
@@ -1103,7 +1103,7 @@ msgstr "소재 미리보기를 가져오는 중"
 msgid "Fetching video clip previews"
 msgstr "동영상 클립 미리보기 가져오는 중"
 
-#: web/lib/AskPanel.svelte:190
+#: web/lib/AskPanel.svelte:192
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "조건에 맞는 소재가 12개 미만이라 짧은 영상이 만들어집니다."
 
@@ -1274,7 +1274,7 @@ msgstr "요청을 이해한 방식"
 msgid "How the rules got here"
 msgstr "규칙에 따라 선별한 과정"
 
-#: web/lib/AskPanel.svelte:244
+#: web/lib/AskPanel.svelte:246
 msgid "How the sentence was read"
 msgstr "문장을 이해한 방식"
 
@@ -1547,11 +1547,11 @@ msgstr "앨범 만들기"
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "그래도 만들기: 이 기간이 끝나지 않아 영상은 오늘까지만 담깁니다"
 
-#: web/lib/AskPanel.svelte:160
+#: web/lib/AskPanel.svelte:162
 msgid "Make the film"
 msgstr "영상 만들기"
 
-#: web/lib/AskPanel.svelte:184
+#: web/lib/AskPanel.svelte:186
 msgid "Making the film prepares them first."
 msgstr "영상을 만들기 전에 소재를 준비합니다."
 
@@ -1797,7 +1797,7 @@ msgid ""
 "tree draws itself."
 msgstr "아직 확인된 가족 관계가 없습니다. 아래에서 누군가에게 부모, 배우자 또는 형제자매를 지정하면 가계도가 저절로 그려집니다."
 
-#: web/lib/AskPanel.svelte:188
+#: web/lib/AskPanel.svelte:190
 msgid ""
 "No film: the library cannot show this. Try other words, or read below what each part of the "
 "sentence found."
@@ -1841,7 +1841,7 @@ msgstr "이 필터에 맞는 소재가 없습니다."
 msgid "No reason recorded for this picture."
 msgstr "이 소재를 선택한 이유가 기록되지 않았습니다."
 
-#: web/lib/AskPanel.svelte:225
+#: web/lib/AskPanel.svelte:227
 msgid "No rule the preview can check would drop a picture."
 msgstr "미리보기에서 확인한 규칙으로 제외될 소재는 없습니다."
 
@@ -1887,7 +1887,7 @@ msgstr ""
 msgid "North"
 msgstr "북반구"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "직접 요청한 영상에는 적용되지 않음"
 
@@ -1902,6 +1902,10 @@ msgstr "관계 없는 상대"
 #: web/lib/people/AccountLinks.svelte:65
 msgid "Not the same person"
 msgstr "같은 사람 아님"
+
+#: web/lib/AskPanel.svelte:40
+msgid "Not yet"
+msgstr "아직"
 
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
@@ -2114,7 +2118,7 @@ msgstr "소재 검토"
 msgid "Pictures just read"
 msgstr "방금 분석한 소재"
 
-#: web/lib/AskPanel.svelte:252
+#: web/lib/AskPanel.svelte:254
 msgid "Pictures left after each step"
 msgstr "각 단계에서 남은 소재"
 
@@ -2215,7 +2219,7 @@ msgstr "렌더링 준비 중"
 msgid "Preset"
 msgstr "프리셋"
 
-#: web/lib/AskPanel.svelte:158 web/lib/AskPanel.svelte:168
+#: web/lib/AskPanel.svelte:160 web/lib/AskPanel.svelte:170
 msgid "Preview"
 msgstr "미리보기"
 
@@ -2684,7 +2688,7 @@ msgstr "스마트(페이드와 컷)"
 msgid "Soft romantic"
 msgstr "부드럽고 로맨틱하게"
 
-#: web/lib/AskPanel.svelte:216
+#: web/lib/AskPanel.svelte:218
 msgid "Some of its pictures"
 msgstr "해당 소재 일부"
 
@@ -2924,7 +2928,7 @@ msgstr "로컬 영상을 삭제했습니다. 이제 Immich에 보관됩니다."
 msgid "The model had nothing to say about this picture."
 msgstr "모델이 이 소재에 대해 남긴 말이 없습니다."
 
-#: web/lib/AskPanel.svelte:148
+#: web/lib/AskPanel.svelte:150
 msgid ""
 "The model reads your words against your prepared library. Preview first: it shows what each "
 "part of the sentence became and how many pictures fit, and films nothing."
@@ -2956,7 +2960,7 @@ msgstr ""
 msgid "The pool"
 msgstr "후보 소재"
 
-#: web/lib/AskPanel.svelte:114
+#: web/lib/AskPanel.svelte:116
 msgid "The preview could not start."
 msgstr "미리보기를 시작할 수 없습니다."
 
@@ -3001,7 +3005,7 @@ msgstr "설정을 저장하지 못했습니다."
 msgid "The upload failed."
 msgstr "업로드에 실패했습니다."
 
-#: web/lib/AskPanel.svelte:193
+#: web/lib/AskPanel.svelte:195
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "미리보기 이후 요청 내용이 바뀌었습니다. 영상을 만들기 전에 다시 미리 보세요."
 
@@ -3321,7 +3325,7 @@ msgstr "자동화가 다음에 만들 내용으로, `auto suggest`가 출력하�
 msgid "What is {name} to {other}?"
 msgstr "{other} 님에게 {name} 님은 어떤 관계인가요?"
 
-#: web/lib/AskPanel.svelte:200
+#: web/lib/AskPanel.svelte:202
 msgid "What the editor's rules would drop"
 msgstr "편집 규칙에 따라 제외될 소재"
 
@@ -3568,7 +3572,7 @@ msgstr "아직 알 수 없음"
 msgid "often in the same pictures"
 msgstr "같은 사진에 자주 등장"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
 msgstr "우리 고양이와 함께한 시간"
 
@@ -3857,36 +3861,36 @@ msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
 msgstr[0] "가족 관계가 없는 {n}명은 제외되었습니다."
 
-#: web/lib/AskPanel.svelte:175
+#: web/lib/AskPanel.svelte:177
 #, python-brace-format
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "사진 {n}장"
 
-#: web/lib/AskPanel.svelte:174
+#: web/lib/AskPanel.svelte:176
 #, python-brace-format
 msgid "{n} picture"
 msgid_plural "{n} pictures"
 msgstr[0] "소재 {n}개"
 
-#: web/lib/AskPanel.svelte:183
+#: web/lib/AskPanel.svelte:185
 #, python-brace-format
 msgid "{n} picture in this period isn't prepared yet; preparing it first takes about {amount}"
 msgid_plural "{n} pictures in this period aren't prepared yet; preparing them first takes about {amount}"
 msgstr[0] "이 기간의 소재 {n}개가 아직 준비되지 않았습니다. 준비하는 데 약 {amount}가 걸립니다"
 
-#: web/lib/AskPanel.svelte:176
+#: web/lib/AskPanel.svelte:178
 #, python-brace-format
 msgid "{n} video"
 msgid_plural "{n} videos"
 msgstr[0] "동영상 {n}개"
 
-#: web/lib/AskPanel.svelte:205
+#: web/lib/AskPanel.svelte:207
 #, python-brace-format
 msgid "{passed} of {checked} pictures pass the rules checked before cutting."
 msgstr "소재 {checked}개 중 {passed}개가 편집 전에 확인할 수 있는 조건을 충족합니다."
 
-#: web/lib/AskPanel.svelte:203
+#: web/lib/AskPanel.svelte:205
 #, python-brace-format
 msgid ""
 "{passed} of {checked} prepared pictures pass the rules checked before cutting; {unread} are "
@@ -3903,7 +3907,7 @@ msgstr "이 단계의 {percent}%"
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period}이(가) 아직 끝나지 않았습니다. 이 기간의 영상은 {date}부터 만들 수 있습니다."
 
-#: web/lib/AskPanel.svelte:173
+#: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}: {photos}, {videos}"
