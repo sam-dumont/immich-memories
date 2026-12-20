@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 18:57+0100\n"
+"POT-Creation-Date: 2026-12-20 20:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: web/lib/AskPanel.svelte:145
+#: web/lib/AskPanel.svelte:147
 msgid ""
 "A film from a sentence needs the model tier: set advanced.llm.base_url and advanced.llm.model"
 " to the reader that answers it (tier: full)."
@@ -699,7 +699,7 @@ msgstr "Tag"
 msgid "Day (MM-DD)"
 msgstr "Tag (MM-DD)"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Decided while cutting"
 msgstr "Beim Schnitt entschieden"
 
@@ -719,11 +719,11 @@ msgstr "An Immich übergeben. Die lokale Datei wurde entfernt, um Speicherplatz 
 msgid "Demo mode"
 msgstr "Demomodus"
 
-#: web/lib/AskPanel.svelte:135
+#: web/lib/AskPanel.svelte:137
 msgid "Describe the film in your own words"
 msgstr "Beschreibe den Film mit eigenen Worten"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "Describe the film you want"
 msgstr "Beschreibe den Film, den du willst"
 
@@ -1051,7 +1051,7 @@ msgstr "Jede Reise des Jahres"
 msgid "Excluded file name patterns"
 msgstr "Ausgeschlossene Dateinamenmuster"
 
-#: web/lib/AskPanel.svelte:138
+#: web/lib/AskPanel.svelte:140
 msgid "Experimental"
 msgstr "Experimentell"
 
@@ -1124,7 +1124,7 @@ msgstr "Bildvorschauen werden geladen"
 msgid "Fetching video clip previews"
 msgstr "Vorschauen der Videoclips abrufen"
 
-#: web/lib/AskPanel.svelte:190
+#: web/lib/AskPanel.svelte:192
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Weniger als 12 Bilder passen: Der Film wird kurz."
 
@@ -1295,7 +1295,7 @@ msgstr "Wie deine Anfrage verstanden wurde"
 msgid "How the rules got here"
 msgstr "Wie die Regeln zu dieser Auswahl geführt haben"
 
-#: web/lib/AskPanel.svelte:244
+#: web/lib/AskPanel.svelte:246
 msgid "How the sentence was read"
 msgstr "Wie der Satz verstanden wurde"
 
@@ -1571,11 +1571,11 @@ msgstr "Album erstellen"
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "Trotzdem erstellen: Dieser Zeitraum ist nicht vorbei, der Film endet mit heute"
 
-#: web/lib/AskPanel.svelte:160
+#: web/lib/AskPanel.svelte:162
 msgid "Make the film"
 msgstr "Film erstellen"
 
-#: web/lib/AskPanel.svelte:184
+#: web/lib/AskPanel.svelte:186
 msgid "Making the film prepares them first."
 msgstr "Die Bilder werden vorbereitet, bevor der Film erstellt wird."
 
@@ -1829,7 +1829,7 @@ msgstr ""
 "Noch keine Familienbeziehung bestätigt. Gib unten jemandem ein Elternteil, einen Partner oder"
 " ein Geschwister, und der Stammbaum zeichnet sich selbst."
 
-#: web/lib/AskPanel.svelte:188
+#: web/lib/AskPanel.svelte:190
 msgid ""
 "No film: the library cannot show this. Try other words, or read below what each part of the "
 "sentence found."
@@ -1877,7 +1877,7 @@ msgstr "Keine Bilder entsprechen diesem Filter."
 msgid "No reason recorded for this picture."
 msgstr "Für dieses Bild wurde kein Grund aufgezeichnet."
 
-#: web/lib/AskPanel.svelte:225
+#: web/lib/AskPanel.svelte:227
 msgid "No rule the preview can check would drop a picture."
 msgstr "Keine Regel, die die Vorschau prüfen kann, würde ein Bild aussortieren."
 
@@ -1924,7 +1924,7 @@ msgstr ""
 msgid "North"
 msgstr "Nord"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "Gilt nicht für einen Film, den du angefragt hast"
 
@@ -1939,6 +1939,10 @@ msgstr "Nicht verwandt mit"
 #: web/lib/people/AccountLinks.svelte:65
 msgid "Not the same person"
 msgstr "Nicht dieselbe Person"
+
+#: web/lib/AskPanel.svelte:40
+msgid "Not yet"
+msgstr "Noch nicht"
 
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
@@ -2153,7 +2157,7 @@ msgstr "Bildprüfung"
 msgid "Pictures just read"
 msgstr "Zuletzt analysierte Bilder"
 
-#: web/lib/AskPanel.svelte:252
+#: web/lib/AskPanel.svelte:254
 msgid "Pictures left after each step"
 msgstr "Verbleibende Bilder nach jedem Schritt"
 
@@ -2254,7 +2258,7 @@ msgstr "Rendern wird vorbereitet"
 msgid "Preset"
 msgstr "Voreinstellung"
 
-#: web/lib/AskPanel.svelte:158 web/lib/AskPanel.svelte:168
+#: web/lib/AskPanel.svelte:160 web/lib/AskPanel.svelte:170
 msgid "Preview"
 msgstr "Vorschau"
 
@@ -2725,7 +2729,7 @@ msgstr "Intelligent (Überblendungen und Schnitte)"
 msgid "Soft romantic"
 msgstr "Sanft und romantisch"
 
-#: web/lib/AskPanel.svelte:216
+#: web/lib/AskPanel.svelte:218
 msgid "Some of its pictures"
 msgstr "Einige seiner Bilder"
 
@@ -2974,7 +2978,7 @@ msgstr "Der lokale Film wurde entfernt: Immich hat ihn jetzt."
 msgid "The model had nothing to say about this picture."
 msgstr "Das Modell hatte zu diesem Bild nichts zu sagen."
 
-#: web/lib/AskPanel.svelte:148
+#: web/lib/AskPanel.svelte:150
 msgid ""
 "The model reads your words against your prepared library. Preview first: it shows what each "
 "part of the sentence became and how many pictures fit, and films nothing."
@@ -3008,7 +3012,7 @@ msgstr ""
 msgid "The pool"
 msgstr "Die verfügbaren Medien"
 
-#: web/lib/AskPanel.svelte:114
+#: web/lib/AskPanel.svelte:116
 msgid "The preview could not start."
 msgstr "Die Vorschau konnte nicht starten."
 
@@ -3053,7 +3057,7 @@ msgstr "Die Einstellungen konnten nicht gespeichert werden."
 msgid "The upload failed."
 msgstr "Der Upload ist fehlgeschlagen."
 
-#: web/lib/AskPanel.svelte:193
+#: web/lib/AskPanel.svelte:195
 msgid "The words changed since this preview: preview again before making the film."
 msgstr ""
 "Deine Anfrage hat sich seit der Vorschau geändert. Öffne eine neue Vorschau, bevor du den "
@@ -3385,7 +3389,7 @@ msgstr ""
 msgid "What is {name} to {other}?"
 msgstr "Was ist {name} für {other}?"
 
-#: web/lib/AskPanel.svelte:200
+#: web/lib/AskPanel.svelte:202
 msgid "What the editor's rules would drop"
 msgstr "Was die Regeln des Schnitts aussortieren würden"
 
@@ -3639,7 +3643,7 @@ msgstr "noch nicht bekannt"
 msgid "often in the same pictures"
 msgstr "oft auf denselben Bildern"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
 msgstr "unsere Katze über die Jahre"
 
@@ -3931,21 +3935,21 @@ msgid_plural "{n} people with no family link are left out."
 msgstr[0] "{n} Person ohne Familienbeziehung ist nicht dabei."
 msgstr[1] "{n} Personen ohne Familienbeziehung sind nicht dabei."
 
-#: web/lib/AskPanel.svelte:175
+#: web/lib/AskPanel.svelte:177
 #, python-brace-format
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} Foto"
 msgstr[1] "{n} Fotos"
 
-#: web/lib/AskPanel.svelte:174
+#: web/lib/AskPanel.svelte:176
 #, python-brace-format
 msgid "{n} picture"
 msgid_plural "{n} pictures"
 msgstr[0] "{n} Bild"
 msgstr[1] "{n} Bilder"
 
-#: web/lib/AskPanel.svelte:183
+#: web/lib/AskPanel.svelte:185
 #, python-brace-format
 msgid "{n} picture in this period isn't prepared yet; preparing it first takes about {amount}"
 msgid_plural "{n} pictures in this period aren't prepared yet; preparing them first takes about {amount}"
@@ -3956,19 +3960,19 @@ msgstr[1] ""
 "{n} Bilder in diesem Zeitraum sind noch nicht vorbereitet; sie zuerst vorzubereiten dauert "
 "etwa {amount}"
 
-#: web/lib/AskPanel.svelte:176
+#: web/lib/AskPanel.svelte:178
 #, python-brace-format
 msgid "{n} video"
 msgid_plural "{n} videos"
 msgstr[0] "{n} Video"
 msgstr[1] "{n} Videos"
 
-#: web/lib/AskPanel.svelte:205
+#: web/lib/AskPanel.svelte:207
 #, python-brace-format
 msgid "{passed} of {checked} pictures pass the rules checked before cutting."
 msgstr "{passed} von {checked} Bildern erfüllen die vor dem Schnitt geprüften Kriterien."
 
-#: web/lib/AskPanel.svelte:203
+#: web/lib/AskPanel.svelte:205
 #, python-brace-format
 msgid ""
 "{passed} of {checked} prepared pictures pass the rules checked before cutting; {unread} are "
@@ -3987,7 +3991,7 @@ msgstr "{percent}% dieses Schritts"
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period} ist noch nicht vorbei: Der Film dazu kann ab dem {date} erstellt werden."
 
-#: web/lib/AskPanel.svelte:173
+#: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}: {photos}, {videos}"

@@ -182,6 +182,29 @@ def test_a_refused_period_reaches_the_preview_so_the_page_can_offer_the_override
     assert trace_record(asked, film)["unfinished_period"] is None
 
 
+def test_a_preview_refused_for_a_period_not_over_says_not_yet(lexicon: Lexicon) -> None:
+    """The verdict agrees with the refusal: a pool that fits is still no film until the period
+    ends, so the page's badge and the trace say "not yet", never the pool's own verdict."""
+    asked = _asked(lexicon)
+    film = film_for(asked, QuestionAsker(ANSWERS), events_on=lambda _day: [])
+    this_year = SimpleNamespace(
+        translation=SimpleNamespace(when=WhenLink(date(2026, 1, 1), date(2026, 12, 31)))
+    )
+    today = date(2026, 9, 1)
+    refused = refuse_unfinished(film, this_year, today=today, allowed=False)
+    allowed = refuse_unfinished(film, this_year, today=today, allowed=True)
+
+    # The pool fits: it is filmable, only not yet.
+    assert asked.pool.verdict in {"possible", "thin"}
+    record = trace_record(asked, refused)
+    assert record["verdict"] == "not yet"
+    verdict_lines = [block["lines"] for block in record["blocks"] if block["head"] == "VERDICT"]
+    assert verdict_lines[0][0].startswith("not yet: ")
+    # Made anyway, or never refused: the pool's own verdict stands.
+    assert trace_record(asked, allowed)["verdict"] == asked.pool.verdict
+    assert trace_record(asked, film)["verdict"] == asked.pool.verdict
+
+
 def test_a_long_trace_is_pasted_whole_in_the_markdown(lexicon: Lexicon, tmp_path: Path) -> None:
     store = open_store()
     asked = _asked(lexicon)

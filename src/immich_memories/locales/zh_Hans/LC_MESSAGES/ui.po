@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 18:57+0100\n"
+"POT-Creation-Date: 2026-12-20 20:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: web/lib/AskPanel.svelte:145
+#: web/lib/AskPanel.svelte:147
 msgid ""
 "A film from a sentence needs the model tier: set advanced.llm.base_url and advanced.llm.model"
 " to the reader that answers it (tier: full)."
@@ -689,7 +689,7 @@ msgstr "日期"
 msgid "Day (MM-DD)"
 msgstr "日期 (MM-DD)"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Decided while cutting"
 msgstr "剪辑时决定"
 
@@ -709,11 +709,11 @@ msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 msgid "Demo mode"
 msgstr "演示模式"
 
-#: web/lib/AskPanel.svelte:135
+#: web/lib/AskPanel.svelte:137
 msgid "Describe the film in your own words"
 msgstr "用你自己的话描述影片"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "Describe the film you want"
 msgstr "描述你想要的影片"
 
@@ -1027,7 +1027,7 @@ msgstr "这一年的所有旅行"
 msgid "Excluded file name patterns"
 msgstr "排除的文件名模式"
 
-#: web/lib/AskPanel.svelte:138
+#: web/lib/AskPanel.svelte:140
 msgid "Experimental"
 msgstr "实验性"
 
@@ -1097,7 +1097,7 @@ msgstr "正在获取素材预览"
 msgid "Fetching video clip previews"
 msgstr "正在获取视频片段预览"
 
-#: web/lib/AskPanel.svelte:190
+#: web/lib/AskPanel.svelte:192
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "符合条件的素材不足 12 个，影片会比较短。"
 
@@ -1268,7 +1268,7 @@ msgstr "你的话是如何被理解的"
 msgid "How the rules got here"
 msgstr "规则如何得出这一结果"
 
-#: web/lib/AskPanel.svelte:244
+#: web/lib/AskPanel.svelte:246
 msgid "How the sentence was read"
 msgstr "这句话是如何被理解的"
 
@@ -1539,11 +1539,11 @@ msgstr "创建相册"
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "仍然制作：这个时间段尚未结束，影片将截止到今天"
 
-#: web/lib/AskPanel.svelte:160
+#: web/lib/AskPanel.svelte:162
 msgid "Make the film"
 msgstr "制作影片"
 
-#: web/lib/AskPanel.svelte:184
+#: web/lib/AskPanel.svelte:186
 msgid "Making the film prepares them first."
 msgstr "制作影片前会先准备这些素材。"
 
@@ -1789,7 +1789,7 @@ msgid ""
 "tree draws itself."
 msgstr "尚未确认任何家庭关系。在下方为某人设置父母、伴侣或兄弟姐妹，家谱就会自动绘出。"
 
-#: web/lib/AskPanel.svelte:188
+#: web/lib/AskPanel.svelte:190
 msgid ""
 "No film: the library cannot show this. Try other words, or read below what each part of the "
 "sentence found."
@@ -1833,7 +1833,7 @@ msgstr "没有符合此筛选条件的素材。"
 msgid "No reason recorded for this picture."
 msgstr "未记录选择此素材的原因。"
 
-#: web/lib/AskPanel.svelte:225
+#: web/lib/AskPanel.svelte:227
 msgid "No rule the preview can check would drop a picture."
 msgstr "预览中检查的规则不会排除任何素材。"
 
@@ -1877,7 +1877,7 @@ msgstr "暂时没有人。这个列表会在首次准备媒体库或重新扫描
 msgid "North"
 msgstr "北半球"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "不适用于你要求的影片"
 
@@ -1892,6 +1892,10 @@ msgstr "与其无关"
 #: web/lib/people/AccountLinks.svelte:65
 msgid "Not the same person"
 msgstr "不是同一个人"
+
+#: web/lib/AskPanel.svelte:40
+msgid "Not yet"
+msgstr "暂时不行"
 
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
@@ -2104,7 +2108,7 @@ msgstr "素材审阅"
 msgid "Pictures just read"
 msgstr "刚分析的素材"
 
-#: web/lib/AskPanel.svelte:252
+#: web/lib/AskPanel.svelte:254
 msgid "Pictures left after each step"
 msgstr "每一步后剩余的素材"
 
@@ -2205,7 +2209,7 @@ msgstr "正在准备渲染"
 msgid "Preset"
 msgstr "预设"
 
-#: web/lib/AskPanel.svelte:158 web/lib/AskPanel.svelte:168
+#: web/lib/AskPanel.svelte:160 web/lib/AskPanel.svelte:170
 msgid "Preview"
 msgstr "预览"
 
@@ -2674,7 +2678,7 @@ msgstr "智能（淡入淡出与剪切）"
 msgid "Soft romantic"
 msgstr "柔和浪漫"
 
-#: web/lib/AskPanel.svelte:216
+#: web/lib/AskPanel.svelte:218
 msgid "Some of its pictures"
 msgstr "其中的一些素材"
 
@@ -2912,7 +2916,7 @@ msgstr "已删除本地影片：现在由 Immich 保存。"
 msgid "The model had nothing to say about this picture."
 msgstr "模型没有记录对这个素材的评价。"
 
-#: web/lib/AskPanel.svelte:148
+#: web/lib/AskPanel.svelte:150
 msgid ""
 "The model reads your words against your prepared library. Preview first: it shows what each "
 "part of the sentence became and how many pictures fit, and films nothing."
@@ -2940,7 +2944,7 @@ msgstr "地点来自 Immich。开启地理编码后（设置，网络），会�
 msgid "The pool"
 msgstr "候选素材"
 
-#: web/lib/AskPanel.svelte:114
+#: web/lib/AskPanel.svelte:116
 msgid "The preview could not start."
 msgstr "预览无法启动。"
 
@@ -2985,7 +2989,7 @@ msgstr "无法保存设置。"
 msgid "The upload failed."
 msgstr "上传失败。"
 
-#: web/lib/AskPanel.svelte:193
+#: web/lib/AskPanel.svelte:195
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "自这次预览以来文字已更改：制作影片前请重新预览。"
 
@@ -3305,7 +3309,7 @@ msgstr "自动化接下来会创建的内容，与 `auto suggest` 打印的列�
 msgid "What is {name} to {other}?"
 msgstr "{name} 是 {other} 的什么人？"
 
-#: web/lib/AskPanel.svelte:200
+#: web/lib/AskPanel.svelte:202
 msgid "What the editor's rules would drop"
 msgstr "剪辑规则会排除的素材"
 
@@ -3552,7 +3556,7 @@ msgstr "暂未知"
 msgid "often in the same pictures"
 msgstr "经常出现在同一张照片里"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
 msgstr "这些年，我们家的猫"
 
@@ -3841,36 +3845,36 @@ msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
 msgstr[0] "{n} 位没有家庭关系的人未列入。"
 
-#: web/lib/AskPanel.svelte:175
+#: web/lib/AskPanel.svelte:177
 #, python-brace-format
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} 张照片"
 
-#: web/lib/AskPanel.svelte:174
+#: web/lib/AskPanel.svelte:176
 #, python-brace-format
 msgid "{n} picture"
 msgid_plural "{n} pictures"
 msgstr[0] "{n} 个素材"
 
-#: web/lib/AskPanel.svelte:183
+#: web/lib/AskPanel.svelte:185
 #, python-brace-format
 msgid "{n} picture in this period isn't prepared yet; preparing it first takes about {amount}"
 msgid_plural "{n} pictures in this period aren't prepared yet; preparing them first takes about {amount}"
 msgstr[0] "这段时间有 {n} 个素材尚未准备好，准备过程大约需要 {amount}"
 
-#: web/lib/AskPanel.svelte:176
+#: web/lib/AskPanel.svelte:178
 #, python-brace-format
 msgid "{n} video"
 msgid_plural "{n} videos"
 msgstr[0] "{n} 段视频"
 
-#: web/lib/AskPanel.svelte:205
+#: web/lib/AskPanel.svelte:207
 #, python-brace-format
 msgid "{passed} of {checked} pictures pass the rules checked before cutting."
 msgstr "{checked} 个素材中有 {passed} 个符合剪辑前检查的条件。"
 
-#: web/lib/AskPanel.svelte:203
+#: web/lib/AskPanel.svelte:205
 #, python-brace-format
 msgid ""
 "{passed} of {checked} prepared pictures pass the rules checked before cutting; {unread} are "
@@ -3887,7 +3891,7 @@ msgstr "此步骤的 {percent}%"
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period} 尚未结束：可从 {date} 起制作它的影片。"
 
-#: web/lib/AskPanel.svelte:173
+#: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}：{photos}、{videos}"

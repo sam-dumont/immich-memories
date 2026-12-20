@@ -25,6 +25,8 @@ _WHICH_EVENT = """The owner asked for a film of one occasion (owner_request). Th
 occasions on that day. Which one is the occasion asked for? Pick one. Reason first. Return JSON."""
 
 Route = Literal["pool", "special_day", "none"]
+# The verdict of a request whose pool fits but whose period is not over (#3185): no film yet.
+NOT_YET = "not yet"
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,12 @@ class Film:
             "none": "no film",
         }[self.route]
         return f"{what}: {self.reason.outcome} ({self.reason.rule})"
+
+
+def verdict_of(ask: Ask, film: Film | None) -> str:
+    """The request's verdict: the pool's, unless the film is refused because its period is not
+    over, which no pool can make possible today."""
+    return NOT_YET if film is not None and film.unfinished else ask.pool.verdict
 
 
 def film_for(

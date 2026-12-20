@@ -36,6 +36,8 @@
     thin: { label: N_('Thin'), color: 'warning' },
     'not possible': { label: N_('Not possible'), color: 'danger' },
     'needs preparation': { label: N_('Needs preparation'), color: 'warning' },
+    // The pool fits, but the period it asks for is not over: no film until it ends (#3185).
+    'not yet': { label: N_('Not yet'), color: 'warning' },
   };
 
   let availability = $state<AskAvailability | null>(null);

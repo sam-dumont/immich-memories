@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 18:57+0100\n"
+"POT-Creation-Date: 2026-12-20 20:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: web/lib/AskPanel.svelte:145
+#: web/lib/AskPanel.svelte:147
 msgid ""
 "A film from a sentence needs the model tier: set advanced.llm.base_url and advanced.llm.model"
 " to the reader that answers it (tier: full)."
@@ -699,7 +699,7 @@ msgstr "Dag"
 msgid "Day (MM-DD)"
 msgstr "Dag (MM-DD)"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Decided while cutting"
 msgstr "Avgjordes under klippningen"
 
@@ -719,11 +719,11 @@ msgstr "Levererad till Immich. Den lokala filen togs bort för att spara diskutr
 msgid "Demo mode"
 msgstr "Demoläge"
 
-#: web/lib/AskPanel.svelte:135
+#: web/lib/AskPanel.svelte:137
 msgid "Describe the film in your own words"
 msgstr "Beskriv filmen med egna ord"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "Describe the film you want"
 msgstr "Beskriv filmen du vill ha"
 
@@ -1048,7 +1048,7 @@ msgstr "Varje resa under året"
 msgid "Excluded file name patterns"
 msgstr "Uteslutna filnamnsmönster"
 
-#: web/lib/AskPanel.svelte:138
+#: web/lib/AskPanel.svelte:140
 msgid "Experimental"
 msgstr "Experimentell"
 
@@ -1121,7 +1121,7 @@ msgstr "Hämtar bildförhandsvisningar"
 msgid "Fetching video clip previews"
 msgstr "Hämtar förhandsvisningar av videoklipp"
 
-#: web/lib/AskPanel.svelte:190
+#: web/lib/AskPanel.svelte:192
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Färre än 12 bilder passar: filmen blir kort."
 
@@ -1292,7 +1292,7 @@ msgstr "Hur din beskrivning tolkades"
 msgid "How the rules got here"
 msgstr "Hur reglerna ledde till det här urvalet"
 
-#: web/lib/AskPanel.svelte:244
+#: web/lib/AskPanel.svelte:246
 msgid "How the sentence was read"
 msgstr "Hur meningen tolkades"
 
@@ -1568,11 +1568,11 @@ msgstr "Skapa ett album"
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "Gör den ändå: perioden är inte slut, filmen slutar i dag"
 
-#: web/lib/AskPanel.svelte:160
+#: web/lib/AskPanel.svelte:162
 msgid "Make the film"
 msgstr "Skapa filmen"
 
-#: web/lib/AskPanel.svelte:184
+#: web/lib/AskPanel.svelte:186
 msgid "Making the film prepares them first."
 msgstr "Bilderna förbereds innan filmen skapas."
 
@@ -1824,7 +1824,7 @@ msgstr ""
 "Inga familjeband bekräftade än. Ge någon en förälder, en partner eller ett syskon här "
 "nedanför så ritar trädet sig självt."
 
-#: web/lib/AskPanel.svelte:188
+#: web/lib/AskPanel.svelte:190
 msgid ""
 "No film: the library cannot show this. Try other words, or read below what each part of the "
 "sentence found."
@@ -1870,7 +1870,7 @@ msgstr "Inga bilder matchar det här filtret."
 msgid "No reason recorded for this picture."
 msgstr "Ingen motivering sparad för den här bilden."
 
-#: web/lib/AskPanel.svelte:225
+#: web/lib/AskPanel.svelte:227
 msgid "No rule the preview can check would drop a picture."
 msgstr "Ingen regel som förhandsvisningen kan kontrollera skulle sortera bort en bild."
 
@@ -1917,7 +1917,7 @@ msgstr ""
 msgid "North"
 msgstr "Norr"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "Gäller inte en film du bad om"
 
@@ -1932,6 +1932,10 @@ msgstr "Inte släkt med"
 #: web/lib/people/AccountLinks.svelte:65
 msgid "Not the same person"
 msgstr "Inte samma person"
+
+#: web/lib/AskPanel.svelte:40
+msgid "Not yet"
+msgstr "Inte än"
 
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
@@ -2146,7 +2150,7 @@ msgstr "Bildgranskning"
 msgid "Pictures just read"
 msgstr "Nyligen analyserade bilder"
 
-#: web/lib/AskPanel.svelte:252
+#: web/lib/AskPanel.svelte:254
 msgid "Pictures left after each step"
 msgstr "Bilder kvar efter varje steg"
 
@@ -2247,7 +2251,7 @@ msgstr "Förbereder renderingen"
 msgid "Preset"
 msgstr "Förinställning"
 
-#: web/lib/AskPanel.svelte:158 web/lib/AskPanel.svelte:168
+#: web/lib/AskPanel.svelte:160 web/lib/AskPanel.svelte:170
 msgid "Preview"
 msgstr "Förhandsvisning"
 
@@ -2718,7 +2722,7 @@ msgstr "Smart (toningar och klipp)"
 msgid "Soft romantic"
 msgstr "Mjukt och romantiskt"
 
-#: web/lib/AskPanel.svelte:216
+#: web/lib/AskPanel.svelte:218
 msgid "Some of its pictures"
 msgstr "Några av dess bilder"
 
@@ -2967,7 +2971,7 @@ msgstr "Den lokala filmen togs bort: Immich har den nu."
 msgid "The model had nothing to say about this picture."
 msgstr "Modellen hade inget att säga om den här bilden."
 
-#: web/lib/AskPanel.svelte:148
+#: web/lib/AskPanel.svelte:150
 msgid ""
 "The model reads your words against your prepared library. Preview first: it shows what each "
 "part of the sentence became and how many pictures fit, and films nothing."
@@ -3000,7 +3004,7 @@ msgstr ""
 msgid "The pool"
 msgstr "Tillgängliga medier"
 
-#: web/lib/AskPanel.svelte:114
+#: web/lib/AskPanel.svelte:116
 msgid "The preview could not start."
 msgstr "Förhandsvisningen kunde inte starta."
 
@@ -3045,7 +3049,7 @@ msgstr "Inställningarna kunde inte sparas."
 msgid "The upload failed."
 msgstr "Uppladdningen misslyckades."
 
-#: web/lib/AskPanel.svelte:193
+#: web/lib/AskPanel.svelte:195
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "Orden har ändrats sedan den här förhandsvisningen: förhandsvisa igen innan du gör filmen."
 
@@ -3371,7 +3375,7 @@ msgstr ""
 msgid "What is {name} to {other}?"
 msgstr "Vad är {name} för {other}?"
 
-#: web/lib/AskPanel.svelte:200
+#: web/lib/AskPanel.svelte:202
 msgid "What the editor's rules would drop"
 msgstr "Vad klippningens regler skulle sortera bort"
 
@@ -3622,7 +3626,7 @@ msgstr "inte känt än"
 msgid "often in the same pictures"
 msgstr "ofta på samma bilder"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
 msgstr "vår katt genom åren"
 
@@ -3914,40 +3918,40 @@ msgid_plural "{n} people with no family link are left out."
 msgstr[0] "{n} person utan familjeband är utelämnad."
 msgstr[1] "{n} personer utan familjeband är utelämnade."
 
-#: web/lib/AskPanel.svelte:175
+#: web/lib/AskPanel.svelte:177
 #, python-brace-format
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "{n} foto"
 msgstr[1] "{n} foton"
 
-#: web/lib/AskPanel.svelte:174
+#: web/lib/AskPanel.svelte:176
 #, python-brace-format
 msgid "{n} picture"
 msgid_plural "{n} pictures"
 msgstr[0] "{n} bild"
 msgstr[1] "{n} bilder"
 
-#: web/lib/AskPanel.svelte:183
+#: web/lib/AskPanel.svelte:185
 #, python-brace-format
 msgid "{n} picture in this period isn't prepared yet; preparing it first takes about {amount}"
 msgid_plural "{n} pictures in this period aren't prepared yet; preparing them first takes about {amount}"
 msgstr[0] "{n} bild under denna period är inte förberedd än; att förbereda den tar cirka {amount}"
 msgstr[1] "{n} bilder under denna period är inte förberedda än; att förbereda dem tar cirka {amount}"
 
-#: web/lib/AskPanel.svelte:176
+#: web/lib/AskPanel.svelte:178
 #, python-brace-format
 msgid "{n} video"
 msgid_plural "{n} videos"
 msgstr[0] "{n} video"
 msgstr[1] "{n} videor"
 
-#: web/lib/AskPanel.svelte:205
+#: web/lib/AskPanel.svelte:207
 #, python-brace-format
 msgid "{passed} of {checked} pictures pass the rules checked before cutting."
 msgstr "{passed} av {checked} bilder klarar reglerna som kontrolleras före klippningen."
 
-#: web/lib/AskPanel.svelte:203
+#: web/lib/AskPanel.svelte:205
 #, python-brace-format
 msgid ""
 "{passed} of {checked} prepared pictures pass the rules checked before cutting; {unread} are "
@@ -3966,7 +3970,7 @@ msgstr "{percent}% av detta steg"
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period} är inte slut än: filmen kan göras från och med {date}."
 
-#: web/lib/AskPanel.svelte:173
+#: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}: {photos}, {videos}"

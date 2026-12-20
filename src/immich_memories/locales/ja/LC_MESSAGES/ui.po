@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 18:57+0100\n"
+"POT-Creation-Date: 2026-12-20 20:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
-#: web/lib/AskPanel.svelte:145
+#: web/lib/AskPanel.svelte:147
 msgid ""
 "A film from a sentence needs the model tier: set advanced.llm.base_url and advanced.llm.model"
 " to the reader that answers it (tier: full)."
@@ -691,7 +691,7 @@ msgstr "日"
 msgid "Day (MM-DD)"
 msgstr "日 (MM-DD)"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Decided while cutting"
 msgstr "編集中に判断"
 
@@ -711,11 +711,11 @@ msgstr "Immich に送信しました。ディスク容量を節約するため�
 msgid "Demo mode"
 msgstr "デモモード"
 
-#: web/lib/AskPanel.svelte:135
+#: web/lib/AskPanel.svelte:137
 msgid "Describe the film in your own words"
 msgstr "自分の言葉でムービーを説明"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "Describe the film you want"
 msgstr "作りたいムービーを説明してください"
 
@@ -1029,7 +1029,7 @@ msgstr "その年のすべての旅行"
 msgid "Excluded file name patterns"
 msgstr "除外するファイル名パターン"
 
-#: web/lib/AskPanel.svelte:138
+#: web/lib/AskPanel.svelte:140
 msgid "Experimental"
 msgstr "実験的"
 
@@ -1099,7 +1099,7 @@ msgstr "素材のプレビューを取得しています"
 msgid "Fetching video clip previews"
 msgstr "動画クリップのプレビューを取得中"
 
-#: web/lib/AskPanel.svelte:190
+#: web/lib/AskPanel.svelte:192
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "条件に合う素材が12件未満のため、短いムービーになります。"
 
@@ -1270,7 +1270,7 @@ msgstr "リクエストの解釈"
 msgid "How the rules got here"
 msgstr "ルールによる選別の流れ"
 
-#: web/lib/AskPanel.svelte:244
+#: web/lib/AskPanel.svelte:246
 msgid "How the sentence was read"
 msgstr "文章の解釈"
 
@@ -1544,11 +1544,11 @@ msgstr "アルバムを作成"
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "それでも作成する：この期間は終わっていないため、映像は今日までになります"
 
-#: web/lib/AskPanel.svelte:160
+#: web/lib/AskPanel.svelte:162
 msgid "Make the film"
 msgstr "ムービーを作る"
 
-#: web/lib/AskPanel.svelte:184
+#: web/lib/AskPanel.svelte:186
 msgid "Making the film prepares them first."
 msgstr "ムービーを作る前に素材を準備します。"
 
@@ -1794,7 +1794,7 @@ msgid ""
 "tree draws itself."
 msgstr "確認済みの家族関係はまだありません。下で誰かに親、パートナー、きょうだいを設定すると、家系図が自動で描かれます。"
 
-#: web/lib/AskPanel.svelte:188
+#: web/lib/AskPanel.svelte:190
 msgid ""
 "No film: the library cannot show this. Try other words, or read below what each part of the "
 "sentence found."
@@ -1838,7 +1838,7 @@ msgstr "このフィルターに一致する素材はありません。"
 msgid "No reason recorded for this picture."
 msgstr "この素材を選んだ理由の記録がありません。"
 
-#: web/lib/AskPanel.svelte:225
+#: web/lib/AskPanel.svelte:227
 msgid "No rule the preview can check would drop a picture."
 msgstr "プレビューで確認したルールでは、除外される素材はありません。"
 
@@ -1884,7 +1884,7 @@ msgstr ""
 msgid "North"
 msgstr "北"
 
-#: web/lib/AskPanel.svelte:228
+#: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "リクエストして作るムービーには適用されません"
 
@@ -1899,6 +1899,10 @@ msgstr "関係なし"
 #: web/lib/people/AccountLinks.svelte:65
 msgid "Not the same person"
 msgstr "別人"
+
+#: web/lib/AskPanel.svelte:40
+msgid "Not yet"
+msgstr "まだです"
 
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
@@ -2111,7 +2115,7 @@ msgstr "素材の確認"
 msgid "Pictures just read"
 msgstr "分析したばかりの素材"
 
-#: web/lib/AskPanel.svelte:252
+#: web/lib/AskPanel.svelte:254
 msgid "Pictures left after each step"
 msgstr "各ステップ後に残った素材"
 
@@ -2212,7 +2216,7 @@ msgstr "レンダリングを準備中"
 msgid "Preset"
 msgstr "プリセット"
 
-#: web/lib/AskPanel.svelte:158 web/lib/AskPanel.svelte:168
+#: web/lib/AskPanel.svelte:160 web/lib/AskPanel.svelte:170
 msgid "Preview"
 msgstr "プレビュー"
 
@@ -2681,7 +2685,7 @@ msgstr "スマート（フェードとカット）"
 msgid "Soft romantic"
 msgstr "柔らかくロマンチック"
 
-#: web/lib/AskPanel.svelte:216
+#: web/lib/AskPanel.svelte:218
 msgid "Some of its pictures"
 msgstr "該当する素材の一部"
 
@@ -2921,7 +2925,7 @@ msgstr "ローカルのフィルムを削除しました。現在は Immich に�
 msgid "The model had nothing to say about this picture."
 msgstr "モデルはこの素材について何も記録していません。"
 
-#: web/lib/AskPanel.svelte:148
+#: web/lib/AskPanel.svelte:150
 msgid ""
 "The model reads your words against your prepared library. Preview first: it shows what each "
 "part of the sentence became and how many pictures fit, and films nothing."
@@ -2951,7 +2955,7 @@ msgstr ""
 msgid "The pool"
 msgstr "候補の素材"
 
-#: web/lib/AskPanel.svelte:114
+#: web/lib/AskPanel.svelte:116
 msgid "The preview could not start."
 msgstr "プレビューを開始できませんでした。"
 
@@ -2996,7 +3000,7 @@ msgstr "設定を保存できませんでした。"
 msgid "The upload failed."
 msgstr "アップロードに失敗しました。"
 
-#: web/lib/AskPanel.svelte:193
+#: web/lib/AskPanel.svelte:195
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "プレビュー後にリクエストが変更されています。ムービーを作る前に、もう一度プレビューしてください。"
 
@@ -3316,7 +3320,7 @@ msgstr "自動化が次に作成する内容で、`auto suggest` が表示する
 msgid "What is {name} to {other}?"
 msgstr "{name}さんは、{other}さんの何にあたりますか？"
 
-#: web/lib/AskPanel.svelte:200
+#: web/lib/AskPanel.svelte:202
 msgid "What the editor's rules would drop"
 msgstr "編集ルールで除外される素材"
 
@@ -3563,7 +3567,7 @@ msgstr "まだ不明"
 msgid "often in the same pictures"
 msgstr "よく同じ写真に写っている"
 
-#: web/lib/AskPanel.svelte:154
+#: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
 msgstr "うちの猫と過ごした年月"
 
@@ -3852,36 +3856,36 @@ msgid "{n} person with no family link is left out."
 msgid_plural "{n} people with no family link are left out."
 msgstr[0] "家族関係のない {n} 人は含まれていません。"
 
-#: web/lib/AskPanel.svelte:175
+#: web/lib/AskPanel.svelte:177
 #, python-brace-format
 msgid "{n} photo"
 msgid_plural "{n} photos"
 msgstr[0] "写真 {n} 枚"
 
-#: web/lib/AskPanel.svelte:174
+#: web/lib/AskPanel.svelte:176
 #, python-brace-format
 msgid "{n} picture"
 msgid_plural "{n} pictures"
 msgstr[0] "素材 {n} 件"
 
-#: web/lib/AskPanel.svelte:183
+#: web/lib/AskPanel.svelte:185
 #, python-brace-format
 msgid "{n} picture in this period isn't prepared yet; preparing it first takes about {amount}"
 msgid_plural "{n} pictures in this period aren't prepared yet; preparing them first takes about {amount}"
 msgstr[0] "この期間の素材 {n} 件はまだ準備されていません。準備には約 {amount} かかります"
 
-#: web/lib/AskPanel.svelte:176
+#: web/lib/AskPanel.svelte:178
 #, python-brace-format
 msgid "{n} video"
 msgid_plural "{n} videos"
 msgstr[0] "動画 {n} 本"
 
-#: web/lib/AskPanel.svelte:205
+#: web/lib/AskPanel.svelte:207
 #, python-brace-format
 msgid "{passed} of {checked} pictures pass the rules checked before cutting."
 msgstr "素材 {checked} 件のうち {passed} 件が、編集前に確認できる条件を満たしています。"
 
-#: web/lib/AskPanel.svelte:203
+#: web/lib/AskPanel.svelte:205
 #, python-brace-format
 msgid ""
 "{passed} of {checked} prepared pictures pass the rules checked before cutting; {unread} are "
@@ -3898,7 +3902,7 @@ msgstr "このステージの{percent}%"
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period} はまだ終わっていません。この期間の映像は {date} から作成できます。"
 
-#: web/lib/AskPanel.svelte:173
+#: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}：{photos}、{videos}"
