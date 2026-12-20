@@ -26,6 +26,8 @@ MIGRATE_LOCK = 7_302_026  # advisory lock key: one migration run at a time
 async def grant_runtime(conn: psycopg.AsyncConnection, role: str) -> None:
     """Give `role` the least the service needs, and take back anything wider.
 
+    - the database: CONNECT, granted to the role itself. PUBLIC may not have it (CloudNativePG's
+      databases don't let PUBLIC connect), and the service must not depend on that default.
     - survey_responses: INSERT, and SELECT of the `day` column only (the daily cap counts rows
       for today). It cannot read an answer back, change one or delete one.
     - used_challenges: INSERT only. It cannot read a signature hash or an expiry, and it cannot
@@ -34,11 +36,13 @@ async def grant_runtime(conn: psycopg.AsyncConnection, role: str) -> None:
       challenge cannot be deleted and replayed.
     """
     who = sql.Identifier(role)  # quoted as an identifier by psycopg, never spliced as text
+    database = sql.Identifier(conn.info.dbname)
+    connect = sql.SQL("GRANT CONNECT ON DATABASE {} TO {}").format(database, who)
     revoke = sql.SQL("REVOKE ALL ON survey_responses, used_challenges FROM {}").format(who)
     answers = sql.SQL("GRANT INSERT, SELECT (day) ON survey_responses TO {}").format(who)
     spent = sql.SQL("GRANT INSERT ON used_challenges TO {}").format(who)
     prune = sql.SQL("GRANT EXECUTE ON FUNCTION prune_used_challenges() TO {}").format(who)
-    for statement in (revoke, answers, spent, prune):
+    for statement in (connect, revoke, answers, spent, prune):
         await conn.execute(statement)
 
 
