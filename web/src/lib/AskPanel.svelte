@@ -8,12 +8,16 @@
   import { N_, t, tn } from './i18n.svelte';
   import { followJob } from './job.svelte';
   import JobPanel from './JobPanel.svelte';
+  import UnfinishedPeriodNote from './UnfinishedPeriodNote.svelte';
 
   // The film is the page's ordinary cut of the same sentence: the page starts and follows it.
   // `accounts` is the page's own account picker (#2044): a preview must scope its pool the
   // same way the film it is previewing eventually will.
-  let { onFilm, accounts }: { onFilm: (sentence: string) => Promise<string>; accounts: string[] } =
-    $props();
+  // `allowUnfinished` makes this one film although its period is not over (#3185).
+  let { onFilm, accounts }: {
+    onFilm: (sentence: string, allowUnfinished: boolean) => Promise<string>;
+    accounts: string[];
+  } = $props();
 
   // The trace's parts as the CLI prints them, worded for reading.
   const HEADS: Record<string, string> = {
@@ -40,16 +44,20 @@
   let preview = $state<AskPreview | null>(null);
   let problem = $state('');
   let stop: (() => void) | null = null;
+  // A film refused because its period is not over: offered only for that refusal, never kept.
+  let unfinished = $state(false);
 
   // A preview belongs to the words it read: edited words need a new one before a film.
   const current = $derived(preview !== null && preview.request === sentence.trim());
   // "needs preparation" has no pool yet (#2045): the page still offers to make the film,
   // which prepares the window for real and then answers, rather than hiding the button
   // behind a route that is "none" only because nothing has been read yet.
+  // A preview refused only because its period is not over is filmable once the box is ticked.
+  const refused = $derived(current ? (preview?.unfinished_period ?? null) : null);
   const filmable = $derived(
     current &&
       preview?.verdict !== 'not possible' &&
-      (preview?.verdict === 'needs preparation' || preview?.film.route !== 'none'),
+      (preview?.verdict === 'needs preparation' || preview?.film.route !== 'none' || (!!refused && unfinished)),
   );
 
   // The last preview survives a reload, like the page's last cut.
@@ -74,6 +82,7 @@
   function follow(started: JobView) {
     job = started;
     preview = null;
+    unfinished = false;
     remember(started.id);
     stop?.();
     stop = followJob(started.id, (update) => {
@@ -106,7 +115,11 @@
   }
 
   async function film() {
-    if (preview) problem = await onFilm(preview.request);
+    if (!preview) return;
+    const allowed = !!refused && unfinished;
+    // The override covers the film it was ticked for; the next one asks again.
+    unfinished = false;
+    problem = await onFilm(preview.request, allowed);
   }
 
   async function cancel() {
@@ -179,6 +192,7 @@
           {#if preview.film.route !== 'none'}<p class="text-sm text-gray-600 dark:text-gray-400">{preview.film.line}</p>{/if}
           {#if !current}<p class="text-sm text-gray-600 dark:text-gray-400">{t('The words changed since this preview: preview again before making the film.')}</p>{/if}
         </div>
+        {#if refused}<UnfinishedPeriodNote period={refused} bind:allowed={unfinished} />{/if}
 
         {#if preview.rules}
           {@const rules = preview.rules}

@@ -510,6 +510,13 @@ class AskPreparationNotice(BaseModel):
     message: str
 
 
+class UnfinishedPeriod(BaseModel):
+    """A film refused because its period is not over: which period, and when it will be."""
+
+    label: str
+    ready_on: date
+
+
 class AskPreview(BaseModel):
     """`generate --ask --dry-run`'s translation: the trace by part, the pool, the rule preview
     and the verdict."""
@@ -526,6 +533,9 @@ class AskPreview(BaseModel):
     # None when the request's window needs nothing prepared: no caption-dependent subject,
     # or every picture in it already has one.
     preparation: AskPreparationNotice | None = None
+    # Set when the film was refused because its period is not over: the page offers the
+    # override for the one film made from this preview.
+    unfinished_period: UnfinishedPeriod | None = None
 
 
 class RenderCapabilities(BaseModel):
@@ -658,13 +668,6 @@ class TelemetryStatus(BaseModel):
     """Whether the server exports traces, and so whether the client loads its tracer."""
 
     traces: bool
-
-
-class UnfinishedPeriod(BaseModel):
-    """A film refused because its period is not over: which period, and when it will be."""
-
-    label: str
-    ready_on: date
 
 
 class JobView(Job):

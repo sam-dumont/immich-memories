@@ -18,7 +18,23 @@ state_dir = Path(sys.argv[2])
 config_loader.Config.get_default_path = classmethod(lambda cls: config_path)
 config_loader.init_config_dir = lambda: state_dir
 
+from tests.e2e.fake_automation import CLOCK_FILE
 from tests.e2e.fake_editorial import install_fake_editorial_route
+
+# A test that stands the calendar on another day (`CLOCK_FILE`) stands the child's
+# unfinished-period check there too: whether a period is over is the one date it reads.
+clock = state_dir / CLOCK_FILE
+if clock.is_file():
+    from datetime import date
+
+    import immich_memories.cli.unfinished_period as unfinished_period
+
+    class FixtureDate(date):
+        @classmethod
+        def today(cls):
+            return cls.fromisoformat(clock.read_text().strip())
+
+    unfinished_period.date = FixtureDate
 
 # A web job's child inherits the launch's host: models fetched or not, and how long a stage takes.
 install_fake_editorial_route(

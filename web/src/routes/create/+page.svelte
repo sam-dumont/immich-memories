@@ -312,7 +312,8 @@
   }
 
   // A sentence is a brief of its own: `generate --ask` is the whole scope.
-  const cutSentence = (sentence: string) => startCut({ ask: sentence, accounts: accountsChosen } as CutBrief);
+  const cutSentence = (sentence: string, allowUnfinished: boolean) =>
+    startCut({ ask: sentence, accounts: accountsChosen, allow_unfinished_period: allowUnfinished } as CutBrief);
 
   // An empty cut whose pictures were all copies without camera metadata: keep them next time.
   function acceptForwarded() {

@@ -60,6 +60,7 @@ TRANSLATION = {
     "why": "14 pictures",
     "film": {"route": "pool", "line": "the engine films the pool", "outcome": "14 pictures"},
     "preparation": None,
+    "unfinished_period": None,
 }
 
 
