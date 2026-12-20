@@ -712,6 +712,11 @@
             "title": "All Trips",
             "type": "boolean"
           },
+          "allow_unfinished_period": {
+            "default": false,
+            "title": "Allow Unfinished Period",
+            "type": "boolean"
+          },
           "ask": {
             "anyOf": [
               {
@@ -1900,6 +1905,16 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "unfinished_period": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnfinishedPeriod"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2702,6 +2717,11 @@
               }
             ],
             "title": "Album"
+          },
+          "allow_unfinished_period": {
+            "default": false,
+            "title": "Allow Unfinished Period",
+            "type": "boolean"
           },
           "fade_color": {
             "anyOf": [
@@ -4705,6 +4725,26 @@
           "error"
         ],
         "title": "Trips",
+        "type": "object"
+      },
+      "UnfinishedPeriod": {
+        "description": "A film refused because its period is not over: which period, and when it will be.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ready_on": {
+            "format": "date",
+            "title": "Ready On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "ready_on"
+        ],
+        "title": "UnfinishedPeriod",
         "type": "object"
       },
       "UpdateStatus": {

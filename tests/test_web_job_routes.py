@@ -244,7 +244,7 @@ def test_a_measured_whole_cut_estimate_drives_the_bar_over_the_stage(client, tmp
 
 def test_an_unprepared_window_surfaces_its_warning_as_the_cuts_progress(client, tmp_path):
     """#2045: before any attempt exists, a cut's bar shows the preparation warning."""
-    from immich_memories.cli.generate import _ask_progress_file
+    from immich_memories.cli.progress_file import progress_beside as _ask_progress_file
     from immich_memories.cli.progress_file import write_progress
 
     started = client.post("/api/v1/cuts", json={"ask": "our cat along the years"})
@@ -315,7 +315,7 @@ def test_a_cut_sends_its_stage_key_and_params_for_the_page_to_word(client, tmp_p
 
 def test_a_free_text_cut_words_its_preparation_warning_on_the_page(client, tmp_path):
     from immich_memories.cli._ask_generation import _progress_reporter
-    from immich_memories.cli.generate import _ask_progress_file
+    from immich_memories.cli.progress_file import progress_beside as _ask_progress_file
     from immich_memories.progress_text import Stage, coded, coded_pass
 
     started = client.post("/api/v1/cuts", json={"ask": "our cat along the years"})

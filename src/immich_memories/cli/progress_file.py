@@ -14,6 +14,20 @@ from immich_memories.progress_text import heading, stage_text
 from immich_memories.security import write_secret_file
 
 
+def progress_beside(output: str | None, *, dry_run: bool) -> Path | None:
+    """`progress/` beside --output: the one path a web job already knows to poll for a warning.
+
+    A subfolder, so a web job folder's records (`<id>.json`) never share a directory with it.
+
+    A dry run films nothing, so there is no `--output` sibling worth writing beside: the
+    preview's own warning reaches the page through its JSON response, not this file.
+    """
+    if not output or dry_run:
+        return None
+    target = Path(output)
+    return target.parent / "progress" / target.with_suffix(".preparing.json").name
+
+
 def worded(message: str) -> dict:
     """A heading's fields in the file: its key and params, and its English sentence."""
     key, params = heading(message)

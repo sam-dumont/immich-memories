@@ -93,7 +93,7 @@ class TestABusyMonth:
         config = _config(tmp_path)
         client = fake_library(_quiet_year_then(2026, 10, 400))
 
-        rows = suggest_json(config, client, date(2026, 11, 1))
+        rows = suggest_json(config, client, date(2026, 11, 3))
 
         october = [row for row in rows if row["date_range"] == "2026-10-01 to 2026-10-31"]
         assert october, rows

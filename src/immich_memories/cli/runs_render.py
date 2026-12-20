@@ -19,8 +19,9 @@ from immich_memories.cli._runs_reading import RunNotFound, resolve_attempt
 from immich_memories.cli.progress_file import write_progress
 from immich_memories.cli.render_progress import render_progress
 from immich_memories.cli.termination import stop_on_sigterm
+from immich_memories.cli.unfinished_period import check_unfinished_period
 from immich_memories.config.models.render import TitleStyleMode, normalize_transition
-from immich_memories.generate_saved_cut import CutRenderRequest, render_saved_cut
+from immich_memories.generate_saved_cut import CutRenderRequest, render_saved_cut, saved_window
 from immich_memories.operations.cut_revisions import read_revisions
 from immich_memories.operations.revision_render import RenderUnavailable
 
@@ -133,6 +134,13 @@ def register_render_command(runs: click.Group) -> None:
     )
     @click.option("--album", default=None, help="Immich album for the upload")
     @click.option(
+        "--allow-unfinished-period",
+        is_flag=True,
+        default=False,
+        help="Render this run although its period is not over yet; asked again on every "
+        "render, never kept with the run",
+    )
+    @click.option(
         "--progress-file",
         type=click.Path(dir_okay=False, path_type=Path),
         default=None,
@@ -197,6 +205,13 @@ def register_render_command(runs: click.Group) -> None:
         if run is None:
             print_error(f"Run {resolved} is not in the run database.")
             sys.exit(1)
+        # Each render asks again: an override given to the run's first film is not kept.
+        check_unfinished_period(
+            run.memory_type,
+            [saved_window(run)],
+            allowed=options["allow_unfinished_period"],
+            progress_file=progress_file,
+        )
         with (
             stop_on_sigterm(),
             AccessBoundClient(config.immich) as client,

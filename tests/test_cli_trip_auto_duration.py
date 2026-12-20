@@ -42,7 +42,7 @@ def cli_config(monkeypatch):
     ("date_args", "duration_args", "photos_per_day", "incoming", "expected", "no_render"),
     [
         ([], [], 4, None, 150.0, True),
-        (["--start", "2031-04-08", "--end", "2031-04-19"], [], 4, None, 150.0, True),
+        (["--start", "2021-04-08", "--end", "2021-04-19"], [], 4, None, 150.0, True),
         ([], [], 1, None, 55.0, True),
         ([], ["--duration", "420"], 1, 420.0, 420.0, True),
         ([], ["--duration", "420"], 1, 420.0, 420.0, False),
@@ -52,7 +52,7 @@ def test_trip_click_reaches_media_resolver_after_normal_discovery(
     cli_config, monkeypatch, date_args, duration_args, photos_per_day, incoming, expected, no_render
 ):
     """Use the real trip handler and pipeline entry; replace only external inputs."""
-    start = datetime(2031, 4, 8, 12, tzinfo=UTC)
+    start = datetime(2021, 4, 8, 12, tzinfo=UTC)
     # Ten minutes apart within a day: each photo is its own distinct shot (#2083),
     # not a burst sharing one timestamp.
     photos = [
@@ -68,8 +68,8 @@ def test_trip_click_reaches_media_resolver_after_normal_discovery(
         for index in range(photos_per_day)
     ]
     trip = DetectedTrip(
-        start_date=date(2031, 4, 8),
-        end_date=date(2031, 4, 19),
+        start_date=date(2021, 4, 8),
+        end_date=date(2021, 4, 19),
         location_name="Test destination",
         asset_count=len(photos),
         centroid_lat=45.0,
@@ -113,9 +113,9 @@ def test_trip_click_reaches_media_resolver_after_normal_discovery(
                 "--memory-type",
                 "trip",
                 "--year",
-                "2031",
+                "2021",
                 "--near-date",
-                "2031-04-14",
+                "2021-04-14",
                 "--include-photos",
                 "--no-music",
                 "--quiet",
@@ -141,12 +141,12 @@ def test_trip_click_reaches_media_resolver_after_normal_discovery(
 @pytest.mark.parametrize(
     ("args", "expected"),
     [
-        (["--memory-type", "monthly_highlights", "--year", "2031", "--month", "4"], None),
-        (["--memory-type", "year_in_review", "--year", "2031"], None),
-        (["--start", "2031-04-08", "--end", "2031-04-19"], None),
+        (["--memory-type", "monthly_highlights", "--year", "2021", "--month", "4"], None),
+        (["--memory-type", "year_in_review", "--year", "2021"], None),
+        (["--start", "2021-04-08", "--end", "2021-04-19"], None),
         (["--from-album", "test-album"], None),
         (["--from-album", "test-album", "--duration", "90"], 90.0),
-        (["--memory-type", "year_in_review", "--year", "2031", "--short-form", "30"], 30.0),
+        (["--memory-type", "year_in_review", "--year", "2021", "--short-form", "30"], 30.0),
     ],
 )
 def test_only_a_pinned_length_is_settled_before_discovery(cli_config, monkeypatch, args, expected):

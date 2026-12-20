@@ -12,6 +12,7 @@ from typing import Any, Literal
 
 from immich_memories.cli._date_resolution import BIRTHDAY_FLAG_FORMAT, resolve_date_range
 from immich_memories.cli._helpers import print_error, print_info, print_success
+from immich_memories.cli.unfinished_period import check_unfinished_period
 from immich_memories.filename_builder import build_memory_output_path, normalize_output_path
 from immich_memories.memory_types.date_builders import birthday_anchor, birthdays_params
 from immich_memories.planning.auto_duration import (
@@ -149,6 +150,10 @@ def birthday_window_from_immich(
     else:
         date_range = date_result
         date_ranges = [date_result]
+    # The first check ran on the stand-in year; the real birthday year may still be running.
+    check_unfinished_period(
+        window["memory_type"], date_ranges, allowed=window["allow_unfinished_period"]
+    )
     print_info(f"Memory window: {date_range.description}")
     output_path = None
     if not output:

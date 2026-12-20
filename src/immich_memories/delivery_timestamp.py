@@ -3,7 +3,8 @@
 A film is about a stretch of days: a year, a trip, a day remembered across the
 years. By default (`upload.film_date: logical`) both the container tags and the
 Immich upload fields carry the last moment of that stretch, so the film sits in
-the timeline where what it shows ends; `created` files it when it was made.
+the timeline where what it shows ends, or when it was made if that stretch
+has not ended yet; `created` files it when it was made.
 """
 
 from __future__ import annotations
@@ -141,9 +142,11 @@ def film_date(
 
     ``logical`` (the default) is the last second of the day the film is about
     (`_logical_day`), on the wall clock of the zone most of its pictures were
-    shot in, else this machine's zone on that day. ``created`` is ``now``, when
-    the film was made, in this machine's zone. A film with no window falls back
-    to ``created``: no single clip's date says what a whole film is about.
+    shot in, else this machine's zone on that day. It never runs past ``now``:
+    this year's film made in December is about the year so far, so it is filed
+    when it was made, told in that same zone. ``created`` is ``now``, when the
+    film was made, in this machine's zone. A film with no window falls back to
+    ``created``: no single clip's date says what a whole film is about.
     """
     made = now or datetime.now(UTC).astimezone()
     if mode == "created":
@@ -153,10 +156,14 @@ def film_date(
         return made
     wall_clock = datetime.combine(day, _LAST_SECOND)
     dated = _dated(assets)
-    if not dated:
-        # The machine's zone as it stood on that day, summer or winter time included.
-        return wall_clock.astimezone()
-    return wall_clock.replace(tzinfo=timezone(_modal_offset(dated)))
+    # Without a zone on any picture, the machine's zone as it stood on that day,
+    # summer or winter time included.
+    logical = (
+        wall_clock.replace(tzinfo=timezone(_modal_offset(dated)))
+        if dated
+        else wall_clock.astimezone()
+    )
+    return made.astimezone(logical.tzinfo) if made < logical else logical
 
 
 def film_capture_instant(assets: Iterable[Asset]) -> datetime | None:

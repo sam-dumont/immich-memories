@@ -5,7 +5,7 @@ title: Automation decisions and trigger API
 # Automation decisions and trigger API
 
 `immich-memories auto run` is the single daily entry point. It looks at your library, decides which one memory
-is worth making today (a trip that ended last week, a birthday two days ago, last month's highlights, a year
+is worth making today (a trip that ended last week, a birthday three days ago, last month's highlights, a year
 nobody cut yet), makes it, and exits. Schedule it once a day and the films arrive on their own.
 
 ```bash
@@ -129,8 +129,8 @@ the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 | Detector | Proposes | Score |
 |---|---|---|
 | Yearly | past years with content, after 15 January | 0.8, 10 % off per year of age, floor 0.24 |
-| Birthday | a person whose birthday was 2 to 60 days ago, with at least 50 pictures on 3 days in the film's windows | 0.75 × [closeness](#closeness) × their pictures against the busiest person's (floor 0.5) |
-| Monthly | the latest completed month, if not made yet | 0.7, and it never looks further back |
+| Birthday | a person whose birthday was 3 to 60 days ago, with at least 50 pictures on 3 days in the film's windows | 0.75 × [closeness](#closeness) × their pictures against the busiest person's (floor 0.5) |
+| Monthly | the latest completed month, from 3 days after it ends, if not made yet | 0.7, and it never looks further back |
 | Activity burst | a month, once it has ended, with more than 2× the rolling 12-month average | 0.7 once over the threshold |
 | Trip | trips in the trailing year, 7 days after coming home | up to 0.75, by length (14 days) × pictures (200) |
 | Person spotlight | the five most-pictured people | 0.6 × their share of the top person's count (floor 0.2) × closeness |
@@ -139,7 +139,7 @@ the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 | Special day | a catalogued day whose anniversary is within 3 days | 0.8, ×1.0 for a decade, ×0.85 for a half-decade, ×0.6 otherwise |
 | Saved group | last year's film of each [saved group](../run/multi-account.mdx#saved-groups), once | 0.65 × the group's average closeness, counted as multi-person |
 | Season | the season that just ended, from 3 to 30 days after its end, once per season-year. At least 40 pictures on 6 days. Needs the home base: without one there is no hemisphere and no season film | 0.6 |
-| Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 3 days after it, up to a year back, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
+| Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 3 days after its window ends (5 days after the holiday), up to a year back, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
 | Album | one of your albums never filmed (20 pictures or more), or one that grew by 30 pictures and to 1.5× the size it had at its last film. Albums spanning more than six months (a phone's Recents, Favorites, Live Photos) are left out. Shared albums only with `include_shared_albums` | 0.55 |
 | Backfill | a month of this year or last with 20 pictures or more and no film, newest first. The latest completed month is the monthly detector's | 0.35 |
 | Person month | the last completed month of each close person, at least 15 pictures on 4 days. The two months before it are backfill | 0.6, and 0.35 for the two earlier months |
@@ -158,7 +158,7 @@ another video out:
 - a category cannot appear more than twice in the last six completed automatic runs, except backfill, which runs every quiet night;
 - a person cannot come back if they were in either of the last two person runs.
 
-Birthdays fire 2 days after the date and trips 7 days after coming home, so the phone has uploaded.
+Nothing is proposed for a period that is not over: a month, season, holiday or birthday waits 3 days after its last day (the same rule `generate` refuses an unfinished period with), a year until 15 January, and a trip 7 days after coming home, so the phone has uploaded. Automation never makes a film of an unfinished period: `--allow-unfinished-period` is for a person asking for one film.
 Trips need `trips.homebase_latitude` and `trips.homebase_longitude` (see
 [Home and people](../get-started/who-is-who.md)). Special days come from the catalogue `discover-days`
 writes. A birth date you gave the people store wins over the one Immich holds. Automation passes that resolved month and day explicitly to `generate --birthday`, including a leap-day birthday.

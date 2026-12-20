@@ -9,6 +9,7 @@
   import ModelSetup from '#lib/ModelSetup.svelte';
   import JobPanel from '#lib/JobPanel.svelte';
   import EmptyCutNote from '#lib/EmptyCutNote.svelte';
+  import UnfinishedPeriodNote from '#lib/UnfinishedPeriodNote.svelte';
   import AskPanel from '#lib/AskPanel.svelte';
   import { updatedAgo } from '#lib/ago.ts';
   import { memoryTypeLabel } from '#lib/labels.ts';
@@ -83,6 +84,8 @@
   let sharing = $state<'just-us' | 'family' | 'shareable' | ''>('');
   let photoSeconds = $state<number | null>(null);
   let forwarded = $state(false);
+  // One film of a period not over yet: offered only after such a cut is refused, never kept.
+  let unfinished = $state(false);
   let lengthOpen = $state(false);
 
   let trips = $state<TripChoice[] | null>(null);
@@ -176,6 +179,7 @@
       sharing: sharing || null,
       photo_duration: photoSeconds || null,
       accept_any_provenance: forwarded,
+      allow_unfinished_period: unfinished,
     } as CutBrief;
   });
 
@@ -301,7 +305,10 @@
 
   async function cut() {
     problem = '';
-    problem = await startCut(brief);
+    const body = brief;
+    // The override covers the film it was ticked for; the next cut asks again.
+    unfinished = false;
+    problem = await startCut(body);
   }
 
   // A sentence is a brief of its own: `generate --ask` is the whole scope.
@@ -549,6 +556,7 @@
         {#if problem}<p class="text-sm text-danger" role="alert">{problem}</p>{/if}
         {#if job && job.status !== 'running'}<JobPanel {job} onCancel={cancel} />{/if}
         {#if job?.empty_cut}<EmptyCutNote empty={job.empty_cut} accepted={forwarded} onAccept={acceptForwarded} />{/if}
+        {#if job?.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} bind:allowed={unfinished} />{/if}
         <Button type="submit" leadingIcon={mdiMovieOpenPlayOutline} class="w-fit" disabled={!tripChosen}>{t('Cut')}</Button>
       </div>
     </form>

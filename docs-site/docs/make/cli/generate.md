@@ -40,6 +40,26 @@ immich-memories runs render
 
 `--dry-run` is different: it previews inputs and required preparation without selecting a cut. Sentence requests also preview their translation.
 
+## A period that is not over yet
+
+A film covers a finished period. December 2026 can be made from 3 January 2027: the last day of a
+period plus 3 days, so the last pictures have reached Immich. Asking sooner stops before anything
+is read:
+
+```text
+Error: Year 2026 is not over yet: its film can be made from 2027-01-03. To make it now anyway,
+ending today, add --allow-unfinished-period.
+```
+
+The same goes for this month, this season, a holiday still ahead, a person's film with
+`--year` for this year, an `--end` or `--period` past today, and a sentence whose dates run
+past today. On This Day, trips, albums, special days and a person's film with no dates are not
+periods and run as before.
+
+`--allow-unfinished-period` makes that one film anyway. It stops at today and is dated when it
+was made, and the run records that it was made early. Nothing keeps it: no config key or
+environment variable sets it, `runs render` asks for it again, and automation never uses it.
+
 ## Examples
 
 A year in review:

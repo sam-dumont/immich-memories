@@ -202,8 +202,8 @@ class TestHoliday:
         assert detection.candidates == []
 
     def test_the_countrys_public_holidays_are_proposed_by_the_name_generate_accepts(self):
-        # Thanksgiving is the US's own.
-        today = date(2025, 12, 1)
+        # Thanksgiving is the US's own; its window ends on the 29th and settles to 2 December.
+        today = date(2025, 12, 2)
         due = HolidayDetector().due(today, "US", [], set())
         thanksgiving = next(d for d in due if d.name == "Thanksgiving Day")
         days = {

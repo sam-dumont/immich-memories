@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import itertools
 import logging
 import operator
@@ -17,6 +18,7 @@ from immich_memories.automation.candidates import (
 )
 from immich_memories.automation.closeness import group_weight
 from immich_memories.config.loader import Config
+from immich_memories.unfinished_period import is_finished
 
 logger = logging.getLogger(__name__)
 
@@ -164,6 +166,9 @@ class ActivityBurstDetector:
 
         for i, month_key in enumerate(sorted_months):
             if month_key < cutoff_key or month_key >= current_key:
+                continue
+            year, month = (int(part) for part in month_key.split("-"))
+            if not is_finished(date(year, month, calendar.monthrange(year, month)[1]), today):
                 continue
 
             window = sorted_months[max(0, i - 12) : i]

@@ -419,6 +419,16 @@ def selection_options(command: FC) -> FC:
             help="Include photos as animated Ken Burns clips (blur background, face-aware pan)",
         ),
         click.option(
+            "--allow-unfinished-period",
+            is_flag=True,
+            default=False,
+            help=(
+                "Make this one film of a period that is not over yet (this year, this "
+                "month, an --end still ahead); it ends today. Without it such a film is "
+                "refused until 3 days after the period ends. Never set by automation"
+            ),
+        ),
+        click.option(
             "--accept-any-provenance",
             is_flag=True,
             default=False,

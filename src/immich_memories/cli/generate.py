@@ -59,6 +59,7 @@ from immich_memories.cli.generate_steps import (
     people_memory_type,
     refuse_contradictory_flags,
 )
+from immich_memories.cli.progress_file import progress_beside
 from immich_memories.cli.run_people import (
     accounts_record,
     refuse_household_scope,
@@ -67,6 +68,7 @@ from immich_memories.cli.run_people import (
     run_client,
     run_windows,
 )
+from immich_memories.cli.unfinished_period import check_unfinished_period
 from immich_memories.memory_types.date_builders import (
     BIRTHDAY_HISTORY_FROM,
     birthdays_params,
@@ -80,20 +82,6 @@ from immich_memories.processing.encoding_plan import resolve_output_selection
 from immich_memories.tracking.run_observations import observed_command, record_connected_system
 
 
-def _ask_progress_file(output: str | None, *, dry_run: bool) -> Path | None:
-    """`progress/` beside --output: the one path a web job already knows to poll for a warning.
-
-    A subfolder, so a web job folder's records (`<id>.json`) never share a directory with it.
-
-    A dry run films nothing, so there is no `--output` sibling worth writing beside: the
-    preview's own warning reaches the page through its JSON response, not this file.
-    """
-    if not output or dry_run:
-        return None
-    target = Path(output)
-    return target.parent / "progress" / target.with_suffix(".preparing.json").name
-
-
 def _resolved_ask_scope(
     ctx: click.Context,
     config,
@@ -104,6 +92,7 @@ def _resolved_ask_scope(
     trace_file: Path | None,
     output: str | None,
     household: tuple[str, ...],
+    allow_unfinished_period: bool,
 ):
     """`--ask`'s scope, with its progress file cleaned up once it is no longer needed.
 
@@ -112,7 +101,7 @@ def _resolved_ask_scope(
     """
     from immich_memories.cli._ask_generation import scope_of_ask
 
-    progress_file = _ask_progress_file(output, dry_run=dry_run)
+    progress_file = progress_beside(output, dry_run=dry_run)
     try:
         return scope_of_ask(
             ctx,
@@ -123,6 +112,7 @@ def _resolved_ask_scope(
             trace_file=trace_file,
             progress_file=progress_file,
             accounts=household,
+            allow_unfinished_period=allow_unfinished_period,
         ).fields()
     finally:
         if progress_file is not None:
@@ -222,6 +212,7 @@ def register_generate_commands(main: click.Group) -> None:
         include_live_photos: bool | None,
         include_photos: bool | None,
         accept_any_provenance: bool,
+        allow_unfinished_period: bool,
         photo_duration: float | None,
         trip_index: int | None,
         all_trips: bool,
@@ -334,6 +325,7 @@ def register_generate_commands(main: click.Group) -> None:
                 trace_file=ask_trace,
                 output=output,
                 household=household,
+                allow_unfinished_period=allow_unfinished_period,
             )
         )
 
@@ -408,7 +400,17 @@ def register_generate_commands(main: click.Group) -> None:
             preset_params=special_day or holiday_params,
             people_window=derived_window,
         )
-        window_record = announce_people_window(derived_window, date_range)
+        window_record = announce_people_window(derived_window, date_range) | (
+            {}
+            if derived_window
+            else check_unfinished_period(
+                memory_type,
+                date_ranges,
+                allowed=allow_unfinished_period,
+                source=source,
+                progress_file=progress_beside(output, dry_run=dry_run),
+            )
+        )
 
         output_path = film_output_path(
             output,
@@ -643,6 +645,7 @@ def register_generate_commands(main: click.Group) -> None:
                                     "hemisphere": hemisphere,
                                     "years_back": years_back,
                                     "on_this_day_target": exact_on_this_day,
+                                    "allow_unfinished_period": allow_unfinished_period,
                                 },
                                 output=output,
                                 output_dir=config.output.output_path,

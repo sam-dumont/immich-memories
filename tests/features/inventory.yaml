@@ -146,6 +146,14 @@ features:
     covers: ["cli:generate --trace-selection"]
     tests:
       - tests/integration/immich_gate/test_generate_rules.py::test_rules_tier_selection_over_the_fixture_month_picks_a_cut
+  - id: scope.unfinished-period
+    promise: "A film of a period that is not over is refused with the day it becomes possible; --allow-unfinished-period makes that one film anyway, and runs render asks again."
+    doc: make/cli/generate.md#a-period-that-is-not-over-yet
+    covers: ["cli:generate --allow-unfinished-period", "cli:runs render --allow-unfinished-period"]
+    tests:
+      - tests/test_unfinished_period.py::TestTheCommandLine::test_a_period_not_over_is_refused_and_the_override_named
+      - tests/test_unfinished_period.py::TestTheCommandLine::test_the_override_makes_this_one_film_and_says_so
+      - tests/test_unfinished_period.py::test_a_re_render_asks_again
   - id: selection.accept-any-provenance
     promise: "--accept-any-provenance keeps forwarded and re-encoded media for one memory, while date, person and privacy boundaries still apply."
     doc: reference/cli-reference.md#generate
@@ -953,8 +961,8 @@ features:
     doc: reference/automation-contract.md#how-it-picks-one-memory
     covers: ["detector:BirthdayDetector"]
     tests:
-      - tests/features/test_automation_detectors.py::test_a_birthday_2_to_60_days_ago_is_proposed
-      - tests/features/test_automation_detectors.py::test_a_birthday_outside_2_to_60_days_is_not_proposed
+      - tests/features/test_automation_detectors.py::test_a_birthday_3_to_60_days_ago_is_proposed
+      - tests/features/test_automation_detectors.py::test_a_birthday_outside_3_to_60_days_is_not_proposed
       - tests/features/test_automation_detectors.py::test_a_birthday_under_50_pictures_says_why_instead
       - tests/features/test_automation_detectors.py::test_a_birthday_on_two_days_says_why_instead
   - id: detector.monthly
@@ -1031,8 +1039,8 @@ features:
     doc: reference/automation-contract.md#how-it-picks-one-memory
     covers: ["detector:HolidayDetector"]
     tests:
-      - tests/features/test_automation_detectors.py::test_a_home_country_holiday_is_proposed_from_3_days_after_it
-      - tests/features/test_automation_detectors.py::test_a_holiday_two_days_ago_is_not_proposed_yet
+      - tests/features/test_automation_detectors.py::test_a_home_country_holiday_is_proposed_from_3_days_after_its_window
+      - tests/features/test_automation_detectors.py::test_a_holiday_whose_window_has_not_settled_is_not_proposed_yet
       - tests/features/test_automation_detectors.py::test_a_day_from_extra_holidays_is_proposed_without_a_home_base
   - id: detector.album
     promise: "The album detector proposes an album never filmed, or one that grew by 30 pictures and to 1.5 times its size, and leaves out albums spanning over six months."

@@ -23,9 +23,10 @@ from immich_memories.memory_types.date_builders import (
     resolve_holiday,
 )
 from immich_memories.timeperiod import same_day_in_year
+from immich_memories.unfinished_period import SETTLE_DAYS
 
-# A film about a stretch of time waits for the pictures to sync, and stops being news.
-_WAIT_DAYS = 3
+# A film about a stretch of time waits for the pictures to sync, as `generate` itself does.
+_WAIT_DAYS = SETTLE_DAYS
 
 
 @dataclass(frozen=True)
@@ -186,7 +187,8 @@ class HolidayDetector:
     MIN_DAY_PICTURES = 10
     STANDS_OUT = 2
     MIN_MARKED_YEARS = 3
-    _WAIT_DAYS = _WAIT_DAYS
+    # Counted from the holiday itself: its window runs WINDOW_DAYS past it, then settles.
+    _WAIT_DAYS = _WAIT_DAYS + WINDOW_DAYS
     _LAST_DAYS = 365
 
     def due(

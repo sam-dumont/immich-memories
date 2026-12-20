@@ -74,6 +74,8 @@ class CutBrief(BaseModel):
     include_live_photos: bool | None = None
     photo_duration: float | None = None
     accept_any_provenance: bool = False
+    # One film of a period that is not over yet. Per request: the page never saves it.
+    allow_unfinished_period: bool = False
     sharing: Literal["just-us", "family", "shareable"] | None = None
     include_asset: list[str] = []
     exclude_asset: list[str] = []
@@ -95,6 +97,8 @@ class CutBrief(BaseModel):
             flags.append("--all-trips")
         if self.accept_any_provenance:
             flags.append("--accept-any-provenance")
+        if self.allow_unfinished_period:
+            flags.append("--allow-unfinished-period")
         if self.include_photos is not None:
             flags.append("--include-photos" if self.include_photos else "--no-photos")
         if self.include_live_photos is not None:

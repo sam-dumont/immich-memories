@@ -43,6 +43,20 @@ on that day this year, every other film at the end of its period or window. The 
 `upload.film_date` key keeps that (`logical`, the default) or dates a film when it was made
 (`created`). Films already in Immich keep their date; a re-render takes the new one.
 
+### A film of a period that is not over is refused
+
+`generate --year 2026` in December used to make a film of the year so far. A period now has to be
+over, plus 3 days for the last pictures to sync, before its film is made: December 2026 from 3
+January 2027. A request sooner stops with the day it becomes possible. This covers this year, this
+month, this season, a holiday still ahead, a person's film with `--year` for this year, an `--end`
+or `--period` past today, and a sentence whose dates run past today, on the command line, the web
+page and `/api/v1`.
+
+To make one anyway, add `--allow-unfinished-period` (on the web, tick **Make it anyway** after the
+refusal; on the API, `allow_unfinished_period: true` on that request). It works for that one film
+only: no config key, no environment variable, and `runs render` asks again. Automation never sets
+it, and now waits the same 3 days before it proposes last month, a season, a holiday or a birthday.
+
 ### The bundled music library is music-v4
 
 The bundled library moves from `music-v3` to `music-v4`: 63 tracks made with ACE Music V1 Flash,

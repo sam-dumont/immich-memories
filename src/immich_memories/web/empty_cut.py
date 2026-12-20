@@ -1,4 +1,4 @@
-"""Why a cut came back empty, for the Create page: the counts its admission recorded.
+"""Why a cut failed, for the Create page: what its admission dropped, or a period not over.
 
 The CLI child writes what source admission dropped onto its attempt record
 (`AdmissionDrops.as_record`) when nothing was left to choose from; the page shows the counts and
@@ -12,7 +12,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from immich_memories.operations.cut_progress import read_latest_attempt
-from immich_memories.web.schemas import EmptyCut
+from immich_memories.web.schemas import EmptyCut, UnfinishedPeriod
 
 
 def empty_cut_of(cut_root: Path | None) -> EmptyCut | None:
@@ -23,5 +23,15 @@ def empty_cut_of(cut_root: Path | None) -> EmptyCut | None:
         return None
     try:
         return EmptyCut.model_validate(drops)
+    except ValidationError:
+        return None
+
+
+def unfinished_period_of(progress: dict) -> UnfinishedPeriod | None:
+    """The period a failed cut or render was refused for (`check_unfinished_period`), from
+    its progress file, so the page can offer the override; None when it failed another way."""
+    refused = progress.get("unfinished_period")
+    try:
+        return UnfinishedPeriod.model_validate(refused) if refused else None
     except ValidationError:
         return None

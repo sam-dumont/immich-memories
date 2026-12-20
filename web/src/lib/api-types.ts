@@ -1803,6 +1803,11 @@ export interface components {
              * @default false
              */
             all_trips: boolean;
+            /**
+             * Allow Unfinished Period
+             * @default false
+             */
+            allow_unfinished_period: boolean;
             /** Ask */
             ask?: string | null;
             /** Birthday */
@@ -2206,6 +2211,7 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "succeeded" | "failed" | "cancelled" | "interrupted";
+            unfinished_period?: components["schemas"]["UnfinishedPeriod"] | null;
         };
         /** Language */
         Language: {
@@ -2496,6 +2502,11 @@ export interface components {
             add_place?: boolean | null;
             /** Album */
             album?: string | null;
+            /**
+             * Allow Unfinished Period
+             * @default false
+             */
+            allow_unfinished_period: boolean;
             /** Fade Color */
             fade_color?: ("white" | "black") | null;
             /** Format */
@@ -3207,6 +3218,19 @@ export interface components {
             refreshing: boolean;
             /** Trips */
             trips: components["schemas"]["TripChoice"][] | null;
+        };
+        /**
+         * UnfinishedPeriod
+         * @description A film refused because its period is not over: which period, and when it will be.
+         */
+        UnfinishedPeriod: {
+            /** Label */
+            label: string;
+            /**
+             * Ready On
+             * Format: date
+             */
+            ready_on: string;
         };
         /**
          * UpdateStatus

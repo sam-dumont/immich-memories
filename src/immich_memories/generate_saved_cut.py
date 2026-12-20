@@ -155,7 +155,8 @@ def _residual(client: SyncImmichClient, video_id: str) -> float | None:
     return None if value is None else float(value)
 
 
-def _date_range(run: RunMetadata) -> DateRange:
+def saved_window(run: RunMetadata) -> DateRange:
+    """The window a saved run was cut from; its creation day when it recorded none."""
     start = run.date_range_start or run.created_at.date()
     end = run.date_range_end or start
     return DateRange(datetime.combine(start, time.min), datetime.combine(end, time.max))
@@ -302,7 +303,7 @@ def render_saved_cut(
         # A household cut renders the copies it chose, each through the account that read it.
         client.routes.learn(clip.asset for clip in inputs.clips)
         client.routes.pin(frozen_access(attempt_dir))
-    date_range = _date_range(run)
+    date_range = saved_window(run)
     # WHY: per-film output choices must not mutate the process-wide saved defaults.
     params = _params(config.model_copy(deep=True), client, run, inputs.binding["policy"])
     params.editorial_attempt_dir = attempt_dir

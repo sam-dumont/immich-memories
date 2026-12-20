@@ -37,7 +37,7 @@ from immich_memories.tracking import RunDatabase
 from immich_memories.tracking.phase_forecast import forecast_at
 from immich_memories.web.brief import CutBrief
 from immich_memories.web.dependencies import current_config
-from immich_memories.web.empty_cut import empty_cut_of
+from immich_memories.web.empty_cut import empty_cut_of, unfinished_period_of
 from immich_memories.web.film_downloads import (
     FinishedFilmFetcher,
     finished_film,
@@ -99,6 +99,7 @@ class RenderOptions(BaseModel):
     album: str | None = None
     # None leaves the naming to generate's own rule; True/False is --llm-title/--no-llm-title.
     llm_title: bool | None = None
+    allow_unfinished_period: bool = False  # a period not over: asked on each render, never kept
 
     def flags(self, music_path: Path | None = None) -> list[str]:
         """`runs render`'s flags; a chosen track travels as the server's own path to it."""
@@ -117,7 +118,7 @@ class RenderOptions(BaseModel):
             "music_volume",
             "album",
         )
-        switches = ("privacy_mode",)
+        switches = ("privacy_mode", "allow_unfinished_period")
         either_way = ("add_date", "add_place", "original_audio", "upload_to_immich")
         return [
             *(
@@ -298,7 +299,14 @@ def job_view(config: Config, job: Job, *, lease_ttl: float = 0.0) -> JobView:
     shown = str(job.meta.get("shown") or shlex.join(job.argv))
     failed_cut = job.kind == "cut" and job.status == "failed"
     empty = empty_cut_of(_cut_root(config, job.id)) if failed_cut else None
-    return JobView(**job.model_dump(), command=shown, progress=progress, empty_cut=empty)
+    refused = unfinished_period_of(_progress_file_record(job)) if job.status == "failed" else None
+    return JobView(
+        **job.model_dump(),
+        command=shown,
+        progress=progress,
+        empty_cut=empty,
+        unfinished_period=refused,
+    )
 
 
 def busy_response(busy: JobBusy, config: Config) -> JSONResponse:
