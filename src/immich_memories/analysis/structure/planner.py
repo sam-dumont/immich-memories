@@ -221,7 +221,7 @@ def _plan_structure(
         final_content_cap=source.case.target_seconds - CONTENT_RESERVE_SECONDS,
         bind_stitch=material.builder.measured_stitch,
         still_floor=still_floor(source.config.photos.duration),
-        screen=ScreenTime(source.film_screen, source.assets, repeats),
+        screen=ScreenTime(source.film_screen, source.assets, repeats, ports.face_boxes),
     )
     reader = ports.laya.cache_identity if ports.laya else "rules"
     library = AudienceBank(

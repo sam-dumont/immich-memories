@@ -565,7 +565,8 @@ these helper modules:
   failed hardware encode, SDR for an unreadable gain map) says so through
   `processing/preparation_fallbacks.py` where it decides, and is never banked
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
-- `generate_shot_layout.py`: the run's shared slots (#2468), decided from the cut before preparation
+- `generate_shot_layout.py`: the run's shared slots (#2468), as selection decided and recorded them on
+  each shot's `EditorialSelection.slot` (decided here only for a cut without them), laid out before preparation
   (a still that shares a slot is cropped to its cell around its faces and held still, for the slot's time) and carried to a
   render worker in its plan; `render_local` puts each slot's shots on one canvas
   (`processing/shared_slot_renderer.py`) after the content budget, which counts a slot once
@@ -771,7 +772,8 @@ src/immich_memories/
 │   │   ├── replacement_pool.py # What a freed slot refills from: the carrier's own moment, its
 │   │   │                       # story's unshown moments, then other stories' moments that never took a slot
 │   │   ├── screen_time.py      # The cut as it shows on screen: a shared slot is one page and counts its
-│   │   │                       # longest shot once, so its freed pages and seconds go to more moments (#2468)
+│   │   │                       # longest shot once, so its freed pages and seconds go to more moments (#2468);
+│   │   │                       # it decides the slots the render shows, on the film's final canvas, faces read
 │   │   ├── slot_repeats.py     # Neighbours the duplicate review reads as one picture never share a slot
 │   │   ├── standing.py         # StandingGate: does a picture stand by itself, and may it serve as context
 │   │   ├── story_planner.py    # Story-first selection over reusable episode assessments.
@@ -1002,6 +1004,7 @@ src/immich_memories/
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── shot_layout.py          # shared slots: neighbouring shots of the canvas's other shape, two or three to a canvas, at most one page in six, and their cells
+│   ├── shot_faces.py           # where a shot's faces sit, read once per run for the shots that could share a slot
 │   ├── shared_slot_renderer.py # put a shared slot's shots in their cells, one decoder each, into one intermediate with one sound
 │   ├── slot_motion.py      # a shared slot's colour wash and its cells coming in and going out together
 │   ├── slot_timing.py      # when a shared slot's cells move (eased, all together) and how much longer the slot gets for it
@@ -1587,7 +1590,7 @@ src/immich_memories/
 ├── generate_music.py           # Music resolution, AI generation, audio mixing
 ├── generate_music_first.py     # Music made before the film is drawn, and its beats
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
-├── generate_shot_layout.py     # The run's shared slots, decided from the cut before preparation
+├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
 ├── generate_progress.py        # Adapters from pipeline progress to caller-supplied callbacks
 ├── generate_settings.py        # Assembly/title settings, assembler creation, music, upload call

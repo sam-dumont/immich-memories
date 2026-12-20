@@ -63,7 +63,13 @@ scaling included). A shot whose crop would cut one of its Immich faces is not pa
 is a shot the final duplicate review reads as a repeat of its neighbour (preview hash within 6 bits,
 or scene print similarity of 0.65 or more), even where the review kept both in the film. At most one
 page in six (a shot alone or a shared slot) is a shared slot; when more could form, the ones kept
-are spread across the film.
+are spread across the film. Selection decides the slots, on the canvas the film will have (turned to
+the cut's majority shape when the orientation is automatic), and the render shows them as decided,
+so the time selection counted for a slot is the time it takes. Faces are read only for shots that
+have a neighbour they could share with, once per run. When the render still shows the cut a little
+longer than counted (a shot turned by hand since, a partner gone), the plain photos and videos around
+a Live Photo's certified motion get shorter by one share, never under 1.5 s, and the Live Photo
+keeps its exact interval.
 The frame and the space around a cell on its way in show the slot's wash: each cell's own picture
 enlarged over its part of the frame (its cell, the frame around it and half of each gap), blurred
 by 10 % of the frame's long side so no shape is left, only its colours and big light areas, the parts

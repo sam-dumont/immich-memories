@@ -1,0 +1,332 @@
+"""Selection decides the shared slots once and the render shows them as given (#2468).
+
+Selection used to count a slot the render then refused (a face its crop would cut, read
+only at the render), so a month holding a certified Live clip came out over its budget
+and failed. Selection now reads the facts the render reads (faces, the canvas the film
+will have) and records its slots on the cut; the render keeps them. What the render still
+shows differently is taken up by the shots around a certified Live interval.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from immich_memories.analysis.runtime.plan import EditorialSelection
+from immich_memories.analysis.selection.screen_time import ScreenTime
+from immich_memories.api.models import AssetFace, AssetType, VideoClipInfo
+from immich_memories.config.loader import Config
+from immich_memories.generate import GenerationParams
+from immich_memories.generate_clips import MIN_CLIP_DURATION
+from immich_memories.generate_shot_layout import shot_layout
+from immich_memories.generate_timeline import _screen_seconds, apply_final_content_budget
+from immich_memories.processing import shot_layout as shot_layout_module
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.live_material import LiveRenderMaterial, LiveSourceEntry
+from immich_memories.processing.shot_faces import ShotFaces
+from immich_memories.processing.shot_layout import FilmScreen, ShotLayout
+from tests.conftest import make_asset, make_clip
+from tests.immich_fakes import fake_immich_client
+
+LANDSCAPE = (1920, 1080)
+PORTRAIT = (1080, 1920)
+NOON = datetime(2024, 6, 1, 12, 0, tzinfo=UTC)
+# A face high in a 9:16 frame: a pair's cell crops the top and bottom fifth and cuts it.
+EDGE_FACE = (0.40, 0.05, 0.60, 0.15)
+
+
+@pytest.fixture(autouse=True)
+def _every_slot_allowed(monkeypatch):
+    """The pairing rules on their own: the share of shared pages has tests of its own."""
+    monkeypatch.setattr(shot_layout_module, "SHARED_PAGE_SHARE", 1.0)
+
+
+def _face(box: tuple[float, float, float, float]) -> AssetFace:
+    width, height = 1080, 1920
+    return AssetFace(
+        id="face",
+        imageWidth=width,
+        imageHeight=height,
+        boundingBoxX1=int(box[0] * width),
+        boundingBoxY1=int(box[1] * height),
+        boundingBoxX2=int(box[2] * width),
+        boundingBoxY2=int(box[3] * height),
+    )
+
+
+def _video(asset_id: str, minutes: float, size=(1080, 1920), seconds: float = 3.0):
+    clip = make_clip(
+        asset_id,
+        width=size[0],
+        height=size[1],
+        duration=seconds,
+        file_created_at=NOON + timedelta(minutes=minutes),
+    )
+    clip.asset.width, clip.asset.height = size
+    return clip
+
+
+def _carrier(clip: VideoClipInfo, seconds: float) -> dict:
+    return {
+        "asset_id": clip.asset.id,
+        "seconds": seconds,
+        "kind": "video",
+        "taken": clip.asset.local_taken_at.isoformat(),
+    }
+
+
+def _params(tmp_path: Path, clips, **values) -> GenerationParams:
+    return GenerationParams(
+        clips=clips,
+        output_path=tmp_path / "film.mp4",
+        config=Config(),
+        output_resolution="1080p",
+        **{"output_orientation": "landscape", **values},
+    )
+
+
+def _client(faces: dict[str, tuple]):
+    # WHY: Immich's face endpoint, the one network read deciding a slot needs.
+    client = fake_immich_client()
+    client.get_asset_faces.side_effect = lambda asset_id: [
+        _face(b) for b in faces.get(asset_id, ())
+    ]
+    return client
+
+
+def _selected(clips, layout: ShotLayout) -> tuple[EditorialSelection, ...]:
+    """The cut's selections as the planner records them: each shot's slot on it."""
+    selections = []
+    for clip in clips:
+        slot = layout.slot_of(clip.asset.id)
+        selections.append(
+            EditorialSelection(
+                clip.asset.id,
+                0.0,
+                clip.duration_seconds,
+                slot=slot.asset_ids if slot else (clip.asset.id,),
+            )
+        )
+    return tuple(selections)
+
+
+def test_selection_leaves_out_the_pair_whose_crop_would_cut_a_face(tmp_path):
+    # Two moments half an hour apart, two portrait videos each.
+    clips = [_video("a", 0), _video("b", 1), _video("c", 30), _video("d", 31)]
+    client = _client({"a": (EDGE_FACE,)})
+    faces = ShotFaces(client)
+    screen = ScreenTime(
+        FilmScreen(LANDSCAPE, "blur"), {c.asset.id: c.asset for c in clips}, faces=faces
+    )
+    carriers = [_carrier(c, 3.0) for c in clips]
+
+    layout = screen.layout(carriers)
+    screen.layout(carriers)
+
+    assert [slot.asset_ids for slot in layout.slots] == [("c", "d")]
+    # Each shot's faces are asked once per run, however often the cut is counted.
+    assert client.get_asset_faces.call_count == 4 == screen.face_requests
+
+
+def test_faces_are_read_only_for_shots_that_could_pair(tmp_path):
+    # A landscape video on a landscape film, and a portrait one with no neighbour of its
+    # shape: neither can share a slot, so no face is asked about.
+    clips = [_video("wide", 0, size=(1920, 1080)), _video("tall", 1)]
+    client = _client({})
+    screen = ScreenTime(
+        FilmScreen(LANDSCAPE, "blur"),
+        {c.asset.id: c.asset for c in clips},
+        faces=ShotFaces(client),
+    )
+
+    assert screen.layout([_carrier(c, 3.0) for c in clips]).slots == ()
+    assert client.get_asset_faces.call_count == 0
+
+
+def test_the_render_shows_the_slots_selection_decided(tmp_path):
+    clips = [_video("a", 0), _video("b", 1), _video("c", 30), _video("d", 31)]
+    client = _client({"a": (EDGE_FACE,)})
+    screen = ScreenTime(
+        FilmScreen(LANDSCAPE, "blur"),
+        {c.asset.id: c.asset for c in clips},
+        faces=ShotFaces(client),
+    )
+    decided = screen.layout([_carrier(c, 3.0) for c in clips])
+    params = _params(tmp_path, clips, client=client)
+
+    # Left to decide, the render reads the same faces and lands on the same slots...
+    assert shot_layout(params).slots == decided.slots
+    # ... and given the cut's slots, it shows them without asking for a face.
+    client.get_asset_faces.reset_mock()
+    params = _params(tmp_path, clips, client=client)
+    params.editorial_selections = _selected(clips, decided)
+    assert shot_layout(params).slots == decided.slots
+    assert client.get_asset_faces.call_count == 0
+
+
+def test_a_slot_whose_shot_left_the_cut_or_turned_leaves_its_partners_alone(tmp_path):
+    clips = [_video("a", 0), _video("b", 1), _video("c", 5), _video("d", 6)]
+    decided = ShotLayout(
+        LANDSCAPE,
+        (
+            shot_layout_module.SharedSlot(("a", "b"), 3.0),
+            shot_layout_module.SharedSlot(("c", "d"), 3.0),
+        ),
+    )
+    selections = _selected(clips, decided)
+    # "b" left the cut; "d" was turned by hand to play landscape.
+    params = _params(tmp_path, [clips[0], clips[2], clips[3]], clip_rotations={"d": 90})
+    params.editorial_selections = (selections[0], selections[2], selections[3])
+
+    assert shot_layout(params).slots == ()
+
+
+def test_selection_lays_the_slots_on_the_canvas_the_cut_turns_the_film_to(tmp_path):
+    # The pool was mostly landscape, so the film was planned landscape; the cut is mostly
+    # portrait, so an automatic orientation turns the film portrait once the cut is chosen.
+    wide = [_video("w1", 0, size=(1920, 1080)), _video("w2", 1, size=(1920, 1080))]
+    tall = [_video(f"t{i}", 60 + 90 * i) for i in range(3)]
+    clips = [*wide, *tall]
+    screen = ScreenTime(
+        FilmScreen(LANDSCAPE, "blur", turns="landscape"), {c.asset.id: c.asset for c in clips}
+    )
+
+    decided = screen.layout([_carrier(c, 3.0) for c in clips])
+
+    assert decided.canvas == PORTRAIT
+    assert [slot.asset_ids for slot in decided.slots] == [("w1", "w2")]
+    # The run resolves the same canvas from the cut, and shows the same slots on it.
+    params = _params(tmp_path, clips, output_orientation=None)
+    params.editorial_selections = _selected(clips, decided)
+    shown = shot_layout(params)
+    assert shown.canvas == PORTRAIT
+    assert shown.slots == decided.slots
+
+
+def test_a_fixed_canvas_never_turns_with_the_cut():
+    tall = [_video(f"t{i}", 90 * i) for i in range(3)]
+    screen = ScreenTime(FilmScreen(LANDSCAPE, "blur"), {c.asset.id: c.asset for c in tall})
+
+    assert screen.layout([_carrier(c, 3.0) for c in tall]).canvas == LANDSCAPE
+
+
+# --- the render's budget around certified Live intervals ------------------------------
+
+
+def _certified(asset_id: str, minutes: float) -> tuple[VideoClipInfo, AssemblyClip]:
+    """A Live Photo whose certified interval plays 1.5 s, and its prepared clip."""
+    material = LiveRenderMaterial(
+        (
+            LiveSourceEntry(f"0-{asset_id}", "video", 0.0, 1.5, 1.5),
+            LiveSourceEntry(asset_id, "video", 0.0, 1.5, 4.0),
+        )
+    )
+    asset = make_asset(asset_id, duration=None, file_created_at=NOON + timedelta(minutes=minutes))
+    asset.type = AssetType.IMAGE
+    asset.live_photo_video_id = "video"
+    asset.width, asset.height = 1080, 1920
+    source = VideoClipInfo(
+        asset=asset,
+        width=1080,
+        height=1920,
+        duration_seconds=material.duration_seconds,
+        live_burst_still_ids=list(material.still_ids),
+        live_burst_video_ids=list(material.video_ids),
+        live_burst_trim_points=list(material.trim_points),
+        live_burst_shutter_timestamps=list(material.shutter_timestamps),
+        live_burst_material=material.as_dict(),
+        editorial_live_manifest={
+            "version": "editorial-live-render-v1",
+            "material": material.as_dict(),
+            "selected_interval": [0.25, 1.75],
+        },
+    )
+    return source, AssemblyClip(Path(f"{asset_id}.mp4"), 1.5, asset_id=asset_id)
+
+
+def _budgeted(tmp_path, sources, budget: float, layout: ShotLayout) -> GenerationParams:
+    params = _params(tmp_path, sources, target_duration_seconds=60.0, shot_layout=layout)
+    params.timeline_plan = SimpleNamespace(content_budget=budget)
+    return params
+
+
+def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(tmp_path):
+    """The cluster's failure: selection counted a pair, the render showed both alone."""
+    live, live_clip = _certified("live", 0)
+    partner = _video("partner", 1, seconds=1.5)
+    other = _video("other", 180, size=(1920, 1080), seconds=4.0)
+    sources = [live, partner, other]
+    carriers = [
+        {**_carrier(live, 1.5), "kind": "live-motion"},
+        _carrier(partner, 1.5),
+        _carrier(other, 4.0),
+    ]
+    planned = ScreenTime(
+        FilmScreen(LANDSCAPE, "blur"), {c.asset.id: c.asset for c in sources}
+    ).seconds(carriers)
+    shown_alone = ShotLayout(LANDSCAPE)
+    params = _budgeted(tmp_path, sources, planned, shown_alone)
+    clips = [
+        live_clip,
+        AssemblyClip(Path("partner.mp4"), 1.5, asset_id="partner"),
+        AssemblyClip(Path("other.mp4"), 4.0, asset_id="other"),
+    ]
+    assert _screen_seconds(params, clips) > planned
+
+    fitted = apply_final_content_budget(params, clips)
+
+    assert fitted[0] == live_clip
+    assert _screen_seconds(params, fitted) <= planned + 1e-6
+    assert _screen_seconds(params, fitted) == pytest.approx(planned, abs=1e-3)
+    assert all(clip.duration >= MIN_CLIP_DURATION for clip in fitted[1:])
+
+
+def test_the_shots_around_a_certified_interval_shorten_by_one_share_down_to_the_floor(
+    tmp_path,
+):
+    live, live_clip = _certified("live", 0)
+    stills = [_video(name, 60 * i, size=(1920, 1080)) for i, name in enumerate("abc", 1)]
+    params = _budgeted(tmp_path, [live, *stills], 6.5, ShotLayout(LANDSCAPE))
+    clips = [
+        live_clip,
+        AssemblyClip(Path("a.mp4"), 4.0, asset_id="a"),
+        AssemblyClip(Path("b.mp4"), 2.0, asset_id="b"),
+        AssemblyClip(Path("c.mp4"), 1.0, asset_id="c"),
+    ]
+
+    fitted = apply_final_content_budget(params, clips)
+
+    # The live interval is exact; "c" is already below the floor and keeps its length;
+    # "a" and "b" take the same share, "b" stopping at the floor.
+    assert fitted[0].duration == 1.5
+    assert fitted[3].duration == 1.0
+    assert fitted[2].duration == pytest.approx(MIN_CLIP_DURATION)
+    assert fitted[1].duration == pytest.approx(6.5 - 1.5 - 1.0 - MIN_CLIP_DURATION, abs=1e-3)
+    assert fitted[1].duration / 4.0 < MIN_CLIP_DURATION / 2.0
+    assert sum(clip.duration for clip in fitted) <= 6.5
+
+
+def test_a_cut_the_other_shots_cannot_absorb_fails_saying_by_how_much(tmp_path):
+    live, live_clip = _certified("live", 0)
+    still = _video("a", 60, size=(1920, 1080))
+    params = _budgeted(tmp_path, [live, still], 2.5, ShotLayout(LANDSCAPE))
+    clips = [live_clip, AssemblyClip(Path("a.mp4"), 3.0, asset_id="a")]
+
+    with pytest.raises(ValueError, match="timeline budget contradicts certified") as failure:
+        apply_final_content_budget(params, clips)
+
+    assert "2.00s over its 2.50s budget" in str(failure.value)
+    assert f"to {MIN_CLIP_DURATION:.1f}s still leaves it 0.50s over" in str(failure.value)
+    assert clips[1].duration == 3.0
+
+
+def test_selection_records_each_shot_s_slot_on_its_selection():
+    row = EditorialSelection("a", 0.0, 3.0, slot=["a", "b"])
+
+    assert row.slot == ("a", "b")
+    assert EditorialSelection("a", 0.0, 3.0).slot is None
+    assert replace(row, slot=None).slot is None

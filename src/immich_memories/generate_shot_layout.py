@@ -1,16 +1,22 @@
-"""The run's shared slots (#2468), decided once from the cut before any source is prepared.
+"""The run's shared slots (#2468), as selection decided them, laid on the film's canvas.
 
-Preparation reads the layout to render a still straight into its cell and for its
-slot's time; assembly reads it to put each slot's cells on one canvas. A render
+Selection decides the slots with the cut and records each shot's on its editorial
+selection (`EditorialSelection.slot`); the render shows them as given, so the time
+selection counted for them is the time they take. Only a cut made before selection
+decided slots, or changed by hand since, has them decided here, before any source is
+prepared. Preparation reads the layout to render a still straight into its cell and for
+its slot's time; assembly reads it to put each slot's cells on one canvas. A render
 worker is handed the same slots in its plan rather than deciding them again.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
+from immich_memories.processing.shot_faces import face_shares, with_face_boxes
 from immich_memories.processing.shot_layout import (
     LayoutShot,
     SharedSlot,
@@ -22,6 +28,8 @@ if TYPE_CHECKING:
     from immich_memories.analysis.runtime.plan import EditorialSelection
     from immich_memories.api.models import VideoClipInfo
     from immich_memories.generate import GenerationParams
+
+logger = logging.getLogger(__name__)
 
 
 def _displayed_size(params: GenerationParams, clip: VideoClipInfo) -> tuple[int, int]:
@@ -55,23 +63,10 @@ def _face_boxes(
 
     The layout keeps a shot out of a slot whose crop would cut one of its faces.
     """
-    from immich_memories.generate_photos import with_face_boxes
-
     width, height = _displayed_size(params, clip)
     if canvas is None or width <= 0 or height <= 0 or (width > height) == (canvas[0] > canvas[1]):
         return ()
-    asset = with_face_boxes(clip.asset, params.client)
-    faces = [*asset.faces, *(face for person in asset.people for face in person.faces)]
-    return tuple(
-        (
-            face.bounding_box_x1 / face.image_width,
-            face.bounding_box_y1 / face.image_height,
-            face.bounding_box_x2 / face.image_width,
-            face.bounding_box_y2 / face.image_height,
-        )
-        for face in faces
-        if face.image_width > 0 and face.image_height > 0
-    )
+    return face_shares(with_face_boxes(clip.asset, params.client))
 
 
 def _shot(
@@ -101,18 +96,48 @@ def _shot(
     )
 
 
+def _decided_slots(params: GenerationParams) -> list[tuple[str, ...]] | None:
+    """The slots selection decided for this cut, or None when it decided none for it."""
+    directives = {selection.asset_id: selection for selection in params.editorial_selections}
+    slots = [getattr(directives.get(clip.asset.id), "slot", None) for clip in params.clips]
+    if not slots or any(slot is None for slot in slots):
+        return None
+    return [slot for slot in dict.fromkeys(slots) if slot is not None and len(slot) > 1]
+
+
+def _shown_together(
+    group: Sequence[str], order: Sequence[str], shapes: dict[str, tuple[int, int]], canvas
+) -> bool:
+    """Whether the render can show ``group`` as one slot: every shot still in the cut, in
+    a row, and each of the canvas's other shape. A shot gone, moved or turned since
+    selection leaves its partners alone."""
+    if len(group) < 2 or not set(group) <= set(order):
+        return False
+    start = order.index(group[0])
+    if tuple(order[start : start + len(group)]) != tuple(group):
+        return False
+    landscape = canvas[0] > canvas[1]
+    return all(
+        (width < height) if landscape else (width > height)
+        for width, height in (shapes[asset_id] for asset_id in group)
+    )
+
+
 def shot_layout(
     params: GenerationParams, groups: Sequence[Sequence[str]] | None = None
 ) -> ShotLayout:
-    """The film's shared slots on its canvas, or the ``groups`` a render plan carries."""
+    """The film's shared slots on its canvas: the ``groups`` a render plan carries, else
+    the ones selection decided, else decided here for a cut that has none."""
     from immich_memories.config.models.render import normalize_scale_mode
     from immich_memories.processing.output_canvas import resolve_generation_canvas
 
     canvas = resolve_generation_canvas(params)
     size = (canvas.width, canvas.height)
     directives = {selection.asset_id: selection for selection in params.editorial_selections}
+    look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
     if groups is None:
-        look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
+        groups = _decided_slots(params)
+    if groups is None:
         shots = [
             _shot(params, clip, directives.get(clip.asset.id), size if look != "fit" else None)
             for clip in params.clips
@@ -120,10 +145,14 @@ def shot_layout(
         return plan_shot_layout(shots, size, look)
     shots = [_shot(params, clip, directives.get(clip.asset.id)) for clip in params.clips]
     seconds = {shot.asset_id: shot.seconds for shot in shots}
+    order = [shot.asset_id for shot in shots]
+    shapes = {shot.asset_id: (shot.width, shot.height) for shot in shots}
+    kept = [tuple(group) for group in groups if _shown_together(group, order, shapes, size)]
+    if len(kept) < len(groups):
+        logger.info(
+            "%d shared slots no longer fit the cut; their shots play alone", len(groups) - len(kept)
+        )
     return ShotLayout(
         size,
-        tuple(
-            SharedSlot(tuple(group), max(seconds[asset_id] for asset_id in group))
-            for group in groups
-        ),
+        tuple(SharedSlot(group, max(seconds[asset_id] for asset_id in group)) for group in kept),
     )

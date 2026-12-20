@@ -81,6 +81,7 @@ from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.operations.cut_progress import ANALYSIS_PHASE, StageUpdate, announcing_stages
 from immich_memories.planning.auto_duration import DURATION_FROM_DURATION_FLAG
 from immich_memories.processing.editorial_timing import EditorialTimingPolicy
+from immich_memories.processing.shot_faces import ShotFaces
 from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.progress_text import Stage
 from immich_memories.security import write_secret_file
@@ -682,6 +683,7 @@ def build_editorial_planner(
         printed_near=_printed_near(client),
         album_names=album_names,
         document_ocr_text=document_ocr_port(client),
+        face_boxes=ShotFaces(client),
     )
 
     def attempt_directory() -> Path:

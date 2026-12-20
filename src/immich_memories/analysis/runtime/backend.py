@@ -100,12 +100,15 @@ class ProductionPostCardBackend:
         printed_near: PrintedNear | None = None,
         document_ocr_text: Callable[[str, bool], str | None] | None = None,
         album_names: Callable[[Sequence[str]], tuple[str, ...]] | None = None,
+        face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None,
     ) -> None:
         self._prepare_refinement = prepare_refinement
         self._printed_near = printed_near
         # What the owner's albums call a set of pictures: a trip is named after its album.
         self._album_names = album_names
         self._document_ocr_text = document_ocr_text
+        # Where the faces sit, for the shared slots selection decides (#2468).
+        self._face_boxes = face_boxes
         self._episode_demand = episode_demand
         self._fetch_preview = fetch_preview
         self._attached_sources = attached_sources
@@ -368,6 +371,7 @@ class ProductionPostCardBackend:
                 ),
                 printed_near=self._printed_near,
                 document_ocr_text=self._document_ocr_text,
+                face_boxes=self._face_boxes,
                 resolve_windows=resolve_windows,
                 resolve_speech=resolve_speech,
                 resolve_motion=production_motion_resolver(source),
@@ -392,6 +396,7 @@ class ProductionPostCardBackend:
             live_source_integrity=self.source_integrity(source, resources),
             printed_near=self._printed_near,
             document_ocr_text=self._document_ocr_text,
+            face_boxes=self._face_boxes,
             **self._thin_polish(source),
         )
 
@@ -711,6 +716,7 @@ def _plan_from_structure_result(
                 has_music=bool(row.get("has_music", False)),
                 speech=row.get("speech_regions", ()),
                 repeats=tuple(row.get("repeats", ())),
+                slot=row.get("slot"),
             )
             for row in carriers
         )
