@@ -155,6 +155,18 @@ class TestScheduledEnvironment:
         assert parsed["EnvironmentVariables"]["IMMICH_MEMORIES_ACESTEP_MLX_DIT_FP32"] == "1"
         assert "PATH" in parsed["EnvironmentVariables"]
 
+    def test_scheduled_job_finds_flash_weights_kept_outside_the_default_folder(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A manual run reads ACEMUSIC_MODELS_DIR from the shell; the scheduled one must too."""
+        monkeypatch.setenv("ACEMUSIC_MODELS_DIR", "/Volumes/models/acemusic")
+
+        parsed = plistlib.loads(generate_launchd_plist("/bin/im").encode())
+        service, _ = generate_systemd_units("/bin/im")
+
+        assert parsed["EnvironmentVariables"]["ACEMUSIC_MODELS_DIR"] == "/Volumes/models/acemusic"
+        assert 'Environment="ACEMUSIC_MODELS_DIR=/Volumes/models/acemusic"' in service
+
     def test_launchd_plist_never_carries_credentials(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """The plist is a plain file in ~/Library — an API key does not belong in it."""
         monkeypatch.setenv("IMMICH_MEMORIES_IMMICH__API_KEY", "not-a-real-key-573")
