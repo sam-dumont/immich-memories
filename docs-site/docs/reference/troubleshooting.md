@@ -61,8 +61,9 @@ Read it before you attach it to an issue. [Report details](../make/cli/report.md
 | `Storage is full or its quota is exhausted` | The cache or output volume, or the database, ran out of space. Expand it, or clear disposable caches while the app is idle, then retry. Don't delete the store. See [full disk](../run/maintenance/storage-backups.md#full-disk-during-preparation) |
 | `<clip> leaves the film: …` or `<clip> plays as its still: …` | A selected clip couldn't be prepared or gave no frame at assembly. A Live Photo plays as its still in the same slot; any other clip leaves and the film is that much shorter. The reason follows the colon |
 | `A prepared clip disappeared before assembly (…)` | Something deleted a prepared clip while the film rendered. Render it again |
-| `The render worker's film runs …s against the …s planned` | A worker film within 3% of its planned length ships with this warning. Nothing to do |
-| `Render worker changed the film duration: …s against the …s planned` | The worker's film is more than 3% off the plan. Render again; if it repeats, open an issue with `immich-memories report` |
+| `The render worker's film runs …s against the …s planned` | A worker film shorter than planned, or up to 3% longer, ships with this warning. Nothing to do |
+| `Render worker changed the film duration: …s against the …s planned` | The worker's film is more than 3% longer than the plan. Render again; if it repeats, open an issue with `immich-memories report` |
+| `render.worker_base_url does not point at a render worker` | Another service answered at that address, often the inference server's root. Add the worker's path, as in `http://gpu-box:8092/render` |
 | `uploaded without description: the key lacks asset.update`, or `uploaded without story tags: the key lacks …` | The film is in Immich; only its label is missing. Add the named permission to the API key ([the API key](../run/docker.md#the-api-key)); the next upload gets it |
 
 ## I lost the generated password

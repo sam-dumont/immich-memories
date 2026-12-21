@@ -157,6 +157,8 @@ class NativeRenderer:
                     "duration": clip.duration,
                     "is_photo": clip.is_photo,
                     "date": clip.date,
+                    # The joins `smart` drew read the capture time, not just its day.
+                    "captured_at": clip.captured_at,
                     "llm_emotion": clip.llm_emotion,
                     "latitude": clip.latitude,
                     "longitude": clip.longitude,

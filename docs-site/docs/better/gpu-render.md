@@ -147,7 +147,7 @@ card could not take. A clip that gives no frame at all isn't held. A Live Photo'
 replaced by the photo itself for the same seconds (`plays as its still`); any other clip leaves the
 film (`it leaves the film`, with FFmpeg's error), as does a Live Photo whose still fails too. On a
 render worker a clip leaving changes the cut, which fails the job; with `fallback_to_local: true`
-the same cut renders locally instead. A film that comes back up to 3% off its planned length is kept and logged; further off, it fails. A worker busy with another film makes captioning
+the same cut renders locally instead. A film that comes back shorter than planned, or up to 3% longer, is kept and logged; longer than that, it fails. A worker busy with another film makes captioning
 wait, up to 25 minutes, instead of failing the pictures.
 
 ## What to expect

@@ -2,7 +2,8 @@
 
 A ten-minute film of 150 clips came back at 589.1 s against the 604.0 s the preview
 planned, and the whole run failed after its render. Frame rounding of every clip, card
-and fade adds up on a long cut; only a real gap (a lost card or shot run) fails it.
+and fade adds up on a long cut. A shorter film only warns: a lost shot fails the cut
+check on its own (#3212). Only a film well past its plan fails here.
 """
 
 from __future__ import annotations
@@ -40,16 +41,25 @@ def test_a_film_a_few_percent_long_passes_with_a_warning():
     assert "618.0" in warning
 
 
-def test_a_film_far_off_its_plan_fails_and_says_both_lengths():
-    with pytest.raises(GenerationError, match=r"540\.0.*604\.0"):
-        check_film_length(540.0, 603.984, _clips(150))
+def test_a_film_far_longer_than_its_plan_fails_and_says_both_lengths():
+    with pytest.raises(GenerationError, match=r"670\.0.*604\.0"):
+        check_film_length(670.0, 603.984, _clips(150))
+
+
+def test_a_film_far_shorter_than_its_plan_is_kept_with_a_warning():
+    """Its shots were checked one by one; a short film is the same film (#3212)."""
+    warning = check_film_length(540.0, 603.984, _clips(150))
+
+    assert warning is not None
+    assert "540.0" in warning and "604.0" in warning
 
 
 def test_a_short_film_keeps_its_frame_rounding_floor():
     """A 3% margin on a 10 s film is a third of a second: rounding still gets its frame each."""
     assert check_film_length(9.7, 10.0, _clips(12)) is None
+    assert check_film_length(8.0, 10.0, _clips(12)) is not None
     with pytest.raises(GenerationError):
-        check_film_length(8.0, 10.0, _clips(12))
+        check_film_length(12.0, 10.0, _clips(12))
 
 
 def test_music_made_for_the_longest_film_covers_every_film_accepted():
@@ -98,6 +108,13 @@ def test_the_received_film_a_few_percent_short_is_kept_with_its_warning(monkeypa
     assert shown in caplog.text
 
 
-def test_the_received_film_far_off_its_plan_is_refused(monkeypatch):
-    with pytest.raises(GenerationError, match=r"500\.0.*604\.0"):
-        _received(500.0, monkeypatch)
+def test_the_received_film_far_shorter_than_its_plan_is_kept_with_its_warning(monkeypatch):
+    warning = _received(500.0, monkeypatch)
+
+    assert warning is not None
+    assert "500.0" in render_warning(warning)
+
+
+def test_the_received_film_far_longer_than_its_plan_is_refused(monkeypatch):
+    with pytest.raises(GenerationError, match=r"700\.0.*604\.0"):
+        _received(700.0, monkeypatch)
