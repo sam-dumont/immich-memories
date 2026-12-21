@@ -46,6 +46,12 @@ with timings from completed runs with matching tier and output settings. It is a
 queues and changes in the pictures can change it. An unexpected pass or a phase that outlasts
 its reference makes that part unknown instead of counting down to zero.
 
+Preparation is charged only for the pictures the store doesn't hold yet: a month that's already
+prepared opens with no preparation time, and one with half its pictures prepared opens with about
+half. With a model reader, selection starts as unknown. What it costs depends on which readings
+and checks the cut needs and whether they're already saved, and the cut only knows that once
+it has picked its shots. Without a model reader, selection is estimated from earlier runs.
+
 The first run can estimate work too. If 100 of 1,000 pictures take 30 seconds, that pass has
 about 4½ minutes left at its current rate. The summary adds this to any estimates for later
 work. When some costs are still unknown, it shows **About … of estimated work left** and names

@@ -58,7 +58,14 @@ class Collector:
     private_ids: set[str] = field(default_factory=set)
     _ids: Any = field(default_factory=lambda: count(1), repr=False)
 
-    def interval(self, name: str, start: float, duration: float, items: int | None) -> None:
+    def interval(
+        self,
+        name: str,
+        start: float,
+        duration: float,
+        items: int | None,
+        attributes: dict[str, float] | None = None,
+    ) -> None:
         """Fold an existing progress clock into the same span buffer, and the trace."""
         otel.interval(name, otel.wall(start), otel.wall(start + duration), {"items": items})
         parent = _parent.get()
@@ -70,6 +77,7 @@ class Collector:
                 start,
                 duration,
                 items=items,
+                attributes=dict(attributes or {}),
             )
         )
 

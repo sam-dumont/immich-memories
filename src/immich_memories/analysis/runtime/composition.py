@@ -326,6 +326,28 @@ class RuntimeEditorialPlanner:
             return tuple(rows)
         return tuple(row for row in rows if asset_of(row).id in self._asset_ids)
 
+    def _owed_work(self, sources: Sequence[Asset | VideoClipInfo]) -> dict[str, Any]:
+        """What the store says this cut still owes, so its opening estimate charges only that.
+
+        Counted as the cut's own first pass counts it: clips are left to the refinement.
+        """
+        config = self._config
+        if config is None:
+            return {}
+        from sqlalchemy.exc import SQLAlchemyError
+
+        from immich_memories.analysis.preparation.scope import owed_by_producer
+
+        work: dict[str, Any] = {
+            "model_reader": config.editorial.resolve_reader(config.llm.model) != "rules"
+        }
+        try:
+            owed = owed_by_producer(config, open_store(config), sources, inspect_clips=False)
+        except SQLAlchemyError:
+            # The cut reports an unreadable store itself; an estimate never fails it first.
+            return work
+        return work | {"owed": len(set().union(*owed.values()))}
+
     @timed("selection")
     def plan_source(
         self,
@@ -361,7 +383,9 @@ class RuntimeEditorialPlanner:
 
             # Before this attempt exists, so the budget never weighs the run that is starting.
             keep_editorial_runs_in_budget(self._config)
-        with EditorialAttempt(context.artifact_dir, request=request) as attempt:
+        with EditorialAttempt(
+            context.artifact_dir, request=request, **self._owed_work(sources)
+        ) as attempt:
             self.last_attempt_directory = attempt.directory
             self._backend._context = replace(context, artifact_dir=attempt.directory)
 

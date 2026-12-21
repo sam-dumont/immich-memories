@@ -70,8 +70,8 @@ class SpanPlan:
         remaining: float | None = None,
     ) -> Estimate | None:
         """Scale future picture stages; let the current stage's measured ETA win."""
-        if name not in self.weights or fraction is None:
-            return None
+        if name not in self.weights or fraction is None or not any(self.weights.values()):
+            return None  # A plan that measured no cost cannot place a fraction of it.
         names = list(self.weights)
         index = names.index(name)
         done = sum(self.weights[key] for key in names[:index])

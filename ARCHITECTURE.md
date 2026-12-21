@@ -1904,7 +1904,8 @@ Prompt and reply text go in only with `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAG
 assigns per-report salted IDs. `report_logs.py` shortens the pasted log (one line per progress stage, repeats counted); the bundle's log stays whole. `report_service.py` assembles the same report for `report` and the HTTP
 endpoint; neither calls Immich or sends anything. `span_progress.py` reads the saved spans for normalized
 rates and whole-run estimates. `phase_forecast.py` keeps phase states and remaining time separate
-from stage counters; `forecast_reference.py` selects compatible measured timings. CLI and web read
+from stage counters; `forecast_reference.py` selects compatible measured timings and charges
+preparation per picture the store still owes (`stage_plan`). CLI and web read
 the same saved forecast. A first run has no historical total estimate.
 
 **Provider conformance** (`conformance/`): synthetic feature probes use the production prompt,
