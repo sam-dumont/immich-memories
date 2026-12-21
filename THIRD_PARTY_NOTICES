@@ -812,7 +812,7 @@ python-dotenv 1.2.2
   License: BSD-3-Clause
   URL: https://github.com/theskumar/python-dotenv
 
-python-multipart 0.0.34
+python-multipart 0.0.35
   License: Apache-2.0
   URL: https://github.com/Kludex/python-multipart
 
