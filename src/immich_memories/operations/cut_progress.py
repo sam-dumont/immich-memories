@@ -28,6 +28,7 @@ from typing import Any
 from immich_memories.progress_text import Params, Stage, catalogue_key, words
 from immich_memories.security import write_secret_file
 from immich_memories.tracking import timing
+from immich_memories.tracking.forecast_reference import OWED
 from immich_memories.tracking.phase_forecast import PhaseForecast
 from immich_memories.tracking.span_progress import SpanPlan
 
@@ -246,6 +247,8 @@ class StageClock:
 
     ``items`` is the run's picture count. Stage spans are kept in that unit, whatever the
     stage itself counts (packs, calls), so the next run can scale them by its own pictures.
+    ``owed``, the pictures that still owed preparation when the run began, rides on its
+    preparation spans, so a later run is charged only for the pictures it owes (#3210).
     """
 
     def __init__(
@@ -253,6 +256,7 @@ class StageClock:
         *,
         plan: SpanPlan | None = None,
         items: int | None = None,
+        owed: int | None = None,
         forecast: PhaseForecast | None = None,
         future: Mapping[str, float | None] | None = None,
     ) -> None:
@@ -288,6 +292,7 @@ class StageClock:
         self._baseline = 0
         self._plan = plan
         self._items = items
+        self._owed = owed
         self._total_fraction = 0.0
         self._pass_id = 0
         self._seen: set[str] = set()
@@ -298,11 +303,13 @@ class StageClock:
         """Keep the last stage too, including when its enclosing attempt failed."""
         if self._previous is not None and (collected := timing.active()) is not None:
             update = self._previous
+            owed = self._owed if update.phase == ANALYSIS_PHASE else None
             collected.interval(
                 _span_name(update),
                 self._started,
                 (timing.clock() if now is None else now) - self._started,
                 self._items,
+                attributes=None if owed is None else {OWED: owed},
             )
         self._previous = None
 

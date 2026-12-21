@@ -13,6 +13,7 @@ class PhaseForecast:
     Durations come from live work rates and recorded runs, never percentage offsets. Returning to a phase
     reopens it and invalidates its old budget. A phase that outlives its reference is
     unknown too: zero seconds left would promise completion the producer has not reported.
+    A budget of zero is a phase that owes no work (#3210), not one it can outlive.
     """
 
     def __init__(
@@ -123,8 +124,10 @@ class PhaseForecast:
             left = seconds - max(0.0, now - observed)
             return (None if partial or left <= 0 else left), max(0.0, left)
         duration = self._durations[key]
-        remaining = None if duration is None or elapsed >= duration else duration - elapsed
-        return remaining, remaining or 0.0
+        # A zero budget owes nothing: its few seconds of bookkeeping are not an overrun.
+        if duration is None or (duration and elapsed >= duration):
+            return None, 0.0
+        return duration - elapsed, duration - elapsed
 
     def _estimate_basis(self, unknown: list[str]) -> str:
         if unknown:
@@ -151,9 +154,8 @@ def forecast_at(record: dict | None, *, now: float | None = None) -> dict | None
             remaining = row.get("remaining_seconds")
             known = row.get("known_remaining_seconds", remaining or 0.0)
             row["known_remaining_seconds"] = max(0.0, known - age)
-            row["remaining_seconds"] = (
-                remaining - age if remaining is not None and remaining > age else None
-            )
+            if remaining:  # None stays unknown; a zero budget owes nothing however long it runs.
+                row["remaining_seconds"] = remaining - age if remaining > age else None
     unknown = [row["key"] for row in rows if row["remaining_seconds"] is None]
     known = sum(
         float(row.get("known_remaining_seconds", row["remaining_seconds"]) or 0.0) for row in rows

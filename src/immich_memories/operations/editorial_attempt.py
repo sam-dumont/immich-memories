@@ -46,7 +46,17 @@ class EditorialAttempt:
     run from a slow live run without guessing from its age or PID.
     """
 
-    def __init__(self, root: Path, *, request: dict[str, Any], store: Store | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        *,
+        request: dict[str, Any],
+        store: Store | None = None,
+        owed: int | None = None,
+        model_reader: bool = True,
+    ) -> None:
+        """`owed`, the requested pictures that still owe preparation in the store, and
+        `model_reader` decide what the opening estimate charges (#3210)."""
         self.root = Path(root)
         self.attempt_id = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:12]
         self.directory = self.root / "attempts" / self.attempt_id
@@ -66,10 +76,21 @@ class EditorialAttempt:
             "restart": "Run the same request; completed exact judgments remain reusable.",
         }
         self._lease = _attempt_lease(self.directory, self.attempt_id, store)
+        self._stage_clock = self._clock_for(request, owed=owed, model_reader=model_reader)
+        self._usage_scope = ExitStack()
+        self._usage: LLMCounters | None = None
+
+    def _clock_for(
+        self,
+        request: Mapping[str, Any],
+        *,
+        owed: int | None,
+        model_reader: bool,
+    ) -> StageClock:
+        """Budget this cut from the last comparable run, for the work this one still owes."""
         from immich_memories.tracking import timing
-        from immich_memories.tracking.forecast_reference import render_durations
+        from immich_memories.tracking.forecast_reference import render_durations, stage_plan
         from immich_memories.tracking.run_observations import current_tracker
-        from immich_memories.tracking.span_progress import SpanPlan
         from immich_memories.tracking.span_store import SpanStore
 
         collected = timing.active()
@@ -84,13 +105,15 @@ class EditorialAttempt:
             )
             if history:
                 # A run measured before stages had keys still estimates this one.
-                plan = SpanPlan(
+                plan = stage_plan(
                     [
                         replace(span, name=current_span_name(span.name))
                         for span in history.spans
                         if span.name.startswith("stage.")
                     ],
-                    items=pictures,
+                    pictures=pictures,
+                    owed=owed,
+                    model_reader=model_reader,
                 )
             if collected and collected.diagnostics.get("progress_request", {}).get("film"):
                 future = render_durations(
@@ -100,9 +123,7 @@ class EditorialAttempt:
                         profile=profile,
                     )
                 )
-        self._stage_clock = StageClock(plan=plan, items=pictures, future=future)
-        self._usage_scope = ExitStack()
-        self._usage: LLMCounters | None = None
+        return StageClock(plan=plan, items=pictures, owed=owed, future=future)
 
     def __enter__(self) -> EditorialAttempt:
         self.directory.mkdir(parents=True, mode=0o700)

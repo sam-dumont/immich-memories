@@ -128,3 +128,24 @@ def test_prepare_leaves_out_the_films_this_app_uploaded_as_a_film_does(tmp_path,
 
     prepared = {a for producer, ids in produced if producer != "detectors" for a in ids}
     assert prepared == {"breakfast", "walk"}
+
+
+def test_a_films_preparation_records_what_the_store_still_owed(tmp_path, monkeypatch):
+    """The next run's opening estimate charges per owed picture (#3210)."""
+    from immich_memories.tracking.timing import collecting
+
+    library, config, produced = _Library(), _config(tmp_path), []
+
+    def owed_on_spans() -> set[float]:
+        with collecting() as collected:
+            _film(library, config, tmp_path, produced, monkeypatch)
+        return {
+            span.attributes["owed"]
+            for span in collected.spans
+            if span.name.startswith("stage.analysis.")
+        }
+
+    cold = owed_on_spans()
+    warm = owed_on_spans()
+    # The pictures the first film prepared are no longer owed by the second.
+    assert cold and warm and max(warm) < min(cold)
