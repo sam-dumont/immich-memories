@@ -386,18 +386,21 @@ colours the caption ("warm, golden" in autumn); the mood sets the tempo.
 
 A generated track's style comes from a per-mood table of how often each style was kept in listening
 tests. Calm, tender, nostalgic, happy and energetic each have their own list over solo piano, lo-fi
-hip hop, electronic, downtempo, neo-soul, post-rock, funk and city pop; the other moods use the
+hip hop, electronic, downtempo, neo-soul, trip hop, post-rock, funk, city pop and drum and bass; the other moods use the
 nearest of those five (playful, inspiring and uplifting use happy; peaceful uses calm; exciting and
 dramatic use energetic; romantic uses tender; sad, melancholic and mysterious use nostalgic). A
 style is sampled with weight (kept + 1) / (rated + 2), and left out of a mood when it was kept in
 fewer than four takes out of ten. Electronic sits below that floor in both tables that list it,
-so it never plays unless you ask for it. A reader's genre (piano, lo-fi, funk, post-rock, downtempo,
+so it never plays unless you ask for it. The three loudest styles have to be earned by the film:
+drum and bass and post-rock play only for an energetic film mostly in motion (a ski day, a match),
+funk only for an energetic film full of people (a party), and post-rock stays free under nostalgic.
+The same rule holds for the bundled library. A reader's genre (piano, lo-fi, funk, post-rock, downtempo,
 neo-soul, city pop) is followed when the mood's list allows that style; any other genre is ignored
 and the table decides. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal are
 never picked automatically.
 
 A generated soundtrack is one piece, made by one backend and planned to the film's real length. A film
-up to 82 seconds gets a single ACE-Step take, asked 8 seconds longer and cut at the last frame, so its
+up to 82 seconds gets a single take, asked 8 seconds longer and cut at the last frame, so its
 outro never plays over the ending card. A longer film gets up to 3 takes of at most 90 seconds that
 share one caption, tempo and key, joined on a bar line with a 0.3 s crossfade and repeated to the film's
 length.
@@ -405,16 +408,18 @@ length.
 A generator that fails falls through to a bundled track, and the swap shows up as a warning on the
 finished video and in any completion notification, so a dead backend never passes for working music.
 
-The bundled tracks come with the `music` extra, which the Docker image and the `all` extra include: 28
-royalty-free tracks in five moods (calm, energetic, happy, nostalgic, tender), about 30 s each, generated
-locally with ACE-Step from nothing sampled. Tempo, key and seed per track are in `LICENSE-MUSIC`. A pip
-install without the extra renders silent unless you pass a file or fill your own music folder.
+The bundled library is 63 tracks in five moods (calm, energetic, happy, nostalgic, tender), about 90 s
+each, made with ACE Music V1 Flash from nothing sampled. The Docker image has it built in; on a pip
+install `immich-memories models fetch` downloads it once (96 MB, checked against a pinned SHA-256).
+Until then a film plays the 28 shorter tracks of the `music` extra, which the `all` extra includes.
+`LICENSE-MUSIC` in each archive holds its terms. A pip install with neither renders silent unless you
+pass a file or fill your own music folder.
 
 In a film with photos, the pick prefers a track whose beat lands within 0.2 beats of the photo cadence.
 A film plays that one track from start to end, and a track from your music folder works the same way.
 When the film is longer than the track, the track loops onto itself: each pass starts on its first
 downbeat, and the pass before ends where the next 3 seconds sound most like what follows that downbeat,
-so beat and chords carry on across a 0.3 s crossfade. A 30 s track usually loops every 12 to 25 seconds.
+so beat and chords carry on across a 0.3 s crossfade.
 The music fades out over the film's last 2 seconds.
 
 Ducking is a sidechain compressor keyed on the clips' audio, so speech, laughter and wind all lower the music.

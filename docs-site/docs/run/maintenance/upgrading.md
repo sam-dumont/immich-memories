@@ -57,6 +57,56 @@ refusal; on the API, `allow_unfinished_period: true` on that request). It works 
 only: no config key, no environment variable, and `runs render` asks again. Automation never sets
 it, and now waits the same 3 days before it proposes last month, a season, a holiday or a birthday.
 
+### Generated music: ACE Music V1 Flash
+
+`advanced.ace_step.model_variant: auto` now generates with ACE Music V1 Flash on a host that holds it
+(a Mac with 16 GB or more of unified memory, or an NVIDIA GPU with 4 GB or more) and has it
+installed: run `make install-flash` in each checkout, which downloads about 10 GB of weights once.
+A host without Flash installed keeps generating exactly as before, with ACE-Step XL where it fits,
+so nothing breaks on upgrade. The new value `flash` pins Flash; `xl-turbo`, `turbo` and `base` keep
+their meaning. Flash plans its own tempo and the app holds it to a band per mood; the bands are in
+[Generate a soundtrack](../../better/music.md#tempo). Trip hop and drum and bass join the styles
+the app picks by itself. The app now shows "ACE Music", linked to acemusic.ai, in its header and in
+the output of `--help` and `version`, because the Flash weights licence asks for it.
+
+### The daily run keeps preparing the library
+
+A scheduled run used to stop once its film was made. It now keeps preparing the rest of the
+library (captions, model facts, face reads and, with a model reader, each month's readings),
+newest pictures first, until 4 hours after it started, so later films and free-text requests find
+their pictures ready. On a NAS, or a GPU you share with something else, that is up to 4 hours of
+work every night. `advanced.automation.prepare_hours` sets the window, and `0` stops the run after
+its film as before. A film or request you start meanwhile stops it. See
+[After the film](../../make/automate.md#after-the-film-preparing-the-rest-of-the-library).
+
+### One unreadable picture leaves the film, not the run
+
+A picture whose preview couldn't be decoded, or whose facts couldn't be measured from it, used to
+stop the whole run. It now leaves the film with its reason, the way a missing preview already did,
+and the film is made without it. The run's warnings and the output of `prepare` say how many and
+why. Immich, a caption service or a model that can't be reached still stops the run.
+
+### Portrait shots share the screen
+
+In a landscape film, two or three neighbouring portrait shots from one occasion now play side by
+side instead of one narrow strip between blurred bands (and landscape shots stack in a portrait
+film). A saved cut rendered again gets them too, and the time they free goes to more shots. The
+**Fit with bars** look (`defaults.scale_mode: fit`) keeps one shot per screen. See
+[Portrait shots](../../make/photos-and-live-photos.md).
+
+### A video's sound can start before its picture
+
+Between two videos, the sound of one that opens on speech now starts a moment before its picture,
+and one that ends on speech carries over the next picture until the word is done. The film's
+length and pictures don't change. Nothing to set.
+
+### A survey invitation, once per version
+
+The command line and the web UI now invite you to a short anonymous survey, once per version. The
+app itself sends nothing: it shows a link. `DO_NOT_TRACK=1`, `IMMICH_MEMORIES_NO_SURVEY=1` or
+`immich-memories survey --never` stop it; scheduled runs, `--json`, `--quiet` and CI never ask.
+See [The user survey](../survey.md).
+
 ### The bundled music library is music-v4
 
 The bundled library moves from `music-v3` to `music-v4`: 63 tracks made with ACE Music V1 Flash,
@@ -175,6 +225,19 @@ text model, `--replace` judges births and birthdays only and keeps the year's ot
 an older row is titled by what the day was: a birth or a birthday is read from the people registry
 and the day's pictures, as a new scan would.
 
+### Readings are asked again
+
+On Full, the reader now reads one episode at a time from a short block that names the date, the
+town and the people once. Readings stored by 1.0 were asked the old question, so each is read once
+more the first time a film needs it: the first film of a period you already filmed takes longer on
+Full, and the next one doesn't.
+
+### The name in Immich is localized
+
+A film shown in Immich and downloaded from the web UI carries its name in the film's language. The
+file on disk and the run folder keep their English names, so scripts that read the output folder
+keep working.
+
 ### The Intel Mac install
 
 The Intel Mac install the 1.0 docs described stopped resolving at 1.0.0: its `editorial` extra
@@ -189,18 +252,6 @@ Intel Macs a [reduced install](../uv-pip.md#intel-mac) without that extra.
 Without a flag they follow `upload.enabled`; a flag wins for that run. `runs render` used to
 upload only with the flag and ignore `upload.enabled`, so with `upload.enabled: true` a render now
 uploads unless you pass `--no-upload-to-immich`. Every existing command line keeps working.
-
-### Generated music: ACE Music V1 Flash
-
-`advanced.ace_step.model_variant: auto` now generates with ACE Music V1 Flash on a host that holds it
-(a Mac with 16 GB or more of unified memory, or an NVIDIA GPU with 4 GB or more) and has it
-installed: run `make install-flash` in each checkout, which downloads about 10 GB of weights once.
-A host without Flash installed keeps generating exactly as before, with ACE-Step XL where it fits,
-so nothing breaks on upgrade. `xl-turbo`, `turbo` and `base` keep their meaning, and no config key
-changed. Flash plans its own tempo and the app holds it to a band per mood; the bands are in
-[Generate a soundtrack](../../better/music.md#tempo). Trip hop and drum and bass join the styles
-the app picks by itself. The app now shows "ACE Music", linked to acemusic.ai, in its header and in
-the output of `--help` and `version`, because the Flash weights licence asks for it.
 
 ### Generated music: the XL model, 90-second takes
 

@@ -94,6 +94,6 @@ These report connections, installation and available features; they do not certi
 
 Review the result. When the reader stops answering (host down, connection refused, timeouts), the run says so once and the film ships the rules draft. A rejected API key or a missing model stops the run instead. [Laya](../reference/llm-providers.md#the-laya-audience-pre-screen) handles caption-based sharing separately; sharing never asks the prose reader.
 
-One `advanced.llm` section configures the reader for every role: selection, music mood, titles and summaries, and optional LLM captions.
+One `advanced.llm` section configures the reader for every role: selection, music mood, titles and summaries, special-day events, the highly experimental free-text requests, and optional LLM captions.
 
 Image captioning with the reader is a separate [opt-in](./captions.md#explicit-llm-captions). That role sends pictures and needs a vision-capable model.

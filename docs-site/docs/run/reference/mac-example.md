@@ -20,8 +20,9 @@ Timings for this path, on Metal and VideoToolbox, are in the
 
 ## Install the app
 
-For a source checkout, install uv, `ffmpeg-full`, exiftool and Node 22 first. Use Python 3.12 if you plan to add
-local ACE-Step. From your release checkout:
+For a source checkout, install uv, `ffmpeg-full`, exiftool and Node 22 first. Local music
+(`make install-flash`, `make install-acestep`) builds its own environment next to the checkout, so
+the app's Python version doesn't matter for it. From your release checkout:
 
 ```bash
 brew install uv ffmpeg-full exiftool llama.cpp
@@ -106,8 +107,10 @@ advanced:
     use_lm: false
 ```
 
-Restart the app. A Mac with 64 GB or more loads the 4B XL model (about 21 GB free for resident
-weights, 20 GB on disk); a smaller one plays a bundled track instead of generating.
+Restart the app. With `make install-flash` done in the checkout, a Mac with 16 GB or more of
+unified memory generates with ACE Music V1 Flash (about 10 GB of weights, downloaded once). Without
+Flash, a Mac with 64 GB or more loads the 4B XL model (about 21 GB free for resident weights, 20 GB
+on disk), and a smaller one plays a bundled track instead of generating.
 Generation needs working memory too. [Generated music](../../better/music.md#local-on-a-mac)
 and the [audio runtime](../../reference/local-audio.md#memory-and-disk) cover larger profiles,
 checks and fallback reporting. Each checkout or worktree needs its own audio installation.

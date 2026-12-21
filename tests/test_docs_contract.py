@@ -208,7 +208,7 @@ def test_troubleshooting_documents_the_exact_version_probe_and_upload_diagnostic
     """Troubleshooting must match the real version route and upload error surface."""
     section = _normalized_section(
         "docs-site/docs/reference/troubleshooting.md",
-        "## Immich v2/v3 version mismatch",
+        "## Immich version mismatch",
         "## No videos found",
     )
 
@@ -242,7 +242,7 @@ def test_troubleshooting_contract_rejects_diagnostic_mutations(
     """Route and upload-diagnostic mutations must fail the troubleshooting contract."""
     section = _normalized_section(
         "docs-site/docs/reference/troubleshooting.md",
-        "## Immich v2/v3 version mismatch",
+        "## Immich version mismatch",
         "## No videos found",
     )
     mutated = section.replace(documented, weakened, 1)

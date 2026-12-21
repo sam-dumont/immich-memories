@@ -74,7 +74,9 @@ The CUDA worker separates Demucs stems but does not generate ACE-Step music. Con
 or Mac checkout. The external music server owns its model lifetime. Configure its model and
 planner on that server; the app's local `model_variant`, `use_lm` and `cpu_offload` settings do not
 change the remote service. The app generates only when the server's `/health` reports an XL model,
-and plays a bundled track otherwise. The music is made before the worker renders the film, so the
+and plays a bundled track otherwise. With `advanced.ace_step.flash_api_url` set, a
+[Flash service on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts) makes the music
+instead. The music is made before the worker renders the film, so the
 two never run at once. Sharing one card still requires room for every resident service.
 The [tested ACE-Step build and single-GPU limits](../better/music.md#sharing-one-gpu-with-the-worker)
 record the service used for the measured cold runs. Kubernetes time-slicing does not unload models.

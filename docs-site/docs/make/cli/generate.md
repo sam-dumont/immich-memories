@@ -42,7 +42,7 @@ immich-memories runs render
 
 ## A period that is not over yet
 
-A film covers a finished period. December 2026 can be made from 3 January 2027: the last day of a
+A film covers a finished period. The year 2026 can be made from 3 January 2027: the last day of a
 period plus 3 days, so the last pictures have reached Immich. Asking sooner stops before anything
 is read:
 
@@ -54,7 +54,7 @@ ending today, add --allow-unfinished-period.
 The same goes for this month, this season, a holiday still ahead, a person's film with
 `--year` for this year, an `--end` or `--period` past today, and a sentence whose dates run
 past today. On This Day, trips, albums, special days and a person's film with no dates are not
-periods and run as before.
+periods and always run.
 
 `--allow-unfinished-period` makes that one film anyway. It stops at today and is dated when it
 was made, and the run records that it was made early. Nothing keeps it: no config key or
@@ -102,7 +102,7 @@ immich-memories generate --memory-type trip --year 2025 --trip-index 2
 
 ## A film from a sentence
 
-[Sentence films](../free-text.md) are experimental and need Full preparation, captions and a reader. Preview first:
+[Sentence films](../free-text.md) are highly experimental and need Full preparation, captions and a reader. Preview first:
 
 ```bash
 immich-memories generate --ask "our cat through the years" --dry-run

@@ -407,10 +407,11 @@ via special-days catalogue
 
 A text model adds three things here, and changes nothing else about the types:
 
-- `discover-days` reads each month's days together, then checks each proposed occasion against
-  that day's own picture descriptions. Both readings must agree it was an occasion; a title alone
-  doesn't qualify it. No picture is sent. Confirmed occasions need enough varied material for a
-  film, and the six-a-year cap doesn't apply. Unread days stay marked for a retry.
+- `discover-days` names events: it asks one small question per stretch of a day (built from that
+  stretch's facts and a few captions, no names), whether it was an event and, if so, its title.
+  No picture is sent. Confirmed occasions need enough varied material for a film, and the
+  six-a-year cap doesn't apply. Days the reader couldn't judge stay marked for a retry
+  ([how](./special-days.md)).
   `discover-days --rescan` rebuilds the catalogue; `--replace` redoes only the years between
   `--since` and `--until`.
 - With the experimental `title_screens.llm_titles` on (off by default) or `--llm-title`, a special

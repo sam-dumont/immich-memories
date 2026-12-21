@@ -18,7 +18,8 @@ in Immich, then open **People**, press **Rescan the library** and confirm relati
 
 ## Choose film language
 
-Set `title_screens.locale` in Settings to the language you want, for example `fr`.
+Set `title_screens.locale` in Settings to the language you want, for example `fr`. The
+[supported languages](../reference/output-rendering.md#languages) are listed with their codes.
 `auto` follows the process language; a stock container renders English. The interface and the
 film have separate language settings. [Titles and music](../make/titles-maps-music.md) covers format.
 

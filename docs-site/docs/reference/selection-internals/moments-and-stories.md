@@ -135,8 +135,7 @@ remarkable seeds `minor`, maybe seeds `glimpse`, background gets `none`. Then th
 - **A big story** is raised to `major` too: one that is both dense (at least
   2.0 times the period's median
   photographed day, in pictures per day) **and** has enough close family (at least
-  0.3 of its pictures show a partner, child or parent). Both are settings:
-  `advanced.editorial.big_story_density` and `big_story_family_share`. Density alone never does it:
+  0.3 of its pictures show a partner, child or parent). Density alone never does it:
   a race day with no confirmed close family doesn't meet the people condition.
 - **Present** stories (remarkable, or holding a favourite, or close family) are floored at `minor`.
 - **A birthday, a visit or a one-leg trip** weighs at least `major` (`raise_kept_days`): what the

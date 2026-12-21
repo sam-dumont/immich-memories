@@ -33,6 +33,7 @@ your own hardware or outside your network.
 | Geocoding/maps | Rounded coordinates or map tile requests |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |
 | Notifications | Run outcome/details, optionally a thumbnail |
+| Traces (`OTEL_EXPORTER_OTLP_ENDPOINT`) | Spans of each run to your collector: stage timings, and for dropped clips their asset id and file name; people's names, free text, prompts and replies only with content capture on ([details](./reference/privacy-egress.md)) |
 | OIDC | The usual login flow to your provider |
 | Update check | One anonymous request for GitHub's public release list: no version, install id or setting |
 | User survey | Nothing from the app. Only if you open its link and press Send: your answers and rough setup, no IP address |

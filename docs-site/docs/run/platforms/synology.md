@@ -81,6 +81,13 @@ while still allowing local films.
 [Installation help](../../reference/installation-help.md) covers connection, port, permission and
 startup errors. It also gives the CLI model-download command if you need it.
 
+## Intel GPU encoding
+
+To let the app use the NAS's Intel GPU, pass `/dev/dri` into the container and add the numeric
+group that owns the render node: [Encoding on a NAS](../nas.md#encoding) has the Compose lines
+and the `stat` command. On Gemini Lake models (DS920+, DS720+, DS423+ and similar) expect software
+encoding anyway.
+
 ## Other access routes and troubleshooting
 
 [Synology access and troubleshooting](../reference/synology-operations.md) covers an HTTPS

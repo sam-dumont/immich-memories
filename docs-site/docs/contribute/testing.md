@@ -12,9 +12,9 @@ Start with unit tests, then run the checks for the boundaries your change touche
 | Extras | `make test-extras` | The torch-family extras (demucs/editorial). CI's extras job installs neither, so a green CI run does not prove the torch paths ran |
 | Integration | `make test-integration` | FFmpeg, an Immich server in `~/.immich-memories/config.yaml`, and at least two clips of 15 seconds or less in that library |
 | Store | `make test-store-sqlite`, `make test-store` | `tests/store/` on SQLite, then on PostgreSQL too. `make test-store` starts a throwaway `postgres:16` in Docker unless `IMMICH_MEMORIES_TEST_DATABASE_URL` names one; each test gets its own schema. `make test` runs the SQLite half |
-| Real-Immich gate | `make test-immich-gate IMMICH_GATE_VERSION=v2` (or `v3`), plus `IMMICH_GATE_DATABASE=postgresql` for the store on PostgreSQL | Docker and FFmpeg. It starts its own Immich and fixture library, and fails when Immich does not come up |
+| Real-Immich gate | `make test-immich-gate IMMICH_GATE_VERSION=v2` (or `v32`, `v3`, `v4`; `v3` is 3.3 and the default), plus `IMMICH_GATE_DATABASE=postgresql` for the store on PostgreSQL | Docker and FFmpeg. It starts its own Immich and fixture library, and fails when Immich does not come up |
 | Feature | `make test-features`, `make feature-check` | FFmpeg, the LFS fixture library and the `music` extra (`make dev-test-features`); no Immich. See below |
-| Feature on real Immich | `make test-features-real-immich IMMICH_GATE_VERSION=v2` (or `v3`) | What the feature tests need, plus Docker. Starts its own Immich, seeds it with the fixture library and runs the feature tests against it. See below |
+| Feature on real Immich | `make test-features-real-immich IMMICH_GATE_VERSION=v2` (or `v32`, `v3`, `v4`) | What the feature tests need, plus Docker. Starts its own Immich, seeds it with the fixture library and runs the feature tests against it. See below |
 | E2E | `make e2e` (`make e2e-full` for the generation flow) | `make playwright-install`; no Immich, it runs against a fake server |
 | Launch check | `make launch-check-ci`, `make launch-check-ci-postgres` | The required E2E set. The PostgreSQL one gives each launch its own schema in `IMMICH_MEMORIES_E2E_DATABASE_URL`, or starts a throwaway `postgres:16` when that is unset |
 | Container | `make test-container` (`CONTAINER_E2E_DATABASE=postgresql` for PostgreSQL) | Docker. Builds the image and runs it; see below |
@@ -309,7 +309,7 @@ Keep the real filter checks when the test verifies HDR or colour conversion.
 
 ## Native Immich sharing
 
-After `make dev`, run either pinned native-identity gate:
+After `make dev`, run any of the pinned native-identity gates:
 
 ```bash
 make test-native-sharing NATIVE_GATE_VERSION=v32-sharing
