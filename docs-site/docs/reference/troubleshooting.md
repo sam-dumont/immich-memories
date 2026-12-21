@@ -10,7 +10,9 @@ interrupted film, see [Film progress and recovery](../run/film-progress.md).
 **Help, in four steps:** read the table below and the [FAQ](./faq.md); check the
 [release notes](https://github.com/sam-dumont/immich-memories/releases) for your version;
 [search the issues](https://github.com/sam-dumont/immich-memories/issues?q=is%3Aissue); then open
-one with the output of `immich-memories report`. It reports the latest run, failed ones included.
+one with the output of `immich-memories report`. Name your version: it's at the foot of every web
+page, and `immich-memories --version` prints it (in Docker,
+`docker compose exec immich-memories immich-memories --version`). It reports the latest run, failed ones included.
 For an older run, pass its full run ID: `report` doesn't take prefixes.
 
 Start with the connection check and preflight:
@@ -94,7 +96,7 @@ never reached the process.
 - In Docker, `localhost` is the container. Use the host's IP or the Docker network name.
 - On a Mac, `No route to host` or `errno 65` to an address like `192.168.x.x`, while `curl` reaches it, is the Local Network permission: it belongs to the Python the scheduled job runs, not to Terminal. `auto install` checks it at the Mac: macOS asks on the screen whether that Python may find devices on your local network, and waits there until someone answers. Click **Allow** and run `auto install` again, or turn it on in System Settings ([details](../run/reference/python-install.md#macos-and-an-immich-on-your-network)).
 
-## Immich v2/v3 version mismatch
+## Immich version mismatch
 
 ```yaml
 immich:
@@ -234,6 +236,23 @@ it to its own machine. Generation and decoding need room beyond the weights: see
 The log says `No hardware acceleration detected, using software encoding`. `immich-memories hardware` shows
 what the app sees. For NVIDIA, `nvidia-smi` must work, and Docker needs the NVIDIA Container Toolkit and the GPU
 overlay. See [Hardware encoding](../run/hardware.md).
+
+The FFmpeg lines around it name the cause:
+
+- `Cannot load libcuda.so.1`: the container didn't get the NVIDIA runtime. Add the GPU block and
+  `NVIDIA_DRIVER_CAPABILITIES` from [NVIDIA](../run/hardware.md#nvidia) (on Kubernetes, the GPU
+  overlay and the `nvidia` runtime class), then recreate the container.
+- `Failed to initialise VAAPI connection: -1 (unknown libva error)`: no `/dev/dri` in the
+  container, or its user isn't in the group that owns the render node. Pass `/dev/dri` and add
+  the numeric group `stat -c '%g' /dev/dri/renderD128` prints, as in
+  [Intel Quick Sync and AMD VAAPI](../run/hardware.md#intel-quick-sync-and-amd-vaapi).
+
+## Photos look the same after an upgrade
+
+A film keeps the look it was rendered with, in Immich and on disk. A saved cut rendered again
+(`immich-memories runs render RUN_ID`, or **Render** on the run page) gets the new release's photo
+moves, looks and joins. [Upgrading](../run/maintenance/upgrading.md) says what each release
+changed.
 
 ## Music generation fails
 

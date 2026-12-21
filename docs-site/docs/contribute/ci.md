@@ -64,7 +64,8 @@ What a pull request runs:
 | The render worker (`services/render-worker/`) | The unit suite, the render worker and the container jobs |
 | The store (`store/`, `db/`, `tests/store/`, `alembic.ini`) | Plus `make test-store` and the PostgreSQL legs of the launch check, container e2e and Immich gate |
 | The image or its deployment (`docker/`, `docker-compose.yml`, `deploy/`, `services/`, `packages/`) | Plus the Docker builds and container e2e, the unit suite on one cell |
-| `pyproject.toml`, `uv.lock`, `Makefile`, a workflow, `tests/conftest.py`, or a path no rule knows | Everything |
+| The survey service (`survey/`) | Only the **Survey Service** job (`make survey-check` against PostgreSQL, and its image built but not pushed). The app's suites never read it |
+| `pyproject.toml`, `uv.lock`, `Makefile`, a workflow, `tests/conftest.py`, or a path no rule knows | Everything, including the **Intel Mac install** job, which installs the wheel with the reduced extras on an Intel runner and runs preflight; the release and the nightly always run it |
 
 **Main and releases run everything.** `ci.yml` and `immich-gate.yml` run on every push to `main`,
 and the release calls both through `workflow_call`, a nightly included. The scope only ever narrows

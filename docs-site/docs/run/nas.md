@@ -140,7 +140,9 @@ film always renders in English until you set `title_screens.locale: fr` (or add
 
 Basic films are capped at 1080p. The default 4 GiB memory limit suits that output.
 The first film takes the longest: it has to read every picture in its period before it can
-render. Larger periods, slower storage and different media can take hours. See
+render. On a small NAS that adds up: a 75-minute album film took about 25 hours on a 2-core
+Gemini Lake NAS, all on the CPU. For long films, a [render worker](../better/gpu-render.md) on a
+stronger machine does the heavy part. See
 [measured examples](../better/measured.md#cold-start-time-by-hardware-and-tier) for real numbers on comparable
 hardware.
 
@@ -162,7 +164,8 @@ a full playback check after rendering; the log reports its progress about once a
 
 ## Encoding
 
-An Intel NAS can use Quick Sync for H.264. Add the device block below to the app service in
+Quick Sync is confirmed on Intel Tiger Lake and newer. On older chips such as Gemini Lake (a J4125, a J4025) hardware encoding is not confirmed: expect the app to fall back to software encoding there, and check what it picked with [Hardware encoding](./hardware.md#verify-it). To try the GPU anyway, Add the device block below to the app service in
+add the device block below to the app service in
 Compose (the shipped file has no device mapping by default), and use the numeric group that
 owns the render node:
 
@@ -205,8 +208,8 @@ Stay at 1080p on NAS. For rendering on a stronger machine, use a
 
 ## What a NAS can't do
 
-GPU selection needs the GPU services, and generated music needs an ACE-Step server on a GPU or
-Apple Silicon machine. A reader alone helps with the music mood, and names special days and trips when you turn
+GPU selection needs the GPU services, and generated music needs a [Flash service on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts)
+or an ACE-Step server on a GPU. A reader alone helps with the music mood, and names special days and trips when you turn
 on `--llm-title` (off by default). The [add-on guide](../get-started/choose-your-setup.md) helps you
 choose the next piece.
 

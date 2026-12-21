@@ -45,7 +45,7 @@ immich-memories people owner --account partner "Sam Sample"
 immich-memories people owner
 ```
 
-`--nobody` is for a shared family account where nobody in the library owns it. Without a person the command prints the current answer and how it was found. Changing the owner clears the roles the registry filled in from the old one and works them out again from the new one. Roles you typed stay. `--owner` on `people scan` still works as the guess for a library nobody has answered for.
+`--nobody` is for a shared family account where nobody in the library owns it. Without a person the command prints the current answer and how it was found. Changing the owner clears the roles the registry filled in from the old one and works them out again from the new one. Roles you typed stay. `--owner` on `people scan` sets the guess for a library nobody has answered for.
 
 ## Export and edit
 

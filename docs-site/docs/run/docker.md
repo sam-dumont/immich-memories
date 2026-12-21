@@ -95,7 +95,8 @@ and use the [SSH tunnel above](#reaching-the-ui-from-another-machine) or
 ## The API key
 
 In Immich, open **Account Settings > API Keys > New API Key**. Select these ten read
-permissions to make films. Add the upload set only on the account that receives finished films.
+permissions to make films. Add the upload set only on the account that receives finished films; an
+album of a cut needs `album.create` and `albumAsset.create` from it even with upload off.
 Partner accounts need the read set only.
 
 | Read permission | Used for |
@@ -254,7 +255,10 @@ Add these two lines to the service's `environment:` block, set `TZ` in `.env`, a
       IMMICH_MEMORIES_AUTOMATION__DAILY_AT: "09:00"
 ```
 
-The running UI makes one eligible memory a day, no cron needed.
+The running UI makes one eligible memory a day, no cron needed. After the film it keeps preparing
+the rest of the library until 4 hours after `DAILY_AT`, newest pictures first, so plan for the CPU
+(or the GPU services) being busy in that window. `IMMICH_MEMORIES_AUTOMATION__PREPARE_HOURS` sets
+the window; `0` stops after the film.
 [Automate it](../make/automate.md) covers selection, uploads, retries and external triggers.
 
 ## Health check and logs

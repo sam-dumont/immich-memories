@@ -27,7 +27,7 @@ starting point and keep the services you need.
 | Classifiers and Demucs stems | Yes, separate inference pod | NVIDIA GPU allocation; model cache |
 | Captions | Yes, separate caption pod | NVIDIA runtime; reviewed GPU-sharing settings |
 | Text reader | No | Existing compatible endpoint with 32k context |
-| ACE-Step music | No | Existing ACE-Step API server, if music generation is enabled |
+| Generated music | No | A Flash service on a Mac or an existing ACE-Step API server, if music generation is enabled |
 | HTTPS proxy and identity provider | No | Ingress/proxy and OIDC registration, if keeping the example's login settings |
 
 Laya remains in the app. The reader receives selection text; inference and captions receive picture

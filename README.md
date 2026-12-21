@@ -46,8 +46,8 @@ makes a complete film, and you can change tiers later.
 | **GPU** | Picture descriptions, document/sensitive-content checks and a family-viewing pre-screen. | NVIDIA services with the Container Toolkit, or native Apple Silicon. Allow 8 GiB for the Compose app plus its model services. | Select **GPU** in [Quick start](https://sam-dumont.github.io/immich-memories/docs/get-started/quick-start), or use [native Mac](https://sam-dumont.github.io/immich-memories/docs/run/uv-pip#apple-silicon). |
 | **Full** | A text reader refines the cut. | The GPU setup plus an enabled reader with a 32k context window. | Select **Full** in [Quick start](https://sam-dumont.github.io/immich-memories/docs/get-started/quick-start). |
 
-You need an existing Immich server (2.7.5 or later on v2, 3.2.4 or later on v3), Docker Compose v2
-and disk space: about 25 GB of app data plus 0.35 GB per 1,000 pictures and videos in your
+You need an existing Immich server (2.7.5 or later on v2, 3.2.4 or later on v3, or v4), Docker
+Compose v2 and disk space: about 25 GB of app data plus 0.35 GB per 1,000 pictures and videos in your
 library, plus the images and your finished films. The
 [deployment matrix](https://sam-dumont.github.io/immich-memories/docs/run/tested-deployments)
 records what has been tested. GPU services can run on another machine. On a NAS container
@@ -133,8 +133,9 @@ covers home, people, language, backups and automation.
   optional extras with their own setup. Generated music is made by [ACE Music](https://acemusic.ai)
   V1 Flash (acemusic.ai).
 - **Automate it later.** A daily timer picks one memory worth making (a trip, a birthday, last
-  month) and can upload it to Immich, with its title and story summary as the description, or
-  keep it on disk. Tags for the type, years and stories are opt-in (`upload.film_tags`). Make a
+  month) and can upload it to Immich, with its title as the description, or keep it on disk.
+  After the film it keeps preparing the rest of the library for up to 4 hours, so later films
+  start faster. Tags for the type, years and stories are opt-in (`upload.film_tags`). Make a
   few films by hand first.
 - **Ask in your own words.** "our cat through the years" can become a film. Highly
   experimental: tuned on one real library, so preview before you trust it.
@@ -150,7 +151,8 @@ covers length, missing people and shot changes. What doesn't work yet is in the
 ## Access and privacy
 
 The app talks to Immich with a scoped API key and never modifies your originals. Uploading a
-film is opt-in. There is no telemetry, and the update check only runs when you ask for it.
+film is opt-in. There is no telemetry, and the update check only runs when you ask for it (or
+once a day, if you turn that on).
 Model downloads, optional model servers, maps, notifications and workers each have their own
 data flow, and a local URL alone doesn't prove nothing leaves.
 [Privacy](https://sam-dumont.github.io/immich-memories/docs/run/privacy) lists every recipient

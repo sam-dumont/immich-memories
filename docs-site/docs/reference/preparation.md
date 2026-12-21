@@ -16,7 +16,9 @@ Full add Marqo, Docling and captions; Basic leaves those off. Grouping and selec
 from the banked facts. Rendering is separate: it still downloads the media, encodes and mixes.
 
 A film prepares only the pictures it can reach: the ones selection can pick, their Live Photo clips and the
-shots taken in the same run. `prepare` does the whole scope instead, so every later film over it starts warm:
+shots taken in the same run. `prepare` does the whole scope instead, so every later film over it starts warm. The daily run does
+the same for the whole library after its film, newest first, for up to 4 hours by default
+([how](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)):
 
 ```bash
 immich-memories models fetch                 # once, before the first run

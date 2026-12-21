@@ -138,7 +138,7 @@ loses the task (three polls in a row with no progress, or `/v1/stats` showing it
 times while the task still reads as queued), the app submits it once more; a second loss falls
 back to a library track at once instead of waiting out `timeout_seconds`.
 
-The music is generated before the film renders, locally or on a [render worker](./output-rendering.md),
+The music is generated before the film renders, locally or on a [render worker](../better/gpu-render.md),
 for the film the cut will make, so its cuts can land on the beat.
 
 Use this image, which frees a shared card's VRAM after an out-of-memory error:
@@ -169,12 +169,13 @@ says so.
 
 - **A style per mood.** Each mood samples from the styles kept in at least 4 of 10 takes in
   listening tests, weighted by how often they were kept: solo piano, lo-fi, downtempo, neo-soul,
-  post-rock, funk and city pop, depending on the mood. The other styles are never picked
+  trip hop, post-rock, funk, city pop and drum and bass, depending on the mood; drum and bass,
+  post-rock and funk only for a film lively enough to earn them. The other styles are never picked
   automatically.
 
 - **Tempo fits the photos.** In a film with photos, the tempo is nudged so a photo lasts a whole
   number of beats, within the genre's range and 15 % of the mood's tempo. Videos are never
-  re-timed.
+  re-timed; a join may move up to 150 ms later so it [lands on the beat](../make/titles-maps-music.md#cuts-on-the-beat).
 - **One version, scored but never redone.** Each film's music is generated once. The take is
   scored for a metronomic, repetitive grid and the score goes to the log, but a high score never
   triggers another generation: the same check flags some bundled tracks picked by ear.

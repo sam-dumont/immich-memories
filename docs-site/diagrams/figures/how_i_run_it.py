@@ -37,10 +37,9 @@ with diagram(STEM, nodesep="0.5", ranksep="0.8"):
                             icon("mdi:expansion-card", "network"),
                             code(":8092") + " captions, classifiers,<br/>stems, render",
                         ),
-                        ("ACE-Step API", icon("mdi:music-note", "network"), "music"),
                         ("Immich ML", icon("mdi:brain", "network"), "shares the card"),
                     ],
-                    cols=3,
+                    cols=2,
                     px=40,
                 )
             immich = node("<b>Immich</b>", icon("mdi:image-album", "network"), px=64, group="spine")
@@ -55,8 +54,13 @@ with diagram(STEM, nodesep="0.5", ranksep="0.8"):
             ):
                 spare = node("caption server", icon("mdi:expansion-card", "neutral"), px=40)
         with Cluster("mac", graph_attr=titled("optional", "A Mac on the LAN", dashed=True)):
-            mac = node(
-                "Reader model", icon("si:apple", "machine"), px=44, sub="a small local model"
+            mac = group(
+                [
+                    ("Reader model", icon("si:apple", "machine"), "a small local model"),
+                    ("ACE Music Flash", icon("mdi:music-note", "machine"), "music"),
+                ],
+                cols=2,
+                px=40,
             )
     with Cluster("net", graph_attr=titled("outside", "The internet, switched on", dashed=True)):
         out = group(

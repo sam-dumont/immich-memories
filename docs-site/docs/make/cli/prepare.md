@@ -24,7 +24,7 @@ A whole year is useful overnight on a NAS. Scope can also be an explicit start/e
 immich-memories prepare --library --hours 2
 ```
 
-This prepares every picture nothing has prepared yet, newest first and back in time, plus each month's readings when a model reader is configured, and stops after `--hours` (default `automation.prepare_hours`). It's what the [daily run does after its film](../automate.md#after-the-film-preparing-the-rest-of-the-library). It stops early when somebody starts a film, and exits 1 when a model service didn't answer.
+This prepares every picture nothing has prepared yet, newest first and back in time, plus each month's readings when a model reader is configured, and stops after `--hours` (default `advanced.automation.prepare_hours`). It's what the [daily run does after its film](../automate.md#after-the-film-preparing-the-rest-of-the-library). It stops early when somebody starts a film, and exits 1 when a model service didn't answer or the fill stopped on an error.
 
 ## Resume and reuse
 

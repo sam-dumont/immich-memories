@@ -101,6 +101,11 @@ that swap.
 
 ### NVIDIA
 
+The card needs an NVENC unit (some entry cards, such as the GT 1030, have none) and a driver
+recent enough for the image's FFmpeg; with an older driver the log says
+`minimum required Nvidia driver` and the film is encoded on the CPU. A GTX 1070 (Pascal) and a
+T1000 (Turing) both render with NVENC. H.264 is the default; HEVC needs a card that encodes it.
+
 Install the NVIDIA driver and container toolkit. `nvidia-smi` working is not enough: NVENC needs
 the **video** driver capability, and GPU tone mapping needs **graphics**. Add this to the app
 service (merge with its existing `deploy:`):
@@ -140,8 +145,10 @@ build leaves out. On a native Linux install, use `intel-media-va-driver-non-free
 `intel-media-va-driver`, without the kernels) or `mesa-va-drivers`, plus `libmfx-gen1.2` for
 Quick Sync and `mesa-vulkan-drivers` for Vulkan.
 
-On an Intel GPU from Tiger Lake on (Arc included), Quick Sync encodes the film. Older Intel chips
-fall back to VA-API on the same chip, and the log says once why Quick Sync didn't start. With the
+On an Intel GPU from Tiger Lake on (Arc included), Quick Sync encodes the film. On older Intel
+chips the app tries VA-API on the same chip, and the log says once why Quick Sync didn't start.
+That fallback is not confirmed on Gemini Lake (J4125-class NAS chips): there both have failed and
+the film was encoded in software, so plan for software encoding on those. With the
 Vulkan driver, title effects and HDR tone mapping run on the Intel or AMD GPU too, after the same
 probes as on NVIDIA.
 

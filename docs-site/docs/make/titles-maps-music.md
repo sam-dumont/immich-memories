@@ -33,6 +33,11 @@ would show; one that drops it falls back to the template. A reader subtitle may 
 places, people and words the film's facts use: a mood line the facts don't back ("salt air and
 golden light") is dropped and the title stands.
 
+Films speak English (`en`), French (`fr`), Dutch (`nl`), German (`de`), Spanish (`es`), Italian
+(`it`), Brazilian and European Portuguese (`pt-BR`, `pt-PT`), Polish (`pl`), Czech (`cs`), Swedish
+(`sv`), Russian (`ru`), Japanese (`ja`), Simplified Chinese (`zh-Hans`) and Korean (`ko`);
+[Languages](../reference/output-rendering.md#languages) says how well each one is covered.
+
 The film's language is separate from the interface language. Save **Settings > Title screens > locale**
 (including in Docker), or set it in your configuration. A special day found by the automatic
 scan is catalogued with a name in this language, and its opening title is always written in this
@@ -196,7 +201,7 @@ For the same choice on the CLI, add `--no-original-audio` to `generate` or `runs
 immich-memories runs render RUN_ID --no-original-audio --music ~/Music/track.mp3
 ```
 
-Automatic uses a bundled track by default: 63 AI-generated tracks, each about 90 seconds, in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (96 MB, checked against a pinned SHA-256), and a film never downloads music. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) running the XL model makes an original track instead and enables **Preview a track** so you can listen first. A generator that fails, or can't run XL, falls back to a bundled track and leaves a warning.
+Automatic uses a bundled track by default: 63 AI-generated tracks, each about 90 seconds, in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (96 MB, checked against a pinned SHA-256), and a film never downloads music. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) makes an original track instead (ACE Music V1 Flash where the host can run it) and enables **Preview a track** so you can listen first. A generator that fails, or a host that can run no music model, falls back to a bundled track and leaves a warning.
 
 ### Your own music folder
 
