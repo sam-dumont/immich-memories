@@ -33,6 +33,7 @@ def render_request_body(
     output=None,
     options=None,
     memory=None,
+    plan=None,
 ):
     """Return a submittable body whose binding really was computed over its own cut."""
     from immich_memories_render_worker.admission import envelope_policy
@@ -44,7 +45,7 @@ def render_request_body(
     body = {
         "memory_key": memory_key,
         "immich": {"url": url, "api_key": api_key},
-        "plan": {"clips": clips},
+        "plan": {"clips": clips} | (plan or {}),
         "memory": {"target_duration_seconds": target_duration_seconds} | (memory or {}),
         "titles": titles or {},
         "options": options or {},

@@ -146,3 +146,86 @@ def test_a_dropped_selected_asset_fails_the_job_rather_than_returning_another_fi
         _render(tmp_path, bodies, clips)
     assert "Renderer changed the selected cut" in str(failure.value)
     assert dropped in str(failure.value)
+
+
+def _timed_asset(asset_id, taken_at):
+    return {
+        "id": asset_id,
+        "type": "VIDEO",
+        "duration": "00:00:03",
+        "originalFileName": "source.mp4",
+        "width": 320,
+        "height": 180,
+        "fileCreatedAt": taken_at,
+        "fileModifiedAt": taken_at,
+        "localDateTime": taken_at,
+        "updatedAt": taken_at,
+    }
+
+
+@pytest.mark.integration
+def test_the_app_plans_the_film_the_worker_drew_with_smart_joins(tmp_path):
+    """Two shots of one moment cut, a new day long-fades: the plan sees both (#3212).
+
+    The worker returned clips with only their day, so the app planned a plain fade at
+    every join and refused a correct film as seconds too short.
+    """
+    from immich_memories_render_worker.models import RenderRequest
+    from immich_memories_render_worker.native import NativeRenderer
+    from immich_memories_render_worker.native_plan import generation_params
+
+    from immich_memories.api.models import Asset
+    from immich_memories.processing.hardware_detection import detect_hardware_acceleration
+    from immich_memories.processing.remote_render import (
+        _assembly_clips,
+        _expected_duration,
+        check_film_length,
+    )
+
+    if detect_hardware_acceleration("nvidia").cuda_available:
+        pytest.skip("This integration proves the software path on a non-NVIDIA host")
+
+    times = [
+        "2026-01-01T12:00:00Z",
+        "2026-01-01T12:01:00Z",
+        "2026-01-01T12:02:00Z",
+        "2026-01-02T12:00:00Z",
+        "2026-01-02T12:01:00Z",
+    ]
+    ids = [str(uuid4()) for _ in times]
+    metadata = {
+        asset_id: _timed_asset(asset_id, at) for asset_id, at in zip(ids, times, strict=True)
+    }
+    bodies = {asset_id: _source_clip(tmp_path / f"{asset_id}.mp4") for asset_id in ids}
+    calls = []
+    server, thread = _serve(bodies, calls, metadata)
+    try:
+        body = render_request_body(
+            clips=[
+                {"asset_id": asset_id, "start": 0, "end": 3, "render_mode": "motion"}
+                for asset_id in ids
+            ],
+            url=f"http://127.0.0.1:{server.server_port}",
+            api_key="scoped-test-key",
+            output={"resolution": "720p"},
+            plan={"transition": "smart"},
+        )
+        request = RenderRequest.model_validate(body)
+        job = tmp_path / "job"
+        job.mkdir()
+        artifact = NativeRenderer(capabilities=lambda: GPU).render(request, job, lambda *_: None)
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+    class Client:
+        def get_asset(self, asset_id):
+            return Asset.model_validate(metadata[asset_id])
+
+    # WHY: the app's own view of the cut, from the same metadata Immich gave the worker.
+    params = generation_params(request, tmp_path / "app", Client(), lambda *_: None)
+    clips = _assembly_clips(list(artifact.clips), tmp_path)
+    planned = _expected_duration(params, body, clips)
+
+    assert check_film_length(artifact.probe.duration_seconds, planned, clips) is None

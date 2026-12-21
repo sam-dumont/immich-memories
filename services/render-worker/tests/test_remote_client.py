@@ -121,7 +121,8 @@ def test_a_changed_worker_result_cannot_replace_a_good_output(tmp_path, changed)
             return stub_artifact(
                 directory,
                 size="720x720",
-                seconds=1 if changed == "film_duration" else 3.25,
+                # Longer than planned: a shorter film only warns (#3212).
+                seconds=6 if changed == "film_duration" else 3.25,
                 clips=(
                     {
                         "asset_id": params.clips[0].asset.id,

@@ -299,8 +299,8 @@ A shot that breaks at the render costs the film that shot, not the film:
 A prepared file that disappears before assembly is different: the run stops and names it instead of
 making a shorter film without saying why. Render it again.
 
-A film made on a [render worker](../better/gpu-render.md) is accepted within 3 % of its planned length;
-past frame rounding, the run's report carries a warning with both lengths.
+A film made on a [render worker](../better/gpu-render.md) is accepted when it is shorter than planned
+or up to 3 % longer; past frame rounding, the run's report carries a warning with both lengths.
 
 Without `--output` the file lands in the same kind of folder in `output.directory`
 (`~/Videos/Memories/`), named `{people}_{memory-type}_{dates}_{hash}.mp4`: `all` when no one is named,

@@ -44,9 +44,10 @@ Progress = Callable[[str, float, str], None]
 
 # WHY (#2780): a finished film a few percent off its preview is the same film. A
 # ten-minute cut of 150 clips came back at 589 s against 604 s planned, every clip at
-# its planned length, and failing it threw away a fourteen-minute render. Past this
-# share of the plan the film is a different one (a lost card or a run of shots), and it
-# fails. Short films keep about a frame per clip (`_duration_slack`) as their floor.
+# its planned length, and failing it threw away a fourteen-minute render. A film shorter
+# than its plan only warns: a lost shot already fails the cut check (`_validate_cut`).
+# A film longer than this share of the plan is a different one, and it fails. Short
+# films keep about a frame per clip (`_duration_slack`) as their floor.
 FILM_LENGTH_MARGIN = 0.03
 # The worker closes a keep-alive connection that sat idle past its timeout; a poll sent on
 # it at that moment is reset before the worker reads it. A status read changes nothing on
@@ -101,6 +102,11 @@ class RemoteRenderClient:
         if not self.settings.enabled or not self.settings.worker_token.strip():
             raise GenerationError("Configure render.worker_base_url and render.worker_token")
         health = self._json("GET", "/health")
+        if "app_version" not in health or "contract_version" not in health:
+            # Another service answers /health too: the inference root without /render (#3212).
+            raise GenerationError(
+                "render.worker_base_url does not point at a render worker (does it end in /render?)"
+            )
         # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
         if health.get("app_version") != __version__ or health.get("contract_version") != 2:
             raise GenerationError("Render worker version differs; deploy the same app version")
@@ -312,6 +318,8 @@ def _assembly_clips(records: list[dict], directory: Path) -> tuple[AssemblyClip,
             duration=float(record["duration"]),
             is_photo=record["is_photo"],
             date=record.get("date"),
+            # The plan's joins read the capture time the render read (#3212).
+            captured_at=record.get("captured_at"),
             llm_emotion=record.get("llm_emotion"),
             latitude=record.get("latitude"),
             longitude=record.get("longitude"),
@@ -373,12 +381,13 @@ def film_length_bounds(expected: float, clips, beat: float = 0.0) -> tuple[float
 
 
 def check_film_length(actual: float, expected: float, clips, beat: float = 0.0) -> str | None:
-    """Accept a film within its margin of the plan; fail one past it, naming both lengths.
+    """Accept a film no longer than its margin past the plan; fail a longer one.
 
-    Returns a warning for a film past frame rounding but inside the margin, else None.
+    Returns a warning, naming both lengths, for a film past frame rounding either way:
+    a shorter film is kept however short, since its shots were checked (#2780, #3212).
     """
-    shortest, longest = film_length_bounds(expected, clips, beat)
-    if not shortest <= actual <= longest:
+    _, longest = film_length_bounds(expected, clips, beat)
+    if actual > longest:
         raise GenerationError(
             f"Render worker changed the film duration: {actual:.1f}s against "
             f"the {expected:.1f}s planned"
