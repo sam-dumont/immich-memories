@@ -48,6 +48,7 @@ _LAUNCHER_SHIM_NAME = "immich-memories-auto"
 # Non-secret tuning knobs documented on the environment-variables page. Anything that can
 # hold a credential is deliberately excluded — see `_scheduled_environment`.
 _SCHEDULED_TUNING_VARS = (
+    "ACEMUSIC_MODELS_DIR",
     "ACESTEP_CHECKPOINTS_DIR",
     "ACESTEP_MLX_VAE_CHUNK",
     "IMMICH_MEMORIES_ACESTEP_MLX_DIT_FP32",
@@ -158,8 +159,8 @@ def _install_time_path() -> str:
 def _scheduled_environment() -> dict[str, str]:
     """Environment the scheduled job gets, captured from the shell that installed it.
 
-    launchd and cron start a job from a login-less environment, so ACE-Step tuning
-    exported in an interactive shell is simply absent at 03:00 — the scheduled and manual
+    launchd and cron start a job from a login-less environment, so music model folders
+    and tuning exported in an interactive shell are simply absent at 03:00 — the scheduled and manual
     runs in #573 were tuned differently for exactly this reason. Only the documented
     tuning knobs are copied: `IMMICH_MEMORIES_*` also carries the Immich API key and the
     UI password, and a plist under ~/Library is no place for either.
