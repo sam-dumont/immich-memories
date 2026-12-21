@@ -167,19 +167,16 @@ def print_dry_run_preparation(
 ) -> tuple[Path, bool, str | None]:
     """Describe discovered inputs and the preparation they still owe, without selecting."""
     from immich_memories.analysis.preparation.scope import unprepared_pictures
-    from immich_memories.api.models import VideoClipInfo
     from immich_memories.db import open_store
 
-    asset_ids = [
-        source.asset.id if isinstance(source, VideoClipInfo) else source.id
-        for source in (*assets, *photos)
-    ]
     click.echo("Dry-run preparation (selection was not run; no video will be created)")
     click.echo(f"Memory: {context.product}")
     click.echo(f"Date range: {context.label}")
     click.echo(f"Candidates: {len(assets)} video, {len(photos)} photo")
     click.echo(f"Target duration: {context.target_seconds:.1f}s")
-    click.echo(f"Preparation: {unprepared_pictures(config, open_store(config), asset_ids).line()}")
+    click.echo(
+        f"Preparation: {unprepared_pictures(config, open_store(config), (*assets, *photos)).line()}"
+    )
     click.echo("Selection: pending (use --no-render to run story-first selection)")
     click.echo(
         f"Canvas: {output_canvas.width}x{output_canvas.height} ({output_canvas.orientation})"

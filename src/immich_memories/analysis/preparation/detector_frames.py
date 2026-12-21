@@ -42,6 +42,21 @@ FRAME_WIDTH = 768
 STAGE = "detector_frames"
 
 
+def attached_clips(assets: Sequence[Asset]) -> dict[str, str]:
+    """Each Live Photo's attached clip id, by its still's id.
+
+    Every Live Photo in scope, not only the ones a past cut measured as moving: a clip
+    nobody has measured yet is a clip nobody has looked at either. A clip that is itself
+    in scope is read as the video it is.
+    """
+    in_scope = {asset.id for asset in assets}
+    return {
+        asset.id: str(asset.live_photo_video_id)
+        for asset in assets
+        if asset.live_photo_video_id and str(asset.live_photo_video_id) not in in_scope
+    }
+
+
 class DetectorFrames:
     """The videos this pass may read on frames, and the frames themselves.
 
@@ -57,22 +72,13 @@ class DetectorFrames:
     ) -> None:
         self._read = read_playback
         self._scratch_root = scratch_root
-        prepared = {asset.id for asset in assets}
         self.video_ids = (
             frozenset(asset.id for asset in assets if asset.is_video)
             if read_playback is not None
             else frozenset()
         )
-        # Every Live Photo in scope, not only the ones a past cut measured as moving: a
-        # clip nobody has measured yet is a clip nobody has looked at either.
         self.companion_ids = (
-            frozenset(
-                str(asset.live_photo_video_id)
-                for asset in assets
-                if asset.live_photo_video_id and str(asset.live_photo_video_id) not in prepared
-            )
-            if read_playback is not None
-            else frozenset()
+            frozenset(attached_clips(assets).values()) if read_playback is not None else frozenset()
         )
 
     @property

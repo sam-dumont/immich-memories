@@ -20,6 +20,8 @@ from tests.library_fill_fakes import (
     immich,
     library,
     metadata_only,
+    models_tier,
+    picture,
     ports,
 )
 
@@ -64,3 +66,29 @@ def test_a_film_started_meanwhile_ends_the_night(store: Store):
         tracker.release_run()
 
     assert (asked, report.ended) == ([], FillEnd.YIELDED)
+
+
+def test_a_live_photo_clip_a_film_left_unread_is_read_the_next_night(store: Store):
+    """#3204: the store, not the film, says the clip is owed; the night reads it once."""
+    pictures = [picture("still-live", START - timedelta(days=3), clip="clip-live")]
+    clock = Clock(START)
+    Preparation(store, clock, reads_clips=False)(None, models_tier(), pictures)
+
+    def night():
+        preparation = Preparation(store, clock)
+        report = LibraryFill(
+            immich(pictures),
+            models_tier(),
+            store,
+            deadline=START + timedelta(hours=4),
+            busy=lambda: False,
+            clock=clock,
+            ports=ports(pictures, preparation),
+        ).run()
+        return preparation.asked, report
+
+    first, read = night()
+    second, idle = night()
+
+    assert (first, read.prepared, read.remaining) == (["still-live"], 1, 0)
+    assert (second, idle.prepared, idle.remaining) == ([], 0, 0)

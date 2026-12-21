@@ -14,6 +14,7 @@ from typing import Any
 import pytest
 from click.testing import CliRunner, Result
 
+from immich_memories.analysis.captions.contract import DESCRIPTION_SOURCE
 from immich_memories.analysis.preparation.acquire import PreparationResult
 from immich_memories.api.models import Asset, MetadataSearchResult
 from immich_memories.api.permissions import READ_PERMISSIONS, ApiKeyCapabilities
@@ -57,10 +58,66 @@ def _library() -> None:
         "annotation_assets",
         *({"asset_id": i, "taken_at": at.isoformat(), "media_kind": "photo"} for i, at, _ in SHOTS),
     )
+    ids = [i for i, _, _ in SHOTS]
     add_rows(
         store,
         "descriptions",
-        *({"asset_id": i, "model": EDITORIAL.description_model, "text": c} for i, _, c in SHOTS),
+        *(
+            {
+                "asset_id": i,
+                "model": EDITORIAL.description_model,
+                "text": c,
+                "source": DESCRIPTION_SOURCE,
+            }
+            for i, _, c in SHOTS
+        ),
+    )
+    # Every other fact a first pass banks, so the window reads as prepared (#3204).
+    add_rows(
+        store,
+        "description_fields",
+        *(
+            {
+                "asset_id": i,
+                "model": EDITORIAL.description_model,
+                "field": "setting",
+                "value": "a park",
+            }
+            for i in ids
+        ),
+    )
+    add_rows(
+        store,
+        "head_facts",
+        *(
+            {"asset_id": i, "head": head, "version": version, "label": label, "confidence": 0.9}
+            for i in ids
+            for head, version in EDITORIAL.head_versions.items()
+            # The document head names the picture's kind; the pool keeps photographs.
+            for label in ["photograph" if head == "doc_docling" else "no"]
+        ),
+    )
+    pixels = EDITORIAL.pixel_producer_key
+    add_rows(
+        store,
+        "pixel_facts_thresholds",
+        {"name": "sharpness_p10", "value": 10.0, "producer_key": pixels, "n": 1},
+    )
+    add_rows(
+        store,
+        "pixel_facts",
+        *(
+            {
+                "asset_id": i,
+                "producer_key": pixels,
+                "sharpness": 50.0,
+                "brightness": 120.0,
+                "contrast": 40.0,
+                "dark_fraction": 0.1,
+                "bright_fraction": 0.1,
+            }
+            for i in ids
+        ),
     )
     # These rows stand in for a real `prepare`, which is the only path that ever confirms
     # this (#2044); without it a fresh store defaults to the safe, account-scoped read and

@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 import pytest
 
+from immich_memories.analysis.preparation.detectors import MARQO_HEAD
 from immich_memories.automation import library_fill
 from immich_memories.automation.library_fill import (
     FillEnd,
@@ -24,6 +25,7 @@ from immich_memories.automation.library_fill import (
     manual_work_running,
 )
 from immich_memories.db import open_store
+from immich_memories.store.editorial_preparation import heads_missing_for
 from tests.annotation_rows import annotation_store
 from tests.library_fill_fakes import (
     START,
@@ -32,6 +34,8 @@ from tests.library_fill_fakes import (
     immich,
     library,
     metadata_only,
+    models_tier,
+    picture,
     ports,
 )
 
@@ -483,3 +487,64 @@ def test_a_picture_immich_will_not_serve_does_not_end_the_fill(small_batches):
 
     assert banks.asked == ["2026-12-00", "2026-11-01", "2026-11-00"]
     assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 2, 1)
+
+
+class TestLivePhotoClips:
+    """A Live Photo's attached clip is read overnight like any other owed fact (#3204)."""
+
+    def _library(self):
+        taken = START - timedelta(days=30)
+        return [
+            picture("still-live", taken, clip="clip-live"),
+            picture("still-plain", taken + timedelta(hours=1)),
+        ]
+
+    def _prepared_but_its_clip(self, pictures, clock):
+        """What a film leaves behind: every still prepared, the attached clip never read."""
+        store = annotation_store()
+        Preparation(store, clock, reads_clips=False)(None, models_tier(), pictures)
+        library_fill._read_faces(immich(pictures), store, [p.id for p in pictures], 1)
+        return store
+
+    def _fill(self, pictures, store, clock, prepare):
+        return LibraryFill(
+            immich(pictures),
+            models_tier(),
+            store,
+            deadline=START + timedelta(hours=4),
+            busy=lambda: False,
+            clock=clock,
+            ports=ports(pictures, prepare),
+        ).run()
+
+    @pytest.mark.feature("prepare.library")
+    def test_a_live_photo_whose_clip_nobody_read_is_prepared_and_counted(self):
+        pictures = self._library()
+        clock = Clock()
+        store = self._prepared_but_its_clip(pictures, clock)
+        preparation = Preparation(store, clock)
+
+        report = self._fill(pictures, store, clock, preparation)
+
+        assert preparation.asked == ["still-live"]
+        assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 1, 0)
+        version = models_tier().editorial.active_head_versions[MARQO_HEAD]
+        assert not heads_missing_for(store, ["clip-live"], MARQO_HEAD, version)
+
+    def test_a_clip_immich_will_not_serve_leaves_it_owed_without_ending_the_fill(self):
+        from immich_memories.analysis.preparation.acquire import PreparationResult
+
+        pictures = self._library()
+        clock = Clock()
+        store = self._prepared_but_its_clip(pictures, clock)
+
+        def refused(_client, _config, assets):
+            return PreparationResult(
+                requested=len(assets),
+                missing_by_producer={},
+                failures={"clip_companion:clip-live": "not served"},
+            )
+
+        report = self._fill(pictures, store, clock, refused)
+
+        assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 0, 1)

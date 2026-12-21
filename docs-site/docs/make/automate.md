@@ -67,7 +67,7 @@ answers "insufficient permissions", so read the transcript above instead.
 
 ## After the film: preparing the rest of the library
 
-A film prepares only the pictures it needs. Once the day's film is done (or the day was skipped because nothing was worth a film), the same run keeps preparing the rest of the library until 4 hours after it started: captions, model facts, face reads and, with a model reader, each month's readings. It starts with the newest pictures nothing has prepared yet and works back in time, so a request about last week rarely has to wait for captions.
+A film prepares only the pictures it needs. Once the day's film is done (or the day was skipped because nothing was worth a film), the same run keeps preparing the rest of the library until 4 hours after it started: captions, model facts, Live Photo clips, face reads and, with a model reader, each month's readings. It starts with the newest pictures nothing has prepared yet and works back in time, so a request about last week rarely has to wait for captions.
 
 It keeps no bookmark. At the deadline it finishes the picture in flight and stops; the next night reads the store, sees what is still unprepared and carries on from there. A film or a request you start in the meantime wins: preparation stops as soon as it sees it, and that film prepares what it needs itself. Preparation never counts toward the cooldown, and a model service that doesn't answer ends it for the night with a log line, never failing the film.
 

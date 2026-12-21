@@ -20,6 +20,7 @@ from immich_memories.analysis.facts.obstruction import HEAD_NAME as OBSTRUCTION_
 from immich_memories.analysis.facts.obstruction import HEAD_VERSION as OBSTRUCTION_VERSION
 from immich_memories.analysis.preparation.detector_frames import (
     DetectorFrames,
+    attached_clips,
     served_locally,
 )
 from immich_memories.analysis.preparation.detectors import (
@@ -152,6 +153,18 @@ def deferred_exposure(
         if not result[key]:
             del result[key]
     return result
+
+
+def stills_owing_their_clip(
+    store: Store, assets: Sequence[Asset], head_versions: Mapping[str, str]
+) -> set[str]:
+    """The Live Photos whose attached clip :func:`acquire_clip_companions` would still read."""
+    version = head_versions.get(MARQO_HEAD, "")
+    if DETECTOR_VERSIONS.get(MARQO_HEAD) != version:
+        return set()
+    clip_of = attached_clips(assets)
+    unread = set(heads_missing_for(store, sorted(set(clip_of.values())), MARQO_HEAD, version))
+    return {still for still, clip in clip_of.items() if clip in unread}
 
 
 def acquire_clip_companions(

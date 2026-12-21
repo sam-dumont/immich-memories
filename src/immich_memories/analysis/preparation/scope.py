@@ -11,13 +11,13 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from immich_memories.analysis.preparation.report import ProducerClock
+from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.timed import timed
 
 if TYPE_CHECKING:
     from immich_memories.analysis.corpus.admission import SourceScope
     from immich_memories.analysis.preparation.acquire import PreparationResult
-    from immich_memories.api.models import Asset, VideoClipInfo
     from immich_memories.config.loader import Config
 
 
@@ -65,8 +65,12 @@ def run_preparation(
     assets,
     *,
     progress: Callable[[str, int, int], None] | None = None,
+    inspect_clips: bool = True,
 ) -> tuple[ProducerClock, PreparationResult]:
     """Run every configured producer over `assets`, charging the wall clock to each.
+
+    `inspect_clips=False` leaves videos' frames and Live Photo clips to the refinement that
+    reads only the picked ones, as a film's first pass does.
 
     `progress`, when given, is told the same (producer, done, total) the wall clock
     charges, live, for a caller that wants its own running estimate (a CLI line, a web
@@ -121,6 +125,7 @@ def run_preparation(
             fetch_preview=fetch_preview,
             fetch_faces=lambda asset_id: face_boxes_of(reader().get_asset_faces(asset_id)),
             read_playback=client.get_video_playback_range,
+            inspect_clips=inspect_clips,
             progress=report,
             read_workers=config.analysis.download_workers if clients is not None else 1,
             scene_prints=scene_prints_path(
@@ -134,6 +139,11 @@ def run_preparation(
 
 
 _PRODUCER_WORDS = {"description": "captions", "head": "model heads", "pixel": "pixel facts"}
+LIVE_CLIPS = "Live Photo clips"
+
+
+def _assets(sources: Sequence[Asset | VideoClipInfo]) -> list[Asset]:
+    return [source.asset if isinstance(source, VideoClipInfo) else source for source in sources]
 
 
 @dataclass(frozen=True)
@@ -154,40 +164,62 @@ class Unprepared:
         )
 
 
-def owed_by_producer(config: Config, store, asset_ids: Sequence[str]) -> dict[str, set[str]]:
+def owed_by_producer(
+    config: Config,
+    store,
+    sources: Sequence[Asset | VideoClipInfo],
+    *,
+    inspect_clips: bool = True,
+) -> dict[str, set[str]]:
     """The pictures each producer this tier asks for still owes, read from the store only.
 
     Counts only the producers this tier asks for: a metadata-only NAS never owes a caption.
-    Nothing is fetched and nothing is written, so a dry run can afford to ask.
+    Nothing is fetched and nothing is written, so a dry run can afford to ask. With
+    `inspect_clips`, as `prepare` and the library fill run, a Live Photo whose attached clip
+    the exposure head has not read owes that clip. Without it, as a film's first pass and a
+    free-text request run, clips and video exposure are left to the refinement that reads
+    only the picked ones, so neither is owed here.
     """
     from immich_memories.analysis.captions.outcomes import cached_preview
+    from immich_memories.analysis.preparation.model_facts import (
+        deferred_exposure,
+        stills_owing_their_clip,
+    )
     from immich_memories.store.editorial_preparation import missing_facts
 
     preparation = config.editorial.preparation
     cache_path = config.cache.cache_path / "thumbnails"
+    assets = _assets(sources)
+    head_versions = config.editorial.active_head_versions if preparation.demands_models else {}
     missing, _unavailable = missing_facts(
         store,
-        asset_ids,
+        [asset.id for asset in assets],
         description_model=config.editorial.description_model,
-        head_versions=config.editorial.active_head_versions if preparation.demands_models else {},
+        head_versions=head_versions,
         pixel_producer_key=config.editorial.pixel_producer_key,
         preview_for=lambda asset_id: cached_preview(cache_path, asset_id),
     )
+    if not inspect_clips:
+        missing = deferred_exposure(missing, assets)
     owed: dict[str, set[str]] = {}
     for key, ids in missing.items():
         kind = key.split(":", 1)[0]
         if kind == "description" and not preparation.demands_captions:
             continue
         owed.setdefault(_PRODUCER_WORDS.get(kind, kind), set()).update(ids)
+    if inspect_clips and (clips := stills_owing_their_clip(store, assets, head_versions)):
+        owed[LIVE_CLIPS] = clips
     return owed
 
 
-def unprepared_pictures(config: Config, store, asset_ids: Sequence[str]) -> Unprepared:
+def unprepared_pictures(
+    config: Config, store, sources: Sequence[Asset | VideoClipInfo]
+) -> Unprepared:
     """What a run over these pictures would still have to prepare (`owed_by_producer`)."""
-    owed = owed_by_producer(config, store, asset_ids)
+    owed = owed_by_producer(config, store, sources)
     pictures = set().union(*owed.values()) if owed else set()
     return Unprepared(
         pictures=len(pictures),
-        of=len(set(asset_ids)),
+        of=len({asset.id for asset in _assets(sources)}),
         by_producer={words: len(ids) for words, ids in owed.items()},
     )
