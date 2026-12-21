@@ -10,13 +10,18 @@ from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from unittest.mock import create_autospec
 
+import sqlalchemy as sa
+
 from immich_memories.analysis.preparation.acquire import PreparationResult
+from immich_memories.analysis.preparation.detectors import MARQO_HEAD
 from immich_memories.api.models import Asset, AssetType
 from immich_memories.api.sync_client import SyncImmichClient
 from immich_memories.automation.library_fill import FillPorts
 from immich_memories.config.loader import Config
 from immich_memories.config.models.editorial_preparation import EditorialPreparationConfig
 from immich_memories.db import Store
+from immich_memories.db.tables.annotations import pixel_facts
+from immich_memories.store.editorial_preparation import heads_missing_for
 from immich_memories.timeperiod import DateRange
 from tests.annotation_rows import add_rows, count_rows
 
@@ -34,7 +39,16 @@ def metadata_only() -> Config:
     return config
 
 
-def picture(asset_id: str, taken: datetime) -> Asset:
+def models_tier() -> Config:
+    """A tier that runs the model heads, the exposure head included, but no captions."""
+    config = metadata_only()
+    config.editorial.preparation = EditorialPreparationConfig(tier="no_captions")
+    config.editorial.detectors_enabled = True
+    return config
+
+
+def picture(asset_id: str, taken: datetime, *, clip: str | None = None) -> Asset:
+    """A still taken at `taken`; with `clip`, a Live Photo whose attached clip has that id."""
     return Asset(
         id=asset_id,
         type=AssetType.IMAGE,
@@ -42,6 +56,7 @@ def picture(asset_id: str, taken: datetime) -> Asset:
         fileModifiedAt=taken,
         updatedAt=taken,
         originalFileName=f"IMG_{asset_id}.JPG",
+        livePhotoVideoId=clip,
     )
 
 
@@ -78,12 +93,19 @@ class Clock:
 
 
 class Preparation:
-    """Stands in for `run_preparation`: banks each picture's pixel facts, in the order asked."""
+    """Stands in for `run_preparation`: banks each picture's pixel facts, in the order asked.
 
-    def __init__(self, store: Store, clock: Clock, *, down: bool = False) -> None:
+    On a tier that runs the models it banks each head's answer too, and the exposure head's
+    answer for a Live Photo's attached clip unless `reads_clips` is off.
+    """
+
+    def __init__(
+        self, store: Store, clock: Clock, *, down: bool = False, reads_clips: bool = True
+    ) -> None:
         self.store = store
         self.clock = clock
         self.down = down
+        self.reads_clips = reads_clips
         self.asked: list[str] = []
         add_rows(
             store,
@@ -102,6 +124,8 @@ class Preparation:
                 failures={f"pixel:{asset_id}": "connection refused" for asset_id in ids},
             )
         producer = config.editorial.pixel_producer_key
+        with self.store.connect() as connection:
+            measured = set(connection.execute(sa.select(pixel_facts.c.asset_id)).scalars())
         add_rows(
             self.store,
             "pixel_facts",
@@ -116,9 +140,30 @@ class Preparation:
                     "bright_fraction": 0.1,
                 }
                 for asset_id in ids
+                if asset_id not in measured
             ),
         )
+        if config.editorial.preparation.demands_models:
+            self._bank_heads(config, assets)
         return PreparationResult(requested=len(ids), missing_by_producer={}, failures={})
+
+    def _bank_heads(self, config: Config, assets: Sequence[Asset]) -> None:
+        owed = {head: [a.id for a in assets] for head in config.editorial.active_head_versions}
+        if self.reads_clips and MARQO_HEAD in owed:
+            owed[MARQO_HEAD] += [a.live_photo_video_id for a in assets if a.live_photo_video_id]
+        rows = [
+            {
+                "asset_id": asset_id,
+                "head": head,
+                "version": version,
+                "label": "no",
+                "confidence": 0.9,
+            }
+            for head, version in config.editorial.active_head_versions.items()
+            # A picture a film already prepared keeps its answer, as the real upsert does.
+            for asset_id in heads_missing_for(self.store, owed[head], head, version)
+        ]
+        add_rows(self.store, "head_facts", *rows)
 
 
 def ports(pictures: Sequence[Asset], preparation: Preparation, **overrides) -> FillPorts:

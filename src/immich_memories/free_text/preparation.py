@@ -2,9 +2,10 @@
 
 A caption-only subject has no shortlist to fill on demand, so free text is the one
 request that has to pay for its own window. Before the pool is built, this measures
-caption coverage over the request's own dates (the whole library for "along the
-years") and prepares whatever is missing, through the same pipeline `prepare` uses
-(`analysis.preparation.scope`). The owner's ruling (2026-10-04): warn with the count and
+what a film's first pass still owes over the request's own dates (the whole library for
+"along the years") and prepares it, through the same pipeline `prepare` uses
+(`analysis.preparation.scope`); video frames and Live Photo clips wait for the film's
+refinement, as they do for any film (#3204). The owner's ruling (2026-10-04): warn with the count and
 an estimate first, then prepare with the usual progress lines, then answer -- never
 a silent wait, and never "not possible" on a window nobody has read yet. A dry run
 (the CLI's `--dry-run`, and the web preview that runs it) shows the same warning but
@@ -25,6 +26,7 @@ from immich_memories.analysis.preparation.report import human_duration, rate_rep
 from immich_memories.analysis.preparation.scope import (
     admit_source,
     eligible_source,
+    owed_by_producer,
     run_preparation,
 )
 from immich_memories.api.models import Asset, VideoClipInfo
@@ -34,7 +36,6 @@ from immich_memories.free_text.linking import WhenLink
 from immich_memories.free_text.preparation_scope import PlaceFilter, picture_of
 from immich_memories.progress_lines import StageLines
 from immich_memories.progress_text import Stage, coded, coded_pass
-from immich_memories.store.asset_annotations import AssetAnnotationFactRepository
 from immich_memories.timeperiod import DateRange, custom_range
 from immich_memories.tracking.span_store import SpanStore
 
@@ -118,7 +119,11 @@ def assess(  # noqa: PLR0913 - every argument is one external boundary or the re
     accounts: Sequence[str] = (),
     place: PlaceFilter | None = None,
 ) -> Readiness:
-    """The request's window, and the pictures in it with no caption yet.
+    """The request's window, and the pictures in it a first pass still owes a fact.
+
+    The same owed facts the library fill reads (`owed_by_producer`), minus what a film's first
+    pass leaves to refinement: video frames and Live Photo clips are read for the picked
+    pictures only, never for a whole period (#3204).
 
     `place`, when the request's place is settled by metadata alone (#2749), narrows the
     window to the pictures that place could keep: the rest would be dropped by the pool, so
@@ -137,15 +142,9 @@ def assess(  # noqa: PLR0913 - every argument is one external boundary or the re
     if place is not None:
         keep = place([picture_of(asset) for asset in assets])
         assets = [asset for asset in assets if _asset_id(asset) in keep]
-    ids = tuple(_asset_id(asset) for asset in assets)
-    batch = AssetAnnotationFactRepository(
-        store,
-        description_model=config.editorial.description_model,
-        head_versions=config.editorial.active_head_versions,
-        pixel_producer_key=config.editorial.pixel_producer_key,
-    ).facts_for(ids)
-    captioned = {fact.asset_id for fact in batch.facts if fact.description}
-    missing = tuple(asset for asset in assets if _asset_id(asset) not in captioned)
+    owed = owed_by_producer(config, store, assets, inspect_clips=False)
+    unprepared = set().union(*owed.values())
+    missing = tuple(asset for asset in assets if _asset_id(asset) in unprepared)
     return Readiness(window=window, missing=missing)
 
 
@@ -277,7 +276,10 @@ def prepare_for_request(  # noqa: PLR0913 - every argument is one external bound
         if report:
             report(coded_pass(producer, done=done, total=total), done / total, remaining)
 
-    clock, result = run_preparation(client, config, readiness.missing, progress=live)
+    # Clips wait for the film's refinement, which reads only the picked pictures' (#3204).
+    clock, result = run_preparation(
+        client, config, readiness.missing, progress=live, inspect_clips=False
+    )
     pictures = len(readiness.missing)
     for line in rate_report(clock.costs(), pictures=pictures, library_size=pictures):
         print_line(line)

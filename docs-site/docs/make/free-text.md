@@ -23,7 +23,9 @@ A text reader by itself on the Basic tier is enough for titles, but not for this
 A caption-only subject ("our cat", "my knitting") reads captions, and a library nobody has run
 `prepare` on has none yet. Rather than answer "not possible" on pictures nobody has looked at, a
 request checks its own period first: the dates it parsed, or the whole library for "along the
-years". A person film or a computed selection (a trip, someone's first or last picture) reads
+years". It counts the facts a film's first pass needs (captions, model facts, pixel facts) and
+prepares the pictures that still lack one. Video frames and Live Photo clips wait for the film, which
+reads only the ones it picks; the nightly preparation reads the rest. A person film or a computed selection (a trip, someone's first or last picture) reads
 faces and GPS, never a caption, so it is never affected by this.
 
 Preview first, on the CLI or in the web UI: a preview only checks and warns, it never
@@ -54,7 +56,7 @@ Preparing 1,234 pictures over 1 window
 ...
 ```
 
-A second request over the same period prepares nothing new: the captions are already banked,
+A second request over the same period prepares nothing new: its facts are already banked,
 the same way `immich-memories prepare` banks them. It still checks the window first, though,
 which on a large library can itself take a couple of minutes (Immich's own search, not a
 model). The web client shows the same warning in its preview, before it starts.

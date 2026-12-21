@@ -370,17 +370,18 @@ class LibraryFill:
         months = []
         for key in sorted(by_month, reverse=True):
             sources = tuple(sorted(by_month[key], key=_taken, reverse=True))
-            self._note_owed([_id(source) for source in sources])
+            self._note_owed(sources)
             wants = readings and accounts.fullest("month", key) is None
             months.append(_Month(key, sources, wants))
         return months
 
-    def _note_owed(self, ids: Sequence[str]) -> None:
+    def _note_owed(self, sources: Sequence[Source]) -> None:
         from immich_memories.analysis.preparation.scope import owed_by_producer
         from immich_memories.store.editorial_preparation import faces_unread
 
+        ids = [_id(source) for source in sources]
         wanted = set(ids)
-        owed_now = set().union(*owed_by_producer(self._config, self._store, ids).values())
+        owed_now = set().union(*owed_by_producer(self._config, self._store, sources).values())
         self._owed.facts = (self._owed.facts - wanted) | owed_now
         self._owed.faces = (self._owed.faces - wanted) | set(faces_unread(self._store, ids))
 
@@ -417,7 +418,7 @@ class LibraryFill:
                 self._ports.read_faces(self._client, self._store, unread, workers)
         finally:
             # What the store now holds is what was prepared, a stop mid-pass included.
-            self._note_owed(ids)
+            self._note_owed(batch)
             self._prepared += len(before - self._owed.of(ids))
         if result is not None:
             _raise_if_down(result, facts, self._owed.facts)
@@ -449,11 +450,14 @@ def _raise_if_down(result: PreparationResult, asked: Sequence[Source], owed: set
     """A pass that prepared none of what it was asked and failed says its service is down.
 
     Pictures Immich itself won't serve don't count: no service can prepare them, and one left
-    alone in a pass must not end every night's fill at the same place.
+    alone in a pass must not end every night's fill at the same place. Nor does a Live Photo
+    clip Immich won't serve: its failure names the clip, not a picture asked or a service.
     """
+    asked_ids = {_id(source) for source in asked}
     servable = [s for s in asked if _id(s) not in result.unservable_sources]
     prepared_none = bool(servable) and all(_id(source) in owed for source in servable)
-    if result.producer_failures or (result.failures and prepared_none):
+    own = [key for key in result.failures if key.partition(":")[2] in ("", *asked_ids)]
+    if result.producer_failures or (own and prepared_none):
         raise _EndpointDown(sorted({key.split(":", 1)[0] for key in result.failures}))
 
 

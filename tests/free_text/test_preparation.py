@@ -415,3 +415,76 @@ def test_a_picture_that_drops_leaves_the_request_named_and_the_request_runs(
 
     assert [p.asset_id for p in view.pictures] == ["p-cat-2"]
     assert any(line == f"1 pictures left out: {reason}" for line in lines)
+
+
+def _live_cat(asset_id: str, clip: str, day: int) -> dict:
+    from tests.household_fake import picture
+
+    return {**picture(asset_id, "primary", day, ()), "livePhotoVideoId": clip}
+
+
+def test_a_prepared_window_is_ready_though_its_live_clips_are_unread(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#3204: the window check owes what the fill owes, minus the clips a film's first pass
+    leaves to refinement: a request never reads a whole period's Live Photo clips."""
+    from immich_memories.api.models import Asset
+    from tests.household_fake import PRIMARY_KEY, FakeHousehold, immich_config
+    from tests.library_fill_fakes import Clock, Preparation, models_tier
+
+    library = [_live_cat("p-cat-1", "c-cat-1", 1), _live_cat("p-cat-2", "c-cat-2", 2)]
+    # WHY: replaces the Immich HTTP API; the window check's own discovery stays real.
+    FakeHousehold(library={PRIMARY_KEY: library}).install(monkeypatch)
+    store = open_store()
+    config = models_tier()
+    config.immich = ImmichConfig(**immich_config())
+    stills = [Asset.model_validate(row) for row in library]
+    Preparation(store, Clock(), reads_clips=False)(None, config, stills[:1])
+    when = WhenLink(start=date(2025, 6, 1), end=date(2025, 6, 30))
+
+    with AccessBoundClient(config.immich) as client:
+        readiness = assess(client, config, store, when, today=date(2025, 6, 30))
+
+    assert {prep._asset_id(asset) for asset in readiness.missing} == {"p-cat-2"}
+
+
+def test_a_request_prepares_its_window_without_reading_clips(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#3204: like a film's first pass, a request's preparation leaves videos and Live Photo
+    clips to the refinement that reads only the picked ones."""
+    from immich_memories.preflight import CheckResult, CheckStatus
+    from tests.household_fake import PRIMARY_KEY, FakeHousehold, immich_config
+
+    # WHY: replaces the Immich HTTP API; the window check's own discovery stays real.
+    FakeHousehold(library={PRIMARY_KEY: [_live_cat("p-cat", "c-cat", 1)]}).install(monkeypatch)
+    # WHY: replaces reaching the real caption server over HTTP to check it answers.
+    monkeypatch.setattr(
+        "immich_memories.preflight.check_caption_endpoint",
+        lambda _config: CheckResult("Captions", CheckStatus.OK, "ok"),
+    )
+    asked: list[dict] = []
+
+    def fake_prepare(**kwargs):
+        from immich_memories.analysis.preparation.acquire import PreparationResult
+
+        asked.append(kwargs)
+        return PreparationResult(requested=1, missing_by_producer={}, failures={})
+
+    # WHY: replaces the model producers; what matters is what the request asks of them.
+    monkeypatch.setattr(
+        "immich_memories.analysis.preparation.acquire.prepare_editorial_annotations",
+        fake_prepare,
+    )
+    store = open_store()
+    config = Config()
+    config.immich = ImmichConfig(**immich_config())
+    when = WhenLink(start=date(2025, 6, 1), end=date(2025, 6, 30))
+    stale = LibraryView(pictures=(), people={}, sharpness_line=None)
+
+    with AccessBoundClient(config.immich) as client:
+        prep.prepare_for_request(
+            client, config, store, stale, when, today=date(2025, 6, 30), print_line=lambda _l: None
+        )
+
+    assert [call["inspect_clips"] for call in asked] == [False]
