@@ -220,8 +220,32 @@ audit (`docs-site/`, runtime dependencies) through `scripts/npm_docs_audit.py`. 
 critical advisory fails both unless it matches an open, dated review. `make npm-audit-strict`
 runs the same audits with no review.
 
-No review is open. Each review carries its own expiry date and is removed on that date at the
-latest, never extended.
+One review is open, for the documentation build only, until January 22, 2027. The owner approved
+it on December 22, 2026. It covers these exact locked versions and advisories:
+
+- domutils 2.8.0 and 3.2.2: [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and
+  [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) (high),
+  [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w),
+  [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762),
+  [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj) and
+  [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) (moderate);
+- css-what 6.2.2: [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4),
+  [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942) and
+  [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff) (moderate).
+
+All nine are slow or crashing runs on hostile documents, feeds or selectors, except
+GHSA-4x64-245j-54h4, which lets a crafted selector escape its scope. The fixes are domutils 4.1.0
+and css-what 8.1.0, ESM-only majors. The Docusaurus 3.10.2 chain does not work with them: with
+domutils 4, every cheerio selector throws, also on cheerio 1.2.0 and cheerio-select 2.1.0, the
+newest.
+
+Both packages run only while the docs are built, on our own files: in cheerio (the blog plugin,
+which we turn off), in css-select under svgo (svgr and cssnano) and in pretty-error
+(html-webpack-plugin). No visitor input reaches them. The app and `web/` do not depend on them, and
+the images leave `docs-site/` out. The review goes as soon as a cheerio and css-select chain
+accepts the fixed versions, and on its expiry date at the latest.
+
+Each review carries its own expiry date and is removed on that date at the latest, never extended.
 
 A review checks the locked leaf versions and exact advisory URLs, and follows each transitive
 finding to its advisory leaves. A dependent flagged only because it depends on a reviewed
@@ -236,11 +260,8 @@ accepts a concrete offer only when it is older than the locked version. Any upgr
 `fixAvailable: true` on the advisory leaf itself, is a real fix and fails. Cycles without advisory
 evidence are refused.
 
-Moderate advisories sit below the gate. The docs audit reports one: css-what
-([GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff)), a stack overflow
-when serializing deeply nested selectors, pulled in by the Docusaurus build (svgo, cheerio,
-renderkid). The fix is css-what 8.1, an ESM-only major that the Docusaurus 3.10.2 chain, the
-newest, does not accept yet. It runs only at build time on selectors from our own CSS.
+Moderate advisories sit below the gate on their own. The css-what ones are in the review because
+css-select, flagged high through domutils, depends on css-what too.
 
 Past reviews: picomatch 2.3.2 and 4.0.7
 ([GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf)) were reviewed for the

@@ -15,8 +15,8 @@ EXPIRES = date(2026, 12, 17)
 
 
 def with_review(*reviews, expires=EXPIRES):
-    """The script's `evaluate`, with reviews open until `expires`, so the machinery is tested on
-    its own while the script itself holds none.
+    """The script's `evaluate`, with extra reviews open until `expires`, so the machinery is tested
+    apart from the reviews the script itself holds.
 
     `run_path` returns a copy of the module's globals, so the dict itself is filled in place: the
     function reads that same object, and every call gets a fresh one.
@@ -27,8 +27,69 @@ def with_review(*reviews, expires=EXPIRES):
     return namespace["evaluate"]
 
 
-def test_no_advisory_review_is_open():
-    assert runpy.run_path(str(SCRIPT))["REVIEWED"] == {}
+DOMUTILS_ADVISORIES = [
+    "GHSA-42h4-gpjh-8xhf",
+    "GHSA-67qx-9g9r-35qr",
+    "GHSA-qx47-vpjg-465w",
+    "GHSA-f3vc-4w2g-4762",
+    "GHSA-5pwf-qwq7-cwxj",
+    "GHSA-pvqx-4ghw-x6gp",
+]
+CSS_WHAT_ADVISORIES = ["GHSA-4x64-245j-54h4", "GHSA-2xp8-p559-r942", "GHSA-9j36-46c5-8qff"]
+DOCS_BUILD_EXPIRES = date(2027, 1, 22)
+
+
+def advisory_leaves(name, advisories):
+    base = "https://github.com/advisories/"
+    return [{"name": name, "severity": "high", "url": base + a} for a in advisories]
+
+
+def docs_domutils_report():
+    """The docs audit: two domutils, and css-select flagged through it and through css-what."""
+    paths = ["node_modules/domutils", "node_modules/renderkid/node_modules/domutils"]
+    findings = [
+        finding("domutils", advisory_leaves("domutils", DOMUTILS_ADVISORIES), False, paths),
+        finding("css-what", advisory_leaves("css-what", CSS_WHAT_ADVISORIES), False),
+        finding("css-select", ["css-what", "domutils"], False),
+        finding("cheerio-select", ["css-select", "css-what", "domutils"], True),
+    ]
+    report = {"auditReportVersion": 2, "vulnerabilities": {f["name"]: f for f in findings}}
+    versions = {
+        paths[0]: "3.2.2",
+        paths[1]: "2.8.0",
+        "node_modules/css-what": "6.2.2",
+        "node_modules/css-select": "5.2.2",
+        "node_modules/cheerio-select": "2.1.0",
+    }
+    return report, {"packages": {path: {"version": v} for path, v in versions.items()}}
+
+
+def test_only_the_approved_docs_build_review_is_open():
+    base = "https://github.com/advisories/"
+    expected = {("domutils", v, base + a) for v in ("2.8.0", "3.2.2") for a in DOMUTILS_ADVISORIES}
+    expected |= {("css-what", "6.2.2", base + a) for a in CSS_WHAT_ADVISORIES}
+    reviewed = runpy.run_path(str(SCRIPT))["REVIEWED"]
+    assert reviewed == dict.fromkeys(expected, DOCS_BUILD_EXPIRES)
+
+
+def test_the_docs_build_review_covers_its_exact_findings_until_it_expires():
+    evaluate = runpy.run_path(str(SCRIPT))["evaluate"]
+    last_day = DOCS_BUILD_EXPIRES - timedelta(1)
+    report, lock = docs_domutils_report()
+    with_metadata(report)
+    assert evaluate(report, lock, reviewed=True, today=last_day) == 0
+    assert evaluate(report, lock, reviewed=True, today=DOCS_BUILD_EXPIRES) == 1
+    assert evaluate(report, lock, reviewed=False, today=last_day) == 1
+    for name in ("domutils", "css-what"):
+        report, lock = docs_domutils_report()
+        report["vulnerabilities"][name]["via"] += advisory_leaves(name, ["GHSA-new"])
+        assert evaluate(with_metadata(report), lock, reviewed=True, today=last_day) == 1
+        report, lock = docs_domutils_report()
+        report["vulnerabilities"][name]["fixAvailable"] = True
+        assert evaluate(with_metadata(report), lock, reviewed=True, today=last_day) == 1
+        report, lock = docs_domutils_report()
+        lock["packages"][f"node_modules/{name}"]["version"] = "3.2.3"
+        assert evaluate(with_metadata(report), lock, reviewed=True, today=last_day) == 1
 
 
 def with_metadata(report):
@@ -370,7 +431,7 @@ def test_make_runs_the_client_and_docs_audits_through_the_review(tmp_path):
 
     web, _ = web_picomatch_report()
     docs, _ = docs_picomatch_report()
-    # With no review open, the unpatched picomatch advisory fails the reviewed audit too.
+    # No review covers it, so the unpatched picomatch advisory fails the reviewed audit too.
     assert audit(web, docs).returncode != 0
     assert audit(web, docs, "npm-audit-strict").returncode != 0
 
