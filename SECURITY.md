@@ -160,8 +160,8 @@ tools that expect the SLSA layout rather than a Sigstore bundle.
 
 `make pip-audit` checks the locked development dependencies and the `all` extra used by the
 application image. It excludes the local music package itself from PyPI resolution, while
-including its exported dependencies. Findings fail unless they match the exact reviewed NLTK
-package, version and advisory below with no fix available. `make npm-audit` checks the full web
+including its exported dependencies. Findings fail unless they match one of the exact reviewed
+packages, versions and advisories below (NLTK, Pillow) with no fix available. `make npm-audit` checks the full web
 client dependency tree (its build dependencies become shipped assets) and the docs runtime tree.
 GitHub dependency review checks newly introduced high/critical advisories on PRs. Dependabot's
 weekly configuration proposes dependency updates; alerts and security updates also require the
@@ -195,6 +195,23 @@ pinned hash on those bytes and gives the reader the same bytes from memory, and 
 read-only dictionary lookups. The supported WordNet and ACE-Step routes do not call the affected model
 save/load APIs. This is a reviewed reachability finding, not a patched package or a blanket
 scanner exception. Keep the advisory tracked and re-audit any new NLTK training or export integration.
+
+### Reviewed Pillow advisory
+
+Pillow 13.0.0 is affected by CVE-2026-137940
+([GHSA-rr9w-vmjp-9cg9](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)), published December 22,
+2026: `ImageMath` integer divide or modulo of INT32_MIN by -1 on a mode-I image raises SIGFPE and
+kills the process, and a crafted TIFF can supply that image. Every release up to 13.0.0 is affected
+and none is patched yet; the upstream fix is merged for 13.1.0.
+
+Nothing here calls `ImageMath`. `git grep -i imagemath` over `src/`, `services/`, `scripts/`,
+`tests/` and `web/` finds nothing, and across the project environment (dev plus every extra the
+application and inference images install) the only Python file naming `ImageMath` is
+`PIL/ImageMath.py` itself. We decode Immich previews with `Image.open`, which never loads it.
+
+The exception covers Pillow 13.0.0 and this advisory only. Once a release ships the fix, pip-audit
+lists it as fixable and the gate fails until we upgrade. A new Pillow version, a new advisory or a
+new `ImageMath` caller, ours or a dependency's, needs a new review.
 
 ### Client and docs advisory reviews
 
