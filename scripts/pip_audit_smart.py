@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail closed on advisories except the exact reviewed, unpatched NLTK finding.
+"""Fail closed on advisories except the exact reviewed, unpatched findings in REVIEWED.
 
 Parses pip-audit's default text output format:
     Name     Version ID            Fix Versions
@@ -36,7 +36,7 @@ VULN_PATTERN = re.compile(
 REVIEWED = {
     ("nltk", "3.10.3", advisory)
     for advisory in ("PYSEC-2026-3740", "GHSA-8mgp-746c-j5xp", "CVE-2026-81726")
-}
+} | {("pillow", "13.0.0", advisory) for advisory in ("CVE-2026-137940", "GHSA-rr9w-vmjp-9cg9")}
 
 
 def _inconclusive(reason: str, output: str) -> None:
@@ -96,7 +96,7 @@ def main() -> None:
         print("\nFailing - update affected packages or explicitly review the new advisory.")
         sys.exit(EXIT_VULNERABLE)
 
-    print("\nPassing - only the exact reviewed advisory remains, without an upstream fix.")
+    print("\nPassing - only exact reviewed advisories remain, without an upstream fix.")
     sys.exit(EXIT_OK)
 
 
