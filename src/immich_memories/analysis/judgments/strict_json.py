@@ -12,7 +12,7 @@ from typing import Any, TypeGuard
 _TYPOGRAPHIC_TERMINATOR = re.compile(r"[“”](?=\s*[,}\]])")
 
 
-def is_safe_model_text(value: object, *, max_chars: int) -> TypeGuard[str]:
+def is_safe_model_text(value: object, *, max_chars: int, quotes: bool = False) -> TypeGuard[str]:
     """Whether model prose is bounded, single-line, and free of escaping hazards.
 
     The guard used to demand every character sit in 32..126, which threw away
@@ -26,17 +26,21 @@ def is_safe_model_text(value: object, *, max_chars: int) -> TypeGuard[str]:
     shell and no SQL, so the letter range was protecting nothing. `isprintable`
     keeps out control characters, newlines and zero-width format characters
     without having an opinion about alphabets.
+
+    `quotes` lets a straight double quote through for prose that repeats what a sign
+    says: an episode line quoting one was refused whole, though it was one valid line.
     """
+    refused = {"\\"} if quotes else {'"', "\\"}
     return (
         isinstance(value, str)
         and value == value.strip()
         and 0 < len(value) <= max_chars
         and value.isprintable()
-        and not any(character in {'"', "\\"} for character in value)
+        and not any(character in refused for character in value)
     )
 
 
-def bounded_model_text(value: object, *, max_chars: int) -> str | None:
+def bounded_model_text(value: object, *, max_chars: int, quotes: bool = False) -> str | None:
     """Model prose fitted to its bound, or None when it is not usable text.
 
     Length is the one property worth coercing. Everything else here says
@@ -48,7 +52,7 @@ def bounded_model_text(value: object, *, max_chars: int) -> str | None:
     if not isinstance(value, str):
         return None
     fitted = value.strip()[:max_chars].strip()
-    return fitted if is_safe_model_text(fitted, max_chars=max_chars) else None
+    return fitted if is_safe_model_text(fitted, max_chars=max_chars, quotes=quotes) else None
 
 
 def final_json_object(

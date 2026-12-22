@@ -26,6 +26,10 @@ from immich_memories.store.episode_readings import (
 
 TEXT_EPISODE_SCHEMA_VERSION = "episode-reading-text-v1"
 WHAT_HAPPENED_MAX_CHARS = 300
+# Why a what_happened is refused. The check before #3222 also refused a line that quoted
+# a sign; its refusals carry the older wording, which the reader does not honour.
+WHAT_HAPPENED_REFUSED = "its what_happened was missing, blank or more than one line"
+WHAT_HAPPENED_REFUSED_BEFORE_QUOTES = "its what_happened was missing or not one plain line"
 _REPRESENTATIVE_REASON_MAX_CHARS = 120
 
 
@@ -282,7 +286,7 @@ def _one_reading(
     scope: EpisodeRequestScope,
 ) -> _EpisodePageParse:
     what_happened = bounded_model_text(
-        value.get("what_happened"), max_chars=WHAT_HAPPENED_MAX_CHARS
+        value.get("what_happened"), max_chars=WHAT_HAPPENED_MAX_CHARS, quotes=True
     )
     representatives, discarded_representatives = _representatives(
         value.get("representatives"), scope.page_asset_ids
@@ -292,7 +296,7 @@ def _one_reading(
             None,
             discarded_invalid_representative_rows=discarded_representatives,
             problem=(
-                "its what_happened was missing or not one plain line"
+                WHAT_HAPPENED_REFUSED
                 if what_happened is None
                 else "it named no usable representative"
             ),

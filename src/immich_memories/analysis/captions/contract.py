@@ -14,6 +14,10 @@ DESCRIPTION_MAX_CHARS = 120
 SETTING_MAX_CHARS = 32
 MAX_OUTPUT_TOKENS = 140
 REPETITION_PENALTY = 1.1
+# llama.cpp, the bundled caption server, reads its penalty as `repeat_penalty` and ignores
+# `repetition_penalty`. Sent only on the retry after an answer that looped (#3221): the
+# first request keeps its bytes, so banked captions and marks keep their producer.
+LOOP_GUARD: dict[str, Any] = {"repeat_penalty": REPETITION_PENALTY}
 SETTING_HEDGE = "insufficient evidence"
 
 PROMPT = (

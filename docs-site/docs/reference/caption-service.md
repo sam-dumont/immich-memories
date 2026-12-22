@@ -66,11 +66,16 @@ Before a single library picture goes on the wire, the app checks that `GET /mode
 `smolvlm2-500m-base-public`, then sends three synthetic control tiles (red, blue, grey) and
 requires a schema-valid answer to each. Then each picture is one 400 px JPEG tile, one request at
 temperature 0 with a repetition penalty of 1.1, a 140-token cap and a JSON schema the server has to
-honour. Two invalid answers bank `caption unavailable`; a timeout, a missing model or a transport
-error stays outstanding and the next run picks it up. The mark is tied to the preview it read: once
-Immich renders a new preview for that picture, the next run captions it again. A picture whose
-stored caption rows contradict each other leaves the film with a warning; the rest of the window
-still makes one.
+honour. An answer that hits the cap repeating itself (`"1000000..."`) is asked once more with
+`repeat_penalty`, the name llama.cpp reads; it ignores `repetition_penalty`. Two invalid answers bank
+`caption unavailable`; a timeout, a missing model or a transport error stays outstanding and the
+next run picks it up.
+
+`caption unavailable` means the caption model could not describe the picture. The picture is not
+asked again and stays a candidate, picked on its other facts with no caption. The mark is tied to
+the preview it read: once Immich renders a new preview for that picture, the next run captions it
+again. Only a picture whose stored caption rows contradict each other is left out, with a warning
+that names a store repair; the rest of the window still prepares.
 
 The alias is a promise about behaviour: any endpoint can claim it. It says the descriptions
 came from SmolVLM2-500M with this prompt and this schema, so captions banked months apart are

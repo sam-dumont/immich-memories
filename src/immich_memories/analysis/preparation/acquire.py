@@ -83,7 +83,7 @@ from immich_memories.operations.cancellation import check_cancelled as current_c
 from immich_memories.process_scratch import active_scratch
 from immich_memories.processing.memory_budget import available_cpus
 from immich_memories.store.caption_provenance import CaptionOrigin, origins_for
-from immich_memories.store.caption_selection import conflicting_caption_ids
+from immich_memories.store.caption_selection import caption_claims
 from immich_memories.store.editorial_preparation import (
     edited_mismatch_ids,
     faces_unread,
@@ -321,7 +321,7 @@ class _Acquisition:
             collected.diagnostics["dropped_reasons"] = _reason_counts(self.dropped)
         if self.dropped:
             logger.warning(
-                "%d pictures leave the film: %s",
+                "%d pictures left out: %s",
                 len(self.dropped),
                 "; ".join(f"{reason} ({n})" for reason, n in _reason_counts(self.dropped).items()),
             )
@@ -864,7 +864,12 @@ def prepare_editorial_annotations(
     if acquire_motion:
         motion.acquire(stage.motion, store, before)
     stage.check()
-    after, _unavailable = outstanding()
+    after, undescribable = outstanding()
+    if undescribable:
+        logger.info(
+            "The caption model could not describe %d picture(s); they are used without a caption",
+            len(undescribable),
+        )
     motion.report(store, after)
     return stage.result(
         before,
@@ -955,13 +960,16 @@ def _acquire_captions(
         )
         return
     # Do not pay for captions that would collide with malformed immutable rows. Such a
-    # picture leaves the film, named; the rest of the window still makes one (#3177).
-    conflicting = conflicting_caption_ids(
+    # picture is left out, named; the rest of the window still prepares (#3177).
+    claims = caption_claims(
         stage.store, asset_ids, description_model, preview_for=stage.preview_for
     )
     clean_ids = []
     for asset_id in asset_ids:
-        if asset_id in conflicting:
+        if asset_id in claims.undescribable:
+            # The model's verdict on this preview: no caption, and the picture stays (#3221).
+            continue
+        if asset_id in claims.conflicting:
             stage.dropped[asset_id] = (
                 "invalid or conflicting existing compact caption evidence; store repair is required"
             )

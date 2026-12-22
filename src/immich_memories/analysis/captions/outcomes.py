@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,7 @@ from immich_memories.analysis.captions.contract import (
     validate_envelope,
 )
 from immich_memories.analysis.captions.wire import request_bytes, tile_preview
-from immich_memories.db import Store, iso_from_db, to_db
+from immich_memories.db import Store, to_db
 from immich_memories.db.tables import description_fields, description_unavailable, descriptions
 from immich_memories.store.batches import id_in, in_chunks
 
@@ -132,6 +133,14 @@ def bounded_invalid_attempts(attempts: Sequence[Mapping[str, Any]]) -> bool:
     return len(attempts) == 2 and all(_invalid_model_completion(row) for row in attempts)
 
 
+def _asked_about(attempts: Sequence[Mapping[str, Any]], image: bytes) -> bool:
+    """Every attempt sent this image, as the caption request or its loop-guarded retry."""
+    asked = {digest(request_bytes(image)), digest(request_bytes(image, guarded=True))}
+    return all(
+        a["request_sha256"] in asked and a["image_sha256"] == digest(image) for a in attempts
+    )
+
+
 def make_unavailable(
     asset_id: str, preview: bytes, attempts: Sequence[Mapping[str, Any]], *, written_at: str
 ) -> dict[str, Any]:
@@ -139,9 +148,7 @@ def make_unavailable(
         raise ValueError("unavailable caption requires two bounded invalid model completions")
     image = tile_preview(preview)
     wire = request_bytes(image)
-    if any(
-        a["request_sha256"] != digest(wire) or a["image_sha256"] != digest(image) for a in attempts
-    ):
+    if not _asked_about(attempts, image):
         raise ValueError("actual model request differs from failed caption input")
     return dict(
         zip(
@@ -198,40 +205,99 @@ def validate_unavailable(row: Mapping[str, Any], preview: bytes) -> None:
         or not bounded_invalid_attempts(attempts)
     ):
         raise ValueError("unavailable caption is not a bounded model failure")
-    if any(
-        a["request_sha256"] != digest(wire) or a["image_sha256"] != digest(image) for a in attempts
-    ):
+    if not _asked_about(attempts, image):
         raise ValueError("actual failed model requests differ from recorded input")
 
 
-def stale_unavailable(
-    connection: Connection, asset_ids: Sequence[str], preview_for: Callable[[str], bytes]
-) -> set[str]:
-    """Pictures whose only caption evidence is a mark bound to a preview they no longer have.
+@dataclass(frozen=True)
+class MarkStates:
+    """What each picture's unavailable mark means for the caption producer today."""
 
-    Immich re-renders a preview after an edit or a new thumbnail job. The mark described
-    the old bytes, so it is history, not corruption: the picture owes a caption again (#3177).
+    # The caption model's answer on the preview the picture still has: no caption, ever.
+    verdicts: frozenset[str] = frozenset()
+    # Bound to a preview or producer the picture no longer has: it owes a caption again.
+    stale: frozenset[str] = frozenset()
+    # Contradicts caption rows, or cannot be read as a model failure: a store repair.
+    damaged: frozenset[str] = frozenset()
+
+
+def mark_states(
+    connection: Connection, asset_ids: Sequence[str], preview_for: Callable[[str], bytes]
+) -> MarkStates:
+    """Sort the pictures' unavailable marks into verdicts, stale marks and damage.
+
+    A mark is the model's verdict on one preview: two bounded invalid completions for
+    the current producer, on the preview the picture has now. The tile and request bytes
+    are not compared again: re-tiling the same preview on another JPEG encoder build gives
+    other bytes, and that is not damage (#3221). A mark on an older preview or producer is
+    history (#3177); a mark beside caption rows contradicts them.
     """
-    marked: dict[str, str] = {}
     table = description_unavailable
+    rows: dict[str, dict[str, Any]] = {}
     for chunk in in_chunks(connection, sorted(set(asset_ids))):
-        marked.update(
-            (str(asset_id), str(sha))
-            for asset_id, sha in connection.execute(
-                sa.select(table.c.asset_id, table.c.preview_sha256).where(
-                    table.c.model == DESCRIPTION_MODEL, id_in(connection, table.c.asset_id, chunk)
-                )
-            )
-        )
-    stale = set()
-    for asset_id, sha in marked.items():
-        try:
-            current = digest(preview_for(asset_id))
-        except OSError:
-            continue
-        if sha != current and not _caption_rows_exist(connection, [asset_id]):
+        for found in connection.execute(
+            sa.select(
+                table.c.asset_id,
+                table.c.source,
+                table.c.version,
+                table.c.producer_key,
+                table.c.preview_sha256,
+                table.c.attempts_json,
+            ).where(table.c.model == DESCRIPTION_MODEL, id_in(connection, table.c.asset_id, chunk))
+        ):
+            rows[str(found.asset_id)] = dict(found._mapping)
+    captioned = _captioned_ids(connection, list(rows))
+    verdicts: set[str] = set()
+    stale: set[str] = set()
+    damaged: set[str] = set()
+    for asset_id, row in rows.items():
+        if asset_id in captioned or not _failed_twice(row):
+            damaged.add(asset_id)
+        elif row["producer_key"] != producer_key() or not _same_preview(
+            asset_id, row["preview_sha256"], preview_for
+        ):
             stale.add(asset_id)
-    return stale
+        else:
+            verdicts.add(asset_id)
+    return MarkStates(frozenset(verdicts), frozenset(stale), frozenset(damaged))
+
+
+def _failed_twice(row: Mapping[str, Any]) -> bool:
+    if (row["source"], row["version"]) != (DESCRIPTION_SOURCE, VERSION):
+        return False
+    try:
+        attempts = json.loads(row["attempts_json"])
+    except (TypeError, ValueError):
+        return False
+    return (
+        isinstance(attempts, list)
+        and all(isinstance(a, dict) for a in attempts)
+        and bounded_invalid_attempts(attempts)
+    )
+
+
+def _same_preview(asset_id: str, sha: str, preview_for: Callable[[str], bytes]) -> bool:
+    try:
+        return digest(preview_for(asset_id)) == sha
+    except OSError:
+        # No preview to caption from: nothing newer to judge the mark against.
+        return True
+
+
+def _captioned_ids(connection: Connection, asset_ids: list[str]) -> set[str]:
+    found: set[str] = set()
+    for table in (descriptions, description_fields):
+        for chunk in in_chunks(connection, asset_ids):
+            found.update(
+                str(asset_id)
+                for asset_id in connection.execute(
+                    sa.select(table.c.asset_id).where(
+                        id_in(connection, table.c.asset_id, chunk),
+                        table.c.model == DESCRIPTION_MODEL,
+                    )
+                ).scalars()
+            )
+    return found
 
 
 def forget_stale_marks(
@@ -263,42 +329,3 @@ def remember_unavailable(store: Store, row: Mapping[str, Any], preview: bytes) -
                 {**row, "written_at": to_db(row["written_at"])}
             )
         )
-
-
-def unavailable_for(
-    connection: Connection,
-    asset_ids: Sequence[str],
-    *,
-    preview_for: Callable[[str], bytes] | None = None,
-) -> dict[str, dict[str, Any]]:
-    wanted = sorted(set(asset_ids))
-    found: dict[str, dict[str, Any]] = {}
-    table = description_unavailable
-    for chunk in in_chunks(connection, wanted):
-        for values in connection.execute(
-            sa.select(*(table.c[key] for key in COLUMNS)).where(
-                table.c.model == DESCRIPTION_MODEL, id_in(connection, table.c.asset_id, chunk)
-            )
-        ):
-            row: dict[str, Any] = dict(zip(COLUMNS, values, strict=True))
-            row["written_at"] = iso_from_db(row["written_at"])
-            asset_id = str(row["asset_id"])
-            if asset_id in found or preview_for is None:
-                raise ValueError("unavailable caption needs unique evidence and current preview")
-            validate_unavailable(row, preview_for(asset_id))
-            found[asset_id] = row
-    if _caption_rows_exist(connection, list(found)):
-        raise ValueError("caption success/partial rows conflict with unavailable outcome")
-    return found
-
-
-def _caption_rows_exist(connection: Connection, asset_ids: list[str]) -> bool:
-    return any(
-        connection.execute(
-            sa.select(sa.literal(1)).where(
-                id_in(connection, table.c.asset_id, chunk), table.c.model == DESCRIPTION_MODEL
-            )
-        ).first()
-        for table in (descriptions, description_fields)
-        for chunk in in_chunks(connection, asset_ids)
-    )

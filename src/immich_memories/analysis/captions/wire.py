@@ -10,6 +10,7 @@ from PIL import Image
 
 from immich_memories.analysis.captions.contract import (
     API_MODEL,
+    LOOP_GUARD,
     MAX_OUTPUT_TOKENS,
     PROMPT,
     REPETITION_PENALTY,
@@ -17,8 +18,11 @@ from immich_memories.analysis.captions.contract import (
 )
 
 
-def request_payload(image: bytes, *, api_model: str = API_MODEL) -> dict[str, object]:
-    return {
+def request_payload(
+    image: bytes, *, api_model: str = API_MODEL, guarded: bool = False
+) -> dict[str, object]:
+    """The caption request; `guarded` adds the loop guard for a retry after a loop."""
+    payload: dict[str, object] = {
         "model": api_model,
         "messages": [
             {
@@ -47,6 +51,7 @@ def request_payload(image: bytes, *, api_model: str = API_MODEL) -> dict[str, ob
             },
         },
     }
+    return payload | (LOOP_GUARD if guarded else {})
 
 
 def tile_preview(preview: bytes) -> bytes:
@@ -58,5 +63,5 @@ def tile_preview(preview: bytes) -> bytes:
     return buffer.getvalue()
 
 
-def request_bytes(image: bytes) -> bytes:
-    return json.dumps(request_payload(image)).encode()
+def request_bytes(image: bytes, *, guarded: bool = False) -> bytes:
+    return json.dumps(request_payload(image, guarded=guarded)).encode()
