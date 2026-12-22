@@ -45,6 +45,7 @@ runs:
             exit 0
           fi
           echo "::endgroup::"
+          "$GITHUB_WORKSPACE/scripts/stop_leftover_apt.sh" || true
         done
         # A hung or broken apt leaves this to the static-build fallback below,
         # not a failed step: a stuck mirror shouldn't fail the whole job.
