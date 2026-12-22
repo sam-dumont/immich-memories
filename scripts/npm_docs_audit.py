@@ -9,8 +9,38 @@ from pathlib import Path
 
 # Owner-approved reviews: (package, locked version, advisory URL) -> the day the review expires.
 # A review lists each locked version it covers; another version fails. Remove a review as soon as
-# its fix ships, and on its expiry date at the latest; never extend one. None is open.
-REVIEWED: dict[tuple[str, str, str], date] = {}
+# its fix ships, and on its expiry date at the latest; never extend one.
+#
+# Approved on 2026-12-22 for the documentation build only: domutils and css-what. Their fixes are
+# ESM-only majors that cheerio 1.2.0 and cheerio-select 2.1.0, the newest, break on. Both run only
+# while the docs build, on our own files: cheerio (blog plugin), css-select in svgo (svgr, cssnano)
+# and pretty-error (html-webpack-plugin). Remove it once a cheerio/css-select chain takes the fixes.
+DOCS_BUILD_EXPIRES = date(2027, 1, 22)
+_ADVISORY = "https://github.com/advisories/"
+REVIEWED: dict[tuple[str, str, str], date] = {
+    (package, version, _ADVISORY + advisory): DOCS_BUILD_EXPIRES
+    for package, versions, advisories in (
+        (
+            "domutils",
+            ("2.8.0", "3.2.2"),
+            (
+                "GHSA-42h4-gpjh-8xhf",
+                "GHSA-67qx-9g9r-35qr",
+                "GHSA-qx47-vpjg-465w",
+                "GHSA-f3vc-4w2g-4762",
+                "GHSA-5pwf-qwq7-cwxj",
+                "GHSA-pvqx-4ghw-x6gp",
+            ),
+        ),
+        (
+            "css-what",
+            ("6.2.2",),
+            ("GHSA-4x64-245j-54h4", "GHSA-2xp8-p559-r942", "GHSA-9j36-46c5-8qff"),
+        ),
+    )
+    for version in versions
+    for advisory in advisories
+}
 SEVERITIES = {"info", "low", "moderate", "high", "critical"}
 
 
