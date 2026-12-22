@@ -161,8 +161,9 @@ class FrameDecoder:
         return width * self._height == height * self._width
 
     def _blur_background(self) -> str:
-        # Only the soft background is reduced. Even chroma dimensions and exact
-        # cropping keep its center aligned with the full-resolution foreground.
+        # Only the soft background is reduced. Its crop stays on whole chroma samples: an
+        # exact one can start on an odd column, which in 10 bits is half a sample in, and
+        # every colour in the background then reads as noise.
         factor = 4 if min(self._width, self._height) >= 2160 else 2
         if (
             self._privacy_blur
@@ -172,10 +173,9 @@ class FrameDecoder:
         ):
             factor = 1
         width, height = self._width // factor, self._height // factor
-        crop = ":exact=1" if factor > 1 else ""
         chain = (
             f"[_bg]scale={width}:{height}:force_original_aspect_ratio=increase:flags=lanczos,"
-            f"crop={width}:{height}{crop}"
+            f"crop={width}:{height}"
         )
         if not self._privacy_blur:
             chain += f",gblur=sigma={30 / factor:g}"
@@ -196,7 +196,7 @@ class FrameDecoder:
             self._use_filter_complex = False
             return [
                 f"scale={self._width}:{self._height}:force_original_aspect_ratio=increase:flags=lanczos",
-                f"crop={self._width}:{self._height}:exact=1",
+                f"crop={self._width}:{self._height}",
             ]
         if self._scale_mode == "blur":
             # WHY: Blur background fills the entire frame with a blurred, zoomed version

@@ -137,7 +137,7 @@ class GpuFrameGraph:
             covering = (_even(ceil(display_w * cover) + 1), _even(ceil(display_h * cover) + 1))
             planar = "yuv420p10le" if ten_bit else "yuv420p"
             sized = self._sized(covering, ten_bit, "lanczos")
-            return f"{sized},format={planar},crop={width}:{height}:exact=1"
+            return f"{sized},format={planar},crop={width}:{height}"
         if scale_mode != "blur":
             x, y = (width - fitted[0]) // 4 * 2, (height - fitted[1]) // 4 * 2
             sharp = self._sized(fitted, ten_bit, "lanczos")
@@ -162,7 +162,7 @@ class GpuFrameGraph:
         planar = "yuv420p10le" if ten_bit else "yuv420p"
         background = (
             f"[_gbg]{self._sized(covering, ten_bit, 'lanczos')},format={planar},"
-            f"crop={small_w}:{small_h}:exact=1,gblur=sigma={30 / factor:g},format={frame_format}"
+            f"crop={small_w}:{small_h},gblur=sigma={30 / factor:g},format={frame_format}"
         )
         if factor > 1:
             background += (

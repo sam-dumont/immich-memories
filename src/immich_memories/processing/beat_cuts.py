@@ -141,9 +141,13 @@ def _shot(
     beat: int,
     redrawn: Callable[[AssemblyClip], bool],
 ) -> Shot:
-    """How far a clip may move its outgoing join: a card not at all, a photo a beat, a video 150 ms."""
+    """How far a clip may move its outgoing join: a card not at all, a photo a beat, a video 150 ms.
+
+    A shared slot (#2468) not at all either: its file holds all its shots for its own time.
+    Drawn again, or run past its end, it would show its first one alone.
+    """
     length = int(clip.duration * fps)
-    if clip.is_title_screen or (clip.is_photo and not redrawn(clip)):
+    if clip.is_title_screen or clip.cells or (clip.is_photo and not redrawn(clip)):
         return Shot(length)
     if clip.is_photo:
         edges = sum(edge_frames(kind, fade_frames) for kind in sides)
