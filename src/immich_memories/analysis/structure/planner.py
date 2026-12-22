@@ -14,6 +14,7 @@ from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime
 from functools import partial
+from itertools import chain
 from operator import itemgetter
 
 from immich_memories.analysis.audience.exposure_chains import ExposureChains
@@ -49,7 +50,7 @@ from immich_memories.analysis.selection.final_hash_review import (
 )
 from immich_memories.analysis.selection.lookalike import hash_pair_relation
 from immich_memories.analysis.selection.picture_admission import picture_admission, shows_life
-from immich_memories.analysis.selection.replacement_pool import alternatives_pool
+from immich_memories.analysis.selection.replacement_pool import alternatives_pool, period_rows
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_planner import select_story_first
@@ -107,6 +108,7 @@ from immich_memories.analysis.structure.record import (
     merged_threads_log,
     provider_metrics,
 )
+from immich_memories.analysis.structure.shared_partners import join_partners
 from immich_memories.analysis.structure.thin_step import polish_the_draft
 from immich_memories.analysis.structure.unvouched_filler import (
     filler_evidence,
@@ -163,7 +165,8 @@ def plan_structure(
             draft=None,
             live_source_integrity=None,
         )
-        drafted = _plan_structure(nas, rules)
+        # The refinement reads this draft's shots, so partners wait for the film itself.
+        drafted = _plan_structure(nas, rules, partners=False)
         drafted.write(nas.artifact_dir)
         assert drafted.draft is not None
         if not drafted.draft.carriers or drafted.plan.get("status") == "planning_incomplete":
@@ -183,7 +186,7 @@ def plan_structure(
 
 
 def _plan_structure(
-    source: StructurePlanningInput, ports: StructurePlannerPorts
+    source: StructurePlanningInput, ports: StructurePlannerPorts, *, partners: bool = True
 ) -> StructurePlanningResult:
     """Apply the people condition to the whole pool once, then plan it in a single pass.
 
@@ -255,8 +258,23 @@ def _plan_structure(
     outcome.shaved = run.shaved
     outcome.content_cap = run.final_content_cap
     outcome.screen_seconds = run.screen_seconds() if run.screen.screen is not None else None
-    outcome.timing_binding = _timing_binding(source, run)
     record_slot_repeats(run, repeats, audit_dir)
+    if partners:
+        # The film is finished: its shots, holds, length and slots are all settled above.
+        joined = join_partners(
+            run.carriers,
+            pool=list(chain.from_iterable(material.units.values())),
+            screen=run.screen,
+            repeats=repeats,
+            row_of=run.row_of,
+            refuses=run.refuses_beside,
+            quality=material.builder.quality,
+        )
+        library.flush()
+        write_secret_file(
+            audit_dir / "shared-partners.private.json", json.dumps(joined, separators=(",", ":"))
+        )
+    outcome.timing_binding = _timing_binding(source, run)
     write_for_cut(source, run.carriers, outcome.share_log.get("verdicts", {}))
     facts = PlanFacts(
         label=source.case.label,
@@ -537,6 +555,8 @@ def _select(
     admit_retained_originals(run, source, material.builder)
     check_finished_cut(source, selection, material, run, gate, banked, share_log, record_story)
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
+    run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
         contract=contract,
         carriers=run.carriers,

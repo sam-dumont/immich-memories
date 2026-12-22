@@ -519,8 +519,10 @@ def run_pipeline_and_generate(
         stop_for_empty_cut(pipeline_result.stats.get("admission_drops"))
 
     if output_orientation in {None, "auto"}:
+        from immich_memories.processing.output_canvas import voting_clips
+
         output_canvas = _configure_output_canvas(
-            clips=selected_clips,
+            clips=voting_clips(selected_clips, pipeline_result.editorial_selections),
             photo_assets=None,
             config=config,
             output_resolution=output_resolution,

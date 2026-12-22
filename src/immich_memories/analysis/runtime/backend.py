@@ -717,6 +717,7 @@ def _plan_from_structure_result(
                 speech=row.get("speech_regions", ()),
                 repeats=tuple(row.get("repeats", ())),
                 slot=row.get("slot"),
+                partner_of=row.get("partner_of"),
             )
             for row in carriers
         )

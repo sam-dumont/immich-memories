@@ -192,6 +192,7 @@ def _film_timing(
             seconds * squeeze,
             asset_id=str(row["asset_id"]),
             date=row.get("taken"),
+            is_photo=str(row.get("kind", "")).endswith("still"),
             **((plan.get("locations") or {}).get(row["asset_id"]) or {}),
         )
         for row, seconds in zip(rows, granted, strict=True)
@@ -202,6 +203,7 @@ def _film_timing(
         TitleScreenSettings(**options, memory_type=policy.get("memory_type")),
         policy.get("transition", "none"),
         float(policy.get("transition_duration") or 0.0),
+        [slot for row in rows if len(slot := row.get("slot") or ()) > 1],
     )
     return squeeze, positions, film
 

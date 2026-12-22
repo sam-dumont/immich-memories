@@ -44,6 +44,9 @@ class EditorialSelection:
     # alone when it has the screen to itself), as selection decided it (#2468). None for a
     # cut made before selection decided the slots: the render decides them for it.
     slot: tuple[str, ...] | None = None
+    # The shot whose screen this one shares, for a partner that joined the finished film; None
+    # for every shot of the cut itself. A partner never votes on the canvas.
+    partner_of: str | None = None
 
     def __post_init__(self) -> None:
         # Read back from JSON, the ranges arrive as lists.

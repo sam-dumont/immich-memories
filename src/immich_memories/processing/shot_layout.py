@@ -50,6 +50,7 @@ from immich_memories.analysis.corpus.moment_grouping import (
 )
 from immich_memories.processing.join_policy import ShotFacts
 from immich_memories.processing.output_canvas import Orientation, turned_to
+from immich_memories.processing.slot_timing import least_settled
 
 __all__ = [
     "SHARED_PAGE_SHARE",
@@ -60,6 +61,8 @@ __all__ = [
     "ShotLayout",
     "cell_boxes",
     "grouped",
+    "may_share",
+    "other_shape",
     "pairable",
     "plan_shot_layout",
 ]
@@ -147,6 +150,8 @@ class SharedSlot:
 
     asset_ids: tuple[str, ...]
     seconds: float
+    # Every shot in it is a video, so its time is theirs (`slot_timing.least_settled`).
+    plays: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,7 +181,8 @@ class ShotLayout:
         return {
             "cell": [cell.width, cell.height],
             "seconds": slot.seconds,
-            "fill": "crop to fill, held",
+            "settled": least_settled(len(slot.asset_ids), plays=slot.plays),
+            "fill": "crop to fill, moving for the longest slot",
         }
 
     def screen_seconds(
@@ -243,7 +249,8 @@ def cell_boxes(canvas: tuple[int, int], count: int) -> tuple[CellBox, ...]:
     )
 
 
-def _other_shape(shot: LayoutShot, canvas: tuple[int, int]) -> bool:
+def other_shape(shot: LayoutShot, canvas: tuple[int, int]) -> bool:
+    """Whether a shot is portrait on a landscape canvas, or landscape on a portrait one."""
     width, height = canvas
     if shot.width <= 0 or shot.height <= 0 or width == height:
         return False
@@ -298,8 +305,9 @@ def _faces_kept(shot: LayoutShot, cell: CellBox) -> bool:
     return all(low <= start and end <= high for start, end in spans)
 
 
-def _together(shots: Sequence[LayoutShot], canvas: tuple[int, int]) -> bool:
-    if not all(_other_shape(shot, canvas) for shot in shots) or _repeats_inside(shots):
+def may_share(shots: Sequence[LayoutShot], canvas: tuple[int, int]) -> bool:
+    """Whether these shots, in the film's order, can share one slot on ``canvas``."""
+    if not all(other_shape(shot, canvas) for shot in shots) or _repeats_inside(shots):
         return False
     cell = cell_boxes(canvas, len(shots))[0]
     if not all(_faces_kept(shot, cell) for shot in shots):
@@ -319,8 +327,8 @@ def pairable(shots: Sequence[LayoutShot], canvas: tuple[int, int]) -> frozenset[
     ids: set[str] = set()
     for before, after in pairwise(shots):
         if (
-            _other_shape(before, canvas)
-            and _other_shape(after, canvas)
+            other_shape(before, canvas)
+            and other_shape(after, canvas)
             and not _repeats_inside((before, after))
             and _one_occasion(before, after)
         ):
@@ -358,9 +366,15 @@ def plan_shot_layout(shots: Sequence[LayoutShot], canvas: tuple[int, int], look:
     while index < len(shots):
         for size in (3, 2):
             group = shots[index : index + size]
-            if len(group) == size and _together(group, canvas):
+            if len(group) == size and may_share(group, canvas):
                 ids = tuple(shot.asset_id for shot in group)
-                slots.append(SharedSlot(ids, max(shot.seconds for shot in group)))
+                slots.append(
+                    SharedSlot(
+                        ids,
+                        max(shot.seconds for shot in group),
+                        plays=all(shot.moving for shot in group),
+                    )
+                )
                 index += size
                 break
         else:

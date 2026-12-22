@@ -188,7 +188,8 @@ def test_a_slot_counts_its_longest_shot_once_on_screen():
     assert layout.identity("a") == {
         "cell": [916, 1036],
         "seconds": 5.0,
-        "fill": "crop to fill, held",
+        "settled": 3.0,
+        "fill": "crop to fill, moving for the longest slot",
     }
 
 
@@ -265,6 +266,34 @@ def test_the_budget_counts_a_slot_once(tmp_path, monkeypatch):
     ]
 
     assert apply_final_content_budget(params, clips) == clips
+
+
+def test_the_time_to_look_at_a_slot_s_pictures_costs_no_shot_and_warns_of_nothing(tmp_path):
+    from immich_memories.generate_timeline import (
+        apply_final_content_budget,
+        validate_final_duration,
+    )
+    from immich_memories.processing.slot_timing import slot_lengths
+    from immich_memories.processing.timeline_budget import TimelinePlan
+
+    slot = SharedSlot(("a", "b", "c"), 3.5)
+    params = _params(
+        tmp_path,
+        [make_clip("x")],
+        target_duration_seconds=60.0,
+        # Full to the second: three photos on one screen, and another alone.
+        timeline_plan=TimelinePlan(60.0, 7.5, 52.5, 0.0, 0.0, 2.0, 0),
+        shot_layout=ShotLayout(LANDSCAPE, (slot,)),
+    )
+    clips = [
+        AssemblyClip(tmp_path / f"{name}.mp4", seconds, asset_id=name, is_photo=True)
+        for name, seconds in [("a", 3.5), ("b", 3.5), ("c", 3.5), ("d", 4.0)]
+    ]
+
+    assert apply_final_content_budget(params, clips) == clips
+    longer = slot_lengths([slot], 0.5)[slot] - 3.5
+    assert longer > 2
+    assert validate_final_duration(params, 60.0 + longer) is None
 
 
 def test_the_film_timeline_counts_shared_slots_and_their_shots():

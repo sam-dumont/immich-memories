@@ -311,6 +311,8 @@ def _contract_check(
                 face=_shows_a_face(assets.get(x["asset_id"])),
             )
             for x in outcome.carriers
+            # A partner shares a screen already counted, and adds no time to the film.
+            if not x.get("partner_of")
         ],
         evidence_partitions=outcome.evidence_partitions,
         requested_seconds=facts.target_seconds,

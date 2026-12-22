@@ -14,9 +14,11 @@ from immich_memories.processing.slot_motion import (
 )
 from immich_memories.processing.slot_timing import (
     ENTRANCES,
+    SETTLED_PER_PICTURE,
     SlotTiming,
     slot_entrances,
     slot_extensions,
+    slot_lengths,
 )
 
 
@@ -110,6 +112,31 @@ def test_the_slot_grows_by_the_motion_the_budget_does_not_cover():
     long_in = _timing(4.0, 1.0, 0.5)
     assert long_in.seconds == pytest.approx(6.2)
     assert long_in.progress(0.45) == 0.0 and long_in.progress(1.6) == 1.0
+
+
+@pytest.mark.parametrize("entrance", ENTRANCES)
+@pytest.mark.parametrize("join", [0.0, 0.5, 1.0])
+@pytest.mark.parametrize("pictures", [2, 3])
+def test_a_slot_holds_still_long_enough_to_look_at_each_picture(
+    monkeypatch, entrance, join, pictures
+):
+    monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", entrance)
+    names = tuple("abc"[:pictures])
+    short, long = SharedSlot(names, 2.0), SharedSlot(names, 8.0)
+
+    lengths = slot_lengths([short, long], join)
+
+    start, end = SlotTiming(lengths[short], join, join, entrance).landed
+    assert end - start == pytest.approx(pictures * SETTLED_PER_PICTURE)
+    # One long enough already takes only its motion.
+    assert lengths[long] == pytest.approx(8.0 + slot_extensions([long], join)[long])
+
+
+def test_a_slot_of_videos_keeps_their_time_and_one_photo_makes_it_wait():
+    videos, mixed = SharedSlot(("a", "b"), 2.0, plays=True), SharedSlot(("a", "b"), 2.0)
+
+    assert slot_lengths([videos], 0.5)[videos] == 2.0 + slot_extensions([videos], 0.5)[videos]
+    assert slot_lengths([mixed], 0.5)[mixed] > slot_lengths([videos], 0.5)[videos]
 
 
 def test_a_slot_that_cuts_in_and_out_holds_still_cells_for_its_budget():

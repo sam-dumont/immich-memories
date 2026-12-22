@@ -42,7 +42,7 @@ from immich_memories.processing.slot_motion import (
     paint_cell,
     wash,
 )
-from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
+from immich_memories.processing.slot_timing import SlotTiming, least_settled, slot_entrances
 
 if TYPE_CHECKING:
     from immich_memories.processing.ffmpeg_prober import FFmpegProber
@@ -221,10 +221,18 @@ def _encode(
     frames_total = max(1, round(timing.seconds * fps))
     lead = round(timing.lead * fps)
     sources = [
-        # A still was made for the whole slot; a video plays its own length from where
-        # the budget starts.
+        # A still was made for the whole slot and is read for all of it, past the hold it
+        # counts; a video plays its own length from where the budget starts.
         _cell_frames(
-            cell, box, fps, settings, prober, hdr_type, pipe_format, software, frames_total
+            replace(cell, duration=timing.seconds),
+            box,
+            fps,
+            settings,
+            prober,
+            hdr_type,
+            pipe_format,
+            software,
+            frames_total,
         )
         if cell.is_photo
         else _delayed(
@@ -289,7 +297,8 @@ def render_shared_slot(
     entrance: str = "none",
 ) -> AssemblyClip:
     """One shot showing ``cells`` side by side (or stacked): the longest of them in place,
-    with the cells' way in and out added around it (`slot_timing`).
+    with the cells' way in and out added around it, and long enough to look at each of
+    them (`slot_timing`).
 
     ``joins`` are the seconds the film's joins before and after the slot overlap it;
     ``entrance`` is how its cells come in (`slot_timing.ENTRANCES`).
@@ -297,7 +306,12 @@ def render_shared_slot(
     from immich_memories.processing.streaming_frame_decoder import HardwareDecodeFailed
 
     boxes = cell_boxes(canvas, len(cells))
-    timing = SlotTiming.around(max(cell.duration for cell in cells), *joins, entrance)
+    timing = SlotTiming.around(
+        max(cell.duration for cell in cells),
+        *joins,
+        entrance,
+        settled=least_settled(len(cells), plays=not any(cell.is_photo for cell in cells)),
+    )
     frames_total = max(1, round(timing.seconds * fps))
     timing = replace(timing, seconds=frames_total / fps)
     first = cells[0]

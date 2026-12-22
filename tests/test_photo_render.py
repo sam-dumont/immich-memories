@@ -305,9 +305,10 @@ def test_a_still_that_shares_a_slot_is_made_for_its_cell_and_the_slot_s_time(tmp
     )
 
     assert clip is not None
-    # The still counts its own hold; its move runs as long as the slot, its motion around
-    # the budget included, so every still of the slot moves together from end to end.
-    from immich_memories.processing.slot_timing import slot_extensions
+    # The still counts its own hold; its move runs as long as the slot, from its cells' way
+    # in to their way out between two of the film's longest fades (1 s each), so it never
+    # stops while the slot is on screen.
+    from immich_memories.processing.slot_timing import slot_lengths
 
     slot = params.shot_layout.slots[0]
     assert clip.duration == 1.0
@@ -318,4 +319,4 @@ def test_a_still_that_shares_a_slot_is_made_for_its_cell_and_the_slot_s_time(tmp
     ).stdout.split()  # fmt: skip
     # Its cell on 720p: half the width less the 2 % frame and half the 4 % gap.
     assert size == "612,692"
-    assert abs(float(seconds) - (1.6 + slot_extensions([slot], 0.5)[slot])) < 0.25
+    assert abs(float(seconds) - slot_lengths([slot], 1.0)[slot]) < 0.25

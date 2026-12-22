@@ -212,7 +212,20 @@ class PictureAdmission:
         stands = self.standing.stands(shot["asset_id"], _weight(shot, tier_of), story)
         return stands or _owner_and_record(shot)
 
-    def _refusal(self, shot, kept, tier_of, *, recovering=False) -> GateRefusal | None:
+    def refuses_beside(
+        self, shot: Mapping[str, Any], cut: Sequence[Mapping[str, Any]]
+    ) -> GateRefusal | None:
+        """Check a picture that would share a kept shot's screen rather than take its own.
+
+        Every rule about the picture itself holds: its source, its moment's favourite, its
+        standing and its audience. Capture spacing does not: it keeps one moment from taking
+        two screens, and these two are meant to be of one occasion on one screen.
+        """
+        self.prepare([shot])
+        self.settle([shot], {})
+        return self._refusal(shot, cut, {}, spaced=False)
+
+    def _refusal(self, shot, kept, tier_of, *, recovering=False, spaced=True) -> GateRefusal | None:
         story = str(shot.get("story_episode") or "")
         moment = str(shot.get("moment") or "")
         asset = shot["asset_id"]
@@ -239,7 +252,7 @@ class PictureAdmission:
             return GateRefusal(shot["asset_id"], story, "audience", verdict, moment)
         # Depth has already proved a new view inside a shown moment. Replacements
         # never inherit this exception from the picture whose slot they take.
-        if not shot.get("depth") and not capture_space_available(shot, kept):
+        if spaced and not shot.get("depth") and not capture_space_available(shot, kept):
             return GateRefusal(
                 shot["asset_id"], story, "capture spacing", "inside five minutes", moment
             )

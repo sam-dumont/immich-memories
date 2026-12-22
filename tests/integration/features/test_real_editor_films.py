@@ -45,6 +45,8 @@ YEAR = LIBRARY[0].taken_at[:4]
 _RENDER = ("--include-photos", "--no-music", "--quiet")
 # What ffprobe reads past the planned length: the last frame's own duration and AAC priming.
 _CONTAINER_SLACK = 0.5
+# Shared screens hold a little longer so people can look at every picture on them.
+_LENGTH_DRIFT = 1.05
 
 
 @pytest.fixture
@@ -187,7 +189,7 @@ def assert_every_shot_says_why_in_words(film: EditedFilm) -> None:
 
 
 def assert_within(film: EditedFilm, seconds: float) -> None:
-    assert film_facts(film.film).duration <= seconds + _CONTAINER_SLACK, film.output
+    assert film_facts(film.film).duration <= seconds * _LENGTH_DRIFT + _CONTAINER_SLACK, film.output
 
 
 def assert_the_editing_rules(home, film: EditedFilm) -> None:

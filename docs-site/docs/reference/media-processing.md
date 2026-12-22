@@ -63,9 +63,9 @@ scaling included). A shot whose crop would cut one of its Immich faces is not pa
 is a shot the final duplicate review reads as a repeat of its neighbour (preview hash within 6 bits,
 or scene print similarity of 0.65 or more), even where the review kept both in the film. At most one
 page in six (a shot alone or a shared slot) is a shared slot; when more could form, the ones kept
-are spread across the film. Selection decides the slots, on the canvas the film will have (turned to
+are spread across the film. Once the film is finished (after its summary, with its holds and length fixed), each lone still of the canvas's other shape may take a partner from the period's other stills (`partner_of` on the shot): taken between the shots either side of it, of one occasion, faces whole, no repeat of any shot of the film, and through the source, favourite, standing and audience checks; starred first, then the sharper and better exposed. A partner changes no other shot's hold; its slot's extra time comes on top of the film (below). It never votes on an automatic orientation. `shared-partners.private.json` counts what was looked at and why the rest stayed out. Selection decides the slots, on the canvas the film will have (turned to
 the cut's majority shape when the orientation is automatic), and the render shows them as decided,
-so the time selection counted for a slot is the time it takes. Faces are read only for shots that
+and selection counts each slot's hold and motion. Faces are read only for shots that
 have a neighbour they could share with, once per run. When the render still shows the cut a little
 longer than counted (a shot turned by hand since, a partner gone), the plain photos and videos around
 a Live Photo's certified motion get shorter by one share, never under 1.5 s, and the Live Photo
@@ -87,7 +87,11 @@ in starts slowly under the incoming join, covering under a third of the way whil
 through the join between them. The motion sits around the slot's budget, not inside it: the cells
 hold still for the budget less at most 0.25 s at each end, and the slot is made longer by the rest
 of its motion and joins (between two default fades, 1.7 s for a slide, drift or parallax, 1.2 s for a
-fade). The frame and the cells never move: a photo cell makes the move a single
+fade). With two or three pictures to look at, the cells hold still for at least 1.5 s each (3 s for
+two, 4.5 s for three): a shorter slot is made longer, unless every shot in it is a video, which would
+only freeze. The beat pass never changes a slot's length. Selection doesn't count that extra time
+and the render's fit doesn't take it back: it comes on top of the film's length, and the length check
+allows for it. The frame and the cells never move: a photo cell makes the move a single
 photo makes, planned for its cell's size and shape and made for the slot's whole length, so the
 photos of a slot move together; a video cell plays. The slot's place and date captions are one block,
 the place over the date in the bottom corner. The frame is encoded as an x264 intermediate
@@ -96,7 +100,7 @@ joins it like any other shot. The slot's budget is its longest shot's, and it co
 its added motion, against the length budget. Selection counts the cut the same way, with the render's canvas and look: a
 slot is one page and its time counts once (its added motion too, rounded up to pages), so the pages and seconds it frees go to further moments
 through the ordinary passes, depth fill and duplicate checks. Faces are read only at the render: a
-slot they refuse there leaves the film slightly long, and the render trims its holds to fit.
+slot they refuse there leaves the cut's holds slightly long, and the render trims them to fit.
 A video clip playing alone is never cropped. A landscape clip in a portrait film keeps its whole frame and
 [`scale_mode`](config-reference.md) fills the rest: `blur` (default) puts a blurred, zoomed
 copy behind the sharp one, `fit` uses black bars. A photo that does not fill the canvas gets the
