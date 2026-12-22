@@ -293,3 +293,21 @@ def test_a_certified_clip_keeps_the_length_the_beat_gave_it_through_composition(
     TitleInserter(settings, _Prober()).assemble_with_titles(clips, Path("film.mp4"), assemble)
 
     assert int(played[0].duration * FPS) == 90
+
+
+def test_a_shared_slot_keeps_its_length_and_the_shots_around_it_still_move() -> None:
+    from pathlib import Path
+
+    from immich_memories.processing.assembly_config import AssemblyClip
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    def photo(name: str, **fields) -> AssemblyClip:
+        return AssemblyClip(Path(name), 3.1, asset_id=name, is_photo=True, **fields)
+
+    slot = photo("slot", cells=(photo("left"), photo("right")), tail_reach=0.15)
+    clips = [photo("before"), slot, photo("after")]
+
+    moved = on_the_beat(clips, ["cut", "cut"], FPS, FADE, _beats(), PERIOD)
+
+    assert moved[1] is slot
+    assert moved[0].duration != clips[0].duration

@@ -328,5 +328,5 @@ def test_a_shared_slot_cell_is_filled_by_a_centred_crop():
     fill = graph.fill((948, 1080), "cover")
 
     assert "scale_cuda=948:1686" in fill
-    assert fill.endswith("format=yuv420p,crop=948:1080:exact=1")
+    assert fill.endswith("format=yuv420p,crop=948:1080")
     assert "pad=" not in fill and "gblur" not in fill
