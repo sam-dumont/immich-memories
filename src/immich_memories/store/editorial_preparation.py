@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
-from sqlalchemy.exc import SQLAlchemyError
 
 from immich_memories.analysis.captions.contract import (
     DESCRIPTION_MODEL,
@@ -18,7 +16,7 @@ from immich_memories.analysis.captions.contract import (
     validate_envelope,
 )
 from immich_memories.analysis.captions.identity import LLM_CAPTION_PREFIX
-from immich_memories.analysis.captions.outcomes import unavailable_for
+from immich_memories.analysis.captions.outcomes import mark_states
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.api.models import Asset
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
@@ -178,7 +176,7 @@ def edited_mismatch_ids(store: Store, assets: Sequence[Asset]) -> frozenset[str]
 
 
 # Immutable once written -- captions in particular refuse to be recaptured over an
-# existing row (`conflicting_caption_ids`) -- so a flipped edit state has to clear these
+# existing row (`caption_claims`) -- so a flipped edit state has to clear these
 # before the producers run again, not merely be reported as missing.
 _FLIPPED_EDIT_TABLES = (
     descriptions,
@@ -318,8 +316,10 @@ def missing_facts(
         )
         unavailable: set[str] = set()
         if description_model == DESCRIPTION_MODEL:
-            unavailable, damaged = _terminal_caption_failures(connection, wanted, preview_for)
-            complete -= damaged
+            marks = mark_states(connection, wanted, preview_for)
+            unavailable = set(marks.verdicts)
+            # A caption contradicted by a mark is not complete: its picture needs a repair.
+            complete -= marks.damaged
         missing: dict[str, tuple[str, ...]] = {
             f"description:{description_model}": tuple(
                 a for a in wanted if a not in complete | unavailable
@@ -382,24 +382,6 @@ def _complete_captions(
         for asset_id, (text, source) in texts.items()
         if _complete_caption(description_model, text, source, fields.get(asset_id, {}))
     }
-
-
-def _terminal_caption_failures(
-    connection: Connection,
-    wanted: Sequence[str],
-    preview_for: Callable[[str], bytes],
-) -> tuple[set[str], set[str]]:
-    """Only a damaged batch needs isolated reads. Conflicting evidence cannot be complete."""
-    with suppress(OSError, ValueError, SQLAlchemyError):
-        return set(unavailable_for(connection, wanted, preview_for=preview_for)), set()
-    unavailable: set[str] = set()
-    damaged: set[str] = set()
-    for asset_id in wanted:
-        try:
-            unavailable.update(unavailable_for(connection, (asset_id,), preview_for=preview_for))
-        except (OSError, ValueError, SQLAlchemyError):
-            damaged.add(asset_id)
-    return unavailable, damaged
 
 
 def heads_missing_for(

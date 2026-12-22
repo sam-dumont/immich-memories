@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 import threading
 import time
 import urllib.error
@@ -85,8 +86,18 @@ CAPTION_KEY_HINT = (
 )
 
 
-def _request_payload(image: bytes, *, api_model: str) -> dict[str, object]:
-    return _wire_payload(image, api_model=api_model)
+def _request_payload(image: bytes, *, api_model: str, guarded: bool = False) -> dict[str, object]:
+    return _wire_payload(image, api_model=api_model, guarded=guarded)
+
+
+# A run of one short unit repeated this often, in an answer cut off at the token cap, is
+# the model stuck in a loop ("1000000...", "hahaha..."), not a long description.
+_LOOP = re.compile(r"(.{1,8}?)\1{15,}", re.DOTALL)
+
+
+def looped(finish_reason: str | None, content: str | None) -> bool:
+    """Whether an answer ran to the token cap repeating itself."""
+    return finish_reason == "length" and bool(content) and bool(_LOOP.search(content or ""))
 
 
 @dataclass(frozen=True, slots=True)
@@ -159,7 +170,13 @@ def _model_inventory(base_url: str, *, timeout: float, api_key: str) -> list[dic
 
 
 def _ask_one(
-    base_url: str, image: bytes, *, timeout: float, api_key: str, stage: str = "caption"
+    base_url: str,
+    image: bytes,
+    *,
+    timeout: float,
+    api_key: str,
+    stage: str = "caption",
+    guarded: bool = False,
 ) -> CallOutcome:
     with genai_trace.inference(
         provider="openai",
@@ -171,7 +188,7 @@ def _ask_one(
         json_output=True,
     ) as call:
         outcome = _ask_caption_worker(
-            base_url, image, timeout=timeout, api_key=api_key, stage=stage
+            base_url, image, timeout=timeout, api_key=api_key, stage=stage, guarded=guarded
         )
         call.attempt(
             number=1,
@@ -188,9 +205,9 @@ def _ask_one(
 
 
 def _ask_caption_worker(
-    base_url: str, image: bytes, *, timeout: float, api_key: str, stage: str
+    base_url: str, image: bytes, *, timeout: float, api_key: str, stage: str, guarded: bool = False
 ) -> CallOutcome:
-    wire = json.dumps(_request_payload(image, api_model=API_MODEL)).encode()
+    wire = json.dumps(_request_payload(image, api_model=API_MODEL, guarded=guarded)).encode()
     request = urllib.request.Request(  # noqa: S310
         f"{base_url}/chat/completions",
         data=wire,
@@ -442,13 +459,15 @@ def _describe(
     check_cancelled()
     preview = preview_for(asset_id)
     image = tile_preview(preview)
-    outcomes = []
+    outcomes: list[CallOutcome] = []
     for _attempt in range(2):
         check_cancelled()
+        # A first answer that looped is asked again with the guard, before any mark (#3221).
+        guarded = bool(outcomes) and looped(outcomes[0].finish_reason, outcomes[0].raw_content)
         outcome = (
             _ask_llm(llm_config, image, timeout=timeout)
             if llm_config is not None
-            else _ask_one(base_url, image, timeout=timeout, api_key=api_key)
+            else _ask_one(base_url, image, timeout=timeout, api_key=api_key, guarded=guarded)
         )
         outcomes.append(outcome)
         if outcome.envelope is not None:
@@ -627,7 +646,7 @@ def _remember_captions(
     timestamp = now_db()
     with store.begin() as connection:
         if model == DESCRIPTION_MODEL:
-            # Only a stale mark reaches here (`conflicting_caption_ids`); the caption replaces
+            # Only a stale mark reaches here (`caption_claims`); the caption replaces
             # it in this write, so the picture is never left with neither (#3177).
             caption_outcomes.forget_stale_marks(connection, list(captions))
         insert_rows(

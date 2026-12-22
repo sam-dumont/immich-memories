@@ -17,7 +17,7 @@ from immich_memories.analysis.captions.contract import (
     DESCRIPTION_MODEL,
     validate_envelope,
 )
-from immich_memories.analysis.captions.outcomes import digest, unavailable_for
+from immich_memories.analysis.captions.outcomes import MarkStates, digest, mark_states
 from immich_memories.analysis.captions.wire import request_bytes, tile_preview
 from immich_memories.analysis.llm.metrics import collecting
 from immich_memories.analysis.llm.usage_record import USAGE_FILE, write_llm_usage
@@ -87,8 +87,8 @@ def test_two_actual_invalid_completions_become_bound_unavailable(monkeypatch):
     assert run(store) == {}
     assert len(calls) == 2
     with store.connect() as connection:
-        found = unavailable_for(connection, ("a",), preview_for=lambda _: preview())
-    assert tuple(found) == ("a",)
+        found = mark_states(connection, ("a",), lambda _: preview())
+    assert found.verdicts == {"a"}
     assert count_rows(store, "descriptions") == 0
 
 
@@ -127,7 +127,7 @@ def test_transport_failures_never_fabricate_terminal_unavailable(monkeypatch):
     store = annotation_store()
     assert run(store) == {"a": "TimeoutError"}
     with store.connect() as connection:
-        assert unavailable_for(connection, ("a",), preview_for=lambda _: preview()) == {}
+        assert mark_states(connection, ("a",), lambda _: preview()) == MarkStates()
 
 
 def test_success_uses_exact_wire_and_writes_only_description_and_setting(monkeypatch):
@@ -599,7 +599,7 @@ def _mark_on_an_older_preview(monkeypatch, store):
     )
     assert run(store, preview_for=lambda _: _other_preview()) == {}
     with store.connect() as connection:
-        assert unavailable_for(connection, ("a",), preview_for=lambda _: _other_preview())
+        assert mark_states(connection, ("a",), lambda _: _other_preview()).verdicts == {"a"}
 
 
 def test_a_recaption_over_a_stale_mark_replaces_it_with_the_caption(monkeypatch):
@@ -621,5 +621,5 @@ def test_a_stale_mark_whose_recaption_fails_again_gets_a_fresh_mark(monkeypatch)
     assert run(store) == {}
     assert count_rows(store, "description_unavailable") == 1
     with store.connect() as connection:
-        found = unavailable_for(connection, ("a",), preview_for=lambda _: preview())
-    assert found["a"]["preview_sha256"] == digest(preview())
+        assert mark_states(connection, ("a",), lambda _: preview()).verdicts == {"a"}
+    assert read_rows(store, "description_unavailable")[0]["preview_sha256"] == digest(preview())

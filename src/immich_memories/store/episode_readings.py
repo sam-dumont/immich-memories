@@ -223,6 +223,8 @@ class EpisodeReadingStore:
         and whose answer could not be used, or evidence too large to ask about. A provider that
         was unreachable has refused nothing, and the caller keeps those out. The answer's
         excerpt is kept with it, so a later run that reports the episode unread can say why.
+        A question asked again because its old refusal is no longer honoured files its new
+        verdict over the old one.
         """
         answered_at = now_db()
         rows = [
@@ -240,7 +242,7 @@ class EpisodeReadingStore:
         if not rows:
             return
         try:
-            bank_rows(self._store, editorial_episode_refusals, rows, keys=_KEY, update=())
+            bank_rows(self._store, editorial_episode_refusals, rows, keys=_KEY)
         except (OSError, SQLAlchemyError) as exc:
             logger.debug("Episode refusal store unwritable (%s): refusal not kept", exc)
 

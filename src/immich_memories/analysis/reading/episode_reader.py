@@ -21,6 +21,7 @@ from immich_memories.analysis.reading.cull_answer import CullDecision
 from immich_memories.analysis.reading.demand import unread_line
 from immich_memories.analysis.reading.episode_answers import (
     WHAT_HAPPENED_MAX_CHARS,
+    WHAT_HAPPENED_REFUSED_BEFORE_QUOTES,
     EpisodePageReading,
     EpisodeRequestScope,
     EpisodeResponseDiagnostic,
@@ -273,7 +274,12 @@ class CachedTextEpisodeReader:
         # An episode this exact question already failed to read is not asked again: the answer
         # would be the same until the prompt, the evidence or the reader changes, and all three
         # are in the key this refusal is filed under.
-        refused = self._store.refusals_for(identities)
+        refused = {
+            group_id: reason
+            for group_id, reason in self._store.refusals_for(identities).items()
+            # Filed by the check that refused a quoted sign: asked once more (#3222).
+            if WHAT_HAPPENED_REFUSED_BEFORE_QUOTES not in reason
+        }
         unavailable_by_group.update(refused)
         missing = tuple(
             (identity, projection.group.candidate_ids)
@@ -759,6 +765,7 @@ def _complete_reading(identity, full_asset_ids, ordered) -> BankedEpisodeReading
     what_happened = bounded_model_text(
         " ".join(reading.what_happened for reading in ordered),
         max_chars=WHAT_HAPPENED_MAX_CHARS,
+        quotes=True,
     )
     representatives = _first_per_asset(
         representative for reading in ordered for representative in reading.representatives

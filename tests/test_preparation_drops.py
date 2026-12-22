@@ -183,7 +183,7 @@ def test_the_drop_reason_lands_in_the_trace(tmp_path):
             fetch_preview=_serving({"aa1": b"not a picture"}),
         )
 
-    assert any("1 pictures leave the film" in w and "preview" in w for w in measured.warnings)
+    assert any("1 pictures left out" in w and "preview" in w for w in measured.warnings)
     assert collected.diagnostics["dropped_sources"] == 1
     reasons = collected.diagnostics["dropped_reasons"]
     assert sum(reasons.values()) == 1
