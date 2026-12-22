@@ -101,3 +101,13 @@ def test_only_the_reviewed_nltk_version_and_advisory_pass():
 def test_a_clean_marker_cannot_hide_findings_or_a_failing_exit():
     assert run(CLEAN + UNFIXABLE, audit_exit=1) == 1
     assert run(CLEAN, audit_exit=1) != 0
+
+
+def test_only_the_reviewed_pillow_version_and_advisory_pass():
+    """Pillow 13.0.0's ImageMath SIGFPE (SECURITY.md) passes under either id it is reported by;
+    another version, another advisory or a listed fix fails."""
+    assert run("pillow 13.0.0 CVE-2026-137940\n", audit_exit=1) == 0
+    assert run("pillow 13.0.0 GHSA-rr9w-vmjp-9cg9\n", audit_exit=1) == 0
+    assert run("pillow 13.0.1 CVE-2026-137940\n", audit_exit=1) == 1
+    assert run("pillow 13.0.0 CVE-2026-99999\n", audit_exit=1) == 1
+    assert run("pillow 13.0.0 CVE-2026-137940 13.1.0\n", audit_exit=1) == 1
