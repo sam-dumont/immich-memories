@@ -22,6 +22,7 @@ decide, act or understand, it goes.
 | Reference | a power user | every setting, every threshold | stories; module names outside selection internals |
 | Help pages | someone stuck | symptom, cause, fix | background |
 | How this was built | the curious | the story, with its dates | commit hashes |
+| What's new | someone checking what a release added | one line per feature, by release, each linking the page that explains it | internals, issue numbers, dates, long prose |
 | Contribute | developers | internal names, tests, CI | private test-household detail |
 
 Go from general to specific on every page and in the sidebar. The plain NAS path comes first;
@@ -32,7 +33,8 @@ readers repeat setup in Quick start, platform guides and After install.
 
 ## Never on a public page
 
-- Issue or PR numbers, commit hashes, "added in", "since vX", "used to", "no longer".
+- Issue or PR numbers, commit hashes, "added in", "since vX", "used to", "no longer". The
+  *What's new* pages are the one place that names the release a feature came in.
 - Calendar dates. Two exceptions: example dates in commands, and *How this was built*.
   Measurements in *Measure your setup* name the release and the hardware, not the day.
 - Open bugs and limitations. There is no limitations page: what doesn't work yet lives in the
