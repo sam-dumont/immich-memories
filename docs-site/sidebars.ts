@@ -14,6 +14,10 @@ const sidebars: SidebarsConfig = {
       ],
     },
     {
+      type: 'category', label: "What's new",
+      items: ['whats-new/release-1-2', 'whats-new/release-1-1'],
+    },
+    {
       type: 'category', label: 'Make films',
       items: [
         'make/improve-a-film',

@@ -7,7 +7,8 @@ import InstallationFiles from '@site/src/components/InstallationFiles';
 
 # Upgrading
 
-Read the [release notes](https://github.com/sam-dumont/immich-memories/releases),
+Read the [release notes](https://github.com/sam-dumont/immich-memories/releases) (or the short
+list of what each release added: [1.2](../../whats-new/release-1-2.md), [1.1](../../whats-new/release-1-1.md)),
 back up the store, then upgrade. Keep the backup for rollback: a newer release can migrate the
 store to a revision older code will refuse.
 

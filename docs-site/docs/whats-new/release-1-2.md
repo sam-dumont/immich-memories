@@ -1,0 +1,90 @@
+---
+title: What's new in 1.2
+sidebar_label: 1.2 (release candidate)
+description: What you can do in Immich Memories 1.2 that you couldn't in 1.1, one line per feature, with a link to each.
+---
+
+# What's new in 1.2
+
+:::info 1.2.0 is a release candidate
+1.2.0 isn't final yet: `v1.2.0-rc.1` is out, and this list can still change before the release.
+Coming from 1.1? Read [Upgrading from 1.1 to 1.2.0](../run/maintenance/upgrading.md#from-11-to-120)
+first: a few defaults moved.
+:::
+
+1.2 is about the edit: how shots share the screen, join and sit on the music.
+
+## Films
+
+- **Portrait shots share the screen.** In a landscape film, two or three neighbouring portrait
+  shots of one occasion play side by side (landscape shots stack in a portrait film), and the time
+  they free goes to more shots. [Photos and Live Photos](../make/photos-and-live-photos.md)
+- **Joins that read the shots.** The default `smart` transition cuts inside a moment, fades
+  between moments, fades longer across days and dips to the fade colour around dividers and map
+  moves. `defaults.transition: dip` dips everywhere. [How shots join](../make/titles-maps-music.md#how-shots-join)
+- **Cuts on the beat.** The music is picked or made before the film is drawn, so cuts land on the
+  track's beat. [Cuts on the beat](../make/titles-maps-music.md#cuts-on-the-beat)
+- **Sound that leads its picture.** Between two videos, speech starts a moment before its picture,
+  or carries over the next one until the word is done. Nothing to set. [Sound at a join](../make/titles-maps-music.md#sound-at-a-join)
+- **Music from ACE Music V1 Flash.** After `make install-flash`, a Mac with 16 GB or more, or an
+  NVIDIA GPU, generates the film's music with Flash; `advanced.ace_step.model_variant: flash` pins it.
+  [Generate a soundtrack](../better/music.md)
+- **A new bundled library, music-v4.** 63 tracks made with Flash, in five moods, trip hop and drum
+  and bass included. [Music](../make/titles-maps-music.md#music)
+- **Unfinished periods wait.** A film of a period that isn't over, plus 3 days for late uploads, is
+  refused with the day it becomes possible. `--allow-unfinished-period` (web: **Make it anyway**)
+  makes that one film now. [A period that is not over yet](../make/cli/generate.md#a-period-that-is-not-over-yet)
+- **Films dated by what they are about.** An On This Day film lands on that day this year, any other
+  film at the end of its period. `upload.film_date: created` dates it when it was made.
+  [Automatic films](../make/automate.md)
+
+## Automation
+
+- **The nightly run keeps preparing the library.** After its film, a scheduled run prepares the rest
+  of the library, newest first, until 4 hours after it started. `advanced.automation.prepare_hours`
+  sets the window, `0` stops after the film. [After the film](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)
+- **A film you make by hand leaves the schedule alone.** `generate --source=auto` run by hand no
+  longer starts the daily cooldown, so that night's scheduled film still comes.
+  [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
+
+## Setup and platforms
+
+- **Immich 4.0.** Works from its stable release with `api_version: auto`, and CI also runs Immich's
+  newest release candidate. [Immich version support](../run/tested-deployments.md#immich-version-support)
+- **Intel Macs get a reduced native install.** `immich-memories[music,auth]` on Basic renders,
+  titles, maps, uploads and runs the web UI; Docker covers the rest. [Intel Mac](../run/uv-pip.md#intel-mac)
+- **Intel Quick Sync and Vulkan in the image.** On an Intel GPU from Tiger Lake on, Quick Sync encodes
+  the film and Vulkan runs title effects and HDR tone mapping. [Intel Quick Sync](../run/hardware.md#intel-quick-sync-and-amd-vaapi)
+- **The log names the encoder.** Each render says which encoder and backend made the film, and why
+  when it didn't use the hardware you asked for. [Verify it](../run/hardware.md#verify-it)
+- **Flash music from a Mac, for other hosts.** `advanced.ace_step.flash_api_url` lets a server that
+  can't run Flash take its music from a Mac that can. [Flash from a Mac](../better/music.md#flash-from-a-mac-for-other-hosts)
+- **Python 3.13.** The images run 3.13 and the native install uses it; 3.11 and 3.12 still work.
+  [Upgrading](../run/maintenance/upgrading.md#native-installs-move-to-python-313)
+- **A page for package maintainers.** What an app-store package or template has to keep (Umbrel,
+  CasaOS, Unraid, TrueNAS and the rest). [Packaging](../run/packaging.md)
+
+## Web app
+
+- **A fresh install points to Settings.** Before Immich is connected, the Create page links to
+  Settings instead of showing an error. [Quick start](../get-started/quick-start.md)
+- **The public Immich URL, where it matters.** When the Immich address is a LAN name, Settings asks
+  for the public one (`immich.public_url`), and **Open in Immich** and notification links use it.
+  [Config file](../run/config-file.md)
+- **An empty cut says why.** When every picture is dropped, the Create page and the CLI count each
+  reason, and offer the fix for forwarded or downloaded copies (`--accept-any-provenance`).
+  [Troubleshooting](../reference/troubleshooting.md)
+- **A short survey, once per version.** The CLI and the web UI show a link to an anonymous survey;
+  the app sends nothing. `immich-memories survey --never` stops it. [The user survey](../run/survey.md)
+
+## Fixes worth knowing
+
+- **One bad picture leaves the film, not the run.** A preview that can't be decoded drops that
+  picture with its reason, and the film is made without it.
+- **Live Photos without timestamps** play as their still instead of ending the run.
+- **iPhone gain-map JPEGs** come out upright, with their HDR.
+- **Copied video cuts** start on their window, not on the keyframe before it.
+- **Short clips keep their whole crossfade** of sound.
+- **A stay's place name** is its village, not the town around it.
+- **A pinned hardware backend** (`hardware.backend`) that can't encode falls back to other
+  hardware that works, and preflight warns, where it used to drop to software.
