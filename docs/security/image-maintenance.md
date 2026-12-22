@@ -9,7 +9,7 @@ official `torch`, `torchaudio` and `torchvision` CPU/CUDA suffixes to their publ
 PyPI advisory lookup; PyPI does not index local version suffixes. This checks upstream Python
 advisories, not variant-specific native binary vulnerabilities. Unrecognized local builds remain
 unchanged and a failed lookup fails the audit. Missing inventories, failed probes,
-and failed audits fail the job; only the exact reviewed advisory in `SECURITY.md` is excepted.
+and failed audits fail the job; only the exact reviewed advisories in `SECURITY.md` are excepted.
 
 The Image Maintenance workflow runs every Monday, manually, and on relevant pull requests.
 Its five native-runner builds cover app amd64/arm64, inference CPU amd64/arm64 and inference CUDA
