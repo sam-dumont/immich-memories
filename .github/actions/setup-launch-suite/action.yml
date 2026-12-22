@@ -71,7 +71,13 @@ runs:
             exit 0
           fi
           echo "::warning::Chromium's system libraries did not install (attempt $attempt of 3)"
-          sleep 15
+          "$GITHUB_WORKSPACE/scripts/stop_leftover_apt.sh" || true
+          # The runner's own mirror is what stalls (see install-ffmpeg): the next attempt
+          # reads Ubuntu's archive.
+          if [ -f /etc/apt/apt-mirrors.txt ]; then
+            echo "http://archive.ubuntu.com/ubuntu/" | sudo tee /etc/apt/apt-mirrors.txt >/dev/null
+          fi
+          sleep 5
         done
         exit 1
 

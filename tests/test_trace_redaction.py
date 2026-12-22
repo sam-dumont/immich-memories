@@ -164,11 +164,10 @@ def test_a_map_tile_request_keeps_no_coordinates(collector):
     call = next(span for span in collector.spans() if span["kind"] == 3)
     assert call["name"] == "GET /tiles/{id}/{id}/{id}@2x.png"
     assert call["attributes"]["url.full"].endswith("/tiles/{id}/{id}/{id}@2x.png")
-    # The ids are random hex and can hold these digits by chance: look at what the span says.
-    said = {
-        key: value for key, value in call.items() if key not in {"trace_id", "span_id", "parent"}
-    }
-    assert "8392" not in repr(said)
+    # Only what the span says of the request: its ids, clock times and process can hold these
+    # digits by chance (an end time of ...118392 did).
+    said = [call[key] for key in ("name", "attributes", "events", "status_message")]
+    assert "8392" not in repr(said).replace(str(server.server_port), "")
 
 
 def test_a_route_segment_that_names_someone_is_templated(collector):
