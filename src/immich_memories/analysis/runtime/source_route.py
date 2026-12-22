@@ -161,6 +161,7 @@ def project_source_rendering(
                 speech=row.get("speech_regions", ()),
                 repeats=tuple(row.get("repeats", ())),
                 slot=row.get("slot"),
+                partner_of=row.get("partner_of"),
             )
         )
         replacements[asset_id] = ClipWithSegment(clip, carrier.start, end, 0.0, analyzed=False)

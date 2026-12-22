@@ -105,6 +105,35 @@ def _elsewhere_offers(
     return offers
 
 
+def period_rows(
+    selection: StorySelection,
+    event_units: Mapping[str, list[dict]],
+    anchor_label: Mapping[str, str],
+) -> Callable[[str], dict | None]:
+    """Any picture of the period as a row in its own moment's context; None for one whose
+    moment belongs to no story."""
+    # A unit row's moment is a loosely-typed field; the map keys are the story's moment ids.
+    chapter_of_moment: dict[Any, int] = {
+        moment: number
+        for number, row in enumerate(selection.episodes, 1)
+        for episode in row["day_episodes"]
+        for moment in _moments_of(selection, episode)
+    }
+    return partial(
+        _unit_row,
+        unit_by_asset={u["asset_id"]: (f, u) for f, units in event_units.items() for u in units},
+        story_of_moment={
+            moment: story
+            for story in selection.story.stories
+            for episode in story["episodes"]
+            for moment in _moments_of(selection, episode)
+        },
+        chapter_of_moment=chapter_of_moment,
+        anchor_label=anchor_label,
+        lines=selection.lines,
+    )
+
+
 def alternatives_pool(
     selection: StorySelection,
     event_units: Mapping[str, list[dict]],
@@ -128,30 +157,9 @@ def alternatives_pool(
     the product caps carriers per partition, and the pool stops after `MAX_ELSEWHERE_OFFERS`
     moments so one repeat cannot turn into an unbounded run of audience asks.
     """
-    unit_by_asset = {u["asset_id"]: (f, u) for f, units in event_units.items() for u in units}
-    # A unit row's moment is a loosely-typed field; the map keys are the story's moment ids.
-    chapter_of_moment: dict[Any, int] = {
-        moment: number
-        for number, row in enumerate(selection.episodes, 1)
-        for episode in row["day_episodes"]
-        for moment in _moments_of(selection, episode)
-    }
-    story_of_moment = {
-        moment: story
-        for story in selection.story.stories
-        for episode in story["episodes"]
-        for moment in _moments_of(selection, episode)
-    }
     shown = selection.carriers if cut_carriers is None else cut_carriers
     months_shown = {str(c.get("taken", ""))[:7] for c in shown}
-    row_of = partial(
-        _unit_row,
-        unit_by_asset=unit_by_asset,
-        story_of_moment=story_of_moment,
-        chapter_of_moment=chapter_of_moment,
-        anchor_label=anchor_label,
-        lines=selection.lines,
-    )
+    row_of = period_rows(selection, event_units, anchor_label)
 
     def pool_for(carrier: Mapping[str, Any]) -> list[dict]:
         own = [

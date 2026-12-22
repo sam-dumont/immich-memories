@@ -1,7 +1,9 @@
 """Saved and live previews place the same cards as assembly."""
 
+from dataclasses import replace
 from pathlib import Path
 
+from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.timeline_preview import preview_timeline
@@ -71,8 +73,9 @@ def test_a_map_trip_previews_its_flights_at_their_own_length():
     assert seconds == intro + 4 + card + 3.5 + 5
 
 
-def test_shots_that_share_a_slot_share_its_start_and_its_hold():
-    """A shared slot (#2468) plays its shots at once, as long as its longest."""
+def test_shots_that_share_a_slot_share_its_start_and_its_hold(monkeypatch):
+    """A shared slot (#2468) plays its shots at once, for the time the render gives it."""
+    monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", "none")
     clips = [
         AssemblyClip(Path(), length, date="2024-01-01", asset_id=asset_id)
         for asset_id, length in (("a", 4), ("b", 3), ("c", 2), ("d", 4))
@@ -86,3 +89,8 @@ def test_shots_that_share_a_slot_share_its_start_and_its_hold():
     assert starts["b"] == starts["c"] == (starts["a"][0] + starts["a"][1], 3)
     assert starts["d"][0] == starts["b"][0] + 3
     assert seconds == one_by_one - 2
+
+    photos = [replace(clip, is_photo=True) for clip in clips]
+    # Three pictures to look at, 1.5 s each, on a screen its longest shot held for 3 s.
+    starts, _ = preview_timeline(photos, plan, titles, "cut", 0.5, [("b", "c", "d")])
+    assert starts["b"] == starts["d"] == (starts["a"][0] + starts["a"][1], 4.5)

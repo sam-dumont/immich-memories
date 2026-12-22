@@ -73,18 +73,16 @@ def render_photo_as_clip(
     cell = None if layout is None else layout.cell_of(clip.asset.id)
     if layout is not None and slot is not None and cell is not None:
         # A still that shares a slot (#2468) is cropped around its faces to fill its
-        # cell and makes a single photo's move, planned for the cell, over the whole
-        # slot: every still of the slot starts, runs and eases together. It still
-        # counts its own time, which the slot is the longest of.
-        from immich_memories.processing.slot_timing import slot_extensions
+        # cell and makes a single photo's move, planned for the cell, over the longest
+        # the slot can last: every still of the slot starts and runs together, and none
+        # stops before the slot leaves. It still counts its own time, which the slot is
+        # the longest of.
+        from immich_memories.processing.slot_timing import longest_slots
 
-        join = 0.5 if params.transition_duration is None else params.transition_duration
-        extension = slot_extensions(layout.slots, join)[slot]
+        whole = longest_slots(layout.slots, params.transition_duration)[slot]
         target_w, target_h = cell.width, cell.height
         look = "crop"
-        photo_config = photo_config.model_copy(
-            update={"duration": max(held, slot.seconds) + extension}
-        )
+        photo_config = photo_config.model_copy(update={"duration": max(held, whole)})
     else:
         slot = None
         look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)

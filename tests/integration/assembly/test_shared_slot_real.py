@@ -23,8 +23,11 @@ from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     AssemblySettings,
+    TransitionType,
     standalone_assembly_encoding_plan,
 )
+from immich_memories.processing.assembly_engine import AssemblyEngine
+from immich_memories.processing.clip_encoder import ClipEncoder
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.probe_cache import ProbeCache
@@ -33,6 +36,8 @@ from immich_memories.processing.shared_slot_renderer import (
     render_shared_slot,
 )
 from immich_memories.processing.shot_layout import SharedSlot, ShotLayout, cell_boxes
+from immich_memories.processing.slot_timing import SETTLED_PER_PICTURE, slot_lengths
+from immich_memories.processing.title_inserter import TitleInserter
 from tests.conftest import make_asset
 from tests.integration.conftest import requires_ffmpeg
 
@@ -186,6 +191,85 @@ def test_a_slot_meets_the_joins_on_either_side_with_its_wash(tmp_path):
     assert _near(_frame(shared.path, 2.5)[band, left.x + left.width // 2], (255, 255, 255))
     # One sound for the slot: no J or L cut reads the first shot's speech across it.
     assert shared.speech == () and shared.sound_margins is None
+
+
+@pytest.mark.parametrize("pictures", [2, 3])
+@pytest.mark.parametrize("entrance", ["none", "slide"])
+def test_a_film_gives_each_picture_of_a_slot_time_to_be_looked_at(
+    tmp_path, monkeypatch, pictures, entrance
+):
+    """Counted on the film's own frames, cut to a beat: every cell whole and in place, no
+    crossfade over any of them."""
+    monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", entrance)
+    colours = {"red": RED, "blue": BLUE, "green": GREEN}
+    names = list(colours)[:pictures]
+    boxes = cell_boxes(CANVAS, pictures)
+    whole = slot_lengths([SharedSlot(tuple(names), 2.5)], 0.5)
+    (seconds,) = whole.values()
+    stills = [
+        replace(_photo_cell(tmp_path, name, colours[name], box, seconds), duration=2.5)
+        for name, box in zip(names, boxes, strict=True)
+    ]
+    before, after = (
+        AssemblyClip(
+            _video(tmp_path / f"{n}.mp4", "white", 3.0, size=CANVAS), 2.9, asset_id=n, is_photo=True
+        )
+        for n in ("before", "after")
+    )
+    settings = replace(
+        _settings(),
+        transition=TransitionType.CROSSFADE,
+        transition_duration=0.5,
+        auto_resolution=False,
+        target_resolution=CANVAS,
+        normalize_clip_audio=False,
+        beat_times=tuple(n * 0.5 for n in range(40)),
+        beat_period=0.5,
+        still_lengths=_AlwaysRedrawn(),
+    )
+    prober = _prober(settings)
+    layout = ShotLayout(CANVAS, (SharedSlot(tuple(names), 2.5),))
+    clips = compose_shared_slots(
+        [before, *stills, after], layout, CANVAS, FPS, settings, prober, tmp_path
+    )
+
+    film = TitleInserter(settings, prober).assemble_with_titles(
+        clips,
+        tmp_path / "film.mp4",
+        AssemblyEngine(settings, prober, ClipEncoder(settings, prober)).assemble_scalable,
+    )
+
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(film), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        check=True, capture_output=True,
+    ).stdout  # fmt: skip
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, CANVAS[1], CANVAS[0], 3).astype(int)
+    settled = [
+        all(
+            _near(frame[y, x], colours[name], 25)
+            for name, box in zip(names, boxes, strict=True)
+            # The cell's middle and its two far corners: whole, and where it belongs.
+            for y, x in (
+                (box.y + box.height // 2, box.x + box.width // 2),
+                (box.y + 4, box.x + 4),
+                (box.y + box.height - 5, box.x + box.width - 5),
+            )
+        )
+        for frame in frames
+    ]
+    held = sum(settled)
+    assert held >= pictures * SETTLED_PER_PICTURE * FPS - 2
+    assert held <= (pictures * SETTLED_PER_PICTURE + 0.7) * FPS
+
+
+class _AlwaysRedrawn:
+    """A photo the beat gave a new length plays the same file for it."""
+
+    def can(self, clip: AssemblyClip) -> bool:
+        return clip.is_photo
+
+    def __call__(self, clip: AssemblyClip) -> AssemblyClip:
+        return clip
 
 
 def test_cells_slide_in_from_top_and_bottom_on_the_same_frames(tmp_path):
@@ -378,13 +462,50 @@ def test_a_slot_is_one_shot_to_the_title_check_and_a_still_moves_through_it(tmp_
     )
 
     assert [clip.cells for clip in clips] == [(video, still)]
-    # Fades to the opening title and the ending card on either side: the cells' way in and
-    # out adds 0.6 s at each end.
-    assert clips[0].duration == pytest.approx(3.2, abs=1 / FPS)
+    # Fades to the opening title and the ending card on either side: 0.85 s each for the
+    # cells' way in and out, and 3 s to look at the two of them.
+    assert clips[0].duration == pytest.approx(4.7, abs=1 / FPS)
     assert settings.certified_content_intervals == {"other": (0.0, 1.0)}
     # Past the still's own second, and before the cells go back into the wash for
     # the fade to the ending card.
     assert _near(_middle(_frame(clips[0].path, 1.1), boxes[1]), BLUE)
+
+
+def test_the_photos_of_a_slot_move_until_it_leaves(tmp_path):
+    """A photo counts its own hold, shorter than its slot; its move fills the slot's time."""
+    boxes = cell_boxes(CANVAS, 2)
+    timing = slot_lengths([SharedSlot(("a", "b"), 2.0)], 1.0)
+    (longest,) = timing.values()
+    cells = []
+    for name, box in zip("ab", boxes, strict=True):
+        path = tmp_path / f"{name}.mp4"
+        # A counter that changes on every frame stands for a photo's slow move.
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-v", "error", "-f", "lavfi",
+                "-i", f"testsrc2=s={box.width}x{box.height}:r={FPS}:d={longest}",
+                "-c:v", "libx264", "-qp", "10", "-pix_fmt", "yuv420p", str(path),
+            ],
+            check=True, capture_output=True,
+        )  # fmt: skip
+        cells.append(AssemblyClip(path, 2.0, asset_id=name, is_photo=True))
+    settings = _settings()
+
+    slot = render_shared_slot(
+        cells, CANVAS, FPS, settings, _prober(settings), tmp_path, (1.0, 1.0), "slide"
+    )
+
+    raw = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(slot.path), "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+        check=True, capture_output=True,
+    ).stdout  # fmt: skip
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, CANVAS[1], CANVAS[0]).astype(int)
+    first, last = (round(t * FPS) for t in slot.cells_landed)
+    assert last - first >= 2 * SETTLED_PER_PICTURE * FPS - 1
+    for box in boxes:
+        cell = frames[first:last, box.y : box.y + box.height, box.x : box.x + box.width]
+        moved = np.abs(np.diff(cell, axis=0)).mean(axis=(1, 2))
+        assert moved.min() > 0.05
 
 
 def test_a_4k_slot_holds_one_frame_per_cell_in_memory(tmp_path):

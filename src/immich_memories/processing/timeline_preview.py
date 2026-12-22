@@ -14,7 +14,8 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.assembly_engine import decide_transitions
 from immich_memories.processing.film_timeline import measure_film_timeline
 from immich_memories.processing.join_policy import fit_joins, overlap_seconds
-from immich_memories.processing.shot_layout import grouped
+from immich_memories.processing.shot_layout import SharedSlot, grouped
+from immich_memories.processing.slot_timing import SlotTiming, least_settled, slot_entrances
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.processing.title_inserter import title_borrow
@@ -130,6 +131,36 @@ def _sharing(
     ]
 
 
+def _slots_at_length(
+    sequence: list[AssemblyClip], transitions: Sequence[str], fade: float
+) -> list[AssemblyClip]:
+    """Each shared slot as long as the render makes it between the joins on either side."""
+    slots = [
+        SharedSlot(tuple(cell.asset_id for cell in clip.cells), clip.duration)
+        for clip in sequence
+        if clip.cells
+    ]
+    entrances = iter(slot_entrances(slots))
+    joins = [0.0, *(overlap_seconds(kind, fade) for kind in transitions), 0.0]
+    return [
+        replace(
+            clip,
+            duration=SlotTiming.around(
+                clip.duration,
+                joins[index],
+                joins[index + 1],
+                next(entrances),
+                settled=least_settled(
+                    len(clip.cells), plays=not any(cell.is_photo for cell in clip.cells)
+                ),
+            ).seconds,
+        )
+        if clip.cells
+        else clip
+        for index, clip in enumerate(sequence)
+    ]
+
+
 def preview_map_extra(
     clips: list[AssemblyClip],
     plan: TimelinePlan,
@@ -159,6 +190,7 @@ def preview_timeline(
         [clip.duration for clip in sequence],
         transition_duration,
     )
+    sequence = _slots_at_length(sequence, transitions, transition_duration)
     positions = {}
     start = 0.0
     for index, clip in enumerate(sequence):

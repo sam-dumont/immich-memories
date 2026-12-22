@@ -110,6 +110,9 @@ class PlanRun:
     still_floor: float = MIN_CARRIER_SECONDS
     # The cut's time on screen, its shared slots counted once (#2468).
     screen: ScreenTime = field(default_factory=ScreenTime)
+    # Any picture of the period as a row, and why one may not share a kept shot's screen.
+    row_of: Callable[[str], dict | None] = lambda _asset: None
+    refuses_beside: Callable[..., Any] = lambda _row, _cut: None
 
     def screen_seconds(self, carriers: list[dict] | None = None) -> float:
         """Seconds the cut (``carriers``, else the run's own) takes on screen."""

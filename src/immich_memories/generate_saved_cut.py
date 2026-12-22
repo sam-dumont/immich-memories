@@ -35,6 +35,7 @@ from immich_memories.processing.encoding_plan import resolve_output_selection
 from immich_memories.processing.output_canvas import (
     hardware_hevc_available,
     resolve_output_canvas,
+    voting_clips,
 )
 from immich_memories.processing.render_inputs import CutTitles, read_cut_titles, read_render_inputs
 from immich_memories.timeperiod import DateRange
@@ -331,7 +332,7 @@ def render_saved_cut(
             resolution=request.output_resolution,
             orientation=request.output_orientation,
             configured_resolution=config.output.resolution_tuple,
-            clips=params.clips,
+            clips=voting_clips(params.clips, projection.selections),
             hardware_hevc=lambda: hardware_hevc_available(config),
         )
     container = resolve_output_selection(

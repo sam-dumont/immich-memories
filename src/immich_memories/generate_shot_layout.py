@@ -152,7 +152,15 @@ def shot_layout(
         logger.info(
             "%d shared slots no longer fit the cut; their shots play alone", len(groups) - len(kept)
         )
+    moving = {shot.asset_id for shot in shots if shot.moving}
     return ShotLayout(
         size,
-        tuple(SharedSlot(group, max(seconds[asset_id] for asset_id in group)) for group in kept),
+        tuple(
+            SharedSlot(
+                group,
+                max(seconds[asset_id] for asset_id in group),
+                plays=moving.issuperset(group),
+            )
+            for group in kept
+        ),
     )

@@ -18,7 +18,9 @@ first: a few defaults moved.
 
 - **Portrait shots share the screen.** In a landscape film, two or three neighbouring portrait
   shots of one occasion play side by side (landscape shots stack in a portrait film), and the time
-  they free goes to more shots. [Photos and Live Photos](../make/photos-and-live-photos.md)
+  they free goes to more shots. A lone portrait photo gets one the film
+  left out, from the same occasion, beside it. Each picture gets at least 1.5 seconds to be looked at.
+  [Photos and Live Photos](../make/photos-and-live-photos.md)
 - **Joins that read the shots.** The default `smart` transition cuts inside a moment, fades
   between moments, fades longer across days and dips to the fade colour around dividers and map
   moves. `defaults.transition: dip` dips everywhere. [How shots join](../make/titles-maps-music.md#how-shots-join)

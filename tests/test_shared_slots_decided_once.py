@@ -25,6 +25,7 @@ from immich_memories.generate_clips import MIN_CLIP_DURATION
 from immich_memories.generate_shot_layout import shot_layout
 from immich_memories.generate_timeline import _screen_seconds, apply_final_content_budget
 from immich_memories.processing import shot_layout as shot_layout_module
+from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.live_material import LiveRenderMaterial, LiveSourceEntry
 from immich_memories.processing.shot_faces import ShotFaces
@@ -255,8 +256,12 @@ def _budgeted(tmp_path, sources, budget: float, layout: ShotLayout) -> Generatio
     return params
 
 
-def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(tmp_path):
+def test_a_live_month_fits_when_the_render_shows_a_slot_selection_counted_alone(
+    tmp_path, monkeypatch
+):
     """The cluster's failure: selection counted a pair, the render showed both alone."""
+    # A fade: the entrance whose motion selection counts least time for.
+    monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", "none")
     live, live_clip = _certified("live", 0)
     partner = _video("partner", 1, seconds=1.5)
     other = _video("other", 180, size=(1920, 1080), seconds=4.0)

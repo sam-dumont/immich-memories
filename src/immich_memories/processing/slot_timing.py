@@ -12,7 +12,11 @@ and go out around that budget, not inside it:
   `MOTION_ALLOWANCE` at each end that moves: half a second in all;
 * the slot is made longer by whatever of its motion and joins the budget doesn't cover
   (`SlotTiming.around`), and selection counts that length (`slot_extensions`), so the
-  film still meets its length.
+  film still meets its length;
+* there are two or three pictures to look at, so the cells hold for at least
+  `SETTLED_PER_PICTURE` each. A slot too short for that is made longer (`slot_lengths`),
+  on top of the film's length: no other shot gives up time for it. Only a slot of nothing
+  but videos keeps their time, as holding it longer would freeze every picture in it.
 
 Every cell of a slot moves on the same frames, with the same curve, computed for each
 frame. Each slot comes in one of `ENTRANCES`, picked per slot from the cut itself
@@ -27,15 +31,21 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
+from immich_memories.processing.join_policy import LONG_FADE, overlap_seconds
+
 if TYPE_CHECKING:
     from immich_memories.processing.shot_layout import SharedSlot
 
 __all__ = [
     "ENTRANCES",
     "MOTION_ALLOWANCE",
+    "SETTLED_PER_PICTURE",
     "SlotTiming",
+    "least_settled",
+    "longest_slots",
     "slot_entrances",
     "slot_extensions",
+    "slot_lengths",
 ]
 
 ENTRANCES = ("none", "slide", "drift", "parallax")
@@ -50,6 +60,8 @@ _SLOW_LEAST, _SLOW_MOST = 0.3, 0.5
 _EASE_IN, _EASE_OUT = 4, 2
 # Of the motion and the join at each end, the most the slot's budget gives up.
 MOTION_ALLOWANCE = 0.25
+# Seconds a slot's cells are all in place and still, for each picture there is to look at.
+SETTLED_PER_PICTURE = 1.5
 
 
 @dataclass(frozen=True)
@@ -104,13 +116,21 @@ class SlotTiming:
 
     @classmethod
     def around(
-        cls, budget: float, opening: float = 0.0, closing: float = 0.0, entrance: str = "none"
+        cls,
+        budget: float,
+        opening: float = 0.0,
+        closing: float = 0.0,
+        entrance: str = "none",
+        *,
+        settled: float = 0.0,
     ) -> SlotTiming:
-        """The slot made for ``budget`` seconds of cells in place, its motion added."""
+        """The slot made for ``budget`` seconds of cells in place, its motion added, and at
+        least ``settled`` seconds with every cell in place and still."""
         timing = cls(budget, opening, closing, entrance)
         start, end = timing.regions
         extra = max(0.0, start - MOTION_ALLOWANCE) + max(0.0, end - MOTION_ALLOWANCE)
-        return replace(timing, seconds=budget + extra)
+        least = start + settled + end if settled > 0 else 0.0
+        return replace(timing, seconds=max(budget + extra, least))
 
     @property
     def way_in(self) -> _Way:
@@ -161,8 +181,37 @@ def slot_entrances(slots: Sequence[SharedSlot]) -> tuple[str, ...]:
     return tuple(picked)
 
 
+def least_settled(pictures: int, *, plays: bool) -> float:
+    """Seconds a slot of ``pictures`` holds still at least; none when all it does is play."""
+    return 0.0 if plays else pictures * SETTLED_PER_PICTURE
+
+
+def slot_lengths(slots: Sequence[SharedSlot], join: float) -> dict[SharedSlot, float]:
+    """Seconds each slot takes in the film between two joins of ``join`` seconds."""
+    return {
+        slot: SlotTiming.around(
+            slot.seconds,
+            join,
+            join,
+            entrance,
+            settled=least_settled(len(slot.asset_ids), plays=slot.plays),
+        ).seconds
+        for slot, entrance in zip(slots, slot_entrances(slots), strict=True)
+    }
+
+
+def longest_slots(slots: Sequence[SharedSlot], fade: float | None) -> dict[SharedSlot, float]:
+    """Seconds each slot can take at most: between two of the longest joins a film has.
+
+    What is made or allowed before the film's joins are known goes by this, so a photo's
+    move never stops while its slot is still on screen.
+    """
+    return slot_lengths(slots, overlap_seconds(LONG_FADE, 0.5 if fade is None else fade))
+
+
 def slot_extensions(slots: Sequence[SharedSlot], join: float) -> dict[SharedSlot, float]:
-    """Seconds each slot adds to its budget between two joins of ``join`` seconds."""
+    """Seconds each slot's motion adds to its budget between two joins of ``join`` seconds:
+    what selection counts for it."""
     return {
         slot: SlotTiming.around(0.0, join, join, entrance).seconds
         for slot, entrance in zip(slots, slot_entrances(slots), strict=True)

@@ -71,6 +71,7 @@ def validate_final_duration(
     budget += max(0.0, map_extra_seconds)
     # Cuts moved onto the music's beat may run the film up to a beat long (#2473).
     budget += max(0.0, params.beat_period)
+    budget += _slot_room(params)
     tolerated, hard_limit = _duration_limits(budget)
     if actual_duration > hard_limit:
         from immich_memories.generate import GenerationError
@@ -198,16 +199,24 @@ def validate_certified_content(
 
 
 def _screen_seconds(params: GenerationParams, clips: list[AssemblyClip]) -> float:
-    """The content's time on screen: shots that share a slot count its length once (#2468)."""
+    """The seconds the cut's shots hold: shots that share a slot count once (#2468).
+
+    What the slot adds for its motion and for looking at every picture in it is not counted:
+    it comes on top of the film (`_slot_room`), and no shot is shortened to pay for it.
+    """
     if params.shot_layout is None:
         return sum(clip.duration for clip in clips)
-    from immich_memories.processing.slot_timing import slot_extensions
+    return params.shot_layout.screen_seconds((clip.asset_id, clip.duration) for clip in clips)
 
-    join = 0.5 if params.transition_duration is None else params.transition_duration
-    return params.shot_layout.screen_seconds(
-        ((clip.asset_id, clip.duration) for clip in clips),
-        slot_extensions(params.shot_layout.slots, join),
-    )
+
+def _slot_room(params: GenerationParams) -> float:
+    """Seconds the film's shared slots can run past their longest shots."""
+    if params.shot_layout is None or not params.shot_layout.slots:
+        return 0.0
+    from immich_memories.processing.slot_timing import longest_slots
+
+    lengths = longest_slots(params.shot_layout.slots, params.transition_duration)
+    return sum(seconds - slot.seconds for slot, seconds in lengths.items())
 
 
 def _trim_around_certified(

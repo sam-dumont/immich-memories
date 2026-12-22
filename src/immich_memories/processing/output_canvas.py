@@ -6,7 +6,7 @@ import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import partial
-from typing import TYPE_CHECKING, Literal, Protocol
+from typing import TYPE_CHECKING, Literal, Protocol, TypeVar
 
 if TYPE_CHECKING:
     from immich_memories.config import Config
@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 Orientation = Literal["landscape", "portrait", "square"]
+
+_T = TypeVar("_T")
 
 _LANDSCAPE_RESOLUTIONS: dict[str, tuple[int, int]] = {
     "720p": (1280, 720),
@@ -130,6 +132,24 @@ def hardware_hevc_available(config: Config) -> bool:
     from immich_memories.processing.hardware import detect_hardware_acceleration
 
     return detect_hardware_acceleration(config.hardware.backend).supports_h265_encode
+
+
+def _clip_id(clip: object) -> str | None:
+    asset_id = getattr(clip, "asset_id", None)
+    if asset_id is None:
+        asset_id = getattr(getattr(clip, "asset", None), "id", None)
+    return asset_id
+
+
+def voting_clips(clips: Sequence[_T], selections: Sequence[object]) -> list[_T]:
+    """The clips whose shape decides an automatic orientation: every one but a shared
+    slot's partner, which joins the cut after it is chosen and never turns its canvas."""
+    partners = {
+        getattr(pick, "asset_id", None) for pick in selections if getattr(pick, "partner_of", None)
+    }
+    if not partners:
+        return list(clips)
+    return [clip for clip in clips if _clip_id(clip) not in partners]
 
 
 def resolve_output_canvas(

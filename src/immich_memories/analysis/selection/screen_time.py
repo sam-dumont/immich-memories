@@ -73,19 +73,23 @@ class ScreenTime:
             if self._repeats.alike(read.first, read.second):
                 alike.setdefault(read.first, set()).add(read.second)
                 alike.setdefault(read.second, set()).add(read.first)
-        shots = [self._shot(row, frozenset(alike.get(row["asset_id"], ()))) for row in ordered]
+        shots = [self.shot(row, frozenset(alike.get(row["asset_id"], ()))) for row in ordered]
         canvas = self.screen.canvas_for(shots)
         if self._faces is not None and self.screen.look != "fit":
             could_pair = pairable(shots, canvas)
             shots = [
-                replace(shot, faces=self._faces(self._assets[shot.asset_id]))
-                if shot.asset_id in could_pair and shot.asset_id in self._assets
-                else shot
-                for shot in shots
+                self.with_faces(shot) if shot.asset_id in could_pair else shot for shot in shots
             ]
         return plan_shot_layout(shots, canvas, self.screen.look)
 
-    def _shot(self, row: Mapping[str, Any], repeats: frozenset[str]) -> LayoutShot:
+    def with_faces(self, shot: LayoutShot) -> LayoutShot:
+        """``shot`` with where its faces sit, read once per run."""
+        if self._faces is None or shot.asset_id not in self._assets:
+            return shot
+        return replace(shot, faces=self._faces(self._assets[shot.asset_id]))
+
+    def shot(self, row: Mapping[str, Any], repeats: frozenset[str] = frozenset()) -> LayoutShot:
+        """What the layout reads about one row of the cut."""
         asset = self._assets.get(row["asset_id"])
         exif = getattr(asset, "exif_info", None)
         place = None
