@@ -700,7 +700,7 @@ def _story_selection(
             else None
         ),
         on_the_day=(
-            (lambda taken: source.intent.on_the_day(datetime.fromisoformat(taken)))
+            (lambda taken: source.intent.on_the_day(datetime.fromisoformat(taken).date()))
             if source.intent.day_comes_first
             else None
         ),

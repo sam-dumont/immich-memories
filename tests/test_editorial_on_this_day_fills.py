@@ -9,6 +9,9 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from random import Random
+
+import pytest
 
 from immich_memories.analysis.film.intent import build_editorial_intent
 from immich_memories.timeperiod import DateRange
@@ -111,10 +114,10 @@ def _days(plan, year):
 
 
 def test_a_quiet_day_comes_before_its_busier_neighbours(tmp_path):
-    """The days either side are starred and fuller; the film is still named after the 5th."""
+    """The days either side are fuller; the film is still named after the 5th."""
     years = tuple(range(2017, 2026))
     days = [
-        Day(date(year, 10, day), "Home day", moments=1 if day == 5 else 4, starred=day != 5)
+        Day(date(year, 10, day), "Home day", moments=1 if day == 5 else 4)
         for year in years
         for day in (4, 5, 6)
     ]
@@ -162,7 +165,7 @@ def test_the_neighbouring_days_fill_what_the_day_cannot(tmp_path):
 def test_a_model_reader_is_offered_the_day_itself_first(tmp_path):
     years = tuple(range(2017, 2026))
     days = [
-        Day(date(year, 10, day), "Home day", moments=1 if day == 5 else 4, starred=day != 5)
+        Day(date(year, 10, day), "Home day", moments=1 if day == 5 else 4)
         for year in years
         for day in (4, 5, 6)
     ]
@@ -173,13 +176,14 @@ def test_a_model_reader_is_offered_the_day_itself_first(tmp_path):
     assert len(on_the_day) > len(plan["carriers"]) / 2
 
 
-def test_the_night_that_started_on_the_day_is_still_the_day(tmp_path):
+def test_the_day_is_the_date_its_captions_show(tmp_path):
+    """A party cut in two at four in the morning gave the film another shot of the same evening,
+    captioned with the same date as the one it replaced."""
     intent = _around_the_day(tmp_path, [Day(date(2025, 10, 5), "Home day")], (2024, 2025)).intent
 
-    assert intent.on_the_day(datetime(2025, 10, 5, 0, 30))
-    assert intent.on_the_day(datetime(2025, 10, 6, 1, 30))
-    assert not intent.on_the_day(datetime(2025, 10, 6, 9, 0))
-    assert not intent.on_the_day(datetime(2025, 10, 4, 23, 0))
+    assert intent.on_the_day(date(2025, 10, 5))
+    assert not intent.on_the_day(date(2025, 10, 6))
+    assert not intent.on_the_day(date(2025, 10, 4))
 
 
 def test_a_year_whose_day_cannot_stand_speaks_through_the_days_beside_it(tmp_path):
@@ -196,3 +200,82 @@ def test_a_year_whose_day_cannot_stand_speaks_through_the_days_beside_it(tmp_pat
 
     assert _years(plan) == {str(year) for year in years}
     assert set(_days(plan, 2019)) <= {"10-04", "10-06"}
+
+
+# ── the rule decides between days, never inside one ──────────────────────
+
+
+def _library(seed):
+    """Nine years of up to four moments a day, some starred, some days with nothing."""
+    rng = Random(seed)
+    return [
+        Day(
+            date(year, 10, day),
+            "Home day",
+            moments=moments,
+            starred_moments=frozenset(m for m in range(moments) if rng.random() < 0.4),
+        )
+        for year in range(2017, 2026)
+        for day in (4, 5, 6)
+        if (moments := rng.randint(0, 4))
+    ]
+
+
+def _cuts(tmp_path, days):
+    """The film's shots without the rule, then with it: (asset id, capture time, starred)."""
+    source = _around_the_day(tmp_path, days, tuple(range(2017, 2026)))
+    without = replace(source, intent=replace(source.intent, day_comes_first=False))
+    return [
+        {c["asset_id"]: (c["taken"], bool(c.get("favourite"))) for c in _run(each)["carriers"]}
+        for each in (without, source)
+    ]
+
+
+def _on_the_day(cut):
+    return {asset for asset, (taken, _starred) in cut.items() if taken[5:10] == "10-05"}
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_a_day_shows_the_same_pictures_with_and_without_the_rule(tmp_path, seed):
+    without, ruled = _cuts(tmp_path, _library(seed))
+
+    # Every shot of the day itself stays, and the days beside show nothing they did not.
+    assert _on_the_day(without) <= _on_the_day(ruled)
+    assert set(ruled) - _on_the_day(ruled) <= set(without)
+    assert len(ruled) == len(without)
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_no_year_ever_loses_a_star_to_the_rule(tmp_path, seed):
+    without, ruled = _cuts(tmp_path, _library(seed))
+
+    def stars(cut, year):
+        return sum(starred for taken, starred in cut.values() if taken[:4] == year)
+
+    for year in {taken[:4] for taken, _starred in without.values()}:
+        assert stars(ruled, year) >= stars(without, year), year
+
+
+def test_a_starred_neighbour_stays_when_the_day_has_no_star(tmp_path):
+    years = tuple(range(2017, 2026))
+    days = [Day(date(y, 10, d), "Home day", starred=d == 6) for y in years for d in (5, 6)]
+
+    without, ruled = _cuts(tmp_path, days)
+
+    assert ruled == without
+
+
+def test_the_middle_star_of_a_year_stays_when_it_is_of_the_day(tmp_path):
+    """One shot a year, starred pictures on all three days: the shot was the day's already, and
+    offering the day alone moved it to another of the day's stars."""
+    years = tuple(range(2017, 2026))
+    days = [
+        Day(date(y, 10, d), "Home day", moments=m, starred=True)
+        for y in years
+        for d, m in ((4, 1), (5, 4), (6, 2))
+    ]
+
+    without, ruled = _cuts(tmp_path, days)
+
+    assert _on_the_day(without)
+    assert _on_the_day(without) <= set(ruled)

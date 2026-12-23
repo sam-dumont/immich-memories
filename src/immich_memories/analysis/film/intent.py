@@ -17,7 +17,6 @@ from operator import itemgetter
 
 from immich_memories.analysis.film.product_brief import written_subject
 from immich_memories.analysis.sources.event_scope import SpecialEventAdmission
-from immich_memories.memory_types.holiday_pool import on_the_day
 from immich_memories.timeperiod import DateRange
 
 __all__ = ["EditorialIntent", "IntentPartition", "build_editorial_intent", "voiced_era_of"]
@@ -97,17 +96,18 @@ class EditorialIntent:
     def partition_for(self, when: date) -> IntentPartition | None:
         return next((part for part in self.partitions if part.covers(when)), None)
 
-    def on_the_day(self, taken: datetime) -> bool:
-        """Whether a picture is of the day its occurrence is about, not one the window adds.
+    def on_the_day(self, when: date) -> bool:
+        """Whether a date is the day its occurrence is about, not one the window adds around it.
 
         A window is the day and one either side (`date_builders.day_with_neighbours`); a window
-        of any other shape was asked for as written, and all of it is the day. The night that
-        started on the day is the day's, as in a holiday film.
+        of any other shape was asked for as written, and all of it is the day. The date is the
+        one the shot's caption shows: a party that ran past midnight is one evening of the next
+        day, never cut in two at some hour of the night.
         """
-        part = self.partition_for(taken.date())
+        part = self.partition_for(when)
         if part is None or (part.end - part.start).days != 2:
             return True
-        return on_the_day(taken, part.start + timedelta(days=1))
+        return when == part.start + timedelta(days=1)
 
     @property
     def required_partitions(self) -> tuple[IntentPartition, ...]:

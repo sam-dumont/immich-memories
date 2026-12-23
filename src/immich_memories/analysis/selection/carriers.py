@@ -191,7 +191,6 @@ class CarrierAdmission:
     def free(self, asset: str) -> bool:
         return (
             asset not in self._taken
-            and not self.day_first.waits(asset)
             and asset in self._unit_by_asset
             and asset not in self._excluded
             and (
@@ -217,7 +216,7 @@ class CarrierAdmission:
         """Keep competing nearby pictures; exclude only conflicts with committed carriers."""
         open_ = [
             c
-            for c in self.day_first.narrowed(self.choices_of[s["key"]])
+            for c in self.choices_of[s["key"]]
             if c.key not in self._used_choice_keys
             and (
                 (s["key"], self.parts.of_asset(c.primary)) not in self.editorially_closed
@@ -408,12 +407,12 @@ class CarrierAdmission:
             motion_of=_unit_reader(self._motion_line, self._unit_by_asset),
             plays=lambda c: carries_motion(self._unit_by_asset[c.primary][1]),
             replacement_allowed=allows_replacement,
-            rules_order=partial(self._rules_order, s),
+            rules_order=partial(self.rules_order, s),
         )
         self.calls["pick_calls"] += len(self._judge.calls) - calls_before
         return picked
 
-    def _rules_order(self, s, eligible, n) -> list[DepictedChoice]:
+    def rules_order(self, s, eligible, n) -> list[DepictedChoice]:
         """Every moment, in the order the rules take them for a grant of ``n``, asking nobody.
 
         A story with more favourites than its grant spends it across the story's whole span;
@@ -440,7 +439,7 @@ class CarrierAdmission:
     def _repeat_pick(self, s, eligible, n, chosen) -> list[DepictedChoice]:
         """A story already asked in this partition refills mechanically, never with a new call."""
         local: list[DepictedChoice] = []
-        for c in self._rules_order(s, eligible, n):
+        for c in self.rules_order(s, eligible, n):
             if len(local) >= n or not self.compatible(c, [*chosen, *local]):
                 continue
             local.append(c)
@@ -560,22 +559,8 @@ class CarrierAdmission:
             )
         ]
 
-    def _open_moments(self) -> dict[str, list[DepictedChoice]]:
-        """What each story offers this pass, once a year whose own day can show nothing has let
-        the days beside it in."""
-        open_of = {s["key"]: self.open_choices(s) for s in self.stories}
-        unheard = {
-            key
-            for key, choices in open_of.items()
-            if key in self.silent or not (choices or self.chosen_by_story[key])
-        }
-        if not (speaks_again := self.day_first.release_spent(unheard)):
-            return open_of
-        self.silent = [key for key in self.silent if key not in speaks_again]
-        return {s["key"]: self.open_choices(s) for s in self.stories}
-
     def _one_pass(self, passes: int) -> int:
-        open_of = self._open_moments()
+        open_of = {s["key"]: self.open_choices(s) for s in self.stories}
         grants, partition_grants = self.parts.allocate(
             self.stories,
             open_of,
@@ -622,36 +607,25 @@ class CarrierAdmission:
     def run(self) -> None:
         """Pick the moments that tell each story, then one picture per moment that stands by
         itself. A picture carries at most one moment."""
-        fill = DepthFill(self)
-        if self.day_first.active:
-            self._select()
-            fill.run()
-            self.day_first.release()
-        if not self.carriers or not fill.budget_met():
-            self._select()
-            self._keep_occasions()
-        fill.run()
-        self.film_full = fill.budget_met()
-        self._favourites_before_the_unvouched()
-        self.lookalike.readmit(lambda: self.pages() < self.slots)
-        self.calls["selection_passes"] = len(self.pass_records)
-        self.calls["failed_standing"] = len(self.failed_standing)
-        self.calls["kept_without_standing"] = len(self.kept_without_standing)
-        self.carriers.sort(key=itemgetter("taken"))
-
-    def _select(self) -> None:
-        """Grant, pick and admit in passes until the film is full or a pass adds nothing."""
-        before = passes = len(self.pass_records)
-        settled = self._retries()
+        passes = 0
         # A refusal for looking alike frees a slot, so it buys the pass that refills it; so does
         # a story falling silent, whose partition's voice the next pass gives to another story.
-        while (
-            self.pages() < self.slots and passes - before < MAX_PASSES + self._retries() - settled
-        ):
+        while self.pages() < self.slots and passes < MAX_PASSES + self._retries():
             passes += 1
             retries = self._retries()
             if self._one_pass(passes) == 0 and self._retries() == retries:
                 break
+        self.calls["selection_passes"] = passes
+        self._keep_occasions()
+        fill = DepthFill(self)
+        fill.run()
+        self.film_full = fill.budget_met()
+        self._favourites_before_the_unvouched()
+        self.lookalike.readmit(lambda: self.pages() < self.slots)
+        self.day_first.settle(self)
+        self.calls["failed_standing"] = len(self.failed_standing)
+        self.calls["kept_without_standing"] = len(self.kept_without_standing)
+        self.carriers.sort(key=itemgetter("taken"))
 
     def pages(self) -> int:
         """The pages the cut fills: a shared slot's shots are one page, its cells' way in
@@ -661,8 +635,35 @@ class CarrierAdmission:
         return self.screen.pages(self.carriers, page_seconds)
 
     def _retries(self) -> int:
-        # A year let in early took its stories back out of `silent`: it still bought a pass.
-        return len(self.lookalike.refused) + len(self.silent) + self.day_first.released_early
+        return len(self.lookalike.refused) + len(self.silent)
+
+    # -- one shot out, another in -------------------------------------------------------
+
+    def is_starred(self, asset: str) -> bool:
+        return bool(self._unit_by_asset[asset][1].get("favourite"))
+
+    def take_out(self, carrier: Mapping[str, Any]) -> dict:
+        """Free a shot's place; `put_back` undoes it."""
+        shot = next(c for c in self.carriers if c["asset_id"] == carrier["asset_id"])
+        self._release(shot)
+        self.displaced.remove(shot)
+        return shot
+
+    def put_back(self, shot: dict) -> None:
+        self.displaced.append(shot)
+        self._restore(shot)
+
+    def put_in(self, s, choice: DepictedChoice, index: int) -> bool:
+        """Admit one moment of a story by the checks every shot passes, or leave the cut as is."""
+        asset, carrier, rest = self.carrier_for(choice, s, index, choice.members)
+        if carrier is None or self.places.full(s["key"], self._place_of(asset)):
+            return False
+        kept = [c for c in self.carriers if c["story_episode"] == s["key"]]
+        if kept and self.lookalike.repeats(carrier, neighbours(carrier, kept), film=self.carriers):
+            return False
+        self._used_choice_keys.add(choice.key)
+        self._admit(s, choice, carrier, rest)
+        return True
 
     # -- the owner's star over a picture nothing vouches for ---------------------------
 

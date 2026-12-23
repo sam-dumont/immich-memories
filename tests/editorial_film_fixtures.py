@@ -55,6 +55,8 @@ class Day:
     people: tuple[str, ...] = ()
     # Whether the owner starred every picture of the day.
     starred: bool = False
+    # The moments (by index) the owner starred, on a day not starred whole.
+    starred_moments: frozenset[int] = frozenset()
     # Per-moment place override (by moment index), for a day whose moments were geocoded to
     # different labels of the one real place. Falls back to `where` when a moment has none.
     moment_where: Mapping[int, tuple[float, float, str, str]] = field(default_factory=dict)
@@ -155,7 +157,7 @@ def film_source(
                     taken,
                     where,
                     spec.people,
-                    starred=spec.starred,
+                    starred=spec.starred or moment in spec.starred_moments,
                 )
                 description = f"A clothed person during {spec.activity.lower()}, moment {moment} view {picture}."
                 place = f" | at {where[2]}, {where[3]}" if where else ""
