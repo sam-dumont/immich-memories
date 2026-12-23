@@ -23,6 +23,7 @@ from immich_memories.analysis.film.intent_validation import CarrierView, validat
 from immich_memories.analysis.places.names import shown_city
 from immich_memories.analysis.selection.completion import ACCEPTED_SHORTFALL_FRACTION
 from immich_memories.analysis.selection.story_planner import story_plan_fields
+from immich_memories.analysis.selection.story_time import StoryTime, story_of
 from immich_memories.analysis.sources.person_presence import present_on_assets
 from immich_memories.api.models import Asset
 from immich_memories.api.person_expression import PersonExpression
@@ -97,14 +98,22 @@ def _speech_safe_shave(carrier: dict, floor_for_stills: float) -> float | None:
 
 
 def shave_content_duration(
-    carriers, content_cap, *, floor_for_stills=MIN_CARRIER_SECONDS, screen_seconds=None
+    carriers,
+    content_cap,
+    *,
+    floor_for_stills=MIN_CARRIER_SECONDS,
+    screen_seconds=None,
+    stories: StoryTime | None = None,
 ):
     """Shorten holds before inspection, preserving speech and exact source intervals.
 
     ``screen_seconds`` counts the cut's time on screen (a shared slot's shots once); without
-    it, every shot's seconds add up.
+    it, every shot's seconds add up. The story furthest above its share of the time gives
+    first (`stories`, else this cut's own shots), from its longest hold.
     """
     from immich_memories.speech.cuts import set_duration
+
+    stories = stories or StoryTime.of(carriers)
 
     def total() -> float:
         if screen_seconds is None:
@@ -118,7 +127,10 @@ def shave_content_duration(
         ]
         if not offers:
             break
-        longest, duration = max(offers, key=lambda offer: offer[0]["seconds"])
+        excess = stories.excess(carriers)
+        longest, duration = max(
+            offers, key=lambda offer: (excess[story_of(offer[0])], offer[0]["seconds"])
+        )
         set_duration(longest, duration)
         shaved += 1
     return shaved

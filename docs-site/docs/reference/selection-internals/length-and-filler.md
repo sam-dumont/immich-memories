@@ -43,19 +43,44 @@ The constants live in `analysis/clips/budget.py`.
 
 ## Fitting the length
 
-A film has more candidate shots than seconds, so two passes fit it.
+A film has more candidate shots than seconds, so three passes fit it.
+
+They share one measure. A story's weight became a number of shots, and those shots are its share of
+the time: three shots of fourteen, three fourteenths of the seconds (`selection/story_time.py`).
+Three talking videos can run far past that while a week away gets four stills, so the story furthest
+above its share pays first. It's no cap. A month that was one event gave that event nearly every shot,
+so nearly all the time is its own. When the film is short instead, the videos of stories below their
+share grow first, and whatever is left goes to every video that can still play.
+
+**The shorter cut** (`structure/story_recuts.py`) comes first, and only when shaving can't fit the film,
+so a shot would have to leave. A sentence is never cut, which means a clip placed on a nine-second talk
+can't be shaved. The videos of stories above their share are placed again, the story furthest above
+first: on a silent stretch that moves or sounds at least as much as the last cut did, or on the clip's
+shortest full sentence. Full means 3.5 s or more, long enough to be a shot: nine seconds of talk never
+give way to a stray word. The shorter cuts stand only when the film keeps more shots with them, otherwise
+every clip keeps its talk.
 
 **The trim** (`trim_to_timing_budget`, run after the draft and again once motion and speech are
-measured) drops whole shots, lightest story first: `none` and `glimpse` stories, then the extra
-shots of the lightest story, then its only shot, and the heaviest story's only shot last. Inside one
-story the latest shot goes first. A picture passed with `generate --include` is never dropped, and a favourite is never
+measured) drops whole shots, in this order:
+
+1. An unstarred shot of a story above its share that has another one, the story furthest above first.
+   It gives its longest, and never its only moving shot while a still can go.
+2. A starred shot of such a story, while the story stays above its share without it.
+3. By weight, lightest story first: `none` and `glimpse` stories, then the extra shots of the lightest
+   story, then its only shot, and the heaviest story's only shot last. Inside one story the latest shot
+   goes first. When every story is level with its share, this is the whole rule.
+4. A starred shot of a story below its share, last of all.
+
+A picture passed with `generate --include` is never dropped, and a favourite is never
 dropped while a shot nothing vouches for (no star, no recorded video, nobody Immich knows, not included with `--include`)
 is still in the film. In a film that gives every year a shot (a long person film, a custom film over
 several ranges), a year's only shot goes after every other one.
 
-**The shave** takes 0.5 s off the longest hold, over and over, while the film is over length. It
+**The shave** takes 0.5 s off the longest hold of the story furthest above its share, over and over,
+while the film is over length. It
 never takes a hold under 3.5 s (or under the shot's own length, if that was shorter) and never
-cuts through a sentence. A video is never dropped for being long.
+cuts through a sentence. A video is never dropped for being long on its own, only as one of several
+shots of a story that is over its share.
 
 ## Quiet weeks get no shot
 

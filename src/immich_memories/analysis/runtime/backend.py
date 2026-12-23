@@ -38,6 +38,7 @@ from immich_memories.analysis.preparation.scene_prints import (
     CachedScenePrints,
     pinned_encoder,
 )
+from immich_memories.analysis.preparation.subject_sharpness import subject_softness
 from immich_memories.analysis.preparation.thumbnail_hashes import CachedThumbnailHasher
 from immich_memories.analysis.reading.case import Case
 from immich_memories.analysis.reading.demand import DemandEpisodeReadings, unread_line
@@ -339,6 +340,8 @@ class ProductionPostCardBackend:
             lambda asset_id: cached_preview_bytes(self._thumbnail_cache, asset_id)
         )
 
+        subject_soft = subject_softness(self._store, read_preview, self._face_boxes)
+
         def thumbnail_metrics():
             metrics = thumbnail_hasher.metrics()
             if demanded_previews is not None:
@@ -372,6 +375,7 @@ class ProductionPostCardBackend:
                 printed_near=self._printed_near,
                 document_ocr_text=self._document_ocr_text,
                 face_boxes=self._face_boxes,
+                subject_soft=subject_soft,
                 resolve_windows=resolve_windows,
                 resolve_speech=resolve_speech,
                 resolve_motion=production_motion_resolver(source),
@@ -397,6 +401,7 @@ class ProductionPostCardBackend:
             printed_near=self._printed_near,
             document_ocr_text=self._document_ocr_text,
             face_boxes=self._face_boxes,
+            subject_soft=subject_soft,
             **self._thin_polish(source),
         )
 

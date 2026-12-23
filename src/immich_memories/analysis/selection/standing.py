@@ -12,6 +12,7 @@ from typing import Any
 
 from immich_memories.analysis.clips.unit_motion import carries_motion
 from immich_memories.analysis.facts.clip_frames import unusable_video
+from immich_memories.analysis.stories.rule_quality import SOFT, pixels_disqualify
 
 WEIGHED_STORY_WEIGHTS = ("dominant", "major", "minor")
 STOOD_ON_SUBJECT = (
@@ -33,6 +34,7 @@ class StandingGate:
         pictures_of: Mapping[str, int],
         context_without_life: bool = False,
         pool_is_subject: bool = False,
+        subject_soft: Callable[[str, bool], bool] | None = None,
     ) -> None:
         self._score_of = score_of
         self._line_of = line_of
@@ -41,6 +43,9 @@ class StandingGate:
         self._pictures_of = pictures_of
         self._context_without_life = context_without_life
         self._pool_is_subject = pool_is_subject
+        # Whether a picture's subject is blurred, given what its whole frame measured; None
+        # takes the frame's word.
+        self._subject_soft = subject_soft
         self.scores: dict[str, int] = {}
         self.context_rejected: set[tuple[str, str]] = set()
         # Pictures a score under 1 would have refused that stood on the film's subject instead.
@@ -145,6 +150,21 @@ class StandingGate:
         if self._pool_is_subject:
             self.stood_on_subject.add(asset)
         return self._pool_is_subject
+
+    def stands_unaided(self, asset: str) -> bool:
+        """Whether a picture the film can do without is good enough to add: its
+        subject sharp, well exposed,
+        and standing on its own score. `stands` lets a weak picture with life serve a weighed
+        story, for want of a better one; an optional picture has no such excuse."""
+        self.ensure([asset])
+        stands = self.scores.get(asset, 0) >= 1 or self._pool_is_subject
+        line = self._line_of(asset)
+        # Everything read off the line first: only a picture nothing else refuses is measured.
+        if not stands or pixels_disqualify(line, soft=False):
+            return False
+        frame_soft = SOFT in line
+        soft = self._subject_soft(asset, frame_soft) if self._subject_soft else frame_soft
+        return not soft
 
     def _ordered_only(self, asset: str, weight: str, story_key: str) -> bool:
         """A picture with life in a dominant or major story of more than two pictures: the gate

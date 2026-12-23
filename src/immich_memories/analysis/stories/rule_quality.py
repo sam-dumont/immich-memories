@@ -145,6 +145,22 @@ class QualityFacts:
     taken: str
 
 
+SOFT = "SOFT (blurry)"
+
+
+def pixels_disqualify(line: str, *, soft: bool | None = None) -> bool:
+    """A line the pixels warn about: soft, dark, blown out or lying on its side.
+
+    Such a picture may still carry a moment nothing better shows; it is never chosen where
+    the film can do without it. ``soft``, when given, replaces the line's own SOFT, which
+    measures the whole frame and not its subject.
+    """
+    warned = {warning for warning in _DISQUALIFYING_PIXEL_WARNINGS if warning in line}
+    if soft is not None:
+        warned = warned - {SOFT} | ({SOFT} if soft else set())
+    return bool(warned) or "rotated" in line.lower()
+
+
 def quality_facts(
     asset: Any,
     *,
@@ -165,12 +181,8 @@ def quality_facts(
     """
     screenshot = heads.get("screen", "no") != "no"
     document = heads.get("doc_docling", "photograph") != "photograph"
-    warned = (
-        any(warning in line for warning in _DISQUALIFYING_PIXEL_WARNINGS)
-        or "rotated" in line.lower()
-    )
     disqualified = (
-        warned
+        pixels_disqualify(line)
         or standing < 1
         or sharpness < sharpness_floor
         or screenshot

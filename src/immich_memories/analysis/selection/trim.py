@@ -6,10 +6,16 @@ story planner's slots can overshoot it; this trim fits the minimum content back 
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from typing import Any
 
 from immich_memories.analysis.clips.budget import hold_floor
+from immich_memories.analysis.selection.story_time import StoryTime, story_of
+
+_MOVING_KINDS = frozenset({"video", "live-motion"})
+# Whose turn it is to give a shot, first to last (`trim_to_timing_budget`).
+_OVER_ITS_SHARE, _STARRED_OVER_ITS_SHARE, _BY_WEIGHT, _LAST = range(4)
 
 
 def trim_to_timing_budget(
@@ -21,13 +27,22 @@ def trim_to_timing_budget(
     era_of: Callable[[str], str | None] | None = None,
     floor_for_stills: float | None = None,
     screen_seconds: Callable[[list[dict]], float] | None = None,
+    stories: StoryTime | None = None,
 ) -> tuple[list[dict], list[dict]]:
     """Drop carriers until their minimum content fits the production content budget of what remains.
 
     The budget depends on the selection (a month divider per month shown), so it is re-resolved
-    after every drop. Drop order: the least weighed story first, and inside a story its latest
-    picture; a story's only picture goes only when no lighter story still has one. A protected
-    carrier (one the owner required) is never a victim; when only those remain the trim stops.
+    after every drop. Who gives, in order (`stories`, else this cut's own shots, say what each
+    story's share of the time is):
+
+    * an unstarred shot of a story above its share that has another, the furthest above first;
+    * a starred one, while the story stays above its share without it;
+    * then by weight: the least weighed story first, and inside a story its latest picture; a
+      story's only picture goes only when no lighter story still has one. Stories level with
+      their share are all decided here;
+    * last, a starred shot of a story below its share.
+
+    A protected carrier (one the owner required) is never a victim; when only those remain the trim stops.
     A favourite is never a victim while a picture nothing vouches for (`vouched`) remains: the
     owner's star outranks the allocation's order. In a film that gives every partition a voice
     (`era_of`), a partition's only shot goes after every other. A dropped carrier carries the
@@ -38,36 +53,16 @@ def trim_to_timing_budget(
     """
 
     kept = carriers.copy()
+    stories = stories or StoryTime.of(carriers)
     dropped: list[dict] = []
     while kept:
         budget = content_budget_of(kept)
-        if _minimum_content(kept, min_seconds, floor_for_stills, screen_seconds) <= budget + 1e-6:
+        shortest = shortest_holds(kept, min_seconds, floor_for_stills)
+        if (screen_seconds or _sum_of_holds)(shortest) <= budget + 1e-6:
             break
-        counts: dict[str, int] = {}
-        for c in kept:
-            counts[c.get("story_episode") or ""] = counts.get(c.get("story_episode") or "", 0) + 1
-        open_ = [c for c in kept if c["asset_id"] not in protected]
-        if not open_:
+        victim = _victim(kept, shortest, protected, vouched, era_of, stories)
+        if victim is None:
             break
-        shield = any(not vouched(c) for c in open_)
-        voices = sole_era_shots(kept, era_of)
-        ranked = [
-            (
-                (
-                    c["asset_id"] in voices,
-                    shield and bool(c.get("favourite")),
-                    _drop_rank(c, counts),
-                ),
-                c,
-            )
-            for c in open_
-        ]
-        best = min(rank for rank, _c in ranked)
-        if best[-1] >= 14 and len(kept) == 1:
-            break  # the dominant story's only picture stays whatever the budget says
-        victim = max(
-            (c for rank, c in ranked if rank == best), key=lambda c: c.get("taken") or ""
-        )  # latest first
         kept.remove(victim)
         dropped.append(
             victim
@@ -79,26 +74,99 @@ def trim_to_timing_budget(
     return kept, dropped
 
 
-def _minimum_content(
-    carriers: list[dict],
-    min_seconds: float,
-    floor_for_stills: float | None,
-    screen_seconds: Callable[[list[dict]], float] | None = None,
-) -> float:
+def _victim(
+    kept: list[dict],
+    shortest: list[dict],
+    protected: frozenset[str],
+    vouched: Callable[[Mapping[str, Any]], bool],
+    era_of: Callable[[str], str | None] | None,
+    stories: StoryTime,
+) -> dict | None:
+    """The next shot to leave, in the order `trim_to_timing_budget` states, or None."""
+    open_ = [c for c in kept if c["asset_id"] not in protected]
+    if not open_:
+        return None
+    counts = Counter(map(story_of, kept))
+    excess = stories.excess(shortest)
+    held = {c["asset_id"]: c["seconds"] for c in shortest}
+
+    def turn(c: Mapping[str, Any]) -> int:
+        story = story_of(c)
+        return _turn(c, held[c["asset_id"]], excess[story], another=counts[story] > 1)
+
+    shield = any(not vouched(c) for c in open_)
+    voices = sole_era_shots(kept, era_of)
+    ranked = [
+        (
+            (
+                c["asset_id"] in voices,
+                shield and bool(c.get("favourite")),
+                turn(c),
+                -excess[story_of(c)] if turn(c) < _BY_WEIGHT else 0.0,
+                _drop_rank(c, counts),
+            ),
+            c,
+        )
+        for c in open_
+    ]
+    best = min(rank for rank, _c in ranked)
+    if best[-1] >= 14 and len(kept) == 1:
+        return None  # the dominant story's only picture stays whatever the budget says
+    tied = [c for rank, c in ranked if rank == best]
+    if best[2] < _BY_WEIGHT:
+        return _over_its_share(tied, kept, held)
+    victim = max(tied, key=lambda c: c.get("taken") or "")  # latest first
+    stories.give_up_a_shot(story_of(victim))
+    return victim
+
+
+def _turn(c: Mapping[str, Any], seconds: float, over: float, *, another: bool) -> int:
+    """When a shot's turn comes, from how far its story is above its share of the time."""
+    starred = bool(c.get("favourite"))
+    if starred and over < 0:
+        return _LAST
+    if not another or over <= 0:
+        return _BY_WEIGHT
+    if not starred:
+        return _OVER_ITS_SHARE
+    return _STARRED_OVER_ITS_SHARE if over >= seconds else _BY_WEIGHT
+
+
+def _sum_of_holds(carriers: list[dict]) -> float:
+    return sum(c["seconds"] for c in carriers)
+
+
+def _over_its_share(tied: list[dict], kept: list[dict], held: Mapping[str, float]) -> dict:
+    """The shot a story above its share gives up: never its only moving one while a still can
+    go, and the longest, so the fewest leave."""
+    story = story_of(tied[0])
+    moving = [c for c in kept if story_of(c) == story and c.get("kind") in _MOVING_KINDS]
+    return max(
+        tied,
+        key=lambda c: (
+            not (len(moving) == 1 and c is moving[0]),
+            held[c["asset_id"]],
+            c.get("taken") or "",
+        ),
+    )
+
+
+def shortest_holds(
+    carriers: Sequence[Mapping[str, Any]], min_seconds: float, floor_for_stills: float | None = None
+) -> list[dict]:
+    """Every carrier at the shortest hold the fit may give it, a sentence kept whole."""
     from immich_memories.speech.cuts import minimum_duration
 
-    shortest = [
-        c
+    return [
+        dict(c)
         | {
             "seconds": minimum_duration(
-                c, min_seconds if floor_for_stills is None else hold_floor(c, floor_for_stills)
+                dict(c),
+                min_seconds if floor_for_stills is None else hold_floor(c, floor_for_stills),
             )
         }
         for c in carriers
     ]
-    if screen_seconds is not None:
-        return screen_seconds(shortest)
-    return sum(c["seconds"] for c in shortest)
 
 
 _DROP_ORDER = {"none": 0, "glimpse": 1, "minor": 2, "major": 3, "dominant": 4}
