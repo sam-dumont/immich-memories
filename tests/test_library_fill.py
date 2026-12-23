@@ -24,6 +24,7 @@ from immich_memories.automation.library_fill import (
     last_fill,
     manual_work_running,
 )
+from immich_memories.automation.month_readings import MonthReading
 from immich_memories.db import open_store
 from immich_memories.store.editorial_preparation import heads_missing_for
 from tests.annotation_rows import annotation_store
@@ -190,9 +191,9 @@ class TestAModelServiceThatIsDown:
         config.llm.model = "a-text-model"
         asked: list[str] = []
 
-        def unread(_client, _config, month: str) -> bool:
+        def unread(_client, _config, month: str) -> MonthReading:
             asked.append(month)
-            return False
+            return MonthReading.DOWN
 
         report = LibraryFill(
             immich(pictures),
@@ -228,7 +229,7 @@ class TestReadings:
             ports=ports(
                 pictures,
                 Preparation(annotation_store(), clock),
-                bank_readings=lambda _c, _cfg, month: read.append(month) or True,
+                bank_readings=lambda _c, _cfg, month: read.append(month) or MonthReading.BANKED,
             ),
         ).run()
 

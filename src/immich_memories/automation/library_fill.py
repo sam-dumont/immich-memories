@@ -10,13 +10,13 @@ There is no cursor. What is left is whatever the store says is unprepared, so a 
 its deadline starts the next night exactly where it stopped, and a picture a film prepared in
 between is simply no longer owed. A film or a request somebody starts wins: the fill checks for
 one at every request boundary and ends the night when it sees one. A model service that stops
-answering ends the fill with a log line; the film it follows has already been recorded. A month
-whose readings cannot be made is logged and skipped, so it never holds back the older ones.
+answering ends the fill with a log line; the film it follows has already been recorded. A service
+is down when its requests got no answer, never because a month or a picture came to nothing: that
+one is done, or left for the next night, and the older ones go on.
 """
 
 from __future__ import annotations
 
-import calendar
 import logging
 import traceback
 from collections.abc import Callable, Iterator, Sequence
@@ -29,6 +29,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import SQLAlchemyError
 
 from immich_memories.api.models import Asset, VideoClipInfo
+from immich_memories.automation.month_readings import MonthReading, bank_month_readings
 from immich_memories.db import Store, now_db, open_store, upsert
 from immich_memories.db.tables.store_meta import store_meta
 from immich_memories.operations.cancellation import PipelineCancelled, cancellation_scope
@@ -90,7 +91,7 @@ class FillReport:
     readings: int = 0
     readings_remaining: int | None = None
     reached: str | None = None
-    # Months whose reading raised: left for the next fill, counted in `readings_remaining` too.
+    # Months whose reading failed: left for the next fill, counted in `readings_remaining` too.
     readings_skipped: int = 0
 
     def line(self) -> str:
@@ -211,16 +212,11 @@ def _where(error: BaseException) -> str:
     return text
 
 
-def _ends_every_month(error: Exception) -> bool:
-    """Whether the next month would fail the same way: Immich, the store or the provider's
-    answer to this account, not something about one month's pictures."""
-    from immich_memories.analysis.llm.provider_failure import REFUSED, provider_failure
+def _immich_or_store_failed(error: Exception) -> bool:
+    """Whether Immich or the store failed, which the next month would meet the same way."""
     from immich_memories.api.access_clients import AccountReadFailed
     from immich_memories.api.immich import ImmichAPIError, ImmichStoppedAnswering
 
-    refusal = provider_failure(error, images_attached=False)
-    if refusal is not None:
-        return refusal.kind != REFUSED
     return isinstance(
         error, (ImmichAPIError, ImmichStoppedAnswering, AccountReadFailed, SQLAlchemyError)
     )
@@ -264,14 +260,6 @@ def _taken(source: Source) -> datetime:
     return _asset(source).local_taken_at
 
 
-def month_window(month: str) -> DateRange:
-    """The calendar month `YYYY-MM` names, first day to last."""
-    year, number = (int(part) for part in month.split("-"))
-    return custom_range(
-        date(year, number, 1), date(year, number, calendar.monthrange(year, number)[1])
-    )
-
-
 def _survey_eligible(client, config: Config, window: DateRange) -> Sequence[Source]:
     from immich_memories.analysis.preparation.scope import eligible_source
 
@@ -290,28 +278,6 @@ def _read_faces(client, store: Store, asset_ids: Sequence[str], workers: int) ->
     ImmichFaceReader(client, store, workers=workers).face_counts(asset_ids)
 
 
-def _bank_month_readings(client, config: Config, month: str) -> bool:
-    """Bank one month's episode readings and account, as `prepare --overviews` does.
-
-    False when the month had episodes and none could be read: the text model is not answering.
-    """
-    from immich_memories.analysis.preparation.scope import eligible_source
-    from immich_memories.analysis.runtime.period_accounts import catalogue_prepared_window
-    from immich_memories.analysis.sources.album_index import ALBUM_MEMBERS_NAME, RunAlbumNames
-
-    scope, sources, assets = eligible_source(client, config, [month_window(month)])
-    if not assets:
-        return True
-    catalogue, unread = catalogue_prepared_window(
-        sources,
-        scope=scope,
-        config=config,
-        albums=RunAlbumNames(client, memo_path=config.cache.cache_path / ALBUM_MEMBERS_NAME),
-        client=client,
-    )
-    return bool(catalogue.months) or not unread
-
-
 @dataclass(frozen=True)
 class FillPorts:
     """The fill's boundaries: Immich reads, and the preparation `prepare` itself runs."""
@@ -319,7 +285,7 @@ class FillPorts:
     survey: Callable[[Any, Config, DateRange], Sequence[Source]] = _survey_eligible
     prepare: Callable[[Any, Config, Sequence[Source]], PreparationResult] = _prepare
     read_faces: Callable[[Any, Store, Sequence[str], int], None] = _read_faces
-    bank_readings: Callable[[Any, Config, str], bool] = _bank_month_readings
+    bank_readings: Callable[[Any, Config, str], MonthReading] = bank_month_readings
 
 
 @dataclass
@@ -364,6 +330,7 @@ class LibraryFill:
         self._prepared = 0
         self._readings = 0
         self._readings_skipped = 0
+        self._month_unanswered = False
         self._reached: str | None = None
         self._captions_checked = False
 
@@ -376,6 +343,8 @@ class LibraryFill:
                 self._months = self._survey()
                 for month in self._months:
                     self._fill_month(month)
+            if self._month_unanswered:
+                raise _EndpointDown(("the text model",))
         except PipelineCancelled:
             ended = self._stop.reason or FillEnd.DEADLINE
         except _EndpointDown as down:
@@ -444,15 +413,11 @@ class LibraryFill:
         self._read_month(month)
 
     def _read_month(self, month: _Month) -> None:
-        """Bank one month's readings; one that raises is left owed and the older ones go on."""
-        from immich_memories.analysis.judgments.text_failures import reader_unreachable
-
+        """Bank one month's readings; only a service that is down keeps the older ones waiting."""
         try:
-            answered = self._ports.bank_readings(self._client, self._config, month.key)
+            outcome = self._ports.bank_readings(self._client, self._config, month.key)
         except Exception as error:  # WHY: one month's bad data must not end every night here
-            if reader_unreachable(error):
-                raise _EndpointDown(("the text model",)) from error
-            if _ends_every_month(error):
+            if _immich_or_store_failed(error):
                 raise
             logger.warning(
                 "Library preparation: the readings of %s were skipped on %s",
@@ -461,10 +426,27 @@ class LibraryFill:
             )
             self._readings_skipped += 1
             return
-        if not answered:
-            raise _EndpointDown(("the text model",))
+        if outcome is MonthReading.DOWN:
+            # One month alone cannot prove it: its only request may be one the model never
+            # finishes. The next month that asks something settles it.
+            if self._month_unanswered:
+                raise _EndpointDown(("the text model",))
+            self._month_unanswered = True
+            return
+        if self._month_unanswered and outcome is not MonthReading.SETTLED:
+            self._month_unanswered = False
+            self._readings_skipped += 1
+        if outcome is MonthReading.LATER:
+            logger.warning(
+                "Library preparation: the text model's requests for %s failed; "
+                "it is left for the next run",
+                month.key,
+            )
+            self._readings_skipped += 1
+            return
         month.wants_reading = False
-        self._readings += 1
+        if outcome is MonthReading.BANKED:
+            self._readings += 1
 
     def _fill_batch(self, batch: Sequence[Source]) -> None:
         ids = [_id(source) for source in batch]
@@ -487,7 +469,7 @@ class LibraryFill:
             self._note_owed(batch)
             self._prepared += len(before - self._owed.of(ids))
         if result is not None:
-            _raise_if_down(result, facts, self._owed.facts)
+            _raise_if_down(self._client, result, facts)
 
     def _report(self, started: datetime, ended: FillEnd) -> FillReport:
         months = self._months
@@ -513,19 +495,27 @@ def _batches(items: Sequence[Source], size: int) -> Iterator[Sequence[Source]]:
         yield items[start : start + size]
 
 
-def _raise_if_down(result: PreparationResult, asked: Sequence[Source], owed: set[str]) -> None:
-    """A pass that prepared none of what it was asked and failed says its service is down.
+def _raise_if_down(client, result: PreparationResult, asked: Sequence[Source]) -> None:
+    """End the fill when a service is down, never because a pass prepared nothing.
 
-    Pictures Immich itself won't serve don't count: no service can prepare them, and one left
-    alone in a pass must not end every night's fill at the same place. Nor does a Live Photo
-    clip Immich won't serve: its failure names the clip, not a picture asked or a service.
+    A failure that names a picture asked is about that picture: it stays owed for the next
+    night, and one left alone in a pass must not end every night's fill at the same place. A
+    failure that names a producer is the producer's. When Immich failed to answer about a
+    picture, one more request tells a picture it cannot serve from a server that is down; the
+    caption pass asks its own server the same question at the start of the next pass.
     """
+    from immich_memories.api.immich import ImmichAPIError, ImmichStoppedAnswering
+
     asked_ids = {_id(source) for source in asked}
-    servable = [s for s in asked if _id(s) not in result.unservable_sources]
-    prepared_none = bool(servable) and all(_id(source) in owed for source in servable)
-    own = [key for key in result.failures if key.partition(":")[2] in ("", *asked_ids)]
-    if result.producer_failures or (own and prepared_none):
-        raise _EndpointDown(sorted({key.split(":", 1)[0] for key in result.failures}))
+    named = {key for key in result.failures if key.partition(":")[2] in asked_ids}
+    others = {key: why for key, why in result.failures.items() if key not in named}
+    if replace(result, failures=others).producer_failures:
+        raise _EndpointDown(sorted({key.split(":", 1)[0] for key in others}))
+    if any(key.startswith(("preview:", "faces:")) for key in named):
+        try:
+            client.get_server_info()
+        except (ImmichAPIError, ImmichStoppedAnswering) as error:
+            raise _EndpointDown(("Immich",)) from error
 
 
 def _now() -> datetime:

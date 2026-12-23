@@ -1510,6 +1510,7 @@ src/immich_memories/
 │   ├── scheduler_in_use.py     # Which scheduler drives auto runs: built-in timer, system unit or external trigger
 │   ├── library_fill.py         # After the scheduled film: prepare unprepared pictures newest first until
 │   │                           # automation.prepare_hours; yields to a live run, resumes from the store
+│   ├── month_readings.py       # One month's readings for the fill: banked, settled, later, or the model down
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry
