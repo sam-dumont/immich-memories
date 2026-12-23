@@ -1534,6 +1534,8 @@ features:
       - tests/integration/photos/test_photo_encoder_contract.py::test_sdr_photo_keeps_brightness_and_saturation_without_hevc
       - tests/integration/photos/test_photo_levels_real.py::test_an_sdr_film_keeps_the_photos_levels
       - tests/integration/photos/test_photo_levels_real.py::test_photo_white_lands_at_diffuse_white_in_an_hdr_film
+      - tests/integration/photos/test_photo_levels_real.py::test_a_gain_mapped_photo_keeps_its_levels_in_every_film
+      - tests/integration/photos/test_photo_levels_real.py::test_a_photo_without_a_gain_map_keeps_white_in_every_film
   - id: render.software-retry-keeps-picture
     promise: "When a hardware encoder fails mid-film, the software retry keeps every clip's picture."
     doc: run/hardware.md#backends

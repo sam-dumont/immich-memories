@@ -234,6 +234,10 @@ def photo_filter_chain(
     A gain-mapped source arrives as 16-bit linear at its own peak and leaves as
     PQ. An 8-bit sRGB source leaves as PQ at 203 nits for an HDR clip, and as
     BT.709 SDR otherwise.
+
+    WHY r=tv: left out, zscale picks the range itself. FFmpeg 7 and later write limited,
+    FFmpeg 6.1 (Ubuntu 24.04, the CUDA inference image) full, and every step after this
+    reads limited: photos came out brighter and more contrasted.
     """
     if not gain_map_hdr and not hdr_film:
         # WHY (#2344): a source that was never HDR must not pass through PQ and
@@ -250,7 +254,7 @@ def photo_filter_chain(
             f"zscale=t=smpte2084:tin=linear"
             f":p=bt2020:pin={primaries}"
             f":m=bt2020nc:min=bt709"
-            f":npl={peak_nits}"
+            f":npl={peak_nits}:r=tv"
             f",format=yuv420p10le"
         )
     # A photograph with no gain map still gets PQ, at SDR reference white.
@@ -258,7 +262,7 @@ def photo_filter_chain(
         "zscale=t=smpte2084:tin=iec61966-2-1"
         ":p=bt2020:pin=bt709"
         ":m=bt2020nc:min=bt709"
-        ":npl=203"
+        ":npl=203:r=tv"
         ",format=yuv420p10le"
     )
 

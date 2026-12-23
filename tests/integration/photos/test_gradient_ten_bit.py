@@ -48,4 +48,6 @@ def test_a_hdr_ramp_is_within_one_ten_bit_code_and_keeps_its_levels(
 
     assert np.abs(new.astype(int) - old.astype(int)).max() <= 1
     row = HEIGHT // 2
-    assert len(np.unique(new[row])) >= len(np.unique(old[row]))
+    # WHY one spare: codes may differ by one above, so a tie rounded the other way can close
+    # a single code (201 of 202 on x86). An 8-bit picture loses 29 or more on these ramps.
+    assert len(np.unique(new[row])) >= len(np.unique(old[row])) - 1
