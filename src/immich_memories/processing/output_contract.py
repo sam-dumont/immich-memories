@@ -17,6 +17,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
+from immich_memories.processing.ffmpeg_runner import read_progress_values
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.progress_text import Stage, coded, stage_text
 from immich_memories.tracking.timed import timed
@@ -54,7 +55,6 @@ _DECODE_PROGRESS_INTERVAL_SECONDS = 60.0
 # One progress block every 30 s keeps an eleven-hour check's file under a
 # megabyte, and each poll reads only its tail, where the latest block is.
 _DECODE_STATS_PERIOD = "30"
-_PROGRESS_TAIL_BYTES = 4096
 _UNSUPPORTED_FSYNC_ERRNOS = frozenset(
     {errno.EINVAL, getattr(errno, "ENOSYS", errno.EINVAL), getattr(errno, "ENOTSUP", errno.EINVAL)}
 )
@@ -263,28 +263,8 @@ def _clock(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{secs:02d}" if hours else f"{minutes}:{secs:02d}"
 
 
-def _progress_values(progress_file: Path) -> dict[str, str]:
-    """Return the latest value of each key ffmpeg wrote to its progress file."""
-    try:
-        with progress_file.open("rb") as handle:
-            size = handle.seek(0, os.SEEK_END)
-            handle.seek(max(0, size - _PROGRESS_TAIL_BYTES))
-            text = handle.read().decode("utf-8", errors="replace")
-    except OSError:
-        return {}
-    lines = text.splitlines()
-    if size > _PROGRESS_TAIL_BYTES:
-        lines = lines[1:]
-    values: dict[str, str] = {}
-    for line in lines:
-        key, separator, value = line.partition("=")
-        if separator:
-            values[key.strip()] = value.strip()
-    return values
-
-
 def _report_decode_progress(progress_file: Path, duration: float, check: DecodeCheck) -> None:
-    raw = _progress_values(progress_file).get("out_time_us", "")
+    raw = read_progress_values(progress_file).get("out_time_us", "")
     decoded = int(raw) / 1_000_000 if raw.isdecimal() else 0.0
     message = coded(Stage.RENDER_CHECK_DECODED, done=_clock(decoded), total=_clock(duration))
     logger.info(stage_text(message))
@@ -293,7 +273,7 @@ def _report_decode_progress(progress_file: Path, duration: float, check: DecodeC
 
 
 def _decoded_frame_count(progress_file: Path) -> int:
-    values = _progress_values(progress_file)
+    values = read_progress_values(progress_file)
     raw_count = values.get("frame")
     if values.get("progress") != "end" or raw_count is None:
         raise InvalidOutputArtifact("ffmpeg is missing decoded frame evidence")

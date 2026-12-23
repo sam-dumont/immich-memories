@@ -17,7 +17,6 @@ from immich_memories.processing.ffmpeg_runner import AssemblyContext, write_fram
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
 from immich_memories.processing.hdr_utilities import get_colorspace_filter
-from immich_memories.titles.ffmpeg_pipe import StderrDrain
 
 logger = logging.getLogger(__name__)
 
@@ -162,7 +161,7 @@ class TitleBackgroundRenderer:
                 frame_count += 1
 
         try:
-            returncode, stderr = write_frames_to_ffmpeg(cmd, _frames(), wait_timeout=30)
+            returncode, stderr = write_frames_to_ffmpeg(cmd, _frames())
             if returncode == 0 and output_path.exists():
                 logger.info(
                     f"Pre-rendered first clip ({frame_count} frames, "
@@ -261,24 +260,11 @@ class TitleBackgroundRenderer:
             for frame in decoder:
                 tail_frames.append(bytes(frame.data))
 
-            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-            # WHY drained: writing frames to stdin while stderr fills its pipe
-            # buffer deadlocks both sides — the failure titles/ffmpeg_pipe.py
-            # exists to document. Without it this stalls until the 30s wait
-            # expires and the ending is silently dropped.
-            drain = StderrDrain(proc).start()
-            try:
-                for frame_data in tail_frames:
-                    proc.stdin.write(frame_data)  # type: ignore[union-attr]
-                proc.stdin.close()  # type: ignore[union-attr]
-                proc.wait(timeout=30)
-            finally:
-                stderr_tail = drain.stop()
-
-            if proc.returncode == 0 and output_path.exists():
+            returncode, stderr = write_frames_to_ffmpeg(cmd, tail_frames)
+            if returncode == 0 and output_path.exists():
                 logger.info(f"Pre-rendered last clip for ending: {output_path}")
                 return output_path
-            logger.warning("Pre-render of last clip failed: %s", stderr_tail[-400:])
+            logger.warning("Pre-render of last clip failed: %s", stderr[-400:])
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             logger.warning("Failed to pre-render last clip: %s", e, exc_info=True)
         return None

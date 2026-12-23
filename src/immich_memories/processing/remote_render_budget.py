@@ -17,7 +17,8 @@ _SECONDS_PER_FILM_SECOND = 10.0
 # Twelve hours: past this, a film is better rendered on a bigger machine than waited for.
 CEILING_SECONDS = 12 * 3600.0
 # The worker reports progress at least once a source, title or encoded second. Twenty silent
-# minutes is a stuck render, not a slow one.
+# minutes is a stuck render, not a slow one. One FFmpeg run is held to the same silence
+# (`ffmpeg_runner`), whatever its length, size, rate or the machine's speed.
 STALL_SECONDS = 20 * 60.0
 
 
@@ -37,13 +38,14 @@ class StallGuard:
     A queued job is waiting for the lane, not stuck, so it never counts as stalled.
     """
 
-    def __init__(self, now: float):
+    def __init__(self, now: float, seconds: float = STALL_SECONDS):
+        self._seconds = seconds
         self._heard: object = None
         self._since = now
 
     def stalled(self, *, running: bool, progress: object, now: float) -> bool:
-        """Whether ``progress`` (any comparable report) has not moved for `STALL_SECONDS`."""
+        """Whether ``progress`` (any comparable report) has not moved for the guard's seconds."""
         if progress != self._heard or not running:
             self._heard, self._since = progress, now
             return False
-        return now - self._since >= STALL_SECONDS
+        return now - self._since >= self._seconds

@@ -5,16 +5,19 @@ from __future__ import annotations
 import contextlib
 import functools
 import logging
+import os
 import re
 import signal
 import subprocess
+import tempfile
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from threading import Event, Thread, Timer
+from threading import Event, Thread
 from typing import IO, Any
 
+from immich_memories.processing.remote_render_budget import STALL_SECONDS, StallGuard
 from immich_memories.processing.render_control import owned_child
 from immich_memories.progress_text import Stage, coded
 
@@ -22,9 +25,12 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "FFmpegProgress",
+    "FFmpegStalled",
     "AssemblyContext",
     "_parse_ffmpeg_time",
     "_parse_ffmpeg_progress",
+    "read_progress_values",
+    "run_ffmpeg",
     "run_ffmpeg_with_progress",
     "drain_stderr_tail",
     "ffmpeg_error_excerpt",
@@ -49,9 +55,12 @@ _THREAD_JOIN_SECONDS = 10.0
 TERMINATE_GRACE_SECONDS = 5.0
 KILL_GRACE_SECONDS = 5.0
 
-# The feed loop does real work per frame (Ken Burns rendering, decoding), so its
-# budget has to be a multiple of the wait that follows it, not the same number.
-_TOTAL_TIMEOUT_FACTOR = 10
+# How often the watchdog compares FFmpeg's progress with what it last saw.
+_WATCH_INTERVAL_SECONDS = 1.0
+_PROGRESS_TAIL_BYTES = 4096
+# What moves only when FFmpeg does work. Its progress block also carries a clock and a
+# rate, which change while it is stuck.
+_WORK_KEYS = ("frame", "out_time_us", "total_size")
 
 # What FFmpeg rewrites in place while it runs; never the reason it stopped.
 _PROGRESS_PREFIXES = ("size=", "frame=", "time=")
@@ -229,34 +238,122 @@ def _feed_frames(stdin: IO[bytes], frames: Iterable[bytes | bytearray | memoryvi
             stdin.close()
 
 
-def _arm_kill_watchdog(process: subprocess.Popen[Any], deadline: float) -> tuple[Timer, Event]:
-    """Kill the child once the whole operation outlives ``deadline``.
+class FFmpegStalled(subprocess.TimeoutExpired):
+    """FFmpeg stopped moving and was ended; a slow run that still moves never raises this."""
 
-    One timer for the call rather than a check per frame: a write blocked on a
-    full pipe cannot look at a clock, and nothing but the child's end of that
-    pipe going away will wake it.
+    def __init__(self, cmd: list[str], seconds: float, last_frame: str | None):
+        super().__init__(cmd, seconds)
+        self.last_frame = last_frame
+
+    def __str__(self) -> str:
+        reached = f" after frame {self.last_frame}" if self.last_frame else ""
+        return f"FFmpeg made no progress for {self.timeout:g} seconds{reached} and was stopped"
+
+
+def read_progress_values(progress_file: Path) -> dict[str, str]:
+    """Return the latest value of each key ffmpeg wrote to its progress file."""
+    try:
+        with progress_file.open("rb") as handle:
+            size = handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, size - _PROGRESS_TAIL_BYTES))
+            text = handle.read().decode("utf-8", errors="replace")
+    except OSError:
+        return {}
+    lines = text.splitlines()
+    if size > _PROGRESS_TAIL_BYTES:
+        lines = lines[1:]
+    values: dict[str, str] = {}
+    for line in lines:
+        key, separator, value = line.partition("=")
+        if separator:
+            values[key.strip()] = value.strip()
+    return values
+
+
+class _Watch:
+    """What a watched FFmpeg run last reported, and whether it was ended for standing still."""
+
+    def __init__(self, cmd: list[str], progress_file: Path):
+        self.cmd = [cmd[0], "-progress", str(progress_file), *cmd[1:]]
+        self.frames_fed = 0
+        self._progress_file = progress_file
+        self._seconds = STALL_SECONDS
+        self._stalled = Event()
+        self._last_frame: str | None = None
+
+    def _work_done(self) -> tuple[object, ...]:
+        values = read_progress_values(self._progress_file)
+        self._last_frame = values.get("frame")
+        return (self.frames_fed, *(values.get(key) for key in _WORK_KEYS))
+
+    def _run(self, process: subprocess.Popen[Any], done: Event) -> None:
+        guard = StallGuard(time.monotonic(), self._seconds)
+        while not done.wait(min(_WATCH_INTERVAL_SECONDS, self._seconds / 4)):
+            if process.poll() is not None:
+                return
+            if guard.stalled(running=True, progress=self._work_done(), now=time.monotonic()):
+                self._stalled.set()
+                with contextlib.suppress(OSError):
+                    process.kill()
+                return
+
+    @contextlib.contextmanager
+    def over(self, process: subprocess.Popen[Any]) -> Iterator[None]:
+        """Own ``process`` for the block: end it if it stalls, and always reap it.
+
+        A thread rather than a check between frames: a write blocked on a full pipe
+        cannot look at a clock, and only the child's end of that pipe going away wakes it.
+        """
+        done = Event()
+        watchdog = Thread(target=self._run, args=(process, done), name="ffmpeg-stall", daemon=True)
+        watchdog.start()
+        try:
+            with owned_child(process):
+                yield
+        except OSError:
+            # Writing to the child the watchdog just killed fails with EPIPE. The
+            # stall is the honest story, and it is told below.
+            if not self._stalled.is_set():
+                raise
+        finally:
+            done.set()
+            watchdog.join(timeout=_THREAD_JOIN_SECONDS)
+            stop_owned_process(process)
+        if self._stalled.is_set():
+            raise FFmpegStalled(self.cmd, self._seconds, self._last_frame)
+
+
+@contextlib.contextmanager
+def _watched(cmd: list[str]) -> Iterator[_Watch]:
+    """A watch for one run of ``cmd``, with the scratch file its progress goes to."""
+    with tempfile.TemporaryDirectory(prefix="immich-memories-ffmpeg-") as scratch:
+        yield _Watch(cmd, Path(scratch) / "progress")
+
+
+def run_ffmpeg(cmd: list[str], *, text: bool = True) -> subprocess.CompletedProcess[Any]:
+    """Run FFmpeg to its end, however slow, and capture its output.
+
+    The render's replacement for ``subprocess.run(..., timeout=N)``: a limit in seconds
+    guesses the machine's speed and lost whole films on slow ones. Only a run whose frame,
+    time and size all stand still for `STALL_SECONDS` is ended, with `FFmpegStalled` (a
+    ``subprocess.TimeoutExpired``).
     """
-    expired = Event()
-
-    def _expire() -> None:
-        if process.poll() is not None:
-            return
-        expired.set()
-        with contextlib.suppress(OSError):
-            process.kill()
-
-    watchdog = Timer(deadline, _expire)
-    watchdog.daemon = True
-    watchdog.start()
-    return watchdog, expired
+    with _watched(cmd) as watch:
+        process = subprocess.Popen(  # noqa: S603
+            watch.cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        with watch.over(process):
+            output = process.communicate()
+    stdout, stderr = (part.decode(errors="replace") for part in output) if text else output
+    return subprocess.CompletedProcess(cmd, process.returncode, stdout, stderr)
 
 
 def write_frames_to_ffmpeg(
     cmd: list[str],
     frames: Iterable[bytes | bytearray | memoryview],
     *,
-    wait_timeout: float,
-    total_timeout: float | None = None,
     stderr_limit: int = FFMPEG_STDERR_TAIL_BYTES,
 ) -> tuple[int, str]:
     """Feed frames to FFmpeg's stdin while draining its stderr, and report both.
@@ -267,50 +364,38 @@ def write_frames_to_ffmpeg(
     full, and the writer blocks forever at 0% CPU. Reading stderr after wait()
     is too late by definition.
 
-    Two deadlines, because they bound different things. ``wait_timeout`` bounds
-    the wait after the last frame, when only FFmpeg is still working.
-    ``total_timeout`` bounds the whole operation including the feed loop, where
-    a blocked ``write`` would otherwise wait forever (#883); it defaults to ten
-    times ``wait_timeout``, since feeding frames is the long part. Exceeding
-    either one raises ``subprocess.TimeoutExpired``, and the child is killed and
-    reaped first.
+    A slow feed or a slow encode takes the time it needs. When no frame goes in and
+    FFmpeg's own progress stands still for `STALL_SECONDS`, during the feed loop or
+    after it (#883), the child is killed and reaped and `FFmpegStalled` is raised.
 
     Returns the exit code and the tail of stderr. stdin is closed and the reader
     joined even when the frame iterator raises, so a failure part-way through
     cannot leak the process.
     """
-    deadline = wait_timeout * _TOTAL_TIMEOUT_FACTOR if total_timeout is None else total_timeout
-    process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert process.stdin is not None
-    assert process.stderr is not None
-
     tail = bytearray()
-    reader = Thread(
-        target=drain_stderr_tail,
-        args=(process.stderr, tail),
-        kwargs={"limit": stderr_limit},
-        daemon=True,
-    )
-    reader.start()
-    watchdog, expired = _arm_kill_watchdog(process, deadline)
+    with _watched(cmd) as watch:
 
-    try:
-        with owned_child(process):
-            _feed_frames(process.stdin, frames)
-            process.wait(timeout=wait_timeout)
-    except OSError:
-        # Writing to the child the watchdog just killed fails with EPIPE. The
-        # deadline is the honest story, and it is told below.
-        if not expired.is_set():
-            raise
-    finally:
-        watchdog.cancel()
-        watchdog.join(timeout=_THREAD_JOIN_SECONDS)
-        stop_owned_process(process)
-        reader.join(timeout=_THREAD_JOIN_SECONDS)
+        def counted() -> Iterator[bytes | bytearray | memoryview]:
+            for frame in frames:
+                yield frame
+                watch.frames_fed += 1
 
-    if expired.is_set():
-        raise subprocess.TimeoutExpired(cmd, deadline)
+        process = subprocess.Popen(watch.cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
+        assert process.stdin is not None
+        assert process.stderr is not None
+        reader = Thread(
+            target=drain_stderr_tail,
+            args=(process.stderr, tail),
+            kwargs={"limit": stderr_limit},
+            daemon=True,
+        )
+        reader.start()
+        try:
+            with watch.over(process):
+                _feed_frames(process.stdin, counted())
+                process.wait()
+        finally:
+            reader.join(timeout=_THREAD_JOIN_SECONDS)
     return process.returncode, bytes(tail).decode(errors="replace").strip()
 
 
@@ -517,31 +602,26 @@ def run_ffmpeg_with_progress(
     if "-stats" not in cmd:
         cmd = cmd[:1] + ["-stats"] + cmd[1:]
 
-    process = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        universal_newlines=True,
-        bufsize=1,
-    )
-
     stderr_lines: list[str] = []
-
-    stderr_thread = Thread(
-        target=_drain_stderr_pipe,
-        args=(process.stderr, stderr_lines, total_duration, progress_callback),
-    )
-
-    _add_streamlit_ctx(stderr_thread)
-    stderr_thread.start()
-
-    try:
-        process.wait(timeout=3600)
-    except subprocess.TimeoutExpired:
-        raise RuntimeError("FFmpeg process timed out after 1 hour")
-    finally:
-        stop_owned_process(process)
-        stderr_thread.join(timeout=_THREAD_JOIN_SECONDS)
+    with _watched(cmd) as watch:
+        process = subprocess.Popen(
+            watch.cmd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            universal_newlines=True,
+            bufsize=1,
+        )
+        stderr_thread = Thread(
+            target=_drain_stderr_pipe,
+            args=(process.stderr, stderr_lines, total_duration, progress_callback),
+        )
+        _add_streamlit_ctx(stderr_thread)
+        stderr_thread.start()
+        try:
+            with watch.over(process):
+                process.wait()
+        finally:
+            stderr_thread.join(timeout=_THREAD_JOIN_SECONDS)
 
     return subprocess.CompletedProcess(
         args=cmd,

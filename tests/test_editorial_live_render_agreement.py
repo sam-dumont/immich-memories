@@ -307,7 +307,8 @@ def test_strict_merge_never_filters_sources_or_rewrites_video_trims(source, tmp_
     monkeypatch.setattr(live_photo_merger, "align_clips_spectrogram", forbidden)
     monkeypatch.setattr(live_photo_merger, "probe_clip_has_audio", lambda _path: True)
     monkeypatch.setattr(live_photo_merger, "build_merge_command", command)
-    monkeypatch.setattr("subprocess.run", fake_run)
+    # WHY: replaces the FFmpeg run.
+    monkeypatch.setattr(downloads, "run_ffmpeg", fake_run)
     assert (
         downloads._try_merge_burst(
             paths,

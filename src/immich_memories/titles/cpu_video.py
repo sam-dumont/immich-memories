@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 import math
-import subprocess
 import tempfile
 import time
 from collections.abc import Callable
@@ -14,6 +13,7 @@ import numpy as np
 from PIL import Image
 
 from immich_memories.processing.encoding_plan import EncodingPlan
+from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
 
@@ -116,11 +116,9 @@ def create_title_video(
         cmd = with_cpu_threads(
             apply_hardware_encode(cmd, pixel_format=plan.pixel_format, video_label="video")
         )
-        result = subprocess.run(cmd, capture_output=True, timeout=max(60, duration * 30))
+        result = run_ffmpeg(cmd)
         if result.returncode:
-            raise RuntimeError(
-                f"CPU title encode failed: {result.stderr.decode(errors='replace')[-2000:]}"
-            )
+            raise RuntimeError(f"CPU title encode failed: {result.stderr[-2000:]}")
     finished = time.perf_counter()
     logger.info(
         "CPU animated titles: synthesis %.2fs; encode %.2fs; %dx%d, %g fps, %.2fs",

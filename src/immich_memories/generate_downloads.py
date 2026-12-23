@@ -13,6 +13,7 @@ import httpx
 from immich_memories.api.asset_service import large_original_size
 from immich_memories.api.immich import ImmichAPIError
 from immich_memories.api.models import AssetType
+from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.live_material import MIN_LIVE_MOTION_SECONDS
 from immich_memories.processing.preparation_fallbacks import note_fallback
 from immich_memories.security import sanitize_client_error, sanitize_error_message
@@ -491,9 +492,7 @@ def _run_merge(
     """Run the merge; one that fails on the GPU's decoder or encoder runs again in software."""
     for hardware in dict.fromkeys((hardware_enabled, False)):
         try:
-            result = subprocess.run(  # noqa: S603
-                command(hardware), capture_output=True, text=True, timeout=300
-            )
+            result = run_ffmpeg(command(hardware))
         except (OSError, subprocess.SubprocessError) as e:
             logger.warning(f"Live photo merge error: {e}")
             continue

@@ -405,10 +405,10 @@ class TestExtractWithReencode:
         output = tmp_path / "out.mp4"
         extractor = ClipExtractor(tmp_path, config=config)
 
-        # WHY: subprocess.run calls ffmpeg, validate_video_path checks filesystem
+        # WHY: run_ffmpeg calls ffmpeg, validate_video_path checks filesystem
         # WHY: _get_hw_caps probes ffmpeg for HW accel — mock to avoid subprocess calls
         with (
-            patch("immich_memories.processing.clips.subprocess.run") as mock_run,
+            patch("immich_memories.processing.clips.run_ffmpeg") as mock_run,
             patch(
                 "immich_memories.processing.clips.validate_video_path",
                 return_value=segment.source_path,
@@ -436,10 +436,9 @@ class TestExtractWithReencode:
                 return MagicMock(returncode=1, stderr="hw error")
             return MagicMock(returncode=0)
 
+        # WHY: replaces the FFmpeg runs, the path check and the hardware probe.
         with (
-            patch(
-                "immich_memories.processing.clips.subprocess.run", side_effect=mock_run_side_effect
-            ),
+            patch("immich_memories.processing.clips.run_ffmpeg", side_effect=mock_run_side_effect),
             patch(
                 "immich_memories.processing.clips.validate_video_path",
                 return_value=segment.source_path,

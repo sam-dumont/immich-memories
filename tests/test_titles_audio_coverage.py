@@ -652,8 +652,8 @@ class TestExtractBlurredFrame:
     def test_extraction_failure_returns_none(self):
         from immich_memories.titles.rendering_service import RenderingService
 
-        # WHY: mock subprocess.run to simulate ffmpeg failure (imported inside method)
-        with patch("subprocess.run") as mock_run:
+        # WHY: simulate an ffmpeg failure
+        with patch("immich_memories.titles.rendering_service.run_ffmpeg") as mock_run:
             mock_run.return_value = MagicMock(returncode=1)
             result = RenderingService._extract_blurred_frame(Path("/fake.mp4"), 100, 100)
             assert result is None
@@ -661,8 +661,11 @@ class TestExtractBlurredFrame:
     def test_extraction_exception_returns_none(self):
         from immich_memories.titles.rendering_service import RenderingService
 
-        # WHY: mock subprocess.run to simulate missing ffmpeg
-        with patch("subprocess.run", side_effect=OSError("ffmpeg not found")):
+        # WHY: simulate missing ffmpeg
+        with patch(
+            "immich_memories.titles.rendering_service.run_ffmpeg",
+            side_effect=OSError("ffmpeg not found"),
+        ):
             result = RenderingService._extract_blurred_frame(Path("/fake.mp4"), 100, 100)
             assert result is None
 

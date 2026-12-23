@@ -350,10 +350,8 @@ def test_fast_map_feeds_one_bounded_stream_and_reuses_static_plate_bytes(tmp_pat
 
     captured = []
 
-    def encode(cmd, frames, **bounds):
+    def encode(cmd, frames):
         captured.extend(frames)
-        assert bounds["total_timeout"] == 210
-        assert bounds["wait_timeout"] <= bounds["total_timeout"]
         return 0, ""
 
     with (

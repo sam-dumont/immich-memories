@@ -751,12 +751,7 @@ def _pipe_map_plates(
         "-movflags", "+faststart", str(output_path),
     ]  # fmt: skip
     cmd = with_cpu_threads(apply_hardware_encode(cmd, pixel_format=plan.pixel_format))
-    code, tail = write_frames_to_ffmpeg(
-        cmd,
-        _plate_frames(plates, total, fps, arrival, fade),
-        wait_timeout=60,
-        total_timeout=max(60, duration * 30),
-    )
+    code, tail = write_frames_to_ffmpeg(cmd, _plate_frames(plates, total, fps, arrival, fade))
     if code:
         raise RuntimeError(f"Map plates FFmpeg failed: {tail[-2000:]}")
     if frame_progress is not None:
