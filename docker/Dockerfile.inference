@@ -14,11 +14,13 @@
 # the smaller image and fetches weights into /cache when downloads are enabled.
 
 ARG DEVICE=cpu
-# WHY digests: a mutable tag is a supply-chain hole, and the app image pins the
-# same python base — bump the two together.
+# WHY digests: a mutable tag is a supply-chain hole. Both variants run on the app
+# image's own base, at the same digest: that is where FFmpeg comes from (Debian's
+# package), so a film rendered here matches one rendered by the app (#3247). Bump
+# the two together (tests/test_inference_image_contract.py).
 ARG PYTHON_BASE=python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
-# Must provide CUDA 12 and cuDNN 9: that is what the onnxruntime-gpu wheels are
-# built against.
+# Only its CUDA libraries ship, not its Ubuntu. Must provide CUDA 12 and cuDNN 9: that
+# is what the onnxruntime-gpu wheels are built against.
 ARG CUDA_BASE=nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04@sha256:ac55d124da4882b497f732d8dfd9a702d5447a5f29d08d56da6f64f0a1eb34bc
 
 ARG CAPTION_RUNTIME=ghcr.io/ggml-org/llama.cpp:server-cuda-b10920@sha256:6b4e57594fbb8fb1111bfe64a470570586bb4649a1d38647680a4ec3ed159695
@@ -51,27 +53,12 @@ RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     && rm -rf /var/lib/apt/lists/*
 
 
-FROM ${CUDA_BASE} AS builder-cuda
+FROM ${PYTHON_BASE} AS builder-cuda
 
-# The CUDA images ship no Python at all, and Ubuntu 24.04's is 3.12. The image
-# runs the same minor version as PYTHON_BASE (`make python-versions-check`): uv
-# installs a standalone CPython into /opt/python, checked against the SHA-256 uv
-# itself carries for that build, and the system Python only bootstraps uv.
-ARG CUDA_PYTHON=3.13.16
 RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     sh /tmp/apt-install.sh \
     build-essential \
-    python3 \
-    python3-venv \
     && rm -rf /var/lib/apt/lists/*
-RUN --mount=type=bind,source=docker/uv-requirements.txt,target=/tmp/uv-requirements.txt \
-    python3 -m venv /tmp/uv-bootstrap && \
-    /tmp/uv-bootstrap/bin/pip install --no-cache-dir --require-hashes -r /tmp/uv-requirements.txt && \
-    /tmp/uv-bootstrap/bin/uv python install --install-dir /opt/python "${CUDA_PYTHON}" && \
-    ln -s /opt/python/cpython-"${CUDA_PYTHON}"-linux-*-gnu /opt/python/current && \
-    /opt/python/current/bin/python3 --version && \
-    rm -rf /tmp/uv-bootstrap
-ENV PATH=/opt/python/current/bin:$PATH
 # The device extra locks a CUDA 12 / cuDNN 9-compatible runtime.
 ENV INFERENCE_EXTRA=editorial-cuda
 ENV TORCH_INDEX=cu126
@@ -136,20 +123,36 @@ RUN HF_HUB_CACHE=/opt/immich-models/huggingface TORCH_HOME=/opt/immich-models/to
 RUN IMMICH_MEMORIES_FONTS_DIR=/opt/immich-models/fonts python -c "from immich_memories.titles.script_fonts import install_script_fonts; install_script_fonts()"
 
 
+# cuDNN and NCCL sit among Ubuntu's own libraries. COPY follows a symlink it is handed, so
+# they are gathered in a directory first; the CUDA tree itself is copied as it is.
+FROM ${CUDA_BASE} AS cuda-libraries
+RUN mkdir /opt/cuda-extra /opt/cuda-licenses && \
+    cp -a /usr/lib/x86_64-linux-gnu/libcudnn* /usr/lib/x86_64-linux-gnu/libnccl* /opt/cuda-extra/ && \
+    cp /NGC-DL-CONTAINER-LICENSE /opt/cuda-licenses/ && \
+    cd /usr/share/doc && cp -r cuda-* libcu*-12* libnccl2 libnpp-* libnv*-12-8 /opt/cuda-licenses/
+
+
 # ─── runtime ─────────────────────────────────────────────────────────────────
 FROM ${PYTHON_BASE} AS prod-cpu
 ENV IMMICH_MEMORIES_INFERENCE_DETECTOR_CACHE_DIR=/cache/huggingface
 ENV TORCH_HOME=/cache/torch
 
 
-FROM ${CUDA_BASE} AS prod-cuda
-# The virtual environment copied below refers to its interpreter by path, and
-# the CUDA images ship none: the builder's interpreter comes along at that path.
+FROM ${PYTHON_BASE} AS prod-cuda
 RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
+    --mount=type=bind,source=docker/check-ffmpeg.sh,target=/tmp/check-ffmpeg.sh \
     sh /tmp/apt-install.sh \
     ffmpeg libgomp1 \
+    && sh /tmp/check-ffmpeg.sh \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=builder /opt/python /opt/python
+COPY --from=cuda-libraries /usr/local/cuda-12.8 /usr/local/cuda-12.8
+COPY --from=cuda-libraries /opt/cuda-extra /usr/local/cuda-12.8/targets/x86_64-linux/lib
+COPY --from=cuda-libraries /opt/cuda-licenses /usr/share/licenses/nvidia-cuda
+RUN ln -s cuda-12.8 /usr/local/cuda
+# What NVIDIA's image declares: the container toolkit starts it with every GPU, on a
+# driver for CUDA 12.8 or an older branch the bundled compatibility library covers.
+ENV NVIDIA_VISIBLE_DEVICES=all
+ENV NVIDIA_REQUIRE_CUDA="cuda>=12.8 brand=unknown,driver>=470,driver<471 brand=grid,driver>=470,driver<471 brand=tesla,driver>=470,driver<471 brand=nvidia,driver>=470,driver<471 brand=quadro,driver>=470,driver<471 brand=quadrortx,driver>=470,driver<471 brand=nvidiartx,driver>=470,driver<471 brand=vapps,driver>=470,driver<471 brand=vpc,driver>=470,driver<471 brand=vcs,driver>=470,driver<471 brand=vws,driver>=470,driver<471 brand=cloudgaming,driver>=470,driver<471 brand=unknown,driver>=535,driver<536 brand=grid,driver>=535,driver<536 brand=tesla,driver>=535,driver<536 brand=nvidia,driver>=535,driver<536 brand=quadro,driver>=535,driver<536 brand=quadrortx,driver>=535,driver<536 brand=nvidiartx,driver>=535,driver<536 brand=vapps,driver>=535,driver<536 brand=vpc,driver>=535,driver<536 brand=vcs,driver>=535,driver<536 brand=vws,driver>=535,driver<536 brand=cloudgaming,driver>=535,driver<536 brand=unknown,driver>=550,driver<551 brand=grid,driver>=550,driver<551 brand=tesla,driver>=550,driver<551 brand=nvidia,driver>=550,driver<551 brand=quadro,driver>=550,driver<551 brand=quadrortx,driver>=550,driver<551 brand=nvidiartx,driver>=550,driver<551 brand=vapps,driver>=550,driver<551 brand=vpc,driver>=550,driver<551 brand=vcs,driver>=550,driver<551 brand=vws,driver>=550,driver<551 brand=cloudgaming,driver>=550,driver<551 brand=unknown,driver>=560,driver<561 brand=grid,driver>=560,driver<561 brand=tesla,driver>=560,driver<561 brand=nvidia,driver>=560,driver<561 brand=quadro,driver>=560,driver<561 brand=quadrortx,driver>=560,driver<561 brand=nvidiartx,driver>=560,driver<561 brand=vapps,driver>=560,driver<561 brand=vpc,driver>=560,driver<561 brand=vcs,driver>=560,driver<561 brand=vws,driver>=560,driver<561 brand=cloudgaming,driver>=560,driver<561 brand=unknown,driver>=565,driver<566 brand=grid,driver>=565,driver<566 brand=tesla,driver>=565,driver<566 brand=nvidia,driver>=565,driver<566 brand=quadro,driver>=565,driver<566 brand=quadrortx,driver>=565,driver<566 brand=nvidiartx,driver>=565,driver<566 brand=vapps,driver>=565,driver<566 brand=vpc,driver>=565,driver<566 brand=vcs,driver>=565,driver<566 brand=vws,driver>=565,driver<566 brand=cloudgaming,driver>=565,driver<566"
 COPY --from=bundled-cuda-models /opt/immich-models /opt/immich-models
 COPY --from=caption-runtime /app /opt/llama
 COPY docker/licenses/llama.cpp.LICENSE /opt/llama/LICENSE

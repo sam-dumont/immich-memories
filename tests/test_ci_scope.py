@@ -397,6 +397,8 @@ def test_the_audio_mixing_suite_also_runs_on_the_images_ffmpeg():
     assert (
         "contains(fromJSON(needs.changes.outputs.integration_suites), 'audio-mixing')" in condition
     )
+    # The framing of cropped iPhone clips is checked there too: 6.1 ignores the crop (#3247).
+    assert "contains(fromJSON(needs.changes.outputs.integration_suites), 'assembly')" in condition
     assert "make test-integration-audio-mixing-image-ffmpeg" in [s.get("run") for s in job["steps"]]
     ci_success = yaml_load(WORKFLOWS / "ci.yml")["jobs"]["ci-success"]
     assert "integration-image-ffmpeg" in ci_success["needs"]

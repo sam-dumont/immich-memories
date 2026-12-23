@@ -243,6 +243,13 @@ The FFmpeg lines around it name the cause:
 - `Cannot load libcuda.so.1`: the container didn't get the NVIDIA runtime. Add the GPU block and
   `NVIDIA_DRIVER_CAPABILITIES` from [NVIDIA](../run/hardware.md#nvidia) (on Kubernetes, the GPU
   overlay and the `nvidia` runtime class), then recreate the container.
+- `Cannot load libnvidia-encode.so.1` or `Cannot load libnvcuvid.so.1`: the container has the card
+  but not NVIDIA's video libraries. FFmpeg prints `minimum required Nvidia driver` next to it even
+  when your driver is current, so don't update the driver for this one. Add `video` to
+  `NVIDIA_DRIVER_CAPABILITIES` and use a container runtime that passes it on
+  ([NVIDIA](../run/hardware.md#nvidia)), then recreate the container.
+- `Driver does not support the required nvenc API version`: the driver on the host really is too
+  old. The app's own line gives the version you have and the one FFmpeg needs.
 - `Failed to initialise VAAPI connection: -1 (unknown libva error)`: no `/dev/dri` in the
   container, or its user isn't in the group that owns the render node. Pass `/dev/dri` and add
   the numeric group `stat -c '%g' /dev/dri/renderD128` prints, as in

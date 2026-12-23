@@ -32,7 +32,7 @@ def _tree(root: Path, overrides: dict[str, str] | None = None) -> Path:
             "FROM python:3.13-slim@sha256:bb\n"
         ),
         "docker/Dockerfile.inference": (
-            "ARG PYTHON_BASE=python:3.13-slim@sha256:bb\nARG CUDA_PYTHON=3.13.16\n"
+            "ARG PYTHON_BASE=python:3.13-slim@sha256:bb\nFROM ${PYTHON_BASE} AS prod-cuda\n"
         ),
         ".github/workflows/ci.yml": (
             "env:\n"
@@ -94,11 +94,11 @@ def test_an_image_on_another_python_is_named_with_its_line(checker, tmp_path: Pa
     ]
 
 
-def test_the_cuda_interpreter_and_ci_defaults_are_checked(checker, tmp_path: Path) -> None:
+def test_the_inference_images_and_ci_defaults_are_checked(checker, tmp_path: Path) -> None:
     root = _tree(
         tmp_path,
         {
-            "docker/Dockerfile.inference": "ARG PYTHON_BASE=python:3.13-slim@sha256:bb\nARG CUDA_PYTHON=3.12.9\n",
+            "docker/Dockerfile.inference": "ARG DEVICE=cpu\nARG PYTHON_BASE=python:3.12-slim@sha256:bb\n",
             ".github/workflows/ci.yml": 'env:\n  PYTHON_VERSION: "3.12"\n',
         },
     )
@@ -167,12 +167,10 @@ def test_the_update_check_must_keep_naming_its_python(checker, tmp_path: Path) -
 def test_a_source_that_stops_naming_its_python_fails_instead_of_passing(
     checker, tmp_path: Path
 ) -> None:
-    root = _tree(
-        tmp_path, {"docker/Dockerfile.inference": "ARG PYTHON_BASE=python:3.13-slim@sha256:bb\n"}
-    )
+    root = _tree(tmp_path, {"docker/Dockerfile.inference": "ARG DEVICE=cpu\n"})
 
     assert checker.disagreements(root) == [
-        "docker/Dockerfile.inference: no CUDA_PYTHON pin found",
+        "docker/Dockerfile.inference: no PYTHON_BASE pin found",
     ]
 
 

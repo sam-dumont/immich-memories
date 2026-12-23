@@ -33,6 +33,7 @@ RELEASE = "nightly"
 INFERENCE_DOCKERFILE = "docker/Dockerfile.inference"
 _MARKER = re.compile(r"(?m)^Commit: ([0-9a-f]{40})\s*$")
 _IMAGE_TAG = re.compile(r"immich-memories:(nightly-\d{8})\b")
+_BIND_MOUNT = re.compile(r"--mount=type=bind,source=([^,\s]+)")
 _TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$")
 
 
@@ -76,8 +77,9 @@ def nightly_version(tags: list[str], day: str) -> str:
 
 
 def inference_sources(dockerfile: str) -> list[str]:
-    """The repository paths the inference image is built from, read from its COPY lines."""
+    """The repository paths the inference image is built from: its COPY lines and mounted scripts."""
     sources = [INFERENCE_DOCKERFILE, ".dockerignore"]
+    sources.extend(sorted(set(_BIND_MOUNT.findall(dockerfile))))
     for line in dockerfile.splitlines():
         words = line.split()
         if not words or words[0].upper() not in {"COPY", "ADD"}:

@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Literal
 
 from immich_memories.processing.hardware_encode import device_args, upload_filter
+from immich_memories.processing.nvidia_advice import nvidia_failure_advice
 from immich_memories.processing.rate_control import quality_args
 from immich_memories.tracking.timing import expected_fallback_level
 
@@ -163,22 +164,6 @@ def configured_backend() -> str:
 _advice_given: set[str] = set()
 
 
-# NVENC failures that name their own cause in the ffmpeg output. Both were hit
-# for real on the owner's hardware; everything else NVENC prints is a bare errno.
-_NVENC_FAILURE_ADVICE: tuple[tuple[str, str], ...] = (
-    (
-        "minimum required nvidia driver",
-        "this FFmpeg was built against a newer NVENC SDK than your driver provides. "
-        "Update the NVIDIA driver, or use an image built against an older SDK",
-    ),
-    (
-        "libnvidia-encode",
-        "the NVENC library is missing. Requesting the GPU is not enough: `--gpus all` "
-        "grants compute and utility only, so add the `video` driver capability "
-        "(NVIDIA_DRIVER_CAPABILITIES=compute,video,utility,graphics)",
-    ),
-)
-
 # QSV sits on oneVPL, whose dispatcher (`libvpl2`) loads a GPU runtime for the chip. With
 # none installed the session fails with MFX_ERR_NOT_FOUND (-9), then prints the same
 # `Device creation failed` line a missing render node does, while libva itself works.
@@ -218,10 +203,9 @@ def _probe_failure_advice(output: str, encoder_args: list[str]) -> str | None:
     """
     lowered = output.lower()
     if any(arg.endswith("_nvenc") for arg in encoder_args):
-        named = _first_signature_match(lowered, _NVENC_FAILURE_ADVICE)
-        if named:
-            return f"Hardware encoding is unavailable: {named}"
-        return nvenc_capability_hint()
+        named = nvidia_failure_advice(output, gpu_visible=_nvidia_gpu_is_visible())
+        _NVENC_CAUSE["advice"] = f"Hardware encoding is unavailable: {named}" if named else None
+        return _NVENC_CAUSE["advice"] or nvenc_capability_hint()
     if any(arg.endswith("_qsv") for arg in encoder_args) and _QSV_SESSION_FAILURE in lowered:
         return f"Hardware encoding is unavailable: {_QSV_RUNTIME_ADVICE}"
     named = _first_signature_match(lowered, _LIBVA_FAILURE_ADVICE)
@@ -232,13 +216,19 @@ def _first_signature_match(lowered: str, table: tuple[tuple[str, str], ...]) -> 
     return next((advice for signature, advice in table if signature in lowered), None)
 
 
+# What the last failed NVENC probe named, for `preflight`, which asks after detection ran.
+_NVENC_CAUSE: dict[str, str | None] = {"advice": None}
+
+
 def nvenc_capability_hint() -> str | None:
-    """The driver-capability line when this machine has an NVIDIA GPU, else None.
+    """Why NVENC failed: the cause its probe named, else the usual one where a card is present.
 
     Only worth saying when a card is actually present: on a GPU-less host NVENC
     failing is the expected answer, not a misconfiguration.
     """
-    return _NVENC_CAPABILITY_HINT if _nvidia_gpu_is_visible() else None
+    if not _nvidia_gpu_is_visible():
+        return None
+    return _NVENC_CAUSE["advice"] or _NVENC_CAPABILITY_HINT
 
 
 def _nvidia_gpu_is_visible() -> bool:

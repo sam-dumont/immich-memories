@@ -14,6 +14,7 @@ on:
       - 'uv.lock'
       - 'Makefile'
       - 'scripts/image*'
+      - 'scripts/verify_container_crop.py'
       - 'scripts/pip_audit_smart.py'
       - '.github/workflows/image-maintenance.yml'
 
@@ -51,6 +52,11 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: make image-audit-build
+      # The app and its render worker decode the same clip, each in the image just built
+      # (#3247). The CPU inference image renders nothing and ships no FFmpeg.
+      - name: Check both render images frame a cropped iPhone clip the same
+        if: matrix.kind == 'app' || matrix.device == 'cuda'
+        run: make image-framing-check
       - run: make image-audit
       - name: Save exact installed package inventories and audit result
         if: always()

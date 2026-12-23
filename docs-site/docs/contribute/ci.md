@@ -25,7 +25,8 @@ the build run side by side.
   request also runs, beside them, one job per FFmpeg integration suite its changed source reaches
   (`make test-integration-<suite>`). The assembly suite also runs on macOS with Homebrew's current
   FFmpeg, since Ubuntu's FFmpeg 6 hides what newer releases read differently: on a pull request
-  that reaches it, and always on `main` and in a release.
+  that reaches it, and always on `main` and in a release. The audio mixing suite and the framing of
+  cropped iPhone clips run on the images' own FFmpeg the same way.
 - **Coverage**, once every unit shard passed. The 3.13 Ubuntu shards (the Python the images run) upload their coverage data;
   `make coverage-combine` merges it, checks the 65% floor on the whole suite and writes
   `coverage.xml`. On a pull request, diff-cover then checks 80% of the changed lines against it

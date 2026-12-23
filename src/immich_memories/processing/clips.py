@@ -15,6 +15,7 @@ from immich_memories.config.loader import Config
 from immich_memories.processing.clip_probing import (
     get_video_codec,
     get_video_duration,
+    has_container_crop,
 )
 from immich_memories.processing.clip_transitions import TRANSITION_BUFFER
 from immich_memories.processing.ffmpeg_runner import ffmpeg_error_excerpt, run_ffmpeg
@@ -265,7 +266,9 @@ class ClipExtractor:
                 hw_caps,
                 operation="decode",
                 codec=codec,
-                for_software_filters=config.tier == "basic",
+                # An encoder reading GPU frames gets them without the container's crop (#3247).
+                for_software_filters=config.tier == "basic"
+                or has_container_crop(segment.source_path),
             )
             cmd.extend(hwaccel_args)
 

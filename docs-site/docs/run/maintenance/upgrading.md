@@ -55,6 +55,14 @@ it and logs a warning. Remove it, and set `network.geocoding_url` in the app to 
 stops being accepted in 2.0. Upgrade the app and the worker together: the app refuses a worker on
 another version before it sends anything.
 
+### A render worker frames iPhone clips like the app
+
+iPhone clips and Live Photos store more picture than they show, 1440x1920 for 1308x1744. The CUDA
+image had an older FFmpeg than the app image and played all of it, so on a render worker those shots
+came out 10% zoomed out. Both images now have the same FFmpeg, 7.1. The minimum NVIDIA driver
+doesn't change. The CUDA image is now based on Debian, like the app's: that only matters if you
+build your own image on top of it.
+
 ### A film of a period that is not over is refused
 
 `generate --year 2026` in December used to make a film of the year so far. A period now has to be

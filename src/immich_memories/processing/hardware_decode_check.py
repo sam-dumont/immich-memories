@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from immich_memories.processing.nvidia_advice import nvidia_failure_advice
+
 logger = logging.getLogger(__name__)
 
 # The software encoder that writes the known clip, by the codec names the
@@ -39,7 +41,13 @@ def _ffmpeg(arguments: list[str]) -> bytes | None:
     except (OSError, subprocess.SubprocessError) as exc:
         logger.debug("Decoder check could not run: %s", exc)
         return None
-    return result.stdout if result.returncode == 0 else None
+    if result.returncode == 0:
+        return result.stdout
+    if "cuda" in arguments:
+        advice = nvidia_failure_advice(result.stderr.decode(errors="replace"), gpu_visible=True)
+        if advice:
+            logger.info("Hardware decoding is unavailable: %s", advice)
+    return None
 
 
 def _decoded(clip: Path, hwaccel_args: tuple[str, ...], pixel_format: str) -> bytes | None:
@@ -71,7 +79,10 @@ def hardware_decode_matches(hwaccel_args: tuple[str, ...], codec: str, pixel_for
             return False
         hardware = _decoded(clip, hwaccel_args, pixel_format)
         software = _decoded(clip, (), pixel_format)
-    if hardware is None or software is None or hardware != software:
+    if hardware is None or software is None:
+        logger.info("The %s hardware decoder could not run; decoding %s in software", codec, codec)
+        return False
+    if hardware != software:
         logger.info(
             "The hardware decoder's %s %s frames do not match the software decoder's; "
             "decoding %s in software",

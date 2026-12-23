@@ -38,11 +38,7 @@ SOURCES = (
     Source("docker/Dockerfile", {"python base image": rf"^FROM python:{_VERSION}-"}),
     Source(
         "docker/Dockerfile.inference",
-        {
-            "PYTHON_BASE": rf"^ARG PYTHON_BASE=python:{_VERSION}-",
-            # The CUDA base ships no Python of its own; this is the one the builder installs.
-            "CUDA_PYTHON": rf"^ARG CUDA_PYTHON={_VERSION}\.\d+",
-        },
+        {"PYTHON_BASE": rf"^ARG PYTHON_BASE=python:{_VERSION}-"},
     ),
     Source(
         "scripts/ci_scope.py",

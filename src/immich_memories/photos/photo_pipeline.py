@@ -236,7 +236,7 @@ def photo_filter_chain(
     BT.709 SDR otherwise.
 
     WHY r=tv: left out, zscale picks the range itself. FFmpeg 7 and later write limited,
-    FFmpeg 6.1 (Ubuntu 24.04, the CUDA inference image) full, and every step after this
+    FFmpeg 6.1 (Ubuntu 24.04's) full, and every step after this
     reads limited: photos came out brighter and more contrasted.
     """
     if not gain_map_hdr and not hdr_film:
