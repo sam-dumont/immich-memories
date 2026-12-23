@@ -7,6 +7,7 @@ import logging
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from functools import partial
 from typing import Any, Protocol
 
 from immich_memories.analysis.sources.person_resolution import (
@@ -35,6 +36,13 @@ from immich_memories.automation.people_merge import (
     overlay_birth_dates,
     store_birth_dates,
     sum_month_counts,
+)
+from immich_memories.automation.special_day_detector import SpecialDayDetector
+from immich_memories.automation.special_day_material import (
+    catalogued_days,
+    due_special_days,
+    holidays_around,
+    usable_pictures,
 )
 from immich_memories.automation.state_store import FailureStreak
 from immich_memories.automation.trip_input_cache import load_or_fetch_trip_assets
@@ -235,7 +243,6 @@ def _run_all_detectors(
         MultiPersonDetector,
         TripDetector,
     )
-    from immich_memories.automation.special_day_detector import SpecialDayDetector
 
     all_candidates: list[MemoryCandidate] = []
     closeness = extras.closeness if extras else None
@@ -301,7 +308,15 @@ def _run_all_detectors(
 
     run(
         "special day",
-        lambda: SpecialDayDetector().detect(*common, catalogue=catalogue, notes=notes),
+        lambda: SpecialDayDetector().detect(
+            *common,
+            catalogue=catalogue,
+            notes=notes,
+            usable=extras.special_day_pictures if extras else None,
+            holidays=holidays_around(
+                today, extras.country if extras else None, auto_cfg.extra_holidays
+            ),
+        ),
     )
 
     if auto_cfg.detect_groups:
@@ -427,6 +442,7 @@ class CandidateDiscovery:
         accounts = tuple(auto_cfg.accounts) or (PRIMARY_ACCOUNT,)
         contexts = load_people_prompt_context(store)
         store_dates = store_birth_dates(document)
+        catalogue = catalogued_days(store)
         plan = ExtraPlan(
             auto_cfg=auto_cfg,
             today=today,
@@ -437,6 +453,8 @@ class CandidateDiscovery:
             canon=canon,
             close_ids={pid for pid, context in contexts.items() if is_close(context)},
             birth_dates=lambda account, people: _birth_dates(account, people, canon, store_dates),
+            special_days=due_special_days(catalogue, today, generated_keys),
+            usable_pictures=partial(usable_pictures, config=self._config, catalogue=catalogue),
         )
         extras = ExtraReads(
             closeness=closeness_by_person(contexts), close_ids=plan.close_ids, country=plan.country

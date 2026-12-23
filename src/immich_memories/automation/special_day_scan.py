@@ -164,8 +164,11 @@ def _shot_here(assets: list, analysis_config: Any) -> list:
     Pictures sent by someone else or saved, screen recordings and the other excluded sources
     never make a day: their time is when they were saved, and a film cannot use them.
     """
-    from immich_memories.analysis.corpus.name_filter import not_shot_here
+    from immich_memories.analysis.corpus.name_filter import not_on_the_timeline, not_shot_here
 
+    # What Immich hides or archives is no film's material, starred or not: a Live Photo's video
+    # half is listed beside its still and counted one picture twice.
+    assets = [asset for asset in assets if not not_on_the_timeline(asset)]
     if analysis_config is None:
         return assets
     patterns = getattr(analysis_config, "exclude_filename_patterns", ())

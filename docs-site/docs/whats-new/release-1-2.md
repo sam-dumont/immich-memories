@@ -45,6 +45,10 @@ first: a few defaults moved.
 - **The nightly run keeps preparing the library.** After its film, a scheduled run prepares the rest
   of the library, newest first, until 4 hours after it started. `advanced.automation.prepare_hours`
   sets the window, `0` stops after the film. [After the film](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)
+- **No more two-photo films nobody asked for.** When a candidate's cut comes out too thin, the nightly run
+  tries its next one, up to three. [When a film comes out too thin](../make/automate.md#when-a-film-comes-out-too-thin)
+- **On This Day is about the day.** Pictures of the date come first, the days beside it only fill what's
+  missing. [On this day](../reference/film-types.mdx#on-this-day)
 - **A film you make by hand leaves the schedule alone.** `generate --source=auto` run by hand no
   longer starts the daily cooldown, so that night's scheduled film still comes.
   [How it picks one memory](../make/automate.md#how-it-picks-one-memory)

@@ -527,6 +527,7 @@ class TestAutoRunOutput:
             "output_path": str(output),
             "recent_categories": [],
             "rejections": [],
+            "passed_over": [],
             "library_fill": None,
         }
 
@@ -604,6 +605,7 @@ class TestAutoRunOutput:
             "output_path": None,
             "recent_categories": [],
             "rejections": [],
+            "passed_over": [],
             "library_fill": None,
         }
 
@@ -665,6 +667,7 @@ class TestAutoRunOutput:
                     "rule": "same_category_as_previous",
                 }
             ],
+            "passed_over": [],
             "library_fill": None,
         }
 
@@ -723,6 +726,7 @@ class TestAutoRunOutput:
             "output_path": None,
             "recent_categories": [],
             "rejections": [],
+            "passed_over": [],
             "library_fill": None,
         }
         assert "root cause on stdout" in result.stderr

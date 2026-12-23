@@ -67,6 +67,8 @@ A picture stored as several files counts once. A shared album keeps the camera's
 under the same name at the same instant; discovery reads the full-size one, with a star either file
 carries, the same way the editor does.
 
+Files Immich keeps off the timeline (archived, hidden, the video half of a Live Photo) don't count either.
+
 Pictures forwarded to the library (sent by someone else or saved: stills with no camera in their
 EXIF) never make a day and never count toward its pictures, hours or film. Files saved in one batch (three or
 more stamped with one exact second) count only inside the hours your own camera was out that day, since their

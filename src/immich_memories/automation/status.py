@@ -11,6 +11,7 @@ from typing import Any, Protocol
 from immich_memories.automation.library_fill import FillReport
 from immich_memories.automation.models import AutomationAttempt
 from immich_memories.automation.notification_state import NotificationHealth
+from immich_memories.automation.state_store import FailureStreak
 from immich_memories.tracking.models import RunMetadata
 
 logger = logging.getLogger(__name__)
@@ -77,6 +78,8 @@ class AutomationStatus:
     notification_health: NotificationHealth | None
     notification_cooldown_hours: int
     library_fill: FillReport | None = None
+    # Memories automation tried and left for a week: their period held too little.
+    passed_over: tuple[tuple[str, FailureStreak], ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize the stable machine-facing automation status contract."""
@@ -149,6 +152,14 @@ class AutomationStatus:
                 else None
             ),
             "library_fill": self.library_fill.to_dict() if self.library_fill else None,
+            "passed_over": [
+                {
+                    "memory_key": key,
+                    "reason": streak.reason,
+                    "at": streak.last_failed_at.isoformat() if streak.last_failed_at else None,
+                }
+                for key, streak in self.passed_over
+            ],
         }
 
 

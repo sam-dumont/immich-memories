@@ -37,8 +37,8 @@ from immich_memories.timeperiod import DateRange, custom_range
 
 if TYPE_CHECKING:
     from immich_memories.analysis.preparation.acquire import PreparationResult
+    from immich_memories.automation.lease import AutomationLease
     from immich_memories.automation.models import AutomationAttempt, AutoRunResult
-    from immich_memories.automation.runner import AutomationLease
     from immich_memories.config.loader import Config
 
 Source = Asset | VideoClipInfo

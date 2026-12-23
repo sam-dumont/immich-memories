@@ -110,6 +110,10 @@ def _auto_result_to_json(result: AutoRunResult, runtime: dict[str, Any]) -> str:
                 }
                 for rejection in result.rejections
             ],
+            "passed_over": [
+                {"category": tried.category, "memory_key": tried.memory_key, "reason": tried.reason}
+                for tried in result.passed_over
+            ],
             "library_fill": result.library_fill.to_dict() if result.library_fill else None,
         }
     )
@@ -122,6 +126,8 @@ def _print_auto_run_result(result: AutoRunResult) -> None:
     elif result.outcome is not AutoOutcome.FAILED:
         print_info(f"{result.outcome.value}: {result.reason}")
 
+    for tried in result.passed_over:
+        print_info(f"Passed over {tried.category} ({tried.memory_key}): {tried.reason}")
     if result.candidate is not None:
         print_info(f"Candidate: {result.candidate.category.value} ({result.candidate.memory_key})")
     if result.recent_categories:
@@ -380,6 +386,8 @@ def status(ctx: click.Context, as_json: bool) -> None:
     print_info(f"Recent categories: {', '.join(categories) if categories else 'none'}")
     rejections = payload["rejection_reasons"]
     print_info(f"Current rejection rules: {', '.join(rejections) if rejections else 'none'}")
+    for tried in payload["passed_over"]:
+        print_info(f"Passed over {backoff_label(tried['memory_key'])}: {tried['reason']}")
     suggestion = payload["suggestion"]
     if suggestion["outcome"] in {"preflight_failed", "discovery_failed"}:
         print_info(f"Suggestion snapshot unavailable: {suggestion['error']}")

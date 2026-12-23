@@ -131,6 +131,19 @@ def _tighten_own_directory(path: Path) -> None:
         os.close(fd)
 
 
+def _take_back_group_access(path: Path) -> None:
+    """Narrow our own directory a volume's group ownership opened up, and only that.
+
+    Kubernetes mounts a volume with `fsGroup` and gives the pod's group access to everything on
+    it (2770). The group is the pod's own, so the app takes the access back and goes on. A
+    directory everyone can write is another matter: anyone may have put a file or a link in it
+    already, so it is left as it is for `_assert_private` to refuse.
+    """
+    info = path.lstat()
+    if stat.S_ISDIR(info.st_mode) and not info.st_mode & stat.S_IRWXO:
+        _tighten_own_directory(path)
+
+
 def private_temp_dir(name: str) -> Path:
     """A scratch directory under the runtime temp dir that only this user can enter.
 
@@ -141,13 +154,15 @@ def private_temp_dir(name: str) -> Path:
 
     `lstat` rather than `stat`: the question is what the path itself is, and a
     symlink to a directory we own would answer "directory" through `stat`.
+
+    A directory of ours that a volume mount opened to its group is narrowed to 0700 again.
     """
     root = Path(tempfile.gettempdir()) / f"immich-memories-{os.getuid()}"
     target = root / name
-    root.mkdir(mode=0o700, exist_ok=True)
-    _assert_private(root)
-    target.mkdir(mode=0o700, parents=True, exist_ok=True)
-    _assert_private(target)
+    for directory in (root, target):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        _take_back_group_access(directory)
+        _assert_private(directory)
     return target
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 from collections import Counter
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
@@ -24,6 +24,7 @@ from immich_memories.automation.material import (
     pictures_in,
 )
 from immich_memories.automation.season_holiday_detectors import HolidayDetector, SeasonDetector
+from immich_memories.automation.special_day_detector import SpecialDayDue
 from immich_memories.config.models.automation import AutomationConfig
 from immich_memories.timeperiod import DateRange
 
@@ -49,6 +50,10 @@ class ExtraPlan:
     # Every Immich person id the registry calls close, under any account.
     close_ids: Collection[str]
     birth_dates: Callable[[str, list], dict[str, date]]
+    # The catalogued days whose anniversary is near, and how many of one's pictures a film may
+    # use, read through one account's client.
+    special_days: Sequence[SpecialDayDue] = ()
+    usable_pictures: Callable[[Any, SpecialDayDue, str | None], int] | None = None
 
 
 @dataclass
@@ -61,6 +66,8 @@ class ExtraReads:
     holiday_days: dict[Window, dict[date, int]] = field(default_factory=dict)
     person_days: dict[str, dict[date, int]] = field(default_factory=dict)
     birthday_days: dict[str, set[date]] = field(default_factory=dict)
+    # Memory key -> the due day's usable pictures; None once an account could not be read.
+    special_day_pictures: dict[str, int | None] = field(default_factory=dict)
     closeness: dict[str, float] = field(default_factory=dict)
     close_ids: Collection[str] = ()
     country: str | None = None
@@ -107,11 +114,32 @@ def read_account_extras(
             None,
         )
     guarded_detector(
+        "special day",
+        into.notes,
+        partial(_read_special_days, client, user_id, plan, into),
+        None,
+    )
+    guarded_detector(
         "birthday",
         into.notes,
         partial(_read_birthday_days, client, account, people, birthday_counts, plan, into),
         None,
     )
+
+
+def _read_special_days(client: Any, user_id: str | None, plan: ExtraPlan, into: ExtraReads) -> None:
+    if plan.usable_pictures is None:
+        return
+    for due in plan.special_days:
+        counted = _guard(
+            "a special day's pictures",
+            partial(plan.usable_pictures, client, due, user_id),
+            into.notes,
+        )
+        before = into.special_day_pictures.get(due.memory_key, 0)
+        into.special_day_pictures[due.memory_key] = (
+            None if counted is None or before is None else before + counted
+        )
 
 
 def _read_season(client: Any, user_id: str | None, plan: ExtraPlan, into: ExtraReads) -> None:

@@ -17,6 +17,7 @@ from operator import itemgetter
 
 from immich_memories.analysis.film.product_brief import written_subject
 from immich_memories.analysis.sources.event_scope import SpecialEventAdmission
+from immich_memories.memory_types.holiday_pool import on_the_day
 from immich_memories.timeperiod import DateRange
 
 __all__ = ["EditorialIntent", "IntentPartition", "build_editorial_intent", "voiced_era_of"]
@@ -80,6 +81,9 @@ class EditorialIntent:
     # own speaks however ordinary its story reads against the busier years, so the film goes
     # short only when the years run out of distinct shots (#2134). Standing still applies.
     occurrence_is_subject: bool = False
+    # The film is named after one day (on this day), and each occurrence's window holds the days
+    # either side of it: those only fill what the day itself cannot (`selection.day_first`).
+    day_comes_first: bool = False
     # A film about a person, not about any one day of theirs: no story deepens past a quarter
     # of the cut (half for the one the plan made dominant). When the other days run out of
     # pictures the film goes short, as a holiday does across its years (#2441), rather than
@@ -92,6 +96,18 @@ class EditorialIntent:
 
     def partition_for(self, when: date) -> IntentPartition | None:
         return next((part for part in self.partitions if part.covers(when)), None)
+
+    def on_the_day(self, taken: datetime) -> bool:
+        """Whether a picture is of the day its occurrence is about, not one the window adds.
+
+        A window is the day and one either side (`date_builders.day_with_neighbours`); a window
+        of any other shape was asked for as written, and all of it is the day. The night that
+        started on the day is the day's, as in a holiday film.
+        """
+        part = self.partition_for(taken.date())
+        if part is None or (part.end - part.start).days != 2:
+            return True
+        return on_the_day(taken, part.start + timedelta(days=1))
 
     @property
     def required_partitions(self) -> tuple[IntentPartition, ...]:
@@ -303,6 +319,7 @@ def _recurring(product, spans, whole, *, brief, who):
         abstention_policy=_recurring_abstention(len(partitions)),
         voice_per_partition=True,
         occurrence_is_subject=True,
+        day_comes_first=product == "on_this_day",
     )
 
 

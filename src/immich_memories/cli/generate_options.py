@@ -16,6 +16,7 @@ import click
 
 from immich_memories.cli._flags import calendar_day, output_path
 from immich_memories.cli.generate_resolution import SHORT_FORM_SECONDS
+from immich_memories.cli.thin_film import decline_thin_option
 from immich_memories.config.models.render import normalize_transition
 from immich_memories.memory_types.registry import OFFERED_MEMORY_TYPES
 
@@ -512,5 +513,6 @@ def automation_options(command: FC) -> FC:
         click.option("--memory-key", type=str, default=None, hidden=True),
         click.option("--memory-category", type=str, default=None, hidden=True),
         click.option("--automation-attempt-id", type=str, default=None, hidden=True),
+        decline_thin_option,
     ]
     return _apply(command, options)

@@ -7,6 +7,8 @@ result feel unrequested rather than scheduled.
 
 from __future__ import annotations
 
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
@@ -36,11 +38,48 @@ def _roundness(years: int) -> float:
     return _HALF_DECADE if years % 5 == 0 else _ORDINARY
 
 
+@dataclass(frozen=True)
+class SpecialDayDue:
+    """A catalogued day whose anniversary is near, and not filmed for it yet."""
+
+    entry: DiscoveredDay
+    years: int
+    memory_key: str
+
+    @property
+    def anniversary(self) -> date:
+        return same_day_in(self.entry.day, self.entry.day.year + self.years)
+
+
+def years_ago(years: int, anniversary: date, today: date) -> str:
+    """How long ago the day was, naming its date unless today is the anniversary itself."""
+    ago = f"{years} {'year' if years == 1 else 'years'} ago"
+    if anniversary == today:
+        return f"{ago} today"
+    return f"{ago} on {anniversary.day} {anniversary:%B}"
+
+
 class SpecialDayDetector:
     """Propose a catalogued day when its anniversary comes round."""
 
     BASE_SCORE = 0.8
     WINDOW_DAYS = 3
+
+    def due(
+        self, catalogue: list[DiscoveredDay], today: date, generated_keys: Collection[str]
+    ) -> list[SpecialDayDue]:
+        """Every catalogued day with an unfilmed anniversary near today, roundest first."""
+        found = []
+        for entry, years in anniversaries_due(catalogue, today, window_days=self.WINDOW_DAYS):
+            # Keyed by the anniversary as well as the day, so a day that got
+            # its memory at ten can still get one at fifteen.
+            discriminator = f"{years}y"
+            if entry.event_id is not None:
+                discriminator += f":{entry.event_id}"
+            key = make_memory_key("special_day", entry.day, entry.day, discriminator=discriminator)
+            if key not in generated_keys:
+                found.append(SpecialDayDue(entry, years, key))
+        return found
 
     def detect(
         self,
@@ -51,22 +90,34 @@ class SpecialDayDetector:
         today: date,
         catalogue: list[DiscoveredDay] | None = None,
         notes: list[str] | None = None,
+        usable: Mapping[str, int | None] | None = None,
+        holidays: Mapping[date, str] | None = None,
     ) -> list[MemoryCandidate]:
-        """Emit one candidate per catalogued day with an anniversary near today."""
+        """Emit one candidate per catalogued day with an anniversary near today.
+
+        ``usable`` is how many pictures a film of each due day may use, by memory key; a day it
+        does not answer for keeps the catalogue's count. ``holidays`` names the well-known dates
+        around today: a day on one of them still ahead waits for it.
+        """
         if not catalogue:
             return explain_empty(
                 [], notes, "No special day film: the catalogue has no days to suggest"
             )
 
         candidates: list[MemoryCandidate] = []
-        for entry, years in anniversaries_due(catalogue, today, window_days=self.WINDOW_DAYS):
-            # Keyed by the anniversary as well as the day, so a day that got
-            # its memory at ten can still get one at fifteen.
-            discriminator = f"{years}y"
-            if entry.event_id is not None:
-                discriminator += f":{entry.event_id}"
-            key = make_memory_key("special_day", entry.day, entry.day, discriminator=discriminator)
-            if key in generated_keys:
+        because: list[str] = []
+        for due in self.due(catalogue, today, generated_keys):
+            entry, years, anniversary = due.entry, due.years, due.anniversary
+            holiday = (holidays or {}).get(anniversary)
+            if holiday is not None and anniversary > today:
+                because.append(f"No special day film of {entry.day} yet: it waits for {holiday}")
+                continue
+            counted = (usable or {}).get(due.memory_key)
+            photos = entry.photos if counted is None else counted
+            if not photos:
+                because.append(
+                    f"No special day film of {entry.day}: a film may use none of its pictures"
+                )
                 continue
             candidates.append(
                 MemoryCandidate(
@@ -75,26 +126,30 @@ class SpecialDayDetector:
                     date_range_start=entry.day,
                     date_range_end=entry.day,
                     person_names=[],
-                    memory_key=key,
+                    memory_key=due.memory_key,
                     score=self.BASE_SCORE * _roundness(years),
                     # Evidence, never the title. This string reaches
                     # `auto suggest --json`, the attempt row, and the
                     # notification payload, and the title names real people.
                     reason=(
-                        f"{years} years ago today · {entry.photos} photos "
+                        f"{years_ago(years, anniversary, today)} · {photos} photos "
                         f"over {round(hours_awake(entry))} hours"
                     ),
-                    asset_count=entry.photos,
+                    asset_count=photos,
                     extra_params={
                         # The dates above are the day itself, honestly. What is
                         # timely is the anniversary, and the scorer is told so
                         # here instead of being handed a doctored date range.
-                        "recency_date": same_day_in(entry.day, entry.day.year + years),
+                        "recency_date": anniversary,
                         "source": "special-days catalogue",
                         **({"event_id": entry.event_id} if entry.event_id is not None else {}),
                     },
                 )
             )
+        if notes is not None:
+            notes.extend(because)
+        if because:
+            return candidates
         return explain_empty(
             candidates,
             notes,

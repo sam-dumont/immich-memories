@@ -29,6 +29,9 @@ SPECIAL_DAY_MAX_SECONDS = 180.0
 # However thin the day, a special day keeps this much of its pictures, its titles on top: shorter
 # is not a day (owner, 28 Sep).
 SPECIAL_DAY_MIN_CONTENT_SECONDS = 30.0
+# The owner's floor for proposing a day at all (`occasion.MIN_FILM_SECONDS`): a film that shows
+# this much is worth sending, whatever its type aimed for.
+AUTOMATIC_FILM_ENOUGH_SECONDS = 30.0
 _DURATION_ROUNDING_SECONDS = 5.0
 
 # A trip and an album have no calendar period to measure coverage against:
@@ -185,6 +188,22 @@ def decide_memory_duration(
         editorial_seconds=editorial_seconds,
         capacity_seconds=capacity_seconds,
     )
+
+
+def automatic_film_floor(
+    decision: DurationDecision, *, memory_type: str | None, title_seconds: float
+) -> float:
+    """The least a film nobody asked for has to show, in seconds of content.
+
+    Half of what its type aims for, titles aside, and never more than
+    `AUTOMATIC_FILM_ENOUGH_SECONDS`: a long film that came out shorter is still a film. The aim is
+    the type's own length, not the one fitted to a handful of pictures, or a month of three
+    pictures would count as full. A special day has no length of its own: its curve is a
+    ceiling, so what the run was sized to is its aim.
+    """
+    own_length = 0.0 if memory_type == "special_day" else decision.editorial_seconds
+    aim = max(decision.seconds, own_length) - max(0.0, title_seconds)
+    return min(AUTOMATIC_FILM_ENOUGH_SECONDS, max(0.0, aim) / 2)
 
 
 def _editorial_target(

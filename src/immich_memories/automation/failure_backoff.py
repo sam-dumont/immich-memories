@@ -16,9 +16,11 @@ from __future__ import annotations
 import logging
 import re
 from datetime import datetime, timedelta
+from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from immich_memories.automation.candidates import memory_identity
+from immich_memories.automation.models import DECLINED_REASON
 from immich_memories.automation.state_store import FailureStreak
 from immich_memories.memory_types.factory import list_memory_types
 
@@ -56,7 +58,7 @@ def suppressed_keys(
     for key, streak in streaks.items():
         if streak.declined and streak.last_failed_at is not None:
             if now - streak.last_failed_at < _MAX_WINDOW:
-                suppressed[key] = "nothing worth a film, retrying after 7d"
+                suppressed[key] = f"{_why_declined(streak)}, retrying after 7d"
             continue
         window = backoff_window(streak.count)
         if window is None or streak.last_failed_at is None:
@@ -64,6 +66,26 @@ def suppressed_keys(
         if now - streak.last_failed_at < window:
             suppressed[key] = f"failed {streak.count}x, retrying after {_describe(window)}"
     return suppressed
+
+
+def _why_declined(streak: FailureStreak) -> str:
+    """The decline's own reason when it gave one, else that there was nothing to film."""
+    return streak.reason if ": " in streak.reason else DECLINED_REASON
+
+
+def recently_declined(
+    streaks: dict[str, FailureStreak], now: datetime
+) -> list[tuple[str, FailureStreak]]:
+    """The memories sitting out because their period held too little, latest first."""
+    waiting = [
+        (key, streak, streak.last_failed_at)
+        for key, streak in streaks.items()
+        if streak.declined
+        and streak.last_failed_at is not None
+        and now - streak.last_failed_at < _MAX_WINDOW
+    ]
+    waiting.sort(key=itemgetter(2), reverse=True)
+    return [(key, streak) for key, streak, _when in waiting]
 
 
 def _describe(window: timedelta) -> str:

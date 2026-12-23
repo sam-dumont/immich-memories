@@ -39,6 +39,7 @@ class FailureStreak:
     last_failed_at: datetime | None
     # The period was read and held nothing worth a film: it will not change by tomorrow.
     declined: bool = False
+    reason: str = ""
 
 
 class AttemptAlreadyFinishedError(RuntimeError):
@@ -335,5 +336,6 @@ class AutomationStateStore:
                 count=(previous.count if previous else 0) + 1,
                 last_failed_at=from_db(row.finished_at),
                 declined=row.outcome == AutoOutcome.SKIPPED.value,
+                reason=row.reason,
             )
         return streaks

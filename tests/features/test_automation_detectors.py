@@ -332,11 +332,54 @@ def test_the_roundest_anniversary_within_three_days_is_proposed_first(tmp_path: 
         (date(2016, 3, 15), 40),  # tenth, in three days
     )
 
-    rows = suggestions(config, Library().month("2026-02", 30), date(2026, 3, 12))
+    library = Library().month("2026-02", 30)
+    for day in (date(2019, 3, 12), date(2021, 3, 10), date(2016, 3, 15)):
+        library.on(day, 40)
+
+    rows = suggestions(config, library, date(2026, 3, 12))
 
     special = of_category(rows, "emergent_day")
     assert _ranges(special)[0] == "2016-03-15 to 2016-03-15"
-    assert special[0]["reason"].startswith("10 years ago")
+    assert special[0]["reason"].startswith("10 years ago on 15 March")
+
+
+@pytest.mark.feature("detector.special-day")
+def test_a_special_day_counts_the_pictures_a_film_may_use(tmp_path: Path) -> None:
+    """The catalogue counted 15 when it was scanned; Immich shows 9 of them on the timeline."""
+    config = write_config(tmp_path)
+    import_special_days(config, (date(2016, 3, 12), 15))
+    library = Library().month("2026-02", 30).on(date(2016, 3, 12), 9)
+    library.hidden_on(date(2016, 3, 12), 6)
+
+    special = of_category(suggestions(config, library, date(2026, 3, 12)), "emergent_day")
+
+    assert special[0]["asset_count"] == 9
+    assert "· 9 photos over" in special[0]["reason"]
+
+
+@pytest.mark.feature("detector.special-day")
+def test_a_special_day_with_nothing_left_to_film_says_so(tmp_path: Path) -> None:
+    config = write_config(tmp_path)
+    import_special_days(config, (date(2016, 3, 12), 15))
+    library = Library().month("2026-02", 30).hidden_on(date(2016, 3, 12), 6)
+
+    assert of_category(suggestions(config, library, date(2026, 3, 12)), "emergent_day") == []
+    printed = suggest_text(config, library, date(2026, 3, 12))
+    assert "a film may use none of its pictures" in printed
+
+
+@pytest.mark.feature("detector.special-day")
+def test_a_catalogued_christmas_waits_for_christmas(tmp_path: Path) -> None:
+    config = write_config(tmp_path)
+    import_special_days(config, (date(2021, 12, 25), 40))
+    library = Library().month("2026-02", 30).on(date(2021, 12, 25), 40)
+
+    early = suggestions(config, library, date(2026, 12, 23))
+    on_the_day = suggestions(config, library, date(2026, 12, 25))
+
+    assert of_category(early, "emergent_day") == []
+    assert "it waits for Christmas" in suggest_text(config, library, date(2026, 12, 23))
+    assert of_category(on_the_day, "emergent_day")[0]["reason"].startswith("5 years ago today")
 
 
 @pytest.mark.feature("detector.special-day")

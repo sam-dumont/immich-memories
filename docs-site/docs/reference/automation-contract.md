@@ -54,8 +54,8 @@ If the day's run already happened, it waits for tomorrow.
 | a **Run this suggestion** whose candidate was gone by then | no |
 | an attempt whose process died | no |
 
-When the timer waits, the log says which run it counted. A period the child read and judged empty ends
-as one `skipped` attempt with no completed run behind it: the 24 h cooldown is untouched, and that
+When the timer waits, the log says which run it counted. A period the child read and judged empty or too thin ends
+as a `skipped` attempt with no completed run behind it: the 24 h cooldown is untouched, and that
 candidate sits out for 7 days.
 
 A manual `auto run` in progress holds the automation lock: the timer's attempt comes back `skipped`
@@ -136,7 +136,7 @@ the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 | Person spotlight | the five most-pictured people | 0.6 × their share of the top person's count (floor 0.2) × closeness |
 | Multi-person | pairs who appear together on at least 10 pictures last year, the year the film reads | 0.55, by shared pictures up to 500, × the pair's average closeness |
 | On this day | today, when its month has content in 5+ prior years | 0.35 × prior years / 10, capped at 0.35; month counts do not prove pictures exist on this exact date |
-| Special day | a catalogued day whose anniversary is within 3 days | 0.8, ×1.0 for a decade, ×0.85 for a half-decade, ×0.6 otherwise |
+| Special day | a catalogued day whose anniversary is within 3 days, from either side. One that falls on a holiday (the same days the Holiday row covers) waits for the date. The count is the pictures a film may use today: on the timeline, not forwarded, each picture once | 0.8, ×1.0 for a decade, ×0.85 for a half-decade, ×0.6 otherwise |
 | Saved group | last year's film of each [saved group](../run/multi-account.mdx#saved-groups), once | 0.65 × the group's average closeness, counted as multi-person |
 | Season | the season that just ended, from 3 to 30 days after its end, once per season-year. At least 40 pictures on 6 days. Needs the home base: without one there is no hemisphere and no season film | 0.6 |
 | Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 3 days after its window ends (5 days after the holiday), up to a year back, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
@@ -234,6 +234,14 @@ people discovery counts is skipped. It shares the multi-person cap and rotation 
 
 One action per run, one memory per invocation: retry the oldest pending upload if there is one, otherwise make the top candidate.
 
+A candidate whose cut is too thin is passed over before rendering, and so is one with nothing worth a film.
+The next one is tried, up to 3 in one run. The cut has to show at least half of the type's own length
+once the titles are taken off, capped at 30 seconds. A special day has no length of its own, so half of what
+it was sized to. Each candidate tried is an attempt of its own: the ones passed over end `skipped`
+with the reason and keep their transcript, and sit out for 7 days. `--candidate KEY` and
+**Run this suggestion** skip this check. A trigger's `attempt_id` is the first candidate's: when it ends
+`skipped` with `nothing worth a film`, the next candidate runs under a new attempt.
+
 The cooldown (`--cooldown`, default `advanced.automation.cooldown_hours`, 24) runs from the start of the last
 completed film an unforced automation attempt made, with 30 minutes of slack so a daily timer fires every day.
 `auto status`, the built-in timer and the HTTP trigger read the same cooldown.
@@ -257,11 +265,14 @@ Quiet output is a stable JSON object with `runtime` as its first key: `auto run 
 logging off and prints it as one line. Key a wrapper on `outcome`; `action` is `generation` or
 `delivery_retry`.
 
+`passed_over` lists the candidates this run tried and left (`category`, `memory_key`, `reason`). In
+`auto status --json` it lists every one still sitting out, with `at` for when.
+
 An attempt killed mid-run reads `failed`, reason `interrupted: …`, as described
 [above](#docker-switch-on-the-built-in-timer).
 
 ```json
-{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": []}
+{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": [], "passed_over": [], "library_fill": null}
 ```
 
 ### Library preparation after the film
