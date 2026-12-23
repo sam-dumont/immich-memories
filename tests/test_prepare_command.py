@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from click.testing import CliRunner, Result
 
 from immich_memories.analysis.preparation.acquire import PreparationResult
-from immich_memories.api.models import Asset, AssetType, ExifInfo
+from immich_memories.api.models import Asset, AssetType, ExifInfo, ServerInfo
 from immich_memories.cli import main
 from immich_memories.config.loader import Config
 
@@ -253,3 +253,36 @@ def test_overviews_without_a_model_reader_is_refused_by_name(tmp_path, monkeypat
 
     assert result.exit_code == 2, result.output
     assert "--overviews needs a configured model reader" in result.output
+
+
+def test_overviews_of_a_window_with_only_screens_and_documents_banks_nothing(
+    tmp_path, monkeypatch
+) -> None:
+    """Every picture of the window is refused by the document gate: no reading, no error."""
+    from tests.annotation_rows import add_rows, annotation_store
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    config = _model_config()
+    config.editorial.detectors_enabled = True
+    photo = _photo("a1")
+    client = _client([photo])
+    client.generated_asset_ids.return_value = frozenset()
+    client.get_current_user.return_value.id = None
+    client.get_server_info.return_value = ServerInfo(major=2, minor=1, patch=0)
+    add_rows(
+        annotation_store(),
+        "head_facts",
+        {
+            "asset_id": "a1",
+            "head": "doc_docling",
+            "version": config.editorial.active_head_versions["doc_docling"],
+            "label": "logo",
+        },
+    )
+
+    result = _invoke(
+        ["prepare", "--year", "2024", "--month", "6", "--overviews"], config, client=client
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "Banked 0 episode readings, 0 month and 0 year account(s)." in result.output

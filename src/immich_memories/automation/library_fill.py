@@ -10,13 +10,15 @@ There is no cursor. What is left is whatever the store says is unprepared, so a 
 its deadline starts the next night exactly where it stopped, and a picture a film prepared in
 between is simply no longer owed. A film or a request somebody starts wins: the fill checks for
 one at every request boundary and ends the night when it sees one. A model service that stops
-answering ends the fill with a log line; the film it follows has already been recorded.
+answering ends the fill with a log line; the film it follows has already been recorded. A month
+whose readings cannot be made is logged and skipped, so it never holds back the older ones.
 """
 
 from __future__ import annotations
 
 import calendar
 import logging
+import traceback
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -24,6 +26,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 import sqlalchemy as sa
+from sqlalchemy.exc import SQLAlchemyError
 
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.db import Store, now_db, open_store, upsert
@@ -87,6 +90,8 @@ class FillReport:
     readings: int = 0
     readings_remaining: int | None = None
     reached: str | None = None
+    # Months whose reading raised: left for the next fill, counted in `readings_remaining` too.
+    readings_skipped: int = 0
 
     def line(self) -> str:
         """One line for a log, `auto run` and `auto status`."""
@@ -98,6 +103,8 @@ class FillReport:
             text += f"; {self.readings:,} month readings banked"
             if self.readings_remaining is not None:
                 text += f", {self.readings_remaining:,} to go"
+            if self.readings_skipped:
+                text += f", {self.readings_skipped:,} skipped on an error"
         text += f" ({_END_WORDS[self.ended]}"
         if self.reached and self.ended is not FillEnd.DONE:
             text += f", back to {self.reached}"
@@ -114,6 +121,7 @@ class FillReport:
             "remaining": self.remaining,
             "readings": self.readings,
             "readings_remaining": self.readings_remaining,
+            "readings_skipped": self.readings_skipped,
             "reached": self.reached,
         }
 
@@ -128,6 +136,7 @@ class FillReport:
             remaining=value.get("remaining"),
             readings=int(value.get("readings") or 0),
             readings_remaining=value.get("readings_remaining"),
+            readings_skipped=int(value.get("readings_skipped") or 0),
             reached=value.get("reached"),
         )
 
@@ -179,6 +188,42 @@ class _EndpointDown(Exception):
     def __init__(self, producers: Sequence[str]) -> None:
         super().__init__(", ".join(producers))
         self.producers = tuple(producers)
+
+
+def _where(error: BaseException) -> str:
+    """The error's type and the module and line that raised it, never its text.
+
+    The text can hold config values or what a picture shows. When a library raised it, the
+    line of this app that called it is named too.
+    """
+    frames = [
+        (str(frame.f_globals.get("__name__", "?")), line)
+        for frame, line in traceback.walk_tb(error.__traceback__)
+    ]
+    named = type(error).__name__
+    if not frames:
+        return named
+    module, line = frames[-1]
+    text = f"{named} at {module}:{line}"
+    ours = [frame for frame in frames if frame[0].startswith("immich_memories.")]
+    if ours and ours[-1] != frames[-1]:
+        text += f" (called from {ours[-1][0]}:{ours[-1][1]})"
+    return text
+
+
+def _ends_every_month(error: Exception) -> bool:
+    """Whether the next month would fail the same way: Immich, the store or the provider's
+    answer to this account, not something about one month's pictures."""
+    from immich_memories.analysis.llm.provider_failure import REFUSED, provider_failure
+    from immich_memories.api.access_clients import AccountReadFailed
+    from immich_memories.api.immich import ImmichAPIError, ImmichStoppedAnswering
+
+    refusal = provider_failure(error, images_attached=False)
+    if refusal is not None:
+        return refusal.kind != REFUSED
+    return isinstance(
+        error, (ImmichAPIError, ImmichStoppedAnswering, AccountReadFailed, SQLAlchemyError)
+    )
 
 
 class _Stop:
@@ -318,6 +363,7 @@ class LibraryFill:
         self._months: list[_Month] | None = None
         self._prepared = 0
         self._readings = 0
+        self._readings_skipped = 0
         self._reached: str | None = None
         self._captions_checked = False
 
@@ -339,7 +385,7 @@ class LibraryFill:
             )
             ended = FillEnd.ENDPOINT
         except Exception as error:  # WHY: keep what was prepared; the text can hold config values
-            logger.warning("Library preparation ended on %s", type(error).__name__)
+            logger.warning("Library preparation ended on %s", _where(error))
             ended = FillEnd.ERROR
         return self._report(started, ended)
 
@@ -395,7 +441,27 @@ class LibraryFill:
         if not month.wants_reading or self._owed.of([_id(source) for source in month.sources]):
             return
         self._stop()
-        if not self._ports.bank_readings(self._client, self._config, month.key):
+        self._read_month(month)
+
+    def _read_month(self, month: _Month) -> None:
+        """Bank one month's readings; one that raises is left owed and the older ones go on."""
+        from immich_memories.analysis.judgments.text_failures import reader_unreachable
+
+        try:
+            answered = self._ports.bank_readings(self._client, self._config, month.key)
+        except Exception as error:  # WHY: one month's bad data must not end every night here
+            if reader_unreachable(error):
+                raise _EndpointDown(("the text model",)) from error
+            if _ends_every_month(error):
+                raise
+            logger.warning(
+                "Library preparation: the readings of %s were skipped on %s",
+                month.key,
+                _where(error),
+            )
+            self._readings_skipped += 1
+            return
+        if not answered:
             raise _EndpointDown(("the text model",))
         month.wants_reading = False
         self._readings += 1
@@ -438,6 +504,7 @@ class LibraryFill:
                 sum(month.wants_reading for month in months) if months is not None else None
             ),
             reached=self._reached,
+            readings_skipped=self._readings_skipped,
         )
 
 
@@ -504,7 +571,8 @@ def fill_library(
     """Run one fill against the configured Immich and store, keep its report, and log it.
 
     Never raises: whatever goes wrong ends the fill, which a film run has already finished
-    before. The error is logged by its type alone, since its text can carry config values.
+    before. The error is logged by its type and where it was raised, never its text, which can
+    carry config values.
     """
     from immich_memories.api.accounts import open_accounts
     from immich_memories.config.models.resources import PRIMARY_ACCOUNT
@@ -527,7 +595,7 @@ def fill_library(
         finally:
             account.client.close()
     except Exception as error:  # WHY: the film this follows is already done; never fail it
-        logger.warning("Library preparation ended on %s", type(error).__name__)
+        logger.warning("Library preparation ended on %s", _where(error))
         report = FillReport(
             started_at=started,
             finished_at=clock(),

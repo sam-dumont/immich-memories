@@ -73,6 +73,9 @@ def catalogue_prepared_window(
     prepared = _admitted(
         sources, scope, _screen_documents(sources, scope, config, unservable, client)
     )
+    if not prepared.candidate_ids:
+        # Every picture is a screen or a document: there is nothing to read, or to leave unread.
+        return LibraryCatalogue((), {}, {}), ()
     ask = requester or catalogue_requester(config)
     episodes, unread = _banked_readings(prepared, config=config, requester=ask, albums=albums)
     if not episodes:
