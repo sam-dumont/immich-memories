@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import socket
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 
@@ -198,7 +199,7 @@ def test_a_model_planned_film_whose_reader_is_gone_is_planned_again_by_the_rules
 
     planner = build_editorial_planner(
         source_pool=EditorialSourcePool(tuple(sources)),
-        client=object(),
+        client=SimpleNamespace(get_asset_faces=lambda _asset_id: []),
         config=config,
         thumbnail_cache=ThumbnailCache(tmp_path / "thumbnails"),
         context=EditorialRunContext(

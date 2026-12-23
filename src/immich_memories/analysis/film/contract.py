@@ -294,9 +294,9 @@ class StructurePlannerPorts:
     # Where the faces sit in a picture (`processing.shot_faces.ShotFaces`), for the shared
     # slots selection decides; None decides them without faces.
     face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None
-    # Whether a picture's subject is blurred, given what its whole frame measured
-    # (`preparation.subject_sharpness`); None takes the frame's word.
-    subject_soft: Callable[[Asset, bool], bool] | None = None
+    # What a picture's subject says about its sharpness, one of the readings of
+    # `preparation.subject_sharpness`; None takes the whole frame's word.
+    subject_reading: Callable[[Asset], str] | None = None
 
 
 @dataclass(frozen=True)

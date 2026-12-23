@@ -88,7 +88,7 @@ def test_rules_finish_product_selection_without_constructing_inference(tmp_path,
     cache = ThumbnailCache(tmp_path / "thumbnails")
     planner = build_editorial_planner(
         source_pool=EditorialSourcePool(tuple(sources)),
-        client=object(),
+        client=SimpleNamespace(get_asset_faces=lambda _asset_id: []),
         config=config,
         thumbnail_cache=cache,
         context=EditorialRunContext(
@@ -189,7 +189,7 @@ def test_rules_refuse_free_text_subjects_before_creating_an_annotation_store(tmp
     with pytest.raises(ValueError, match="written subject needs a model reader"):
         build_editorial_planner(
             source_pool=EditorialSourcePool(()),
-            client=object(),
+            client=SimpleNamespace(get_asset_faces=lambda _asset_id: []),
             config=config,
             thumbnail_cache=ThumbnailCache(tmp_path / "previews"),
             context=EditorialRunContext(
@@ -297,7 +297,7 @@ def test_a_rules_film_may_play_a_live_photo_and_can_measure_one(tmp_path):
 
     planner = build_editorial_planner(
         source_pool=EditorialSourcePool(tuple(sources)),
-        client=object(),
+        client=SimpleNamespace(get_asset_faces=lambda _asset_id: []),
         config=config,
         thumbnail_cache=ThumbnailCache(tmp_path / "thumbnails"),
         context=EditorialRunContext(

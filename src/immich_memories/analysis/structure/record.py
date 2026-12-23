@@ -187,6 +187,8 @@ class PlanOutcome:
     screen_seconds: float | None = None
     shaved: int = 0
     timing_binding: dict = field(default_factory=dict)
+    # What the finished film read of the marked pictures it had time to consider.
+    softness: dict = field(default_factory=dict)
 
 
 def _assembly_repair(carrier_count: int) -> dict:
@@ -404,6 +406,7 @@ def _plan_dict(source, ports, facts: PlanFacts, outcome: PlanOutcome, judged) ->
         },
         "story_motion_facts": _optional_metrics(ports.story_motion_metrics),
         "shareability": outcome.share_log,
+        "softness": outcome.softness,
         "carrier_source_exclusions": {
             "policy": "screen-document-carrier-v1",
             "sources": facts.document_sources,

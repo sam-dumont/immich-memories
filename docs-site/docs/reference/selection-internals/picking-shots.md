@@ -108,6 +108,20 @@ library.
 A `SOFT (blurry)` or `DARK` picture never carries a moment alone: with no cleaner sibling to take
 the frame, the moment goes unfunded. A starred one still ships.
 
+`SOFT` is one number over the whole frame, set on the library's lowest tenth, so a sharp portrait before
+a blurred background gets it too. A moment left out for that mark alone waits. Once the film is
+finished, and only when it runs short of its length by more than 15 %, the waiting moments are looked at
+again (`structure/waiting_moments.py`), the stories with no shot first:
+
+- **The largest face decides,** when it is big enough to measure (16 pixels on the 400-pixel tile). It's
+  blurred when its edges are under half the library's line and under 4 % of its own contrast.
+- **A Live Photo that moves** may come in: the blur is the movement.
+- **With no face to ask,** the picture may still carry its moment.
+
+Each one passes every check of a normal shot, and no story goes past what its weight grants. The shots
+already in the film stay, with their times. The plan's private record lists what was read under
+`softness`.
+
 `OBSTRUCTED (edge)` is rank-only. A patch-level probe over the DINOv2 tokens of the preview
 (`public-obstruction-v1`, trained on public pictures and synthetic finger composites) flags a frame
 when its largest above-threshold blob touches a border, covers at least 15 % of the frame, is at

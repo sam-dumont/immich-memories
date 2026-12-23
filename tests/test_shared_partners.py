@@ -15,6 +15,11 @@ from datetime import date, timedelta
 import pytest
 
 from immich_memories.analysis.film.contract import StructurePlannerPorts
+from immich_memories.analysis.preparation.subject_sharpness import (
+    FACE_BLURRED,
+    FACE_SHARP,
+    NO_FACE,
+)
 from immich_memories.analysis.selection.picture_admission import PictureAdmission
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
@@ -196,15 +201,21 @@ def test_a_partner_is_judged_on_its_subject_not_on_its_frame(tmp_path):
     joined = {row["asset_id"] for row in _partners(clean)}
     assert joined
 
-    def film(name, soft):
+    def film(name, reading, marked=True):
         source = _library(tmp_path / name, portrait=0.3)
-        for asset in joined:
+        for asset in joined if marked else ():
             source.annotations[asset] += " | SOFT (blurry)"
-        return {row["asset_id"] for row in _partners(_plan(source, subject_soft=soft)["carriers"])}
+        plan = _plan(
+            source, subject_reading=lambda asset: reading if asset.id in joined else FACE_SHARP
+        )
+        return {row["asset_id"] for row in _partners(plan["carriers"])}
 
     # A sharp face before a blurred background: the frame reads soft, the subject does not.
-    assert film("portrait", lambda _asset, _frame: False) == joined
-    assert not joined & film("blurred", lambda asset, frame: frame or asset.id in joined)
+    assert film("portrait", FACE_SHARP) == joined
+    # With no face nothing says it is sharp, and nobody asked for it.
+    assert not joined & film("faceless", NO_FACE)
+    # A blurred face in a sharp frame carries no mark: its preview tells.
+    assert not joined & film("blurred", FACE_BLURRED, marked=False)
 
 
 @pytest.mark.parametrize(
