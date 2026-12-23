@@ -572,7 +572,7 @@ class TestTheFilmTitle:
 
         title, _subtitle, _source = self._title("en", params, clips=[clip])
 
-        assert title is None
+        assert title == "July 3, 2024"
 
 
 class TestARowFromBeforeOccasions:

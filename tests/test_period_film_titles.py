@@ -228,7 +228,7 @@ _PARTY_DAY = (date(2025, 7, 5), date(2025, 7, 5))
 
 def test_an_uncatalogued_special_day_is_named_from_its_stories_and_pictures():
     (title, subtitle, source), prompt = _titled(
-        '{"title": "Kit\'s birthday", "subtitle": "5 July 2025"}',
+        '{"title": "Kit\'s birthday", "subtitle": "July 5, 2025"}',
         "special_day",
         stories=film_stories_from_plan(_plan(summary="Kit turns one at home.")),
         clips=_PARTY,
@@ -236,14 +236,14 @@ def test_an_uncatalogued_special_day_is_named_from_its_stories_and_pictures():
         album=None,
     )
 
-    assert (title, subtitle, source) == ("Kit's birthday", "5 July 2025", "model")
+    assert (title, subtitle, source) == ("Kit's birthday", "July 5, 2025", "model")
     assert "2025-07-05: Ixelles, Belgium" in prompt
     # #2667: a special day's title names only the people its occasion is about, so the people
     # who happen to be in its pictures never reach the question.
     assert "People most present in the pictures" not in prompt
 
 
-def test_an_uncatalogued_special_day_with_no_model_keeps_the_template_not_a_place():
+def test_an_uncatalogued_special_day_with_no_model_is_its_date_not_a_place():
     (title, subtitle, source), _prompt = _titled(
         '{"title": "unused", "subtitle": null}',
         "special_day",
@@ -252,4 +252,4 @@ def test_an_uncatalogued_special_day_with_no_model_keeps_the_template_not_a_plac
         model=False,
     )
 
-    assert (title, subtitle, source) == (None, None, None)
+    assert (title, subtitle, source) == ("July 5, 2025", None, "fallback")

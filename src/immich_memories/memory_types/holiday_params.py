@@ -6,8 +6,16 @@ from collections.abc import Mapping
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
-from immich_memories.home_country import home_country
-from immich_memories.memory_types.date_builders import holiday_of_window
+from immich_memories.home_country import home_country, known_home_country
+from immich_memories.memory_types.date_builders import (
+    KNOWN_HOLIDAYS,
+    WORLDWIDE_HOLIDAYS,
+    holiday_of_window,
+    holidays_of,
+    public_holiday_name,
+    resolve_holiday,
+)
+from immich_memories.memory_types.factory import holiday_label
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -24,6 +32,36 @@ def holiday_params_for(memory_type: str | None, holiday: str | None, config: Con
         if holiday and month_day.strip() == holiday.strip():
             params["holiday_name"] = name.strip()
     return params
+
+
+def holiday_name_on(day: date, config: Config, locale: str) -> str | None:
+    """The holiday that falls on ``day``, named in ``locale``'s language, or None.
+
+    The app's own holidays, then the home country's calendar, then the household's own days
+    (`automation.extra_holidays`), whose name is the one they typed. Holidays that move by
+    country are left out while the home country is unknown, and a calendar that does not speak
+    the language names nothing: an English name on a Czech film is worse than the day's date.
+    """
+    country = known_home_country(config)
+    for key in KNOWN_HOLIDAYS if country else WORLDWIDE_HOLIDAYS:
+        try:
+            falls_on = resolve_holiday(key, day.year, country=country or "US")
+        except ValueError:  # the country does not keep it
+            continue
+        if falls_on == day:
+            return holiday_label(key, day.year, locale, country=country or "US")
+    public = holidays_of(day.year, country).get(day) if country else None
+    if (
+        country
+        and public
+        and (spoken := public_holiday_name(public, day.year, country, locale, spoken_only=True))
+    ):
+        return spoken
+    for entry in config.automation.extra_holidays:
+        month_day, _, name = entry.partition(":")
+        if name.strip() and resolve_holiday(month_day, day.year) == day:
+            return name.strip()
+    return None
 
 
 def with_the_cuts_holiday(

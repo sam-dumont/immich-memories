@@ -49,6 +49,9 @@ def _clip_in(city: str) -> VideoClipInfo:
 
 
 _RANGE = DateRange(start=datetime(2025, 7, 1), end=datetime(2025, 7, 14))
+# What a special day that began on `_RANGE`'s first day is called when nothing names it.
+_ITS_DATE = "July 1, 2025"
+_ITS_DATE_IN_FRENCH = "1 juillet 2025"
 
 
 def _config_with_llm(*, opted_in: bool = True) -> Config:
@@ -145,7 +148,7 @@ def test_requesting_a_title_without_a_model_explains_the_template_fallback(caplo
         ask=lambda **kwargs: called.append(kwargs),
     )
 
-    assert (title, subtitle, source) == (None, "Summer", None)
+    assert (title, subtitle, source) == (_ITS_DATE, "Summer", "fallback")
     assert called == []
     assert "--llm-title needs a configured LLM; using the template title" in caplog.text
 
@@ -267,7 +270,7 @@ def test_a_special_days_catalogue_title_is_reworded_by_the_model_not_shown_verba
 
 def test_a_special_day_with_no_model_gets_no_place_filler() -> None:
     """With no reader configured, an event's title in another language cannot be reworded, and
-    no "a day in <town>" stands in for it: the template names the film."""
+    no "a day in <town>" stands in for it: the film is titled by its date."""
     called = []
 
     title, _subtitle, source = resolve_film_title(
@@ -283,7 +286,7 @@ def test_a_special_day_with_no_model_gets_no_place_filler() -> None:
         ask=lambda **kwargs: called.append(kwargs),
     )
 
-    assert (title, source) == (None, None)
+    assert (title, source) == (_ITS_DATE_IN_FRENCH, "fallback")
     assert called == []
 
 
@@ -388,7 +391,7 @@ def test_the_occasion_fact_keeps_both_the_catalogues_title_and_its_description()
 
 
 @pytest.mark.parametrize("answer", [RuntimeError("boom"), None])
-def test_a_model_that_fails_or_refuses_leaves_the_template_not_a_place(answer) -> None:
+def test_a_model_that_fails_or_refuses_leaves_the_date_not_a_place(answer) -> None:
     def ask(**_kwargs):
         if isinstance(answer, Exception):
             raise answer
@@ -407,7 +410,7 @@ def test_a_model_that_fails_or_refuses_leaves_the_template_not_a_place(answer) -
         ask=ask,
     )
 
-    assert (title, source) == (None, None)
+    assert (title, source) == (_ITS_DATE_IN_FRENCH, "fallback")
 
 
 def test_the_album_the_cut_sits_in_reaches_the_facts() -> None:
@@ -578,8 +581,8 @@ def test_nas_selection_can_use_a_configured_llm_for_its_title() -> None:
     assert len(asked) == 1
 
 
-def test_a_missing_reader_leaves_the_template_alone() -> None:
-    """A people memory without a model configured must not fail the run."""
+def test_a_missing_reader_leaves_the_day_its_date() -> None:
+    """A special day without a model configured must not fail the run."""
     title, subtitle, _source = resolve_film_title(
         enabled=None,
         title_override=None,
@@ -591,7 +594,7 @@ def test_a_missing_reader_leaves_the_template_alone() -> None:
         ask=lambda **_kwargs: None,
     )
 
-    assert (title, subtitle) == (None, None)
+    assert (title, subtitle) == (_ITS_DATE, None)
 
 
 def test_a_plan_that_stops_before_rendering_still_shows_the_title(capsys) -> None:

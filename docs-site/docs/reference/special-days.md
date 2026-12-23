@@ -60,8 +60,8 @@ dates in the people registry, Basic finds nothing.
 
 Titles are written in the film language (`title_screens.locale`) at scan time, and each entry records that
 language and its occasion. A film in another language names a birth or birthday again in its own
-language, with no model. An event's title is reworded by the model, without anyone's name; with no model it
-falls back to the film's usual template.
+language, with no model. An event's title is reworded by the model, without anyone's name; with no model the
+film is titled by the holiday it fell on ("Noël · 2021") or by its date ("24 juin 2021").
 
 A picture stored as several files counts once. A shared album keeps the camera's file and a smaller copy
 under the same name at the same instant; discovery reads the full-size one, with a star either file

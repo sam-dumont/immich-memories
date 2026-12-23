@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from immich_memories.i18n import month_name_forms
+from immich_memories.i18n import full_date, month_name_forms
 from immich_memories.i18n_places import cast_list
 from immich_memories.titles.text_builder import (
     SelectionType,
@@ -110,4 +110,16 @@ def generate_on_this_day_title(
         main_title=main_title,
         subtitle=subtitle,
         selection_type=SelectionType.ON_THIS_DAY,
+    )
+
+
+def generate_special_day_title(start_date: date | None, locale: str) -> TitleInfo:
+    """Title one day by its own date ("June 24, 2021"), never by the month it fell in.
+
+    A day's run can end past midnight; it is dated by the day it began.
+    """
+    if start_date is None:
+        raise ValueError("Start date required for special day selection")
+    return TitleInfo(
+        main_title=full_date(start_date, locale), selection_type=SelectionType.SPECIAL_DAY
     )

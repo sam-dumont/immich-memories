@@ -323,7 +323,7 @@ as **Title From**:
 |---|---|
 | `override` | what you typed: `--title`, or your edit in the web UI |
 | `album` | an album film's album name |
-| `occasion` | a holiday's name, or the special-day catalogue's title in an English film |
+| `occasion` | a holiday's name, or the special-day catalogue's title in a film of the same language |
 | `model` | what the title reader wrote |
 | `place` | a trip title, built from where it went |
 | `fallback` | the app's own: the period, the people, the birthday, the day across the years |
@@ -331,8 +331,10 @@ as **Title From**:
 Each special-day catalogue entry records the language its title was written in (English for an
 entry from an older scan). A film in that language shows the catalogue title verbatim (`occasion`).
 A film in any other language sends that title through the reader when model titles are on
-(`model`), and otherwise uses a localized `"A day in {place}"` template (`fallback`). So editing a
-catalogue title changes the film's title word for word only in films of the entry's language.
+(`model`). With model titles off, or an answer the app refuses, the film is titled by the holiday
+the day fell on and its year ("Noël · 2021", `occasion`), else by its date ("24 juin 2021",
+`fallback`). The holidays are the app's own, your home country's calendar when it speaks the
+film's language, and your `automation.extra_holidays`. So editing a catalogue title changes the film's title word for word only in films of the entry's language.
 
 `fallback` on a special day or a trip you expected the model to name means the reader wasn't asked (model
 titles off, or no `--llm-title` for a trip), failed, or had its title refused.
