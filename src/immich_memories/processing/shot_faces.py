@@ -67,14 +67,18 @@ class ShotFaces:
 
     def __init__(self, client: Any) -> None:
         self._client = client
-        self._read: dict[str, tuple[FaceShare, ...]] = {}
+        self._read: dict[str, Asset] = {}
         # Requests sent: a shot whose faces came with it costs none.
         self.requests = 0
 
     def __call__(self, asset: Asset) -> tuple[FaceShare, ...]:
         """The faces of ``asset``, read the first time it is asked about."""
+        return face_shares(self.with_boxes(asset))
+
+    def with_boxes(self, asset: Asset) -> Asset:
+        """``asset`` with its face boxes on it, read the first time it is asked about."""
         if asset.id not in self._read:
             if self._client is not None and not face_shares(asset):
                 self.requests += 1
-            self._read[asset.id] = face_shares(with_face_boxes(asset, self._client))
+            self._read[asset.id] = with_face_boxes(asset, self._client)
         return self._read[asset.id]

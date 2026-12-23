@@ -28,7 +28,13 @@ what the flags do not tell you.
 `--resolution` defaults to `output.resolution` (1080p); `auto` matches the source clips. `--quality`
 changes the effective CRF, mapped onto each hardware encoder's own scale.
 
-`--orientation` defaults to `auto`, which follows the majority orientation of the final kept clips.
+`--orientation` defaults to `auto`: the orientation in which the film's pictures fill more of the
+screen over its length. Each shot counts for its seconds and for the area it fills once it meets the
+canvas under `--scale-mode`, so a few long landscape videos outweigh a larger number of short
+portrait photos. Photos that `crop` or `auto` crops fill either canvas; when both orientations fill the
+screen within 2 points of each other, the one that crops less away wins, and when that is as close
+too, the configured resolution's own orientation (landscape). A photo sharing the screen as
+another's partner doesn't count. `runs render` keeps the orientation the cut was made with.
 Use `landscape`, `portrait` or `square` to set the canvas yourself. Orientation changes rendering
 only; it does not change which pictures or video intervals are selected.
 

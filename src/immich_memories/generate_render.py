@@ -543,8 +543,8 @@ def _with_shared_slots(
     work_dir: Path,
 ) -> list:
     """The prepared shots with each shared slot's neighbours on one canvas (#2468)."""
+    from immich_memories.generate_canvas import resolve_generation_canvas
     from immich_memories.processing.ffmpeg_prober import FFmpegProber
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
     from immich_memories.processing.shared_slot_renderer import compose_shared_slots
 
     if params.shot_layout is None or not params.shot_layout.slots:

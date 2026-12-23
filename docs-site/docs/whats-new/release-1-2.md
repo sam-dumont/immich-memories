@@ -21,6 +21,9 @@ first: a few defaults moved.
   they free goes to more shots. A lone portrait photo gets one the film
   left out, from the same occasion, beside it. Each picture gets at least 1.5 seconds to be looked at.
   [Photos and Live Photos](../make/photos-and-live-photos.md)
+- **The orientation that fills the screen.** An automatic film is portrait or landscape by how much of
+  the screen its shots fill, second by second. Shots used to be counted, so eight short portrait photos could
+  turn six long landscape videos into strips. [Portrait or landscape](../get-started/first-film.mdx#portrait-or-landscape)
 - **Joins that read the shots.** The default `smart` transition cuts inside a moment, fades
   between moments, fades longer across days and dips to the fade colour around dividers and map
   moves. `defaults.transition: dip` dips everywhere. [How shots join](../make/titles-maps-music.md#how-shots-join)

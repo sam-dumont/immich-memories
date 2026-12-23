@@ -78,6 +78,16 @@ class FramedStill:
     cropped: bool = False
 
 
+@dataclass(frozen=True, slots=True)
+class StillFraming:
+    """The crop a still takes under a look (None: shown whole), and the move over it."""
+
+    window: CropWindow | None
+    params: KenBurnsParams
+    # A crop it had to give up: too few pixels for the move's closest frame.
+    short_of_pixels: bool = False
+
+
 def prepared_box(look: str, canvas: tuple[int, int], *, has_faces: bool) -> tuple[int, int]:
     """The box a still is decoded into: wide enough that a crop still fills the canvas sharply."""
     width, height = canvas
@@ -88,6 +98,15 @@ def prepared_box(look: str, canvas: tuple[int, int], *, has_faces: bool) -> tupl
             return round(width * _PREPARED_SCALE), round(width * _PREPARED_SCALE * width / height)
         return round(height * _PREPARED_SCALE * height / width), round(height * _PREPARED_SCALE)
     return round(width * _PREPARED_SCALE), round(height * _PREPARED_SCALE)
+
+
+def prepared_size(
+    picture: tuple[int, int], look: str, canvas: tuple[int, int], *, has_faces: bool
+) -> tuple[int, int]:
+    """The size a ``picture`` is decoded at: shrunk into its `prepared_box`, never enlarged."""
+    box = prepared_box(look, canvas, has_faces=has_faces)
+    scale = min(1.0, box[0] / picture[0], box[1] / picture[1])
+    return max(1, round(picture[0] * scale)), max(1, round(picture[1] * scale))
 
 
 def crop_window(
@@ -136,6 +155,50 @@ def _around_faces(
     return window if all(window.holds(face) for face in kept) else None
 
 
+def _pixel_box(window: CropWindow, picture: tuple[int, int]) -> tuple[int, int, int, int]:
+    pw, ph = picture
+    x0, y0 = round(window.left * pw), round(window.top * ph)
+    x1 = max(x0 + 1, round((window.left + window.width) * pw))
+    y1 = max(y0 + 1, round((window.top + window.height) * ph))
+    return x0, y0, x1, y1
+
+
+def still_framing(
+    seed_key: str,
+    faces: PictureFaces,
+    film: FilmSubject,
+    picture: tuple[int, int],
+    canvas: tuple[int, int],
+    look: str,
+    *,
+    fps: int,
+    duration: float,
+    fills_cell: bool = False,
+) -> StillFraming:
+    """What a still of ``picture`` pixels keeps under ``look``, decided without its pixels.
+
+    The render frames its stills by this, and an automatic orientation reads the same
+    answer to know how much of the screen a still would fill (`processing.screen_fill`).
+    """
+    window = crop_window(faces, film, picture, canvas, look)
+    if window is not None:
+        x0, y0, x1, y1 = _pixel_box(window, picture)
+        inside = PictureFaces(
+            tuple(box for box in (window.within(face) for face in faces.faces) if box.area > 0),
+            faces.subject_ids,
+        )
+        params = planned_move(
+            seed_key, inside, film, fps=fps, duration=duration, portrait=y1 - y0 > x1 - x0
+        )
+        closest = max(params.zoom_start, params.zoom_end)
+        if fills_cell or (x1 - x0) >= canvas[0] * closest - 1:
+            return StillFraming(window, params)
+    params = planned_move(
+        seed_key, faces, film, fps=fps, duration=duration, portrait=picture[1] > picture[0]
+    )
+    return StillFraming(None, params, short_of_pixels=window is not None)
+
+
 def framed_still(
     seed_key: str,
     pixels: np.ndarray,
@@ -156,24 +219,23 @@ def framed_still(
     """
     fill = "fit" if look == "fit" else "blur"
     ph, pw = pixels.shape[:2]
-    window = crop_window(faces, film, (pw, ph), canvas, look)
-    if window is not None:
-        x0, y0 = round(window.left * pw), round(window.top * ph)
-        x1 = max(x0 + 1, round((window.left + window.width) * pw))
-        y1 = max(y0 + 1, round((window.top + window.height) * ph))
+    framing = still_framing(
+        seed_key,
+        faces,
+        film,
+        (pw, ph),
+        canvas,
+        look,
+        fps=fps,
+        duration=duration,
+        fills_cell=fills_cell,
+    )
+    if framing.window is not None:
+        x0, y0, x1, y1 = _pixel_box(framing.window, (pw, ph))
         cropped = np.ascontiguousarray(pixels[y0:y1, x0:x1])
-        inside = PictureFaces(
-            tuple(box for box in (window.within(face) for face in faces.faces) if box.area > 0),
-            faces.subject_ids,
-        )
-        params = planned_move(
-            seed_key, inside, film, fps=fps, duration=duration, portrait=y1 - y0 > x1 - x0
-        )
-        closest = max(params.zoom_start, params.zoom_end)
-        if fills_cell or (x1 - x0) >= canvas[0] * closest - 1:
-            return FramedStill(cropped, params, fill, cropped=True)
+        return FramedStill(cropped, framing.params, fill, cropped=True)
+    if framing.short_of_pixels:
         logger.info(
             "A still has too few pixels to fill the frame at its closest; it keeps the blur"
         )
-    params = planned_move(seed_key, faces, film, fps=fps, duration=duration, portrait=ph > pw)
-    return FramedStill(pixels, params, fill)
+    return FramedStill(pixels, framing.params, fill)

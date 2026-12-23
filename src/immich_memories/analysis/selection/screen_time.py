@@ -7,11 +7,13 @@ this way against its content budget: the time a slot frees goes to more of the f
 moments, through the same selection rules as any other shot.
 
 The slots are decided here, once, and the render shows them as given: the planner
-(`processing.shot_layout.plan_shot_layout`) on the canvas the film will have (turned to
-the cut's majority shape when its orientation is automatic) and its look, its cap on
+(`processing.shot_layout.plan_shot_layout`) on the canvas the film will have (turned the
+way the cut's pictures fill more of it when its orientation is automatic, before any slot
+is formed and without a slot's partner: `processing.screen_fill`) and its look, its cap on
 shared pages included, with the repeats the duplicate review reads (`slot_repeats`) and
 the faces a cell's crop must keep. Faces are read only for a shot that could pair at all
-(`pairable`), and once per run (`processing.shot_faces.ShotFaces`).
+(`pairable`) and for the stills a cropping look would crop, and once per run
+(`processing.shot_faces.ShotFaces`).
 """
 
 from __future__ import annotations
@@ -21,8 +23,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
+from immich_memories.analysis.facts.framing_target import PictureFaces, picture_faces
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
+from immich_memories.processing.screen_fill import ScreenShot
 from immich_memories.processing.shot_faces import FaceShare
 from immich_memories.processing.shot_layout import (
     FilmScreen,
@@ -74,13 +78,34 @@ class ScreenTime:
                 alike.setdefault(read.first, set()).add(read.second)
                 alike.setdefault(read.second, set()).add(read.first)
         shots = [self.shot(row, frozenset(alike.get(row["asset_id"], ()))) for row in ordered]
-        canvas = self.screen.canvas_for(shots)
+        # A partner joins a slot of a canvas already turned: it never turns it back.
+        partners = {row["asset_id"] for row in ordered if row.get("partner_of")}
+        canvas = self.screen.canvas_for(
+            [self._voting(shot) for shot in shots if shot.asset_id not in partners]
+        )
         if self._faces is not None and self.screen.look != "fit":
             could_pair = pairable(shots, canvas)
             shots = [
                 self.with_faces(shot) if shot.asset_id in could_pair else shot for shot in shots
             ]
         return plan_shot_layout(shots, canvas, self.screen.look)
+
+    def _voting(self, shot: LayoutShot) -> ScreenShot:
+        """What the automatic orientation reads about one shot of the cut."""
+        faces = PictureFaces()
+        screen, asset = self.screen, self._assets.get(shot.asset_id)
+        if screen is not None and screen.turns and screen.film_look.crops and asset is not None:
+            with_boxes = getattr(self._faces, "with_boxes", None)
+            if not shot.moving and with_boxes is not None:
+                faces = picture_faces(with_boxes(asset), screen.subjects)
+        return ScreenShot(
+            shot.width,
+            shot.height,
+            shot.seconds,
+            still=not shot.moving,
+            asset_id=shot.asset_id,
+            faces=faces,
+        )
 
     def with_faces(self, shot: LayoutShot) -> LayoutShot:
         """``shot`` with where its faces sit, read once per run."""

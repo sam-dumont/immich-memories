@@ -21,6 +21,7 @@ from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.api.models import AssetFace, AssetType, VideoClipInfo
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
+from immich_memories.generate_canvas import resolve_generation_canvas
 from immich_memories.generate_clips import MIN_CLIP_DURATION
 from immich_memories.generate_shot_layout import shot_layout
 from immich_memories.generate_timeline import _screen_seconds, apply_final_content_budget
@@ -49,7 +50,7 @@ def _every_slot_allowed(monkeypatch):
 def _face(box: tuple[float, float, float, float]) -> AssetFace:
     width, height = 1080, 1920
     return AssetFace(
-        id="face",
+        id=f"face-{round(box[1] * height)}",
         imageWidth=width,
         imageHeight=height,
         boundingBoxX1=int(box[0] * width),
@@ -336,3 +337,86 @@ def test_selection_records_each_shot_s_slot_on_its_selection():
     assert row.slot == ("a", "b")
     assert EditorialSelection("a", 0.0, 3.0).slot is None
     assert replace(row, slot=None).slot is None
+
+
+# --- which way an automatic orientation turns the film ---------------------------------
+
+
+def _still(asset_id: str, minutes: float, size=(3024, 4032), seconds: float = 3.0):
+    clip = _video(asset_id, minutes, size=size, seconds=seconds)
+    clip.asset.type = AssetType.IMAGE
+    return clip
+
+
+def _row(clip: VideoClipInfo, **values) -> dict:
+    kind = "still" if clip.asset.type == AssetType.IMAGE else "video"
+    return _carrier(clip, clip.duration_seconds) | {"kind": kind} | values
+
+
+def _turning(clips, look="blur", client=None, subjects=()) -> ScreenTime:
+    return ScreenTime(
+        FilmScreen(LANDSCAPE, look, turns="landscape", subjects=subjects),
+        {c.asset.id: c.asset for c in clips},
+        faces=ShotFaces(client) if client else None,
+    )
+
+
+def _month():
+    """More portrait photos than landscape videos, the videos holding half of the film."""
+    photos = [_still(f"p{i}", 200 * i) for i in range(8)]
+    videos = [_video(f"v{i}", 200 * i + 90, (3840, 2160), 5.0) for i in range(6)]
+    return [*photos, *videos]
+
+
+def test_selection_and_render_turn_the_film_the_way_its_pictures_fill_more(tmp_path):
+    clips = _month()
+
+    assert _turning(clips).layout([_row(c) for c in clips]).canvas == LANDSCAPE
+    # A render handed no canvas (and the worker's plan, read from the same params) agrees.
+    segments = {c.asset.id: (0.0, c.duration_seconds) for c in clips}
+    params = _params(tmp_path, clips, output_orientation="auto", clip_segments=segments)
+    canvas = resolve_generation_canvas(params)
+    assert (canvas.width, canvas.height) == LANDSCAPE
+
+
+def test_a_partner_never_turns_the_film(tmp_path):
+    # Alone, the portrait photo outlasts the landscape one; its lead's partner would tip it.
+    clips = [
+        _still("tall", 0, seconds=4.0),
+        _still("lead", 60, (4032, 3024)),
+        _still("beside", 61, (4032, 3024)),
+    ]
+    rows = [_row(clips[0]), _row(clips[1]), _row(clips[2], partner_of="lead")]
+
+    assert _turning(clips).layout(rows).canvas == PORTRAIT
+    params = _params(tmp_path, clips, output_orientation=None)
+    params.editorial_selections = tuple(
+        EditorialSelection(row["asset_id"], 0.0, row["seconds"], partner_of=row.get("partner_of"))
+        for row in rows
+    )
+    params.clip_segments = {row["asset_id"]: (0.0, row["seconds"]) for row in rows}
+    assert resolve_generation_canvas(params).orientation == "portrait"
+
+
+def test_a_cropping_look_reads_each_still_s_faces_once_to_know_what_its_crop_keeps(tmp_path):
+    # Faces at the top and the bottom: no landscape crop holds both, so on a landscape
+    # canvas the portrait photo keeps its bands, while the landscape one fills either.
+    ends = ((0.40, 0.10, 0.60, 0.20), (0.40, 0.80, 0.60, 0.90))
+    clips = [_still("tall", 0), _still("wide", 200, (4032, 3024), 3.5)]
+    client = _client({"tall": ends})
+    screen = _turning(clips, "crop", client)
+    rows = [_row(c) for c in clips]
+
+    assert screen.layout(rows).canvas == PORTRAIT
+    screen.layout(rows)
+    assert client.get_asset_faces.call_count == 2
+    # With no faces in the way both photos fill either screen, and the longer one is cut less.
+    assert _turning(clips, "crop", _client({})).layout(rows).canvas == LANDSCAPE
+    params = _params(
+        tmp_path,
+        clips,
+        output_orientation="auto",
+        scale_mode="crop",
+        client=_client({"tall": ends}),
+    )
+    assert resolve_generation_canvas(params).orientation == "portrait"

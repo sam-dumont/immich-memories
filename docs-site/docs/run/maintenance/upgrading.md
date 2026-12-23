@@ -117,6 +117,14 @@ one can run a second or two longer. The
 **Fit with bars** look (`defaults.scale_mode: fit`) keeps one shot per screen. See
 [Portrait shots](../../make/photos-and-live-photos.md).
 
+### Portrait or landscape goes by the time on screen
+
+With the orientation left automatic, a film now takes the one in which its pictures fill more of
+the screen over its length, instead of the one most of its shots have. Most films keep the
+orientation they had; one with a few long landscape videos among many portrait photos turns
+landscape. A saved cut rendered again keeps the orientation it was made with, and `--orientation`
+still decides when you set it.
+
 ### A video's sound can start before its picture
 
 Between two videos, the sound of one that opens on speech now starts a moment before its picture,

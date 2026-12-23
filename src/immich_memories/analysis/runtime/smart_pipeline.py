@@ -187,6 +187,9 @@ class SmartPipeline:
             # Every run keeps its decision log beside its plan, so `runs why <asset>`
             # can answer without the run having been started with --trace-selection.
             _write_selection_trace(Path(attempt_dir), active_trace)
+        # The canvas selection turned the cut to: the render keeps it rather than asking again.
+        orientation = planned.structure_plan.get("orientation")
+        result.stats["film_orientation"] = orientation
         if planned.render_timing is not None:
             result.stats["editorial_render_timing"] = planned.render_timing
             if attempt_dir is not None:
@@ -198,6 +201,7 @@ class SmartPipeline:
                     result.editorial_selections,
                     result.clip_segments,
                     planned.render_timing,
+                    orientation=orientation,
                 )
         trace.record_favourite_law(candidates, result.selected_clips)
         result.stats["elapsed_seconds"] = self.tracker.progress.elapsed_seconds

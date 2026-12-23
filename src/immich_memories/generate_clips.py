@@ -495,8 +495,8 @@ def _prepare_in_workers(
     *,
     counted: tuple[int, int],
 ):
+    from immich_memories.generate_canvas import resolve_generation_canvas
     from immich_memories.processing.memory_budget import source_prepare_workers
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
     from immich_memories.processing.probe_cache import ProbeCache
     from immich_memories.processing.source_preparation import prepare_sources
 
@@ -609,9 +609,9 @@ def _extract_clips_into(
     A still animated at 30 fps in a 25 fps film loses a frame in six and jitters. Its rate
     is decided before its bank lookup, so a re-render never reuses a still made at another.
     """
+    from immich_memories.generate_canvas import resolve_generation_canvas
     from immich_memories.generate_settings import still_render_transfer
     from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
     from immich_memories.processing.probe_cache import ProbeCache
 
     directives = validated_render_directives(params)

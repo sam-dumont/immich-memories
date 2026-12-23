@@ -208,7 +208,7 @@ def output_options(command: FC) -> FC:
             "--orientation",
             type=click.Choice(["landscape", "portrait", "square", "auto"]),
             default="auto",
-            help="Output orientation (auto follows the final selected cut)",
+            help="Output orientation (auto: the one the cut's pictures fill more of)",
         ),
         click.option(
             "--scale-mode",

@@ -30,6 +30,8 @@ class RenderInputs:
     selections: tuple[EditorialSelection, ...]
     segments: dict[str, tuple[float, float]]
     binding: dict[str, Any]
+    # Which way the cut's canvas was turned; None for a cut made before it was kept.
+    orientation: str | None = None
 
 
 def write_render_inputs(
@@ -38,6 +40,8 @@ def write_render_inputs(
     selections: Sequence[EditorialSelection],
     segments: Mapping[str, tuple[float, float]],
     binding: Mapping[str, Any],
+    *,
+    orientation: str | None = None,
 ) -> None:
     """Keep what the render of this cut will read, private like the rest of the attempt."""
     record = {
@@ -46,6 +50,7 @@ def write_render_inputs(
         "selections": [asdict(selection) for selection in selections],
         "segments": {key: list(value) for key, value in segments.items()},
         "binding": dict(binding),
+        "orientation": orientation,
     }
     write_secret_file(Path(attempt_dir) / RENDER_INPUTS_FILE, json.dumps(record, indent=2))
 
@@ -67,6 +72,7 @@ def read_render_inputs(attempt_dir: Path) -> RenderInputs | None:
         selections=tuple(EditorialSelection(**row) for row in rows),
         segments={key: (float(a), float(b)) for key, (a, b) in record["segments"].items()},
         binding=record["binding"],
+        orientation=record.get("orientation"),
     )
 
 

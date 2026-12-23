@@ -85,6 +85,22 @@ def _configure_output_canvas(
     )
 
 
+def _canvas_of_the_cut(
+    pipeline_result: PipelineResult, config: Config, output_resolution: str | None
+) -> OutputCanvas:
+    """The canvas an automatic orientation gives the chosen cut: turned the way selection
+    turned it, once, for the shared slots it decided on it."""
+    from immich_memories.processing.output_canvas import voting_clips
+
+    return _configure_output_canvas(
+        clips=voting_clips(pipeline_result.selected_clips, pipeline_result.editorial_selections),
+        photo_assets=None,
+        config=config,
+        output_resolution=output_resolution,
+        output_orientation=pipeline_result.stats.get("film_orientation"),
+    )
+
+
 def _stops_before_rendering(*, dry_run: bool, no_render: bool) -> bool:
     """Whether this run ends at the plan instead of producing a file.
 
@@ -330,6 +346,7 @@ def run_pipeline_and_generate(
     from immich_memories.cache.thumbnail_cache import ThumbnailCache
     from immich_memories.generate import GenerationParams, generate_memory
     from immich_memories.generate_clips import assets_to_clips
+    from immich_memories.generate_photos import named_subjects
     from immich_memories.operations.phases import OperationalPhase
     from immich_memories.tracking.models import normalize_memory_people
 
@@ -446,7 +463,11 @@ def run_pipeline_and_generate(
         owner_excluded_asset_ids=owner_excluded_asset_ids,
         forwarded_stand_ins=tuple(sorted(stand_ins.ids)),
         film_screen=film_screen_for(
-            output_canvas, scale_mode, config, turns=output_orientation in {None, "auto"}
+            output_canvas,
+            scale_mode,
+            config,
+            turns=output_orientation in {None, "auto"},
+            subjects=named_subjects(normalize_memory_people(person_names), resolved.person_name),
         ),
     )
     if dry_run:
@@ -527,15 +548,7 @@ def run_pipeline_and_generate(
     )
 
     if output_orientation in {None, "auto"}:
-        from immich_memories.processing.output_canvas import voting_clips
-
-        output_canvas = _configure_output_canvas(
-            clips=voting_clips(selected_clips, pipeline_result.editorial_selections),
-            photo_assets=None,
-            config=config,
-            output_resolution=output_resolution,
-            output_orientation=output_orientation,
-        )
+        output_canvas = _canvas_of_the_cut(pipeline_result, config, output_resolution)
 
     timing_binding = pipeline_result.stats.get("editorial_render_timing")
     timeline_plan = final_timeline(

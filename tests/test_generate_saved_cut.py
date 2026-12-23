@@ -281,3 +281,56 @@ def test_muting_is_a_render_choice_and_leaves_the_saved_cut_intact(cut, monkeypa
     assert muted.original_audio is False
     assert [c.asset.id for c in muted.clips] == [c.asset.id for c in params.clips]
     assert _render(params, attempt, monkeypatch, CutRenderRequest()).original_audio is True
+
+
+def _saved_as(params, attempt, orientation, sizes) -> None:
+    """The cut on disk as made with ``orientation``, its shots of these sizes."""
+    from immich_memories.processing.render_inputs import write_render_inputs
+
+    for clip, (width, height) in zip(params.clips, sizes, strict=True):
+        clip.width, clip.height = width, height
+    write_render_inputs(
+        attempt,
+        params.clips,
+        params.editorial_selections,
+        params.clip_segments,
+        params.editorial_render_timing,
+        orientation=orientation,
+    )
+
+
+@pytest.mark.parametrize("asked", [None, "auto"])
+@pytest.mark.parametrize(
+    ("made", "expected"),
+    # A cut from before the orientation was kept was turned to what most of its shots were.
+    [("landscape", "landscape"), ("square", "square"), (None, "portrait")],
+)
+def test_a_saved_cut_keeps_the_orientation_it_was_made_with(
+    cut,  # noqa: F811
+    monkeypatch,
+    asked,
+    made,
+    expected,
+):
+    params, attempt = cut
+    _saved_as(params, attempt, made, [(1080, 1920)] * 3 + [(1920, 1080)])
+
+    handed = _render(
+        params, attempt, monkeypatch, CutRenderRequest(output_orientation=asked, llm_title=False)
+    )
+    assert handed.output_canvas.orientation == expected
+
+
+def test_a_saved_cut_asked_for_an_orientation_takes_it(cut, monkeypatch):  # noqa: F811
+    from immich_memories.generate_canvas import resolve_generation_canvas
+
+    params, attempt = cut
+    _saved_as(params, attempt, "landscape", [(1920, 1080)] * 4)
+
+    handed = _render(
+        params,
+        attempt,
+        monkeypatch,
+        CutRenderRequest(output_orientation="portrait", llm_title=False),
+    )
+    assert resolve_generation_canvas(handed).orientation == "portrait"

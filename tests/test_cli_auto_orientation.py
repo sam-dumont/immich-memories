@@ -81,6 +81,51 @@ def test_canvas_uses_selected_portrait_in_a_landscape_pool(
     assert (canvas.width, canvas.height) == (width, height)
 
 
+def test_the_run_renders_on_the_canvas_selection_turned_the_cut_to(tmp_path):
+    # Two short portrait shots and a long landscape one: selection turned the film landscape
+    # and laid its shared slots there, so the run takes its answer rather than asking again.
+    selected = [
+        make_clip("tall-1", duration=3, width=1080, height=1920),
+        make_clip("tall-2", duration=3, width=1080, height=1920),
+        make_clip("wide", duration=20, width=1920, height=1080),
+    ]
+    result = PipelineResult(
+        selected_clips=selected,
+        clip_segments={"tall-1": (0, 3), "tall-2": (0, 3), "wide": (0, 20)},
+        errors=[],
+        stats={"film_orientation": "landscape"},
+    )
+    config = Config(
+        cache={"database": str(tmp_path / "analysis.db"), "directory": str(tmp_path / "cache")}
+    )
+    # WHY: the selector and renderer are the two external-work boundaries under inspection.
+    with (
+        patch("immich_memories.analysis.runtime.composition.build_smart_pipeline") as pipeline,
+        patch("immich_memories.generate.generate_memory", return_value=tmp_path / "f.mp4") as made,
+    ):
+        pipeline.return_value.run_editorial_source.return_value = (selected, result)
+        run_pipeline_and_generate(
+            assets=[clip.asset for clip in selected],
+            client=MagicMock(),
+            config=config,
+            progress=MagicMock(),
+            duration=60,
+            transition="cut",
+            music=None,
+            no_music=True,
+            output_path=tmp_path / "f.mp4",
+            memory_type="year_in_review",
+            person_names=[],
+            date_range=DateRange(start=datetime(2026, 1, 1), end=datetime(2026, 12, 31)),
+            upload_to_immich=False,
+            album=None,
+            output_orientation="auto",
+            output_resolution="1080p",
+        )
+
+    assert made.call_args.args[0].output_canvas.orientation == "landscape"
+
+
 @pytest.mark.parametrize(
     ("enabled", "flags", "uploads"),
     [

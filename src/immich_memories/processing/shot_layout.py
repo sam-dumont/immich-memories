@@ -50,6 +50,7 @@ from immich_memories.analysis.corpus.moment_grouping import (
 )
 from immich_memories.processing.join_policy import ShotFacts
 from immich_memories.processing.output_canvas import Orientation, turned_to
+from immich_memories.processing.screen_fill import FilmLook, ScreenShot
 from immich_memories.processing.slot_timing import least_settled
 
 __all__ = [
@@ -122,16 +123,23 @@ class FilmScreen:
     look: str
     # The film's fade, in seconds: a slot's cells move over its joins (`slot_timing`).
     join: float = 0.5
-    # With the film's orientation left automatic, the orientation a tie between the cut's
-    # portrait and landscape shots keeps; None when the canvas is fixed. The canvas then
-    # turns to the cut's majority shape, as the run resolves it once the cut is chosen.
+    # With the film's orientation left automatic, the orientation a tie keeps; None when
+    # the canvas is fixed. The canvas then turns the way the cut's pictures fill more of
+    # it (`screen_fill`), and the run renders on the canvas selection turned to.
     turns: Orientation | None = None
+    # Who the film is about, by name: a still's crop keeps their faces.
+    subjects: tuple[str, ...] = ()
 
-    def canvas_for(self, shots: Sequence[LayoutShot]) -> tuple[int, int]:
+    @property
+    def film_look(self) -> FilmLook:
+        """How a picture of another shape meets the canvas."""
+        return FilmLook(self.look, self.subjects)
+
+    def canvas_for(self, shots: Sequence[ScreenShot]) -> tuple[int, int]:
         """The canvas these shots will be shown on."""
         if self.turns is None:
             return self.canvas
-        return turned_to(self.canvas, shots, self.turns)
+        return turned_to(self.canvas, shots, self.film_look, self.turns)
 
 
 @dataclass(frozen=True, slots=True)
