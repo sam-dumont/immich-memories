@@ -1,4 +1,4 @@
-"""A photo without a gain map keeps its levels in the film (#2344).
+"""A photo keeps its levels in the film, with a gain map or without (#2344).
 
 A plain SDR JPEG is rendered through the generator's photo path, then measured as
 decoded pixels: in an SDR film straight from the photo clip, in an HDR film after
@@ -118,3 +118,79 @@ def test_photo_white_lands_at_diffuse_white_in_an_hdr_film(tmp_path):
 
     # WHY: SDR reference white belongs at 203 nits (ITU-R BT.2408) in a PQ film.
     assert abs(_centre_luma(film, "yuv420p10le") - _pq_code(203)) <= 4
+
+
+def _film_plan(transfer: HdrTransfer) -> EncodingPlan:
+    hdr = transfer is not HdrTransfer.NONE
+    return EncodingPlan(
+        codec=OutputCodec.H265 if hdr else OutputCodec.H264,
+        encoder="libx265" if hdr else "libx264",
+        encoder_args=("-crf", "4", "-preset", "ultrafast"),
+        target_transfer=transfer,
+        tone_map_to_sdr=not hdr,
+        pixel_format="yuv420p10le" if hdr else "yuv420p",
+        container="mp4",
+    )
+
+
+def _gain_mapped_card(tmp_path: Path, gain: int) -> Path:
+    """A white Ultra HDR card: the gain map leaves it at SDR white (0) or brightens it (255)."""
+    import io
+
+    base, boost = io.BytesIO(), io.BytesIO()
+    size = (WIDTH * 2, HEIGHT * 2)
+    Image.new("RGB", size, "white").save(base, "JPEG", quality=95, comment=b"hdrgm:Version=1.0")
+    Image.new("L", size, gain).save(boost, "JPEG", quality=95)
+    path = tmp_path / "gain-mapped.jpg"
+    path.write_bytes(base.getvalue() + boost.getvalue())
+    return path
+
+
+def _still_luma(tmp_path: Path, source: Path, transfer: HdrTransfer) -> int:
+    from immich_memories.config.models.render import PhotoConfig
+    from immich_memories.photos.photo_pipeline import render_single_photo
+    from tests.conftest import make_asset
+
+    if not check_zscale_available():
+        pytest.skip("the photo's transfer conversion needs zscale")
+    plan = _film_plan(transfer)
+    clip = render_single_photo(
+        make_asset("card"), PhotoConfig(duration=1), WIDTH, HEIGHT, tmp_path, None, FPS,
+        source_path=source, encoding_plan=plan,
+    )  # fmt: skip
+    assert clip is not None
+    return _centre_luma(clip.path, plan.pixel_format)
+
+
+# WHY these codes: PQ follows from the curve; HLG and SDR are what FFmpeg 7.1 and 9.0
+# write. FFmpeg 6.1 wrote the still's PQ picture in full range, which the next step read
+# as limited: every photo came out brighter and more contrasted (594 for PQ white).
+@pytest.mark.feature("photos.full-brightness")
+@pytest.mark.parametrize(
+    ("gain", "transfer", "expected"),
+    [
+        (0, HdrTransfer.PQ, _pq_code(203)),
+        (0, HdrTransfer.HLG, 721),
+        (0, HdrTransfer.NONE, 182),
+        (255, HdrTransfer.PQ, _pq_code(406)),
+        (255, HdrTransfer.HLG, 818),
+        (255, HdrTransfer.NONE, 209),
+    ],
+)
+def test_a_gain_mapped_photo_keeps_its_levels_in_every_film(tmp_path, gain, transfer, expected):
+    source = _gain_mapped_card(tmp_path, gain)
+
+    luma = _still_luma(tmp_path, source, transfer)
+    assert abs(luma - expected) <= 3, luma
+
+
+@pytest.mark.feature("photos.full-brightness")
+@pytest.mark.parametrize(
+    ("transfer", "expected"),
+    [(HdrTransfer.PQ, _pq_code(203)), (HdrTransfer.HLG, 721), (HdrTransfer.NONE, 235)],
+)
+def test_a_photo_without_a_gain_map_keeps_white_in_every_film(tmp_path, transfer, expected):
+    source = _grey_card(tmp_path, 255)
+
+    luma = _still_luma(tmp_path, source, transfer)
+    assert abs(luma - expected) <= 3, luma
