@@ -6,7 +6,8 @@ writes it: a model asked for a birthday's title put a day of the year before und
 birthday's year. Under it goes a typed subtitle, else, with model-written text on, a few
 words the reader writes from the period thesis (`film_subtitle`), else nothing. A special
 day opens on what the catalogue named it; a birth, a birthday or a holiday is named again by
-the app in another language, and an event is reworded by the model. Trips keep their own
+the app in another language, and an event is reworded by the model, or titled by its holiday
+or its date without one (`special_day_title`). Trips keep their own
 prompt and their own opt-in, and `--no-llm-title` pins the template.
 """
 
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -35,6 +37,7 @@ __all__ = [
     "film_hemisphere",
     "holiday_title",
     "resolve_film_title",
+    "special_day_title",
     "static_title",
     "template_title",
     "years_spanned",
@@ -162,6 +165,17 @@ def _named_by_the_app(
     return title, subtitle, TitleSource.OCCASION
 
 
+def _is_a_catalogue_subtitle_in_another_language(
+    subtitle: str | None, memory_type: str | None, params: dict | None, locale: str
+) -> bool:
+    row = params or {}
+    return (
+        memory_type == "special_day"
+        and subtitle == row.get("subtitle")
+        and (row.get("title_locale") or "en") != locale
+    )
+
+
 def _trip_place_title(memory_type: str | None, params: dict | None, locale: str) -> str | None:
     """A trip's title from where it went and when, as its title card sets it; else None."""
     if memory_type != "trip":
@@ -169,6 +183,27 @@ def _trip_place_title(memory_type: str | None, params: dict | None, locale: str)
     from immich_memories.generate_privacy import generate_trip_title_text
 
     return generate_trip_title_text(params or {}, locale)
+
+
+def special_day_title(
+    config: Config, preset_params: dict | None, memory_type: str | None, start: Any
+) -> tuple[str, TitleSource] | None:
+    """What a special day is called when nothing better names it, and the title's source.
+
+    A holiday is its own name and year ("Noël · 2021"), any other day its date ("24 juin
+    2021"), in the film's language and with no model: never the month it fell in.
+    """
+    day = (preset_params or {}).get("day") or start
+    if memory_type != "special_day" or day is None:
+        return None
+    from immich_memories.i18n import full_date
+    from immich_memories.memory_types.holiday_params import holiday_name_on
+
+    day = day.date() if isinstance(day, datetime) else day
+    locale = resolve_film_locale(config.title_screens.locale)
+    if holiday := holiday_name_on(day, config, locale):
+        return f"{holiday} · {day.year}", TitleSource.OCCASION
+    return full_date(day, locale), TitleSource.FALLBACK
 
 
 def occasion_title(occasion: Occasion, *, locale: str, first_names: bool = True) -> str:
@@ -356,8 +391,8 @@ def resolve_film_title(
 
     Owns the whole precedence so the caller gains no branches: an explicit
     title wins, then a typed film's own (`static_title`), then the model's, then a
-    trip's place title, then the template (signalled by ``None``, with no source:
-    the template layers name it later). The subtitle falls back to
+    trip's place title or a special day's holiday or date, then the template
+    (signalled by ``None``, with no source: the template layers name it later). The subtitle falls back to
     ``subtitle_override`` on every path. A trip's place title is returned, not
     left to the template, so the cut keeps it like any other title.
     ``stories`` are the cut's own, read from its plan: what the model may name a
@@ -369,9 +404,9 @@ def resolve_film_title(
     slot (see ``title_source.override_source``). A birth or a birthday is named
     by the app (`occasion_title`) in the film's language, whatever the row's
     title says; written in another language than the film's, an event is
-    cleared so the model gets to reword it -- or,
-    with no model, the film falls back to a template in its own language instead
-    of a headline in another one. No place-named stand-in replaces it.
+    cleared so the model gets to reword it. With no model, or an answer the
+    guards refuse, the day is its holiday or its date in the film's language
+    (`special_day_title`), returned like a trip's place so the cut keeps it.
     """
     locale = resolve_film_locale(config.title_screens.locale if config.title_screens else "en")
 
@@ -385,6 +420,11 @@ def resolve_film_title(
     ):
         return named
 
+    if _is_a_catalogue_subtitle_in_another_language(
+        subtitle_override, memory_type, memory_preset_params, locale
+    ):
+        subtitle_override = None
+
     if title_override:
         override_result = _title_override_result(
             title_override,
@@ -395,8 +435,6 @@ def resolve_film_title(
         )
         if override_result is not None:
             return override_result
-        if subtitle_override == (memory_preset_params or {}).get("subtitle"):
-            subtitle_override = None
 
     from immich_memories.titles.title_routing import STATIC_TITLE_MEMORY_TYPES
 
@@ -414,7 +452,9 @@ def resolve_film_title(
             subtitle_reader=subtitle_reader,
         )
 
-    place = _trip_place_title(memory_type, memory_preset_params, locale)
+    own = special_day_title(config, memory_preset_params, memory_type, date_range.start)
+    if place := _trip_place_title(memory_type, memory_preset_params, locale):
+        own = place, TitleSource.PLACE
     llm_config = config.llm
     if not _asks_the_model(
         enabled=enabled,
@@ -422,11 +462,7 @@ def resolve_film_title(
         memory_type=memory_type,
         configured=bool(llm_config.enabled and llm_config.model),
     ):
-        return (
-            (place, subtitle_override, TitleSource.PLACE)
-            if place
-            else (None, subtitle_override, None)
-        )
+        return (own[0], subtitle_override, own[1]) if own else (None, subtitle_override, None)
 
     title, subtitle, source = _model_suggested_title(
         ask=ask,
@@ -441,8 +477,8 @@ def resolve_film_title(
         subtitle_override=subtitle_override,
         stories=stories,
     )
-    if title is None and place:
-        return place, subtitle, TitleSource.PLACE
+    if title is None and own:
+        return own[0], subtitle, own[1]
     return title, subtitle, source
 
 
@@ -590,6 +626,8 @@ def template_title(
         return occasion
     if memory_type == "trip" and (trip := generate_trip_title_text(params, locale)):
         return trip, None
+    if day := special_day_title(config, params, memory_type, date_range.start):
+        return day[0], None
     name = build_title_person_name(
         memory_type=memory_type,
         preset_params=params,

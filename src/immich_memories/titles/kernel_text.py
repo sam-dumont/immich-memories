@@ -55,6 +55,10 @@ _OVERLAP_ATTEMPTS = 4
 # design's title-to-subtitle proportion, and this must not change it.
 _PAIR_SCALE = 0.65
 
+# Text smaller than this share of the frame's short side is hard to read on a phone: from
+# there down, a hyphenated name breaks at its hyphen rather than shrink the text further.
+_READABLE_RATIO = 0.07
+
 
 def _single_line(_text: str, _font_size: int) -> int:
     """Line count on the SDF path, which scales a string to fit instead of wrapping it."""
@@ -424,15 +428,19 @@ class TitleTextRenderer:
         safe_width = safe_text_width(self.config.width, self.config.height)
 
         def count(text: str, font_size: int) -> int:
-            return len(wrap_lines(text, self._font(font_size), safe_width))
+            return len(self._wrapped(text, self._font(font_size), font_size, safe_width))
 
         return count
+
+    def _wrapped(self, text: str, font, font_size: int, max_width: float) -> list[str]:
+        readable = _READABLE_RATIO * min(self.config.width, self.config.height)
+        return wrap_lines(text, font, max_width, split_names=font_size < readable)
 
     def _pil_fits(self, text: str, font_size: int) -> bool:
         """Whether every wrapped line of `text` stays inside the frame's safe width."""
         safe_width = safe_text_width(self.config.width, self.config.height)
         font = self._font(font_size)
-        return fits(wrap_lines(text, font, safe_width), font, safe_width)
+        return fits(self._wrapped(text, font, font_size, safe_width), font, safe_width)
 
     def _render_text_layer(
         self,
@@ -461,8 +469,8 @@ class TitleTextRenderer:
 
         return np.array(img, dtype=np.float32) / 255.0
 
-    @staticmethod
     def _draw_multiline_centered(
+        self,
         draw,
         text: str,
         font,
@@ -473,7 +481,7 @@ class TitleTextRenderer:
         color: tuple[int, int, int, int],
     ) -> None:
         """Word-wrap text with comma-aware splitting and draw centered."""
-        lines = wrap_lines(text, font, max_width)
+        lines = self._wrapped(text, font, font_size, max_width)
         line_height = int(font_size * 1.2)
         total_h = line_height * len(lines)
         start_y = (height - total_h) // 2

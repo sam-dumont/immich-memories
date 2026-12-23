@@ -19,12 +19,13 @@ import re
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
+from datetime import date
 from functools import lru_cache
 from operator import itemgetter
 from pathlib import Path
 
 from babel import Locale
-from babel.dates import get_month_names
+from babel.dates import format_date, get_month_names
 from babel.lists import format_list
 
 # Film-text languages, as the config spells them.
@@ -219,6 +220,14 @@ def month_name_forms(month: int, locale_code: str = "en") -> dict[str, str]:
 def get_month_name(month: int, locale_code: str = "en") -> str:
     """The month's standalone name, capitalised for a title ("Juillet", "Lipiec", "7月")."""
     return month_name_forms(month, locale_code)["month"]
+
+
+def full_date(when: date, locale_code: str = "en") -> str:
+    """A calendar date written whole: "June 24, 2021", "24 juin 2021", "2021年6月24日".
+
+    English puts the month first, as an "on this day" title does ("December 23"). Russian's narrow no-break space becomes a plain one, which every title font draws.
+    """
+    return format_date(when, "long", locale=babel_locale(locale_code)).replace("\u202f", " ")
 
 
 def get_ordinal(n: int, locale_code: str = "en") -> str:

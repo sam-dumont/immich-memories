@@ -13,6 +13,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from staticmap import CircleMarker, StaticMap
 
+from immich_memories.titles.line_breaking import wrap_lines
 from immich_memories.titles.text_layout import shrink_to_width
 
 logger = logging.getLogger(__name__)
@@ -232,25 +233,17 @@ def _wrap_text(
     draw: ImageDraw.ImageDraw,
     font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
     max_w: int,
+    max_lines: int,
 ) -> list[str]:
-    """Word-wrap text to fit within max_w pixels."""
-    if "," in text:
+    """Word-wrap text to fit within max_w pixels, a place on its own line above its country.
+
+    A title of several parts ("Crete, Greece · Two weeks") breaks between them first.
+    """
+    if "," in text and " · " not in text:
         parts = [p.strip() for p in text.split(",", 1)]
         if all(draw.textbbox((0, 0), p, font=font)[2] <= max_w for p in parts):
             return parts
-    words = text.split()
-    lines: list[str] = []
-    current = ""
-    for word in words:
-        test = f"{current} {word}".strip()
-        if draw.textbbox((0, 0), test, font=font)[2] > max_w and current:
-            lines.append(current)
-            current = word
-        else:
-            current = test
-    if current:
-        lines.append(current)
-    return lines or [text]
+    return wrap_lines(text, font, max_w, max_lines=max_lines)
 
 
 # A long place name ("Saint-Jean-Cap-Ferrat", a Greek compound, a CJK string)
@@ -291,10 +284,10 @@ def fit_title_lines(
     size = base_size
     hyphen_threshold = int(base_size * _HYPHEN_BREAK_FACTOR)
     font = _get_font(size, bold=bold)
-    lines = _wrap_text(text, draw, font, max_width)
+    lines = _wrap_text(text, draw, font, max_width, max_lines)
     while True:
         font = _get_font(size, bold=bold)
-        lines = _wrap_text(text, draw, font, max_width)
+        lines = _wrap_text(text, draw, font, max_width, max_lines)
         if size <= hyphen_threshold:
             lines = _break_hyphenated_lines(lines, draw, font, max_width)
         widths = [draw.textbbox((0, 0), line, font=font)[2] for line in lines]

@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from immich_memories.titles.line_breaking import MAX_TITLE_LINES
 from immich_memories.titles.safe_zones import safe_text_height
 
 LINE_HEIGHT_FACTOR = 1.2
@@ -104,10 +105,6 @@ def shrink_to_width(
     while measure(size) > max_width and size > min_size:
         size = max(min_size, int(size * 0.9))
     return size
-
-
-MAX_TITLE_LINES = 3
-"""Most lines a title may wrap to before its font shrinks instead."""
 
 
 def stack_text_blocks(

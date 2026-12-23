@@ -364,6 +364,8 @@ _FIXED_HOLIDAYS = {
 # branch below and name it here, and every caller that asks "which dates are
 # already a holiday memory" picks it up without being edited.
 KNOWN_HOLIDAYS = (*_FIXED_HOLIDAYS, "easter", "thanksgiving", "mothers_day", "fathers_day")
+# The ones whose date does not depend on the country.
+WORLDWIDE_HOLIDAYS = (*_FIXED_HOLIDAYS, "easter")
 
 
 def _easter(year: int) -> date:

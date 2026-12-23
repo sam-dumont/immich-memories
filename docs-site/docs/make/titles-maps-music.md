@@ -20,7 +20,9 @@ app titles a film by what it is and when, in the film's language. No model write
 | A birthday | whose it is and the year being celebrated: "Kit's birthday · 2026" |
 | A holiday | its own name and the years the cut shows: "Assomption · 2015–2026" |
 | On this day | the day and its span of years: "October 15 · 2012–2025" |
-| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no catalogue row and no reader, its date |
+| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("June 24, 2021") |
+
+A title too wide for one line breaks at its "·", and the dot goes: "October 15" over "2012–2025".
 
 Nothing goes under the title unless you type a subtitle, or turn on `title_screens.llm_titles`
 (experimental, off by default). Then an optional [text reader](../better/reader.md) writes a few
@@ -42,7 +44,8 @@ The film's language is separate from the interface language. Save **Settings > T
 (including in Docker), or set it in your configuration. A special day found by the automatic
 scan is catalogued with a name in this language, and its opening title is always written in this
 configured language: a birth or birthday named in another language is named again by the
-app, and an event's title is reworded by the reader, with nobody's name in it.
+app, and an event's title is reworded by the reader, with nobody's name in it. With no reader, or
+model titles off, the event is titled by the holiday it fell on or by its date.
 
 ```yaml
 title_screens:

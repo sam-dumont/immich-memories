@@ -337,7 +337,14 @@ def build_title_settings(
         birthday_title,
         dateless_people_title,
         holiday_title,
+        special_day_title,
     )
+
+    if day := special_day_title(
+        config, params.memory_preset_params, params.memory_type, params.date_start
+    ):
+        # A cut made before the app titled these days kept no title of its own.
+        settings.title_override, settings.title_source = day
 
     if occasion := holiday_title(
         params.memory_preset_params,

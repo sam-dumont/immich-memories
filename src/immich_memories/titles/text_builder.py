@@ -34,6 +34,7 @@ class SelectionType(Enum):
     PERSON_SPOTLIGHT = "person_spotlight"
     MULTI_PERSON = "multi_person"
     ON_THIS_DAY = "on_this_day"
+    SPECIAL_DAY = "special_day"
 
 
 @dataclass
@@ -202,6 +203,12 @@ def _title_on_this_day(**kwargs) -> TitleInfo:
     return generate_on_this_day_title(kwargs["start_date"], kwargs["locale"], kwargs["end_date"])
 
 
+def _title_special_day(**kwargs) -> TitleInfo:
+    from immich_memories.titles._text_memory_types import generate_special_day_title
+
+    return generate_special_day_title(kwargs["start_date"], kwargs["locale"])
+
+
 _TITLE_DISPATCH: dict[SelectionType, Callable[..., TitleInfo]] = {
     SelectionType.CALENDAR_YEAR: _title_calendar_year,
     SelectionType.BIRTHDAY_YEAR: _title_birthday_year,
@@ -212,6 +219,7 @@ _TITLE_DISPATCH: dict[SelectionType, Callable[..., TitleInfo]] = {
     SelectionType.PERSON_SPOTLIGHT: _title_person_spotlight,
     SelectionType.MULTI_PERSON: _title_multi_person,
     SelectionType.ON_THIS_DAY: _title_on_this_day,
+    SelectionType.SPECIAL_DAY: _title_special_day,
 }
 
 
@@ -377,6 +385,9 @@ def infer_selection_type(
 
     if memory_type == "on_this_day":
         return SelectionType.ON_THIS_DAY
+
+    if memory_type == "special_day" and start_date is not None:
+        return SelectionType.SPECIAL_DAY
 
     if start_date is not None and end_date is not None:
         # Over several years a person film is about the person, not the dates it spans.
