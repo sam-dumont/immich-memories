@@ -766,6 +766,7 @@ src/immich_memories/
 │   │   ├── carriers.py         # From funded stories to admitted carriers.
 │   │   ├── completion.py       # Stop marginal reserve search using the duration of already retained pictures.
 │   │   ├── depth.py            # A short film's free slots as verified-different frames inside shown moments
+│   │   ├── day_first.py        # DayFirst: on this day, the days beside each year's day wait for it
 │   │   ├── depth_fill.py       # CarrierAdmission's depth pass, split out: spends content seconds on
 │   │   │                       # distinct shots round-robin across stories, goes short and logs when they run out
 │   │   ├── final_hash_review.py # The final duplicate review every cut runs: cached preview hashes, then scene prints across stories
@@ -1192,6 +1193,7 @@ src/immich_memories/
 │   ├── _pipeline_runner.py     # Run SmartPipeline over the fetched assets + generate
 │   ├── film_length.py          # How long a film runs, sized on the pictures it may use (and any forwarded stand-ins)
 │   ├── declined_period.py      # A period with nothing to film ends as a declined film (marker automation reads)
+│   ├── thin_film.py            # An automatic film whose cut is too thin ends declined, before rendering
 │   ├── source_progress.py      # Source-stage progress bar, plus the throttled phase-log feed
 │   ├── attempt_phase_reporter.py # Feeds a scheduled attempt's phase events from the generate child
 │   ├── _editorial_context.py   # CLI flags + presets -> one EditorialRunContext
@@ -1503,12 +1505,14 @@ src/immich_memories/
 │   ├── material.py             # Window picture counts the detectors above read
 │   ├── discovery_extras.py     # The Immich reads behind them, each failure a note
 │   ├── extra_detectors.py      # Runs the five new detectors over one snapshot
+│   ├── special_day_material.py # How many pictures of a due special day a film may use, read by its admission rules
 │   ├── special_day_scan.py     # Scheduled scan for days with an occasion (skips trips, holidays), titled per occasion
 │   ├── variety.py              # Cadence and rotation rules for candidates
 │   ├── failure_backoff.py      # Failure waits and readable labels for skipped films
 │   ├── models.py               # Typed values returned/persisted by automation
 │   ├── generation_request.py   # Typed boundary from candidates to the `generate` CLI
 │   ├── state_store.py          # Automation attempts in the store; failure streaks for backoff
+│   ├── lease.py                # AutomationLease: one automation decision at a time, across processes
 │   ├── interrupted_attempts.py # Attempts a dead process left running: ended interrupted, one notice
 │   ├── phase_log.py            # Logs a generation child's stored phase events while it runs
 │   ├── scheduler_in_use.py     # Which scheduler drives auto runs: built-in timer, system unit or external trigger

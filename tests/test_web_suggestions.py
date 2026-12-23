@@ -6,7 +6,7 @@ import threading
 from datetime import date, timedelta
 from types import SimpleNamespace
 
-from immich_memories.automation.runner import AutomationAlreadyRunningError
+from immich_memories.automation.lease import AutomationAlreadyRunningError
 from immich_memories.web.answer_cache import AnswerCache
 from immich_memories.web.dependencies import answers
 from immich_memories.web.suggestions import SUGGESTION_REASON, automation

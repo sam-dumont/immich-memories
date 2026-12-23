@@ -10,6 +10,8 @@ import json
 from datetime import date, datetime
 from unittest.mock import MagicMock
 
+import pytest
+
 from immich_memories.automation.candidate_discovery import _run_all_detectors
 from immich_memories.automation.candidate_scorer import score_and_rank
 from immich_memories.automation.candidates import (
@@ -76,6 +78,51 @@ def _final_score(day: date, today: date) -> float:
         last_runs_by_type={},
     )
     return round(ranked[0].score, 3)
+
+
+class TestWhatTheReasonSays:
+    @pytest.mark.parametrize(
+        ("day", "said"),
+        [
+            (date(2016, 6, 12), "10 years ago today · "),
+            (date(2016, 6, 14), "10 years ago on 14 June · "),
+            (date(2016, 6, 11), "10 years ago on 11 June · "),
+            (date(2025, 6, 12), "1 year ago today · "),
+        ],
+    )
+    def test_only_the_anniversary_itself_is_today(self, day, said):
+        assert _detect([_a_day(day)], date(2026, 6, 12))[0].reason.startswith(said)
+
+
+class TestAWellKnownDayWaitsForItsDate:
+    CHRISTMAS = {date(2026, 12, 25): "Christmas"}
+
+    def _on(self, today: date, day: date = date(2021, 12, 25)):
+        notes: list[str] = []
+        found = SpecialDayDetector().detect(
+            {},
+            [],
+            set(),
+            None,
+            today,
+            catalogue=[_a_day(day)],
+            notes=notes,
+            holidays=self.CHRISTMAS,
+        )
+        return found, notes
+
+    def test_christmas_is_not_proposed_two_days_early(self):
+        found, notes = self._on(date(2026, 12, 23))
+
+        assert found == []
+        assert notes == ["No special day film of 2021-12-25 yet: it waits for Christmas"]
+
+    def test_it_is_proposed_on_the_day_and_the_days_after(self):
+        assert self._on(date(2026, 12, 25))[0][0].reason.startswith("5 years ago today")
+        assert self._on(date(2026, 12, 27))[0][0].reason.startswith("5 years ago on 25 December")
+
+    def test_an_ordinary_day_ahead_does_not_wait(self):
+        assert self._on(date(2026, 12, 23), date(2021, 12, 24))[0]
 
 
 class TestRoundnessLadder:

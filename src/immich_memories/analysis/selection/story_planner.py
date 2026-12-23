@@ -32,6 +32,7 @@ from immich_memories.analysis.selection.carriers import (
     shortlist_by_partition,
 )
 from immich_memories.analysis.selection.completion import ACCEPTED_SHORTFALL_FRACTION
+from immich_memories.analysis.selection.day_first import DayFirst
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck, PairLooksAlike
 from immich_memories.analysis.selection.places import place_shares
 from immich_memories.analysis.selection.replacement_pool import unfunded_pool
@@ -520,6 +521,7 @@ def select_story_first(
     pool_is_subject: bool = False,
     occurrence_is_subject: bool = False,
     story_shares: bool = False,
+    on_the_day: Callable[[str], bool] | None = None,
     motion_line: Callable[[Mapping[str, Any]], str] | None = None,
     episode_readings: Mapping[str, Any] | None = None,
     rules=None,
@@ -569,6 +571,8 @@ def select_story_first(
     `occurrence_is_subject` is a film about the dates themselves: every partition gets its voice
     from its first story that stands, whatever that story weighs, and standing still applies.
     `story_shares` is a film about a person: no story deepens past its share of the cut.
+    `on_the_day(taken)` says whether a capture time is on the day the film is named after: the
+    other days of its window only fill what that day cannot (`selection.day_first`).
     `screen` counts the cut as it shows on screen (`selection.screen_time`): a shared slot is
     one page and its shots' time counts once, so the page and the time a slot frees go to
     more of the period's moments, chosen by the same rules as every other shot.
@@ -676,21 +680,30 @@ def select_story_first(
     place_of = partial(_town_of, unit_by_asset, place_of_moment)
     places = place_shares(stories, story_units, place_of=place_of, slots=slots, journey=journey)
     granted, partition_grants = parts.allocate(stories, choices_of, slots)
+    day_first = partial(
+        DayFirst, unit_by_asset=unit_by_asset, on_the_day=on_the_day, era_of=parts.voice_of
+    )
 
     # 4. Reuse prepared descriptions within the funded stories' existing shortlists.
     kind_of = _kind_marker_of(unit_by_asset, story_lines)
     if rules is None:
-        allowed = _shortlisted_units(
+        shortlisted = partial(
+            _shortlisted_units,
             stories,
-            granted,
-            partition_grants,
-            choices_of,
-            parts,
-            unit_by_asset,
+            parts=parts,
+            unit_by_asset=unit_by_asset,
             starred=lambda c: choice_is_starred(c, unit_by_asset),
             life=life,
             kind_of=kind_of,
         )
+        allowed = shortlisted(granted, partition_grants, choices_of)
+        if (days := day_first(choices_of)).active:
+            # The day itself is offered first, so its own shortlist must reach the pick too.
+            own = {key: days.narrowed(value) for key, value in choices_of.items()}
+            own_grants, own_parts = parts.allocate(stories, own, slots)
+            for key, assets in shortlisted(own_grants, own_parts, own).items():
+                allowed.setdefault(key, set()).update(assets)
+                granted[key] = max(granted[key], own_grants[key])
         record("story-candidate-scope", _candidate_scope(stories, granted, choices_of, allowed))
         choices_of.update(
             _caption_choices(
@@ -747,6 +760,7 @@ def select_story_first(
         content_budget_seconds=content_budget_seconds,
         content_tolerance_seconds=content_budget_seconds * ACCEPTED_SHORTFALL_FRACTION,
         screen=screen,
+        day_first=day_first(choices_of),
     )
     admission.run()
     record("story-places", places.record())

@@ -39,6 +39,7 @@ from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
+from immich_memories.cli.thin_film import stop_for_thin_cut
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
 from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
@@ -517,6 +518,13 @@ def run_pipeline_and_generate(
             end_run_without_a_film()
             sys.exit(0)
         stop_for_empty_cut(pipeline_result.stats.get("admission_drops"))
+    stop_for_thin_cut(
+        pipeline_result,
+        decision=duration_decision,
+        memory_type=memory_type,
+        title_seconds=timeline_plan.title_budget,
+        date_range=date_range,
+    )
 
     if output_orientation in {None, "auto"}:
         from immich_memories.processing.output_canvas import voting_clips

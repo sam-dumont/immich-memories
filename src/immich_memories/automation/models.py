@@ -58,6 +58,15 @@ class AutoRejection:
 
 
 @dataclass(frozen=True)
+class PassedOver:
+    """A candidate the run tried and left: its period held too little for a film."""
+
+    category: str
+    memory_key: str
+    reason: str
+
+
+@dataclass(frozen=True)
 class AutoRunResult:
     """Terminal result reported by one smart automation invocation."""
 
@@ -70,6 +79,8 @@ class AutoRunResult:
     error: str | None = None
     recent_categories: tuple[str, ...] = ()
     rejections: tuple[AutoRejection, ...] = ()
+    # What the run tried before this result, best first.
+    passed_over: tuple[PassedOver, ...] = ()
     # What the library preparation after the film did (`automation.library_fill`), if it ran.
     library_fill: FillReport | None = None
 

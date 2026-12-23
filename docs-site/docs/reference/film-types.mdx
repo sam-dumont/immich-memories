@@ -182,6 +182,10 @@ immich-memories generate --memory-type on_this_day --day 2026-08-31 --years-back
 
 `--day` names the anniversary to look back from, so a run can be repeated or compared.
 
+The day itself comes first, with the night that started on it (until 4:00). The day before and the day
+after only fill what it can't: a year with nothing to show on the date, or time left in the film once
+every year's own day is used up.
+
 ## Holiday
 
 A recurrence, not a period: one window per year, the holiday ±2 days, in every year back to 30
@@ -402,6 +406,9 @@ passes `--day` alone and `generate` re-reads the title. What automation prints i
 10 years ago today · 289 photos over 18 hours
 via special-days catalogue
 ```
+
+Two days early or late it says the date instead: `10 years ago on 12 June`. The photos are the ones a
+film may use today, not the scan's count.
 
 ## With a model
 

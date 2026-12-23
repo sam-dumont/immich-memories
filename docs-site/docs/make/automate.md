@@ -57,7 +57,7 @@ ls -t ~/.immich-memories/cache/automation-output/ | head -1   # newest transcrip
 ```
 
 That path moves with `cache.directory` if you changed it. A day skipped before any film starts (cooldown, every candidate rejected) leaves no
-transcript: `auto status` says why. A period with nothing worth a film, or with no pictures at all, ends as one `skipped` attempt with that reason (`nothing worth a film: no pictures or videos in this period` for an empty one): no film is counted and the cooldown stays free.
+transcript: `auto status` says why. A period with nothing worth a film, or with no pictures at all, ends as a `skipped` attempt with that reason (`nothing worth a film: no pictures or videos in this period` for an empty one): no film is counted and the cooldown stays free.
 
 The scheduler's own wrapper output goes elsewhere. On macOS it lands in
 `~/.immich-memories/logs/auto.log` and `auto-error.log`. On Linux the systemd unit sends it to your
@@ -79,11 +79,23 @@ immich-memories prepare --library --hours 2
 
 ## How it picks one memory
 
-It ranks suitable memories and avoids repeating the same category or person too often. That choice selects the subject; the normal editor still chooses the shots. Trips wait until after you are home and birthdays wait a little for phone uploads. A person is only suggested when they have pictures in the period the film would read (last year for a spotlight), and the count shown is for that period, not their lifetime.
+It ranks suitable memories and avoids repeating the same category or person too often. That choice selects the subject; the normal editor still chooses the shots. Trips wait until after you are home and birthdays wait a little for phone uploads. A catalogued special day comes up within three days of its anniversary, and its reason names the date ("5 years ago on 14 June") unless the anniversary is today. When that date is a holiday that is still ahead, like Christmas, it waits for it. A person is only suggested when they have pictures in the period the film would read (last year for a spotlight), and the count shown is for that period, not their lifetime.
 
 Besides those, it can propose the season that just ended, a holiday your pictures show you keep (the day stands out from the days around it in at least three years), across every year you photographed it, a new or grown album, and months that never got a film. It films the last month of each person close to you, and weighs birthdays and spotlights by how close each person is, so a trip outranks the birthday of someone who isn't close to you. Each is a switch under `automation:` in the [config reference](../reference/config-reference.md#automation); the [automation reference](../reference/automation-contract.md#how-it-picks-one-memory) lists the thresholds. A season needs your home base, since the hemisphere comes from it.
 
 <ThemedScreenshot name="suggestions" alt="Suggestions: the most recent month and a new album never filmed, each with Check eligibility and Run this suggestion, and why the others were skipped" />
+
+### When a film comes out too thin
+
+A candidate can look fine by its count and still hold two usable pictures. Automation checks the finished cut before it renders: a cut that shows less than half of what its film type aims for is not made, and 30 seconds is always enough. A 60-second month needs about 26 seconds of pictures, On This Day about 19, a small special day 15 to 20.
+
+The run then tries its next best candidate, up to three in one run. If all three are too thin, there is no film that day and the run says so. A candidate passed over sits out for 7 days, and `auto run`, `auto status` and the log say why:
+
+```text
+Passed over Special Day: 2016-06-12: nothing worth a film: the cut holds 2 shots and 9 s, an automatic film like this one needs 20 s
+```
+
+This only applies to films automation chooses, `auto run --force` included. A film you ask for yourself, with `generate`, in the web UI or with **Run this suggestion**, is made however short it comes out.
 
 **Suggestions** shows each reason. **Check eligibility** previews the checks without rendering, and **Run this suggestion** makes that candidate now. A manual request still respects the rotation rules, but not the daily cooldown: you asked for this film. It doesn't start the cooldown either, so the next scheduled film still comes on time. `immich-memories auto run --force` does the same from a terminal. A check is a dry run: it shows up in the history, and the day's scheduled film still runs at its time.
 

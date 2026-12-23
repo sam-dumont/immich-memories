@@ -12,7 +12,7 @@ import pytest
 from immich_memories.api.compatibility import ApiVersionPolicy
 from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
 from immich_memories.automation.models import AutoAction, AutoOutcome, ProcessResult
-from immich_memories.automation.runner import AutoRunner
+from immich_memories.automation.runner import MAX_CANDIDATES_PER_RUN, AutoRunner
 from immich_memories.config.loader import Config
 from immich_memories.tracking import DeliveryStatus, RunMetadata
 
@@ -597,7 +597,7 @@ def test_no_pending_delivery_preserves_candidate_flow_and_generation_action(
     assert result.action is AutoAction.GENERATION
     assert result.reason == "no eligible candidates"
     client_factory.assert_not_called()
-    suggest.assert_called_once_with(limit=1)
+    suggest.assert_called_once_with(limit=MAX_CANDIDATES_PER_RUN)
 
 
 def test_missing_pending_artifacts_preserve_discovery_phase_and_candidate_flow(
@@ -622,7 +622,7 @@ def test_missing_pending_artifacts_preserve_discovery_phase_and_candidate_flow(
     assert attempt.last_phase is not None
     assert attempt.last_phase.value == "discovery"
     client_factory.assert_not_called()
-    suggest.assert_called_once_with(limit=1)
+    suggest.assert_called_once_with(limit=MAX_CANDIDATES_PER_RUN)
 
 
 def test_pending_delivery_count_is_source_scoped_and_keeps_missing_artifacts(

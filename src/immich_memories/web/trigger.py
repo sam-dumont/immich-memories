@@ -18,12 +18,9 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from immich_memories.automation.last_trigger import record_trigger
+from immich_memories.automation.lease import AutomationAlreadyRunningError
 from immich_memories.automation.models import AutoOutcome, AutoRunResult
-from immich_memories.automation.runner import (
-    AutomationAlreadyRunningError,
-    AutoRunner,
-    StartedAutoRun,
-)
+from immich_memories.automation.runner import AutoRunner, StartedAutoRun
 from immich_memories.automation.state_store import AutomationStateStore
 from immich_memories.config import get_config
 from immich_memories.config.loader import loaded_config_file

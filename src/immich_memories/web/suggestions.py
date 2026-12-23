@@ -12,8 +12,9 @@ from pydantic import BaseModel, Field
 
 from immich_memories.automation.candidates import DEFAULT_SUGGESTION_LIMIT
 from immich_memories.automation.failure_backoff import backoff_label
+from immich_memories.automation.lease import AutomationAlreadyRunningError
 from immich_memories.automation.models import AutoOutcome
-from immich_memories.automation.runner import AutomationAlreadyRunningError, AutoRunner
+from immich_memories.automation.runner import AutoRunner
 from immich_memories.automation.state_store import AutomationStateStore
 from immich_memories.config.loader import Config, loaded_config_file
 from immich_memories.db import open_store

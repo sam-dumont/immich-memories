@@ -46,6 +46,8 @@ class GenerationRequest:
     holiday: str | None = None
     holiday_year: int | None = None
     album_id: str | None = None
+    # Automation chose this film itself, so a cut too thin to send is declined (`cli/thin_film.py`).
+    decline_thin: bool = False
 
     def __post_init__(self) -> None:
         if self.accounts and self.category in _NO_ACCOUNTS:
@@ -79,6 +81,7 @@ class GenerationRequest:
         automation_attempt_id: str | None = None,
         config_path: Path | None = None,
         album_name: str | None = None,
+        decline_thin: bool = False,
     ) -> GenerationRequest:
         """Validate a candidate category and choose its rendering preset."""
         match candidate.category:
@@ -145,6 +148,7 @@ class GenerationRequest:
             holiday=candidate.extra_params.get("holiday"),
             holiday_year=candidate.extra_params.get("year"),
             album_id=candidate.extra_params.get("album_id"),
+            decline_thin=decline_thin,
         )
 
     def to_argv(self) -> list[str]:
@@ -173,6 +177,8 @@ class GenerationRequest:
                 argv.extend(["--album", self.album_name])
         if self.automation_attempt_id is not None:
             argv.append(f"--automation-attempt-id={self.automation_attempt_id}")
+        if self.decline_thin:
+            argv.append("--decline-thin-film")
         return argv
 
     def _category_args(self) -> list[str]:

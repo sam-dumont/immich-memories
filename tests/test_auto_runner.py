@@ -21,9 +21,10 @@ from immich_memories.automation.candidate_discovery import (
 )
 from immich_memories.automation.candidate_scorer import score_and_rank
 from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
+from immich_memories.automation.lease import AutomationAlreadyRunningError
 from immich_memories.automation.models import AutoOutcome, ProcessResult
 from immich_memories.automation.runner import (
-    AutomationAlreadyRunningError,
+    MAX_CANDIDATES_PER_RUN,
     AutoRunner,
     _build_generate_command,
     _execute_generate,
@@ -683,7 +684,7 @@ class TestRunOneCooldown:
             result = runner.run_one(cooldown_hours=24)
 
         assert result.reason == "no eligible candidates"
-        suggest.assert_called_once_with(limit=1)
+        suggest.assert_called_once_with(limit=MAX_CANDIDATES_PER_RUN)
 
     def test_second_fire_an_hour_after_start_is_still_cooled_down(self, config: Config) -> None:
         """Jitter tolerance must not open the door to a second run shortly after the first."""
@@ -722,7 +723,7 @@ class TestRunOneCooldown:
 
         assert result.outcome is AutoOutcome.SKIPPED
         assert result.reason == "no eligible candidates"
-        suggest.assert_called_once_with(limit=1)
+        suggest.assert_called_once_with(limit=MAX_CANDIDATES_PER_RUN)
 
 
 class TestRunOneDryRun:
@@ -823,7 +824,7 @@ class TestRunOneNoCandidates:
         runner = AutoRunner(config)
 
         def observe_attempt(*, limit: int) -> list[MemoryCandidate]:
-            assert limit == 1
+            assert limit == MAX_CANDIDATES_PER_RUN
             attempt = runner.state.get_last_attempt()
             assert attempt is not None
             assert attempt.outcome is AutoOutcome.RUNNING
@@ -928,7 +929,7 @@ class TestRunOneOutcomes:
         self, config: Config, candidate: MemoryCandidate
     ) -> None:
         """A second wake skips without hiding the active durable attempt."""
-        from immich_memories.automation.runner import AutomationLease
+        from immich_memories.automation.lease import AutomationLease
 
         suggest = MagicMock(return_value=[candidate])
         execute = MagicMock(return_value=ProcessResult(0, "", ""))
@@ -1056,10 +1057,7 @@ class TestRunOneOutcomes:
         self, config: Config, candidate: MemoryCandidate, tmp_path: Path
     ) -> None:
         """The parent lease covers the final filesystem integrity check."""
-        from immich_memories.automation.runner import (
-            AutomationAlreadyRunningError,
-            AutomationLease,
-        )
+        from immich_memories.automation.lease import AutomationLease
 
         output = tmp_path / "verified.mp4"
         output.write_bytes(b"video")

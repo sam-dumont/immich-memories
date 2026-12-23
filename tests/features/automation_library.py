@@ -41,6 +41,7 @@ class Shot:
 
     taken: datetime
     people: tuple[str, ...] = ()
+    hidden: bool = False
 
 
 @dataclass
@@ -66,6 +67,12 @@ class Library:
         """``count`` pictures taken on ``day``, a minute apart from noon."""
         noon = datetime.combine(day, time(12))
         self.shots.extend(Shot(noon + timedelta(minutes=i), people) for i in range(count))
+        return self
+
+    def hidden_on(self, day: date, count: int) -> Library:
+        """``count`` files of ``day`` Immich keeps off the timeline, as it does video halves."""
+        evening = datetime.combine(day, time(18))
+        self.shots.extend(Shot(evening + timedelta(minutes=i), hidden=True) for i in range(count))
         return self
 
     def across(self, first: date, days: int, count: int, people: tuple[str, ...] = ()) -> Library:
@@ -117,6 +124,7 @@ class Library:
                 localDateTime=shot.taken.replace(tzinfo=UTC),
                 updatedAt=shot.taken.replace(tzinfo=UTC),
                 originalFileName=f"IMG_{index:05d}.JPG",
+                visibility="hidden" if shot.hidden else "timeline",
             )
             for index, shot in enumerate(shots)
         ]

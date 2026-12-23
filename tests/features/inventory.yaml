@@ -1023,12 +1023,15 @@ features:
       - tests/features/test_automation_detectors.py::test_today_is_proposed_when_its_month_has_pictures_in_five_prior_years
       - tests/features/test_automation_detectors.py::test_four_prior_years_are_not_enough
   - id: detector.special-day
-    promise: "The special day detector proposes a catalogued day whose anniversary is within 3 days, round ones first."
+    promise: "The special day detector proposes a catalogued day whose anniversary is within 3 days, round ones first, by the pictures a film may use; one on a holiday still ahead waits for it."
     doc: reference/automation-contract.md#how-it-picks-one-memory
     covers: ["detector:SpecialDayDetector"]
     tests:
       - tests/features/test_automation_detectors.py::test_the_roundest_anniversary_within_three_days_is_proposed_first
       - tests/features/test_automation_detectors.py::test_an_anniversary_four_days_away_is_not_proposed
+      - tests/features/test_automation_detectors.py::test_a_special_day_counts_the_pictures_a_film_may_use
+      - tests/features/test_automation_detectors.py::test_a_special_day_with_nothing_left_to_film_says_so
+      - tests/features/test_automation_detectors.py::test_a_catalogued_christmas_waits_for_christmas
   - id: detector.saved-group
     promise: "The saved group detector proposes last year's film of each saved group, once."
     doc: reference/automation-contract.md#across-accounts-and-saved-groups

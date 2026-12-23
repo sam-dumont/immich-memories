@@ -20,6 +20,7 @@ from typing import Any
 from immich_memories.analysis.clips.unit_motion import carries_motion
 from immich_memories.analysis.lookahead import Lookahead
 from immich_memories.analysis.selection.carrier import carrier_row
+from immich_memories.analysis.selection.day_first import DayFirst
 from immich_memories.analysis.selection.depth import neighbours
 from immich_memories.analysis.selection.depth_fill import DepthFill
 from immich_memories.analysis.selection.lookalike import LookAlikeCheck
@@ -125,6 +126,7 @@ class CarrierAdmission:
         content_budget_seconds: float | None = None,
         content_tolerance_seconds: float = 0.0,
         screen: ScreenTime | None = None,
+        day_first: DayFirst | None = None,
     ) -> None:
         # The depth fill's own stop condition (#2083): seconds of distinct material against
         # the film's real content budget, not a picture count. None keeps the slot count the
@@ -134,6 +136,7 @@ class CarrierAdmission:
         # The cut as it shows on screen (#2468): a shared slot is one page, its shots' time
         # counted once, so the page and the time it frees go to more of the period.
         self.screen = screen or ScreenTime()
+        self.day_first = day_first or DayFirst()
         self._judge = judge
         self._strangers_only = strangers_only
         self._vouched = vouched
@@ -188,6 +191,7 @@ class CarrierAdmission:
     def free(self, asset: str) -> bool:
         return (
             asset not in self._taken
+            and not self.day_first.waits(asset)
             and asset in self._unit_by_asset
             and asset not in self._excluded
             and (
@@ -213,7 +217,7 @@ class CarrierAdmission:
         """Keep competing nearby pictures; exclude only conflicts with committed carriers."""
         open_ = [
             c
-            for c in self.choices_of[s["key"]]
+            for c in self.day_first.narrowed(self.choices_of[s["key"]])
             if c.key not in self._used_choice_keys
             and (
                 (s["key"], self.parts.of_asset(c.primary)) not in self.editorially_closed
@@ -556,8 +560,22 @@ class CarrierAdmission:
             )
         ]
 
-    def _one_pass(self, passes: int) -> int:
+    def _open_moments(self) -> dict[str, list[DepictedChoice]]:
+        """What each story offers this pass, once a year whose own day can show nothing has let
+        the days beside it in."""
         open_of = {s["key"]: self.open_choices(s) for s in self.stories}
+        unheard = {
+            key
+            for key, choices in open_of.items()
+            if key in self.silent or not (choices or self.chosen_by_story[key])
+        }
+        if not (speaks_again := self.day_first.release_spent(unheard)):
+            return open_of
+        self.silent = [key for key in self.silent if key not in speaks_again]
+        return {s["key"]: self.open_choices(s) for s in self.stories}
+
+    def _one_pass(self, passes: int) -> int:
+        open_of = self._open_moments()
         grants, partition_grants = self.parts.allocate(
             self.stories,
             open_of,
@@ -604,24 +622,36 @@ class CarrierAdmission:
     def run(self) -> None:
         """Pick the moments that tell each story, then one picture per moment that stands by
         itself. A picture carries at most one moment."""
-        passes = 0
-        # A refusal for looking alike frees a slot, so it buys the pass that refills it; so does
-        # a story falling silent, whose partition's voice the next pass gives to another story.
-        while self.pages() < self.slots and passes < MAX_PASSES + self._retries():
-            passes += 1
-            retries = self._retries()
-            if self._one_pass(passes) == 0 and self._retries() == retries:
-                break
-        self.calls["selection_passes"] = passes
-        self._keep_occasions()
         fill = DepthFill(self)
+        if self.day_first.active:
+            self._select()
+            fill.run()
+            self.day_first.release()
+        if not self.carriers or not fill.budget_met():
+            self._select()
+            self._keep_occasions()
         fill.run()
         self.film_full = fill.budget_met()
         self._favourites_before_the_unvouched()
         self.lookalike.readmit(lambda: self.pages() < self.slots)
+        self.calls["selection_passes"] = len(self.pass_records)
         self.calls["failed_standing"] = len(self.failed_standing)
         self.calls["kept_without_standing"] = len(self.kept_without_standing)
         self.carriers.sort(key=itemgetter("taken"))
+
+    def _select(self) -> None:
+        """Grant, pick and admit in passes until the film is full or a pass adds nothing."""
+        before = passes = len(self.pass_records)
+        settled = self._retries()
+        # A refusal for looking alike frees a slot, so it buys the pass that refills it; so does
+        # a story falling silent, whose partition's voice the next pass gives to another story.
+        while (
+            self.pages() < self.slots and passes - before < MAX_PASSES + self._retries() - settled
+        ):
+            passes += 1
+            retries = self._retries()
+            if self._one_pass(passes) == 0 and self._retries() == retries:
+                break
 
     def pages(self) -> int:
         """The pages the cut fills: a shared slot's shots are one page, its cells' way in
@@ -631,7 +661,8 @@ class CarrierAdmission:
         return self.screen.pages(self.carriers, page_seconds)
 
     def _retries(self) -> int:
-        return len(self.lookalike.refused) + len(self.silent)
+        # A year let in early took its stories back out of `silent`: it still bought a pass.
+        return len(self.lookalike.refused) + len(self.silent) + self.day_first.released_early
 
     # -- the owner's star over a picture nothing vouches for ---------------------------
 

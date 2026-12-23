@@ -679,6 +679,11 @@ def _story_selection(
             if (part := source.intent.partition_for(datetime.fromisoformat(taken).date()))
             else None
         ),
+        on_the_day=(
+            (lambda taken: source.intent.on_the_day(datetime.fromisoformat(taken)))
+            if source.intent.day_comes_first
+            else None
+        ),
         trips=trips,
         looks_alike=looks_alike,
         scene_alike=scene_alike,

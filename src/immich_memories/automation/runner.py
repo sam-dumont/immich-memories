@@ -5,8 +5,9 @@ from __future__ import annotations
 import logging
 import subprocess
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,13 @@ from immich_memories.automation.candidate_discovery import (
 )
 from immich_memories.automation.candidates import DEFAULT_SUGGESTION_LIMIT, MemoryCandidate
 from immich_memories.automation.delivery_retry import PendingDeliveryRetry, abandon_if_exhausted
+from immich_memories.automation.failure_backoff import backoff_label, recently_declined
 from immich_memories.automation.interrupted_attempts import as_it_stands, end_interrupted_attempts
+from immich_memories.automation.lease import (
+    AutomationAlreadyRunningError,
+    AutomationLease,
+    automation_lease,
+)
 from immich_memories.automation.library_fill import (
     FillReport,
     fill_after,
@@ -35,6 +42,7 @@ from immich_memories.automation.models import (
     AutoOutcome,
     AutoRejection,
     AutoRunResult,
+    PassedOver,
     ProcessResult,
 )
 from immich_memories.automation.notification_state import NotificationStateStore
@@ -53,8 +61,7 @@ from immich_memories.automation.status import (
 )
 from immich_memories.automation.variety import VarietyDecision
 from immich_memories.config.loader import Config
-from immich_memories.db import Store, open_store
-from immich_memories.db.leases import Lease, LeaseHeldError
+from immich_memories.db import open_store
 from immich_memories.operations.auto_output import NOTHING_WORTH_A_FILM, retain_output
 from immich_memories.operations.bounded_process import run_bounded_process
 from immich_memories.security import configured_secret_values, sanitize_error_message
@@ -67,48 +74,9 @@ logger = logging.getLogger(__name__)
 _GENERATION_TIMEOUT_SECONDS = 7200
 _GENERATION_TIMEOUT_REASON = "generation timed out after 2 hours"
 _OUTPUT_TAIL_LENGTH = 2000
-
-
-class AutomationAlreadyRunningError(RuntimeError):
-    """Another process owns the configured automation lease."""
-
-
-class AutomationLease:
-    """Nonblocking lease for one config-scoped automation decision.
-
-    A lock file on a SQLite store; on PostgreSQL an advisory lock, so every host sharing the
-    store agrees on who is running.
-    """
-
-    def __init__(self, lock_path: Path, store: Store | None = None) -> None:
-        self._lease = Lease("automation", lock_path, store)
-
-    def acquire(self) -> None:
-        """Take the lease, or refuse because another process already holds it."""
-        try:
-            self._lease.acquire()
-        except LeaseHeldError:
-            raise AutomationAlreadyRunningError(ALREADY_RUNNING) from None
-
-    def release(self) -> None:
-        """Drop the lease. Safe to call when it was never taken."""
-        self._lease.release()
-
-    def held_elsewhere(self) -> bool:
-        """Whether a live process holds the lease, read without keeping it."""
-        return self._lease.held_elsewhere()
-
-    def __enter__(self) -> AutomationLease:
-        self.acquire()
-        return self
-
-    def __exit__(self, *exc: object) -> None:
-        self.release()
-
-
-def automation_lease(config: Config) -> AutomationLease:
-    """The lease every automation decision of this config takes, whichever process runs it."""
-    return AutomationLease(config.cache.database_path.parent / ".auto.lock", open_store(config))
+# One night tries this many candidates at most. A thin one is only known once its pictures are
+# read, which can take an hour on a library nothing has prepared.
+MAX_CANDIDATES_PER_RUN = 3
 
 
 @dataclass(frozen=True)
@@ -176,6 +144,7 @@ def _build_generate_command(
     automation_attempt_id: str | None = None,
     config_path: Path | None = None,
     album_name: str | None = None,
+    decline_thin: bool = False,
 ) -> list[str]:
     """Build CLI subprocess command from an exhaustively validated candidate."""
     from immich_memories.automation.generation_request import GenerationRequest
@@ -186,6 +155,7 @@ def _build_generate_command(
         automation_attempt_id=automation_attempt_id,
         config_path=config_path,
         album_name=album_name,
+        decline_thin=decline_thin,
     ).to_argv()
 
 
@@ -301,6 +271,9 @@ class AutoRunner:
             notification_health=self.notification_state.get(),
             notification_cooldown_hours=self.config.notifications.cooldown_hours,
             library_fill=last_fill(open_store(self.config)),
+            passed_over=tuple(
+                recently_declined(self.state.consecutive_failures_by_key(), datetime.now(tz=UTC))
+            ),
         )
 
     def _recent_auto_runs(self) -> list[RunMetadata]:
@@ -485,11 +458,13 @@ class AutoRunner:
                 )
         return result
 
-    def _suggest_one_for_attempt(
+    def _candidates_for_attempt(
         self, attempt: AutomationAttempt, candidate_key: str | None = None
-    ) -> tuple[MemoryCandidate | None, AutoRunResult | None]:
-        """Return one candidate or the terminal result of candidate discovery."""
-        candidates = self.suggest(limit=None if candidate_key is not None else 1)
+    ) -> tuple[list[MemoryCandidate], AutoRunResult | None]:
+        """The candidates to try, best first, or the terminal result of candidate discovery."""
+        candidates = self.suggest(
+            limit=None if candidate_key is not None else MAX_CANDIDATES_PER_RUN
+        )
         if candidate_key is not None:
             candidates = [c for c in candidates if c.memory_key == candidate_key]
         if self.last_suggest_status.outcome is SuggestOutcome.PREFLIGHT_FAILED:
@@ -500,15 +475,15 @@ class AutoRunner:
                 reason,
                 error=self.last_suggest_status.error or reason,
             )
-            return None, result
+            return [], result
         if not candidates and candidate_key is not None:
             reason = f"{STALE_CANDIDATE_REASON}: {candidate_key}. Run auto suggest again."
-            return None, self._finish(attempt, AutoOutcome.FAILED, reason, error=reason)
+            return [], self._finish(attempt, AutoOutcome.FAILED, reason, error=reason)
         if not candidates:
             logger.info("No eligible candidates found")
             result = self._finish(attempt, AutoOutcome.SKIPPED, NO_ELIGIBLE_CANDIDATES)
-            return None, result
-        return candidates[0], None
+            return [], result
+        return candidates, None
 
     def retry_pending_delivery(
         self,
@@ -741,29 +716,90 @@ class AutoRunner:
             if not force and is_within_cooldown(self.db, effective_cooldown):
                 return self._finish(attempt, AutoOutcome.SKIPPED, COOLDOWN_ACTIVE)
 
-            candidate, candidate_result = self._suggest_one_for_attempt(attempt, candidate_key)
-            if candidate_result is not None:
-                return candidate_result
-            assert candidate is not None
-            # One switch for manual and automatic films (automation's old pair maps onto it).
-            effective_upload = upload or self.config.upload.enabled
-            cmd = _build_generate_command(
-                candidate,
-                effective_upload,
-                automation_attempt_id=attempt.id,
-                config_path=self.config_path,
-                album_name=self.config.upload.album_name,
-            )
-
+            candidates, no_candidates = self._candidates_for_attempt(attempt, candidate_key)
+            if no_candidates is not None:
+                return no_candidates
+            candidate = candidates[0]
+            # A film somebody picked is made however short it comes out.
+            command = partial(self._command, upload=upload, decline_thin=candidate_key is None)
             if dry_run:
-                logger.info("Dry run — would execute: %s", " ".join(cmd))
+                logger.info("Dry run — would execute: %s", " ".join(command(attempt, candidate)))
                 return self._finish(
                     attempt,
                     AutoOutcome.DRY_RUN,
                     "dry run",
                     candidate=candidate,
                 )
+        except Exception as exc:
+            return self._fail_unexpectedly(attempt, candidate, exc)
+        finally:
+            self._prepared_immich_preflight = None
+            self._prepared_pending_delivery = None
+        return self._film_the_first_with_enough(attempt, candidates, command)
 
+    def _command(
+        self,
+        attempt: AutomationAttempt,
+        candidate: MemoryCandidate,
+        *,
+        upload: bool,
+        decline_thin: bool,
+    ) -> list[str]:
+        return _build_generate_command(
+            candidate,
+            # One switch for manual and automatic films (automation's old pair maps onto it).
+            upload or self.config.upload.enabled,
+            automation_attempt_id=attempt.id,
+            config_path=self.config_path,
+            album_name=self.config.upload.album_name,
+            decline_thin=decline_thin,
+        )
+
+    def _fail_unexpectedly(
+        self, attempt: AutomationAttempt, candidate: MemoryCandidate | None, exc: Exception
+    ) -> AutoRunResult:
+        reason = "automation failed"
+        error = _safe_tail(exc, self._secrets()) or exc.__class__.__name__
+        logger.error("%s: %s", reason, error)
+        return self._fail_candidate(attempt, reason, candidate=candidate, error=error)
+
+    def _film_the_first_with_enough(
+        self,
+        attempt: AutomationAttempt,
+        candidates: list[MemoryCandidate],
+        command: Callable[[AutomationAttempt, MemoryCandidate], list[str]],
+    ) -> AutoRunResult:
+        """Film the best candidate, going on to the next while one holds too little.
+
+        Each candidate gets an attempt of its own, so the history says which were passed over
+        and why, each keeps its transcript, and each one declined sits out for a week.
+        """
+        passed_over: list[PassedOver] = []
+        for candidate in candidates:
+            if passed_over:
+                attempt = self.state.start_attempt(reason=attempt.reason, forced=attempt.forced)
+            result = self._film(attempt, candidate, command)
+            if result.outcome is not AutoOutcome.SKIPPED:
+                return replace(result, passed_over=tuple(passed_over))
+            passed_over.append(
+                PassedOver(candidate.category.value, candidate.memory_key, result.reason)
+            )
+            logger.info("Passed over %s: %s", backoff_label(candidate.memory_key), result.reason)
+        if len(passed_over) > 1:
+            reason = f"{DECLINED_REASON}: {len(passed_over)} candidates tried, each held too little"
+            logger.info("No film: %s", reason)
+            result = replace(result, reason=reason)
+        return replace(result, passed_over=tuple(passed_over))
+
+    def _film(
+        self,
+        attempt: AutomationAttempt,
+        candidate: MemoryCandidate,
+        command: Callable[[AutomationAttempt, MemoryCandidate], list[str]],
+    ) -> AutoRunResult:
+        """Run one candidate's generation child and settle its attempt."""
+        try:
+            cmd = command(attempt, candidate)
             logger.info("Generating: %s (score=%.3f)", candidate.reason, candidate.score)
             logger.info("Running: %s", " ".join(cmd))
             generation = otel.start(
@@ -814,18 +850,7 @@ class AutoRunner:
                 otel.end(generation)
             return self._settle_process(attempt, candidate, process)
         except Exception as exc:
-            reason = "automation failed"
-            outer_error = _safe_tail(exc, self._secrets()) or exc.__class__.__name__
-            logger.error("%s: %s", reason, outer_error)
-            return self._fail_candidate(
-                attempt,
-                reason,
-                candidate=candidate,
-                error=outer_error,
-            )
-        finally:
-            self._prepared_immich_preflight = None
-            self._prepared_pending_delivery = None
+            return self._fail_unexpectedly(attempt, candidate, exc)
 
 
 def _delivered_to_immich(run: RunMetadata) -> bool:

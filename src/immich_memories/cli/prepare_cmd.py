@@ -127,12 +127,12 @@ def _fill_library(config: Config, hours: float | None) -> None:
     """`prepare --library`: what the daily run does after its film, once, until `hours` pass."""
     from datetime import UTC, datetime, timedelta
 
+    from immich_memories.automation.lease import automation_lease
     from immich_memories.automation.library_fill import (
         FillEnd,
         fill_library,
         manual_work_running,
     )
-    from immich_memories.automation.runner import automation_lease
     from immich_memories.db import open_store
 
     hours = hours if hours is not None else config.automation.prepare_hours
