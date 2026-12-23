@@ -199,19 +199,21 @@ def test_cpu_map_opening_uses_configured_black_fade(tmp_path: Path):
 
 
 def test_cpu_title_silence_ends_without_relying_on_the_output_limit(tmp_path, monkeypatch):
+    from immich_memories.processing.ffmpeg_runner import run_ffmpeg
+    from immich_memories.titles import cpu_video
     from immich_memories.titles.cpu_video import create_title_video
 
     run = subprocess.run
     silence_sources = []
 
-    def record_command(command, **kwargs):
+    def record_command(command):
         silence_sources.extend(arg for arg in command if str(arg).startswith("anullsrc="))
-        return run(command, **kwargs)
+        return run_ffmpeg(command)
 
     duration = 1.25
     with monkeypatch.context() as patch:
         # Observe the external FFmpeg boundary while still rendering a real title.
-        patch.setattr(subprocess, "run", record_command)
+        patch.setattr(cpu_video, "run_ffmpeg", record_command)
         create_title_video(
             "Memory",
             None,
@@ -256,12 +258,14 @@ def test_cpu_title_silence_ends_without_relying_on_the_output_limit(tmp_path, mo
 def test_cpu_title_image_inputs_end_at_the_requested_duration(tmp_path, monkeypatch, duration):
     import math
 
+    from immich_memories.processing.ffmpeg_runner import run_ffmpeg
+    from immich_memories.titles import cpu_video
     from immich_memories.titles.cpu_video import create_title_video
 
     run = subprocess.run
     frame_counts = []
 
-    def inspect_inputs(command, **kwargs):
+    def inspect_inputs(command):
         start = 1
         for index, argument in enumerate(command):
             if argument != "-i":
@@ -292,10 +296,10 @@ def test_cpu_title_image_inputs_end_at_the_requested_duration(tmp_path, monkeypa
                     )
                 )
             start = end
-        return run(command, **kwargs)
+        return run_ffmpeg(command)
 
     with monkeypatch.context() as patch:
-        patch.setattr(subprocess, "run", inspect_inputs)
+        patch.setattr(cpu_video, "run_ffmpeg", inspect_inputs)
         create_title_video(
             "Memory",
             None,

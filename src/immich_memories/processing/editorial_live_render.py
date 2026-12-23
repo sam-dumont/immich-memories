@@ -5,11 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import subprocess
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
+from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
 from immich_memories.processing.live_material import LiveRenderMaterial
@@ -264,7 +264,7 @@ def _hold_last_frame(
     )
     append_encoding_args(command, plan, getattr(probe, "has_audio", False), target)
     command = with_cpu_threads(apply_hardware_encode(command, pixel_format=plan.pixel_format))
-    result = subprocess.run(command, capture_output=True, text=True, timeout=60, check=False)
+    result = run_ffmpeg(command)
     write_secret_file(target.with_suffix(".stderr.log"), result.stderr)
     if result.returncode or not target.is_file():
         raise ValueError("Editorial Live final-frame hold failed")

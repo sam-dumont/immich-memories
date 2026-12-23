@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
+from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hdr_utilities import get_hdr_conversion_filter
 from immich_memories.tracking.timing import expected_fallback_level
@@ -349,7 +350,7 @@ class RenderingService:
             # final fraction of a second and keep the frame that came out last.
             which = ["-sseof", "-0.25"] if last_frame else []
             count = [] if last_frame else ["-frames:v", "1"]
-            result = subprocess.run(
+            result = run_ffmpeg(
                 with_cpu_threads(
                     [
                         "ffmpeg",
@@ -366,8 +367,7 @@ class RenderingService:
                         "pipe:1",
                     ]
                 ),  # fmt: skip
-                capture_output=True,
-                timeout=15,
+                text=False,
             )
             frame_size = height * width * 3
             if result.returncode != 0 or len(result.stdout) < frame_size:

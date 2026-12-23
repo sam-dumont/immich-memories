@@ -351,7 +351,7 @@ def test_single_clip_reencode_uses_the_same_software_h264_plan(tmp_path: Path) -
 
     with (
         patch("immich_memories.processing.clip_encoder.detect_hdr_type", return_value=None),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.return_value = MagicMock(returncode=0, stderr="")
         encoder.encode_single_clip(clip, tmp_path / "normalized.mp4", (1920, 1080))
@@ -376,7 +376,7 @@ def test_single_clip_hardware_encoder_failure_retries_same_codec_in_software(
 
     with (
         patch("immich_memories.processing.clip_encoder.detect_hdr_type", return_value=None),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.side_effect = [
             MagicMock(returncode=1, stderr="Unknown encoder 'h264_videotoolbox'"),
@@ -412,7 +412,7 @@ def test_single_clip_hardware_process_exception_retries_same_codec_in_software(
 
     with (
         patch("immich_memories.processing.clip_encoder.detect_hdr_type", return_value=None),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.side_effect = [hardware_failure, MagicMock(returncode=0, stderr="")]
         encoder.encode_single_clip(clip, tmp_path / "normalized.mp4", (1920, 1080))
@@ -436,7 +436,7 @@ def test_single_clip_software_process_exception_propagates_after_one_retry(tmp_p
 
     with (
         patch("immich_memories.processing.clip_encoder.detect_hdr_type", return_value=None),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.side_effect = [
             subprocess.TimeoutExpired(["ffmpeg"], timeout=1800),
@@ -555,7 +555,7 @@ def test_single_hlg_clip_is_tone_mapped_for_h264_output(tmp_path: Path) -> None:
             "immich_memories.processing.hdr_utilities.check_zscale_available",
             return_value=True,
         ),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.return_value = MagicMock(returncode=0, stderr="")
         encoder.encode_single_clip(clip, tmp_path / "normalized.mp4", (1920, 1080))
@@ -593,7 +593,7 @@ def test_single_hdr_clip_fails_when_required_tone_map_is_unavailable(
             "immich_memories.processing.hdr_utilities.check_zscale_available",
             return_value=False,
         ),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
         pytest.raises(RequiredColorConversionUnavailable),
     ):
         run.return_value = MagicMock(returncode=0, stderr="")

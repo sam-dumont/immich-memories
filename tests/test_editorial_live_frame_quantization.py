@@ -194,7 +194,7 @@ def test_subframe_hold_preserves_encoded_frames_and_records_ceil_target(tmp_path
         Path(command[-1]).write_bytes(b"same-frames-with-last-frame-held")
         return subprocess.CompletedProcess(command, 0, "", "full encoder evidence")
 
-    monkeypatch.setattr("subprocess.run", encode)
+    monkeypatch.setattr(renderer, "run_ffmpeg", encode)
     monkeypatch.setattr(renderer.ProbeCache, "get", lambda _s, _p: source_probe(video=3.0, fps=30))
     record = renderer._hold_last_frame(
         path, 2.967, source_probe(video=2.95, fps=30), hardware_enabled=False
@@ -212,7 +212,7 @@ def test_substantial_encoded_shortfall_fails_before_encoder(tmp_path, monkeypatc
     def forbidden(*_a, **_k):
         pytest.fail("an unbounded shortfall must not launch an encoder")
 
-    monkeypatch.setattr("subprocess.run", forbidden)
+    monkeypatch.setattr(renderer, "run_ffmpeg", forbidden)
     with pytest.raises(ValueError, match="exceeds its certified allowance"):
         renderer._hold_last_frame(
             tmp_path / "encoded.mp4", 3.0, source_probe(video=2.8, fps=30), hardware_enabled=False

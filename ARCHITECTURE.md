@@ -1048,7 +1048,7 @@ src/immich_memories/
 │   ├── frame_preview.py        # Frame extraction for previews
 │   ├── hdr_utilities.py        # HDR detection & conversion filters
 │   ├── scaling_utilities.py    # Aspect-ratio filter strings, mood aggregation
-│   ├── ffmpeg_runner.py        # FFmpeg execution with progress
+│   ├── ffmpeg_runner.py        # FFmpeg execution with progress; ends a run only when it stops moving, never for being slow
 │   ├── ffmpeg_threads.py       # Thread pools of every FFmpeg and of OpenCV, sized from the CPU limit
 │   ├── render_control.py       # Stop flag + owned FFmpeg children: a running render can be told to stop
 │   ├── render_hardware.py      # RenderHardware: the once-per-render line naming encoder, backend, pin and fallback reason

@@ -575,7 +575,6 @@ def _stream_render_to_mp4(
             )
         ),
         _frames(),
-        wait_timeout=300,
     )
 
     if returncode != 0:

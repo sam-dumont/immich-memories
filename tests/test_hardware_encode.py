@@ -219,7 +219,7 @@ def test_single_clip_encode_runs_on_the_device(tmp_path, plan_factory, backend) 
     # WHY: HDR detection and the encode both shell out to FFmpeg; the command is under test.
     with (
         patch("immich_memories.processing.clip_encoder.detect_hdr_type", return_value=None),
-        patch("immich_memories.processing.clip_encoder.subprocess.run") as run,
+        patch("immich_memories.processing.clip_encoder.run_ffmpeg") as run,
     ):
         run.return_value = MagicMock(returncode=0, stderr="")
         encoder.encode_single_clip(_assembly_clip(tmp_path), tmp_path / "out.mp4", (640, 360))

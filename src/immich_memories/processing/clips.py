@@ -17,7 +17,7 @@ from immich_memories.processing.clip_probing import (
     get_video_duration,
 )
 from immich_memories.processing.clip_transitions import TRANSITION_BUFFER
-from immich_memories.processing.ffmpeg_runner import ffmpeg_error_excerpt
+from immich_memories.processing.ffmpeg_runner import ffmpeg_error_excerpt, run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware import (
     HWAccelCapabilities,
@@ -428,7 +428,7 @@ class ClipExtractor:
         if progress_callback:
             self._run_with_progress(cmd, segment, progress_callback, hw_caps, output_path)
         else:
-            result = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+            result = run_ffmpeg(cmd)
             if result.returncode != 0:
                 # If hardware encoding failed, retry with software
                 if hw_caps and hw_caps.has_encoding:

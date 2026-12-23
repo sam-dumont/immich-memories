@@ -21,6 +21,7 @@ from immich_memories.processing.encoding_plan import (
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.ffmpeg_runner import (
     AssemblyContext,
+    run_ffmpeg,
     run_ffmpeg_with_progress,
 )
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
@@ -265,14 +266,12 @@ class ClipEncoder:
                 fallback_plan.codec.value,
             )
             return (
-                subprocess.run(
-                    build_command(fallback_plan), capture_output=True, text=True, timeout=1800
-                ),
+                run_ffmpeg(build_command(fallback_plan)),
                 fallback_plan,
             )
 
         try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=1800)
+            result = run_ffmpeg(command)
             effective_plan = plan
         except (OSError, subprocess.TimeoutExpired):
             if not uses_hardware_encoder(plan):

@@ -170,7 +170,7 @@ def test_the_download_path_carries_the_setting_into_the_merge() -> None:
         ) as build,
         # WHY: replaces the FFmpeg run.
         patch(
-            "immich_memories.generate_downloads.subprocess.run",
+            "immich_memories.generate_downloads.run_ffmpeg",
             return_value=CompletedProcess(["ffmpeg"], 1, stdout="", stderr="fixture failure"),
         ),
     ):
@@ -202,7 +202,7 @@ def test_a_merge_that_fails_on_the_card_runs_again_in_software() -> None:
             return_value=["ffmpeg"],
         ) as build,
         # WHY: replaces the FFmpeg runs; both fail, so both attempts are visible.
-        patch("immich_memories.generate_downloads.subprocess.run", side_effect=ffmpeg),
+        patch("immich_memories.generate_downloads.run_ffmpeg", side_effect=ffmpeg),
     ):
         assert _try_merge_burst(clips, trims, Path("out.mp4"), hardware_enabled=True) is None
 
