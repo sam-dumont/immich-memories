@@ -122,6 +122,7 @@ def test_inference_sources_come_from_the_dockerfile_copies():
         (["uv.lock"], True),
         (["docker/demucs-cpu-requirements.txt"], True),
         (["docker/Dockerfile.inference"], True),
+        (["docker/check-ffmpeg.sh"], True),
         (["docs-site/docs/index.md", "tests/test_x.py", ".github/workflows/ci.yml"], False),
         (["docker/Dockerfile"], False),
         (["services/inference-extra/readme.md"], False),

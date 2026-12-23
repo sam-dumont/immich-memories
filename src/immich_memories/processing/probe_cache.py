@@ -74,6 +74,10 @@ class VideoProbe:
     # The clockwise turn FFmpeg's autorotate gives the picture (0, 90, 180 or 270).
     # `rotation` drops the direction; a decoder that rotates frames itself needs it.
     display_turn: int = 0
+    # Whether the container crops the coded frame (iPhone clips show 1308x1744 out of
+    # 1440x1920). `width` and `height` are the shown size, which is what a decode into
+    # system memory gives; one that leaves frames in GPU memory does not crop them.
+    container_crop: bool = False
 
     @property
     def resolution(self) -> tuple[int, int] | None:
@@ -144,6 +148,23 @@ def _display_turn(stream: dict[str, Any]) -> int:
     return 0
 
 
+def _shown_size(stream: dict[str, Any]) -> tuple[int, int, bool]:
+    """The stream's size once its container crop is applied, and whether it has one.
+
+    FFmpeg before 7.1 neither reports the crop nor applies it, so size and frames agree
+    there too: both are the whole coded frame.
+    """
+    width, height = _integer(stream.get("width")), _integer(stream.get("height"))
+    for side_data in stream.get("side_data_list", []):
+        across, down = (
+            sum(_integer(side_data.get(f"crop_{side}")) for side in sides)
+            for sides in (("left", "right"), ("top", "bottom"))
+        )
+        if (across or down) and width > across and height > down:
+            return width - across, height - down, True
+    return width, height, False
+
+
 def _parse_video_probe(data: dict[str, Any]) -> VideoProbe:
     streams = data.get("streams", [])
     video_streams = [stream for stream in streams if stream.get("codec_type") == "video"]
@@ -156,11 +177,13 @@ def _parse_video_probe(data: dict[str, Any]) -> VideoProbe:
     audio = audio_streams[0] if audio_streams else {}
     format_data = data.get("format", {})
     bit_depth = _integer(video.get("bits_per_raw_sample"), -1)
+    width, height, container_crop = _shown_size(video)
     return VideoProbe(
         duration_seconds=_number(format_data.get("duration")),
         video_duration_seconds=_number(video.get("duration")),
-        width=_integer(video.get("width")),
-        height=_integer(video.get("height")),
+        width=width,
+        height=height,
+        container_crop=container_crop,
         fps=_frame_rate(video),
         codec=str(video.get("codec_name") or ""),
         bitrate=_integer(format_data.get("bit_rate")),
@@ -504,7 +527,8 @@ class ProbeCache:
             (
                 "stream=index,codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,"
                 "bit_rate,duration,start_time,time_base,color_space,color_transfer,color_primaries,"
-                "bits_per_raw_sample,pix_fmt,sample_rate,channels:stream_side_data=rotation:"
+                "bits_per_raw_sample,pix_fmt,sample_rate,channels:"
+                "stream_side_data=rotation,crop_top,crop_bottom,crop_left,crop_right:"
                 "format=format_name,duration,size,bit_rate,start_time"
             ),
             "-of",

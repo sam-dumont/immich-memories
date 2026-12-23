@@ -9,7 +9,7 @@ chain's maths: zimg's transfer functions, the `tonemap` filter's hable curve on
 the largest channel, the same primaries matrix. libplacebo only turns Y'CbCr
 into RGB and back. The same goes for SDR to HLG or PQ and between HLG and PQ.
 
-FFmpeg needs libplacebo and a Vulkan device. Ubuntu's FFmpeg has both on an
+FFmpeg needs libplacebo and a Vulkan device. The images' FFmpeg has both on an
 NVIDIA card whose container has the `graphics` driver capability; on a Mac, an
 FFmpeg built with libplacebo (Homebrew's `ffmpeg-full`) runs it on MoltenVK.
 Pixels qualify it, not versions: one frame per process goes through both

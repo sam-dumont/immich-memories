@@ -101,9 +101,10 @@ that swap.
 
 ### NVIDIA
 
-The card needs an NVENC unit (some entry cards, such as the GT 1030, have none) and a driver
-recent enough for the image's FFmpeg; with an older driver the log says
-`minimum required Nvidia driver` and the film is encoded on the CPU. A GTX 1070 (Pascal) and a
+The card needs an NVENC unit (some entry cards, such as the GT 1030, have none) and Linux driver
+**530.41.03 or newer**, for the FFmpeg in the app and CUDA images. With an older driver the log gives your
+version and the one it needs, and the film is encoded on the CPU. The CUDA image's inference
+wants a [newer one](../reference/inference-service.md#running-it-with-compose). A GTX 1070 (Pascal) and a
 T1000 (Turing) both render with NVENC. H.264 is the default; HEVC needs a card that encodes it.
 
 Install the NVIDIA driver and container toolkit. `nvidia-smi` working is not enough: NVENC needs

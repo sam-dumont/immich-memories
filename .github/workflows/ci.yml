@@ -412,15 +412,17 @@ jobs:
 
   # The audio mixing suite on the image's own FFmpeg (Debian's 7.1, on docker/Dockerfile's
   # base), beside the Ubuntu jobs' FFmpeg 6.1: FFmpeg 7 reads each input file on its own
-  # thread, and joins that 6.1 always finished were cut short in the image (#3114). A pull
-  # request runs it when it reaches the audio mixing suite; a push to main, the release
-  # and the nightly always do.
+  # thread, and joins that 6.1 always finished were cut short in the image (#3114). The
+  # framing of cropped iPhone clips runs with it, since 6.1 ignores their crop (#3247). A
+  # pull request runs it when it reaches the audio mixing or assembly suite; a push to
+  # main, the release and the nightly always do.
   integration-image-ffmpeg:
-    name: Integration (audio mixing, image FFmpeg)
+    name: Integration (audio mixing and framing, image FFmpeg)
     if: >-
       github.repository_id == '1174219883'
       && (github.event_name != 'pull_request'
-        || contains(fromJSON(needs.changes.outputs.integration_suites), 'audio-mixing'))
+        || contains(fromJSON(needs.changes.outputs.integration_suites), 'audio-mixing')
+        || contains(fromJSON(needs.changes.outputs.integration_suites), 'assembly'))
     needs: [changes, setup]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -428,7 +430,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Pull LFS files
         uses: ./.github/actions/pull-lfs
-      - name: Integration suite (audio mixing, image FFmpeg)
+      - name: Integration suite (audio mixing and framing, image FFmpeg)
         run: make test-integration-audio-mixing-image-ffmpeg
 
   # The unit shards' coverage as one (`make coverage-combine`): the 65% floor on the

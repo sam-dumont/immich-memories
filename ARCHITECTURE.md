@@ -433,7 +433,8 @@ The separate model-planning route can read banked lines or use plain clip facts.
 top-level package — the inference service, which serves the encoder, the eight public heads, the
 obstruction head (off the heads' own encoder call, `producers.SharedEncoding`), the two detectors
 and Demucs over HTTP (`/ping`, `/health`, `/queue`, `/facts`, `/audio/stems`) in its own image with its own device
-variant (`docker/Dockerfile.inference`, `docker/hwaccel.inference.yml`). It imports the app's
+variant (`docker/Dockerfile.inference`, `docker/hwaccel.inference.yml`), on the app image's Python
+base so both render with one FFmpeg (`docker/check-ffmpeg.sh` holds both builds to it). It imports the app's
 triage engine and detector module rather than reimplementing them, which is what keeps a fact
 computed there identical to one computed in process; two import-linter contracts hold the
 direction of that dependency and keep the UI and CLI out of it. The service is not a distribution:
@@ -526,7 +527,9 @@ to the software decoder's format first, so every filter sees the same pixels; a 
 hardware decode re-runs the assembly in software. On CUDA and VideoToolbox, when
 `gpu_frame_graph.gpu_filters_work` passes its one-off probe, `GpuFrameGraph` keeps the clip in
 GPU memory through scaling, the display turn and the blur fill (the sharp picture stacked
-between strips of its enlarged background) and downloads once at canvas size; transfer
+between strips of its enlarged background) and downloads once at canvas size (a clip its
+container crops, as an iPhone's does, comes down once more first: FFmpeg only crops frames in
+system memory, `VideoProbe.container_crop`); transfer
 conversions run at the smaller of source and canvas, through libplacebo on the GPU where
 `gpu_transfer.gpu_transfer_works` finds its shader (zscale's maths) within a code value of
 zscale, through zscale on the CPU otherwise. Crossfades stay on the CPU: moving two frames up
@@ -1063,6 +1066,7 @@ src/immich_memories/
 │   ├── render_control.py       # Stop flag + owned FFmpeg children: a running render can be told to stop
 │   ├── render_hardware.py      # RenderHardware: the once-per-render line naming encoder, backend, pin and fallback reason
 │   ├── hardware.py             # Hardware detection (GPU, encoders)
+│   ├── nvidia_advice.py        # Why NVENC/NVDEC failed: missing video library, old driver or no device
 │   ├── hardware_detection.py   # detect_hardware_acceleration: the one backend resolution (pin, fallback, cache)
 │   ├── hardware_encode.py      # VAAPI/QSV device init + hwupload for built commands
 │   ├── rate_control.py         # CRF -> per-encoder constant-quality flags

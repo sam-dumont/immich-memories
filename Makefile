@@ -356,14 +356,20 @@ test-integration-audio-mixing:  ## Run ONLY FFmpeg audio mixing tests (~5s, no M
 # WHY (#3114): CI's other legs run on Ubuntu's FFmpeg 6.1, and the published image ships
 # Debian's FFmpeg 7, whose threaded input reading cut audio joins and ducked music short
 # where 6.1 never did.
+# 6.1 also ignores the crop iPhone clips carry (#3247), so the framing test skips there and
+# runs here: the CUDA image takes its FFmpeg from the same base and package.
 # This leg runs the same suite on docker/Dockerfile's own runtime base with the ffmpeg
 # package installed as the image installs it, so the two can't drift apart. The checkout
 # is copied into the container: the build hook writes _version.py, and the host's
 # .venv is for the host.
 IMAGE_FFMPEG_BASE = $(shell awk '$$1 == "FROM" && $$2 ~ /^python:/ { base = $$2 } END { print base }' docker/Dockerfile)
 
+.PHONY: test-container-crop
+test-container-crop:  ## Check a cropped iPhone clip is framed the same on every decode path here
+	uv run pytest tests/integration/assembly/test_container_crop_real.py -v -m integration --tb=short
+
 .PHONY: test-integration-audio-mixing-image-ffmpeg
-test-integration-audio-mixing-image-ffmpeg:  ## Run the audio mixing tests on the image's FFmpeg (Docker)
+test-integration-audio-mixing-image-ffmpeg:  ## Run the audio mixing and framing tests on the images' FFmpeg (Docker)
 	docker run --rm -v "$(CURDIR)":/src:ro \
 		-e CI -e UV_PROJECT_ENVIRONMENT=/opt/venv -e SETUPTOOLS_SCM_PRETEND_VERSION=0.0.0 \
 		$(IMAGE_FFMPEG_BASE) sh -euc '\
@@ -374,8 +380,9 @@ test-integration-audio-mixing-image-ffmpeg:  ## Run the audio mixing tests on th
 			--exclude=./node_modules -cf - . | tar -C /work -xf -; \
 		cd /work; \
 		ffmpeg -hide_banner -version | head -n 1; \
+		sh docker/check-ffmpeg.sh; \
 		uv sync --extra dev --locked --quiet; \
-		make test-integration-audio-mixing'
+		make test-container-crop test-integration-audio-mixing'
 
 test-integration-audio:  ## Run ONLY audio ML tests (~2min, needs demucs/acestep packages)
 	uv run pytest tests/integration/audio/ $(INTEGRATION_PARALLEL) -v -s -m integration --log-cli-level=INFO --tb=short \

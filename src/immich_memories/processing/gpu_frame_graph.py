@@ -67,6 +67,7 @@ class GpuFrameGraph:
     """How one clip is decoded and brought to the canvas on the GPU."""
 
     backend: GpuBackend
+    # The stored picture before the turn upright, without what the container crops off.
     coded_size: tuple[int, int]
     # The clockwise turn that shows the picture upright (the display matrix).
     turn: int
@@ -74,10 +75,21 @@ class GpuFrameGraph:
     # The source's colour tags. A frame uploaded back to the GPU comes down without
     # them, and the strips it lends the stack would leave the stacked frame untagged.
     color_tags: tuple[str, str] | None = None
+    # The container crops the clip. FFmpeg 7.1 does that whole to frames in system memory
+    # only: a GPU surface loses its right and bottom edges and keeps the other two, which
+    # scale_cuda scales in and libplacebo then cuts from the finished frame (#3247). So these
+    # frames come down as they are decoded, cropped, and go back up for the scaling.
+    container_crop: bool = False
 
     def hwaccel_args(self) -> tuple[str, ...]:
-        """Input options that decode into GPU memory; FFmpeg's autorotate is ours to do."""
-        return (*_HWACCEL_ARGS[self.backend], "-noautorotate")
+        """Input options that decode on the GPU, into its memory unless the container crops.
+
+        FFmpeg's autorotate is ours to do.
+        """
+        args = _HWACCEL_ARGS[self.backend]
+        if self.container_crop:
+            args = args[: args.index("-hwaccel_output_format")]
+        return (*args, "-noautorotate")
 
     def gpu_format(self, ten_bit: bool) -> str:
         """The software layout of a GPU frame: P010 for 10-bit, else 8-bit 4:2:0."""
@@ -109,14 +121,15 @@ class GpuFrameGraph:
         touch every canvas pixel.
         """
         ten_bit = self.ten_bit
-        head = ""
+        # Decoded surfaces are NV12 or P010 until a GPU scale converts them.
+        decoded = f"format={'p010le' if self.ten_bit else 'nv12'}"
+        head = f"{decoded},hwupload," if self.container_crop else ""
         if convert_first:
             ten_bit = self.ten_bit if converted_ten_bit is None else converted_ten_bit
             planar = "yuv420p10le" if ten_bit else "yuv420p"
-            # Decoded surfaces are NV12 or P010 until a GPU scale converts them.
-            decoded = "p010le" if self.ten_bit else "nv12"
             head = (
-                f"hwdownload,format={decoded},{convert_first},format={planar},"
+                f"{'' if self.container_crop else 'hwdownload,'}"
+                f"{decoded},{convert_first},format={planar},"
                 f"format={self.gpu_format(ten_bit)},hwupload,"
             )
         return head + self._fill(canvas, scale_mode, ten_bit)
@@ -325,6 +338,9 @@ def gpu_frame_graph_for(
         return None
     if probe.display_turn not in (0, 90, 180, 270) or probe.width <= 0 or probe.height <= 0:
         return None
+    if probe.container_crop and (probe.width % 2 or probe.height % 2):
+        # A GPU surface of 4:2:0 frames has even sides; the CPU chain takes any size.
+        return None
     if not gpu_filters_work(backend) or not _hardware_decoder_trusted(probe, capabilities):
         return None
     tags = (probe.color_primaries, probe.color_transfer)
@@ -334,6 +350,7 @@ def gpu_frame_graph_for(
         turn=probe.display_turn,
         ten_bit=probe.pixel_format == "yuv420p10le",
         color_tags=(tags[0], tags[1]) if tags[0] and tags[1] else None,
+        container_crop=probe.container_crop,
     )
 
 

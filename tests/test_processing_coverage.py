@@ -226,6 +226,20 @@ class TestBuildReencodeCommand:
 
         assert "-hwaccel" in cmd
 
+    @pytest.mark.parametrize("cropped", [True, False])
+    def test_a_cropped_clip_is_not_encoded_from_gpu_frames(self, tmp_path, cropped):
+        # NVENC reading decoded GPU frames gets them without the container's crop (#3247).
+        extractor = ClipExtractor(tmp_path, config=_make_config(tier="gpu"))
+        segment = _make_segment(tmp_path)
+        hw = HWAccelCapabilities(backend=HWAccelBackend.NVIDIA, supports_h264_decode=True)
+
+        # WHY: ffprobe is the boundary; the file under test is not a real clip.
+        with patch("immich_memories.processing.clips.has_container_crop", return_value=cropped):
+            cmd = extractor._build_reencode_command(segment, tmp_path / "out.mp4", hw_caps=hw)
+
+        assert "-hwaccel" in cmd
+        assert ("-hwaccel_output_format" in cmd) is not cropped
+
 
 class TestAppendEncoderArgs:
     """Encoder arg selection (HW vs software, quality arg variants)."""

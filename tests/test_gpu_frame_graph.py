@@ -18,6 +18,7 @@ import pytest
 from PIL import Image
 
 from immich_memories.processing import gpu_frame_graph, hdr_utilities
+from immich_memories.processing.clip_probing import has_container_crop
 from immich_memories.processing.encoding_plan import (
     EncodingPlan,
     HdrTransfer,
@@ -51,6 +52,7 @@ def _probe(
     turn: int = 0,
     transfer: str = "arib-std-b67",
     primaries: str = "bt2020",
+    container_crop: bool = False,
 ) -> VideoProbe:
     return VideoProbe(
         duration_seconds=6.0, video_duration_seconds=6.0, width=size[0], height=size[1],
@@ -58,7 +60,7 @@ def _probe(
         color_primaries=primaries, bit_depth=10, rotation=turn, video_stream_index=0,
         has_video=True, has_audio=False, audio_codec=None, audio_bitrate=0,
         average_frame_rate="30/1", nominal_frame_rate="30/1", pixel_format=pixel_format,
-        display_turn=turn,
+        display_turn=turn, container_crop=container_crop,
     )  # fmt: skip
 
 
@@ -164,6 +166,61 @@ def test_the_decoder_scales_on_cuda_when_the_probe_passes(gpu_filters):
     assert "scale_cuda=" in graph
     assert "overlay" not in graph
     assert "scale=3840" not in graph
+
+
+@pytest.mark.parametrize("target", ["hlg", "sdr"])
+@pytest.mark.parametrize("canvas", [(1080, 1920), (2160, 3840)])
+@pytest.mark.parametrize("capabilities", [NVIDIA, APPLE])
+def test_a_container_crop_is_applied_before_the_gpu_scales(
+    gpu_filters, capabilities, canvas, target
+):
+    # FFmpeg crops a frame whole in system memory only (#3247): on a GPU surface the left
+    # and top edges stay, and the clip played off-centre.
+    gpu_filters(True)
+    probe = _probe(size=(1308, 1744), container_crop=True)
+
+    command = _decoder(probe, _context(capabilities, target), canvas=canvas)._command()
+
+    assert "-hwaccel" in command
+    assert "-hwaccel_output_format" not in command
+    graph = command[command.index("-filter_complex") + 1]
+    first_scale = re.search(r"scale_(cuda|vt)=", graph)
+    assert first_scale is not None
+    before = graph[: first_scale.start()]
+    assert "hwupload" in before
+    assert "hwdownload" not in before
+
+
+def test_an_odd_container_crop_is_scaled_on_the_cpu(gpu_filters):
+    gpu_filters(True)
+
+    assert gpu_frame_graph_for(_probe(size=(1307, 1744), container_crop=True), NVIDIA) is None
+
+
+def test_the_probe_reports_the_size_a_container_crop_shows():
+    stream = {
+        "codec_type": "video", "width": 1440, "height": 1920,
+        "side_data_list": [
+            {"rotation": -90},
+            {"crop_top": 88, "crop_bottom": 88, "crop_left": 66, "crop_right": 66},
+        ],
+    }  # fmt: skip
+
+    cropped = _parse_video_probe({"streams": [stream]})
+    whole = _parse_video_probe({"streams": [{**stream, "side_data_list": [{"rotation": -90}]}]})
+
+    assert (cropped.width, cropped.height, cropped.container_crop) == (1308, 1744, True)
+    assert cropped.resolution == (1744, 1308)
+    assert (whole.width, whole.height, whole.container_crop) == (1440, 1920, False)
+
+
+def test_a_clip_ffprobe_cannot_read_counts_as_uncropped(tmp_path):
+    broken = tmp_path / "broken.mp4"
+    broken.write_bytes(b"not a video")
+
+    assert has_container_crop(Path("clip.mov"), probe_cache=_Probes(_probe(container_crop=True)))
+    assert not has_container_crop(Path("clip.mov"), probe_cache=_Probes(_probe()))
+    assert not has_container_crop(broken)
 
 
 def test_the_decoder_keeps_the_cpu_chain_when_the_probe_fails(gpu_filters):

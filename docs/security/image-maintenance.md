@@ -17,6 +17,13 @@ amd64. No private GPU runner or registry write permission is used. Metadata prob
 network access, Linux capabilities, or a writable root filesystem. This is an inventory check,
 not a GPU inference test.
 
+The app and CUDA images take FFmpeg from one place: Debian's package on the same digest-pinned
+Python base. `docker/check-ffmpeg.sh` runs in both builds and fails either one when the version is
+not the one it names, or an encoder or filter the app uses is missing. `make image-framing-check`
+then decodes a clip with an iPhone's container crop inside each built image, so a film made by the
+render worker is framed like one made by the app. To move to another FFmpeg, bump the Python base
+in both Dockerfiles and the version in that script together.
+
 Each rebuild pulls the digest-pinned base and reruns the distro package installation without
 cached layers. `os-packages.tsv` records the installed OS package versions; it is not an OS CVE
 scan. Base digest updates still need review. Scheduled builds do not move release tags: publish

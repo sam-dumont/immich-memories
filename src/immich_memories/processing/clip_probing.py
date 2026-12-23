@@ -71,6 +71,17 @@ def get_video_codec(video_path: Path, *, probe_cache: ProbeCache | None = None) 
         return ""
 
 
+def has_container_crop(video_path: Path, *, probe_cache: ProbeCache | None = None) -> bool:
+    """Whether the file shows only part of its coded frame, as iPhone clips do."""
+    from immich_memories.processing.probe_cache import ProbeError
+
+    try:
+        return _source_probe(video_path, probe_cache).container_crop
+    except (ProbeError, OSError, ValueError) as exc:
+        logger.debug("FFprobe could not read the container crop: %s", exc)
+        return False
+
+
 def get_main_video_stream_map(video_path: Path, *, probe_cache: ProbeCache | None = None) -> str:
     """Find the main (highest-resolution) video stream in a file.
 

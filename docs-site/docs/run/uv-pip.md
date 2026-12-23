@@ -12,7 +12,9 @@ Run the app directly on your machine. An Apple Silicon Mac gets every tier: it u
 GPU and Full, which Docker on a Mac cannot. An Intel Mac gets a [reduced install](#intel-mac) on
 Basic. Linux can run Basic locally or use a separate NVIDIA inference service.
 You need FFmpeg with the `zscale` filter and Python 3.13, the default and the one we recommend
-(the images ship it too). Python 3.11 and 3.12 still work.
+(the images ship it too). Python 3.11 and 3.12 still work. Take FFmpeg 7.1 or newer if you can, the
+images have 7.1: iPhone clips store more picture than they show, and an older FFmpeg (Ubuntu 24.04
+has 6.1) ignores that crop, so those clips and Live Photos play about 10% zoomed out.
 
 ## Apple Silicon {#apple-silicon}
 

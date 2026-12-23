@@ -7,7 +7,9 @@ cpu image, overlapping CPU/GPU runtime packages, and a writable cache mount hidi
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -104,7 +106,80 @@ def test_every_pip_install_in_the_builder_is_pinned() -> None:
         assert hashed or wheels_only, install
 
 
-def test_the_cuda_variant_is_built_on_a_cuda_runtime_with_cudnn() -> None:
+def test_the_app_and_the_cuda_image_take_ffmpeg_from_the_same_place() -> None:
+    # A render worker on another FFmpeg framed iPhone clips 10% wider than the app (#3247):
+    # one base image by digest, one Debian package, one check of what came out.
+    app = instructions((REPO_ROOT / "docker" / "Dockerfile").read_text())
+    app_base = [line.split()[1] for line in app if line.startswith("FROM ")][-1]
+    base = next(
+        line.partition("=")[2]
+        for line in instructions(DOCKERFILE.read_text())
+        if line.startswith("ARG PYTHON_BASE=")
+    )
+
+    assert base == app_base
+    cuda = stage("prod-cuda")
+    assert cuda[0] == "FROM ${PYTHON_BASE} AS prod-cuda"
+    for image in (app, cuda):
+        install = next(line for line in image if re.search(r"apt-install\.sh ffmpeg\b", line))
+        assert "sh /tmp/check-ffmpeg.sh" in install
+        assert "source=docker/check-ffmpeg.sh" in install
+
+
+FFMPEG_LISTINGS = {
+    "-encoders": "libx264 libx265 prores_ks h264_nvenc hevc_nvenc aac",
+    "-filters": (
+        "scale_cuda hwupload hwdownload libplacebo zscale tonemap crop gblur normalize overlay "
+        "drawtext tpad loudnorm sidechaincompress alimiter acrossfade"
+    ),
+}
+
+
+def _check_ffmpeg(folder: Path, version: str, *, without: str = "") -> subprocess.CompletedProcess:
+    lines = ["#!/bin/sh", 'case "$*" in', f"  -version) echo 'ffmpeg version {version} Built' ;;"]
+    for option, names in FFMPEG_LISTINGS.items():
+        listed = "".join(f" 'V.. {name}'" for name in names.split() if name != without)
+        lines.append(f"  *{option}) printf '%s\\n'{listed} ;;")
+    lines += ["  *-hwaccels) printf '%s\\n' cuda vulkan ;;", "esac"]
+    ffmpeg = folder / "ffmpeg"
+    ffmpeg.write_text("\n".join(lines) + "\n")
+    ffmpeg.chmod(0o755)
+    return subprocess.run(
+        ["sh", str(REPO_ROOT / "docker" / "check-ffmpeg.sh")],
+        env={**os.environ, "PATH": f"{folder}{os.pathsep}{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize("version", ["7.1.6-0+deb13u1", "7.1", "7.1-3"])
+def test_the_image_build_accepts_its_ffmpeg(tmp_path: Path, version: str) -> None:
+    result = _check_ffmpeg(tmp_path, version)
+
+    assert result.returncode == 0, result.stderr
+    assert version in result.stdout
+
+
+@pytest.mark.parametrize("version", ["6.1.1-3ubuntu5", "7.10", "8.1"])
+def test_the_image_build_refuses_another_ffmpeg(tmp_path: Path, version: str) -> None:
+    result = _check_ffmpeg(tmp_path, version)
+
+    assert result.returncode == 1
+    assert f"FFmpeg {version}, expected 7.1" in result.stderr
+
+
+@pytest.mark.parametrize("name", ["hevc_nvenc", "scale_cuda", "libplacebo", "zscale"])
+def test_the_image_build_refuses_an_ffmpeg_without_a_part_the_app_uses(
+    tmp_path: Path, name: str
+) -> None:
+    result = _check_ffmpeg(tmp_path, "7.1.6", without=name)
+
+    assert result.returncode == 1
+    assert name in result.stderr
+
+
+def test_the_cuda_variant_ships_a_cuda_runtime_with_cudnn() -> None:
     # onnxruntime-gpu's wheels are built against CUDA 12 and cuDNN 9; a base
     # without them loads and then has no CUDA provider to offer.
     base = next(
@@ -115,6 +190,14 @@ def test_the_cuda_variant_is_built_on_a_cuda_runtime_with_cudnn() -> None:
     assert "cudnn" in base
     # Pinned by digest, like the app image's base: a mutable tag is a hole.
     assert "@sha256:" in base
+    libraries = " ".join(stage("cuda-libraries"))
+    cuda = " ".join(stage("prod-cuda"))
+    assert libraries.startswith("FROM ${CUDA_BASE} ")
+    assert "libcudnn*" in libraries
+    assert "COPY --from=cuda-libraries /usr/local/cuda-12.8 /usr/local/cuda-12.8" in cuda
+    assert "COPY --from=cuda-libraries /opt/cuda-extra /usr/local/cuda-12.8/" in cuda
+    # NVIDIA's image tells the container toolkit which drivers can run it; ours still does.
+    assert 'NVIDIA_REQUIRE_CUDA="cuda>=12.8 ' in cuda
 
 
 def test_cuda_ships_a_pinned_caption_runtime_and_its_shared_libraries() -> None:
@@ -291,9 +374,7 @@ def test_compose_pulls_the_inference_image_the_release_actually_publishes() -> N
 
 
 def test_inference_only_analysis_cannot_create_a_release(tmp_path, monkeypatch):
-    import os
     import shutil
-    import subprocess
 
     workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/release.yml").read_text())
     step = next(s for s in workflow["jobs"]["analyze"]["steps"] if s.get("id") == "analyze")
@@ -328,9 +409,6 @@ def test_inference_only_analysis_cannot_create_a_release(tmp_path, monkeypatch):
 
 
 def test_inference_digest_artifacts_round_trip_to_separate_manifests(tmp_path, monkeypatch):
-    import os
-    import subprocess
-
     workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/release.yml").read_text())
     build = next(
         s

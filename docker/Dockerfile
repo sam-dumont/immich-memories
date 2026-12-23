@@ -168,6 +168,7 @@ COPY docker/licenses/intel-media-driver-non-free.copyright /usr/share/licenses/i
 # pg_restore when the store is on PostgreSQL (#871). Debian's client (17 on
 # this base) dumps any server up to its own major.
 RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
+    --mount=type=bind,source=docker/check-ffmpeg.sh,target=/tmp/check-ffmpeg.sh \
     sh /tmp/apt-install.sh \
     ffmpeg \
     libfribidi0 \
@@ -177,6 +178,7 @@ RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     libxext6 \
     libxrender1 \
     postgresql-client \
+    && sh /tmp/check-ffmpeg.sh \
     && if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
          . /etc/os-release \
          && printf 'Types: deb\nURIs: http://deb.debian.org/debian\nSuites: %s %s-updates\nComponents: non-free\nSigned-By: /usr/share/keyrings/debian-archive-keyring.pgp\n' \
