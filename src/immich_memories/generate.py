@@ -44,6 +44,7 @@ if TYPE_CHECKING:
     from immich_memories.api.immich import SyncImmichClient
     from immich_memories.api.models import VideoClipInfo
     from immich_memories.config.loader import Config
+    from immich_memories.generate_film_places import FilmPlaces
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
     from immich_memories.processing.shot_layout import ShotLayout
@@ -121,6 +122,9 @@ class GenerationParams:
     # Neighbouring shots of the canvas's other shape that share one slot (#2468):
     # decided once before preparation, or carried by a render worker's plan.
     shot_layout: ShotLayout | None = None
+    # The film's place texts as the app resolved them, in a render worker's plan (#3245).
+    # None names them here.
+    film_places: FilmPlaces | None = None
 
     # Output format and display
     scale_mode: str | None = None

@@ -19,6 +19,11 @@ from immich_memories.processing.output_canvas import resolve_generation_canvas
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
 
+# What the app and a worker must agree on beyond the app version (nightlies share one).
+# v2: the Clip plan contract swapped audio_categories for has_music (#1951).
+# v3: the plan carries the film's place texts; the worker names none itself (#3245).
+RENDER_CONTRACT_VERSION = 3
+
 
 def build_render_request(params: GenerationParams) -> dict:
     """Freeze the kept intervals without running selection or reading any media."""
@@ -36,6 +41,7 @@ def build_render_request(params: GenerationParams) -> dict:
     params, cut = planned_cut(params)
     clips, binding = cut["plan"]["clips"], cut["timing"]
     canvas = resolve_generation_canvas(params)
+    slots = _shared_slots(params)
     # The worker never resolves "auto" itself, so the host's language is
     # decided here, before the plan leaves this process.
     titles = params.config.title_screens.model_dump() | {
@@ -48,7 +54,8 @@ def build_render_request(params: GenerationParams) -> dict:
         **render_access(params, clips),
         "plan": cut["plan"]
         | {"beats": list(params.beat_times), "beat_period": params.beat_period}
-        | _shared_slots(params),
+        | slots,
+        "places": _places_request(params, cut, slots.get("shared_slots", ())),
         "memory": {
             "memory_type": params.memory_type,
             "target_duration_seconds": params.target_duration_seconds,
@@ -60,7 +67,8 @@ def build_render_request(params: GenerationParams) -> dict:
             "preset_params": _preset_request(params.memory_preset_params),
         },
         "titles": titles | {"title": params.title or "", "subtitle": params.subtitle or ""},
-        "network": params.config.network.model_dump(),
+        # Map tiles only: the names above are resolved, so no geocoder travels.
+        "network": {"map_tiles": params.config.network.map_tiles},
         "timing": binding,
         "certified_content_intervals": {
             clip["asset_id"]: clip["live"]["selected_interval"]
@@ -121,6 +129,22 @@ def _shared_slots(params: GenerationParams) -> dict:
     if not layout.slots:
         return {}
     return {"shared_slots": [list(slot.asset_ids) for slot in layout.slots]}
+
+
+def _places_request(params: GenerationParams, cut: dict, slots) -> dict:
+    """The place texts of the film (#3245), named here so the worker draws the same ones."""
+    from immich_memories.generate_film_places import resolve_film_places
+
+    places = resolve_film_places(params, cut, slots)
+    return {
+        "shots": {
+            asset_id: {"name": place.name, "caption": place.caption}
+            for asset_id, place in places.shots.items()
+        },
+        "trip_stops": None
+        if places.trip_stops is None
+        else [{"lat": lat, "lon": lon, "name": name} for lat, lon, name in places.trip_stops],
+    }
 
 
 def _calendar_date(value: date | None) -> str | None:

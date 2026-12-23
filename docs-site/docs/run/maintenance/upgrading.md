@@ -44,6 +44,17 @@ on that day this year, every other film at the end of its period or window. The 
 `upload.film_date` key keeps that (`logical`, the default) or dates a film when it was made
 (`created`). Films already in Immich keep their date; a re-render takes the new one.
 
+### A render worker draws the app's place names
+
+The app now sends a render worker every place name in the film, resolved, so the film shows the same
+places as one rendered on the app's machine. A worker used to fall back to Immich's city, which can
+be the next town over, unless it had a geocoding server of its own.
+
+`IMMICH_MEMORIES_RENDER_WORKER_GEOCODING_URL` is deprecated: the worker still starts with it, ignores
+it and logs a warning. Remove it, and set `network.geocoding_url` in the app to pick the geocoder. It
+stops being accepted in 2.0. Upgrade the app and the worker together: the app refuses a worker on
+another version before it sends anything.
+
 ### A film of a period that is not over is refused
 
 `generate --year 2026` in December used to make a film of the year so far. A period now has to be

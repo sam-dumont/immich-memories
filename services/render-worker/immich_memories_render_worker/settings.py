@@ -1,10 +1,13 @@
 """Worker-owned settings; requests cannot choose local paths or hardware policy."""
 
+import logging
 from pathlib import Path
 from typing import Literal
 
 from pydantic import AnyHttpUrl, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+logger = logging.getLogger(__name__)
 
 # The encoder families a worker can be pinned to; Apple has no Linux worker.
 HardwareBackend = Literal["auto", "none", "nvidia", "qsv", "vaapi"]
@@ -26,8 +29,8 @@ class WorkerSettings(BaseSettings):
     max_jobs: int = Field(default=4, ge=1, le=32)
     retention_seconds: int = Field(default=3600, ge=60, le=86400)
     job_timeout_seconds: int = Field(default=3600, ge=30, le=86400)
-    # The worker's own Nominatim. A job's envelope names one too, but the worker never
-    # sends coordinates to a server its operator did not choose; unset means no geocoding.
+    # Deprecated since 1.2 and unused: the app sends the names it resolved (#3245). Accepted
+    # until 2.0, so a deployment that sets it keeps starting.
     geocoding_url: str | None = None
     # Which encoder family the films use. `auto` probes NVIDIA, then Quick Sync, then VA-API,
     # as the app does. A named one this host can't use falls back the same way, and /health
@@ -49,7 +52,11 @@ class WorkerSettings(BaseSettings):
 
     @field_validator("geocoding_url")
     @classmethod
-    def http_geocoder(cls, value: str | None) -> str | None:
-        if value and not value.startswith(("http://", "https://")):
-            raise ValueError("geocoding_url must be an http:// or https:// URL")
+    def unused_geocoder(cls, value: str | None) -> str | None:
+        if value:
+            logger.warning(
+                "IMMICH_MEMORIES_RENDER_WORKER_GEOCODING_URL is deprecated and does nothing: "
+                "the app sends the place names it resolved. Remove it, and set "
+                "network.geocoding_url in the app to choose the geocoder"
+            )
         return value or None

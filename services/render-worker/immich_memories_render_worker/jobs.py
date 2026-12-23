@@ -113,12 +113,12 @@ class RenderJobs:
 
     def health(self) -> dict:
         from immich_memories import __version__
+        from immich_memories.processing.remote_render_plan import RENDER_CONTRACT_VERSION
 
         capabilities = self._pool.submit(self.renderer.health).result()
         return capabilities | {
             "app_version": __version__,
-            # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
-            "contract_version": 2,
+            "contract_version": RENDER_CONTRACT_VERSION,
             "worker_id": str(self.worker_id),
             "started_at": self.started_at.isoformat(),
         }

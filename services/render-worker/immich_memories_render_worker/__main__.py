@@ -18,9 +18,7 @@ def main() -> None:
     settings = WorkerSettings()
     app = create_app(
         settings,
-        renderer=NativeRenderer(
-            backend=settings.hardware_backend, geocoding_url=settings.geocoding_url
-        ),
+        renderer=NativeRenderer(backend=settings.hardware_backend),
     )
     otel.instrument_app(app)
     uvicorn.run(

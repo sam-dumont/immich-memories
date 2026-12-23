@@ -324,7 +324,7 @@ def test_worker_failures_stop_without_publishing_or_leaking_tokens(tmp_path, mon
                 200,
                 json={
                     "app_version": "old" if failure == "version" else __version__,
-                    "contract_version": 2,
+                    "contract_version": 3,
                     "ready": failure != "not_ready",
                 },
             )

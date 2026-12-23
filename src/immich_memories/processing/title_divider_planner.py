@@ -419,7 +419,7 @@ class TitleDividerPlanner:
                         name, location_card_cache, lat=point[0], lon=point[1]
                     )
                 result.append(card)
-                logger.info("Location card: %s (%s, %.1fs)", name, move.reason, card.duration)
+                logger.info("Location card: %s, %.1fs", move.reason, card.duration)
             result.append(clip)
         return result
 

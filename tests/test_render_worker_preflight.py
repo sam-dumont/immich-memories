@@ -23,7 +23,7 @@ def test_preflight_reports_render_capabilities_without_sending_a_render(monkeypa
             200,
             json={
                 "app_version": __version__,
-                "contract_version": 2,
+                "contract_version": 3,
                 "ready": True,
                 "accelerated": accelerated,
                 "titles": "CUDA",
@@ -79,7 +79,7 @@ def _preflight_against(monkeypatch, health: dict):
     config = Config(
         render={"worker_base_url": "https://worker.example.com", "worker_token": "test-token"}
     )
-    body = {"app_version": __version__, "contract_version": 2} | health
+    body = {"app_version": __version__, "contract_version": 3} | health
     real_client = httpx.Client
     # WHY: replace the external HTTP endpoint, retaining authentication and JSON parsing.
     monkeypatch.setattr(
