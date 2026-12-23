@@ -121,7 +121,7 @@ class Preparation:
             return PreparationResult(
                 requested=len(ids),
                 missing_by_producer={"pixel": tuple(ids)},
-                failures={f"pixel:{asset_id}": "connection refused" for asset_id in ids},
+                failures={"captions": "connection refused"},
             )
         producer = config.editorial.pixel_producer_key
         with self.store.connect() as connection:

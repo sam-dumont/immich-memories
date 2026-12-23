@@ -285,7 +285,10 @@ Quiet output and `auto status --json` carry it under `library_fill`, `null` when
 `remaining` count pictures; a Live Photo whose clip nothing has read yet counts as unprepared. `remaining` is
 `null` when it stopped before it had counted the whole library. `readings_skipped` counts the months whose
 reading failed: each is logged with the error's type and where it was raised, stays in `readings_remaining`
-for the next run, and the older months go on. The next run starts over from what the store
+for the next run, and the older months go on. A month with nothing to read, or whose every episode the
+model answered without a usable reading, is done and isn't asked again. `endpoint unreachable` means
+requests got no answer: a refused connection, a timeout or an HTTP error, for the text model on two
+months in a row or on the last one left. The next run starts over from what the store
 says is unprepared, so nothing is lost or repeated.
 
 An upload that keeps failing is dropped after `automation.max_delivery_attempts` (5) tries, with a
