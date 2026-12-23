@@ -73,6 +73,9 @@ def prepare_location_captions(
     """Use the actual opening title and known home country without scanning library history."""
     if not clips or not params.add_place_overlay or params.privacy_mode:
         return clips
+    if params.film_places is not None:
+        shots = params.film_places.shots
+        return [replace(clip, caption_location_name=shots[clip.asset_id].caption) for clip in clips]
     from immich_memories.i18n import resolve_film_locale
 
     locale = resolve_film_locale(params.config.title_screens.locale)
@@ -97,7 +100,11 @@ def locality_place_names(params: GenerationParams, clips: list[AssemblyClip]) ->
     card names it when the film comes back from a trip. The country stays Immich's English
     one, so offline translation still recognises it; the
     locality arrives in the film's language. A privacy-mode cut is never asked about.
+    A render worker's plan brings the names, and nobody is asked.
     """
+    if params.film_places is not None:
+        shots = params.film_places.shots
+        return [replace(clip, location_name=shots[clip.asset_id].name) for clip in clips]
     if params.privacy_mode:
         return clips
     from immich_memories.analysis.places.names import place_names_for

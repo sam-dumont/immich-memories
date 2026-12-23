@@ -108,11 +108,12 @@ the lifetime of a terminal result, not a render deadline.
 
 ### What the worker holds
 
-Each job carries the app's explicit `network.geocoding`, `geocoding_url` and
-`map_tiles` settings. The worker follows the job's map-tile switch but ignores its
-geocoding URL. Geocoding runs only when the job enables it and the worker operator
-sets `IMMICH_MEMORIES_RENDER_WORKER_GEOCODING_URL`. Without that worker setting,
-geocoding stays off.
+Each job carries the app's `network.map_tiles` switch, which the worker follows, and
+the film's place names, resolved by the app (`places`). The worker never geocodes and
+never asks Immich for the home country. `IMMICH_MEMORIES_RENDER_WORKER_GEOCODING_URL`
+is deprecated: it is accepted, does nothing and logs a warning. Place names stay out
+of the worker's log and traces; a finished job's record lists each clip's name and
+coordinates until the job expires.
 
 Every job carries the app's full Immich API key: the same key the app uses, with the
 same permissions. There is no separate, narrower key yet. The worker uses it only to
@@ -158,6 +159,12 @@ opened; an NVIDIA deployment that reads false has a misconfigured
   "titles": {"enabled": true, "title": "A day out", "locale": "en"},
   "timing": {"policy": {}, "timeline": {}, "source_ids": [], "sha256": ""},
   "certified_content_intervals": {},
+  "places": {
+    "shots": {
+      "00000000-0000-4000-8000-000000000002": {"name": "Example Town", "caption": "Example Town"}
+    },
+    "trip_stops": null
+  },
   "output": {"codec": "h264", "resolution": "1080p", "orientation": "landscape", "crf": 23}
 }
 ```
@@ -168,6 +175,12 @@ re-checks the digest, the source ids and the policy it can rebuild from the
 envelope, and answers 409 when any of the three drifted, before it fetches a
 byte. The binding is also what carries the title, ending and divider durations,
 so the worker re-derives none of them.
+
+`places` has no default: `shots` names every clip of the cut (`name` for a
+location card, `caption` for the text over the picture, `null` for none), and
+`trip_stops` lists the stops of a trip's opening map as `lat`, `lon` and `name`. A request
+without `places` answers 422 and names the field; one that names other clips answers 409.
+`contract_version` 3 is the first with it, and the app refuses a worker on another one.
 
 `certified_content_intervals` has no default. An envelope that omits the key is
 refused. For a merged Live carrier, send its `editorial_live_manifest` unchanged

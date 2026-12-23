@@ -49,6 +49,8 @@ def certify_envelope(request: RenderRequest) -> None:
         raise EnvelopeDrift(str(exc)) from exc
     if binding["source_ids"] != [str(clip.asset_id) for clip in request.plan.clips]:
         raise EnvelopeDrift("Editorial timing selection changed; replan before rendering")
+    if set(request.places.shots) != {clip.asset_id for clip in request.plan.clips}:
+        raise EnvelopeDrift("The plan's places are another cut's; replan before rendering")
     if binding["policy"] != envelope_policy(request).as_dict():
         raise EnvelopeDrift("Editorial timing settings changed; replan before rendering")
     certified = {}

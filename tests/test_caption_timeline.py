@@ -46,6 +46,7 @@ class TestPlaceShowsOnChange:
         params = SimpleNamespace(
             add_place_overlay=True,
             privacy_mode=False,
+            film_places=None,
             client=library,
             config=SimpleNamespace(
                 cache=SimpleNamespace(cache_path=tmp_path),

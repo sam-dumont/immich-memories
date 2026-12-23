@@ -412,6 +412,9 @@ def _trip_stops(
     """
     from immich_memories.titles.trip_stops import group_trip_stops
 
+    if params.film_places is not None and params.film_places.trip_stops is not None:
+        given = params.film_places.trip_stops
+        return [(lat, lon) for lat, lon, _ in given], [name for _, _, name in given]
     pins, names = extract_trip_pins(assembly_clips, locale)
     address_of = None
     if config.network.geocoding and not params.privacy_mode:
@@ -426,15 +429,19 @@ def _trip_stops(
     return [(stop.lat, stop.lon) for stop in stops], [stop.name for stop in stops]
 
 
-def announce_title_source(title_screens: TitleScreenSettings, run_tracker: RunTracker) -> None:
+def announce_title_source(
+    title_screens: TitleScreenSettings, run_tracker: RunTracker, *, quoted: bool = True
+) -> None:
     """Log, once, which source produced the opening title, and store it on the run.
 
     A template title is not built until the title screen renders, so the line
-    names the template rather than quoting text it does not have yet.
+    names the template rather than quoting text it does not have yet. A render worker
+    does not quote it (`quoted=False`): a trip's title is a place name, and the app's.
     """
     source = title_screens.title_source
     shown = title_screens.trip_title_text or title_screens.title_override
-    logger.info("Opening title from %s: %s", source, repr(shown) if shown else "the template")
+    text = repr(shown) if quoted else "the app's text"
+    logger.info("Opening title from %s: %s", source, text if shown else "the template")
     run_tracker.record_title_source(source)
 
 

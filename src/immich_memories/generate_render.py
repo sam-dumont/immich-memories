@@ -454,7 +454,9 @@ def render_local(
                 params, assembly_clips, title_settings=settings.title_screens
             )
             if settings.title_screens is not None:
-                announce_title_source(settings.title_screens, run_tracker)
+                announce_title_source(
+                    settings.title_screens, run_tracker, quoted=params.film_places is None
+                )
             result_output_path = normalize_output_path(
                 requested_output_path,
                 cast(Literal["mp4", "mov"], settings.encoding_plan.container),

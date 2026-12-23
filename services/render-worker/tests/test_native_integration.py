@@ -48,6 +48,8 @@ def _serve(bodies_by_id, calls, metadata=None):
                 body, kind = bodies_by_id[asset_id], "video/mp4"
             elif self.path.endswith("/version"):
                 body, kind = json.dumps({"major": 2, "minor": 6, "patch": 0}).encode(), "app/json"
+            elif "/faces" in self.path:
+                body, kind = b"[]", "application/json"
             else:
                 body = (
                     json.dumps(metadata[asset_id]).encode() if metadata else _asset_json(asset_id)

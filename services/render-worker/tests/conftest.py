@@ -34,6 +34,7 @@ def render_request_body(
     options=None,
     memory=None,
     plan=None,
+    places=None,
 ):
     """Return a submittable body whose binding really was computed over its own cut."""
     from immich_memories_render_worker.admission import envelope_policy
@@ -42,6 +43,7 @@ def render_request_body(
     from immich_memories.processing.editorial_timing import bind_editorial_timeline
 
     clips = clips or [{"asset_id": str(uuid4()), "start": 0, "end": 1, "render_mode": "motion"}]
+    shown = places or {}
     body = {
         "memory_key": memory_key,
         "immich": {"url": url, "api_key": api_key},
@@ -49,6 +51,12 @@ def render_request_body(
         "memory": {"target_duration_seconds": target_duration_seconds} | (memory or {}),
         "titles": titles or {},
         "options": options or {},
+        "places": {
+            "shots": {
+                clip["asset_id"]: {"name": None, "caption": None} | shown.get(clip["asset_id"], {})
+                for clip in clips
+            }
+        },
         "timing": _PLACEHOLDER,
         "certified_content_intervals": certified_content_intervals or {},
     }

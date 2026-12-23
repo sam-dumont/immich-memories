@@ -114,14 +114,12 @@ the app stops waiting and says so. An app timeout does not cancel an active work
 Active rendering keeps ownership of its scratch workspace after a deadline. A stuck native
 renderer can still require a worker restart. Increasing the deadline does not stop that job.
 
-The worker receives the app’s map-tile and geocoding switches with the cut. Enable them in the
-app’s [network settings](../run/privacy.md) when the film needs maps or place names.
-
-The geocoding server is the worker's own choice, never the job's. The worker ignores the app's
-`network.geocoding_url` and geocodes only through
-`IMMICH_MEMORIES_RENDER_WORKER_GEOCODING_URL`, a self-hosted Nominatim such as
-`http://nominatim.lan:8080`. Unset, the default, the worker does not geocode at all, even when
-the app has `network.geocoding: true`; the film keeps the place names Immich gave.
+The app names every place in the film (captions, location cards, the stops on a trip's opening map)
+and sends those names with the cut, so a film shows the same places whichever machine renders it.
+The worker draws the names it gets and never geocodes: `network.geocoding` and
+`network.geocoding_url` are app [network settings](../run/privacy.md). The worker does follow the
+app's `network.map_tiles` switch and fetches the tiles itself. Its log and traces leave place names
+out. In privacy mode the names and stops it gets are the invented ones.
 
 ## Check it
 

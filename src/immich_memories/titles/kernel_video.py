@@ -213,7 +213,7 @@ def create_title_video_gpu(
 
     cmd = with_cpu_threads(apply_hardware_encode(cmd, pixel_format=plan.pixel_format))
 
-    logger.info(f"Generating title on the GPU: {title}")
+    logger.info("Generating title on the GPU")
 
     process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     stderr_tail = bytearray()

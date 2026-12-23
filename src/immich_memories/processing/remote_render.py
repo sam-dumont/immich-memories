@@ -32,7 +32,10 @@ from immich_memories.processing.remote_render_budget import (
     StallGuard,
     render_budget_seconds,
 )
-from immich_memories.processing.remote_render_plan import build_render_request
+from immich_memories.processing.remote_render_plan import (
+    RENDER_CONTRACT_VERSION,
+    build_render_request,
+)
 from immich_memories.progress_text import Stage, coded
 
 if TYPE_CHECKING:
@@ -107,8 +110,10 @@ class RemoteRenderClient:
             raise GenerationError(
                 "render.worker_base_url does not point at a render worker (does it end in /render?)"
             )
-        # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
-        if health.get("app_version") != __version__ or health.get("contract_version") != 2:
+        if (
+            health.get("app_version") != __version__
+            or health.get("contract_version") != RENDER_CONTRACT_VERSION
+        ):
             raise GenerationError("Render worker version differs; deploy the same app version")
         if not health.get("ready"):
             reason = health.get("reason")
@@ -338,33 +343,14 @@ def expected_film(
     rate from its footage) before it has drawn a frame. The film's music is made for it
     before the render (`generate_music_first`).
     """
-    from immich_memories.generate_privacy import clip_location_name
     from immich_memories.processing.ffmpeg_prober import film_frame_rate
+    from immich_memories.processing.planned_clips import planned_clips
 
-    sources = {clip.asset.id: clip for clip in params.clips}
-    clips = []
-    rates: dict[Path, float] = {}
-    for row in request["plan"]["clips"]:
-        source = sources[row["asset_id"]]
-        asset, exif = source.asset, source.asset.exif_info
-        still = row["render_mode"] == "still"
-        clip = AssemblyClip(
-            path=directory / ".remote-sources" / str(UUID(row["asset_id"])),
-            asset_id=str(UUID(row["asset_id"])),
-            duration=float(row["end"] - row["start"]),
-            is_photo=still,
-            date=asset.local_taken_at.isoformat()
-            if still
-            else asset.local_taken_at.strftime("%Y-%m-%d"),
-            captured_at=asset.local_taken_at.isoformat(),
-            llm_emotion=row.get("llm_emotion"),
-            latitude=exif.latitude if exif else None,
-            longitude=exif.longitude if exif else None,
-            location_name=clip_location_name(exif),
-        )
-        clips.append(clip)
-        if source.fps > 0:
-            rates[clip.path] = source.fps
+    clips = planned_clips(params, request["plan"]["clips"], directory)
+    source_rates = {clip.asset.id: clip.fps for clip in params.clips}
+    rates = {
+        clip.path: source_rates[clip.asset_id] for clip in clips if source_rates[clip.asset_id] > 0
+    }
     fps = film_frame_rate(clips, rates.get)
     # Music made for the longest film the length check accepts covers whichever arrives.
     _, longest = film_length_bounds(_expected_duration(params, request, clips), clips)

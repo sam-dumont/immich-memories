@@ -21,6 +21,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+def location_card_stem(what: str) -> str:
+    """A location card's file name: no place in it, since logs and traces show file names."""
+    return f"location_{hashlib.sha256(what.encode()).hexdigest()[:12]}"
+
+
 class TripService:
     """Generates trip map screens and location cards."""
 
@@ -146,10 +151,9 @@ class TripService:
         from .map_animation import create_map_move_video
 
         width, height = self.config.output_resolution
-        safe_name = location_name.replace(" ", "_").replace(",", "")[:30]
-        # The same place reached from elsewhere is another flight; no coordinate in a file name.
-        origin = hashlib.sha256(f"{came_from[0]:.3f},{came_from[1]:.3f}".encode()).hexdigest()[:8]
-        output_path = self.output_dir / f"location_{safe_name}_{origin}{self.config.output_suffix}"
+        # The same place reached from elsewhere is another flight.
+        flight = f"{location_name}|{came_from[0]:.3f},{came_from[1]:.3f}"
+        output_path = self.output_dir / f"{location_card_stem(flight)}{self.config.output_suffix}"
         create_map_move_video(
             came_from,
             destination,

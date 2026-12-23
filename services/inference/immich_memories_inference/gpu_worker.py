@@ -60,11 +60,7 @@ def create_app(
     render = render_app(
         render_settings,
         renderer=PhaseRenderer(
-            renderer
-            or NativeRenderer(
-                backend=render_settings.hardware_backend,
-                geocoding_url=render_settings.geocoding_url,
-            ),
+            renderer or NativeRenderer(backend=render_settings.hardware_backend),
             phases,
         ),
     )

@@ -52,11 +52,9 @@ class NativeRenderer:
         *,
         backend: HardwareBackend = "auto",
         capabilities: Callable[[], dict] | None = None,
-        geocoding_url: str | None = None,
     ):
         self._backend = backend
         self._capabilities = capabilities or partial(gpu_capabilities, backend)
-        self._geocoding_url = geocoding_url
 
     def health(self) -> dict:
         """Report whether the card is doing the work, separately from being able to render.
@@ -106,7 +104,6 @@ class NativeRenderer:
                 directory,
                 client,
                 progress,
-                geocoding_url=self._geocoding_url,
                 backend=self._backend,
             )
             tracker = RunTracker(

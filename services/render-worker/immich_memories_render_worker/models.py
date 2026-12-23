@@ -207,7 +207,33 @@ class RenderOptions(Contract):
 
 
 class NetworkSettings(NetworkConfig, Contract):
-    """The caller's explicit permissions for map tiles and place names."""
+    """The caller's permission for map tiles. Geocoding is never done here (#3245)."""
+
+
+# Private text: kept out of every repr, so no log or traceback says where a film was made.
+PlaceText = Annotated[str | None, Field(max_length=300, repr=False)]
+
+
+class ShotPlaceText(Contract):
+    """What the app shows for one shot: on a location card, and as its caption."""
+
+    name: PlaceText
+    caption: PlaceText
+
+
+class TripStopText(Contract):
+    """A stop the trip's opening map flies to, under the name the app gave it."""
+
+    lat: float = Field(ge=-90, le=90, repr=False)
+    lon: float = Field(ge=-180, le=180, repr=False)
+    name: str = Field(max_length=300, repr=False)
+
+
+class PlaceTexts(Contract):
+    """The film's place texts as the app resolved them; the worker names no place itself."""
+
+    shots: dict[UUID, ShotPlaceText]
+    trip_stops: list[TripStopText] | None = Field(default=None, max_length=500)
 
 
 class RenderRequest(Contract):
@@ -220,6 +246,8 @@ class RenderRequest(Contract):
     memory: MemorySettings
     titles: TitleSettings = Field(default_factory=TitleSettings)
     network: NetworkSettings = Field(default_factory=NetworkSettings)
+    # No default: without it the worker would have to name the places itself, wrongly (#3245).
+    places: PlaceTexts
     timing: TimingBinding
     # No default: an envelope that forgets the audience gate's trims is silently
     # wrong, so its absence has to be a refusal rather than an empty map.

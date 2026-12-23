@@ -601,6 +601,10 @@ these helper modules:
 - `processing/remote_render.py`: authenticated jobs, bounded polling, a SHA-256-checked download,
   and a staged film that reuses the worker's decode when the bytes match; `expected_film` reads
   the clips, longest length and rate the worker may return, for the early music take
+- `generate_film_places.py`: the film's place texts (captions, card names, map stops) resolved by the
+  app for a render worker's plan (#3245); on the worker `GenerationParams.film_places` holds them, and
+  naming, grouping and the home-country lookup all give way to it
+- `processing/planned_clips.py`: a plan's shots as assembly clips, before any media is fetched
 - `processing/remote_render_plan.py`: frozen cut serialization, including certified Live material
 - `processing/remote_render_budget.py`: the deadline a film's work earns (clips and seconds), shared
   by the app's wait and the worker's job deadline, and the stall guard for a render that stops moving

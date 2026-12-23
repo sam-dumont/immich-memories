@@ -37,7 +37,7 @@ from .text_builder import (
     generate_title,
     infer_selection_type,
 )
-from .trip_service import TripService
+from .trip_service import TripService, location_card_stem
 
 logger = logging.getLogger(__name__)
 
@@ -527,8 +527,9 @@ class TitleScreenGenerator:
             use_line_accent=False,
         )
 
-        safe_name = location_name.replace(" ", "_").replace(",", "")[:30]
-        output_path = self.output_dir / f"location_{safe_name}{self.config.output_suffix}"
+        output_path = (
+            self.output_dir / f"{location_card_stem(location_name)}{self.config.output_suffix}"
+        )
 
         self._rendering.create_title_video(
             title=location_name,
@@ -544,7 +545,7 @@ class TitleScreenGenerator:
             background_image=bg_array,
         )
 
-        logger.info(f"Location card generated: {location_name}")
+        logger.info("Location card generated")
         return GeneratedScreen(
             path=output_path,
             duration=self.config.month_divider_duration,

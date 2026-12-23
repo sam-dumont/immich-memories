@@ -29,7 +29,7 @@ your own hardware or outside your network.
 | Caption server | Small picture tiles and video-frame strips |
 | LLM captions | Pictures, only with explicit `caption_provider: llm` |
 | Inference service | Previews and sampled frames for classification; generated WAV music for stem separation |
-| Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, home coordinates and network settings |
+| Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch |
 | Geocoding/maps | Rounded coordinates or map tile requests |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |
 | Notifications | Run outcome/details, optionally a thumbnail |

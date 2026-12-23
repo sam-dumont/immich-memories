@@ -6,19 +6,17 @@ from immich_memories.config import Config
 from immich_memories.config.models.network import NetworkConfig
 from immich_memories.config.models.render import RenderWorkerConfig, TitleScreenConfig
 from immich_memories.generate import GenerationParams
+from immich_memories.generate_film_places import FilmPlaces, ShotPlace
 from immich_memories.generate_shot_layout import shot_layout
 from immich_memories_render_worker.settings import HardwareBackend
 
 
-def worker_config(
-    request, *, geocoding_url: str | None = None, backend: HardwareBackend = "auto"
-) -> Config:
+def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
     """Rebuild the film-shaping half of the app's config from the envelope alone.
 
     The timing policy the app froze into its binding is derived from these
-    fields, so anything omitted here turns every job into a spurious 409. The one
-    exception is the geocoding server: the envelope's is ignored, and geocoding runs
-    only through the worker's own `geocoding_url`, off when the worker has none.
+    fields, so anything omitted here turns every job into a spurious 409. Geocoding
+    stays off whatever the envelope says: the places arrive named (`film_places`).
     """
     config = Config()
     config.render = RenderWorkerConfig()
@@ -33,11 +31,7 @@ def worker_config(
         request.titles.model_dump(exclude={"title", "subtitle"})
     )
     config.network = NetworkConfig.model_validate(
-        request.network.model_dump()
-        | {
-            "geocoding": request.network.geocoding and bool(geocoding_url),
-            "geocoding_url": geocoding_url or "",
-        }
+        request.network.model_dump() | {"geocoding": False, "geocoding_url": ""}
     )
     config.photos.duration = request.options.photo_duration
     config.trips.homebase_latitude = request.options.homebase_latitude
@@ -51,13 +45,12 @@ def generation_params(
     client,
     progress,
     *,
-    geocoding_url: str | None = None,
     backend: HardwareBackend = "auto",
 ) -> GenerationParams:
     """Preserve cut order and intervals; keep all generated state in the job workspace."""
     from immich_memories_render_worker.access import immich_config
 
-    config = worker_config(request, geocoding_url=geocoding_url, backend=backend)
+    config = worker_config(request, backend=backend)
     config.immich = immich_config(request)
     config.cache.directory = str(directory / "cache")
     config.cache.database = str(directory / "run.sqlite")
@@ -118,6 +111,7 @@ def generation_params(
         add_date_overlay=request.options.add_date_overlay,
         add_place_overlay=request.options.add_place_overlay,
         privacy_mode=request.options.privacy_mode,
+        film_places=film_places(request.places),
         editorial_selections=tuple(
             EditorialSelection(
                 str(c.asset_id),
@@ -136,6 +130,16 @@ def generation_params(
         params, [[str(asset_id) for asset_id in slot] for slot in request.plan.shared_slots]
     )
     return params
+
+
+def film_places(places) -> FilmPlaces:
+    """The app's place texts as the renderer reads them, keyed the way its clips are."""
+    return FilmPlaces(
+        {str(key): ShotPlace(place.name, place.caption) for key, place in places.shots.items()},
+        None
+        if places.trip_stops is None
+        else tuple((stop.lat, stop.lon, stop.name) for stop in places.trip_stops),
+    )
 
 
 def _restore_live(clip, certificate) -> None:
