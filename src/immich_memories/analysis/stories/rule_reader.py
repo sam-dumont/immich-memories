@@ -82,6 +82,9 @@ OUTDOOR_LOCATION = "outdoor"
 # week among mostly-indicated ones still goes short.
 SPARSE_NONE_SHARE = 2 / 3
 
+# Why a quiet week of a mostly quiet household got no shot: every picture failed a hard filter.
+NO_CLEAN_PICTURE = "No clean picture of the week"
+
 
 def _calendar_week(day: str) -> tuple[int, int] | tuple[()]:
     """The ISO (year, week) of a day episode; empty when the episode has no dated unit."""
@@ -674,7 +677,7 @@ class RuleStructureReader:
             story = pool.pop(0)
             asset_id = self._quality_pick(story, by_key, floor, never_auto)
             if asset_id is None:
-                story["sparse_quality_reason"] = "No clean picture of the week"
+                story["sparse_quality_reason"] = NO_CLEAN_PICTURE
                 audit["left_short"].append(story["key"])
                 if waiting:
                     pool.append(waiting.pop(0))

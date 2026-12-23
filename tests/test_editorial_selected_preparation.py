@@ -4,6 +4,7 @@ import json
 import os
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -122,7 +123,7 @@ def _film(
     # the requested film goes through the same public pipeline as the CLI and UI.
     planner = build_editorial_planner(
         source_pool=EditorialSourcePool(tuple(sources)),
-        client=object(),
+        client=SimpleNamespace(get_asset_faces=lambda _asset_id: []),
         config=config,
         thumbnail_cache=ThumbnailCache(directory / "thumbnails"),
         context=EditorialRunContext(

@@ -114,6 +114,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
     filler_evidence,
     owner_vouches_for,
 )
+from immich_memories.analysis.structure.waiting_moments import fill_free_time
 from immich_memories.config.tiers import nas_draft_config
 from immich_memories.photos.burst_dedup import BurstDeduplicator
 from immich_memories.processing.editorial_timing import bind_editorial_timeline
@@ -165,8 +166,8 @@ def plan_structure(
             draft=None,
             live_source_integrity=None,
         )
-        # The refinement reads this draft's shots, so partners wait for the film itself.
-        drafted = _plan_structure(nas, rules, partners=False)
+        # The refinement reads this draft's shots, so what is added to a finished film waits for it.
+        drafted = _plan_structure(nas, rules, finished=False)
         drafted.write(nas.artifact_dir)
         assert drafted.draft is not None
         if not drafted.draft.carriers or drafted.plan.get("status") == "planning_incomplete":
@@ -186,7 +187,7 @@ def plan_structure(
 
 
 def _plan_structure(
-    source: StructurePlanningInput, ports: StructurePlannerPorts, *, partners: bool = True
+    source: StructurePlanningInput, ports: StructurePlannerPorts, *, finished: bool = True
 ) -> StructurePlanningResult:
     """Apply the people condition to the whole pool once, then plan it in a single pass.
 
@@ -245,6 +246,7 @@ def _plan_structure(
                 admission_key=admission_key,
                 partition_limit=partition_limit,
                 prior_assets=prior_assets,
+                finished=finished,
             )
         finally:
             # The holds this cut cast reach the store in one batch, even when the cut fails.
@@ -259,7 +261,7 @@ def _plan_structure(
     outcome.content_cap = run.final_content_cap
     outcome.screen_seconds = run.screen_seconds() if run.screen.screen is not None else None
     record_slot_repeats(run, repeats, audit_dir)
-    if partners:
+    if finished:
         # The film is finished: its shots, holds, length and slots are all settled above.
         joined = join_partners(
             run.carriers,
@@ -339,6 +341,7 @@ def _select(
     admission_key: str,
     partition_limit: int | None,
     prior_assets: set[str],
+    finished: bool,
 ) -> PlanOutcome:
     """The whole selection under one metrics collector: gate, story, audience, duplicates."""
 
@@ -553,9 +556,25 @@ def _select(
     )
     record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
+    run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    softness = (
+        fill_free_time(
+            run,
+            source,
+            ports,
+            material,
+            selection,
+            row_of=run.row_of,
+            admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+            partition_of=partition_of_taken,
+            limit=partition_limit,
+        )
+        # A draft waits for the film itself, unless it has no shot: refinement would never see it.
+        if finished or not run.carriers
+        else {}
+    )
     check_finished_cut(source, selection, material, run, gate, banked, share_log, record_story)
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
-    run.row_of = period_rows(selection, material.units, wall.anchor_label)
     run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
         contract=contract,
@@ -575,6 +594,7 @@ def _select(
         calls=ports.judge.calls,
         ladder_reads=0,
         carriers_at_selection=carriers_at_selection,
+        softness=softness,
     )
 
 

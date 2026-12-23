@@ -14,6 +14,7 @@ from immich_memories.analysis.corpus.favourite_law import (
 )
 from immich_memories.analysis.corpus.moment_grouping import capture_space_available
 from immich_memories.analysis.film.material import Material
+from immich_memories.analysis.preparation.subject_sharpness import sharp_enough_to_add
 from immich_memories.analysis.selection.final_hash_review import (
     ScenePrint,
     review_cut_by_cached_hashes,
@@ -317,7 +318,7 @@ def picture_admission(source, ports, material, selection, gate) -> PictureAdmiss
     """Use the same fresh facts for every picture proposed after story allocation."""
     unit_by_asset = {u["asset_id"]: (f, u) for f, units in material.units.items() for u in units}
     unit_of = {asset: unit for asset, (_family, unit) in unit_by_asset.items()}
-    subject_soft = ports.subject_soft
+    read = ports.subject_reading
     standing = StandingGate(
         (ports.rules or RuleStructureReader(source)).standing,
         line_of=lambda asset_id: selection.lines.get(asset_id, ""),
@@ -326,8 +327,10 @@ def picture_admission(source, ports, material, selection, gate) -> PictureAdmiss
         pictures_of={s["key"]: s["seen"]["pictures"] for s in selection.story.stories},
         context_without_life=source.intent.context_without_life,
         pool_is_subject=source.intent.pool_is_subject,
-        subject_soft=(lambda asset, frame: subject_soft(source.assets[asset], frame))
-        if subject_soft is not None
+        subject_soft=(
+            lambda asset, marked: not sharp_enough_to_add(read(source.assets[asset]), marked=marked)
+        )
+        if read is not None
         else None,
     )
 

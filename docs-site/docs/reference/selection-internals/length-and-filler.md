@@ -163,6 +163,9 @@ The draft tries to reach its length before it gives up the seconds:
   back before a shot nothing vouches for keeps the slot it freed. That shot leaves (the weakest
   first, a story's only shot last, and never a year's only shot in a film that gives every year one).
   The run record keeps which shot was displaced for a favourite.
+- **Waiting moments.** A finished film still more than 15 % short takes the moments left out for a
+  `SOFT` mark alone, when their subject is sharp or has no face to ask
+  ([Picking each shot](./picking-shots.md)).
 - **With a model**, a film still short by S seconds reads up to 2 × ceil(S / 3.5) episodes it never
   reached, and seats the ones whose reading records something
   ([What a model adds](./what-a-model-adds.md#a-short-film-gets-one-more-look)).

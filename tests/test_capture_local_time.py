@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -103,7 +104,7 @@ def cut(
 
     planner = build_editorial_planner(
         source_pool=EditorialSourcePool(tuple(sources), tuple(context_only)),
-        client=object() if client is None else client,
+        client=SimpleNamespace(get_asset_faces=lambda _asset_id: []) if client is None else client,
         config=config,
         thumbnail_cache=ThumbnailCache(tmp_path / "thumbnails"),
         context=EditorialRunContext(

@@ -34,10 +34,12 @@ def _laplacian(luma: np.ndarray) -> np.ndarray:
     return a[:-2, 1:-1] + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:] - 4 * a[1:-1, 1:-1]
 
 
-def edges_of(preview: bytes) -> np.ndarray:
-    """The edges whose variance is the ``sharpness`` fact, as a map of the upright picture."""
+def tile_edges(preview: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """The upright picture's light on the measuring tile, and the edges in it: the variance of
+    those edges over the whole frame is the ``sharpness`` fact."""
     with Image.open(io.BytesIO(preview)) as original:
-        return _laplacian(_tile_luma(ImageOps.exif_transpose(original).convert("RGB")))
+        luma = _tile_luma(ImageOps.exif_transpose(original).convert("RGB"))
+    return luma.astype(np.float32), _laplacian(luma)
 
 
 def pixel_facts(preview: bytes) -> dict[str, object]:
