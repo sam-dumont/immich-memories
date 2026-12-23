@@ -36,6 +36,8 @@ class StandsAlone(Protocol):
 
     def stands(self, asset: str, weight: str, story_key: str = "") -> bool: ...
 
+    def stands_unaided(self, asset: str) -> bool: ...
+
     def rejected_motion(self, asset: str) -> bool: ...
 
     def has_required_context(self, asset: str, weight: str, story_key: str) -> bool: ...
@@ -220,8 +222,19 @@ class PictureAdmission:
         Every rule about the picture itself holds: its source, its moment's favourite, its
         standing and its audience. Capture spacing does not: it keeps one moment from taking
         two screens, and these two are meant to be of one occasion on one screen.
+
+        It is optional, so it also has to be good: the standing gate only orders a soft or weak
+        picture of a weighed story, which fits a moment with nothing better to show.
         """
         self.prepare([shot])
+        if not self.standing.stands_unaided(shot["asset_id"]):
+            return GateRefusal(
+                shot["asset_id"],
+                str(shot.get("story_episode") or ""),
+                "quality",
+                "its subject soft, or dark, blown out, on its side or weak on its own",
+                str(shot.get("moment") or ""),
+            )
         self.settle([shot], {})
         return self._refusal(shot, cut, {}, spaced=False)
 
@@ -304,6 +317,7 @@ def picture_admission(source, ports, material, selection, gate) -> PictureAdmiss
     """Use the same fresh facts for every picture proposed after story allocation."""
     unit_by_asset = {u["asset_id"]: (f, u) for f, units in material.units.items() for u in units}
     unit_of = {asset: unit for asset, (_family, unit) in unit_by_asset.items()}
+    subject_soft = ports.subject_soft
     standing = StandingGate(
         (ports.rules or RuleStructureReader(source)).standing,
         line_of=lambda asset_id: selection.lines.get(asset_id, ""),
@@ -312,6 +326,9 @@ def picture_admission(source, ports, material, selection, gate) -> PictureAdmiss
         pictures_of={s["key"]: s["seen"]["pictures"] for s in selection.story.stories},
         context_without_life=source.intent.context_without_life,
         pool_is_subject=source.intent.pool_is_subject,
+        subject_soft=(lambda asset, frame: subject_soft(source.assets[asset], frame))
+        if subject_soft is not None
+        else None,
     )
 
     def prepare_candidates(rows):

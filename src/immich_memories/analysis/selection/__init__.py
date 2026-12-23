@@ -13,6 +13,7 @@ __all__ = [
     "screen_time",
     "slot_repeats",
     "story_planner",
+    "story_time",
     "trim",
     "vote",
 ]

@@ -19,5 +19,6 @@ __all__ = [
     "report",
     "scene_prints",
     "scope",
+    "subject_sharpness",
     "thumbnail_hashes",
 ]

@@ -735,6 +735,8 @@ src/immich_memories/
 │   │   ├── planner.py          # Shared production structure planning over conserved factual inputs.
 │   │   ├── planning_input.py   # Adapt the conserved product workprint into structure-planning evidence.
 │   │   ├── record.py           # What the planner writes down: the plan dict, the selection sheet and the run summary.
+│   │   ├── shared_partners.py  # A left-out still beside a lone one on its screen, never a soft, dark or weak picture
+│   │   ├── story_recuts.py     # A story over its share of the time plays shorter whole cuts before anyone loses a shot
 │   │   ├── thin_step.py        # The planner's polish step; an unpolished draft (unread period) gets the no-model passes
 │   │   └── unvouched_filler.py # No-model cut's last pass: filler with no indicator that shows nothing leaves, unreplaced
 │   ├── polish/                 # The thin model layer: one read of a rules draft, polished instead of re-planned.
@@ -785,6 +787,8 @@ src/immich_memories/
 │   │   ├── slot_repeats.py     # Neighbours the duplicate review reads as one picture never share a slot
 │   │   ├── standing.py         # StandingGate: does a picture stand by itself, and may it serve as context
 │   │   ├── story_planner.py    # Story-first selection over reusable episode assessments.
+│   │   ├── story_time.py       # Each story's share of the film's seconds, from the shots its weight was given:
+│   │   │                       # who pays when the film is over its length, who grows first when it is short
 │   │   ├── trim.py             # The allocation in reverse when the production budget is tighter
 │   │   ├── unused_reasons.py   # The planning rule that left each unused picture of a story out
 │   │   └── vote.py             # The two-order model vote that decides which depicted moments tell a story.
@@ -886,6 +890,7 @@ src/immich_memories/
 │   │   ├── report.py           # What preparation cost, per picture and per producer, in units a person can act on.
 │   │   ├── scene_prints.py     # CachedScenePrints: a preview's pooled DINOv2 pack, banked by the heads pass, for the scene half of that review
 │   │   ├── scope.py            # Prepare a scope's annotations: the pipeline `prepare` and `--ask` share.
+│   │   ├── subject_sharpness.py # Is the subject blurred, not the frame: a face, else the middle; for shared-screen partners
 │   │   └── thumbnail_hashes.py # Reuse the exact duplicate hash without decoding unchanged preview bytes again.
 │   ├── captions/               # The optional caption producer: its request wire, the measured contract and banked outcomes.
 │   │   ├── contract.py         # Measured public caption contract used by the store-backed editorial slice.

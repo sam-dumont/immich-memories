@@ -38,9 +38,11 @@ from immich_memories.analysis.selection.final_hash_review import Admits, review_
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
+from immich_memories.analysis.selection.story_time import StoryTime
 from immich_memories.analysis.selection.trim import trim_to_timing_budget
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
 from immich_memories.analysis.structure.record import shave_content_duration
+from immich_memories.analysis.structure.story_recuts import shorter_cuts
 from immich_memories.analysis.structure.unvouched_filler import (
     FillerEvidence,
     drop_unvouched_filler,
@@ -113,6 +115,8 @@ class PlanRun:
     # Any picture of the period as a row, and why one may not share a kept shot's screen.
     row_of: Callable[[str], dict | None] = lambda _asset: None
     refuses_beside: Callable[..., Any] = lambda _row, _cut: None
+    # Each story's share of the time, from the shots the settled selection gave it.
+    stories: StoryTime | None = None
 
     def screen_seconds(self, carriers: list[dict] | None = None) -> float:
         """Seconds the cut (``carriers``, else the run's own) takes on screen."""
@@ -125,6 +129,7 @@ class PlanRun:
             self.final_content_cap,
             floor_for_stills=self.still_floor,
             screen_seconds=self.screen.seconds,
+            stories=self.stories,
         )
 
 
@@ -177,8 +182,15 @@ def resolve_motion_and_timing(
     run.carriers = retained_motion(run.carriers)
     run.motion_metrics = retained_motion.metrics
     run.carriers = retire_unprojectable(run.carriers, source, run.cut_carriers)
+    run.stories = StoryTime.of(run.carriers)
     if ports.resolve_windows is not None:
-        run.carriers = ports.resolve_windows(_grown_holds(run.carriers, source, run.screen))
+        run.carriers = _grown_holds(run.carriers, source, run.screen, run.stories)
+    # The videos a shorter cut may be placed in again: one an owner's edit fixed is not.
+    unplaced = {
+        c["asset_id"]: c for c in run.carriers if c["kind"] == "video" and "start_time" not in c
+    }
+    if ports.resolve_windows is not None:
+        run.carriers = ports.resolve_windows(run.carriers)
     if ports.resolve_speech is not None:
         chosen = {c["asset_id"]: float(c["seconds"]) for c in run.carriers}
         run.carriers = _spoken_within_shares(ports.resolve_speech(run.carriers), chosen, source)
@@ -190,16 +202,34 @@ def resolve_motion_and_timing(
         or timing.memory_type != source.case.product
     ):
         raise ValueError("Editorial render timing disagrees with the requested memory")
-    run.carriers, dropped = trim_to_timing_budget(
-        run.carriers,
-        lambda cs: timing.resolve(cs, source.assets, run.screen.seconds(cs)).content_budget,
-        MIN_CARRIER_SECONDS,
+
+    def content_budget(cs: list[dict]) -> float:
+        return timing.resolve(cs, source.assets, run.screen.seconds(cs)).content_budget
+
+    fitted = partial(
+        trim_to_timing_budget,
+        content_budget_of=content_budget,
+        min_seconds=MIN_CARRIER_SECONDS,
         protected=frozenset(source.owner_required_asset_ids),
         vouched=partial(owner_vouches_for, evidence=filler_evidence(source)),
         era_of=voiced_era_of(source.intent),
         floor_for_stills=run.still_floor,
         screen_seconds=run.screen.seconds,
     )
+    shares = run.stories
+    if ports.resolve_windows is not None and ports.resolve_speech is not None:
+        run.carriers = shorter_cuts(
+            run.carriers,
+            unplaced,
+            run.stories,
+            ports.resolve_windows,
+            ports.resolve_speech,
+            content_budget=content_budget(run.carriers),
+            screen_seconds=run.screen.seconds,
+            floor_for_stills=run.still_floor,
+            shots_kept=lambda cs: len(fitted(cs, stories=shares.copy())[0]),
+        )
+    run.carriers, dropped = fitted(run.carriers, stories=shares)
     run.cut_carriers.extend(dropped)
     run.render_timeline = timing.resolve(run.carriers, source.assets, run.screen_seconds())
     run.final_content_cap = run.render_timeline.content_budget
@@ -222,7 +252,7 @@ def _spoken_within_shares(
 
 
 def _grown_holds(
-    carriers: list[dict], source: StructurePlanningInput, screen: ScreenTime
+    carriers: list[dict], source: StructurePlanningInput, screen: ScreenTime, stories: StoryTime
 ) -> list[dict]:
     """The cut with its videos' holds grown into the content budget the film has left (#2090).
 
@@ -238,7 +268,7 @@ def _grown_holds(
         return carriers
     # A film about the dates grows each occurrence's videos within its even share of the time.
     era_of = voiced_era_of(source.intent) if source.intent.occurrence_is_subject else None
-    return grow_holds(carriers, spare, era_of=era_of)
+    return grow_holds(carriers, spare, era_of=era_of, story_room=stories.room(carriers, spare))
 
 
 def admit_retained_originals(

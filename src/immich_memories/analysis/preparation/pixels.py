@@ -18,6 +18,28 @@ from immich_memories.store.batches import bank_rows
 PRODUCER_KEY = "pixel-facts-v1"  # gitleaks:allow
 
 
+def _tile_luma(image: Image.Image) -> np.ndarray:
+    image.thumbnail((400, 400), Image.Resampling.LANCZOS)
+    tile = io.BytesIO()
+    image.save(tile, "JPEG", quality=85)
+    with Image.open(io.BytesIO(tile.getvalue())) as decoded:
+        luma = np.asarray(decoded.convert("L"))
+    if min(luma.shape) < 3:
+        raise ValueError("preview is too small for pixel-facts-v1")
+    return luma
+
+
+def _laplacian(luma: np.ndarray) -> np.ndarray:
+    a = luma.astype(np.float32)
+    return a[:-2, 1:-1] + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:] - 4 * a[1:-1, 1:-1]
+
+
+def edges_of(preview: bytes) -> np.ndarray:
+    """The edges whose variance is the ``sharpness`` fact, as a map of the upright picture."""
+    with Image.open(io.BytesIO(preview)) as original:
+        return _laplacian(_tile_luma(ImageOps.exif_transpose(original).convert("RGB")))
+
+
 def pixel_facts(preview: bytes) -> dict[str, object]:
     with Image.open(io.BytesIO(preview)) as original:
         width, height = original.size
@@ -32,15 +54,8 @@ def pixel_facts(preview: bytes) -> dict[str, object]:
         if transposed is not original:
             transposed.close()
         image = original.convert("RGB")
-    image.thumbnail((400, 400), Image.Resampling.LANCZOS)
-    tile = io.BytesIO()
-    image.save(tile, "JPEG", quality=85)
-    with Image.open(io.BytesIO(tile.getvalue())) as decoded:
-        luma = np.asarray(decoded.convert("L"))
-    if min(luma.shape) < 3:
-        raise ValueError("preview is too small for pixel-facts-v1")
-    a = luma.astype(np.float32)
-    laplacian = a[:-2, 1:-1] + a[2:, 1:-1] + a[1:-1, :-2] + a[1:-1, 2:] - 4 * a[1:-1, 1:-1]
+    luma = _tile_luma(image)
+    laplacian = _laplacian(luma)
     return {
         "sharpness": round(float(laplacian.var()), 3),
         "brightness": round(float(luma.mean()), 3),

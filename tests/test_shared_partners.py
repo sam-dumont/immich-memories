@@ -18,6 +18,7 @@ from immich_memories.analysis.film.contract import StructurePlannerPorts
 from immich_memories.analysis.selection.picture_admission import PictureAdmission
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
+from immich_memories.analysis.selection.standing import StandingGate
 from immich_memories.analysis.stories.rule_reader import NoModelJudge, RuleStructureReader
 from immich_memories.analysis.structure import planner as planner_module
 from immich_memories.analysis.structure.planner import plan_structure
@@ -173,6 +174,62 @@ def test_a_draft_a_model_refines_takes_no_partner(tmp_path, monkeypatch):
 
     assert _partners(after)
     assert seen["draft"] and not _partners(seen["draft"])
+
+
+@pytest.mark.parametrize("warning", ["SOFT (blurry)", "DARK", "BLOWN OUT"])
+def test_a_partner_is_never_a_picture_the_quality_checks_warn_about(tmp_path, warning):
+    """A film may carry a soft picture for want of a better one; nothing asks for a partner."""
+    before = _plan(_library(tmp_path / "clean", portrait=0.3))["carriers"]
+    joined = {row["asset_id"] for row in _partners(before)}
+    assert joined
+
+    source = _library(tmp_path / "warned", portrait=0.3)
+    for asset in joined:
+        source.annotations[asset] += f" | {warning}"
+    after = _plan(source)["carriers"]
+
+    assert not joined & {row["asset_id"] for row in _partners(after)}
+
+
+def test_a_partner_is_judged_on_its_subject_not_on_its_frame(tmp_path):
+    clean = _plan(_library(tmp_path / "clean", portrait=0.3))["carriers"]
+    joined = {row["asset_id"] for row in _partners(clean)}
+    assert joined
+
+    def film(name, soft):
+        source = _library(tmp_path / name, portrait=0.3)
+        for asset in joined:
+            source.annotations[asset] += " | SOFT (blurry)"
+        return {row["asset_id"] for row in _partners(_plan(source, subject_soft=soft)["carriers"])}
+
+    # A sharp face before a blurred background: the frame reads soft, the subject does not.
+    assert film("portrait", lambda _asset, _frame: False) == joined
+    assert not joined & film("blurred", lambda asset, frame: frame or asset.id in joined)
+
+
+@pytest.mark.parametrize(
+    ("score", "line", "good"),
+    [(2, "A walk", True), (0, "A walk", False), (2, "A walk | SOFT (blurry)", False)],
+)
+def test_a_weak_picture_a_weighed_story_may_carry_is_no_partner(score, line, good):
+    gate = StandingGate(
+        lambda _asset: score,
+        line_of=lambda _asset: line,
+        life=lambda _asset: True,
+        unit_by_asset={"p": ("m", {"asset_id": "p", "kind": "still"})},
+        pictures_of={"s": 9},
+    )
+    checks = PictureAdmission(standing=gate, audience=None, thumbnail_hash=None)
+    beside = {"asset_id": "p", "taken": "2030-05-10T10:01:00", "moment": "m"} | {
+        "story_episode": "s",
+        "story_weight": "major",
+    }
+
+    # The story's own shot stands either way: the gate only orders it.
+    assert checks.admits(beside, cut=[], tier_of={}) is None
+    refusal = checks.refuses_beside(beside, [])
+    assert (refusal is None) is good
+    assert good or refusal.rule == "quality"
 
 
 def test_a_film_of_one_shape_is_the_cut_it_was(tmp_path, monkeypatch):
@@ -369,6 +426,9 @@ class _Stands:
         return 0
 
     def stands(self, *_args):
+        return True
+
+    def stands_unaided(self, _asset):
         return True
 
 
