@@ -278,12 +278,14 @@ until preparation ends.
 Quiet output and `auto status --json` carry it under `library_fill`, `null` when nothing ran:
 
 ```json
-"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "readings": 3, "readings_remaining": 41, "reached": "2026-09"}
+"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "readings": 3, "readings_remaining": 41, "readings_skipped": 0, "reached": "2026-09"}
 ```
 
 `ended` is `done`, `deadline`, `yielded` (a film started), `endpoint unreachable` or `error`. `prepared` and
 `remaining` count pictures; a Live Photo whose clip nothing has read yet counts as unprepared. `remaining` is
-`null` when it stopped before it had counted the whole library. The next run starts over from what the store
+`null` when it stopped before it had counted the whole library. `readings_skipped` counts the months whose
+reading failed: each is logged with the error's type and where it was raised, stays in `readings_remaining`
+for the next run, and the older months go on. The next run starts over from what the store
 says is unprepared, so nothing is lost or repeated.
 
 An upload that keeps failing is dropped after `automation.max_delivery_attempts` (5) tries, with a
