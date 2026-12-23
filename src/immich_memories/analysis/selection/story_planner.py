@@ -680,30 +680,23 @@ def select_story_first(
     place_of = partial(_town_of, unit_by_asset, place_of_moment)
     places = place_shares(stories, story_units, place_of=place_of, slots=slots, journey=journey)
     granted, partition_grants = parts.allocate(stories, choices_of, slots)
-    day_first = partial(
-        DayFirst, unit_by_asset=unit_by_asset, on_the_day=on_the_day, era_of=parts.voice_of
-    )
+    # Read before a model's shortlist narrows the choices: the day may hold none of it.
+    day_first = DayFirst(choices_of, unit_by_asset, on_the_day=on_the_day, era_of=parts.voice_of)
 
     # 4. Reuse prepared descriptions within the funded stories' existing shortlists.
     kind_of = _kind_marker_of(unit_by_asset, story_lines)
     if rules is None:
-        shortlisted = partial(
-            _shortlisted_units,
+        allowed = _shortlisted_units(
             stories,
-            parts=parts,
-            unit_by_asset=unit_by_asset,
+            granted,
+            partition_grants,
+            choices_of,
+            parts,
+            unit_by_asset,
             starred=lambda c: choice_is_starred(c, unit_by_asset),
             life=life,
             kind_of=kind_of,
         )
-        allowed = shortlisted(granted, partition_grants, choices_of)
-        if (days := day_first(choices_of)).active:
-            # The day itself is offered first, so its own shortlist must reach the pick too.
-            own = {key: days.narrowed(value) for key, value in choices_of.items()}
-            own_grants, own_parts = parts.allocate(stories, own, slots)
-            for key, assets in shortlisted(own_grants, own_parts, own).items():
-                allowed.setdefault(key, set()).update(assets)
-                granted[key] = max(granted[key], own_grants[key])
         record("story-candidate-scope", _candidate_scope(stories, granted, choices_of, allowed))
         choices_of.update(
             _caption_choices(
@@ -760,7 +753,7 @@ def select_story_first(
         content_budget_seconds=content_budget_seconds,
         content_tolerance_seconds=content_budget_seconds * ACCEPTED_SHORTFALL_FRACTION,
         screen=screen,
-        day_first=day_first(choices_of),
+        day_first=day_first,
     )
     admission.run()
     record("story-places", places.record())
@@ -799,6 +792,8 @@ def _selection_record(
         "stood_on_subject": gate.stood_on_subject_rows(admission.carriers),
         # Pictures nothing vouched for that gave their slot back to a starred picture.
         "displaced_for_a_favourite": [c["asset_id"] for c in admission.displaced],
+        # Shots of the days beside that gave their place to the day the film is named after.
+        "gave_way_to_the_day": admission.day_first.gave_way,
         "editorially_closed": [
             {"story": s, "partition": p} for s, p in sorted(admission.editorially_closed, key=str)
         ],

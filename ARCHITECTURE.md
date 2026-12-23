@@ -772,7 +772,7 @@ src/immich_memories/
 │   │   ├── carriers.py         # From funded stories to admitted carriers.
 │   │   ├── completion.py       # Stop marginal reserve search using the duration of already retained pictures.
 │   │   ├── depth.py            # A short film's free slots as verified-different frames inside shown moments
-│   │   ├── day_first.py        # DayFirst: on this day, the days beside each year's day wait for it
+│   │   ├── day_first.py        # DayFirst: on this day, shots of the days beside give their place to the year's own day
 │   │   ├── depth_fill.py       # CarrierAdmission's depth pass, split out: spends content seconds on
 │   │   │                       # distinct shots round-robin across stories, goes short and logs when they run out
 │   │   ├── final_hash_review.py # The final duplicate review every cut runs: cached preview hashes, then scene prints across stories

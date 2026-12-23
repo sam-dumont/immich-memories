@@ -209,9 +209,10 @@ busier years. Its pictures still have to stand on their own, except that a year 
 pictures carry a blur or darkness warning still gets its best one: leaving it out would also
 leave the film short of the two years it needs. A year the film has no shot for (more years than
 shots) is named in the story record with the reason, and the finished-cut check does not count
-it as a broken promise. Each year's own day is offered first; the days beside it join when
-nothing of that day can be shown, or once the days themselves are used up
-(`selection/day_first.py`). Once every year has its shot, a film
+it as a broken promise. Once the shots are chosen, one
+from a day beside gives its place to the year's own day if that day has a shot to put there. A starred one
+only does so for another star, even if the day is then missing from its year. Which picture of a day is
+shown never changes (`selection/day_first.py`). Once every year has its shot, a film
 that is still short takes further distinct shots from those same years, round-robin, and only goes
 short when they run out.
 
