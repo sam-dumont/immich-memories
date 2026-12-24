@@ -18,9 +18,14 @@ from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import drain_stderr_tail
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
-from immich_memories.processing.hdr_utilities import WHITE_10BIT
 
-from .encoding import standalone_title_encoding_plan, title_color_filter, title_encoder_args
+from .encoding import (
+    frames_in_film_transfer,
+    standalone_title_encoding_plan,
+    title_color_filter,
+    title_encoder_args,
+    white_share,
+)
 from .hlg_frames import hlg_frame_filter, title_frames_in_hlg
 from .kernel_thread import runs_on_kernel_thread
 from .renderer_kernels import KernelTitleConfig, KernelTitleRenderer
@@ -130,11 +135,6 @@ def _raise_ffmpeg_errors(
         raise RuntimeError("FFmpeg frame writer failed") from writer_errors[0]
 
 
-def _white_share(transfer: HdrTransfer) -> float:
-    """Reference white as a share of an HDR transfer's full RGB scale."""
-    return (WHITE_10BIT[transfer.value] - 64) / (940 - 64)
-
-
 @runs_on_kernel_thread
 def create_title_video_gpu(
     title: str,
@@ -166,11 +166,11 @@ def create_title_video_gpu(
     # A content-backed HDR title is already rendered in the final transfer.
     # Preserve the historical working path: describe that raw input precisely
     # and let the encoder quantize it, without converting HLG/PQ to SDR and back.
-    transfer_matches_output = plan.hdr and frame_transfer is plan.target_transfer
+    transfer_matches_output = frames_in_film_transfer(plan, frame_transfer)
     cfg.hlg = None if transfer_matches_output else title_frames_in_hlg(plan)
     # WHY: full scale in PQ is 10,000 nits. Frames already in the film's transfer fade to
     # the same white as its dips and cards.
-    cfg.white = _white_share(frame_transfer) if transfer_matches_output else 1.0
+    cfg.white = white_share(frame_transfer) if transfer_matches_output else 1.0
     input_color_args: list[str] = []
     if cfg.hlg is not None:
         video_filter_args = ["-vf", hlg_frame_filter(plan)]

@@ -511,7 +511,7 @@ missing read rights as errors; upload/delete limits and unrestricted keys are wa
 
 **TitleScreenGenerator** (titles/generator.py) composes 3 services:
 - `RenderingService` (rendering_service.py): GPU/CPU renderer selection, video creation
-  - `cpu_video.py`: rasterizes text once; FFmpeg slides/scales/fades the cropped text over a still background on CPU-only/NAS hosts
+  - `cpu_video.py`: rasterizes text once; FFmpeg slides/scales/fades the cropped text over a still background on CPU-only/NAS hosts; over an HDR clip it draws in the film's transfer, in ten bits
 - `EndingService` (ending_service.py): the ending drawn by FFmpeg, without a rendering GPU
 - `ending_reader.py`: the last clip's end, streamed to the GPU renderer at the pace of `ending_timing`
 - `TripService` (trip_service.py): trip map and location card screens
@@ -1142,6 +1142,7 @@ src/immich_memories/
 │   ├── cpu_video.py            # CPU/NAS still backgrounds, FFmpeg text movement/fades and plan-owned encoding
 │   ├── encoding.py             # Title video encoding
 │   ├── text_builder.py         # Text layout & positioning
+│   ├── behind_text.py          # Blur, darkening and vignette of footage behind title text, for both renderers
 │   ├── content_background.py   # Content-aware background generation
 │   ├── motion_interpolation.py # Optical-flow in-between frames for the opening's slow-motion deblur
 │   ├── renderer_pil.py         # PIL-based renderer
