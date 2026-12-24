@@ -11,19 +11,12 @@ is on disk and says which step adds the rest.
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
-import time
-from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
-from immich_memories.transient_http import TRANSIENT_STATUS
-
-if TYPE_CHECKING:
-    import httpx
+from immich_memories.pinned_download import fetch_pinned_model
 
 logger = logging.getLogger(__name__)
 
@@ -294,11 +287,7 @@ def installed_script_fonts(*, bold: bool) -> tuple[Path, ...]:
     return tuple(path for path in found if path.is_file())
 
 
-def install_script_fonts(
-    dest: Path | None = None,
-    *,
-    fetch: Callable[[str], bytes] | None = None,
-) -> list[str]:
+def install_script_fonts(dest: Path | None = None) -> list[str]:
     """Download every pinned face missing from `dest`; return the files written.
 
     A file already there with the right hash is kept. A download whose hash is
@@ -307,62 +296,16 @@ def install_script_fonts(
     """
     folder = dest or script_fonts_dir()
     folder.mkdir(parents=True, exist_ok=True)
-    fetch = fetch or _http_fetch
     written: list[str] = []
     for font in SCRIPT_FONTS:
-        target = folder / font.file
-        if target.is_file() and _sha256(target.read_bytes()) == font.sha256:
-            continue
-        content = fetch(font.url)
-        if _sha256(content) != font.sha256:
-            msg = f"{font.file} from {font.url} does not match its pinned SHA-256"
-            raise ValueError(msg)
-        partial = target.with_suffix(target.suffix + ".part")
-        partial.write_bytes(content)
-        partial.replace(target)
-        written.append(font.file)
-        logger.info("Installed %s (%d KB)", font.file, font.size // 1024)
-    return written
-
-
-def _sha256(content: bytes) -> str:
-    return hashlib.sha256(content).hexdigest()
-
-
-# Waits before each retry of a dropped connection or a "not now" answer; one entry per retry.
-_RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0, 9.0)
-
-
-def _http_fetch(url: str, *, hops: int = 3) -> bytes:
-
-    # WHY: each 3xx hop is followed by hand so it stays on http(s); a library default
-    # would follow onto any scheme, and the digest is only checked after the fetch.
-    for _ in range(hops):
-        response = _get_with_retries(url)
-        if response.status_code not in (301, 302, 303, 307, 308):
-            response.raise_for_status()
-            return response.content
-        from urllib.parse import urljoin
-
-        url = urljoin(url, response.headers.get("location", ""))
-        if not url.lower().startswith(("http://", "https://")):
-            raise ValueError("font download redirected off HTTP(S)")
-    raise ValueError("font download redirected too many times")
-
-
-def _get_with_retries(url: str) -> httpx.Response:
-    """GET, retrying a dropped connection, a timeout, a 429 or a 5xx; a 404 answers at once."""
-    import httpx
-
-    for delay in _RETRY_DELAYS:
         try:
-            response = httpx.get(url, follow_redirects=False, timeout=120.0)
-        except httpx.TransportError as exc:
-            reason = type(exc).__name__
-        else:
-            if response.status_code not in TRANSIENT_STATUS:
-                return response
-            reason = f"HTTP {response.status_code}"
-        logger.warning("Font download failed (%s), retrying in %.0fs", reason, delay)
-        time.sleep(delay)
-    return httpx.get(url, follow_redirects=False, timeout=120.0)
+            outcome = fetch_pinned_model(
+                url=font.url, destination=folder / font.file, sha256=font.sha256
+            )
+        except OSError:
+            logger.error("Could not download the font %s", font.file)
+            raise
+        if outcome == "downloaded":
+            written.append(font.file)
+            logger.info("Installed %s (%d KB)", font.file, font.size // 1024)
+    return written
