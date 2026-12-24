@@ -994,7 +994,7 @@ class TestACEStepBackendAPIGeneration:
 
         assert captured_payload["duration"] == 35  # 20 + 15
 
-    def test_generate_api_caps_duration_at_300(self):
+    def test_generate_api_caps_duration_at_90(self):
         backend = ACEStepBackend(ACEStepConfig(mode="api", api_url="http://fake:8000"))
         backend._effective_mode = "api"
 
@@ -1026,7 +1026,7 @@ class TestACEStepBackendAPIGeneration:
             )
             asyncio.run(backend._generate_api(request))
 
-        assert captured_payload["duration"] == 300  # capped
+        assert captured_payload["duration"] == 90  # capped
 
     def test_generate_api_sends_auth_header(self):
         """API key should be sent as Bearer token."""

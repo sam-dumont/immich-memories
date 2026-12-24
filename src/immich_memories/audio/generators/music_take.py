@@ -28,10 +28,14 @@ def detect_season(mood: str) -> str | None:
     return None
 
 
-# The longest take this app asks ACE-Step for. ACE-Step itself accepts up to 600 s
-# (acestep.constants.DURATION_MAX), but its own GPU tiers allow 240-360 s on the
-# 8-16 GB cards it supports, so 300 s stays inside what common hardware renders.
-ACE_TAKE_CAP_SECONDS = 300
+# Seconds of work allowed per second of music, on top of the configured timeout. The slowest
+# card Flash was run on takes about 12.
+_WORK_PER_SECOND = 30
+
+
+def take_timeout(configured: float, duration: float) -> float:
+    """How long a take may run: the configured timeout, plus time for the length asked."""
+    return configured + _WORK_PER_SECOND * duration
 
 
 def mood_to_structured_prompt(
@@ -93,7 +97,7 @@ def pinned_key_and_meter(request: GenerationRequest, caption) -> tuple[str, str]
 
 
 def take_duration(request: GenerationRequest) -> float:
-    """Keep legacy scene timing, within an optional per-take bound and the take cap."""
+    """Keep legacy scene timing, within an optional per-take bound."""
     duration = (
         sum(scene.get("duration", 30) for scene in request.scenes)
         if request.is_multi_scene
@@ -101,4 +105,4 @@ def take_duration(request: GenerationRequest) -> float:
     )
     if request.duration_limit_seconds is not None:
         duration = min(duration, request.duration_limit_seconds)
-    return float(min(duration, ACE_TAKE_CAP_SECONDS))
+    return float(duration)

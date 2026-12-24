@@ -24,7 +24,7 @@ from immich_memories.audio.mixer import (
     mix_audio_with_ducking,
 )
 from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
-from immich_memories.audio.take_join import loop_track
+from immich_memories.audio.song_loop import loop_track
 
 pytestmark = pytest.mark.integration
 

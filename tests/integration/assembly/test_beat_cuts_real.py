@@ -152,7 +152,7 @@ def test_cuts_land_on_the_clicks_of_a_metronome_that_does_not_start_at_zero(
     from immich_memories.audio.beat_grid import music_beats
 
     clicks = _metronome(tmp_path / "metronome.wav", 117.2, first=0.137)
-    beats, period = music_beats(tmp_path / "metronome.wav", None)
+    beats, period = music_beats(tmp_path / "metronome.wav")
     assert period == pytest.approx(60 / 117.2, abs=0.005)
 
     film = _film(tmp_path, beats, period, _Redraw(tmp_path), lengths=(2.9, 3.0, 3.0))

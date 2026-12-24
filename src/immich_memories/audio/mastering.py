@@ -12,6 +12,8 @@ import logging
 import subprocess
 from pathlib import Path
 
+from immich_memories.audio.audio_decode import audio_timeout
+
 logger = logging.getLogger(__name__)
 
 # A gentle linear-phase tilt. Deliberately NOT an exciter: aexciter synthesises
@@ -31,6 +33,15 @@ _LOUDNESS = "loudnorm=I=-17:TP=-1.5:LRA=8"
 _CEILING = "alimiter=limit=-1dB:level=disabled:attack=5:release=50"
 
 _SAMPLE_RATE = 48000
+
+
+def _timeout(source: Path) -> float:
+    from immich_memories.audio.mixer import get_audio_duration
+
+    try:
+        return audio_timeout(get_audio_duration(source))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return audio_timeout(0)
 
 
 def master_music_track(source: Path, destination: Path) -> Path:
@@ -55,7 +66,7 @@ def master_music_track(source: Path, destination: Path) -> Path:
         str(destination),
     ]
     try:
-        subprocess.run(command, capture_output=True, check=True, timeout=600)
+        subprocess.run(command, capture_output=True, check=True, timeout=_timeout(source))
     except (subprocess.SubprocessError, OSError) as error:
         logger.warning("Music mastering failed, using the track unmastered: %s", error)
         return source

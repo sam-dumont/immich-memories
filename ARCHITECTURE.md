@@ -1098,11 +1098,13 @@ src/immich_memories/
 │   ├── text_mood.py            # Banked music judgment from saved cut text; private answering-route record
 │   ├── film_mood.py            # The music mood from the film's own facts when no model answers
 │   ├── generated_audio.py      # Decode and reject silent/non-finite generator output before fallback
-│   ├── music_pipeline.py       # Multi-provider pipeline (Flash or ACE-Step -> MusicGen fallback)
-│   ├── take_join.py            # One film's generated takes joined on bar lines; one library track looped onto itself
+│   ├── music_pipeline.py       # Multi-provider pipeline (Flash, or deprecated ACE-Step, -> MusicGen fallback)
+│   ├── song_loop.py            # One song looped onto itself, a whole number of bars, for a film that outlasts it
 │   ├── bundled_music.py        # The 28 bundled royalty-free tracks (`music` extra), used with no backend
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
-│   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, tracked for cuts on the beat
+│   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
+│   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
+│   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
 │   └── generators/             # Music generation backends
 │       ├── base.py             # MusicGenerator ABC + StemSeparator Protocol

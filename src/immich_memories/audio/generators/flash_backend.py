@@ -33,11 +33,11 @@ from immich_memories.audio.generators.base import (
 from immich_memories.audio.generators.flash_plan import FlashPlan
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.generators.music_take import (
-    ACE_TAKE_CAP_SECONDS,
     caption_for,
     pinned_key_and_meter,
     take_duration,
     take_seed,
+    take_timeout,
 )
 
 logger = logging.getLogger(__name__)
@@ -169,10 +169,6 @@ class FlashBackend(MusicGenerator):
     def name(self) -> str:
         return f"{FLASH_NAME} ({self._plan.name})" if self._plan else FLASH_NAME
 
-    @property
-    def max_take_seconds(self) -> int:
-        return ACE_TAKE_CAP_SECONDS
-
     async def is_available(self) -> bool:
         """Whether Flash's environment and weights are installed."""
         if flash_environment.flash_python() is None:
@@ -242,7 +238,12 @@ class FlashBackend(MusicGenerator):
         )
 
     async def _run_worker(self, python: Path, payload: dict[str, Any]) -> dict[str, Any]:
-        return await asyncio.to_thread(run_worker, python, payload, self.config.timeout_seconds)
+        return await asyncio.to_thread(
+            run_worker,
+            python,
+            payload,
+            take_timeout(self.config.timeout_seconds, payload["duration"]),
+        )
 
     async def health_check(self) -> dict[str, Any]:
         return {"backend": self.name, "available": await self.is_available()}

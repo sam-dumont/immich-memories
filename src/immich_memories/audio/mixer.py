@@ -10,6 +10,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from immich_memories.audio.audio_decode import audio_timeout
 from immich_memories.ending_timing import DUCKING_LEAVES_SECONDS, ENDING_SECONDS
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
@@ -195,7 +196,7 @@ def loop_audio_to_duration(
             "2",
             str(output_path),
         ]
-        subprocess.run(cmd, capture_output=True, check=True, timeout=600)
+        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(target_duration))
         return output_path
 
     copies = plan_loop_copies(
@@ -239,7 +240,7 @@ def loop_audio_to_duration(
     ]
 
     try:
-        subprocess.run(cmd, capture_output=True, check=True, timeout=600)
+        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(target_duration))
     except subprocess.CalledProcessError as e:
         logger.error(f"Loop failed: {e.stderr.decode() if e.stderr else e}")
         raise
@@ -312,7 +313,7 @@ def mix_audio_with_ducking(
 
     try:
         logger.info("Mixing audio with ducking...")
-        subprocess.run(cmd, capture_output=True, check=True, timeout=600)
+        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:

@@ -66,9 +66,8 @@ class GenerationRequest:
     # None preserves backends' ordinary multi-scene duration behavior.
     duration_limit_seconds: int | None = None
 
-    # One film's musical identity. Every take of a film carries the same seed, so a
-    # backend that samples a style draws the same one, and seeds its takes from it
-    # (seed + variation_index): related takes rather than unrelated songs (#2472).
+    # The film's musical identity: the style it draws, and with ``variation_index`` the
+    # model's own seed.
     seed: int | None = None
 
     @property
@@ -86,6 +85,7 @@ class GenerationResult:
     prompt: str = ""
     backend_name: str = ""
     metadata: dict[str, Any] = field(default_factory=dict)
+    cuts_follow: bool = True
 
 
 class MusicGenerator(ABC):
@@ -109,10 +109,14 @@ class MusicGenerator(ABC):
     def max_take_seconds(self) -> int | None:
         """The longest take one request yields, or None when one request covers any film.
 
-        A backend with a cap gets a long film as several takes of one identity;
-        one without, such as a service that continues its own audio, gets it whole.
+        A longer film loops the one song a capped backend makes.
         """
         return None
+
+    @property
+    def cuts_follow(self) -> bool:
+        """Whether a film's cuts follow the beat of this backend's music."""
+        return True
 
     @abstractmethod
     async def is_available(self) -> bool:

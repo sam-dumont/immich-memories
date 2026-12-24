@@ -31,13 +31,14 @@ from immich_memories.audio.generators.base import (
 )
 from immich_memories.audio.mastering import master_music_track
 from immich_memories.audio.music_generator_models import (
+    MUSIC_TAIL_SECONDS,
     GeneratedMusic,
     MusicGenerationResult,
     MusicStems,
     VideoTimeline,
 )
+from immich_memories.audio.song_loop import cut_track, loop_track, plays_for
 from immich_memories.audio.style_gate import StyleGate
-from immich_memories.audio.take_join import join_takes, trim_take
 from immich_memories.progress_text import Stage, coded
 
 if TYPE_CHECKING:
@@ -45,11 +46,6 @@ if TYPE_CHECKING:
     from immich_memories.audio.track_quality import TrackQuality
 
 logger = logging.getLogger(__name__)
-
-# A film longer than this is joined from takes on bar lines: one take per film of any
-# length sounded bland and kept tripping the loop check (#2617), while 90 s takes hold
-# together (the bundled music library is made of them).
-_TAKE_SECONDS = 90
 
 
 class MusicPipeline:
@@ -64,14 +60,9 @@ class MusicPipeline:
         self,
         generators: list[MusicGenerator],
         stem_separator: StemSeparator | None = None,
-        *,
-        block_seconds: int = _TAKE_SECONDS,
-        max_blocks: int = 3,
     ):
         self._generators = generators
         self._stem_separator = stem_separator
-        self._block_seconds = block_seconds
-        self._max_blocks = max_blocks
 
     async def __aenter__(self):
         for gen in self._generators:
@@ -180,6 +171,7 @@ class MusicPipeline:
                     duration=total_duration,
                     prompt=result.prompt,
                     mood=primary_mood,
+                    cuts_follow=result.cuts_follow,
                 )
             )
 
@@ -244,6 +236,7 @@ class MusicPipeline:
                 duration=total_duration,
                 prompt=result.prompt,
                 mood=primary_mood,
+                cuts_follow=result.cuts_follow,
             )
         ]
 
@@ -272,14 +265,10 @@ class MusicPipeline:
     ) -> tuple[GenerationResult, GenerationRequest] | None:
         """One mastered full-length mix (and its request), pre-stem.
 
-        The whole film comes from the first backend that can make it, never a
-        block from one backend and the next block from another. Within the
-        backend's take length it is one take. Longer, its takes share one seed,
-        so they share the caption, style, BPM and key, and are joined on bar
-        lines with a short crossfade (``join_takes``). Takes used to be separate
-        songs crossfaded blind for two seconds, so two melodies played at every
-        seam (#2472). The result is mastered once, so stems and ducking see a
-        balanced track.
+        The film gets one song, from the first backend that can make it. A song shorter than
+        the film loops onto itself; two different takes are never joined, because the change
+        of instruments and tempo is heard (#3272). The result is mastered once, so stems and
+        ducking see a balanced track.
         """
         request = GenerationRequest(
             prompt=primary_mood,
@@ -298,77 +287,16 @@ class MusicPipeline:
         for gen in self._generators:
             if not await _is_ready(gen, progress):
                 continue
-            take_seconds = self._take_seconds(gen)
-            if take_seconds is None or total_duration + _JOIN_MARGIN_SECONDS <= take_seconds:
-                made = await _run(gen, _past_the_end(request), progress)
-                if made is not None:
-                    made = _cut_to_film(made, total_duration, output_dir, candidate_index)
-            else:
-                made = await self._joined_takes(
-                    gen, request, total_duration, take_seconds, progress
-                )
+            take = _past_the_end(request, gen.max_take_seconds)
+            made = await _run(gen, take, progress)
             if made is not None:
+                made = _to_film_length(made, take, total_duration)
                 made.audio_path = master_music_track(
                     made.audio_path, output_dir / f"mastered_version_{candidate_index}.wav"
                 )
+                made.cuts_follow = gen.cuts_follow
                 return made, request
         return None
-
-    def _take_seconds(self, gen: MusicGenerator) -> int | None:
-        """The longest take to ask this backend for, or None when it covers any film."""
-        cap = gen.max_take_seconds
-        return None if cap is None else min(self._block_seconds, cap)
-
-    async def _joined_takes(
-        self,
-        gen: MusicGenerator,
-        film: GenerationRequest,
-        total_duration: float,
-        take_seconds: int,
-        progress: _VersionProgress,
-    ) -> GenerationResult | None:
-        """Several takes of one musical identity from one backend, joined on bar lines."""
-        usable = max(take_seconds - _JOIN_MARGIN_SECONDS, 1)
-        count = min(self._max_blocks, math.ceil(total_duration / usable))
-        length = min(take_seconds, math.ceil(total_duration / count) + _JOIN_MARGIN_SECONDS)
-        takes: list[GenerationResult] = []
-        for index in range(count):
-            take = replace(
-                film,
-                duration_seconds=length,
-                duration_limit_seconds=length,
-                variation_index=index,
-            )
-            result = await _run(gen, take, progress)
-            if result is None:
-                logger.warning("Music take %d/%d failed; skipping", index + 1, count)
-                continue
-            takes.append(result)
-            logger.info("Music take %d/%d ready", len(takes), count)
-        if not takes:
-            return None
-
-        bpm = takes[0].metadata.get("bpm")
-        logger.info(
-            "Joining %d takes of %ss into %.1fs on a %s bpm bar grid",
-            len(takes),
-            length,
-            total_duration,
-            bpm or "measured",
-        )
-        joined = join_takes(
-            [take.audio_path for take in takes],
-            total_duration,
-            film.output_dir / f"chained_version_{film.variation_index}.wav",
-            bpm=bpm if isinstance(bpm, int | float) else None,
-        )
-        return GenerationResult(
-            audio_path=joined,
-            duration_seconds=total_duration,
-            prompt=takes[0].prompt,
-            backend_name=takes[0].backend_name,
-            metadata=takes[0].metadata.copy(),
-        )
 
     async def _try_separate_stems(
         self,
@@ -416,31 +344,41 @@ class MusicPipeline:
             return None
 
 
-# A take is asked this much longer than its share of the film: it ends on an outro and
-# then silence. The join drops those closing bars and starts the next take on a downbeat;
-# a film's last take runs past the last frame, where the mix cuts and fades it.
-_JOIN_MARGIN_SECONDS = 8
+# A song is asked this much longer than the film: it ends on an outro and then silence, which
+# fall past the last frame, where the mix cuts and fades it.
+_PAST_THE_END_SECONDS = 8
 
 
-def _cut_to_film(
-    made: GenerationResult, total_duration: float, output_dir: Path, candidate_index: int
+def _to_film_length(
+    made: GenerationResult, take: GenerationRequest, total_duration: float
 ) -> GenerationResult:
-    """The take cut at the film's length, its outro left past the last frame."""
-    cut = trim_take(made.audio_path, total_duration, output_dir / f"take_cut_{candidate_index}.wav")
-    return replace(made, audio_path=cut, duration_seconds=total_duration)
+    """The song cut at the film's length, or looped to it when it ends sooner."""
+    output = take.output_dir / f"film_length_{take.variation_index}.wav"
+    seconds = plays_for(made.audio_path)
+    if seconds >= total_duration - MUSIC_TAIL_SECONDS:
+        cut_track(made.audio_path, total_duration, output)
+    else:
+        logger.log(
+            # A backend asked for all it makes is no surprise; a song that stopped early is.
+            logging.INFO if take.duration_seconds < total_duration else logging.WARNING,
+            "%s was asked for %d s and its song ends after %.0f s: it loops to cover the film",
+            made.backend_name,
+            take.duration_seconds,
+            seconds,
+        )
+        loop_track(made.audio_path, total_duration, output)
+    return replace(made, audio_path=output, duration_seconds=total_duration)
 
 
-def _past_the_end(film: GenerationRequest) -> GenerationRequest:
-    """A one-take film's request, asked to run past the film's end.
-
-    Asked for the film's own length, the take went quiet three to four seconds before the
-    last frame and the ending card played over silence.
-    """
-    length = film.duration_seconds + _JOIN_MARGIN_SECONDS
+def _past_the_end(film: GenerationRequest, longest: int | None) -> GenerationRequest:
+    """The film's request, asked to run past its end, within what the backend makes."""
+    length = film.duration_seconds + _PAST_THE_END_SECONDS
+    if longest is not None:
+        length = min(length, longest)
     return replace(film, duration_seconds=length, duration_limit_seconds=length)
 
 
-# A film's seed leaves room for its takes to step from it without wrapping.
+# A film's seed leaves room for its versions to step from it without wrapping.
 _SEED_RANGE = 2**30
 
 
@@ -600,8 +538,6 @@ def create_pipeline(app_config, *, separate_stems: bool = True) -> MusicPipeline
     return MusicPipeline(
         generators=generators,
         stem_separator=stem_separator,
-        block_seconds=_block_seconds(app_config),
-        max_blocks=_max_blocks(app_config),
     )
 
 
@@ -625,20 +561,6 @@ def _stem_separator(app_config, musicgen: MusicGenerator | None) -> StemSeparato
         return InferenceDemucs(inference_url, fallback=fallback)
     # Auto-detect local Demucs when no remote separator is configured.
     return _try_local_demucs()
-
-
-def _block_seconds(app_config) -> int:
-    """The longest single take before auto mode joins takes of one identity."""
-    audio = getattr(app_config, "audio", None)
-    value = getattr(audio, "music_block_seconds", None)
-    return value if isinstance(value, int) and value > 0 else _TAKE_SECONDS
-
-
-def _max_blocks(app_config) -> int:
-    """Distinct takes to chain for a video longer than the block length."""
-    audio = getattr(app_config, "audio", None)
-    value = getattr(audio, "max_music_blocks", None)
-    return value if isinstance(value, int) and value > 0 else 3
 
 
 def _try_local_demucs() -> StemSeparator | None:

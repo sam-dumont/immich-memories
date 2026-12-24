@@ -26,7 +26,7 @@ from immich_memories.audio.generators.base import (
     MusicGenerator,
 )
 from immich_memories.audio.generators.flash_backend import FLASH_NAME, take_fields
-from immich_memories.audio.generators.music_take import ACE_TAKE_CAP_SECONDS
+from immich_memories.audio.generators.music_take import take_timeout
 
 logger = logging.getLogger(__name__)
 
@@ -36,11 +36,13 @@ _MAX_BUSY_WAIT_SECONDS = 30.0
 _HEALTH_WINDOW_SECONDS = 6.0
 # A host that is down at submit is not waited for: the film moves on to its next rung.
 _SUBMIT_WINDOW_SECONDS = 15.0
+# What a service from before 1.2 refuses to go past.
+_OLD_SERVICE_TAKE_SECONDS = 300
 
 
 @dataclass
 class FlashApiConfig:
-    """Where the Flash service is and how long a take may take, queueing included."""
+    """Where the Flash service is, and how long to wait for it (`music_take.take_timeout`)."""
 
     api_url: str
     api_key: str = ""
@@ -61,14 +63,16 @@ class FlashApiBackend(MusicGenerator):
 
     def __init__(self, config: FlashApiConfig):
         self.config = config
+        self._longest_take: int | None = None
 
     @property
     def name(self) -> str:
         return f"{FLASH_NAME} (server)"
 
     @property
-    def max_take_seconds(self) -> int:
-        return ACE_TAKE_CAP_SECONDS
+    def max_take_seconds(self) -> int | None:
+        """No limit, unless the service that answered is an older one that has its own."""
+        return self._longest_take
 
     def _client(self) -> httpx.AsyncClient:
         headers = {"Authorization": f"Bearer {self.config.api_key}"} if self.config.api_key else {}
@@ -88,7 +92,15 @@ class FlashApiBackend(MusicGenerator):
                     window=_HEALTH_WINDOW_SECONDS,
                     service="Flash server",
                 )
-            return response.json().get("status") == "ok"
+            health = response.json()
+            self._longest_take = None if health.get("any_length") else _OLD_SERVICE_TAKE_SECONDS
+            if self._longest_take:
+                logger.warning(
+                    "The Flash server runs an older version that makes at most %d s of music; a "
+                    "longer film loops its song. Update Immich Memories on that server",
+                    self._longest_take,
+                )
+            return health.get("status") == "ok"
         except (httpx.HTTPError, ValueError, AttributeError):
             logger.info("The Flash server does not answer; trying next...")
             return False
@@ -100,13 +112,14 @@ class FlashApiBackend(MusicGenerator):
         request.output_dir.mkdir(parents=True, exist_ok=True)
         output = request.output_dir / f"flash_v{request.variation_index}.wav"
         fields, caption = take_fields(request)
-        deadline = time.monotonic() + self.config.timeout_seconds
+        allowed = take_timeout(self.config.timeout_seconds, fields["duration"])
         if progress_callback:
             progress_callback("generating", 0, {"caption": caption.caption})
         async with self._client() as client:
-            job_id = await self._submit(client, fields, deadline)
+            job_id = await self._submit(client, fields, time.monotonic() + allowed)
             started = time.monotonic()
-            done = await self._wait(client, job_id, deadline, progress_callback)
+            # Time spent queueing behind another film is not taken from this song.
+            done = await self._wait(client, job_id, started + allowed, progress_callback)
             audio = await send_with_retry(
                 lambda: client.get(f"/v1/takes/{job_id}/audio"),
                 "download",
@@ -177,7 +190,7 @@ class FlashApiBackend(MusicGenerator):
         """Poll until the take is done; raises when it failed, was lost or ran out of time."""
         while True:
             if time.monotonic() > deadline:
-                raise TimeoutError(f"the Flash take timed out after {self.config.timeout_seconds}s")
+                raise TimeoutError("the Flash take timed out")
             try:
                 response = await send_with_retry(
                     lambda: client.get(f"/v1/takes/{job_id}"), "poll", service="Flash server"

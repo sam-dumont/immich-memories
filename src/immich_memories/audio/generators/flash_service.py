@@ -16,7 +16,7 @@ Run it with the app's Python from the checkout that has `make install-flash` don
 
 Environment: `FLASH_SERVICE_HOST` (default 127.0.0.1), `FLASH_SERVICE_PORT` (default 8002),
 `FLASH_SERVICE_TOKEN` or `FLASH_SERVICE_TOKEN_FILE` (a bearer token; none means no auth),
-`FLASH_SERVICE_TAKE_TIMEOUT` (seconds per take, default 1800).
+`FLASH_SERVICE_TAKE_TIMEOUT` (seconds per take, default 1800, plus 30 for each second asked).
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import math
 import os
 import re
 import secrets
@@ -42,7 +43,7 @@ from typing import Any
 from immich_memories.audio.generators import flash_environment
 from immich_memories.audio.generators.base import GenerationFailure
 from immich_memories.audio.generators.flash_tempo import tempo_band
-from immich_memories.audio.generators.music_take import ACE_TAKE_CAP_SECONDS
+from immich_memories.audio.generators.music_take import take_timeout
 
 logger = logging.getLogger(__name__)
 
@@ -107,9 +108,10 @@ def parse_take(body: object) -> Take:
     if (
         isinstance(duration, bool)
         or not isinstance(duration, int | float)
-        or not _MIN_TAKE_SECONDS <= duration <= ACE_TAKE_CAP_SECONDS
+        or not math.isfinite(duration)
+        or duration < _MIN_TAKE_SECONDS
     ):
-        raise BadTake(f"duration must be {_MIN_TAKE_SECONDS} to {ACE_TAKE_CAP_SECONDS} seconds")
+        raise BadTake(f"duration must be at least {_MIN_TAKE_SECONDS} seconds")
     seed = body.get("seed")
     if seed is not None and (
         isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**31
@@ -209,6 +211,8 @@ class FlashService:
             "status": "ok" if self._ready() else "unavailable",
             "busy": self._busy.locked(),
             "engine": "ACE Music V1 Flash",
+            # A service without this key refuses a take over 300 s.
+            "any_length": True,
         }
 
     def submit(self, take: Take) -> Job | None:
@@ -293,7 +297,9 @@ def default_runner(
                 take.fields(), flash_environment.models_dir(), plan, output
             )
             try:
-                return flash_backend.run_worker(interpreter, payload, timeout_seconds)
+                return flash_backend.run_worker(
+                    interpreter, payload, take_timeout(timeout_seconds, take.duration)
+                )
             except GenerationFailure as exc:
                 logger.warning("Flash rung %s failed: %s", plan.name, exc.reason)
                 failure = exc

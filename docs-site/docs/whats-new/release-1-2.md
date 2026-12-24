@@ -35,7 +35,9 @@ first: a few defaults moved.
 - **Sound that leads its picture.** Between two videos, speech starts a moment before its picture,
   or carries over the next one until the word is done. Nothing to set. [Sound at a join](../make/titles-maps-music.md#sound-at-a-join)
 - **Music from ACE Music V1 Flash.** After `make install-flash`, a Mac with 16 GB or more, or an
-  NVIDIA GPU, generates the film's music with Flash; `advanced.ace_step.model_variant: flash` pins it.
+  NVIDIA GPU, generates the film's music with Flash: one song for the whole film, with the cuts on its
+  beat. `advanced.ace_step.model_variant: flash` pins it. ACE-Step still works, is deprecated and goes
+  in the next major version.
   [Generate a soundtrack](../better/music.md)
 - **A new bundled library, music-v4.** 63 tracks made with Flash, in five moods, trip hop and drum
   and bass included. [Music](../make/titles-maps-music.md#music)

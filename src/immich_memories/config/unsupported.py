@@ -45,8 +45,6 @@ INTERNAL: tuple[str, ...] = (
     "photos.burst_hash_threshold",
     "title_screens.map_move_min_seconds",
     "title_screens.map_move_max_seconds",
-    "audio.music_block_seconds",
-    "audio.max_music_blocks",
     "automation.burst_threshold",
     "editorial.preparation.batch_size",
     "editorial.people.seat_min_pictures",

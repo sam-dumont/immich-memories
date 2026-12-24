@@ -66,6 +66,8 @@ class MusicSelection:
     path: Path | None
     warning: str | None = None
     stems: MusicStems | None = None
+    # Whether the film's cuts follow the track's beat.
+    cuts_follow: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,7 +225,9 @@ def resolve_music(
             warning = optional_music_warning(exc, config)
             generated = None
         if generated:
-            return MusicSelection(generated.full_mix, stems=generated.stems)
+            return MusicSelection(
+                generated.full_mix, stems=generated.stems, cuts_follow=generated.cuts_follow
+            )
 
     # WHY: with no generator configured this used to return silence, which is what
     # the Docker/NAS path gets by default.
@@ -319,22 +323,23 @@ def _music_outcome(warning: str | None, outcome: str) -> str | None:
 
 
 def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
-    """The track, looped onto itself past the film's end when it is shorter.
+    """The track, looped onto itself past the film's end when the film outlasts it.
 
     Past it, so the loop's own closing fade doesn't add to the one the mix gives the film.
+    A track lasts until its outro: one that fades out before the film does is looped too,
+    so no ending plays in the middle of a film.
 
     A track the loop cannot read is left as it is; the mixer then loops it
     with a plain crossfade, still the same piece.
     """
-    from immich_memories.audio.mixer import get_audio_duration
     from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
-    from immich_memories.audio.take_join import loop_track
+    from immich_memories.audio.song_loop import loop_track, plays_for
 
     needed = video_duration + MUSIC_TAIL_SECONDS
-    if get_audio_duration(track) >= needed:
-        return track
     run_output_dir.mkdir(parents=True, exist_ok=True)
     try:
+        if plays_for(track) >= needed:
+            return track
         return loop_track(track, needed, run_output_dir / f"looped_{track.stem}.wav")
     except (subprocess.SubprocessError, OSError, ValueError):
         logger.warning("The library track could not be looped onto itself; the mixer crossfades it")

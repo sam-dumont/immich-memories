@@ -84,9 +84,9 @@ def make_film_music(
         video_duration=longest + _BEAT_ROOM_SECONDS,
         fps=fps,
     )
-    if selection.path is None:
+    if selection.path is None or not selection.cuts_follow:
         return FilmMusic(selection)
-    beats, period = music_beats(selection.path, None)
+    beats, period = music_beats(selection.path)
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
     return FilmMusic(selection, beats, period)

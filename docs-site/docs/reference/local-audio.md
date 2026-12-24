@@ -36,7 +36,8 @@ cards take five to six minutes for 30 s of music, so they are a way to make musi
 has one; a cluster should use [a Flash server on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts). Flash weights are in `ACEMUSIC_MODELS_DIR`, shared by every checkout; the
 app's render never downloads them.
 
-Without Flash installed, `auto` generates with the 4B XL turbo model on a Mac with 64 GB or
+ACE-Step is [deprecated](../better/music.md#ace-step-on-a-mac). Without Flash installed, `auto` still
+generates with the 4B XL turbo model on a Mac with 64 GB or
 more of unified memory or an NVIDIA GPU with 16 GB or more (the check is 15.5 GiB, since a 16 GB
 card reports a little less). XL sounds brighter and loops less. A smaller host doesn't fall back
 to the 2B model: the film plays a library track (your [music folder](../make/titles-maps-music.md#your-own-music-folder)
@@ -180,12 +181,10 @@ says so.
   scored for a metronomic, repetitive grid and the score goes to the log, but a high score never
   triggers another generation: the same check flags some bundled tracks picked by ear.
 - **One film, one piece of music.** One generator makes the whole soundtrack, planned from the
-  assembled film's length, so a 100 s photo film gets about 100 s of music. Every take is sent the
-  mood's key, a 4/4 meter and the tempo as its own field rather than in the caption. Up to 90 s
-  that is one take. A longer film gets up to 3 takes of at most 90 s that share one caption,
-  style, tempo, key, time signature and seed, cut on bar lines, joined with a 0.3 s crossfade and
-  matched in level, then repeated if the film is longer than 270 s. Each take ends a few seconds
-  early, before its outro, and the next starts on its first downbeat.
+  assembled film's length, so a 100 s photo film gets about 100 s of music. Flash makes it in one
+  take, up to its own 10 minutes; ACE-Step makes 90 s at most. A film longer than its song loops that
+  song on its bar lines, and never joins a different one. The key and a 4/4 meter are chosen with the
+  mood.
 - **Four stems.** The track is split with Demucs: vocals duck most under the clips' sound, drums
   keep their rhythm. Local Demucs uses Metal on Apple Silicon (`immich-memories[demucs]` alone).
   An enabled MusicGen server's `/separate` comes first, then the

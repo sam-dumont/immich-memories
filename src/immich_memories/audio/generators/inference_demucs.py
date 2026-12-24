@@ -12,6 +12,8 @@ from immich_memories.audio.generators.base import StemSeparator
 from immich_memories.audio.music_generator_models import MusicStems
 
 logger = logging.getLogger(__name__)
+# The mastered mix: 48 kHz, stereo, 16-bit.
+_WAV_BYTES_PER_SECOND = 192_000
 MAX_STEM_BYTES = 256 * 1024 * 1024
 # Four stems plus the ZIP envelope. Larger valid archives spill to disk after 8 MiB.
 _MAX_RESPONSE_BYTES = 4 * MAX_STEM_BYTES + 64 * 1024
@@ -46,7 +48,9 @@ class InferenceDemucs:
 
     async def _remote_stems(self, audio_path: Path, output_dir: Path) -> MusicStems:
         with SpooledTemporaryFile(max_size=8 * 1024 * 1024) as payload:
-            async with httpx.AsyncClient(timeout=600) as client:
+            # The service answers once the whole song is separated, slower than it plays on a CPU.
+            seconds = audio_path.stat().st_size / _WAV_BYTES_PER_SECOND
+            async with httpx.AsyncClient(timeout=600 + 10 * seconds) as client:
                 with audio_path.open("rb") as audio:
                     async with client.stream(
                         "POST",

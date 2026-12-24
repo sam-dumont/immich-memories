@@ -1,7 +1,6 @@
 """What ACE-Step is told beyond the caption: key, meter and its planner switches.
 
-One take leaves key and meter to the model; joined takes pin them so their seams agree
-(that half is `test_music_one_piece`). API mode turns the server's planner off unless
+A take pins its key and meter. API mode turns the server's planner off unless
 `use_lm` asks for it, so a server with a planner loaded does not rewrite the caption.
 """
 
@@ -15,7 +14,7 @@ from tests.test_music_one_piece import _photo_film
 
 
 async def _one_take_film(backend, tmp_path) -> None:
-    pipeline = MusicPipeline(generators=[backend], block_seconds=240, max_blocks=3)
+    pipeline = MusicPipeline(generators=[backend])
     async with pipeline:
         await pipeline.generate_music_for_video(
             timeline=_photo_film(40, film_seconds=150.0), output_dir=tmp_path, num_versions=1

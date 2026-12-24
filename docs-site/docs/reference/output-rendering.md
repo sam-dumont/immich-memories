@@ -403,11 +403,11 @@ neo-soul, city pop) is followed when the mood's list allows that style; any othe
 and the table decides. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal are
 never picked automatically.
 
-A generated soundtrack is one piece, made by one backend and planned to the film's real length. A film
-up to 82 seconds gets a single take, asked 8 seconds longer and cut at the last frame, so its
-outro never plays over the ending card. A longer film gets up to 3 takes of at most 90 seconds that
-share one caption, tempo and key, joined on a bar line with a 0.3 s crossfade and repeated to the film's
-length.
+A generated soundtrack is one piece, made by one backend and planned to the film's real length. Flash
+writes one song for the whole film, asked 8 seconds longer and cut at the last frame, so its outro
+never plays over the ending card. A song that ends early, or a film over Flash's own 10 minutes, loops
+the song the way a library track loops, below. ACE-Step (deprecated) makes 90 seconds at most, looped
+the same way.
 
 A generator that fails falls through to a bundled track, and the swap shows up as a warning on the
 finished video and in any completion notification, so a dead backend never passes for working music.
@@ -421,9 +421,10 @@ pass a file or fill your own music folder.
 
 In a film with photos, the pick prefers a track whose beat lands within 0.2 beats of the photo cadence.
 A film plays that one track from start to end, and a track from your music folder works the same way.
-When the film is longer than the track, the track loops onto itself: each pass starts on its first
-downbeat, and the pass before ends where the next 3 seconds sound most like what follows that downbeat,
-so beat and chords carry on across a 0.3 s crossfade.
+When the film outlasts the track, the track loops onto itself. It leaves on a bar line before its outro
+and re-enters on an earlier one, a whole number of bars back, at the pair of bar lines whose
+surroundings sound most alike in level, rhythm and harmony, across a 0.3 s crossfade. A track that
+starts to fade before the film ends counts as shorter than the film.
 The music fades out over the film's last 2.5 seconds, with the picture. The last clip's sound stops ducking it
 when the ending starts.
 

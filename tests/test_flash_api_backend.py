@@ -10,7 +10,7 @@ import wave
 import httpx
 import pytest
 
-from immich_memories.audio.generators import flash_api_backend
+from immich_memories.audio.generators import flash_api_backend, music_take
 from immich_memories.audio.generators.base import GenerationFailure, GenerationRequest
 from immich_memories.audio.generators.flash_api_backend import FlashApiBackend, FlashApiConfig
 from immich_memories.audio.generators.flash_service import FlashService, parse_take
@@ -26,6 +26,7 @@ def quick_polls(monkeypatch):
     monkeypatch.setattr(flash_api_backend, "_MAX_BUSY_WAIT_SECONDS", 0.1)
     monkeypatch.setattr(flash_api_backend, "_HEALTH_WINDOW_SECONDS", 0.0)
     monkeypatch.setattr(flash_api_backend, "_SUBMIT_WINDOW_SECONDS", 0.0)
+    monkeypatch.setattr(music_take, "_WORK_PER_SECOND", 0)
 
 
 def _request(tmp_path, **kwargs) -> GenerationRequest:

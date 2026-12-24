@@ -299,6 +299,8 @@ class GeneratedMusic:
     duration: float = 0.0
     prompt: str = ""
     mood: str = ""
+    # Whether the film's cuts follow its beat; not for ACE-Step's joined takes.
+    cuts_follow: bool = True
 
     def cleanup(self):
         """Remove all associated files."""

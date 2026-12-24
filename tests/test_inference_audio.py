@@ -238,3 +238,26 @@ async def test_stems_download_stops_before_buffering_an_oversized_body(
     assert stream.read_chunks == (0 if announced == "1000000" else 3)
     assert stream.closed
     assert not output.exists()
+
+
+async def test_the_wait_for_stems_grows_with_the_song(tmp_path, monkeypatch):
+    """The service answers once the whole song is split, slower than it plays on a CPU."""
+    from immich_memories.audio.generators import inference_demucs
+
+    asked = []
+
+    class StoppedError(Exception):
+        pass
+
+    def client(*, timeout):
+        asked.append(timeout)
+        raise StoppedError
+
+    # WHY: only the wait is under test; the service is a network boundary.
+    monkeypatch.setattr(inference_demucs.httpx, "AsyncClient", client)
+    song = tmp_path / "song.wav"
+    song.write_bytes(bytes(192_000 * 30))
+    with pytest.raises(StoppedError):
+        await inference_demucs.InferenceDemucs("http://inference").separate_stems(song, tmp_path)
+
+    assert asked == [600 + 10 * 30]
