@@ -42,8 +42,10 @@ from typing import Any
 
 from immich_memories.audio.generators import flash_environment
 from immich_memories.audio.generators.base import GenerationFailure
+from immich_memories.audio.generators.flash_shape import make_take
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.generators.music_take import take_timeout
+from immich_memories.audio.score_shape import FilmShape
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +57,7 @@ BUSY_RETRY_SECONDS = 10
 RETAIN_SECONDS = 3600
 _MAX_BODY_BYTES = 64 * 1024
 _MIN_TAKE_SECONDS = 5
+_MAX_FILM_SECONDS = 24 * 3600
 _KEY = re.compile(r"^[A-G][#b♯♭]? (major|minor)$")
 _TIME_SIGNATURES = ("2", "3", "4", "6")
 _MOOD_OR_STYLE = re.compile(r"^[a-z0-9_ -]{0,40}$")
@@ -78,6 +81,7 @@ class Take:
     bpm_band: tuple[int, int]
     mood: str = ""
     style: str = ""
+    shape: FilmShape | None = None
 
     def fields(self) -> dict[str, Any]:
         """The same fields as `flash_backend.take_fields`, for `flash_backend.worker_payload`."""
@@ -129,7 +133,35 @@ def parse_take(body: object) -> Take:
         bpm_band=_parse_band(body.get("bpm_band"), mood, style),
         mood=mood,
         style=style,
+        shape=_parse_shape(body.get("shape")),
     )
+
+
+def _parse_shape(shape: object) -> FilmShape | None:
+    """What the film asks of its song, when the client's film asks for anything."""
+    if shape is None:
+        return None
+    if not isinstance(shape, dict):
+        raise BadTake("shape must be an object or null")
+    return FilmShape(
+        _seconds(shape, "film_seconds"),
+        _seconds(shape, "moment_seconds"),
+        *(
+            _seconds(shape, name) if name in shape else 0.0
+            for name in ("quiet_seconds", "intro_seconds", "outro_seconds")
+        ),
+    )
+
+
+def _seconds(shape: dict[str, Any], name: str) -> float:
+    value = shape.get(name)
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not 0 <= value <= _MAX_FILM_SECONDS
+    ):
+        raise BadTake(f"shape.{name} must be a length in seconds")
+    return float(value)
 
 
 def _parse_band(band: object, mood: str, style: str) -> tuple[int, int]:
@@ -176,7 +208,15 @@ class Job:
         if self.state == "done":
             body["result"] = {
                 k: self.result[k]
-                for k in ("seconds", "bpm", "planned_bpm", "planned_caption", "abc")
+                for k in (
+                    "seconds",
+                    "bpm",
+                    "planned_bpm",
+                    "planned_caption",
+                    "abc",
+                    "own_abc",
+                    "shape",
+                )
                 if k in self.result
             }
         return body
@@ -291,15 +331,18 @@ def default_runner(
         plans = (rungs or (lambda: flash_rungs(measure_host())))()
         if not plans:
             raise GenerationFailure("host too small", reason="this host cannot hold Flash")
+        allowed = take_timeout(timeout_seconds, take.duration)
+
+        def run_worker(asked: dict[str, Any]) -> dict[str, Any]:
+            return flash_backend.run_worker(interpreter, asked, allowed)
+
         failure: GenerationFailure | None = None
         for plan in plans:
             payload = flash_backend.worker_payload(
                 take.fields(), flash_environment.models_dir(), plan, output
             )
             try:
-                return flash_backend.run_worker(
-                    interpreter, payload, take_timeout(timeout_seconds, take.duration)
-                )
+                return make_take(run_worker, payload, take.shape)
             except GenerationFailure as exc:
                 logger.warning("Flash rung %s failed: %s", plan.name, exc.reason)
                 failure = exc

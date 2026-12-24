@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         MusicStems,
         VideoTimeline,
     )
+    from immich_memories.audio.score_shape import FilmShape
     from immich_memories.config.loader import Config
 
 logger = logging.getLogger(__name__)
@@ -82,6 +83,7 @@ class MusicPlan:
     hemisphere: str
     mood_detail: VideoMood | None
     style_gate: StyleGate
+    film_shape: FilmShape | None = None
 
     @classmethod
     def of(
@@ -94,6 +96,7 @@ class MusicPlan:
         memory_type: str | None,
         mood_detail: VideoMood | None,
         style_gate: StyleGate,
+        film_shape: FilmShape | None = None,
     ) -> MusicPlan:
         scenes = timeline.build_scenes(hemisphere=hemisphere)
         return cls(
@@ -105,6 +108,7 @@ class MusicPlan:
             hemisphere=hemisphere,
             mood_detail=mood_detail,
             style_gate=style_gate,
+            film_shape=film_shape,
         )
 
 
@@ -168,6 +172,7 @@ def resolve_music(
     source: MusicSource = MusicSource.AUTO,
     editorial_attempt_dir: Path | None = None,
     video_duration: float | None = None,
+    planned_seconds: float | None = None,
     fps: float = 30,
     work_dir: Path | None = None,
 ) -> MusicSelection:
@@ -183,8 +188,12 @@ def resolve_music(
     to that length, and generated music is planned to its length (#2472).
     Callers that cannot supply it leave the looping to the mixer and get a
     length estimated from the clips.
+    ``planned_seconds`` is the film's own length where ``video_duration`` leaves the music
+    room past it; the song is shaped to the film's.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
     """
+    from immich_memories.audio.film_shape import read_film_shape
+
     if no_music:
         return MusicSelection(None)
     if music_path is not None:
@@ -204,6 +213,7 @@ def resolve_music(
         if report_fn:
             report_fn("music", 0.85, coded(Stage.MUSIC_GENERATING))
         try:
+            cards = config.title_screens
             generated = auto_generate_music(
                 config,
                 assembly_clips,
@@ -214,6 +224,13 @@ def resolve_music(
                 fps=fps,
                 mood_detail=mood_detail,
                 video_duration=video_duration,
+                film_shape=read_film_shape(
+                    assembly_clips,
+                    editorial_attempt_dir,
+                    planned_seconds or video_duration,
+                    title_seconds=cards.title_duration if cards.enabled else 0,
+                    ending_seconds=cards.ending_duration if cards.enabled else 0,
+                ),
             )
         except Exception as exc:  # WHY: optional music must not invalidate the base artifact
             # A configured generator that fails used to be worse than no generator
@@ -457,6 +474,7 @@ def auto_generate_music(
     video_duration: float | None = None,
     run: Callable[[Coroutine[Any, Any, Any]], Any] = asyncio.run,
     separate_stems: bool = True,
+    film_shape: FilmShape | None = None,
 ) -> GeneratedMusic | None:
     """Auto-generate music using configured AI backends.
 
@@ -500,6 +518,7 @@ def auto_generate_music(
         memory_type=memory_type,
         mood_detail=mood_detail,
         style_gate=_style_gate(assembly_clips),
+        film_shape=film_shape,
     )
 
     def make() -> GeneratedMusic | None:
@@ -551,6 +570,7 @@ def _generate_take(
             mood_detail=plan.mood_detail,
             style_gate=plan.style_gate,
             quality_gate=score_track,
+            film_shape=plan.film_shape,
             separate_stems=separate_stems,
         )
     )

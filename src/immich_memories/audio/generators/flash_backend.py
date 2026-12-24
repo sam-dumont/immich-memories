@@ -18,7 +18,7 @@ import logging
 import os
 import subprocess
 import tempfile
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -31,6 +31,7 @@ from immich_memories.audio.generators.base import (
     MusicGenerator,
 )
 from immich_memories.audio.generators.flash_plan import FlashPlan
+from immich_memories.audio.generators.flash_shape import make_take
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.generators.music_take import (
     caption_for,
@@ -39,6 +40,7 @@ from immich_memories.audio.generators.music_take import (
     take_seed,
     take_timeout,
 )
+from immich_memories.audio.score_shape import FilmShape
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +94,11 @@ def run_worker(python: Path, payload: dict[str, Any], timeout_seconds: float) ->
 
 
 def keep_score(data: dict[str, Any], audio_path: Path) -> Path | None:
-    """Keep the take's score beside its audio; None when Flash sent none or it can't be written."""
+    """Keep the take's score beside its audio; None when Flash sent none or it can't be written.
+
+    A take shaped to its film keeps Flash's own score and the plan beside it.
+    """
+    _keep_shape(data, audio_path)
     if not (text := data.get("abc")):
         return None
     path = audio_path.with_suffix(".abc")
@@ -102,6 +108,16 @@ def keep_score(data: dict[str, Any], audio_path: Path) -> Path | None:
         logger.warning("The take's score could not be kept")
         return None
     return path
+
+
+def _keep_shape(data: dict[str, Any], audio_path: Path) -> None:
+    try:
+        if own := data.get("own_abc"):
+            audio_path.with_suffix(".own.abc").write_text(str(own), encoding="utf-8")
+        if shape := data.get("shape"):
+            audio_path.with_suffix(".shape.json").write_text(json.dumps(shape, indent=2))
+    except (OSError, UnicodeError, TypeError):
+        logger.warning("The take's song plan could not be kept")
 
 
 def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
@@ -123,6 +139,7 @@ def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
         "bpm_band": list(tempo_band(caption.mood_key, caption.style_key)),
         "mood": caption.mood_key,
         "style": caption.style_key,
+        "shape": asdict(request.film_shape) if request.film_shape else None,
     }
     return fields, caption
 
@@ -218,7 +235,7 @@ class FlashBackend(MusicGenerator):
             progress_callback("generating", 0, {"caption": caption.caption})
         async with local_models.exclusive():
             local_models.prepare_audio()
-            data = await finish_model_work(self._run_worker(python, payload))
+            data = await finish_model_work(self._run_worker(python, payload, request.film_shape))
         if progress_callback:
             progress_callback("completed", 100, {})
         logger.info(
@@ -251,13 +268,15 @@ class FlashBackend(MusicGenerator):
             },
         )
 
-    async def _run_worker(self, python: Path, payload: dict[str, Any]) -> dict[str, Any]:
-        return await asyncio.to_thread(
-            run_worker,
-            python,
-            payload,
-            take_timeout(self.config.timeout_seconds, payload["duration"]),
-        )
+    async def _run_worker(
+        self, python: Path, payload: dict[str, Any], shape: FilmShape | None
+    ) -> dict[str, Any]:
+        allowed = take_timeout(self.config.timeout_seconds, payload["duration"])
+
+        def run(asked: dict[str, Any]) -> dict[str, Any]:
+            return run_worker(python, asked, allowed)
+
+        return await asyncio.to_thread(make_take, run, payload, shape)
 
     async def health_check(self) -> dict[str, Any]:
         return {"backend": self.name, "available": await self.is_available()}

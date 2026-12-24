@@ -7,6 +7,9 @@ so the app's Python and Flash's newer Transformers stack never share an interpre
 Flash plans a song before it writes it: a plan pass (a few seconds with the models loaded) gives
 its tempo, the worker moves that tempo into the mood's band, and the song is then generated with
 the tempo pinned. A tempo already inside the band is pinned as Flash wrote it.
+
+A film shaped to its song takes two runs (`flash_shape`): `score_only` returns Flash's score
+without music, and `score` plays a given one.
 """
 
 from __future__ import annotations
@@ -84,6 +87,13 @@ def _last_error(session) -> str:
     )
 
 
+def _complete(pipeline, session):
+    pipeline.run(session)
+    if session.status != "complete":
+        raise RuntimeError(f"Flash generation {session.status}: {_last_error(session)}")
+    return session
+
+
 def generate(request: dict) -> dict:
     from acemusic.audio_output import committed_pcm, write_wav
     from acemusic.backend import worker_commands
@@ -113,12 +123,19 @@ def generate(request: dict) -> dict:
             worker_commands(_models_arguments(request)), logs, staged=request["staged"], quiet=True
         )
         try:
-            planned = _plan_bpm(pipeline, root, options)
+            # A take from a given score already has its tempo.
+            planned = request.get("bpm") or _plan_bpm(pipeline, root, options)
             bpm = clamp(planned, band)
-            session = Session(root, validate_options(options | {"music": True, "bpm": bpm}))
-            pipeline.run(session)
-            if session.status != "complete":
-                raise RuntimeError(f"Flash generation {session.status}: {_last_error(session)}")
+            if request.get("score_only"):
+                session = _complete(
+                    pipeline,
+                    Session(root, validate_options(options | {"music": False, "bpm": bpm})),
+                )
+                score = (session.state or {}).get("abc") or ""
+                return {"abc": str(score), "planned_bpm": planned, "bpm": bpm}
+            given = {"score": request["score"]} if request.get("score") else {}
+            song = options | given | {"music": True, "bpm": bpm}
+            session = _complete(pipeline, Session(root, validate_options(song)))
             audio = committed_pcm(session.pcm)
             if not len(audio):
                 raise RuntimeError("Flash produced no audio")

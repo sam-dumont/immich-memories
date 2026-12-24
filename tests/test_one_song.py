@@ -170,7 +170,7 @@ def test_a_film_is_cut_on_the_beat_only_when_its_music_is_one_song(
     track = _write(tmp_path / "song.wav", _song(30, outro_at=30))
     # WHY: laying out the film needs a whole frozen run, and choosing music a library.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0)
     )
     monkeypatch.setattr(
         "immich_memories.generate_music.resolve_music",

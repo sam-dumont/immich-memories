@@ -234,3 +234,18 @@ def test_the_score_flash_wrote_comes_back_with_the_take(flash, tmp_path, monkeyp
     monkeypatch.setattr(flash, "run", run)
 
     assert flash_worker.generate(_request(tmp_path))["abc"] == "X:1\nK:C\nz32|\n"
+
+
+def test_a_score_pass_writes_no_music_and_a_given_score_needs_no_plan(flash, tmp_path):
+    flash_worker.generate({**_request(tmp_path), "score_only": True})
+
+    plan, score = flash.sessions
+    assert score.options["music"] is False and score.options["abc"] is True
+    assert score.options["bpm"] == 100
+
+    flash.sessions.clear()
+    result = flash_worker.generate({**_request(tmp_path), "bpm": 96, "score": "K:C\nz4|\n"})
+
+    (song,) = flash.sessions
+    assert (song.options["score"], song.options["bpm"]) == ("K:C\nz4|\n", 96)
+    assert result["bpm"] == 96

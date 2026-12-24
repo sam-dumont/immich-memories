@@ -242,3 +242,9 @@ def test_the_runner_says_so_when_flash_is_not_installed(tmp_path):
     with pytest.raises(GenerationFailure) as raised:
         runner(parse_take(VALID), tmp_path / "t.wav")
     assert "not installed" in raised.value.reason
+
+
+@pytest.mark.parametrize("shape", ["half", {"film_seconds": 60}, {"film_seconds": -1}])
+def test_a_shape_that_is_not_two_lengths_is_refused(shape):
+    with pytest.raises(BadTake, match="shape"):
+        parse_take(VALID | {"shape": shape})
