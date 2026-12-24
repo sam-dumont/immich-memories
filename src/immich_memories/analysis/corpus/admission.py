@@ -155,6 +155,8 @@ class EditorialDependencies:
     source_fetcher: Callable[[SourceScope], Sequence[Asset | VideoClipInfo]]
     library_membership: Callable[[Asset, tuple[str, ...]], bool] | None = None
     source_evidence: Callable[[Asset | VideoClipInfo], SourceEvidence | None] | None = None
+    # Reads one cached preview at a time, for the copy check to hash; None skips its pixel half,
+    # so a copy forwarded under a new name stays its own picture.
     preview_jpeg: Callable[[Asset], bytes | None] | None = None
     # Keeps which copy stands for each exact-copy group, so a replay reads that one.
     record_copies: Callable[[FoldedPool], None] = lambda _folded: None
@@ -292,9 +294,7 @@ def prepare_editorial_source(
             key=lambda candidate: (candidate.taken_at, candidate.asset_id),
         )
     )
-    visual_sources = tuple(
-        _visual_source_from(source, dependencies.preview_jpeg) for source in eligible_sources
-    )
+    visual_sources = tuple(AtlasSource(asset_of(source)) for source in eligible_sources)
     grouped = (
         _grouped_corpus(candidates, rendering_families)
         if group
@@ -504,29 +504,6 @@ def _fold_copies_and_stacks(
     )
     excluded = set(request.owner_excluded_asset_ids)
     return request, sources, copies, stacked, excluded, group_members(copies)
-
-
-def _visual_source_from(
-    source: Asset | VideoClipInfo,
-    preview_jpeg: Callable[[Asset], bytes | None] | None,
-) -> AtlasSource:
-    asset = asset_of(source)
-    preview: bytes | None = None
-    unavailable_reason: str | None = None
-    if preview_jpeg is not None:
-        try:
-            preview = preview_jpeg(asset)
-        except AccountReadFailed:
-            raise
-        except Exception as exc:  # WHY: one failed external preview read cannot abort the corpus
-            unavailable_reason = (
-                f"preview provider raised {type(exc).__name__} and no usable motion frames"
-            )
-    return AtlasSource(
-        asset=asset,
-        preview_jpeg=preview,
-        unavailable_reason=unavailable_reason,
-    )
 
 
 def coalesce_sources(

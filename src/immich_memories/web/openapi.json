@@ -337,7 +337,6 @@
           },
           "sentence": {
             "maxLength": 500,
-            "minLength": 1,
             "title": "Sentence",
             "type": "string"
           }

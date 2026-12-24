@@ -193,6 +193,19 @@ def test_off_the_model_tier_a_preview_is_refused_and_no_job_starts(tmp_path):
     assert client.get("/api/v1/jobs/active").json() is None
 
 
+@pytest.mark.parametrize("typed", ["", "   "])
+@pytest.mark.parametrize("route", ["/api/v1/ask/preview", "/api/v1/cuts", "/api/v1/cuts/command"])
+def test_a_sentence_with_no_words_is_refused_before_any_job_starts(tmp_path, route, typed):
+    client = api_client(_full_tier(tmp_path))
+    field = "sentence" if route.endswith("preview") else "ask"
+
+    refused = client.post(route, json={field: typed})
+
+    assert refused.status_code == 422
+    assert "Describe the film you want." in json.dumps(refused.json())
+    assert client.get("/api/v1/jobs/active").json() is None
+
+
 def test_making_the_film_is_the_ordinary_cut_of_the_same_sentence(tmp_path):
     fake, recorder = _dry_run_cli(tmp_path)
     client = api_client(_full_tier(tmp_path))

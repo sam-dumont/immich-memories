@@ -370,6 +370,28 @@ def test_a_flag_the_sentence_already_says_is_refused(ask) -> None:
     assert "--ask is the whole scope; drop --year" in result.output
 
 
+@pytest.mark.parametrize("typed", ["", "   ", "\n\t"])
+def test_a_request_with_no_words_is_refused_not_filmed_as_the_whole_library(
+    ask, monkeypatch: pytest.MonkeyPatch, typed: str
+) -> None:
+    filmed: list[dict[str, Any]] = []
+    # WHY: the album run reads Immich and renders; that it never starts is under test.
+    monkeypatch.setattr(
+        "immich_memories.cli._album_generation.handle_album_generation",
+        lambda **kwargs: filmed.append(kwargs),
+    )
+    wordless = {
+        **ANSWERS,
+        "Split the owner's request": {"who": [], "when": [], "where": [], "what": []},
+    }
+
+    result = ask("--ask", typed, "--no-render", answers=wordless)
+
+    assert filmed == []
+    assert result.exit_code == 2, result.output
+    assert "Describe the film you want." in result.output
+
+
 def test_the_pool_is_handed_to_the_engine_as_an_album_of_its_subject(
     ask, monkeypatch: pytest.MonkeyPatch
 ) -> None:

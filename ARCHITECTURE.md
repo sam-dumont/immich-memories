@@ -1427,6 +1427,8 @@ src/immich_memories/
 │   │                           # young people, time periods, roles through their kinds, verb bases,
 │   │                           # adjectives, derived nouns, relatives() (own kinds/parts, inherited parts),
 │   │                           # synonyms() (the first sense's other everyday names)
+│   ├── request_text.py         # request_text(): a request with no words is refused, one rule for the
+│   │                           # CLI and the web client
 │   ├── answer_contract.py      # Prompt field types/limits and validate free-text replies before voting
 │   ├── reading.py              # read_request(): the model picks who/when/where/what from an enum of the
 │   │                           # request's own n-grams, 3 field orders, 2-of-3 token votes, where+what

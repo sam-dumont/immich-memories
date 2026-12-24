@@ -10,11 +10,9 @@ from typing import Any, Literal
 
 @dataclass(frozen=True)
 class AtlasSource:
-    """One source asset and the locally available pixels that represent it."""
+    """One admitted source asset. It holds no pixels: a pool can be a whole library."""
 
     asset: Any
-    preview_jpeg: bytes | None = None
-    unavailable_reason: str | None = None
 
 
 @dataclass(frozen=True)
