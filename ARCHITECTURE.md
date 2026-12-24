@@ -1105,6 +1105,9 @@ src/immich_memories/
 │   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
+│   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
+│   ├── score_match.py          # Where a song plays its score's notes: the bar it opens in, bars Flash added or skipped, and whether the kick agrees
+│   ├── song_map.py             # Beats, bars and sections of a song in seconds: score placed on the measured beats, else beats alone, else none; `music/song_map_v*.json`
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
 │   └── generators/             # Music generation backends
 │       ├── base.py             # MusicGenerator ABC + StemSeparator Protocol
@@ -1122,7 +1125,7 @@ src/immich_memories/
 │       ├── flash_backend.py    # ACE Music V1 Flash: one worker process per take, in `.venv-flash`
 │       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: one job at a time, the worker per take, bearer token, `/health`
 │       ├── flash_api_backend.py # Client of that service (`ace_step.flash_api_url`): submit, wait out busy, poll, download; failures fall to the bundled library
-│       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, song (imports acemusic only)
+│       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, score and song (imports acemusic only)
 │       ├── flash_environment.py # Flash's venv, weights folder, the licence's attribution text
 │       ├── flash_plan.py       # How Flash runs per host (stdlib only, run by install_flash.sh too) and the ladder of rungs a failed take steps down
 │       ├── flash_tempo.py      # Per-mood bpm bands Flash's planned tempo is held to

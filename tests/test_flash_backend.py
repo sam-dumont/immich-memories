@@ -88,6 +88,7 @@ async def test_a_take_comes_back_as_the_worker_wrote_it(tmp_path, monkeypatch):
                     "bpm": 100,
                     "planned_caption": "a piano",
                     "wall_seconds": 30.0,
+                    "abc": "X:1\nK:C\nz32|\n",
                 }
             )
         )
@@ -102,6 +103,8 @@ async def test_a_take_comes_back_as_the_worker_wrote_it(tmp_path, monkeypatch):
     assert result.audio_path.name == "flash_v0.wav"
     assert result.metadata["bpm"] == 100 and result.metadata["planned_bpm"] == 167.0
     assert result.metadata["mode"] == "lib"
+    assert result.metadata["score_path"] == tmp_path / "flash_v0.abc"
+    assert (tmp_path / "flash_v0.abc").read_text() == "X:1\nK:C\nz32|\n"
     # The worker runs isolated from the app's own import path and never reaches the network.
     assert seen["command"][1] == "-I"
     assert seen["env"]["HF_HUB_OFFLINE"] == "1"
