@@ -465,9 +465,11 @@ def plan_timeline(
         )
 
     eligible_dividers = _eligible_dividers(clips, title_settings, memory_type)
-    max_dividers = (
-        min(eligible_dividers, int(remaining // divider_duration)) if divider_duration > 0.0 else 0
-    )
+    room = int(remaining // divider_duration) if divider_duration > 0.0 else 0
+    # WHY all or none: these are year cards (months and trips are planned above). A month
+    # card names a busy chapter on its own, but one year named among several reads as a
+    # mistake, and the captions carry the year of every shot. The time goes to pictures.
+    max_dividers = eligible_dividers if eligible_dividers <= room else 0
     title_budget = title_duration + ending_duration + max_dividers * divider_duration
     plan = TimelinePlan(
         target_duration=target,

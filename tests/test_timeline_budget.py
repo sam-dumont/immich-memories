@@ -537,7 +537,7 @@ def test_trip_location_changes_are_capped_by_the_same_title_budget() -> None:
     assert plan.divider_policy == "capped"
 
 
-def test_year_dividers_keep_the_existing_capped_budget() -> None:
+def test_every_year_gets_its_card_when_they_all_fit() -> None:
     from immich_memories.processing.timeline_budget import plan_timeline
 
     clips = [
@@ -554,6 +554,22 @@ def test_year_dividers_keep_the_existing_capped_budget() -> None:
     assert plan.eligible_dividers == 2
     assert plan.max_dividers == 2
     assert plan.title_budget == 6.0
+
+
+@pytest.mark.parametrize("seconds", [40.0, 60.0])
+def test_a_lone_year_card_never_stands_for_the_others(seconds: float) -> None:
+    """Room for one card or three among eight years: none is shown, the pictures get the time."""
+    from immich_memories.processing.timeline_budget import plan_timeline
+
+    titles = _titles(ending_duration=2.5)
+    titles.divider_mode = "year"
+    clips = [_clip(str(year), f"{year}-12-23") for year in range(2008, 2017)]
+
+    plan = plan_timeline(clips, titles, seconds, "on_this_day")
+
+    assert plan.eligible_dividers == 8
+    assert plan.max_dividers == 0
+    assert plan.content_budget == seconds - 3.5 - 2.5
 
 
 def test_a_continuous_multi_year_memory_still_skips_its_opening_year() -> None:

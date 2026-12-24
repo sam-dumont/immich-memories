@@ -13,6 +13,8 @@ camera roll:
   month gets none: the intro already said it. A month needs at least 2 clips in the cut for a card. When not every card fits, the film keeps as many as do,
   picked by clip count (ties go to the earlier month), so a busy November keeps its card and a thin March
   loses its. A tight film never drops to zero while one card still fits.
+- **Year dividers**: in a film over several years, a card at each new year, when there is room for all of them.
+  Otherwise there are none: the date on the pictures carries the year.
 - **Trip map**: a satellite fly-over from home to the destination, in place of the intro. Off by default, see
   [The map fly-over](#the-map-fly-over).
 - **Location cards**: the place name where a trip moves on. A hop of more than 30 km to a different

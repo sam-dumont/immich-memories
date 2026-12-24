@@ -9,12 +9,18 @@ test_caption_timeline.py.
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
+import numpy as np
+import pytest
+
 from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.caption_image import drawtext_available
 from immich_memories.processing.clip_caption import (
     ClipCaption,
     caption_filters,
+    caption_font_path,
     caption_frame_windows,
     captions_for_timeline,
 )
@@ -67,9 +73,33 @@ class TestPlaceInTheCaption:
         place, day = caption_filters(caption, 1920, 1080, drawtext=True)
 
         assert caption.stacked
-        # Right-aligned with the date, one line above it.
-        assert place.endswith(":x=w-tw-59:y=h-159")
+        # Right-aligned with the date, its letters as far above it as the date is from the edge.
+        assert place.endswith(":x=w-tw-59:y=h-203")
         assert day.endswith(":x=w-tw-59:y=h-59-50")
+
+    @pytest.mark.parametrize("canvas", [(1920, 1080), (1080, 1920)])
+    @pytest.mark.parametrize("drawtext", [True, False])
+    def test_a_shared_slot_s_place_and_date_never_touch(self, canvas, drawtext):
+        """Drawn over a grey frame, the two lines have a clear margin between their letters."""
+        if drawtext and not drawtext_available():
+            pytest.skip("this FFmpeg has no drawtext")
+        width, height = canvas
+        caption = ClipCaption("Orléans", "23 décembre 2023", stacked=True)
+        filters = caption_filters(
+            caption, width, height, font_path=caption_font_path(), drawtext=drawtext
+        )
+        raw = subprocess.run(
+            ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", f"color=gray:s={width}x{height}:r=1:d=1",
+             "-vf", ",".join(filters), "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "gray", "-"],
+            capture_output=True, check=True,
+        ).stdout  # fmt: skip
+        letters = np.frombuffer(raw, np.uint8).reshape(height, width).max(axis=1) > 180
+        rows = np.flatnonzero(letters)
+        breaks = np.flatnonzero(np.diff(rows) > 1)
+        gap = int(np.diff(rows)[breaks].max())
+
+        # The margin, less the accents both lines carry here: more than a capital's height.
+        assert gap >= 0.04 * min(canvas)
 
     def test_a_shared_slot_s_caption_shows_only_while_its_cells_are_in_place(self):
         single = _clip()
