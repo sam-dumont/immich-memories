@@ -80,7 +80,9 @@ def test_an_album_film_reads_its_pictures_from_the_album_and_takes_its_name(
     )
     story = library_home.run("runs", "story", cut_id)
 
-    assert "Memory: album" in output
+    # This album is one trip, so it is filmed as one, over its own pictures and under its name.
+    assert "This album is a trip: " in output
+    assert "Memory: trip" in output
     assert f"Title: {album['albumName']}" in output
     days = re.findall(r"^\s+\d+:\d\d\s+(\d{4}-\d\d-\d\d)\s", story.stdout, re.M)
     assert days, story.explain()

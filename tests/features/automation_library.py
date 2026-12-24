@@ -51,6 +51,8 @@ class Library:
     shots: list[Shot] = field(default_factory=list)
     people: list[Person] = field(default_factory=list)
     albums: list[dict[str, Any]] = field(default_factory=list)
+    # The pictures an album holds, for a test about what is in it.
+    album_pictures: dict[str, list[Asset]] = field(default_factory=dict)
 
     def person(self, person_id: str, name: str, birth: date | None = None) -> Library:
         self.people.append(
@@ -167,6 +169,9 @@ class Library:
         client.get_time_buckets.side_effect = self._buckets
         client.get_all_people.side_effect = self._people
         client.get_albums.side_effect = lambda: list(self.albums)
+        client.get_assets_for_album.side_effect = lambda album_id, *, asset_type, **_kwargs: [
+            a for a in self.album_pictures.get(album_id, []) if a.type is asset_type
+        ]
         client.count_assets_with_people.side_effect = self._count
         client.get_assets_for_date_range.side_effect = self._range_assets
         client.get_assets_for_person_and_date_range.side_effect = self._person_assets

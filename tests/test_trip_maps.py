@@ -226,7 +226,7 @@ class TestLocationDividerInsertion:
         mock_gen.generate_location_card_screen.return_value = MagicMock(
             path=Path("/tmp/location_Paris.mp4")
         )
-        mock_settings = MagicMock()
+        mock_settings = MagicMock(home_radius_km=None)
         mock_settings.month_divider_duration = 2.0
 
         planner = TitleDividerPlanner(mock_gen, mock_settings)
@@ -246,7 +246,7 @@ class TestLocationDividerInsertion:
             self._make_clip("clip2.mp4", lat=41.40, lon=2.18, name="Barcelona"),
         ]
 
-        planner = TitleDividerPlanner(MagicMock(), MagicMock())
+        planner = TitleDividerPlanner(MagicMock(), MagicMock(home_radius_km=None))
         result = planner.build_clips_with_location_dividers(clips, None)
 
         assert len(result) == 2  # No dividers
@@ -266,7 +266,7 @@ class TestLocationDividerInsertion:
         generator.generate_location_card_screen.return_value = MagicMock(
             path=Path("/tmp/location.mp4")
         )
-        title_settings = MagicMock()
+        title_settings = MagicMock(home_radius_km=None)
         title_settings.month_divider_duration = 2.0
         title_settings.max_dividers = 1
 
@@ -292,7 +292,7 @@ class TestLocationDividerInsertion:
         mock_gen.generate_location_card_screen.return_value = MagicMock(
             path=Path("/tmp/location_Paris.mp4")
         )
-        mock_settings = MagicMock()
+        mock_settings = MagicMock(home_radius_km=None)
         mock_settings.month_divider_duration = 2.0
 
         planner = TitleDividerPlanner(mock_gen, mock_settings)

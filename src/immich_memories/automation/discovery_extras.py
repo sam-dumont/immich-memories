@@ -11,10 +11,15 @@ import logging
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from functools import partial
 from typing import Any, TypeVar
 
+from immich_memories.analysis.sources.album import fetch_album_media
+from immich_memories.api.album_refs import album_ref
+from immich_memories.api.models import Asset
+from immich_memories.automation.album_detector import AlbumDetector
+from immich_memories.automation.album_trips import AlbumTrips, album_films, read_album_trips
 from immich_memories.automation.calendar_detectors import birthday_film_windows
 from immich_memories.automation.candidates import guarded_detector
 from immich_memories.automation.material import (
@@ -25,6 +30,7 @@ from immich_memories.automation.material import (
 )
 from immich_memories.automation.season_holiday_detectors import HolidayDetector, SeasonDetector
 from immich_memories.automation.special_day_detector import SpecialDayDue
+from immich_memories.config.loader import Config
 from immich_memories.config.models.automation import AutomationConfig
 from immich_memories.timeperiod import DateRange
 
@@ -34,6 +40,8 @@ _T = TypeVar("_T")
 
 # A birthday under this many pictures is dropped without asking how many days they span.
 _BIRTHDAY_MIN_PICTURES = 50
+# Discovery looks for trips in the trailing year.
+_TRIPS_LOOK_BACK = timedelta(days=366)
 
 
 @dataclass(frozen=True)
@@ -62,6 +70,8 @@ class ExtraReads:
 
     albums: list[dict[str, Any]] = field(default_factory=list)
     user_id: str | None = None
+    # Which of the albums are a trip, and the journeys that already have a film.
+    album_trips: AlbumTrips = field(default_factory=AlbumTrips)
     season_days: dict[Window, dict[date, int]] = field(default_factory=dict)
     holiday_days: dict[Window, dict[date, int]] = field(default_factory=dict)
     person_days: dict[str, dict[date, int]] = field(default_factory=dict)
@@ -124,6 +134,68 @@ def read_account_extras(
         into.notes,
         partial(_read_birthday_days, client, account, people, birthday_counts, plan, into),
         None,
+    )
+
+
+def read_trip_albums(
+    client: Any,
+    config: Config,
+    plan: ExtraPlan,
+    into: ExtraReads,
+) -> None:
+    """Say in ``into`` which albums are trips, so an album and a trip film are never doubles.
+
+    Reads the albums automation would propose and the filmed ones of the last year, the only
+    ones a trip proposal could double, a few new ones a night (`album_trips.MAX_READS`).
+    Without albums or a home base it asks Immich for nothing.
+    """
+    into.album_trips = guarded_detector(
+        "album trip",
+        into.notes,
+        partial(_album_trips, client, config, plan, into),
+        AlbumTrips(),
+    )
+
+
+def _album_trips(
+    client: Any,
+    config: Config,
+    plan: ExtraPlan,
+    reads: ExtraReads,
+) -> AlbumTrips:
+    auto_cfg = config.automation
+    if config.trips.home is None:
+        return AlbumTrips()
+    albums = reads.albums
+    if not auto_cfg.detect_albums and auto_cfg.detect_trips and album_films(plan.generated_keys):
+        # A film made of an album still counts while automation proposes none.
+        albums = _albums_of(client)
+    due = AlbumDetector().detect(
+        reads.albums,
+        reads.user_id,
+        plan.generated_keys,
+        plan.today,
+        include_shared=auto_cfg.include_shared_albums,
+    )
+
+    def pictures(album: Mapping[str, Any]) -> list[Asset]:
+        media = fetch_album_media(
+            client,
+            album_ref(dict(album)),
+            config=config,
+            use_live_photos=config.analysis.include_live_photos,
+            use_photos=config.photos.enabled,
+        )
+        return [*media.videos, *media.photos]
+
+    return read_album_trips(
+        albums,
+        plan.generated_keys,
+        config.trips,
+        due={c.extra_params["album_id"] for c in due.candidates},
+        since=plan.today - _TRIPS_LOOK_BACK,
+        read=pictures,
+        memo_path=config.cache.cache_path / "trip-inputs" / "album-trips.private.json",
     )
 
 

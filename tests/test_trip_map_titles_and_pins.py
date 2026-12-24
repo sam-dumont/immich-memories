@@ -123,7 +123,9 @@ def test_a_location_card_is_given_the_coordinates_it_is_standing_on() -> None:
 
     generator = MagicMock()
     generator.generate_location_card_screen.return_value = MagicMock(path=Path("/fake/card.mp4"))
-    planner = TitleDividerPlanner(generator, MagicMock(month_divider_duration=2.0))
+    planner = TitleDividerPlanner(
+        generator, MagicMock(month_divider_duration=2.0, home_radius_km=None)
+    )
 
     clips = [
         AssemblyClip(path=Path("/fake/a.mp4"), duration=3.0, latitude=48.85, longitude=2.35),

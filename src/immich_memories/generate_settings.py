@@ -13,6 +13,7 @@ from immich_memories.generate_music import MusicSource
 from immich_memories.generate_privacy import (
     extract_trip_pins,
     generate_trip_title_text,
+    home_of_preset,
 )
 from immich_memories.i18n import resolve_film_locale
 from immich_memories.operational_warnings import render_warning
@@ -318,6 +319,7 @@ def build_title_settings(
         trip_title_text=trip_title_text,
         home_lat=params.memory_preset_params.get("home_lat"),
         home_lon=params.memory_preset_params.get("home_lon"),
+        home_radius_km=params.memory_preset_params.get("home_radius_km"),
         map_tiles=config.network.map_tiles,
         title_source=TitleSource.PLACE if trip_title_text else TitleSource.FALLBACK,
     )
@@ -422,7 +424,11 @@ def _trip_stops(
     if params.film_places is not None and params.film_places.trip_stops is not None:
         given = params.film_places.trip_stops
         return [(lat, lon) for lat, lon, _ in given], [name for _, _, name in given]
-    pins, names = extract_trip_pins(assembly_clips, locale)
+    home = home_of_preset(params.memory_preset_params)
+    pins, names = extract_trip_pins(
+        [c for c in assembly_clips if home is None or not home.holds(c.latitude, c.longitude)],
+        locale,
+    )
     address_of = None
     if config.network.geocoding and not params.privacy_mode:
         from immich_memories.analysis.places.geocoder import place_geocoder_for

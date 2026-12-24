@@ -388,7 +388,10 @@ def build_memory_key(params: GenerationParams) -> str | None:
         person_names = list(params.memory_people)
     else:
         person_names = [params.person_name] if params.person_name else []
-    return make_memory_key(params.memory_type, params.date_start, params.date_end, person_names)
+    # An album is one memory whatever its pictures turn out to be: a trip read from one keeps
+    # the album's key, the one its earlier films were filed under.
+    kind = "album" if params.memory_preset_params.get("album_id") else params.memory_type
+    return make_memory_key(kind, params.date_start, params.date_end, person_names)
 
 
 def _complete_music_phase(

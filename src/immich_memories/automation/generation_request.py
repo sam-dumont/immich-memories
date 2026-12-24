@@ -21,6 +21,36 @@ _T = TypeVar("_T")
 _NO_ACCOUNTS = frozenset({CandidateCategory.TRIP, CandidateCategory.ALBUM})
 
 
+def _memory_type_of(candidate: MemoryCandidate) -> str:
+    """The film type `generate` is asked for."""
+    match candidate.category:
+        case CandidateCategory.MONTHLY_REVIEW | CandidateCategory.ACTIVITY_BURST:
+            return "monthly_highlights"
+        case CandidateCategory.YEAR_IN_REVIEW:
+            return "year_in_review"
+        case CandidateCategory.PERSON_SPOTLIGHT | CandidateCategory.BIRTHDAY:
+            return "person_spotlight"
+        case CandidateCategory.MULTI_PERSON:
+            return "multi_person"
+        case CandidateCategory.ON_THIS_DAY:
+            return "on_this_day"
+        case CandidateCategory.TRIP:
+            # An album that is a trip is asked for as the album it is.
+            return "album" if candidate.extra_params.get("album_id") else "trip"
+        case CandidateCategory.EMERGENT_DAY:
+            return "special_day"
+        case CandidateCategory.SEASON:
+            return "season"
+        case CandidateCategory.HOLIDAY:
+            return "holiday"
+        case CandidateCategory.ALBUM:
+            return "album"
+        case CandidateCategory.BACKFILL | CandidateCategory.PERSON_MONTHLY:
+            return "monthly_highlights"
+        case _:
+            raise ValueError(f"Unsupported automation category: {candidate.category!r}")
+
+
 @dataclass(frozen=True)
 class GenerationRequest:
     """An immutable, exhaustively mapped automation generation request."""
@@ -84,32 +114,7 @@ class GenerationRequest:
         decline_thin: bool = False,
     ) -> GenerationRequest:
         """Validate a candidate category and choose its rendering preset."""
-        match candidate.category:
-            case CandidateCategory.MONTHLY_REVIEW | CandidateCategory.ACTIVITY_BURST:
-                memory_type = "monthly_highlights"
-            case CandidateCategory.YEAR_IN_REVIEW:
-                memory_type = "year_in_review"
-            case CandidateCategory.PERSON_SPOTLIGHT | CandidateCategory.BIRTHDAY:
-                memory_type = "person_spotlight"
-            case CandidateCategory.MULTI_PERSON:
-                memory_type = "multi_person"
-            case CandidateCategory.ON_THIS_DAY:
-                memory_type = "on_this_day"
-            case CandidateCategory.TRIP:
-                memory_type = "trip"
-            case CandidateCategory.EMERGENT_DAY:
-                memory_type = "special_day"
-            case CandidateCategory.SEASON:
-                memory_type = "season"
-            case CandidateCategory.HOLIDAY:
-                memory_type = "holiday"
-            case CandidateCategory.ALBUM:
-                memory_type = "album"
-            case CandidateCategory.BACKFILL | CandidateCategory.PERSON_MONTHLY:
-                memory_type = "monthly_highlights"
-            case _:
-                raise ValueError(f"Unsupported automation category: {candidate.category!r}")
-
+        memory_type = _memory_type_of(candidate)
         event_id = (
             candidate.extra_params.get("event_id")
             if candidate.category == CandidateCategory.EMERGENT_DAY
@@ -210,6 +215,8 @@ class GenerationRequest:
                 # otherwise look back from a different anniversary than the candidate
                 # the runner chose.
                 return ["--day", self.start.isoformat()]
+            case CandidateCategory.TRIP if self.album_id is not None:
+                return ["--from-album", self.album_id]
             case CandidateCategory.TRIP:
                 return [
                     "--year",

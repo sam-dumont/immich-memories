@@ -17,6 +17,7 @@ from math import fsum, hypot
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.i18n_places import localise_place, place_label
 from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.location_card_route import HomeArea, home_area
 
 logger = logging.getLogger(__name__)
 
@@ -130,6 +131,9 @@ def anonymize_preset_params(preset_params: dict, fakes: dict[str, str] | None = 
     if result.get("home_lat") is not None:
         result["home_lat"] = fake_lat - 1.5  # Offset from city so route is visible
         result["home_lon"] = fake_lon - 1.0
+        # The pictures from home gave up their place before the move, and the made-up home
+        # is close enough to the made-up city to swallow its pins.
+        result.pop("home_radius_km", None)
     if result.get("location_name"):
         result["location_name"] = fake_name
 
@@ -154,8 +158,17 @@ def _relocation(clips: list[AssemblyClip]) -> tuple[float, float, float]:
     return centre_lat, centre_lon, scale
 
 
+def home_of_preset(preset_params: dict) -> HomeArea | None:
+    """The home area a trip's parameters name, or None when its pool holds nothing from home."""
+    return home_area(
+        preset_params.get("home_lat"),
+        preset_params.get("home_lon"),
+        preset_params.get("home_radius_km"),
+    )
+
+
 def anonymize_clips_for_privacy(
-    clips: list[AssemblyClip],
+    clips: list[AssemblyClip], home: HomeArea | None = None
 ) -> list[AssemblyClip]:
     """Move the whole memory onto the fake city, keeping the shape it had.
 
@@ -168,8 +181,18 @@ def anonymize_clips_for_privacy(
     run, so two renders of the same trip agree and repeated renders leave
     nothing to average away.
 
+    A clip taken at ``home`` loses its position: it is no stop of the trip, and moving it
+    would drag the trip's centre toward the real distance between the two.
+
     Face blur and speech mute are handled separately by the assembler.
     """
+    if home is not None:
+        clips = [
+            replace(clip, latitude=None, longitude=None)
+            if home.holds(clip.latitude, clip.longitude)
+            else clip
+            for clip in clips
+        ]
     fake_name, city_lat, city_lon = pick_fake_city()
     centre_lat, centre_lon, scale = _relocation(clips)
 

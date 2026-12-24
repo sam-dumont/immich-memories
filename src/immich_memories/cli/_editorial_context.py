@@ -293,7 +293,11 @@ def _naming(
         )
     if product == "trip":
         location = resolved.preset_params.get("location_name")
-        return str(title_override or location or date_range.description), None
+        album_name = resolved.preset_params.get("album_name")
+        return (
+            str(album_name or title_override or location or date_range.description),
+            resolved.preset_params.get("album_id"),
+        )
     return title_override or date_range.description, None
 
 
@@ -311,7 +315,7 @@ def resolve_editorial_pool(
     # Albums already define their context. Window discovery reads surrounding
     # metadata for events and capture runs before entering the same source boundary.
     contextual = None
-    if context.product != "album":
+    if context.album_ref is None:
         contextual = discover_source_context(
             client,
             library_source_scope(

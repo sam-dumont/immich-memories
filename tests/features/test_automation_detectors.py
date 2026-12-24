@@ -27,6 +27,7 @@ from tests.features.automation_library import (
     suggestions,
     write_config,
 )
+from tests.test_album_trip import _days
 
 
 def _ranges(rows: list[dict]) -> list[str]:
@@ -583,6 +584,24 @@ def test_an_album_of_20_pictures_never_filmed_is_proposed(tmp_path: Path) -> Non
     albums = of_category(rows, "album")
     assert [row["reason"] for row in albums] == ["New album 'Lisbon', 20 pictures, never filmed"]
     assert albums[0]["date_range"] == "2025-05-01 to 2025-05-05"
+
+
+@pytest.mark.feature("detector.album")
+def test_an_album_of_a_trip_is_proposed_as_a_trip_until_that_trip_has_a_film(
+    tmp_path: Path,
+) -> None:
+    first, last = date(2031, 3, 1), date(2031, 3, 9)
+    library = Library().album("album-away", "Our album", 27, first, last)
+    library.album_pictures["album-away"] = _days(first, 9, (20.0, 20.0), each=3)
+    config = write_config(tmp_path, home_base=True)
+
+    (row,) = of_category(suggestions(config, library, date(2031, 4, 1)), "trip")
+
+    assert row["memory_type"] == "trip"
+    assert row["reason"] == "New album 'Our album', a 9-day trip, 27 pictures, never filmed"
+    assert row["memory_key"] == "album:2031-03-01:2031-03-09::album-away:27"
+    record_film(config, "trip", f"trip:{first}:{last}:")
+    assert of_category(suggestions(config, library, date(2031, 4, 1)), "trip") == []
 
 
 @pytest.mark.feature("detector.album")

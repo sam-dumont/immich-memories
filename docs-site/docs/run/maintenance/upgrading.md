@@ -99,6 +99,16 @@ work every night. `advanced.automation.prepare_hours` sets the window, and `0` s
 its film as before. A film or request you start meanwhile stops it. See
 [After the film](../../make/automate.md#after-the-film-preparing-the-rest-of-the-library).
 
+### An album of a trip is filmed as a trip
+
+`generate --from-album` on an album that holds one trip now makes a trip film of it: map, stops, chapters.
+The title, the file name (`album_<slug>_<hash>.mp4`) and the memory key stay the album's; the run and, with
+`upload.film_tags`, the tag in Immich say trip instead of album. Films and cuts you already have don't
+change. It needs a home base, and `--subject` keeps the album film. See
+[An album that is a trip](../../reference/film-types.mdx#an-album-that-is-a-trip).
+
+Automation no longer proposes a trip and an album of the same trip, films made before the upgrade included.
+
 ### One unreadable picture leaves the film, not the run
 
 A picture whose preview couldn't be decoded, or whose facts couldn't be measured from it, used to

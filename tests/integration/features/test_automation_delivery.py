@@ -142,8 +142,10 @@ def test_a_trip_is_proposed_7_days_after_coming_home(
 
     trips = [r for r in _suggested(home, today="2025-08-06") if r["category"] == "trip"]
 
+    # The library has an album of this trip: one film is proposed, under the name it was given.
     assert [r["date_range"] for r in trips] == [ROAD_NORTH]
-    assert trips[0]["reason"].startswith("19-day trip to ")
+    assert trips[0]["memory_key"].startswith("album:")
+    assert trips[0]["reason"].startswith(f"New album '{ALBUMS[0]['albumName']}', a 19-day trip, ")
 
 
 @pytest.mark.feature("detector.trip")
@@ -165,7 +167,8 @@ def test_a_trip_more_than_a_year_old_is_not_proposed(
 
     rows = _suggested(home, today="2026-08-08")
 
-    assert [r for r in rows if r["category"] == "trip"] == []
+    # Its album is proposed at any age, as every album is.
+    assert [r for r in rows if r["memory_key"].startswith("trip:")] == []
 
 
 # ── auto run, end to end ─────────────────────────────────────────────────
@@ -187,7 +190,7 @@ def test_auto_run_renders_delivers_and_announces_the_film_with_its_immich_link(
         notifications=_notifying(sink),
         public_url=PUBLIC_URL,
     )
-    album = next(r for r in _suggested(home) if r["category"] == "album")
+    album = next(r for r in _suggested(home) if r["memory_key"].startswith("album:"))
 
     result = _run(home, "auto", "run", "--candidate", album["memory_key"], "--quiet", scripted=True)
 
@@ -268,14 +271,15 @@ def test_generate_announces_its_uploaded_film_with_a_link_to_the_server(
 @_UPLOADS_TO_ITS_OWN_FAKE
 def test_an_album_filmed_by_hand_is_not_proposed_again(hand_made_album: _HandMade) -> None:
     assert hand_made_album.result.returncode == 0, hand_made_album.result.explain()
-    road_north = ALBUMS[0]["startDate"][:10] + " to " + ALBUMS[0]["endDate"][:10]
-
     after = _suggested(hand_made_album.home)
 
-    assert road_north in [
-        r["date_range"] for r in hand_made_album.proposed_before if r["category"] == "album"
+    assert ROAD_NORTH in [
+        r["date_range"]
+        for r in hand_made_album.proposed_before
+        if r["memory_key"].startswith("album:")
     ]
-    assert [r for r in after if r["category"] == "album"] == []
+    # Neither the album nor the trip it holds.
+    assert [r for r in after if r["category"] in ("album", "trip")] == []
 
 
 # ── a saved cut ──────────────────────────────────────────────────────────

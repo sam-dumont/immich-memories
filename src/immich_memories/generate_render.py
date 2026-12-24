@@ -27,6 +27,7 @@ from immich_memories.generate_privacy import (
     anonymize_clips_for_privacy,
     anonymize_preset_params,
     fake_names,
+    home_of_preset,
     preset_person_names,
     swap_names,
 )
@@ -426,7 +427,9 @@ def render_local(
 
         # Privacy mode: anonymize GPS + names before title/assembly
         if params.privacy_mode:
-            assembly_clips = anonymize_clips_for_privacy(assembly_clips)
+            assembly_clips = anonymize_clips_for_privacy(
+                assembly_clips, home_of_preset(params.memory_preset_params)
+            )
             params = anonymized_params(params)
 
         assembly_clips = _apply_final_content_budget(params, assembly_clips)

@@ -324,7 +324,7 @@ as **Title From**:
 | Source | The title is |
 |---|---|
 | `override` | what you typed: `--title`, or your edit in the web UI |
-| `album` | an album film's album name |
+| `album` | the album's name, for an album film or a trip made from an album |
 | `occasion` | a holiday's name, or the special-day catalogue's title in a film of the same language |
 | `model` | what the title reader wrote |
 | `place` | a trip title, built from where it went |

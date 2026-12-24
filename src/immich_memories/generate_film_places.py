@@ -40,7 +40,7 @@ def resolve_film_places(
 ) -> FilmPlaces:
     """Name the planned cut's places through the same steps, in the same order, as a local render."""
     from immich_memories.generate_captions import locality_place_names, prepare_location_captions
-    from immich_memories.generate_privacy import anonymize_clips_for_privacy
+    from immich_memories.generate_privacy import anonymize_clips_for_privacy, home_of_preset
     from immich_memories.generate_render import anonymized_params
     from immich_memories.generate_settings import build_title_settings
     from immich_memories.processing.editorial_timing import read_editorial_timeline
@@ -49,7 +49,7 @@ def resolve_film_places(
     clips = planned_clips(params, cut["plan"]["clips"], Path())
     params = replace(params, timeline_plan=read_editorial_timeline(cut["timing"]))
     if params.privacy_mode:
-        clips = anonymize_clips_for_privacy(clips)
+        clips = anonymize_clips_for_privacy(clips, home_of_preset(params.memory_preset_params))
         params = anonymized_params(params)
     clips = locality_place_names(params, clips)
     titles = build_title_settings(params, params.config, clips)

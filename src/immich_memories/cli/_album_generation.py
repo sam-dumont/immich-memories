@@ -19,12 +19,14 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from pathlib import Path
 
+    from immich_memories.analysis.places.trip_detection import DetectedTrip
     from immich_memories.analysis.sources.album import AlbumMedia
     from immich_memories.api.album_refs import AlbumRef
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.cli._live_display import ProgressDisplay
     from immich_memories.cli.runs_album import AlbumRequest
     from immich_memories.config.loader import Config
+    from immich_memories.memory_types.registry import MemoryType
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,52 @@ def _preset_params(
     return params
 
 
+def _trip_the_album_is(media: AlbumMedia, config: Config) -> DetectedTrip | None:
+    """The trip this album is by the app's own trip rules, told to whoever runs it; else None."""
+    from immich_memories.analysis.places.trip_detection import geocoder_for
+    from immich_memories.analysis.sources.album_trip import album_trip
+
+    assets = [*media.videos, *media.photos]
+    trip = album_trip(assets, config.trips, geocoder=geocoder_for(config))
+    if trip is None:
+        return None
+    days = (trip.end_date - trip.start_date).days + 1
+    print_info(
+        f"This album is a trip: {trip.location_name}, {trip.start_date} to {trip.end_date}, "
+        f"{days} days. Filmed as a trip, with the album's pictures only"
+    )
+    return trip
+
+
+def _trip_params(trip: DetectedTrip, config: Config) -> dict[str, object]:
+    """The trip's own parameters, and how near home a picture of the album is no stop of it.
+
+    A trip film leaves pictures from home out; an album's were chosen by a person, so they
+    stay in the film and only the map and the location cards pass over them.
+    """
+    from immich_memories.cli._trip_generation import trip_preset_params
+
+    return trip_preset_params(trip, config) | {"home_radius_km": config.trips.min_distance_km}
+
+
+def _film_of(
+    resolved: AlbumRef,
+    media: AlbumMedia,
+    config: Config,
+    subject: str | None,
+    curated: CuratedPool | None,
+) -> tuple[MemoryType, dict[str, object]]:
+    """The type of film this album makes, and its parameters: a trip's when it is one."""
+    from immich_memories.memory_types.registry import MemoryType
+
+    params = _preset_params(resolved, subject, curated)
+    # A written subject says what the album is about, and a free-text pool is no album.
+    trip = None if curated or subject else _trip_the_album_is(media, config)
+    if trip is None:
+        return MemoryType.ALBUM, params
+    return MemoryType.TRIP, params | _trip_params(trip, config)
+
+
 def handle_album_generation(
     *,
     client: SyncImmichClient,
@@ -124,11 +172,11 @@ def handle_album_generation(
 
     With a written `subject`, the album is a pool curated for it: its pictures stand on that
     subject (owner ruling 2026-09-28). A `curated` pool is read by asset id in place of an
-    Immich album.
+    Immich album. An album that is one trip (`analysis/sources/album_trip.py`) is filmed as a
+    trip over the same pictures, under the album's name, file name and memory key.
     """
     from immich_memories.cli._pipeline_runner import run_pipeline_and_generate
     from immich_memories.cli._trip_generation import resolve_music_arg
-    from immich_memories.memory_types.registry import MemoryType
     from immich_memories.processing.encoding_plan import resolve_output_selection
 
     if curated is None:
@@ -154,6 +202,8 @@ def handle_album_generation(
         sys.exit(1)
 
     print_info(f"Album pool: {len(media.videos)} videos, {len(media.photos)} photos")
+
+    memory_type, preset_params = _film_of(resolved, media, config, subject, curated)
 
     output_selection = resolve_output_selection(
         config_codec=config.output.codec,
@@ -195,13 +245,13 @@ def handle_album_generation(
         title_override=title_override or (resolved.name if curated is None else None),
         llm_title=llm_title,
         subtitle_override=subtitle_override,
-        memory_type=MemoryType.ALBUM,
+        memory_type=memory_type,
         person_names=person_names,
         date_range=media.date_range,
         date_ranges=(),
         upload_to_immich=upload_to_immich,
         album=album,
-        memory_preset_params=_preset_params(resolved, subject, curated),
+        memory_preset_params=preset_params,
         source=source,
         memory_key=memory_key,
         memory_category=memory_category,

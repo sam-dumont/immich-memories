@@ -275,7 +275,7 @@ def _render_base_path(
     command renders it. A cut with no album name kept (a free-text subject pool) reuses the
     name its first render gave the run.
     """
-    if run.memory_type == "album":
+    if run.memory_type == "album" or preset_params.get("album_id"):
         if album_name := preset_params.get("album_name"):
             return album_film_path(output_dir, album_name, container)
         if run.output_path:

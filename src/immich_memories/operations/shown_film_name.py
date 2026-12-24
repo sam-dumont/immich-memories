@@ -80,7 +80,10 @@ def _shown_parts(
 ) -> tuple[list[str], str] | None:
     """The shown name's leading parts (people, type) and the disk name's own ending, or None
     for a stem the builder did not make."""
-    album = re.fullmatch(r"album(?:_(?P<slug>.+))?", stem) if memory_type == "album" else None
+    # A trip read from an album keeps the album's file name.
+    album = (
+        re.fullmatch(r"album(?:_(?P<slug>.+))?", stem) if memory_type in {"album", "trip"} else None
+    )
     if album:
         return [type_label, (album.group("slug") or "").replace("_", _SEPARATOR)], ""
     # `trip_output_path`'s name: the place's slug, then the first day.
