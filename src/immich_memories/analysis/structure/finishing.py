@@ -39,7 +39,7 @@ from immich_memories.analysis.selection.replacement_pool import alternatives_poo
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_time import StoryTime
-from immich_memories.analysis.selection.trim import trim_to_timing_budget
+from immich_memories.analysis.selection.trim import sole_era_shots, trim_to_timing_budget
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
 from immich_memories.analysis.structure.record import shave_content_duration
 from immich_memories.analysis.structure.story_recuts import shorter_cuts
@@ -453,6 +453,7 @@ def demote_edited_exports(
     *,
     replacements_for: Callable[[Mapping[str, Any]], Sequence[tuple[str, Mapping[str, Any]]]],
     admits: Admits,
+    era_of: Callable[[str], str | None] | None = None,
 ) -> None:
     """A suspected edited export keeps its slot only when nothing else can fill it (#2783).
 
@@ -461,8 +462,12 @@ def demote_edited_exports(
     refused; the first offer of the duplicate review's own pool that the film admits and that is
     no suspect itself takes its place, and when nothing does, it stays at its short hold. A film
     never opens on one. A starred shot is the owner's answer and stays.
+
+    `era_of` is the partition the film promises a voice to (`film.intent.voiced_era_of`), None
+    when it promises none. A saved clip beats a missing year: a partition's only shot stays,
+    even at the opening, and comes back when the film can't hold what replaced it.
     """
-    added: list[str] = []
+    replaced: dict[str, dict] = {}
     for carrier in [c for c in run.carriers if c.get("edited_export") and not c.get("favourite")]:
         shown = {c["asset_id"] for c in run.carriers}
         rest = [c for c in run.carriers if c is not carrier]
@@ -480,20 +485,47 @@ def demote_edited_exports(
             run.cut_carriers.append(
                 carrier | {"reason": EXPORT_REPLACED, "review_stage": EDITED_EXPORTS_STAGE}
             )
-            added.append(row["asset_id"])
+            replaced[row["asset_id"]] = carrier
             break
     run.carriers.sort(key=itemgetter("taken"))
+    _drop_suspects_at_the_opening(run, era_of)
+    _settle_replacements(run, ports, list(replaced))
+    if era_of is not None:
+        _voices_given_back(run, replaced, era_of)
+
+
+def _drop_suspects_at_the_opening(run: PlanRun, era_of: Callable[[str], str | None] | None) -> None:
     while (
         run.carriers
         and run.carriers[0].get("edited_export")
         and not run.carriers[0].get("favourite")
         and any(not c.get("edited_export") for c in run.carriers)
+        and run.carriers[0]["asset_id"] not in sole_era_shots(run.carriers, era_of)
     ):
         run.cut_carriers.append(
             run.carriers.pop(0)
             | {"reason": EXPORT_WOULD_OPEN, "review_stage": EDITED_EXPORTS_STAGE}
         )
-    _settle_replacements(run, ports, added)
+
+
+def _voices_given_back(
+    run: PlanRun, replaced: Mapping[str, dict], era_of: Callable[[str], str | None]
+) -> None:
+    """Put a suspect back when its refill did not fit and its partition has no other shot."""
+    shown = {c["asset_id"] for c in run.carriers}
+    voiced = {era_of(str(c["taken"])) for c in run.carriers}
+    for refill, carrier in replaced.items():
+        era = era_of(str(carrier["taken"]))
+        if refill in shown or era is None or era in voiced:
+            continue
+        voiced.add(era)
+        run.carriers.append(carrier)
+        run.cut_carriers = [
+            c
+            for c in run.cut_carriers
+            if (c["asset_id"], c.get("review_stage")) != (carrier["asset_id"], EDITED_EXPORTS_STAGE)
+        ]
+    run.carriers.sort(key=itemgetter("taken"))
 
 
 def frame_quality_of(source) -> Callable[[str], tuple[int, float] | None]:

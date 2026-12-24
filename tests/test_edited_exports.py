@@ -10,7 +10,8 @@ slot only when nothing else can fill it.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -18,6 +19,7 @@ import pytest
 from immich_memories.analysis.clips.budget import EDITED_EXPORT_HOLD_SECONDS
 from immich_memories.analysis.clips.video_windows import grow_holds
 from immich_memories.analysis.corpus.name_filter import edited_export_suspect
+from immich_memories.analysis.film.intent import build_editorial_intent, voiced_era_of
 from immich_memories.analysis.film.material import UnitBuilder
 from immich_memories.analysis.structure.finishing import (
     EXPORT_REPLACED,
@@ -27,8 +29,12 @@ from immich_memories.analysis.structure.finishing import (
 )
 from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
+from immich_memories.processing.editorial_timing import build_editorial_timing_policy
+from immich_memories.timeperiod import DateRange
 from tests.conftest import make_asset
+from tests.editorial_film_fixtures import Day, film_source
 from tests.picture_fake import PictureFake
+from tests.test_editorial_depth_fill import _run
 
 DAY = "2030-04-04"
 
@@ -168,13 +174,16 @@ EXPORT = {"edited_export": True, "hold_cap": EDITED_EXPORT_HOLD_SECONDS}
 PORTS = SimpleNamespace(resolve_motion=None)
 
 
-def _demote(carriers: list[dict], offers: list[dict]) -> PlanRun:
-    run = PlanRun(carriers=carriers, final_content_cap=0.0)
+def _demote(
+    carriers: list[dict], offers: list[dict], *, era_of=None, final_content_cap=0.0
+) -> PlanRun:
+    run = PlanRun(carriers=carriers, final_content_cap=final_content_cap)
     demote_edited_exports(
         run,
         PORTS,
         replacements_for=lambda _c: [("moment", o) for o in offers],
         admits=lambda _row, _cut: True,
+        era_of=era_of,
     )
     return run
 
@@ -219,3 +228,118 @@ def test_a_starred_export_is_the_owners_answer():
     )
 
     assert [c["asset_id"] for c in run.carriers] == ["export", "phone"]
+
+
+# ── a film that promises its years keeps them ────────────────────────────
+
+
+def _across_years(tmp_path, days, *, product="on_this_day", exports=()):
+    """5 October and the days beside it in each year; the pictures of `exports` days are videos an
+    app named."""
+    days = sorted(days, key=lambda day: day.day)
+    years = sorted({day.day.year for day in days})
+    source = film_source(
+        tmp_path,
+        days,
+        seconds=45,
+        span=(date(years[0], 10, 4), date(years[-1], 10, 6)),
+        product=product,
+        pictures=1,
+    )
+    if product == "on_this_day":
+        ranges = tuple(
+            DateRange(datetime(y, 10, 4, tzinfo=UTC), datetime(y, 10, 6, 23, 59, tzinfo=UTC))
+            for y in years
+        )
+        source = replace(
+            source,
+            case=replace(source.case, ranges=ranges),
+            intent=build_editorial_intent(product, ranges, brief=source.case.brief),
+        )
+    for asset in source.assets.values():
+        if asset.file_created_at.date() in exports:
+            asset.type = AssetType.VIDEO
+            asset.duration_seconds = 20.0
+            asset.original_file_name = "lapapp.mp4"
+    return replace(
+        source,
+        render_timing=build_editorial_timing_policy(
+            config=source.config, target_seconds=45, memory_type=product, transition="crossfade"
+        ),
+    )
+
+
+YEARS = (2026, 2027, 2028, 2029, 2030)
+SAVED = date(2028, 10, 5)
+
+
+def _busy_years(*without: int) -> list[Day]:
+    """Every year but `without` holds more moments on the day than the film can show."""
+    return [
+        Day(date(y, 10, 5), "Home day", moments=6, starred_moments=frozenset({0}))
+        for y in YEARS
+        if y not in without
+    ]
+
+
+def _of_year(plan, year: int) -> list[dict]:
+    return [c for c in plan["carriers"] if c["taken"].startswith(str(year))]
+
+
+def test_a_years_only_shot_is_swapped_for_another_moment_of_that_year(tmp_path):
+    days = [*_busy_years(2028), Day(SAVED, "Home day"), Day(date(2028, 10, 6), "Next day")]
+
+    plan = _run(_across_years(tmp_path, days, exports=(SAVED,)))
+
+    assert [c["taken"][:10] for c in _of_year(plan, 2028)] == ["2028-10-06"]
+    assert _of_year(plan, 2028)[0]["replaces_edited_export"]
+
+
+def test_a_year_with_nothing_else_keeps_its_saved_clip(tmp_path):
+    days = [*_busy_years(2028), Day(SAVED, "Home day")]
+
+    plan = _run(_across_years(tmp_path, days, exports=(SAVED,)))
+
+    assert [c["taken"][:10] for c in _of_year(plan, 2028)] == ["2028-10-05"]
+
+
+def test_the_first_year_keeps_its_only_clip_even_at_the_opening(tmp_path):
+    first = date(2026, 10, 5)
+
+    plan = _run(
+        _across_years(tmp_path, [*_busy_years(2026), Day(first, "Home day")], exports=(first,))
+    )
+
+    assert plan["carriers"][0]["taken"][:10] == "2026-10-05"
+
+
+def _yearly(carriers, offers, **run) -> PlanRun:
+    return _demote(carriers, offers, era_of=lambda taken: taken[:4], **run)
+
+
+def test_a_year_with_another_shot_still_gives_up_a_suspect_at_the_opening():
+    run = _yearly([_shot("export", 0, **EXPORT), _shot("phone", 5)], [])
+
+    assert [c["asset_id"] for c in run.carriers] == ["phone"]
+
+
+def test_a_refill_the_film_cannot_hold_gives_the_year_its_clip_back():
+    other_year = _shot("other", 0) | {"taken": "2029-04-04T10:00:00+00:00"}
+    long = _shot("long", 6, seconds=7.0, speech_regions=[(0.5, 7.0)])
+
+    run = _yearly([other_year, _shot("export", 5, **EXPORT)], [long], final_content_cap=7.0)
+
+    assert [c["asset_id"] for c in run.carriers] == ["other", "export"]
+    assert [c["asset_id"] for c in run.cut_carriers] == ["long"]
+
+
+def test_a_film_that_promises_no_year_takes_the_first_offer_of_the_pool(tmp_path):
+    """A trip's swap follows funding order wherever it leads, as before."""
+    days = [*_busy_years(2028), Day(SAVED, "Home day")]
+    source = _across_years(tmp_path, days, product="trip", exports=(SAVED,))
+
+    assert voiced_era_of(source.intent) is None
+    plan = _run(source)
+
+    [swapped] = [c for c in plan["carriers"] if c.get("replaces_edited_export")]
+    assert not swapped["taken"].startswith("2028")

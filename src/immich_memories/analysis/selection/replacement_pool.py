@@ -7,7 +7,7 @@ gate and the final duplicate review draw a replacement from when a carrier is re
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -28,14 +28,16 @@ def unfunded_pool(
     stories: Sequence[Mapping[str, Any]],
     choices_of: Mapping[str, list[DepictedChoice]],
     chosen_by_story: Mapping[str, list[str]],
+    weights: Collection[str] = WEIGHED_STORY_WEIGHTS,
 ) -> list[str]:
     """Every distinct moment that never took a slot, in the same priority order the stories
-    were funded in, from a weighed story only: a story the synthesis gave no weight is never
-    the household's own account of the period, and a refill does not make it one."""
+    were funded in, from a weighed story only (``weights``): a story the synthesis gave no
+    weight is never the household's own account of the period, and a refill does not make it
+    one."""
     return [
         c.primary
         for s in stories
-        if s["weight"] in WEIGHED_STORY_WEIGHTS
+        if s["weight"] in weights
         for c in choices_of[s["key"]]
         if c.key not in chosen_by_story[s["key"]]
     ]
@@ -142,6 +144,7 @@ def alternatives_pool(
     include_elsewhere: bool = False,
     partition_of: Callable[[str], str | None] | None = None,
     cut_carriers: Sequence[Mapping[str, Any]] | None = None,
+    era_of: Callable[[str], str | None] | None = None,
 ) -> Callable[[Mapping[str, Any]], list[dict]]:
     """When a carrier is held, offer the same moment's other pictures, then the story's
     unshown moments.
@@ -156,16 +159,22 @@ def alternatives_pool(
     narrower pool) — never from a different partition than the carrier it would replace when
     the product caps carriers per partition, and the pool stops after `MAX_ELSEWHERE_OFFERS`
     moments so one repeat cannot turn into an unbounded run of audience asks.
+
+    ``era_of`` is the partition a film promises a voice to (`film.intent.voiced_era_of`). With
+    it every offer, the story's own included, comes from the carrier's own partition, and the
+    glimpse stories' moments follow the weighed ones: the promise counts them too.
     """
     shown = selection.carriers if cut_carriers is None else cut_carriers
     months_shown = {str(c.get("taken", ""))[:7] for c in shown}
     row_of = period_rows(selection, event_units, anchor_label)
+    waiting = [*selection.unfunded_pool, *(selection.glimpse_pool if era_of else ())]
 
     def pool_for(carrier: Mapping[str, Any]) -> list[dict]:
         own = [
             row
             for a in selection.alternatives_of.get(carrier["asset_id"], [])
             if (row := row_of(a)) is not None
+            and (era_of is None or era_of(str(row["taken"])) == era_of(str(carrier["taken"])))
         ]
         if not include_elsewhere:
             return own
@@ -173,10 +182,10 @@ def alternatives_pool(
         return own + _elsewhere_offers(
             carrier,
             seen,
-            unfunded_pool=selection.unfunded_pool,
+            unfunded_pool=waiting,
             row_of=row_of,
             months_shown=months_shown,
-            partition_of=partition_of,
+            partition_of=era_of or partition_of,
         )
 
     return pool_for
