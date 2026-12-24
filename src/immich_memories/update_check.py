@@ -6,7 +6,7 @@ setting, and a user agent that is just the project name. The running version is 
 with the answer locally, so what the repository learns is that somebody asked.
 
 Releases are not `releases/latest`: that points at whichever release was published last,
-asset releases (`music-v4`, `models-v2`) and the rolling `nightly` included. The list is
+asset releases (`music-v5`, `models-v2`) and the rolling `nightly` included. The list is
 filtered to this app's own version tags and the highest one for the install's channel wins.
 """
 

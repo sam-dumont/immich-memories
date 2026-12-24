@@ -177,13 +177,19 @@ app itself sends nothing: it shows a link. `DO_NOT_TRACK=1`, `IMMICH_MEMORIES_NO
 `immich-memories survey --never` stop it; scheduled runs, `--json`, `--quiet` and CI never ask.
 See [The user survey](../survey.md).
 
-### The bundled music library is music-v4
+### The bundled music library is music-v5
 
-The bundled library moves from `music-v3` to `music-v4`: 63 tracks made with ACE Music V1 Flash,
-96 MB, downloaded once by `immich-memories models fetch` (the Docker image already has it). Until
-you run it on a pip install, films play the older, shorter tracks from the `music` extra. The
-tracks are under MIT-style terms that add one condition: no training or improving an AI model with
-them. The `music-v3/` folder is no longer read and is safe to delete.
+The bundled library is now `music-v5`: 79 tracks made with ACE Music V1 Flash, 30 of them about
+4 minutes long. On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The
+Docker image already has it, which makes the image about 80 MB bigger than in 1.1.
+
+Nothing downloads until you run that command. A `music-v4` library that a 1.2.0 candidate or a
+nightly installed keeps playing until then, offline included, and its folder is safe to delete
+afterwards. Without it, films play the older, shorter tracks from the `music` extra. The
+`music-v3/` folder is no longer read and is safe to delete.
+
+The tracks are under MIT-style terms that add one condition: no training or improving an AI model
+with them.
 
 ### Flash music from a server
 

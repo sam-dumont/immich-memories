@@ -123,10 +123,10 @@ def test_a_bundled_track_is_decoded_for_its_tempo_once_across_films(home, tmp_pa
     # WHY: the ffmpeg decode is the boundary this counts; the cadence choice stays real.
     monkeypatch.setattr(track_tempo, "detect_bpm", measured)
 
-    first_film = track_tempo.track_for_cadence(tracks, cadence_seconds=4.0)
-    second_film = track_tempo.track_for_cadence(tracks, cadence_seconds=4.0)
+    first_film = track_tempo.tracks_on_cadence(tracks, cadence_seconds=4.0)
+    second_film = track_tempo.tracks_on_cadence(tracks, cadence_seconds=4.0)
 
-    assert first_film == second_film == tracks[0]
+    assert first_film == second_film == [tracks[0]]
     assert sorted(decoded) == ["a.mp3", "b.mp3"]
 
 

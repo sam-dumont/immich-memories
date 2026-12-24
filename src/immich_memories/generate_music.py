@@ -304,6 +304,10 @@ def _resolve_bundled_music(
         library=bundled_library,
         cadence_seconds=cadence,
         gate=_style_gate(assembly_clips),
+        # Your own folder holds what you put in it; only the bundle comes in two lengths.
+        film_seconds=None
+        if from_your_folder or video_duration is None
+        else _music_seconds(video_duration),
     )
     if track is None:
         return MusicSelection(None, _music_outcome(warning, f"music_none_{folder}"))
@@ -322,6 +326,13 @@ def _music_outcome(warning: str | None, outcome: str) -> str | None:
     return warning
 
 
+def _music_seconds(video_duration: float) -> float:
+    """How long the music must play: past the film's end, where the mix has faded it out."""
+    from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
+
+    return video_duration + MUSIC_TAIL_SECONDS
+
+
 def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
     """The track, looped onto itself past the film's end when the film outlasts it.
 
@@ -332,10 +343,9 @@ def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
     A track the loop cannot read is left as it is; the mixer then loops it
     with a plain crossfade, still the same piece.
     """
-    from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
     from immich_memories.audio.song_loop import loop_track, plays_for
 
-    needed = video_duration + MUSIC_TAIL_SECONDS
+    needed = _music_seconds(video_duration)
     run_output_dir.mkdir(parents=True, exist_ok=True)
     try:
         if plays_for(track) >= needed:

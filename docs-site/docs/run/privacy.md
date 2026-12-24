@@ -124,7 +124,7 @@ Font files are pinned and digest-checked. A render never fetches a font. Detecto
 off unless allowed; the Compose inference overlay allows them, and the GPU overlay's one-shot
 `immich-memories-caption-models` container fetches the caption model's weights at `compose up`,
 before the captioner starts. `models fetch` and the web UI's **Download models** button run the same
-download on demand, and fetch the 96 MB music library from the project's GitHub releases
+download on demand, and fetch the 200 MB music library from the project's GitHub releases
 (digest-checked, skipped when `audio.no_music` is on; the Docker image already has it). A film
 never downloads music. ACE Music V1 Flash weights come with `make install-flash`; ACE-Step and local Demucs can fetch their own weights on first use.
 Those downloads contain no library data. Local ACE-Step uses app-pinned immutable Hugging Face

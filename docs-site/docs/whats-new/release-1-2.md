@@ -39,8 +39,8 @@ first: a few defaults moved.
   beat. `advanced.ace_step.model_variant: flash` pins it. ACE-Step still works, is deprecated and goes
   in the next major version.
   [Generate a soundtrack](../better/music.md)
-- **A new bundled library, music-v4.** 63 tracks made with Flash, in five moods, trip hop and drum
-  and bass included. [Music](../make/titles-maps-music.md#music)
+- **A new bundled library, music-v5.** 79 tracks made with Flash, in five moods, trip hop and drum
+  and bass included. 30 of them run about 4 minutes, so a long film repeats less. [Music](../make/titles-maps-music.md#music)
 - **Unfinished periods wait.** A film of a period that isn't over, plus 3 days for late uploads, is
   refused with the day it becomes possible. `--allow-unfinished-period` (web: **Make it anyway**)
   makes that one film now. [A period that is not over yet](../make/cli/generate.md#a-period-that-is-not-over-yet)

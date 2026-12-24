@@ -414,14 +414,16 @@ the same way.
 A generator that fails falls through to a bundled track, and the swap shows up as a warning on the
 finished video and in any completion notification, so a dead backend never passes for working music.
 
-The bundled library is 63 tracks in five moods (calm, energetic, happy, nostalgic, tender), about 90 s
-each, made with ACE Music V1 Flash from nothing sampled. The Docker image has it built in; on a pip
-install `immich-memories models fetch` downloads it once (96 MB, checked against a pinned SHA-256).
+The bundled library is 79 tracks in five moods (calm, energetic, happy, nostalgic, tender), 49 of about
+90 s and 30 of about 4 minutes, made with ACE Music V1 Flash from nothing sampled. The Docker image has it built in; on a pip
+install `immich-memories models fetch` downloads it once (200 MB, checked against a pinned SHA-256).
 Until then a film plays the 28 shorter tracks of the `music` extra, which the `all` extra includes.
 `LICENSE-MUSIC` in each archive holds its terms. A pip install with neither renders silent unless you
 pass a file or fill your own music folder.
 
 In a film with photos, the pick prefers a track whose beat lands within 0.2 beats of the photo cadence.
+Before that, the film's planned length decides between the short and the long bundled tracks: a short one
+while it can last until the end, up to about 83 seconds of film, a long one above. Your own folder has no such split.
 A film plays that one track from start to end, and a track from your music folder works the same way.
 When the film outlasts the track, the track loops onto itself. It leaves on a bar line before its outro
 and re-enters on an earlier one, a whole number of bars back, at the pair of bar lines whose
