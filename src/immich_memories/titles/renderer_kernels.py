@@ -23,6 +23,7 @@ from immich_memories.ending_timing import fading, softening
 # Direct `from .kernels import _func` would capture None at import time,
 # so we access them as `kernels._func` at call time instead.
 from . import kernels
+from .behind_text import TEXT_DARKENING
 from .content_background import REVEAL_SECONDS
 from .kernel_blur import AnimatedBlur
 from .kernel_particles import ParticleField
@@ -376,7 +377,7 @@ class KernelTitleRenderer:
 
         if cfg.reverse_blur:
             return  # darkening is for a title's text; an ending only ever gets lighter
-        brightness_delta = -0.15 * blur_mix
+        brightness_delta = -TEXT_DARKENING * blur_mix
         kernels.compiled_apply_color_pulse(self.gpu.frame, brightness_delta, 1.0)
 
     def _blur_for(self, cfg: KernelTitleConfig) -> AnimatedBlur:
