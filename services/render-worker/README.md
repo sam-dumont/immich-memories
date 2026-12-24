@@ -180,7 +180,9 @@ so the worker re-derives none of them.
 location card, `caption` for the text over the picture, `null` for none), and
 `trip_stops` lists the stops of a trip's opening map as `lat`, `lon` and `name`. A request
 without `places` answers 422 and names the field; one that names other clips answers 409.
-`contract_version` 3 is the first with it, and the app refuses a worker on another one.
+`contract_version` 3 is the first with it. `plan.song_cues.bars` lists the song's bar lines
+in seconds of the film, for cuts that prefer them; it is empty without a confirmed map, and
+`contract_version` 4 is the first with it. The app refuses a worker on another version.
 
 `certified_content_intervals` has no default. An envelope that omits the key is
 refused. For a merged Live carrier, send its `editorial_live_manifest` unchanged

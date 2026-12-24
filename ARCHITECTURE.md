@@ -475,7 +475,8 @@ The four core orchestrators and their composed services:
 - `AssemblyEngine` (assembly_engine.py): strategy-based multi-clip assembly
 - `join_policy.py`: the kind of every join (cut, fade, long fade, dip) and the frames it takes; `smart` reads moment, place, day and chapter cards, never chance
 - `split_edits.py`: J and L cuts, pure: where the sound changes hands at each join between two videos, from the speech the cut heard, and the sample windows that keep the film's length; `streaming_audio.py` renders them
-- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo or a shared slot of photos a beat either way, a video or a slot holding one up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat
+- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo or a shared slot of photos a beat either way, a video or a slot holding one up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat; among the lengths with the most joins on a beat, those with more on the song's bar lines win (#3136)
+- `song_cues.py`: `SongCues`, what the cuts take from the song beyond its beat: its bar lines in film seconds, empty without a confirmed map (`audio/song_map.confirmed_bar_lines`)
 - `beat_layout.py`: runs `beat_cuts` on the film as it will be composed (`timeline_preview.film_sequence`), before the title borrows the first clip's opening and the ending the last clip's close, so a still it redraws is drawn once and the title plays from that drawing; `TitleInserter` calls it on every film
 - `margin_sound.py`: a video cut's sound beyond its window, kept beside the segment at preparation (and banked with it), and where the picture's sound sits in it, found by matching the sound itself
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
@@ -580,8 +581,8 @@ these helper modules:
 - `generate_music.py`: music resolution, AI generation, audio mixing
 - `generate_music_first.py`: the film's music, made or chosen before the film is drawn from the
   cut's layout (`remote_render_plan.planned_cut`, `remote_render.expected_film`), and its
-  beats (`audio/beat_grid.music_beats`); assembly moves joins onto them (#2473), on the worker
-  too, and the same track is mixed in after the render
+  beats (`audio/beat_grid.music_beats`) and confirmed bar lines (`SongCues`); assembly moves joins
+  onto them (#2473, #3136), on the worker too, and the same track is mixed in after the render
 - `generate_privacy.py`: GPS anonymization, fake names/cities, trip titles
 - `generate_settings.py`: assembly/title settings, assembler creation; owns temporary bundled-music work through mixing
 - `generate_render.py`: local source preparation/assembly or configured worker handoff
@@ -1028,6 +1029,7 @@ src/immich_memories/
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
 │   ├── beat_cuts.py            # joins moved onto the music's beat
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
+│   ├── song_cues.py            # the song's bar lines, as the beat pass takes them
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── shot_layout.py          # shared slots: neighbouring shots of the canvas's other shape, two or three to a canvas, at most one page in six, and their cells
 │   ├── shot_faces.py           # where a shot's faces sit, read once per run for the shots that could share a slot

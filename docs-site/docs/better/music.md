@@ -55,7 +55,7 @@ The film chooses the key and a 4/4 meter, as for every generator. Flash plans th
 
 ### The score and the song map
 
-Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. The cut doesn't read the map.
+Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. When the map's downbeat is confirmed, the [cuts prefer its bar lines](../make/titles-maps-music.md#cuts-on-the-beat). The sections aren't used by the cut.
 
 Every time in the map comes from the audio. The beats are the ones that place the cuts. Which beat opens a bar comes from the score's notes: the app listens for them, because Flash starts its audio partway into the first bar it wrote. Where a tune comes round twice a bar, the score's chords settle which half. `downbeat_confirmed` says the kick drum agrees: its loudest beat is the one the notes call first. Without it, the bar lines are the score's word alone.
 

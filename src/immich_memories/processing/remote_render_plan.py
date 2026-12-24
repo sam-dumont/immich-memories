@@ -22,7 +22,8 @@ if TYPE_CHECKING:
 # What the app and a worker must agree on beyond the app version (nightlies share one).
 # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
 # v3: the plan carries the film's place texts; the worker names none itself (#3245).
-RENDER_CONTRACT_VERSION = 3
+# v4: the plan carries the song's bar lines beside its beats (#3136).
+RENDER_CONTRACT_VERSION = 4
 
 
 def build_render_request(params: GenerationParams) -> dict:
@@ -54,6 +55,7 @@ def build_render_request(params: GenerationParams) -> dict:
         **render_access(params, clips),
         "plan": cut["plan"]
         | {"beats": list(params.beat_times), "beat_period": params.beat_period}
+        | {"song_cues": {"bars": list(params.song_cues.bars)}}
         | slots,
         "places": _places_request(params, cut, slots.get("shared_slots", ())),
         "memory": {
