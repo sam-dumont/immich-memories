@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
+from datetime import datetime, timedelta
 from typing import Any
 
 from immich_memories.analysis.clips.budget import hold_floor
@@ -37,10 +38,13 @@ def trim_to_timing_budget(
 
     * an unstarred shot of a story above its share that has another, the furthest above first;
     * a starred one, while the story stays above its share without it;
-    * then by weight: the least weighed story first, and inside a story its latest picture; a
-      story's only picture goes only when no lighter story still has one. Stories level with
-      their share are all decided here;
+    * then by weight: the least weighed story first; a story's only picture goes only when no
+      lighter story still has one. Stories level with their share are all decided here;
     * last, a starred shot of a story below its share.
+
+    Of the shots a story may give, they leave evenly along its span: a day keeps its only shot
+    while another day has several, an unstarred shot goes before a starred one, then the fullest
+    day gives, and in it the shot with the closest neighbours (`_Span`).
 
     A protected carrier (one the owner required) is never a victim; when only those remain the trim stops.
     A favourite is never a victim while a picture nothing vouches for (`vouched`) remains: the
@@ -113,9 +117,12 @@ def _victim(
     if best[-1] >= 14 and len(kept) == 1:
         return None  # the dominant story's only picture stays whatever the budget says
     tied = [c for rank, c in ranked if rank == best]
+    span = _Span(kept)
     if best[2] < _BY_WEIGHT:
-        return _over_its_share(tied, kept, held)
-    victim = max(tied, key=lambda c: c.get("taken") or "")  # latest first
+        return _over_its_share(tied, kept, held, span)
+    # Between stories level with each other, the one that ends last gives, as it always has.
+    giving = story_of(max(tied, key=lambda c: c.get("taken") or ""))
+    victim = min((c for c in tied if story_of(c) == giving), key=span.turn)
     stories.give_up_a_shot(story_of(victim))
     return victim
 
@@ -136,17 +143,53 @@ def _sum_of_holds(carriers: list[dict]) -> float:
     return sum(c["seconds"] for c in carriers)
 
 
-def _over_its_share(tied: list[dict], kept: list[dict], held: Mapping[str, float]) -> dict:
+class _Span:
+    """Where the kept shots lie in time, and which of them leaves the smallest hole."""
+
+    def __init__(self, kept: Sequence[Mapping[str, Any]]) -> None:
+        times = sorted(_when(c) for c in kept)
+        self._shots_on = Counter(when.date() for when in times)
+        # From the shot before to the one after: what the film would skip without this one.
+        # Nothing lies past its first and last shots, so those open the widest hole.
+        self._hole = {
+            when: after - before
+            for before, when, after in zip(times, times[1:], times[2:], strict=False)
+        }
+
+    def empties_its_day(self, c: Mapping[str, Any]) -> bool:
+        return self._shots_on[_when(c).date()] == 1
+
+    def turn(self, c: Mapping[str, Any]) -> tuple:
+        """Sorts the shot to leave first; between equals, the latest."""
+        when = _when(c)
+        return (
+            self.empties_its_day(c),
+            bool(c.get("favourite")),
+            -self._shots_on[when.date()],
+            self._hole.get(when, timedelta.max),
+            datetime.max - when,
+        )
+
+
+def _when(c: Mapping[str, Any]) -> datetime:
+    taken = c.get("taken")
+    return datetime.fromisoformat(str(taken)).replace(tzinfo=None) if taken else datetime.min
+
+
+def _over_its_share(
+    tied: list[dict], kept: list[dict], held: Mapping[str, float], span: _Span
+) -> dict:
     """The shot a story above its share gives up: never its only moving one while a still can
-    go, and the longest, so the fewest leave."""
+    go, nor a day's only one while another day has several, and the longest, so the fewest leave."""
     story = story_of(tied[0])
     moving = [c for c in kept if story_of(c) == story and c.get("kind") in _MOVING_KINDS]
-    return max(
+    return min(
         tied,
         key=lambda c: (
-            not (len(moving) == 1 and c is moving[0]),
-            held[c["asset_id"]],
-            c.get("taken") or "",
+            len(moving) == 1 and c is moving[0],
+            span.empties_its_day(c),
+            -held[c["asset_id"]],
+            span.turn(c),
         ),
     )
 

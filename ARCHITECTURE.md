@@ -770,7 +770,8 @@ src/immich_memories/
 │   │   ├── capacity.py         # A story's capacity: capture groups offered, folded to what it can show
 │   │   │                       # distinctly (the final review's own hash+scene rule), but only for a
 │   │   │                       # story whose unfolded grant would have exceeded that; a clean story's
-│   │   │                       # allocation is untouched
+│   │   │                       # allocation is untouched; a story given the freed slots keeps every
+│   │   │                       # moment on offer and is held to its grant by count (`PartitionedSlots.hold_to`)
 │   │   ├── carrier.py          # A playable picture bound to its own story context
 │   │   ├── carriers.py         # From funded stories to admitted carriers.
 │   │   ├── completion.py       # Stop marginal reserve search using the duration of already retained pictures.
@@ -796,7 +797,10 @@ src/immich_memories/
 │   │   ├── story_planner.py    # Story-first selection over reusable episode assessments.
 │   │   ├── story_time.py       # Each story's share of the film's seconds, from the shots its weight was given:
 │   │   │                       # who pays when the film is over its length, who grows first when it is short
-│   │   ├── trim.py             # The allocation in reverse when the production budget is tighter
+│   │   ├── take_order.py       # The order the rules take a story's moments in: spread by tier, and one of
+│   │   │                       # each day first in a story held to its grant
+│   │   ├── trim.py             # The allocation in reverse when the production budget is tighter: which story
+│   │   │                       # gives, then which of its shots, evenly along its days
 │   │   ├── unused_reasons.py   # The planning rule that left each unused picture of a story out
 │   │   └── vote.py             # The two-order model vote that decides which depicted moments tell a story.
 │   ├── stories/                # The period account read into weighed stories, by a model or by the rules reader.

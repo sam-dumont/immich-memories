@@ -67,9 +67,13 @@ measured) drops whole shots, in this order:
    It gives its longest, and never its only moving shot while a still can go.
 2. A starred shot of such a story, while the story stays above its share without it.
 3. By weight, lightest story first: `none` and `glimpse` stories, then the extra shots of the lightest
-   story, then its only shot, and the heaviest story's only shot last. Inside one story the latest shot
-   goes first. When every story is level with its share, this is the whole rule.
+   story, then its only shot, and the heaviest story's only shot last. When every story is level with its share, this is the whole rule.
 4. A starred shot of a story below its share, last of all.
+
+Inside the story that gives, shots leave evenly along its days. A day keeps its only shot while another
+day has several to give. After that an unstarred shot goes before a starred one, the fullest day gives
+first, and in that day the shot closest in time to its neighbours goes. A sixteen-day trip that has to
+lose ten shots still shows its last day.
 
 A picture passed with `generate --include` is never dropped, and a favourite is never
 dropped while a shot nothing vouches for (no star, no recorded video, nobody Immich knows, not included with `--include`)

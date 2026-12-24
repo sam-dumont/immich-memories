@@ -253,7 +253,7 @@ def _weekend_and_trip(**weekend):
 def test_the_trim_takes_from_the_story_using_the_time_not_the_lighter_one():
     kept, dropped = trim_to_timing_budget(_weekend_and_trip(), lambda _cut: 43.0, 3.5)
 
-    assert [c["asset_id"] for c in dropped] == ["w2"]
+    assert [c["asset_id"] for c in dropped] == ["w1"]  # the middle day, not the last
     assert sum(c["story_episode"] == "trip" for c in kept) == 4
 
 
@@ -270,7 +270,7 @@ def test_a_story_over_its_share_gives_up_an_unstarred_shot_and_keeps_its_only_vi
         *(_shot(f"o{n}", f"outing{n}", 4.0, day=10 + n) for n in range(6)),
     ]
     _kept, dropped = trim_to_timing_budget(film, lambda _cut: 37.0, 3.5)
-    assert [c["asset_id"] for c in dropped] == ["w1"]
+    assert [c["asset_id"] for c in dropped] == ["w0"]
 
 
 def test_a_favourite_stays_while_a_shot_nothing_vouches_for_is_in_the_film():
@@ -289,7 +289,7 @@ def test_a_balanced_film_is_trimmed_by_weight_as_ever():
         _shot("g", "glance", 4.0, weight="glimpse", day=20),
     ]
     _kept, dropped = trim_to_timing_budget(film, lambda _cut: 5 * 3.5, 3.5)
-    assert [c["asset_id"] for c in dropped] == ["g", "m2", "m1", "d5", "d4"]
+    assert [c["asset_id"] for c in dropped] == ["g", "m1", "m0", "d4", "d2"]
 
 
 def test_the_shave_shortens_the_story_furthest_above_its_share():

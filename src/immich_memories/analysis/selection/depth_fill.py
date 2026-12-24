@@ -171,6 +171,16 @@ class DepthFill:
         eras = {voice_of(c["taken"]) for c in host.carriers if c["story_episode"] == s["key"]}
         return eras.pop() if len(eras) == 1 else None
 
+    def _moments_within_grant(self, s) -> list[DepictedChoice]:
+        """Every moment of the story, or only the ones it shows once a story held to its grant
+        (`PartitionedSlots.hold_to`) has shown that many: what is left is further frames."""
+        choices = self._host.choices_of[s["key"]]
+        most = self._host.parts.most_moments(s["key"])
+        chosen = set(self._host.chosen_by_story[s["key"]])
+        if most is None or len(chosen) < most:
+            return choices
+        return [c for c in choices if c.key in chosen]
+
     def _offerable(self, s) -> list[DepictedChoice]:
         """This story's moments, holding only the pictures that could carry a frame.
 
@@ -182,7 +192,7 @@ class DepthFill:
         moment already in the cut.
         """
         host = self._host
-        choices = host.choices_of[s["key"]]
+        choices = self._moments_within_grant(s)
         if not host._mechanical_picks:
             return choices
         host.gate.ensure([a for c in choices for a in c.members if host.free(a)])

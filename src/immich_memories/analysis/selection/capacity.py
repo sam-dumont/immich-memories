@@ -216,7 +216,8 @@ def capacity_choices(
     same `parts.allocate` call the rest of the film already runs). Only a story whose grant
     this way exceeds its distinct count is capped and folded; the slack it frees moves to a
     weighed story with unused raw room, in funding order (`_spill_folded_slack`), never by
-    asking `parts.allocate` again with anyone's capacity changed.
+    asking `parts.allocate` again with anyone's capacity changed. The story that receives it
+    still offers all its moments, and `parts` holds it to its new grant (`hold_to`).
 
     The third value is the set of stories a depth frame can still be refused on scene print
     alone (`LookAlikeCheck.shows_something_new`): the ones the fold touched, and the ones
@@ -249,18 +250,18 @@ def capacity_choices(
     if all(len(distinct[s["key"]]) == len(offered[s["key"]]) for s in stories):
         return offered, groups_offered, saturated
     final_grant, over_granted = _spill_folded_slack(stories, pre_grant, offered, distinct)
+    # A recipient keeps every moment it offers; only how many of them it may use is bounded, or
+    # the moments past its grant, its last days, would leave before any pick. A story neither
+    # folded nor spilled into is not held to anything, so nothing about it moves.
+    parts.hold_to(
+        {
+            key: grant
+            for key, grant in final_grant.items()
+            if key not in over_granted and pre_grant[key] != grant < len(offered[key])
+        }
+    )
     gated = {
-        s["key"]: (
-            distinct[s["key"]]
-            if s["key"] in over_granted
-            # A recipient's own raw choices never changed; only how many of them it may use
-            # did, so its pool is bounded there and nowhere else moves. A story neither folded
-            # nor spilled into keeps its exact, untouched choices: this is the one guarantee
-            # that matters most, since every other story in the film is one of these.
-            else offered[s["key"]][: final_grant[s["key"]]]
-            if final_grant[s["key"]] != pre_grant[s["key"]]
-            else offered[s["key"]]
-        )
+        s["key"]: (distinct[s["key"]] if s["key"] in over_granted else offered[s["key"]])
         for s in stories
     }
     return gated, groups_offered, frozenset(over_granted) | saturated

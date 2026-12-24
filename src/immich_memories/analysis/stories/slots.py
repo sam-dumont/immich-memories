@@ -244,6 +244,7 @@ def allocate_partition_slots(
     used: Mapping[str | None, int],
     already: Mapping[str, int] | None = None,
     capped_depth: bool = False,
+    most: Mapping[str, int] | None = None,
 ) -> tuple[dict[str, int], dict[str, dict[str | None, int]]]:
     """Reserve physical partition capacity in the existing story priority order."""
     reserved: dict[str | None, int] = dict(used)
@@ -265,6 +266,7 @@ def allocate_partition_slots(
         key: sum(map(len, parts.values())) + (already or {}).get(key, 0)
         for key, parts in choices.items()
     }
+    capacity |= {key: min(capacity[key], count) for key, count in (most or {}).items()}
     counts = allocate_slots(
         stories,
         slots,
@@ -303,6 +305,16 @@ class PartitionedSlots:
         self._voiced = voiced
         self._every_era_speaks = every_era_speaks
         self._even_eras = even_eras
+        self._most_moments: dict[str, int] = {}
+
+    def hold_to(self, most_moments: Mapping[str, int]) -> None:
+        """Stories whose grant is settled below the moments they offer: every moment stays on
+        offer, and no allocation gives the story more than this many of them."""
+        self._most_moments = dict(most_moments)
+
+    def most_moments(self, story_key: str) -> int | None:
+        """How many moments a story held to its grant may show; None for every other story."""
+        return self._most_moments.get(story_key)
 
     @property
     def every_era_speaks(self) -> bool:
@@ -461,7 +473,10 @@ class PartitionedSlots:
             counts = allocate_slots(
                 stories,
                 budget,
-                {k: len(v) for k, v in capacity_choices.items()},
+                {
+                    k: min(len(v), self._most_moments.get(k, len(v)))
+                    for k, v in capacity_choices.items()
+                },
                 already=already,
                 era_of=eras,
                 pool_is_subject=self._every_era_speaks,
@@ -481,4 +496,5 @@ class PartitionedSlots:
             used=used,
             already=already,
             capped_depth=self.story_shares,
+            most=self._most_moments,
         )
