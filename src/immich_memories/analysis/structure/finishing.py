@@ -14,6 +14,7 @@ import time
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
+from itertools import zip_longest
 from operator import itemgetter
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,11 @@ from immich_memories.analysis.film.intent import voiced_era_of
 from immich_memories.analysis.film.intent_validation import MIN_CARRIERS
 from immich_memories.analysis.film.material import Material, UnitBuilder, Wall
 from immich_memories.analysis.selection.completion import RetainedMotion
-from immich_memories.analysis.selection.final_hash_review import Admits, review_cut_by_cached_hashes
+from immich_memories.analysis.selection.final_hash_review import (
+    Admits,
+    Voices,
+    review_cut_by_cached_hashes,
+)
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
@@ -330,28 +335,40 @@ def replacement_offers(pool_for: Callable[[Mapping[str, Any]], Sequence[Mapping[
     return offers
 
 
-def _settle_replacements(run: PlanRun, ports: StructurePlannerPorts, added: Sequence[str]) -> None:
+def _settle_replacements(
+    run: PlanRun,
+    ports: StructurePlannerPorts,
+    added: Mapping[str, dict | None],
+    *,
+    stage: str,
+    era_of: Callable[[str], str | None] | None,
+) -> set[str]:
     """A refilled slot arrives after motion was resolved and the budget settled.
 
     Its picture is resolved like any other retained unit, and the film is fitted to the cap
     it was already fitted to, so a replacement cannot buy the film length the trim refused.
+
+    `added` maps each new shot to the one `stage` took out for it, None for one that took
+    nobody's place. A partition the film promises a voice to (`era_of`) never pays for a refill
+    that does not fit: the shot it replaced comes back when the partition has no other. The
+    ids of the shots that came back are returned.
     """
+    back: set[str] = set()
     if not added:
-        return
-    filled = set(added)
+        return back
     retained = RetainedMotion(ports.resolve_motion, run.bind_stitch)
     resolved = {
-        c["asset_id"]: c for c in retained([c for c in run.carriers if c["asset_id"] in filled])
+        c["asset_id"]: c for c in retained([c for c in run.carriers if c["asset_id"] in added])
     }
     run.carriers = [resolved.get(c["asset_id"], c) for c in run.carriers]
     if run.final_content_cap <= 0:
-        return
+        return back
     run.shave()
     # A refill whose own minimum hold (a sentence it cannot cut) runs past the room its slot
     # left does not come in: the removal stands and the slot stays empty, latest refill first.
-    for asset in reversed(added):
+    for asset, replaced in reversed(list(added.items())):
         if run.screen_seconds() <= run.final_content_cap:
-            return
+            break
         refill = next((c for c in run.carriers if c["asset_id"] == asset), None)
         if refill is None:
             continue
@@ -363,7 +380,20 @@ def _settle_replacements(run: PlanRun, ports: StructurePlannerPorts, added: Sequ
                 "review_stage": "final-duplicates",
             }
         )
+        if replaced is not None and _was_the_only_voice(replaced, run.carriers, era_of):
+            back.add(replaced["asset_id"])
+            run.carriers = sorted([*run.carriers, replaced], key=itemgetter("taken"))
         run.shave()
+    run.cut_carriers = [
+        c for c in run.cut_carriers if c["asset_id"] not in back or c.get("review_stage") != stage
+    ]
+    return back
+
+
+def _was_the_only_voice(
+    shot: dict, rest: Sequence[dict], era_of: Callable[[str], str | None] | None
+) -> bool:
+    return shot["asset_id"] in sole_era_shots([*rest, shot], era_of)
 
 
 def final_duplicate_review(
@@ -380,13 +410,17 @@ def final_duplicate_review(
     prepare: Callable[[Sequence[Mapping[str, Any]]], object] | None = None,
     frame_quality: Callable[[str], tuple[int, float] | None] = lambda _asset: None,
     requested_seconds: float = 0.0,
+    voices: Voices | None = None,
 ) -> None:
     """Audit the completed film, including later contributions and the actual
     resolved render kinds. Nothing may refill a removed duplicate afterward.
 
     A close family member's only shot never leaves: the review keeps it ahead of its
     look-alike. Every refill passes shared candidate admission against the actual cut,
-    including fresh standing and audience facts. A refusal leaves the next offer its turn."""
+    including fresh standing and audience facts. A refusal leaves the next offer its turn.
+
+    Nor does the only shot of a partition the film promises a voice to (`voices`), unless
+    another picture of that partition takes its place and the film can hold it."""
     protected = sorted(
         (prior_assets - set(prior.get("review_proposed_assets", [])) if prior else set())
         | set(owner_required)
@@ -411,6 +445,7 @@ def final_duplicate_review(
         # Requested duration is a ceiling. A repeated scene cannot earn its place just
         # because distinct replacements ran out; the intent check reports the shortfall.
         content_floor=0.0,
+        voices=voices,
     )
     # Refinement must retain the draft's explicit starred-twin history. The
     # invariant checker still requires its keeper to survive in the final cut.
@@ -434,9 +469,22 @@ def final_duplicate_review(
         for carrier in (*before_duplicates, *refilled)
         if carrier["asset_id"] in removed
     )
-    _settle_replacements(
-        run, ports, [row["replacement"] for row in removed.values() if "replacement" in row]
+    by_asset = {carrier["asset_id"]: carrier for carrier in before_duplicates}
+    back = _settle_replacements(
+        run,
+        ports,
+        {
+            row["replacement"]: by_asset[asset]
+            for asset, row in removed.items()
+            if "replacement" in row
+        },
+        stage="final-duplicates",
+        era_of=voices.era_of if voices else None,
     )
+    for name in ("removals", "collapsed_favourites") if back else ():
+        run.final_duplicates[name] = [
+            row for row in run.final_duplicates[name] if row["asset_id"] not in back
+        ]
 
 
 EXPORT_REPLACED = (
@@ -467,7 +515,7 @@ def demote_edited_exports(
     when it promises none. A saved clip beats a missing year: a partition's only shot stays,
     even at the opening, and comes back when the film can't hold what replaced it.
     """
-    replaced: dict[str, dict] = {}
+    replaced: dict[str, dict | None] = {}
     for carrier in [c for c in run.carriers if c.get("edited_export") and not c.get("favourite")]:
         shown = {c["asset_id"] for c in run.carriers}
         rest = [c for c in run.carriers if c is not carrier]
@@ -489,9 +537,7 @@ def demote_edited_exports(
             break
     run.carriers.sort(key=itemgetter("taken"))
     _drop_suspects_at_the_opening(run, era_of)
-    _settle_replacements(run, ports, list(replaced))
-    if era_of is not None:
-        _voices_given_back(run, replaced, era_of)
+    _settle_replacements(run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=era_of)
 
 
 def _drop_suspects_at_the_opening(run: PlanRun, era_of: Callable[[str], str | None] | None) -> None:
@@ -506,26 +552,6 @@ def _drop_suspects_at_the_opening(run: PlanRun, era_of: Callable[[str], str | No
             run.carriers.pop(0)
             | {"reason": EXPORT_WOULD_OPEN, "review_stage": EDITED_EXPORTS_STAGE}
         )
-
-
-def _voices_given_back(
-    run: PlanRun, replaced: Mapping[str, dict], era_of: Callable[[str], str | None]
-) -> None:
-    """Put a suspect back when its refill did not fit and its partition has no other shot."""
-    shown = {c["asset_id"] for c in run.carriers}
-    voiced = {era_of(str(c["taken"])) for c in run.carriers}
-    for refill, carrier in replaced.items():
-        era = era_of(str(carrier["taken"]))
-        if refill in shown or era is None or era in voiced:
-            continue
-        voiced.add(era)
-        run.carriers.append(carrier)
-        run.cut_carriers = [
-            c
-            for c in run.cut_carriers
-            if (c["asset_id"], c.get("review_stage")) != (carrier["asset_id"], EDITED_EXPORTS_STAGE)
-        ]
-    run.carriers.sort(key=itemgetter("taken"))
 
 
 def frame_quality_of(source) -> Callable[[str], tuple[int, float] | None]:
@@ -543,14 +569,19 @@ def frame_quality_of(source) -> Callable[[str], tuple[int, float] | None]:
 
 
 def seat_again_after_review(
-    run: PlanRun, ports: StructurePlannerPorts, seat: Callable[[list[dict]], list[dict]]
+    run: PlanRun,
+    ports: StructurePlannerPorts,
+    seat: Callable[[list[dict]], list[dict]],
+    *,
+    era_of: Callable[[str], str | None] | None = None,
 ) -> None:
     """Seat a close family member again when a pass after the seat took their only shot.
 
     The seat runs on the draft; the audience gate, the timing trim and the duplicate reviews
     all come after it and can each remove a frame. The finished film is checked once more, a
     frame that gives up its place is on the cut record, and a new seat is resolved and fitted
-    like any refilled slot.
+    like any refilled slot. When the film can't hold it, a partition the film promises a voice
+    to (`era_of`) gets the only shot it gave up back.
     """
     before = run.carriers
     seated = seat(before)
@@ -566,7 +597,18 @@ def seat_again_after_review(
         if carrier["asset_id"] not in kept
     )
     run.carriers = sorted(seated, key=lambda c: str(c.get("taken", "")))
-    _settle_replacements(run, ports, [c["asset_id"] for c in seated if c["asset_id"] not in known])
+    # A seat takes the position of the frame that gave up its place; the others are appended.
+    _settle_replacements(
+        run,
+        ports,
+        {
+            new["asset_id"]: old
+            for old, new in zip_longest(before, seated)
+            if new["asset_id"] not in known
+        },
+        stage="family-seat",
+        era_of=era_of,
+    )
 
 
 def trim_to_timing(

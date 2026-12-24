@@ -46,6 +46,7 @@ from immich_memories.analysis.film.material import (
 from immich_memories.analysis.llm import metrics as llm_metrics
 from immich_memories.analysis.selection.candidates import story_candidates
 from immich_memories.analysis.selection.final_hash_review import (
+    Voices,
     hash_repeat_relation,
     scene_pair_relation,
 )
@@ -502,19 +503,14 @@ def _select(
         if partition_limit is not None
         else None
     )
+    era_of = voiced_era_of(source.intent)
+    refills = partial(_refills_for_the_cut, run, selection, material, wall, partition_of_taken)
     final_duplicate_review(
         run,
         ports,
-        replacements_for=replacement_offers(
-            alternatives_pool(
-                selection,
-                material.units,
-                wall.anchor_label,
-                include_elsewhere=True,
-                partition_of=partition_of_taken,
-                cut_carriers=run.carriers,
-            )
-        ),
+        # Any year may refill a repeat, except one that is a promised year's only shot.
+        replacements_for=refills(None),
+        voices=Voices.promised(era_of, refills(era_of)),
         prior=source.prior_plan,
         prior_assets=prior_assets,
         owner_required=source.owner_required_asset_ids,
@@ -526,21 +522,10 @@ def _select(
     )
     run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
     announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)
-    era_of = voiced_era_of(source.intent)
     demote_edited_exports(
         run,
         ports,
-        replacements_for=replacement_offers(
-            alternatives_pool(
-                selection,
-                material.units,
-                wall.anchor_label,
-                include_elsewhere=True,
-                partition_of=partition_of_taken,
-                cut_carriers=run.carriers,
-                era_of=era_of,
-            )
-        ),
+        replacements_for=refills(era_of),
         admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
         era_of=era_of,
     )
@@ -558,6 +543,7 @@ def _select(
             cut,
             record=lambda _name, audit: record_story("family-seat-after-review", audit),
         ),
+        era_of=era_of,
     )
     record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
@@ -600,6 +586,24 @@ def _select(
         ladder_reads=0,
         carriers_at_selection=carriers_at_selection,
         softness=softness,
+    )
+
+
+def _refills_for_the_cut(
+    run: PlanRun, selection, material: Material, wall: Wall, partition_of, era_of
+):
+    """What may take a slot of the cut as it stands: any partition's pictures, or with `era_of`
+    only those of the partition the slot speaks for."""
+    return replacement_offers(
+        alternatives_pool(
+            selection,
+            material.units,
+            wall.anchor_label,
+            include_elsewhere=True,
+            partition_of=partition_of,
+            cut_carriers=run.carriers,
+            era_of=era_of,
+        )
     )
 
 

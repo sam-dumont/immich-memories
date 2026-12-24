@@ -46,7 +46,8 @@ end up in no shot. The seat fixes that on every tier (`structure/family_seat.py`
   starred frame. If admission refuses it, the next eligible frame gets its chance.
 - **Whose place.** Added when the film has a slot and the time for one more shot. Otherwise it
   replaces the weakest shot of that story, or else the film's weakest shot in a story that keeps
-  another one. A favourite, another seat, or someone's only close-family shot is never displaced.
+  another one. A favourite, another seat, or someone's only close-family shot is never displaced. In
+  a film that shows every year, neither is a year's only shot, except by a frame of the same year.
 
 The seat survives the passes after it. The duplicate review never removes a close family member's
 only shot: of two look-alikes, the other one leaves, and a refill must still show them. When
@@ -247,8 +248,10 @@ Photo), then a close family member's only shot, then (between two favourites) th
 faces Immich found and then the sharper, then the earlier one. A moving frame is never a
 repeat of a still. A scene repeat leaves even when no distinct replacement remains and the film
 is short of its requested duration. Its slot goes to an eligible refill when there is one.
-The one limit for two starred twins: a twin never leaves unreplaced when the film would then hold no shot at all,
-the only point where it makes no film. The record names each such pair under `collapsed_favourites`. Every
+In a film that shows every year, a repeat that is a year's only shot leaves only for another picture
+of that year; without one the film can hold, it stays, starred twin or not. Apart from that, a starred
+twin stays unreplaced only when the film would otherwise hold no shot at all, the only point where it
+makes no film. The record names each such pair under `collapsed_favourites`. Every
 replacement passes the family-viewing gate first. The `final_duplicate_review` record lists each
 removal, the distance or cosine behind it, and who kept the slot.
 

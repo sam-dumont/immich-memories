@@ -20,7 +20,8 @@ hash: across stories, within two weeks, because that is where such a repeat sits
 A close family member's only shot in the cut never leaves it: of a pair where one frame is
 somebody's only appearance, the other frame goes, a refill must still show them, and when
 neither can happen both frames stay. A seat given to someone the period is full of is not
-taken back by a pass that only asked whether two frames look alike.
+taken back by a pass that only asked whether two frames look alike. The only shot of a year,
+in a film that promises every year one, leaves only for another picture of that year.
 
 A refused frame does not simply leave a hole. The film asks the moment it came from for
 another picture, then the story for a moment it has not shown, and only takes the shortfall
@@ -32,6 +33,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 from collections.abc import Callable, Collection, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache, partial
 from operator import itemgetter
@@ -48,6 +50,7 @@ from immich_memories.analysis.corpus.moment_grouping import MOMENT_WINDOW_MINUTE
 from immich_memories.analysis.lookahead import Lookahead
 from immich_memories.analysis.selection.lookalike import MOTION_KINDS
 from immich_memories.analysis.selection.repeat_exemptions import repeat_may_be_refused
+from immich_memories.analysis.selection.trim import sole_era_shots
 
 POLICY = "final-cached-hash-duplicates-v2"
 
@@ -336,6 +339,7 @@ def _refill(
 
 
 FamilyOf = Callable[[str], Collection[str]]
+OffersFor = Callable[[Mapping[str, Any]], Sequence[tuple[str, Mapping[str, Any]]]]
 Admits = Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], bool]
 
 
@@ -351,6 +355,23 @@ def _admit_all(_row: Mapping[str, Any], _cut: Sequence[Mapping[str, Any]]) -> bo
     return True
 
 
+@dataclass(frozen=True)
+class Voices:
+    """A film's promise that every partition (a year) has a shot: the partition of a capture
+    time (`film.intent.voiced_era_of`), and what may replace a partition's only shot, all of it
+    from that partition."""
+
+    era_of: Callable[[str], str | None]
+    offers_for: OffersFor
+
+    @classmethod
+    def promised(
+        cls, era_of: Callable[[str], str | None] | None, offers_for: OffersFor
+    ) -> Voices | None:
+        """The promise, or None for a film that makes none."""
+        return cls(era_of, offers_for) if era_of is not None else None
+
+
 class _Cut:
     """The film as the review settles it, one carrier at a time in keeping order."""
 
@@ -364,8 +385,10 @@ class _Cut:
         admits: Admits = _admit_all,
         film_floor: tuple[int, float] = (0, 0.0),
         prepare: Callable[[Sequence[Mapping[str, Any]]], object] | None = None,
+        voices: Voices | None = None,
     ) -> None:
         self.prepare = prepare
+        self.voices = voices
         self.family_of = family_of
         self.film_floor = film_floor
         self.shown = len(carriers)
@@ -398,21 +421,16 @@ class _Cut:
             removal["same_scene"] = round(similarity, 3)
         twin = self._starred_twin(carrier, keeper)
         alone = {p for p in set(self.family_of(carrier["asset_id"])) if self.shots[p] == 1}
+        voice = self._only_voice(carrier)
+        offered = voice.offers_for(carrier) if voice else offers()
         refilled = self._take_refill(
-            carrier, self._offers(offers(), twin=twin, alone=alone), removal
+            carrier, self._offers(offered, twin=twin, alone=alone), removal
         )
-        if not refilled and alone:
+        if not refilled and (alone or voice):
             self.kept.append(carrier)
             self.kept_only_shots.append(carrier["asset_id"])
             return
-        if not refilled and (
-            (
-                similarity is not None
-                and not twin
-                and self.content - _seconds(carrier) < self.content_floor
-            )
-            or (twin and self._below_the_film_floor(carrier))
-        ):
+        if not refilled and self._film_needs(carrier, twin=twin, by_scene=similarity is not None):
             self.kept.append(carrier)
             return
         self.content -= _seconds(carrier)
@@ -422,6 +440,20 @@ class _Cut:
         self.removals.append(removal)
         if twin:
             self.collapsed.append(removal)
+
+    def _only_voice(self, carrier: Mapping[str, Any]) -> Voices | None:
+        """The film's promise, when this is its partition's only shot in the cut."""
+        if self.voices is None:
+            return None
+        cut = [carrier, *self.kept, *self.pending.values()]
+        sole = sole_era_shots(cut, self.voices.era_of)
+        return self.voices if carrier["asset_id"] in sole else None
+
+    def _film_needs(self, carrier: Mapping[str, Any], *, twin: bool, by_scene: bool) -> bool:
+        """Whether the film is too short to lose this repeat with nothing in its slot."""
+        if twin:
+            return self._below_the_film_floor(carrier)
+        return by_scene and self.content - _seconds(carrier) < self.content_floor
 
     def _below_the_film_floor(self, carrier: Mapping[str, Any]) -> bool:
         """Whether this shot leaving unreplaced would leave too little for any film at all."""
@@ -482,6 +514,7 @@ def review_cut_by_cached_hashes(
     frame_quality: FrameQuality = _no_quality,
     film_floor: tuple[int, float] = (0, 0.0),
     prepare: Callable[[Sequence[Mapping[str, Any]]], object] | None = None,
+    voices: Voices | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Drop the frames of a finished cut that repeat one it already holds, and refill the slot.
 
@@ -498,6 +531,9 @@ def review_cut_by_cached_hashes(
     ``close_family_of`` names the close family members a frame shows. A frame that is one of
     them's only shot is kept ahead of its look-alike, is refilled only by a picture that still
     shows them, and otherwise stays (named under ``kept_only_shots``).
+
+    ``voices`` is a film's promise of a shot per partition, None for a film that promises none.
+    A partition's only shot is refilled from its own partition, and otherwise stays the same way.
 
     ``admits`` is the audience gate's say on a refill: a slot takes no picture it refuses, and
     when every offer is refused the slot stays empty.
@@ -521,6 +557,7 @@ def review_cut_by_cached_hashes(
         admits,
         film_floor=film_floor,
         prepare=prepare,
+        voices=voices,
     )
     only_shots = frozenset(
         c["asset_id"]
