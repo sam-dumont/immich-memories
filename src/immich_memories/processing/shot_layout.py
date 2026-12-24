@@ -51,7 +51,7 @@ from immich_memories.analysis.corpus.moment_grouping import (
 from immich_memories.processing.join_policy import ShotFacts
 from immich_memories.processing.output_canvas import Orientation, turned_to
 from immich_memories.processing.screen_fill import FilmLook, ScreenShot
-from immich_memories.processing.slot_timing import least_settled
+from immich_memories.processing.slot_timing import looking_seconds
 
 __all__ = [
     "SHARED_PAGE_SHARE",
@@ -158,8 +158,19 @@ class SharedSlot:
 
     asset_ids: tuple[str, ...]
     seconds: float
-    # Every shot in it is a video, so its time is theirs (`slot_timing.least_settled`).
-    plays: bool = False
+    # Seconds its cells hold in place at least, to look at every photo in it.
+    looking: float = 0.0
+
+    @classmethod
+    def of(cls, shots: Iterable[tuple[str, float, bool]]) -> SharedSlot:
+        """The slot of these (asset, seconds, moving) shots. Selection, the preview and
+        every render make theirs here, so they give it the same time."""
+        shots = tuple(shots)
+        return cls(
+            tuple(asset_id for asset_id, _, _ in shots),
+            max(seconds for _, seconds, _ in shots),
+            looking_seconds((seconds, moving) for _, seconds, moving in shots),
+        )
 
 
 @dataclass(frozen=True)
@@ -189,7 +200,7 @@ class ShotLayout:
         return {
             "cell": [cell.width, cell.height],
             "seconds": slot.seconds,
-            "settled": least_settled(len(slot.asset_ids), plays=slot.plays),
+            "settled": slot.looking,
             "fill": "crop to fill, moving for the longest slot",
         }
 
@@ -375,13 +386,8 @@ def plan_shot_layout(shots: Sequence[LayoutShot], canvas: tuple[int, int], look:
         for size in (3, 2):
             group = shots[index : index + size]
             if len(group) == size and may_share(group, canvas):
-                ids = tuple(shot.asset_id for shot in group)
                 slots.append(
-                    SharedSlot(
-                        ids,
-                        max(shot.seconds for shot in group),
-                        plays=all(shot.moving for shot in group),
-                    )
+                    SharedSlot.of((shot.asset_id, shot.seconds, shot.moving) for shot in group)
                 )
                 index += size
                 break

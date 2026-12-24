@@ -180,7 +180,8 @@ def test_cells_on_1080p_come_close_to_the_shots_they_hold():
 
 
 def test_a_slot_counts_its_longest_shot_once_on_screen():
-    layout = ShotLayout(LANDSCAPE, (SharedSlot(("a", "b"), 5.0),))
+    slot = SharedSlot.of((("a", 5.0, False), ("b", 3.0, False)))
+    layout = ShotLayout(LANDSCAPE, (slot,))
 
     assert layout.screen_seconds([("a", 5.0), ("b", 3.0), ("c", 4.0)]) == 9.0
     assert layout.cell_of("b") == cell_boxes(LANDSCAPE, 2)[1]
@@ -188,7 +189,7 @@ def test_a_slot_counts_its_longest_shot_once_on_screen():
     assert layout.identity("a") == {
         "cell": [916, 1036],
         "seconds": 5.0,
-        "settled": 3.0,
+        "settled": 5.75,
         "fill": "crop to fill, moving for the longest slot",
     }
 
@@ -276,7 +277,7 @@ def test_the_time_to_look_at_a_slot_s_pictures_costs_no_shot_and_warns_of_nothin
     from immich_memories.processing.slot_timing import slot_lengths
     from immich_memories.processing.timeline_budget import TimelinePlan
 
-    slot = SharedSlot(("a", "b", "c"), 3.5)
+    slot = SharedSlot.of((name, 3.5, False) for name in "abc")
     params = _params(
         tmp_path,
         [make_clip("x")],
@@ -292,7 +293,7 @@ def test_the_time_to_look_at_a_slot_s_pictures_costs_no_shot_and_warns_of_nothin
 
     assert apply_final_content_budget(params, clips) == clips
     longer = slot_lengths([slot], 0.5)[slot] - 3.5
-    assert longer > 2
+    assert longer > 1.5
     assert validate_final_duration(params, 60.0 + longer) is None
 
 

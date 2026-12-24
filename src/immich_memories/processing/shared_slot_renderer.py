@@ -35,14 +35,20 @@ from immich_memories.processing.encoding_plan import (
 )
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.join_policy import FADE, fitting_join, overlap_seconds
-from immich_memories.processing.shot_layout import CellBox, ShotLayout, cell_boxes, grouped
+from immich_memories.processing.shot_layout import (
+    CellBox,
+    SharedSlot,
+    ShotLayout,
+    cell_boxes,
+    grouped,
+)
 from immich_memories.processing.slot_motion import (
     cell_pose,
     cell_shift,
     paint_cell,
     wash,
 )
-from immich_memories.processing.slot_timing import SlotTiming, least_settled, slot_entrances
+from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
 
 if TYPE_CHECKING:
     from immich_memories.processing.ffmpeg_prober import FFmpegProber
@@ -295,24 +301,25 @@ def render_shared_slot(
     work_dir: Path,
     joins: tuple[float, float] = (0.0, 0.0),
     entrance: str = "none",
+    *,
+    seconds: float | None = None,
 ) -> AssemblyClip:
     """One shot showing ``cells`` side by side (or stacked): the longest of them in place,
     with the cells' way in and out added around it, and long enough to look at each of
     them (`slot_timing`).
 
     ``joins`` are the seconds the film's joins before and after the slot overlap it;
-    ``entrance`` is how its cells come in (`slot_timing.ENTRANCES`).
+    ``entrance`` is how its cells come in (`slot_timing.ENTRANCES`). ``seconds`` is the
+    length the music's beat gave the slot: its cells hold for what that adds.
     """
     from immich_memories.processing.streaming_frame_decoder import HardwareDecodeFailed
 
     boxes = cell_boxes(canvas, len(cells))
-    timing = SlotTiming.around(
-        max(cell.duration for cell in cells),
-        *joins,
-        entrance,
-        settled=least_settled(len(cells), plays=not any(cell.is_photo for cell in cells)),
+    slot = SharedSlot.of((cell.asset_id, cell.duration, not cell.is_photo) for cell in cells)
+    timing = SlotTiming.of(slot, *joins, entrance)
+    frames_total = (
+        max(1, round(timing.seconds * fps)) if seconds is None else int(seconds * fps + 1e-6)
     )
-    frames_total = max(1, round(timing.seconds * fps))
     timing = replace(timing, seconds=frames_total / fps)
     first = cells[0]
     picture = work_dir / f"{first.asset_id}_shared_picture.mp4"
@@ -359,7 +366,7 @@ def render_shared_slot(
         speech=(),
         sound_margins=None,
         cells=tuple(cells),
-        cells_landed=timing.landed,
+        slot_timing=timing,
     )
 
 

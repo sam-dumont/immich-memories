@@ -295,19 +295,93 @@ def test_a_certified_clip_keeps_the_length_the_beat_gave_it_through_composition(
     assert int(played[0].duration * FPS) == 90
 
 
-def test_a_shared_slot_keeps_its_length_and_the_shots_around_it_still_move() -> None:
-    from pathlib import Path
+def _slot(*cells, seconds: float = 3.1, **kind):
+    photos = all(cell.is_photo for cell in cells)
+    return _clip(seconds, asset_id="slot", is_photo=photos, cells=cells, **kind)
 
-    from immich_memories.processing.assembly_config import AssemblyClip
+
+@pytest.mark.parametrize(
+    ("seconds", "lands"),
+    # Its photos' own 4 s and its motion take 6.2 s: from 6.3 s, 6 s is out of reach.
+    [(6.6, 6.5), (6.9, 7.0), (6.3, 6.5)],
+)
+def test_a_shared_slot_of_photos_leaves_on_the_nearest_beat_it_can(seconds, lands) -> None:
     from immich_memories.processing.beat_cuts import on_the_beat
+    from immich_memories.processing.slot_timing import SlotTiming
 
-    def photo(name: str, **fields) -> AssemblyClip:
-        return AssemblyClip(Path(name), 3.1, asset_id=name, is_photo=True, **fields)
-
-    slot = photo("slot", cells=(photo("left"), photo("right")), tail_reach=0.15)
-    clips = [photo("before"), slot, photo("after")]
+    photo = _clip(4.0, is_photo=True)
+    slot = _slot(photo, photo, seconds=seconds, slot_timing=SlotTiming(seconds, 0.5, 0.5, "slide"))
+    clips = [_clip(3.0, is_title_screen=True), slot, _clip(3.0, is_photo=True)]
 
     moved = on_the_beat(clips, ["cut", "cut"], FPS, FADE, _beats(), PERIOD)
 
+    assert int(moved[1].duration * FPS) == lands * FPS
+
+
+def test_a_shared_slot_never_stands_for_less_than_its_longest_photo_does_alone() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+    from immich_memories.processing.slot_timing import SlotTiming
+
+    photo = _clip(4.0, is_photo=True)
+    for offset in (0.0, 0.1, 0.2, 0.3, 0.4):
+        timing = SlotTiming(6.2, 0.5, 0.5, "slide")
+        clips = [_slot(photo, photo, seconds=6.2, slot_timing=timing), _clip(3.0, is_photo=True)]
+        (slot, _) = on_the_beat(clips, ["cut"], FPS, FADE, _beats(offset), PERIOD)
+        assert int(slot.duration * FPS) / FPS - sum(timing.regions) >= 4.0 - 1e-6
+
+
+@pytest.mark.parametrize(("reaches", "frames"), [((0.15, 0.15), 105), ((0.15, 0.0), 102)])
+def test_a_shared_slot_with_a_video_moves_as_far_as_its_videos_can(reaches, frames) -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    # Its join at 3.4 s; the beat at 3.5 s is three frames on.
+    slot = _slot(*(_clip(3.0, tail_reach=r) for r in reaches), seconds=102.5 / FPS)
+    moved = on_the_beat([slot, _clip(3.0)], ["cut"], FPS, FADE, _beats(), PERIOD)
+
+    assert int(moved[0].duration * FPS) == frames
+
+
+def test_a_shared_slot_the_run_cannot_draw_again_keeps_its_length() -> None:
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    slot = _slot(_clip(2.0, is_photo=True), _clip(2.0, is_photo=True))
+    clips = [_clip(3.1, is_photo=True), slot, _clip(3.1, is_photo=True)]
+
+    moved = on_the_beat(
+        clips, ["cut", "cut"], FPS, FADE, _beats(), PERIOD, redrawn=lambda clip: not clip.cells
+    )
+
     assert moved[1] is slot
     assert moved[0].duration != clips[0].duration
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_a_film_without_a_shared_slot_keeps_every_frame_whatever_slots_can_do(seed) -> None:
+    """The lengths are the ones photos' and videos' own rules give, written out here."""
+    import random
+
+    from immich_memories.processing.beat_cuts import on_the_beat
+
+    rng = random.Random(seed)
+    kinds = [rng.choice(["cut", "fade", "long_fade"]) for _ in range(11)]
+    clips = [
+        _clip(rng.uniform(1.5, 6.0), is_photo=True)
+        if rng.random() < 0.6
+        else _clip(rng.uniform(1.5, 6.0), tail_reach=rng.uniform(0, 0.3))
+        for _ in range(12)
+    ]
+    edges = {"cut": 0, "fade": FADE, "long_fade": 2 * FADE}
+    shots = []
+    for clip, before, after in zip(clips, ["cut", *kinds], [*kinds, "cut"], strict=True):
+        length = int(clip.duration * FPS)
+        own = length - edges[before] - edges[after] - FPS
+        shots.append(
+            Shot(length, grow=15, shrink=max(0, min(15, own)))
+            if clip.is_photo
+            else Shot(length, grow=int(min(clip.tail_reach, 0.15) * FPS + 1e-6))
+        )
+
+    moved = on_the_beat(clips, kinds, FPS, FADE, _beats(0.13), PERIOD)
+
+    expected = beat_frames(shots, kinds, FADE, FPS, _beats(0.13), PERIOD)
+    assert [int(c.duration * FPS) for c in moved] == expected

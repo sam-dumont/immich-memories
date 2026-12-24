@@ -36,7 +36,7 @@ from immich_memories.processing.shared_slot_renderer import (
     render_shared_slot,
 )
 from immich_memories.processing.shot_layout import SharedSlot, ShotLayout, cell_boxes
-from immich_memories.processing.slot_timing import SETTLED_PER_PICTURE, slot_lengths
+from immich_memories.processing.slot_timing import slot_lengths
 from immich_memories.processing.title_inserter import TitleInserter
 from tests.conftest import make_asset
 from tests.integration.conftest import requires_ffmpeg
@@ -180,7 +180,7 @@ def test_a_slot_meets_the_joins_on_either_side_with_its_wash(tmp_path):
     # The cells start fading in under the last half second of the fade and finish past
     # it, hold their 3 s less half a second, and fade out the same way.
     assert shared.duration == pytest.approx(5.2)
-    assert shared.cells_landed == pytest.approx((1.35, 3.85))
+    assert shared.slot_timing.landed == pytest.approx((1.35, 3.85))
     left, _ = cell_boxes(CANVAS, 2)
     # The red shot's white band shows sharp only in the cell; the wash has blurred it
     # away into the red, so it shows there neither white nor black.
@@ -204,7 +204,7 @@ def test_a_film_gives_each_picture_of_a_slot_time_to_be_looked_at(
     colours = {"red": RED, "blue": BLUE, "green": GREEN}
     names = list(colours)[:pictures]
     boxes = cell_boxes(CANVAS, pictures)
-    whole = slot_lengths([SharedSlot(tuple(names), 2.5)], 0.5)
+    whole = slot_lengths([SharedSlot.of((name, 2.5, False) for name in names)], 0.5)
     (seconds,) = whole.values()
     stills = [
         replace(_photo_cell(tmp_path, name, colours[name], box, seconds), duration=2.5)
@@ -258,8 +258,11 @@ def test_a_film_gives_each_picture_of_a_slot_time_to_be_looked_at(
         for frame in frames
     ]
     held = sum(settled)
-    assert held >= pictures * SETTLED_PER_PICTURE * FPS - 2
-    assert held <= (pictures * SETTLED_PER_PICTURE + 0.7) * FPS
+    # A photo's own 2.5 s, and a quarter of it for each photo beside it.
+    looked_at = 2.5 * (pictures + 3) / 4
+    assert held >= looked_at * FPS - 2
+    # And the end of a fade, which these flat colours show as whole; a frame of rounding.
+    assert held <= (looked_at + 0.7) * FPS + 1
 
 
 class _AlwaysRedrawn:
@@ -301,7 +304,7 @@ def test_cells_slide_in_from_top_and_bottom_on_the_same_frames(tmp_path):
     # Each end's fade and the slide's fast part past it (1.1 s) is added around the 3 s,
     # less a quarter second each.
     assert shared.duration == pytest.approx(4.7)
-    assert shared.cells_landed == pytest.approx((1.1, 3.6))
+    assert shared.slot_timing.landed == pytest.approx((1.1, 3.6))
 
 
 def _topped_video(
@@ -462,9 +465,9 @@ def test_a_slot_is_one_shot_to_the_title_check_and_a_still_moves_through_it(tmp_
     )
 
     assert [clip.cells for clip in clips] == [(video, still)]
-    # Fades to the opening title and the ending card on either side: 0.85 s each for the
-    # cells' way in and out, and 3 s to look at the two of them.
-    assert clips[0].duration == pytest.approx(4.7, abs=1 / FPS)
+    # Fades to the opening title and the ending card on either side: 0.6 s each for the
+    # cells' way in and out past the video's 2 s. The still needs only its own second.
+    assert clips[0].duration == pytest.approx(3.2, abs=1 / FPS)
     assert settings.certified_content_intervals == {"other": (0.0, 1.0)}
     # Past the still's own second, and before the cells go back into the wash for
     # the fade to the ending card.
@@ -474,7 +477,7 @@ def test_a_slot_is_one_shot_to_the_title_check_and_a_still_moves_through_it(tmp_
 def test_the_photos_of_a_slot_move_until_it_leaves(tmp_path):
     """A photo counts its own hold, shorter than its slot; its move fills the slot's time."""
     boxes = cell_boxes(CANVAS, 2)
-    timing = slot_lengths([SharedSlot(("a", "b"), 2.0)], 1.0)
+    timing = slot_lengths([SharedSlot.of((name, 2.0, False) for name in "ab")], 1.0)
     (longest,) = timing.values()
     cells = []
     for name, box in zip("ab", boxes, strict=True):
@@ -500,8 +503,8 @@ def test_the_photos_of_a_slot_move_until_it_leaves(tmp_path):
         check=True, capture_output=True,
     ).stdout  # fmt: skip
     frames = np.frombuffer(raw, np.uint8).reshape(-1, CANVAS[1], CANVAS[0]).astype(int)
-    first, last = (round(t * FPS) for t in slot.cells_landed)
-    assert last - first >= 2 * SETTLED_PER_PICTURE * FPS - 1
+    first, last = (round(t * FPS) for t in slot.slot_timing.landed)
+    assert last - first >= 2.5 * FPS - 1
     for box in boxes:
         cell = frames[first:last, box.y : box.y + box.height, box.x : box.x + box.width]
         moved = np.abs(np.diff(cell, axis=0)).mean(axis=(1, 2))

@@ -475,7 +475,7 @@ The four core orchestrators and their composed services:
 - `AssemblyEngine` (assembly_engine.py): strategy-based multi-clip assembly
 - `join_policy.py`: the kind of every join (cut, fade, long fade, dip) and the frames it takes; `smart` reads moment, place, day and chapter cards, never chance
 - `split_edits.py`: J and L cuts, pure: where the sound changes hands at each join between two videos, from the speech the cut heard, and the sample windows that keep the film's length; `streaming_audio.py` renders them
-- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo a beat either way, a video up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat
+- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo or a shared slot of photos a beat either way, a video or a slot holding one up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat
 - `beat_layout.py`: runs `beat_cuts` on the film as it will be composed (`timeline_preview.film_sequence`), before the title borrows the first clip's opening and the ending the last clip's close, so a still it redraws is drawn once and the title plays from that drawing; `TitleInserter` calls it on every film
 - `margin_sound.py`: a video cut's sound beyond its window, kept beside the segment at preparation (and banked with it), and where the picture's sound sits in it, found by matching the sound itself
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
@@ -584,6 +584,7 @@ these helper modules:
 - `generate_privacy.py`: GPS anonymization, fake names/cities, trip titles
 - `generate_settings.py`: assembly/title settings, assembler creation; owns temporary bundled-music work through mixing
 - `generate_render.py`: local source preparation/assembly or configured worker handoff
+- `generate_beat_redraws.py`: a photo, or a whole shared slot, drawn again at the length the beat gave it
 - `generate_saved_cut.py`: render a saved cut or revision (CLI `runs render`, web export) from the
   cut's own `render-inputs.private.json` (`processing/render_inputs.py`, written by every cut)
   through `operations/revision_render.py` (owner edits incl. recorded-sibling swaps) → `generate_memory`

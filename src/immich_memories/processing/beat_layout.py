@@ -1,7 +1,7 @@
 """Content lengths that put the film's joins on the music's beat, set before titles (#2473).
 
 The lengths are chosen before the title borrows the first clip's opening and the
-ending its close. A still the beat redraws is then drawn once, and the title's deblur
+ending its close. A still, or a shared slot, the beat redraws is then drawn once, and the title's deblur
 and the ending play from that drawing. Choosing them after the borrow redrew the first
 still from its start, so its move jumped back at the title's cut.
 """
@@ -42,7 +42,14 @@ def lengths_on_the_beat(
         [clip.duration for clip in sequence],
         fade,
     )
-    stills = settings.still_lengths
+
+    def drawer(clip: AssemblyClip) -> StillLengths | None:
+        return settings.slot_lengths if clip.cells else settings.still_lengths
+
+    def can(clip: AssemblyClip) -> bool:
+        draws = drawer(clip)
+        return draws is not None and draws.can(clip)
+
     moved = on_the_beat(
         sequence,
         transitions,
@@ -50,19 +57,21 @@ def lengths_on_the_beat(
         int(fade * fps),
         settings.beat_times,
         settings.beat_period,
-        redrawn=(lambda _clip: False) if stills is None else stills.can,
+        redrawn=can,
     )
     timed = []
     for clip, slot in zip(clips, slots, strict=True):
         grown = moved[slot].duration - sequence[slot].duration
         new = clip if grown == 0 else replace(clip, duration=clip.duration + grown)
-        timed.append(new if stills is None else _redrawn(stills, clip, new))
+        draws = drawer(clip)
+        timed.append(new if draws is None else _redrawn(draws, clip, new))
     return timed
 
 
 def _redrawn(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> AssemblyClip:
-    """A still whose length the beat changed, drawn again at it; the old one if it can't be."""
-    if new is old or not new.is_photo:
+    """A still or a shared slot whose length the beat changed, drawn again at it; the old one
+    if it can't be."""
+    if new is old or not (new.is_photo or new.cells):
         return new
     drawn = stills(new)
     if drawn is None:
@@ -74,4 +83,6 @@ def _redrawn(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> Asse
         gain_map_hdr=drawn.gain_map_hdr,
         rotation_override=drawn.rotation_override,
         input_seek=0.0,
+        cells=drawn.cells,
+        slot_timing=drawn.slot_timing,
     )

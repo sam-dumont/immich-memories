@@ -112,8 +112,8 @@ In a landscape film, two or three neighbouring portrait shots from one occasion 
 side instead of one narrow strip between blurred bands (and landscape shots stack in a portrait
 film). A saved cut rendered again gets them too, and the time they free goes to more shots. A new
 cut also finds a second photo of the same occasion for a lone portrait one; every shot it would
-have shown stays in. Shared screens hold still for at least 1.5 seconds per picture, so a film with
-one can run a second or two longer. The
+have shown stays in. A shared screen stays for one photo's time plus a quarter of each other photo's, so a
+film runs a few seconds longer for each one. The
 **Fit with bars** look (`defaults.scale_mode: fit`) keeps one shot per screen. See
 [Portrait shots](../../make/photos-and-live-photos.md).
 

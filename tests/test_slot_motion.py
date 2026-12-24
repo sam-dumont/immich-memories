@@ -14,8 +14,8 @@ from immich_memories.processing.slot_motion import (
 )
 from immich_memories.processing.slot_timing import (
     ENTRANCES,
-    SETTLED_PER_PICTURE,
     SlotTiming,
+    looking_seconds,
     slot_entrances,
     slot_extensions,
     slot_lengths,
@@ -122,18 +122,26 @@ def test_a_slot_holds_still_long_enough_to_look_at_each_picture(
 ):
     monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", entrance)
     names = tuple("abc"[:pictures])
-    short, long = SharedSlot(names, 2.0), SharedSlot(names, 8.0)
+    slot = SharedSlot.of((name, 3.4, False) for name in names)
 
-    lengths = slot_lengths([short, long], join)
+    seconds = slot_lengths([slot], join)[slot]
 
-    start, end = SlotTiming(lengths[short], join, join, entrance).landed
-    assert end - start == pytest.approx(pictures * SETTLED_PER_PICTURE)
-    # One long enough already takes only its motion.
-    assert lengths[long] == pytest.approx(8.0 + slot_extensions([long], join)[long])
+    # A photo's own 3.4 s, and a quarter of it for each photo beside it.
+    start, end = SlotTiming(seconds, join, join, entrance).landed
+    assert end - start == pytest.approx({2: 4.25, 3: 5.1}[pictures])
+
+
+def test_the_time_to_look_at_a_slot_follows_the_photos_own_times():
+    assert looking_seconds([(4.0, False), (3.0, False)]) == 4.75
+    assert looking_seconds([(2.0, False)] * 3) == 3.0
+    # A video holds nothing up: past its own end it would freeze.
+    assert looking_seconds([(8.0, True), (3.0, False)]) == 3.0
+    assert looking_seconds([(8.0, True), (8.0, True)]) == 0.0
 
 
 def test_a_slot_of_videos_keeps_their_time_and_one_photo_makes_it_wait():
-    videos, mixed = SharedSlot(("a", "b"), 2.0, plays=True), SharedSlot(("a", "b"), 2.0)
+    videos = SharedSlot.of((("a", 2.0, True), ("b", 2.0, True)))
+    mixed = SharedSlot.of((("a", 2.0, True), ("b", 2.0, False)))
 
     assert slot_lengths([videos], 0.5)[videos] == 2.0 + slot_extensions([videos], 0.5)[videos]
     assert slot_lengths([mixed], 0.5)[mixed] > slot_lengths([videos], 0.5)[videos]

@@ -91,6 +91,6 @@ def test_shots_that_share_a_slot_share_its_start_and_its_hold(monkeypatch):
     assert seconds == one_by_one - 2
 
     photos = [replace(clip, is_photo=True) for clip in clips]
-    # Three pictures to look at, 1.5 s each, on a screen its longest shot held for 3 s.
+    # Three photos to look at: the longest one's 4 s, and a quarter of the others' 3 and 2 s.
     starts, _ = preview_timeline(photos, plan, titles, "cut", 0.5, [("b", "c", "d")])
-    assert starts["b"] == starts["d"] == (starts["a"][0] + starts["a"][1], 4.5)
+    assert starts["b"] == starts["d"] == (starts["a"][0] + starts["a"][1], 5.25)
