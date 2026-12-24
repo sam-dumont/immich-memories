@@ -7,7 +7,7 @@ import DeploymentDiagram from '@site/src/components/DeploymentDiagram';
 # One GPU service
 
 Keep the app on the NAS and move classifiers, captions, Demucs stems and rendering to one NVIDIA
-container. The text reader and ACE-Step music generation are separate choices. Laya runs in the app.
+container. The text reader and generated music are separate choices. Laya runs in the app.
 
 <Diagram name="deploy-compose" headline="Basic is one container. GPU adds inference and captions; Full connects your reader." />
 ## One GPU service {#one-gpu-service}
@@ -69,14 +69,15 @@ before sending library pictures.
 
 ## Optional generated music
 
-The CUDA worker separates Demucs stems but does not generate ACE-Step music. Connect your own
-[ACE-Step API server](../better/music.md#api-server), or use local library mode on a native Linux
-or Mac checkout. The external music server owns its model lifetime. Configure its model and
-planner on that server; the app's local `model_variant`, `use_lm` and `cpu_offload` settings do not
-change the remote service. The app generates only when the server's `/health` reports an XL model,
-and plays a bundled track otherwise. With `advanced.ace_step.flash_api_url` set, a
-[Flash service on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts) makes the music
-instead. The music is made before the worker renders the film, so the
+The CUDA worker separates Demucs stems but does not generate music. Set
+`advanced.ace_step.flash_api_url` to a
+[Flash service on a Mac](../better/music.md#flash-from-a-mac-for-other-hosts), or generate locally
+on a native Linux or Mac checkout. Without either, films play a bundled track.
+
+An [ACE-Step API server](../better/music.md#api-server) still works and is deprecated. It owns its
+model lifetime: configure its model and planner on that server, since the app's local
+`model_variant`, `use_lm` and `cpu_offload` settings do not change it. The app generates only when
+the server's `/health` reports an XL model, and plays a bundled track otherwise. The music is made before the worker renders the film, so the
 two never run at once. Sharing one card still requires room for every resident service.
 The [tested ACE-Step build and single-GPU limits](../better/music.md#sharing-one-gpu-with-the-worker)
 record the service used for the measured cold runs. Kubernetes time-slicing does not unload models.

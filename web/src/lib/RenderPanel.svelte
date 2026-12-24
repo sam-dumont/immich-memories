@@ -57,7 +57,7 @@
 
   const previewTrack = $derived((preview?.meta?.music_id as string | undefined) ?? null);
   const field = 'rounded-lg border border-gray-300 bg-light px-3 py-2 dark:border-gray-700';
-  const label = 'flex flex-col gap-1 text-sm font-medium';
+  const label = 'flex min-w-0 flex-col gap-1 text-sm font-medium';
   const orNull = (value: string) => value || null;
 
   // A reload mid-render comes back to the job still running for this cut, not to an empty form.

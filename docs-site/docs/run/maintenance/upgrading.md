@@ -180,8 +180,9 @@ See [The user survey](../survey.md).
 ### The bundled music library is music-v5
 
 The bundled library is now `music-v5`: 79 tracks made with ACE Music V1 Flash, 30 of them about
-4 minutes long. On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The
-Docker image already has it, which makes the image about 80 MB bigger than in 1.1.
+4 minutes long. A film of up to about 83 seconds plays a short track, a longer one a long track.
+On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The Docker image
+already has it, which makes the image about 80 MB bigger than in 1.1.
 
 Nothing downloads until you run that command. A `music-v4` library that a 1.2.0 candidate or a
 nightly installed keeps playing until then, offline included, and its folder is safe to delete

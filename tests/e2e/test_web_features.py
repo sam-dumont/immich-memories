@@ -213,6 +213,28 @@ def test_settings_names_each_source_locks_file_and_environment_values_and_masks_
     assert fake_immich_server.api_key not in page.content()
 
 
+def test_a_checkbox_saved_in_settings_survives_a_reload(page: Page, launch_app_url: str) -> None:
+    """And an empty list of accounts is not announced as saved."""
+
+    def add_date():
+        page.goto(f"{launch_app_url}/app/settings", wait_until="domcontentloaded", timeout=30_000)
+        box = page.get_by_label("Add date overlay", exact=True)
+        expect(box).to_be_visible(timeout=30_000)
+        return box
+
+    section = page.locator("details", has=page.get_by_text("defaults.add_date", exact=True))
+    was = add_date().is_checked()
+    for wanted in (not was, was):
+        box = add_date()
+        box.click()
+        section.get_by_role("button", name="Save", exact=True).click()
+        expect(section.get_by_role("status")).to_be_visible(timeout=30_000)
+        assert add_date().is_checked() is wanted
+
+    immich = page.locator("details", has=page.get_by_text("immich.accounts", exact=True))
+    expect(immich.get_by_label("Accounts", exact=True)).to_have_attribute("placeholder", "")
+
+
 @pytest.mark.feature("web.settings-checks")
 def test_settings_runs_the_preflight_checks_when_asked(page: Page, launch_app_url: str) -> None:
     page.goto(f"{launch_app_url}/app/settings")
