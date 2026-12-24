@@ -16,11 +16,11 @@ import tarfile
 import tempfile
 from pathlib import Path, PurePosixPath
 
+from immich_memories.pinned_download import fetch_pinned_model
 from immich_memories.pinned_models import (
     MUSIC_V4_SHA256,
     MUSIC_V5,
     MUSIC_V5_MAX_BYTES,
-    fetch_pinned_model,
 )
 
 logger = logging.getLogger(__name__)

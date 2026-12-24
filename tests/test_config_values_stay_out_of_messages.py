@@ -77,7 +77,7 @@ def test_a_refused_caption_credential_does_not_name_the_endpoint():
 
 
 def test_a_model_download_error_does_not_name_the_configured_url(tmp_path):
-    from immich_memories.pinned_models import fetch_pinned_model
+    from immich_memories.pinned_download import fetch_pinned_model
 
     with pytest.raises(ValueError) as raised:
         fetch_pinned_model(

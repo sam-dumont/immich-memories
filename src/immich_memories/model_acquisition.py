@@ -8,13 +8,13 @@ from immich_memories.config.models.llm import DEFAULT_LOCAL_MODEL
 from immich_memories.laya_checkpoints import LAYA_ONNX_NAME
 from immich_memories.local_inference import local_reader_paths
 from immich_memories.music_library import music_v5_dir
+from immich_memories.pinned_download import MAX_MODEL_BYTES
 from immich_memories.pinned_models import (
     ENCODER,
     LAYA_AUDIENCE,
     LAYA_AUDIENCE_ONNX,
     LAYA_MAX_BYTES,
     MARQO_ONNX,
-    MAX_MODEL_BYTES,
     MUSIC_V5,
     MUSIC_V5_MAX_BYTES,
     READER_MAX_BYTES,

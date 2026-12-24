@@ -23,7 +23,7 @@ from immich_memories.analysis.preparation.detectors import (
 from immich_memories.cli import main
 from immich_memories.cli import models_cmd as cli_models
 from immich_memories.config.loader import Config
-from immich_memories.pinned_models import fetch_pinned_model
+from immich_memories.pinned_download import fetch_pinned_model
 
 
 class _Fixture:

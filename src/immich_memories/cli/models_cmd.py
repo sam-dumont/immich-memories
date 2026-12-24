@@ -11,7 +11,7 @@ import click
 from immich_memories.analysis.preparation.detectors import DETECTOR_SNAPSHOTS
 from immich_memories.model_acquisition import acquisition_plan
 from immich_memories.music_library import install_music_v5
-from immich_memories.pinned_models import fetch_pinned_model
+from immich_memories.pinned_download import fetch_pinned_model
 from immich_memories.security import sanitize_error_message
 
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 from immich_memories.analysis.audience.laya_reader import unpack_checkpoint
 from immich_memories.analysis.preparation.detectors import DETECTOR_SNAPSHOTS
+from immich_memories.pinned_download import fetch_pinned_model
 from immich_memories.pinned_models import (
     CAPTION_MODEL,
     CAPTION_PROJECTOR,
@@ -14,7 +15,6 @@ from immich_memories.pinned_models import (
     LAYA_AUDIENCE_ONNX,
     LAYA_MAX_BYTES,
     MARQO_ONNX,
-    fetch_pinned_model,
 )
 
 

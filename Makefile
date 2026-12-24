@@ -914,8 +914,12 @@ refurb:
 # Semgrep SAST (cross-file security analysis)
 # Excludes sqlalchemy-execute-raw-query: our SQL uses ?-parameterized values,
 # column names are hardcoded in code. Semgrep can't distinguish f-string placeholders from injection.
+# A Mac logged in to semgrep.dev also gets its Pro rules, which CI (no token) never runs. A
+# settings file of our own keeps every run on the same community rules.
+SEMGREP := SEMGREP_APP_TOKEN= SEMGREP_SETTINGS_FILE=$(CURDIR)/.venv/semgrep-settings.yml \
+	uvx semgrep scan --config auto --config p/python --error --severity ERROR
 semgrep:
-	uvx semgrep scan --config auto --config p/python --error --severity ERROR \
+	$(SEMGREP) \
 		--exclude-rule python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query \
 		src/ $(SERVICE_TREES)
 
@@ -964,7 +968,7 @@ survey-typecheck:  ## mypy on survey/app, with the survey's own dependencies
 
 survey-security:  ## Bandit (no HIGH) and semgrep (no ERROR) on survey/app
 	uvx bandit -r survey/app --severity-level high -q
-	uvx semgrep scan --config auto --config p/python --error --severity ERROR survey/app
+	$(SEMGREP) survey/app
 
 survey-structure:  ## File length (1000 lines) and Xenon grade C on survey/app
 	@for f in $$(find survey/app survey/scripts -name '*.py'); do \

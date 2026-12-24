@@ -63,17 +63,17 @@ async def test_failed_reader_startup_releases_surviving_child(local_reader):
     executable = Path(local_reader.local_server)
     executable.write_text(
         f"#!{sys.executable}\n"
-        "import os, signal, time\n"
+        "import os, signal\n"
         "from pathlib import Path\n"
-        "pid_file = Path(__file__).with_suffix('.child')\n"
-        "stopped = Path(__file__).with_suffix('.stopped')\n"
-        "if os.fork() == 0:\n"
-        " def stop(*args):\n"
-        "  stopped.write_text('released'); os._exit(0)\n"
-        " signal.signal(signal.SIGTERM, stop)\n"
-        " pid_file.write_text(str(os.getpid()))\n"
-        " while True: time.sleep(0.01)\n"
-        "while not pid_file.exists(): time.sleep(0.01)\n"
+        # Blocked before the fork, a SIGTERM waits for the child however late it is scheduled,
+        # and the parent writes the pid fork() gave it before it exits.
+        "signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})\n"
+        "child = os.fork()\n"
+        "if child == 0:\n"
+        " signal.sigwait({signal.SIGTERM})\n"
+        " Path(__file__).with_suffix('.stopped').write_text('released')\n"
+        " os._exit(0)\n"
+        "Path(__file__).with_suffix('.child').write_text(str(child))\n"
         "os._exit(1)\n"
     )
     child_pid = None
@@ -81,10 +81,7 @@ async def test_failed_reader_startup_releases_surviving_child(local_reader):
         with pytest.raises(RuntimeError, match="exited during startup"):
             await query_llm("A reader that cannot start", local_reader)
         child_pid = int(executable.with_suffix(".child").read_text())
-        for _ in range(20):
-            if executable.with_suffix(".stopped").exists():
-                break
-            await asyncio.sleep(0.01)
+        # The error is raised once the supervisor has seen the whole process group end.
         assert executable.with_suffix(".stopped").exists(), "Native child survived startup failure"
     finally:
         await local_models.release()

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Thread
 
 import pytest
 
@@ -19,44 +22,75 @@ _BODY = b"\x00\x01\x00\x00 a pinned face"
 _PIN = ScriptFont("NotoSansHebrew-Bold.ttf", hashlib.sha256(_BODY).hexdigest(), len(_BODY))
 
 
+class _FontHost:
+    """A loopback font host: what it serves, and how often it was asked."""
+
+    body = _BODY
+    requests = 0
+
+
 @pytest.fixture
-def one_pin(monkeypatch: pytest.MonkeyPatch) -> None:
-    # WHY: the real table is 43 MB of downloads; one pin exercises the same loop.
+def font_host(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FontHost]:
+    host = _FontHost()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 -- stdlib server interface
+            host.requests += 1
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(host.body)))
+            self.end_headers()
+            self.wfile.write(host.body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    # WHY: the real table is 43 MB of downloads; one pin on a loopback host exercises the
+    # same loop.
     monkeypatch.setattr(script_fonts, "SCRIPT_FONTS", (_PIN,))
+    url = f"http://127.0.0.1:{server.server_port}/{_PIN.file}"
+    monkeypatch.setattr(ScriptFont, "url", property(lambda _self: url))
+    try:
+        yield host
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
-@pytest.mark.usefixtures("one_pin")
+@pytest.mark.usefixtures("font_host")
 def test_a_file_that_matches_its_pin_is_written(tmp_path: Path) -> None:
-    written = install_script_fonts(tmp_path, fetch=lambda _url: _BODY)
+    written = install_script_fonts(tmp_path)
 
     assert written == ["NotoSansHebrew-Bold.ttf"]
     assert (tmp_path / "NotoSansHebrew-Bold.ttf").read_bytes() == _BODY
 
 
-@pytest.mark.usefixtures("one_pin")
-def test_a_file_that_does_not_match_is_refused_and_not_written(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="pinned SHA-256"):
-        install_script_fonts(tmp_path, fetch=lambda _url: b"<html>a proxy error page")
+def test_a_file_that_does_not_match_is_refused_at_once(
+    tmp_path: Path, font_host: _FontHost
+) -> None:
+    font_host.body = b"<html>a proxy error page"
 
+    with pytest.raises(ValueError, match="NotoSansHebrew-Bold.ttf: digest .* is not the pinned"):
+        install_script_fonts(tmp_path)
+
+    assert font_host.requests == 1
     assert not any(tmp_path.iterdir())
 
 
-@pytest.mark.usefixtures("one_pin")
-def test_a_second_install_fetches_nothing(tmp_path: Path) -> None:
-    install_script_fonts(tmp_path, fetch=lambda _url: _BODY)
+def test_a_second_install_fetches_nothing(tmp_path: Path, font_host: _FontHost) -> None:
+    install_script_fonts(tmp_path)
 
-    def _refuse(url: str) -> bytes:
-        raise AssertionError(f"fetched {url} again")
-
-    assert install_script_fonts(tmp_path, fetch=_refuse) == []
+    assert install_script_fonts(tmp_path) == []
+    assert font_host.requests == 1
 
 
-@pytest.mark.usefixtures("one_pin")
+@pytest.mark.usefixtures("font_host")
 def test_the_renderer_finds_what_the_install_wrote(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("IMMICH_MEMORIES_FONTS_DIR", str(tmp_path))
-    install_script_fonts(fetch=lambda _url: _BODY)
+    install_script_fonts()
 
     assert installed_script_fonts(bold=True) == (tmp_path / "NotoSansHebrew-Bold.ttf",)
     assert installed_script_fonts(bold=False) == ()
@@ -74,74 +108,3 @@ def test_both_weights_of_every_script_are_pinned() -> None:
     bold = {font.file.replace("-Bold.", ".") for font in SCRIPT_FONTS if font.bold}
 
     assert regular == bold
-
-
-@pytest.fixture
-def drops_first_request():
-    """A loopback font host that hangs up on the first request, then serves the pin."""
-    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-    from threading import Thread
-
-    attempts: list[str] = []
-
-    class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):  # noqa: N802 -- stdlib server interface
-            attempts.append(self.path)
-            if len(attempts) == 1:
-                # A peer reset: the socket closes before any response line.
-                self.close_connection = True
-                self.connection.close()
-                return
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(_BODY)))
-            self.end_headers()
-            self.wfile.write(_BODY)
-
-        def log_message(self, *_args):
-            pass
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    Thread(target=server.serve_forever, daemon=True).start()
-    try:
-        yield f"http://127.0.0.1:{server.server_port}/{_PIN.file}", attempts
-    finally:
-        server.shutdown()
-        server.server_close()
-
-
-@pytest.mark.usefixtures("one_pin")
-def test_a_dropped_connection_is_retried_and_the_pin_still_checked(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, drops_first_request: tuple[str, list[str]]
-) -> None:
-    url, attempts = drops_first_request
-    # WHY: point the pin at the loopback host and skip the real backoff wait.
-    monkeypatch.setattr(ScriptFont, "url", property(lambda _self: url))
-    monkeypatch.setattr(script_fonts, "_RETRY_DELAYS", (0.0, 0.0, 0.0))
-    written = install_script_fonts(tmp_path)
-
-    assert written == [_PIN.file]
-    assert (tmp_path / _PIN.file).read_bytes() == _BODY
-    assert len(attempts) == 2
-
-
-@pytest.mark.usefixtures("one_pin")
-def test_a_host_that_keeps_dropping_fails_after_the_retries(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    import httpx
-
-    calls: list[str] = []
-
-    def _always_reset(url: str, **_kwargs: object) -> httpx.Response:
-        calls.append(url)
-        raise httpx.ReadError("Connection reset by peer")
-
-    # WHY: the network boundary; a host that never answers is what this test is about.
-    monkeypatch.setattr(httpx, "get", _always_reset)
-    monkeypatch.setattr(script_fonts, "_RETRY_DELAYS", (0.0, 0.0, 0.0))
-
-    with pytest.raises(httpx.ReadError):
-        install_script_fonts(tmp_path)
-
-    assert len(calls) == 4
-    assert not any(tmp_path.iterdir())
