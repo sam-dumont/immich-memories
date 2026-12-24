@@ -59,7 +59,7 @@ def test_a_style_that_owns_its_tempo_keeps_it_whatever_the_mood():
         ({"keyscale": "H sharp"}, "keyscale"),
         ({"timesignature": "5"}, "timesignature"),
         ({"duration": 2}, "duration"),
-        ({"duration": 4000}, "duration"),
+        ({"duration": float("inf")}, "duration"),
         ({"duration": True}, "duration"),
         ({"seed": -1}, "seed"),
         ({"seed": "7"}, "seed"),
@@ -216,7 +216,8 @@ def test_the_runner_tells_the_worker_the_take_and_falls_to_the_lighter_rung(tmp_
     assert calls[1][1]["keyscale"] == "B♭ major"
     assert calls[1][1]["bpm_band"] == [50, 100]
     assert calls[1][1]["output"] == str(tmp_path / "take.wav")
-    assert calls[0][2] == 99
+    # The configured timeout, and more for the length asked.
+    assert calls[0][2] == 99 + 30 * 30
 
 
 def test_the_runner_gives_up_with_the_last_reason_when_every_rung_fails(tmp_path, monkeypatch):

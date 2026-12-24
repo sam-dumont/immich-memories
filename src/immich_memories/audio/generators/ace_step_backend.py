@@ -44,7 +44,6 @@ from immich_memories.audio.generators.base import (
     MusicGenerator,
 )
 from immich_memories.audio.generators.music_take import (
-    ACE_TAKE_CAP_SECONDS,
     caption_for,
     pinned_key_and_meter,
     take_duration,
@@ -52,6 +51,15 @@ from immich_memories.audio.generators.music_take import (
 )
 
 logger = logging.getLogger(__name__)
+
+# A longer ACE-Step take sounded bland and repeated itself (#2617).
+ACE_TAKE_CAP_SECONDS = 90
+
+ACE_STEP_DEPRECATED = (
+    "ACE-Step is deprecated and goes away in the next major version. It still makes this film's "
+    "music, but cuts no longer follow its beat. Move to ACE Music V1 Flash: "
+    "make install-flash here, or advanced.ace_step.flash_api_url for a machine that runs it"
+)
 
 _HEALTH_RETRY_SECONDS = 10.0
 # A task the server knows always answers with progress_text. Three polls in a row without it
@@ -111,6 +119,7 @@ class ACEStepBackend(MusicGenerator):
         self.config = config or ACEStepConfig()
         self._pipeline: ACEStepV15Runtime | None = None
         self._effective_mode: str | None = None
+        self._told = False
 
     @property
     def name(self) -> str:
@@ -120,6 +129,11 @@ class ACEStepBackend(MusicGenerator):
     @property
     def max_take_seconds(self) -> int:
         return ACE_TAKE_CAP_SECONDS
+
+    @property
+    def cuts_follow(self) -> bool:
+        """ACE-Step is deprecated: the cuts stay where selection put them."""
+        return False
 
     async def is_available(self) -> bool:
         """Check if ACE-Step is available in configured mode."""
@@ -204,6 +218,9 @@ class ACEStepBackend(MusicGenerator):
         In library mode, runs the pipeline directly.
         In API mode, calls the ACE-Step REST API.
         """
+        if not self._told:
+            self._told = True
+            logger.warning("%s", ACE_STEP_DEPRECATED)
         mode = self._get_effective_mode()
 
         if mode == "lib":
@@ -238,7 +255,7 @@ class ACEStepBackend(MusicGenerator):
         request.output_dir.mkdir(parents=True, exist_ok=True)
 
         caption_result = caption_for(request)
-        duration = take_duration(request)
+        duration = min(take_duration(request), ACE_TAKE_CAP_SECONDS)
         output_path = request.output_dir / f"ace_step_v{request.variation_index}.wav"
 
         if progress_callback:
@@ -342,7 +359,7 @@ class ACEStepBackend(MusicGenerator):
         request.output_dir.mkdir(parents=True, exist_ok=True)
 
         caption_result = caption_for(request)
-        duration = take_duration(request)
+        duration = min(take_duration(request), ACE_TAKE_CAP_SECONDS)
 
         if progress_callback:
             progress_callback("Submitting task...", 0, {})

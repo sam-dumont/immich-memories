@@ -89,6 +89,24 @@ their meaning. Flash plans its own tempo and the app holds it to a band per mood
 the app picks by itself. The app now shows "ACE Music", linked to acemusic.ai, in its header and in
 the output of `--help` and `version`, because the Flash weights licence asks for it.
 
+A film's music is now one song, no longer several takes joined together: where two takes met, the
+instruments and the tempo could change. Flash writes a song as long as the film, up to 10 minutes; a
+song shorter than its film loops on its own bar lines. `audio.music_block_seconds` and
+`audio.max_music_blocks` are ignored.
+
+### ACE-Step is deprecated
+
+Every ACE-Step model (`model_variant: xl-turbo`, `turbo`, `base`, and `auto` where it picks XL) keeps
+working with the same keys, and goes away in the next major version. It makes up to 90 seconds of
+music, which loops for a longer film, and the cuts no longer follow its beat. A run and
+`immich-memories preflight` warn about it.
+
+Move to Flash with `make install-flash`; a machine that runs ACE-Step XL has room for it. On hardware
+that can't run Flash, set `advanced.ace_step.flash_api_url` to [a machine that
+can](../../better/music.md#flash-from-a-mac-for-other-hosts), or turn `advanced.ace_step.enabled` off
+and films play the bundled library. If you already run a Flash service on another machine, update it
+with the app: an older one makes 5 minutes of music at most.
+
 ### The daily run keeps preparing the library
 
 A scheduled run used to stop once its film was made. It now keeps preparing the rest of the
@@ -424,6 +442,8 @@ your value does until 2.0 depends on the key; in 2.0 none of them is read. Delet
 | `musicgen.num_versions` | ignored: a generated film is one take | nothing |
 | `ace_step.num_versions` | ignored: a generated film is one take | nothing |
 | `audio.max_regenerations` | ignored: generated music is one take and is never regenerated | nothing |
+| `audio.music_block_seconds` | ignored: a film gets one song, which loops when the film outlasts it | nothing |
+| `audio.max_music_blocks` | ignored: a film gets one song, which loops when the film outlasts it | nothing |
 | `analysis.optimal_clip_duration` | your value still applies | fixed at 5 s |
 | `analysis.min_source_short_side` | your value still applies | fixed at 1080 px |
 | `analysis.max_album_assets` | your value still applies | fixed at 10,000 per media type |
@@ -440,8 +460,6 @@ your value does until 2.0 depends on the key; in 2.0 none of them is read. Delet
 | `photos.burst_hash_threshold` | your value still applies | fixed at 8 bits |
 | `title_screens.map_move_min_seconds` | your value still applies | fixed at 6 s |
 | `title_screens.map_move_max_seconds` | your value still applies | fixed at 8 s |
-| `audio.music_block_seconds` | your value still applies | fixed at 90 s |
-| `audio.max_music_blocks` | your value still applies | fixed at 3 |
 | `automation.burst_threshold` | your value still applies | fixed at 2.0 |
 | `editorial.preparation.batch_size` | your value still applies | fixed at 32 |
 | `editorial.people.seat_min_pictures` | your value still applies | fixed at 20 |

@@ -24,7 +24,7 @@ def test_lib_mode_without_ace_step_installed_names_the_command(monkeypatch):
     assert "make install-acestep" in (result.details or "")
 
 
-def test_lib_mode_with_the_checkout_s_ace_step_environment_is_ready(monkeypatch, tmp_path):
+def test_a_checkout_on_ace_step_is_told_to_move_to_flash(monkeypatch, tmp_path):
     # WHY: as above; this checkout has its .venv-acestep.
     monkeypatch.setattr(
         "immich_memories.preflight_music.isolated_python", lambda: tmp_path / "python"
@@ -35,7 +35,12 @@ def test_lib_mode_with_the_checkout_s_ace_step_environment_is_ready(monkeypatch,
         "immich_memories.preflight_music.music_path_for", lambda _settings: MusicPath(True)
     )
 
-    assert check_music(_lib_mode()).status is CheckStatus.OK
+    result = check_music(_lib_mode())
+
+    assert result.status is CheckStatus.WARNING
+    assert "deprecated" in result.message
+    assert "make install-flash" in (result.details or "")
+    assert "flash_api_url" in (result.details or "")
 
 
 def test_a_host_below_the_xl_bar_says_films_use_the_bundled_library(monkeypatch, tmp_path):

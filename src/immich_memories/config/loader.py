@@ -92,6 +92,7 @@ _REMOVED_IN_325 = "nothing read it; remove it from your config"
 # Keys that went with the legacy clip scorer. Unlike the sections above these are
 # warned about and dropped: section models ignore unknown keys, so without the
 # warning an old setting would silently do nothing after an upgrade.
+_ONE_SONG = "a film gets one song, which loops when the film outlasts it"
 _REMOVED_CONFIG_KEYS: dict[str, str] = {
     "scheduler": "the scheduler command is gone; use `auto`, or a cron job or Kubernetes "
     "CronJob that runs `generate`",
@@ -114,6 +115,8 @@ _REMOVED_CONFIG_KEYS: dict[str, str] = {
     "remove it from your config",
     "defaults.output_orientation": "the CLI picks the orientation; remove it from your config",
     "audio.pixabay_api_key": "there is no Pixabay music source; remove it from your config",
+    "audio.music_block_seconds": _ONE_SONG,
+    "audio.max_music_blocks": _ONE_SONG,
     "defaults.target_duration_minutes": "replaced by per-memory-type defaults and `--duration`",
     "defaults.target_duration_seconds": "replaced by per-memory-type defaults and `--duration`",
     "server.allow_unauthenticated_lan": "without sign-in the UI answers on localhost only; for "

@@ -41,9 +41,9 @@ def loops(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, float]]:
         output.write_bytes(b"")
         return output
 
-    monkeypatch.setattr("immich_memories.audio.take_join.loop_track", _fake_loop)
-    # WHY: replaces the ffprobe duration read on the empty fixture tracks.
-    monkeypatch.setattr("immich_memories.audio.mixer.get_audio_duration", lambda _p: 30.0)
+    monkeypatch.setattr("immich_memories.audio.song_loop.loop_track", _fake_loop)
+    # WHY: replaces the decode of the empty fixture tracks.
+    monkeypatch.setattr("immich_memories.audio.song_loop.plays_for", lambda _p: 30.0)
     # WHY: mastering is FFmpeg work on real audio; the routing is under test here.
     monkeypatch.setattr(
         "immich_memories.audio.mastering.master_music_track", lambda source, _dest: source
@@ -105,7 +105,7 @@ def test_a_track_the_loop_cannot_read_still_plays(
         raise ValueError("loop_track needs a track with sound")
 
     # WHY: the bar-line loop's decode is the boundary that fails on a bad file.
-    monkeypatch.setattr("immich_memories.audio.take_join.loop_track", _unreadable)
+    monkeypatch.setattr("immich_memories.audio.song_loop.loop_track", _unreadable)
 
     chosen = _resolve(library, tmp_path, 300.0)
 

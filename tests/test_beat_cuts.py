@@ -99,25 +99,11 @@ def _clicks(bpm: float, offset: float, seconds: float = 20.0, rate: int = 48_000
 def test_a_click_track_reads_back_its_beats_within_a_frame() -> None:
     from immich_memories.audio.beat_grid import beats_in
 
-    beats, period = beats_in(_clicks(120, 0.37), 120)
+    beats, period = beats_in(_clicks(120, 0.37))
     assert period == pytest.approx(0.5, abs=0.005)
     expected = [0.37 + i * 0.5 for i in range(len(beats))]
     assert len(beats) >= 38
     assert max(abs(a - b) for a, b in zip(beats, expected, strict=False)) <= 1 / FPS
-
-
-@pytest.mark.parametrize(("read", "pulse"), [(63.0, 126.0), (140.0, 140.0), (240.0, 120.0)])
-def test_a_tempo_read_at_half_or_double_time_is_folded_onto_the_pulse(read, pulse) -> None:
-    from immich_memories.audio.beat_grid import pulse_tempo
-
-    assert pulse_tempo(read) == pytest.approx(pulse)
-
-
-def test_a_half_time_read_still_finds_every_beat() -> None:
-    from immich_memories.audio.beat_grid import beats_in, pulse_tempo
-
-    beats, period = beats_in(_clicks(126.0, 0.2), pulse_tempo(63.0))
-    assert period == pytest.approx(60 / 126, abs=0.01)
 
 
 def test_noise_or_a_held_note_has_no_beat() -> None:
@@ -127,10 +113,10 @@ def test_noise_or_a_held_note_has_no_beat() -> None:
 
     rng = np.random.default_rng(3)
     noise = 0.3 * rng.standard_normal(20 * 48_000).astype(np.float32)
-    assert beats_in(noise, 120) == ((), 0.0)
+    assert beats_in(noise) == ((), 0.0)
     t = np.arange(20 * 48_000) / 48_000
     held = (0.3 * np.sin(2 * np.pi * 220 * t)).astype(np.float32)
-    assert beats_in(held, 120) == ((), 0.0)
+    assert beats_in(held) == ((), 0.0)
 
 
 def _clip(seconds: float, **kind):
@@ -235,25 +221,10 @@ def test_the_beat_is_the_kick_not_the_brighter_hi_hat_between_kicks() -> None:
     from immich_memories.audio.beat_grid import beats_in
 
     mono, kicks = _groove()
-    beats, _period = beats_in(mono, None)
+    beats, _period = beats_in(mono)
     assert len(beats) >= 30
     assert max(min(abs(kicks - beat)) for beat in beats) <= 1 / FPS
     assert isinstance(beats[0], float) and np.all(np.diff(beats) > 0)
-
-
-def test_the_beat_is_followed_across_two_takes_joined_off_each_others_phase() -> None:
-    import numpy as np
-
-    from immich_memories.audio.beat_grid import beats_in
-
-    first, second = _clicks(117.0, 0.1), _clicks(117.0, 0.35)
-    beats, _period = beats_in(np.concatenate([first, second]), None)
-    clicks = np.concatenate(
-        [np.arange(0.1, 20.0, 60 / 117.0), 20.0 + np.arange(0.35, 20.0, 60 / 117.0)]
-    )
-    settled = [beat for beat in beats if abs(beat - 20.0) > 2.0]
-    assert len(settled) >= 60
-    assert max(min(abs(clicks - beat)) for beat in settled) <= 1 / FPS
 
 
 class _Prober:

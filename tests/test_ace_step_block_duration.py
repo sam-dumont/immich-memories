@@ -11,7 +11,6 @@ import pytest
 from immich_memories.audio.generators.ace_step_backend import ACEStepBackend, ACEStepConfig
 from immich_memories.audio.generators.ace_step_runtime import ACEStepV15Runtime
 from immich_memories.audio.generators.base import GenerationRequest
-from immich_memories.audio.music_pipeline import MusicPipeline
 from tests.generated_audio_fixtures import write_audio
 
 
@@ -93,50 +92,11 @@ def ace_boundary(tmp_path, monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["lib", "api"])
-async def test_pipeline_block_bound_reaches_native_ace_params(
-    mode, tmp_path, monkeypatch, ace_boundary
-):
-    backend, captured = ace_boundary(mode)
-    pipeline = MusicPipeline(generators=[backend], block_seconds=75, max_blocks=3)
-    scenes = [{"mood": "happy", "duration": 100}, {"mood": "calm", "duration": 83}]
-
-    def join(_takes, _duration, output, **_kwargs):
-        write_audio(output, 0.5)
-        return output
-
-    # WHY: the bar-line join is a separate FFmpeg concern; native parameter translation is real.
-    monkeypatch.setattr("immich_memories.audio.music_pipeline.join_takes", join)
-    result = await pipeline._generate_full_mix(
-        scenes=scenes,
-        primary_mood="happy",
-        total_duration=183,
-        output_dir=tmp_path,
-        crossfade_duration=2.0,
-        memory_type="trip",
-        photo_cadence_seconds=None,
-        mood_detail=None,
-        candidate_index=0,
-        num_versions=1,
-        progress_callback=None,
-    )
-
-    assert result is not None
-    # 183 s in takes of at most 75 s: three takes of an even share (61 s) plus the
-    # join margin, never more than the bound.
-    assert len(captured) == 3
-    assert [take["duration"] for take in captured] == [69, 69, 69]
-    assert all(take["caption"] for take in captured)
-    assert all(request.scenes == scenes for request in backend.requests)
-    assert [result.duration_seconds for result in backend.results] == [69, 69, 69]
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("mode", ["lib", "api"])
 @pytest.mark.parametrize(
     ("scenes", "duration", "limit", "expected"),
     [
         ([{"mood": "happy", "duration": 20}, {"mood": "calm", "duration": 15}], 60, None, 35),
-        ([{"mood": "happy", "duration": 400}, {"mood": "calm", "duration": 200}], 60, 500, 300),
+        ([{"mood": "happy", "duration": 400}, {"mood": "calm", "duration": 200}], 60, 500, 90),
         ([], 32, 75, 32),
     ],
 )

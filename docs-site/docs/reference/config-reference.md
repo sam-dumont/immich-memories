@@ -443,7 +443,7 @@ advanced:
     lm_model_size: "1.7B"          # Default planner; use 4B with the XL production profile
     use_lm: false
     cpu_offload: true              # Local CUDA: move models back to CPU between phases
-    timeout_seconds: 3600          # 60-18000
+    timeout_seconds: 3600          # 60-18000; a Flash song gets 30 more for each second of music asked
 
 ```
 
@@ -474,11 +474,10 @@ generation. `audio.max_regenerations` is ignored and warns when set; it stops be
 Seasonal music prompts read seasons in the home base's hemisphere (`trips.homebase_latitude`),
 like the titles do; without a home base they read the northern one.
 
-Generated music is planned from the assembled film's length. A film up to 90 seconds gets one
-ACE-Step take. A longer one gets up to 3 takes of at most 90 seconds that share one caption, style, tempo and key, cut on bar lines and
-joined with a 0.3 s crossfade, then repeated if the film is longer still. No setting chooses the
-style: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. Two takes never play over
-each other for longer than that crossfade. MusicGen continues its own audio, so it gets the whole
+Generated music is planned from the assembled film's length: one song per film. Flash writes it at the
+film's length, up to its own 10 minutes; ACE-Step (deprecated) makes 90 seconds at most. A film longer
+than its song loops that song on its bar lines. No setting chooses the
+style: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. MusicGen continues its own audio, so it gets the whole
 film in one request, one scene per chapter.
 
 ## Text model and optional vision captions

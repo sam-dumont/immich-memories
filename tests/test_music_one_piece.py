@@ -77,11 +77,6 @@ class RecordingGenerator(MusicGenerator):
         )
 
 
-def _fake_join(blocks, target, output, **_kwargs):
-    write_audio(output, 0.3)
-    return output
-
-
 class TestMusicLengthIsTheFilmLength:
     def test_a_known_film_length_is_the_plan_not_the_per_clip_floor(self) -> None:
         timeline = _photo_film(30, film_seconds=100.0)
@@ -103,7 +98,7 @@ class TestMusicLengthIsTheFilmLength:
 
     async def test_a_short_photo_film_is_one_take(self, tmp_path: Path) -> None:
         gen = RecordingGenerator(max_take=300)
-        pipeline = MusicPipeline(generators=[gen], block_seconds=120, max_blocks=3)
+        pipeline = MusicPipeline(generators=[gen])
 
         async with pipeline:
             result = await pipeline.generate_music_for_video(
@@ -187,27 +182,15 @@ class TestMusicGenGetsChapters:
         assert all(scene["duration"] >= 20 for scene in scenes), scenes
 
 
-def _identity(take: dict[str, Any]) -> tuple:
-    return (take["caption"], take["bpm"], take["keyscale"], take["timesignature"])
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["lib", "api"])
-async def test_every_block_of_one_film_shares_caption_style_bpm_and_key(
+async def test_a_long_film_asks_ace_step_for_one_take_with_a_pinned_key(
     mode,
     tmp_path,
-    monkeypatch,
     ace_boundary,  # noqa: F811 - pytest fixture
 ):
     backend, captured = ace_boundary(mode)
-    styles = iter(sorted(ace_step_captions.STYLE_PROFILES) * 4)
-    # WHY: a fresh process per block used to draw its own style; make every unpinned
-    # draw differ so a film-wide pin is the only way the blocks can agree.
-    monkeypatch.setattr(ace_step_captions.random, "choice", lambda _pool: next(styles))
-    monkeypatch.setattr(
-        "immich_memories.audio.music_pipeline.join_takes", _fake_join, raising=False
-    )
-    pipeline = MusicPipeline(generators=[backend], block_seconds=75, max_blocks=3)
+    pipeline = MusicPipeline(generators=[backend])
 
     async with pipeline:
         await pipeline.generate_music_for_video(
@@ -216,13 +199,10 @@ async def test_every_block_of_one_film_shares_caption_style_bpm_and_key(
             num_versions=1,
         )
 
-    assert len(captured) == 3
-    assert len({_identity(take) for take in captured}) == 1, captured
-    assert captured[0]["keyscale"], "the key is pinned, not left to each take"
-    film_seeds = {request.seed for request in backend.requests}
-    assert None not in film_seeds and len(film_seeds) == 1, "one seed lineage per film"
-    base = film_seeds.pop()
-    assert [take["seed"] for take in captured] == [base, base + 1, base + 2]
+    assert len(captured) == 1
+    assert captured[0]["duration"] == 90
+    assert captured[0]["keyscale"]
+    assert captured[0]["seed"] == backend.requests[0].seed
 
 
 def test_the_isolated_child_receives_the_films_seed(tmp_path: Path) -> None:
@@ -257,36 +237,11 @@ def test_metal_is_never_a_random_pick() -> None:
 
 
 class TestOneBackendPerFilm:
-    async def test_blocks_come_from_one_backend_and_are_joined_on_bars(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        first = RecordingGenerator("ACE", max_take=300)
-        second = RecordingGenerator("MusicGen")
-        joined: list[dict[str, Any]] = []
-
-        def join(blocks, target, output, **kwargs):
-            joined.append({"blocks": list(blocks), "target": target, **kwargs})
-            return _fake_join(blocks, target, output)
-
-        # WHY: the FFmpeg join has its own integration test; this checks what it is given.
-        monkeypatch.setattr("immich_memories.audio.music_pipeline.join_takes", join, raising=False)
-        pipeline = MusicPipeline(generators=[first, second], block_seconds=120, max_blocks=3)
-
-        async with pipeline:
-            await pipeline.generate_music_for_video(
-                timeline=_photo_film(80, film_seconds=300.0), output_dir=tmp_path, num_versions=1
-            )
-
-        assert len(first.requests) == 3
-        assert second.requests == []
-        assert joined and joined[0]["bpm"] == 96
-        assert joined[0]["target"] == pytest.approx(300.0, abs=1.5)
-
     async def test_a_backend_that_covers_any_length_gets_the_whole_film_at_once(
         self, tmp_path: Path
     ) -> None:
         musicgen = RecordingGenerator("MusicGen", max_take=None)
-        pipeline = MusicPipeline(generators=[musicgen], block_seconds=120, max_blocks=3)
+        pipeline = MusicPipeline(generators=[musicgen])
 
         async with pipeline:
             await pipeline.generate_music_for_video(
@@ -303,7 +258,7 @@ class TestOneBackendPerFilm:
     ) -> None:
         broken = RecordingGenerator("ACE", max_take=300, fail=True)
         musicgen = RecordingGenerator("MusicGen")
-        pipeline = MusicPipeline(generators=[broken, musicgen], block_seconds=120, max_blocks=3)
+        pipeline = MusicPipeline(generators=[broken, musicgen])
 
         async with pipeline:
             result = await pipeline.generate_music_for_video(

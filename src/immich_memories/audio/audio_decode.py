@@ -14,6 +14,14 @@ from pathlib import Path
 import numpy as np
 
 
+def audio_timeout(seconds: float) -> float:
+    """How long FFmpeg may work on ``seconds`` of audio: ten minutes, and more for a long song.
+
+    A slow NAS mixes at little better than real time, and a song may be as long as its film.
+    """
+    return 600 + 5 * seconds
+
+
 def decode_mono_float(path: Path, sample_rate: int = 22050) -> np.ndarray | None:
     """Samples of ``path`` as mono float32 at ``sample_rate``, or None when unreadable."""
     proc = subprocess.run(

@@ -43,26 +43,6 @@ class AudioConfig(BaseModel):
         le=3,
         description="Ignored: generated music is one take and is never regenerated",
     )
-    # Takes of up to 90 s joined on bar lines are the production recipe; one take per
-    # film of any length sounded bland and loop-flagged (#2617).
-    music_block_seconds: int = Field(
-        default=90,
-        ge=30,
-        le=300,
-        description=(
-            "Longest single ACE-Step take before auto mode joins several. A film "
-            "longer than this gets takes that share one caption, tempo and key, "
-            "joined on bar lines"
-        ),
-    )
-    max_music_blocks: int = Field(
-        default=3,
-        ge=1,
-        le=6,
-        description=(
-            "Takes to join for a film longer than music_block_seconds; beyond this the takes repeat"
-        ),
-    )
 
     @property
     def local_music_path(self) -> Path:
@@ -152,8 +132,8 @@ class ACEStepConfig(BaseModel):
         description=(
             "Which model makes the music. 'auto' generates with ACE Music V1 Flash where the "
             "host holds it and it is installed (a Mac with 16 GB or more of unified memory, or "
-            "an NVIDIA GPU with 4 GB or more); a host that cannot run Flash uses the 4B XL turbo "
-            "ACE-Step model on a Mac with 64 GB or more or a GPU with 16 GB or more, and plays "
+            "an NVIDIA GPU with 4 GB or more). Without Flash installed it uses the 4B XL turbo "
+            "ACE-Step model, deprecated, on a Mac with 64 GB or more or a GPU with 16 GB or more, and plays "
             "the bundled library below that or when the model fails to load (never the 2B "
             "model). 'flash' pins Flash. In API mode with flash_api_url set, Flash is made by that "
             "service; otherwise it generates only when the ACE-Step server reports an XL model. 'xl-turbo' pins ACE-Step XL (in API mode: states that the server runs "
@@ -196,7 +176,10 @@ class ACEStepConfig(BaseModel):
         default=3600,
         ge=60,
         le=18000,
-        description="Maximum time per generation job (seconds)",
+        description=(
+            "Maximum time per generation job (seconds); a Flash song gets 30 more for each "
+            "second of music asked"
+        ),
     )
 
     _http_url = field_validator("api_url")(http_url_or_blank)

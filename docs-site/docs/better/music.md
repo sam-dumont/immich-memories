@@ -10,17 +10,17 @@ The music reads the season in your home base's hemisphere, the same way titles d
 
 The generator picks a style from the film's mood, and the pick follows what was kept in listening tests on real films. Each mood has its own short list: calm leans on solo piano, lo-fi, neo-soul, downtempo and trip hop; tender on lo-fi, piano and neo-soul; nostalgic on lo-fi, neo-soul, piano, post-rock and trip hop; happy on city pop and lo-fi; energetic on funk, lo-fi, post-rock and drum and bass. A style that was kept in fewer than four takes out of ten for a mood is left out of that mood. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal exist in the caption matrix but the app never picks them by itself. A style you ask for wins over the list. A genre the reader names is followed when the mood's list allows it.
 
-A generated soundtrack plays as one piece. With ACE Music V1 Flash or ACE-Step, a film up to 82 seconds gets a single take asked 8 seconds longer and cut at the last frame, so the take's closing bars and the silence after them never play over the ending card; a longer one joins up to 3 takes of at most 90 seconds that share one style, tempo and key, on a bar line, and repeats them past 270 seconds. Every take gets a key and a 4/4 meter chosen with the mood, because the models left to guess did worse in every style.
+With ACE Music V1 Flash, a film gets one song for its whole length, and the [cuts follow its beat](../make/titles-maps-music.md#cuts-on-the-beat). The song is asked 8 seconds longer than the film and cut at the last frame, so its closing bars never play over the ending card. Flash itself stops at 10 minutes. A longer film, or a song that ends early, goes back to an earlier bar line and plays on, and the log says so. The song gets a key and a 4/4 meter chosen with the mood, because the models left to guess did worse in every style.
 
-Without a generator, a film plays one bundled track, looped onto itself where its own music repeats, so it never jumps to a different piece. The bundled mix is mastered to the same loudness as a generated one.
+Without a generator, a film plays one bundled track, so it never jumps to a different piece. When the film outlasts it, the track loops before its outro: from one bar line back to another that sounds like it, a whole number of bars, so the beat never breaks and no ending plays in the middle of the film. The solo pianos, and a few rock and drum and bass tracks, have no beat clear enough to cut on; a film that plays one keeps its own timing. The bundled mix is mastered to the same loudness as a generated one.
 
 Choose the route for your machine:
 
 | Setup | Route |
 |---|---|
 | Apple Silicon checkout | Local ACE Music V1 Flash, in a separate audio environment. |
-| Native NVIDIA checkout | Local ACE Music V1 Flash, or an ACE-Step API server. |
-| App container, cluster | A [Flash server](#flash-from-a-mac-for-other-hosts) on a Mac, or an ACE-Step API server. |
+| Native NVIDIA checkout | Local ACE Music V1 Flash. |
+| App container, cluster | A [Flash server](#flash-from-a-mac-for-other-hosts) on a Mac. |
 | Existing MusicGen server | MusicGen API, also usable as an ACE-Step fallback. |
 
 ## Local on a Mac
@@ -65,7 +65,13 @@ Each band runs from the slowest to the fastest tempo the app's caption tables gi
 
 ### ACE-Step on a Mac
 
-ACE-Step 1.5 stays supported. A host that holds ACE-Step XL but has no Flash installed keeps generating with XL, and pinning `model_variant: xl-turbo` always uses it. From your checkout:
+:::warning ACE-Step is deprecated
+Every ACE-Step model is deprecated in 1.2.0 and goes away in the next major version. It still makes music: one song of up to 90 seconds, looped for a longer film. Cuts no longer follow its beat. A run and `immich-memories preflight` both say so.
+
+Move to Flash: any machine that runs ACE-Step XL has room for it. If yours can't run Flash, point `flash_api_url` at [a machine that can](#flash-from-a-mac-for-other-hosts), or leave the generator off and films play the bundled library.
+:::
+
+A host that holds ACE-Step XL but has no Flash installed keeps generating with XL, and pinning `model_variant: xl-turbo` always uses it. From your checkout:
 
 ```bash
 make install-acestep
@@ -88,7 +94,9 @@ A host without Flash, a cluster or a container, can take its music from a Mac th
 runs a small service from the checkout where `make install-flash` is done. It holds no model while
 idle: each take runs Flash's worker, the same one a local film uses, and the model is freed when the
 take ends. It makes one take at a time, with the mood's tempo band applied. A second request is
-answered `409 busy` with a `Retry-After`, and the app waits and asks again until `timeout_seconds`.
+answered `409 busy` with a `Retry-After`, and the app waits and asks again until `timeout_seconds`,
+plus 30 seconds for each second of music asked. Keep the service on the same version as the app: one
+from before 1.2 makes 5 minutes at most, so a longer film loops its song, and the log says to update it.
 
 ```bash
 FLASH_SERVICE_HOST=0.0.0.0 FLASH_SERVICE_TOKEN_FILE=~/flash-token \
@@ -155,6 +163,8 @@ A Mac that sleeps does not answer; films that render then play the bundled libra
 and Flash's memory needs are those of a local install ([Local on a Mac](#local-on-a-mac)).
 
 ## API server
+
+This is the ACE-Step server, [deprecated](#ace-step-on-a-mac) with the rest of ACE-Step.
 
 Use the upstream [ACE-Step 1.5 REST server](https://github.com/ace-step/ACE-Step-1.5/blob/v0.1.8/docs/en/API.md),
 installed following its own server instructions. Its `acestep-api` entry point serves

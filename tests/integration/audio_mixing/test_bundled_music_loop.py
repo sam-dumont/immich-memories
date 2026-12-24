@@ -9,6 +9,7 @@ seam, no splice clicks, and the music still fades out at the film's end.
 from __future__ import annotations
 
 import subprocess
+import wave
 from pathlib import Path
 
 import numpy as np
@@ -19,24 +20,88 @@ from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
 from immich_memories.config.loader import Config
 from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.generate_music import resolve_music
-from tests.integration.audio_mixing.test_take_join import (
-    BAR,
-    BEAT,
-    RATE,
-    TONE_A,
-    TONE_B,
-    _accent_times,
-    _mono,
-    _tone_levels,
-    _write_take,
-)
 
 # WHY: FFmpeg only, no ML model, so it is not pinned to the heavy audio_ml xdist group.
 pytestmark = pytest.mark.integration
 
+RATE = 48000
+BPM = 120
+BEAT = 60 / BPM
+BAR = 4 * BEAT
+TONE_A, TONE_B = 440.0, 311.0
 TRACK_SECONDS = 12.0
 FILM_SECONDS = 3 * TRACK_SECONDS
 FADE_SECONDS = 2.0
+
+
+def _write_take(path: Path, *, hz: float, phase: float, level: float, seconds: float) -> None:
+    count = int(RATE * seconds)
+    t = np.arange(count) / RATE
+    signal = 0.3 * level * np.sin(2 * np.pi * hz * t)
+    noise = np.random.default_rng(0).uniform(-1, 1, int(0.004 * RATE))
+    beat = 0
+    while (start := phase + beat * BEAT) < seconds - 0.01:
+        at = int(start * RATE)
+        accent = 1.0 if beat % 4 == 0 else 0.35
+        end = min(at + noise.size, count)
+        signal[at:end] += level * accent * noise[: end - at]
+        beat += 1
+    stereo = np.repeat(np.clip(signal, -1, 1)[:, None], 2, axis=1)
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(2)
+        handle.setsampwidth(2)
+        handle.setframerate(RATE)
+        handle.writeframes((stereo * 32767).astype("<i2").tobytes())
+
+
+def _mono(path: Path) -> np.ndarray:
+    raw = subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-f",
+            "f32le",
+            "-ac",
+            "1",
+            "-ar",
+            str(RATE),
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout
+    return np.frombuffer(raw, dtype=np.float32)
+
+
+def _tone_levels(samples: np.ndarray, hz: float) -> np.ndarray:
+    """Per-20 ms frame magnitude of one sustained tone (clicks are broadband and short)."""
+    frame = int(0.1 * RATE)
+    hop = int(0.02 * RATE)
+    window = np.hanning(frame)
+    bin_index = round(hz * frame / RATE)
+    levels = []
+    for start in range(0, samples.size - frame, hop):
+        spectrum = np.abs(np.fft.rfft(samples[start : start + frame] * window))
+        levels.append(spectrum[bin_index - 1 : bin_index + 2].max())
+    return np.asarray(levels)
+
+
+def _accent_times(samples: np.ndarray) -> np.ndarray:
+    """Onsets of the loud bar-accent clicks."""
+    edge = np.abs(np.diff(samples))
+    hop = int(0.005 * RATE)
+    envelope = np.array([edge[i : i + hop].max() for i in range(0, edge.size - hop, hop)])
+    loud = envelope > 0.6 * envelope.max()
+    onsets = np.flatnonzero(loud[1:] & ~loud[:-1]) + 1
+    times = onsets * hop / RATE
+    keep = [times[0]] if times.size else []
+    for value in times[1:]:
+        if value - keep[-1] > 0.2:
+            keep.append(value)
+    return np.asarray(keep)
 
 
 def _library(root: Path) -> Path:

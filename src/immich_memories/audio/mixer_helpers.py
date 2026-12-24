@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from subprocess import SubprocessError
 
+from immich_memories.audio.audio_decode import audio_timeout
 from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
@@ -165,7 +166,7 @@ def mix_audio_with_stem_ducking(
 
     try:
         logger.info("Mixing audio with stem-based ducking...")
-        subprocess.run(cmd, capture_output=True, check=True, timeout=600)
+        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:
@@ -338,7 +339,7 @@ def mix_audio_with_4stem_ducking(
             f"bass={ducking_levels.bass_db}dB, vocals={ducking_levels.vocals_db}dB, "
             f"other={ducking_levels.other_db}dB"
         )
-        subprocess.run(cmd, capture_output=True, check=True, timeout=600)
+        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:

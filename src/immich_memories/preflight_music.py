@@ -10,6 +10,7 @@ does.
 from __future__ import annotations
 
 from immich_memories.audio.generators import flash_environment
+from immich_memories.audio.generators.ace_step_backend import ACE_STEP_DEPRECATED
 from immich_memories.audio.generators.ace_step_isolated import install_hint, isolated_python
 from immich_memories.audio.generators.ace_step_music_path import (
     FLASH_API_ENGINE,
@@ -58,15 +59,18 @@ def check_music(config: Config) -> CheckResult:
         )
     if ace_step.mode != "lib":
         return CheckResult(
-            "Music (ACE-Step)", CheckStatus.OK, "The server runs XL; films generate their music"
+            "Music (ACE-Step)",
+            CheckStatus.WARNING,
+            "The server runs XL; films generate their music, but ACE-Step is deprecated",
+            ACE_STEP_DEPRECATED,
         )
     python = isolated_python()
     # A host that holds Flash would have taken it above; this one runs ACE-Step XL.
     return CheckResult(
         "Music (ACE-Step)",
-        CheckStatus.OK,
-        "Installed for this checkout" if python else "Installed in this environment",
-        str(python) if python else None,
+        CheckStatus.WARNING,
+        f"Installed {'for this checkout' if python else 'in this environment'}, but deprecated",
+        f"{ACE_STEP_DEPRECATED} ({python})" if python else ACE_STEP_DEPRECATED,
     )
 
 

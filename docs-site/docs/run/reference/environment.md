@@ -62,7 +62,7 @@ replace a key that is in the file, use `IMMICH_MEMORIES_LLM__API_KEY`.
 | `ACEMUSIC_MODELS_DIR` | ACE Music V1 Flash: where `make install-flash` puts its weights and where films look for them (default `~/.local/share/acemusic/models`, the folder Flash's own tools use) |
 | `FLASH_SERVICE_HOST`, `FLASH_SERVICE_PORT` | The [Flash service](../../better/music.md#flash-from-a-mac-for-other-hosts), not the app: the address it binds (default `127.0.0.1`, port `8002`) |
 | `FLASH_SERVICE_TOKEN_FILE`, `FLASH_SERVICE_TOKEN` | The Flash service's bearer token, read from a file (preferred, so the token stays out of a service definition) or the variable. With neither, the service takes any request |
-| `FLASH_SERVICE_TAKE_TIMEOUT` | The Flash service: seconds one take may run before it fails (default `1800`) |
+| `FLASH_SERVICE_TAKE_TIMEOUT` | The Flash service: seconds one take may run before it fails, plus 30 for each second of music asked (default `1800`) |
 | `ACESTEP_CHECKPOINTS_DIR` | ACE-Step `lib` mode: where checkpoints go (default `~/.cache/ace-step/checkpoints`) |
 | `ACESTEP_MLX_VAE_CHUNK` | ACE-Step `lib` mode on Apple Silicon: VAE decode chunk in latent frames (minimum 192). Lower it if MLX runs out of memory |
 | `IMMICH_MEMORIES_ACESTEP_MLX_DIT_FP32` | ACE-Step `lib` mode on Apple Silicon: `1` keeps the decoder in fp32 (about twice the memory) |
