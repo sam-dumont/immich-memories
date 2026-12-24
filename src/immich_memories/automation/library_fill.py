@@ -13,13 +13,17 @@ one at every request boundary and ends the night when it sees one. A model servi
 answering ends the fill with a log line; the film it follows has already been recorded. A service
 is down when its requests got no answer, never because a month or a picture came to nothing: that
 one is done, or left for the next night, and the older ones go on.
+
+A picture whose own media can't be read (Immich answers 404 for it, or the file is damaged) is
+tried every night, since it can be repaired in Immich, but never holds back its month's
+reading: the month is read without it, and again once it can be read.
 """
 
 from __future__ import annotations
 
 import logging
 import traceback
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
@@ -29,6 +33,7 @@ import sqlalchemy as sa
 from sqlalchemy.exc import SQLAlchemyError
 
 from immich_memories.api.models import Asset, VideoClipInfo
+from immich_memories.automation.month_omissions import MonthOmissions
 from immich_memories.automation.month_readings import MonthReading, bank_month_readings
 from immich_memories.db import Store, now_db, open_store, upsert
 from immich_memories.db.tables.store_meta import store_meta
@@ -55,6 +60,9 @@ BATCH = 200
 # How often the fill asks whether somebody started a film. A lease probe is a lock file or a
 # database round trip; the deadline is read at every request boundary.
 _PROBE_EVERY = timedelta(seconds=30)
+
+# Unreadable pictures named per pass in the log, enough to look one up in Immich.
+_NAMED_IN_LOG = 5
 
 
 class FillEnd(StrEnum):
@@ -85,14 +93,16 @@ class FillReport:
     deadline: datetime
     ended: FillEnd
     prepared: int
-    # Pictures still owing a fact once the fill stopped; None when it stopped before it had
-    # read the whole library.
+    # Pictures still owing a fact once the fill stopped, those that can't be read aside; None
+    # when it stopped before it had read the whole library.
     remaining: int | None
     readings: int = 0
     readings_remaining: int | None = None
     reached: str | None = None
     # Months whose reading failed: left for the next fill, counted in `readings_remaining` too.
     readings_skipped: int = 0
+    # Pictures this fill tried whose own media can't be read; the next fill tries them again.
+    unreadable: int = 0
 
     def line(self) -> str:
         """One line for a log, `auto run` and `auto status`."""
@@ -100,6 +110,8 @@ class FillReport:
             f"{self.remaining:,} left" if self.remaining is not None else "the rest not counted yet"
         )
         text = f"Library preparation: {self.prepared:,} pictures prepared, {left}"
+        if self.unreadable:
+            text += f", {self.unreadable:,} can't be read"
         if self.readings or self.readings_remaining:
             text += f"; {self.readings:,} month readings banked"
             if self.readings_remaining is not None:
@@ -120,6 +132,7 @@ class FillReport:
             "ended": self.ended.value,
             "prepared": self.prepared,
             "remaining": self.remaining,
+            "unreadable": self.unreadable,
             "readings": self.readings,
             "readings_remaining": self.readings_remaining,
             "readings_skipped": self.readings_skipped,
@@ -135,6 +148,7 @@ class FillReport:
             ended=FillEnd(value["ended"]),
             prepared=int(value["prepared"]),
             remaining=value.get("remaining"),
+            unreadable=int(value.get("unreadable") or 0),
             readings=int(value.get("readings") or 0),
             readings_remaining=value.get("readings_remaining"),
             readings_skipped=int(value.get("readings_skipped") or 0),
@@ -285,7 +299,9 @@ class FillPorts:
     survey: Callable[[Any, Config, DateRange], Sequence[Source]] = _survey_eligible
     prepare: Callable[[Any, Config, Sequence[Source]], PreparationResult] = _prepare
     read_faces: Callable[[Any, Store, Sequence[str], int], None] = _read_faces
-    bank_readings: Callable[[Any, Config, str], MonthReading] = bank_month_readings
+    bank_readings: Callable[[Any, Config, str, Mapping[str, str]], MonthReading] = (
+        bank_month_readings
+    )
 
 
 @dataclass
@@ -326,6 +342,12 @@ class LibraryFill:
         self._ports = ports or FillPorts()
         self._stop = _Stop(deadline, clock, busy)
         self._owed = _Owed()
+        self._omissions = MonthOmissions(store)
+        # Tried in this fill, and unreadable because of what they are.
+        self._unreadable: set[str] = set()
+        # Of those, the ones a reading can't use at all, with the reason; a Live Photo whose
+        # clip alone can't be read keeps its place.
+        self._left_out: dict[str, str] = {}
         self._months: list[_Month] | None = None
         self._prepared = 0
         self._readings = 0
@@ -386,9 +408,16 @@ class LibraryFill:
         for key in sorted(by_month, reverse=True):
             sources = tuple(sorted(by_month[key], key=_taken, reverse=True))
             self._note_owed(sources)
-            wants = readings and accounts.fullest("month", key) is None
+            wants = readings and (
+                accounts.fullest("month", key) is None or self._now_readable(key, sources)
+            )
             months.append(_Month(key, sources, wants))
         return months
+
+    def _now_readable(self, key: str, sources: Sequence[Source]) -> bool:
+        """Whether the month was read without a picture that has been prepared since."""
+        omitted = self._omissions.pictures(key).intersection(_id(source) for source in sources)
+        return bool(omitted - self._owed.of(tuple(omitted)))
 
     def _note_owed(self, sources: Sequence[Source]) -> None:
         from immich_memories.analysis.preparation.scope import owed_by_producer
@@ -407,15 +436,21 @@ class LibraryFill:
         for batch in _batches(owed, BATCH):
             self._stop()
             self._fill_batch(batch)
-        if not month.wants_reading or self._owed.of([_id(source) for source in month.sources]):
+        if self._owed.of([_id(source) for source in month.sources]) - self._unreadable:
+            return
+        if owed and self._wants_readings() and self._now_readable(month.key, month.sources):
+            month.wants_reading = True
+        if not month.wants_reading:
             return
         self._stop()
         self._read_month(month)
 
     def _read_month(self, month: _Month) -> None:
         """Bank one month's readings; only a service that is down keeps the older ones waiting."""
+        owed = self._owed.of([_id(source) for source in month.sources])
+        left_out = {key: why for key, why in self._left_out.items() if key in owed}
         try:
-            outcome = self._ports.bank_readings(self._client, self._config, month.key)
+            outcome = self._ports.bank_readings(self._client, self._config, month.key, left_out)
         except Exception as error:  # WHY: one month's bad data must not end every night here
             if _immich_or_store_failed(error):
                 raise
@@ -469,24 +504,47 @@ class LibraryFill:
             self._note_owed(batch)
             self._prepared += len(before - self._owed.of(ids))
         if result is not None:
+            self._note_unreadable(result, facts)
             _raise_if_down(self._client, result, facts)
+
+    def _note_unreadable(self, result: PreparationResult, asked: Sequence[Source]) -> None:
+        from immich_memories.analysis.preparation.unreadable import (
+            left_out_sources,
+            unreadable_pictures,
+        )
+
+        # A face read that failed is Immich's to answer: that picture is still unfinished.
+        found = unreadable_pictures(result, [_asset(source) for source in asked])
+        found = (found & self._owed.facts) - self._owed.faces
+        if not found:
+            return
+        self._unreadable |= found
+        self._left_out |= {k: why for k, why in left_out_sources(result).items() if k in found}
+        logger.warning(
+            "Library preparation: %d picture(s) can't be read, tried again next time: %s",
+            len(found),
+            ", ".join(sorted(found)[:_NAMED_IN_LOG])
+            + (", ..." if len(found) > _NAMED_IN_LOG else ""),
+        )
 
     def _report(self, started: datetime, ended: FillEnd) -> FillReport:
         months = self._months
         surveyed = months is not None
+        owed = self._owed.facts | self._owed.faces
         return FillReport(
             started_at=started,
             finished_at=self._clock(),
             deadline=self._deadline,
             ended=ended,
             prepared=self._prepared,
-            remaining=len(self._owed.facts | self._owed.faces) if surveyed else None,
+            remaining=len(owed - self._unreadable) if surveyed else None,
             readings=self._readings,
             readings_remaining=(
                 sum(month.wants_reading for month in months) if months is not None else None
             ),
             reached=self._reached,
             readings_skipped=self._readings_skipped,
+            unreadable=len(owed & self._unreadable),
         )
 
 

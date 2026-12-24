@@ -895,6 +895,7 @@ src/immich_memories/
 │   │   ├── pixels.py           # The accepted pixel-facts-v1 recipe (its JPEG quality is deliberately 85).
 │   │   ├── prepared_captions.py # Read prepared captions for text consumers outside the selection reader.
 │   │   ├── previews.py         # The preview every preparation stage reads: fetched once, verified, and cached.
+│   │   ├── unreadable.py       # Which pictures of a pass can't be read for good (404, damaged file), not for a service
 │   │   ├── remote.py           # Resume remote classification from the same missing-facts ledger as local work.
 │   │   ├── remote_facts.py     # HTTP transport for the same frozen facts the in-process producers bank.
 │   │   ├── remote_frames.py    # Remote readings of sampled frames, banked only after a complete clip answer.
@@ -1546,6 +1547,7 @@ src/immich_memories/
 │   ├── library_fill.py         # After the scheduled film: prepare unprepared pictures newest first until
 │   │                           # automation.prepare_hours; yields to a live run, resumes from the store
 │   ├── month_readings.py       # One month's readings for the fill: banked, settled, later, or the model down
+│   ├── month_omissions.py      # Pictures a month was read without because they can't be read, so it is read again after
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry
