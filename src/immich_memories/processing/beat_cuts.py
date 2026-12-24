@@ -3,9 +3,11 @@
 The music is made before the film is drawn, so its beats are known when the
 sequence is laid out. Each join can move as far as its outgoing shot allows: a
 photo by up to a beat either way, when the run can draw it again at its new
-length so its move stays whole; a video only later and by at most 150 ms, into
-the footage just past its selected window (it never loses a selected frame). A
-card, a title or a Live Photo's certified interval doesn't move. A fade's join is
+length so its move stays whole; a shared slot of photos (#2468) the same, drawn
+again whole, and in place for no less than its longest photo's own time;
+a video only later and by at most 150 ms, into
+the footage just past its selected window (it never loses a selected frame), and so does a slot that holds
+one. A card, a title or a Live Photo's certified interval doesn't move. A fade's join is
 the middle of its overlap, so the dissolve is centred on the beat. The pass only
 moves time: the kind of every join stays as the join policy chose it.
 
@@ -17,6 +19,7 @@ once, so the most joins land on a beat; a film without a beat is left as it is.
 from __future__ import annotations
 
 import logging
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Protocol
@@ -32,10 +35,11 @@ logger = logging.getLogger(__name__)
 
 
 class StillLengths(Protocol):
-    """Draws a still again at a new length, so its move runs whole and never holds a frame."""
+    """Draws a still, or a whole shared slot, again at a new length, so its move runs whole
+    and never holds a frame."""
 
     def can(self, clip: AssemblyClip) -> bool:
-        """Whether this still can be drawn again."""
+        """Whether this still or slot can be drawn again."""
         ...
 
     def __call__(self, clip: AssemblyClip) -> AssemblyClip | None:
@@ -143,18 +147,36 @@ def _shot(
 ) -> Shot:
     """How far a clip may move its outgoing join: a card not at all, a photo a beat, a video 150 ms.
 
-    A shared slot (#2468) not at all either: its file holds all its shots for its own time.
-    Drawn again, or run past its end, it would show its first one alone.
+    A shared slot (#2468) of photos moves as a photo does, as long as its cells stay in place
+    for its longest photo's own time. One that holds a video only grows, by what every video
+    in it has past its window.
     """
     length = int(clip.duration * fps)
-    if clip.is_title_screen or clip.cells or (clip.is_photo and not redrawn(clip)):
+    if clip.is_title_screen or ((clip.is_photo or clip.cells) and not redrawn(clip)):
         return Shot(length)
+    if clip.cells:
+        past = [cell.tail_reach for cell in clip.cells if not cell.is_photo]
+        if past:
+            return Shot(length, grow=_past_window(min(past), fps))
+        return Shot(length, grow=beat, shrink=max(0, min(beat, length - _least(clip, fps))))
     if clip.is_photo:
         edges = sum(edge_frames(kind, fade_frames) for kind in sides)
         own = length - edges - round(_PHOTO_OWN_SECONDS * fps)
         return Shot(length, grow=beat, shrink=max(0, min(beat, own)))
-    reach = min(clip.tail_reach, VIDEO_REACH_SECONDS)
-    return Shot(length, grow=int(reach * fps + 1e-6))
+    return Shot(length, grow=_past_window(clip.tail_reach, fps))
+
+
+def _least(slot: AssemblyClip, fps: int) -> int:
+    """The fewest frames a slot of photos plays: its motion, and its longest photo's time."""
+    if slot.slot_timing is None:
+        return int(slot.duration * fps)
+    held = max(cell.duration for cell in slot.cells)
+    return math.ceil((sum(slot.slot_timing.regions) + held) * fps - 1e-6)
+
+
+def _past_window(tail_reach: float, fps: int) -> int:
+    """Frames a video may run past its selected window."""
+    return int(min(tail_reach, VIDEO_REACH_SECONDS) * fps + 1e-6)
 
 
 def on_the_beat(
@@ -168,7 +190,7 @@ def on_the_beat(
 ) -> list[AssemblyClip]:
     """The film's clips with each join moved onto a beat it can reach, the rest untouched.
 
-    ``redrawn`` says which stills can be drawn again at a new length; the others keep theirs.
+    ``redrawn`` says which stills and shared slots can be drawn again at a new length; the others keep theirs.
     """
     if not beats or period <= 0:
         return list(clips)

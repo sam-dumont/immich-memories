@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.beat_cuts import StillLengths
     from immich_memories.processing.film_timeline import FilmTimeline
     from immich_memories.processing.hardware import HWAccelCapabilities
+    from immich_memories.processing.slot_timing import SlotTiming
 
 __all__ = [
     "AssemblyClip",
@@ -170,6 +171,8 @@ class AssemblySettings:
     # Draws a still again at the length the beat gave it, so its move stays whole. Given
     # by the run, which can render one; without it, stills keep their length.
     still_lengths: StillLengths | None = None
+    # The same for a shared slot (#2468): every shot in it, its motion and its sound.
+    slot_lengths: StillLengths | None = None
     # Recorded by the assembly engine: clips that decoded to no frame and left the
     # film, so the run's cut and its timeline can drop them too (#2824).
     undecodable_clips: list[AssemblyClip] = field(default_factory=list)
@@ -263,9 +266,9 @@ class AssemblyClip:
     # The shots that share this one's canvas, side by side or stacked (#2468), in the
     # film's order; empty for a shot on its own.
     cells: tuple[AssemblyClip, ...] = ()
-    # From when to when, in seconds into a shared slot, its cells are in place and still
-    # (`slot_timing.SlotTiming.landed`): its caption shows only then.
-    cells_landed: tuple[float, float] | None = None
+    # When a shared slot's cells come in, hold and leave: its caption shows only while they
+    # hold, and the beat draws it again from this at its new length.
+    slot_timing: SlotTiming | None = None
 
 
 def get_rotation_filter(rotation: int) -> str:

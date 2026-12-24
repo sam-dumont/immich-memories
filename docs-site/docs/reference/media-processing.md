@@ -88,9 +88,12 @@ in starts slowly under the incoming join, covering under a third of the way whil
 through the join between them. The motion sits around the slot's budget, not inside it: the cells
 hold still for the budget less at most 0.25 s at each end, and the slot is made longer by the rest
 of its motion and joins (between two default fades, 1.7 s for a slide, drift or parallax, 1.2 s for a
-fade). With two or three pictures to look at, the cells hold still for at least 1.5 s each (3 s for
-two, 4.5 s for three): a shorter slot is made longer, unless every shot in it is a video, which would
-only freeze. The beat pass never changes a slot's length. Selection doesn't count that extra time
+fade). With two or three photos to look at, the cells hold still for at least the longest photo's
+own time plus a quarter of each other photo's (5 s for two photos of 4 s, 6 s for three): a
+shorter slot is made longer. A video adds nothing to it, since past its end it would only freeze. The
+beat pass treats a slot of photos as a photo and draws all of it again at its new length, up to a
+beat longer or shorter, with its cells in place for at least the longest photo's own time. A slot with
+a video in it only grows, by at most the footage past that video's window (0.15 s). Selection doesn't count that extra time
 and the render's fit doesn't take it back: it comes on top of the film's length, and the length check
 allows for it. The frame and the cells never move: a photo cell makes the move a single
 photo makes, planned for its cell's size and shape and made for the slot's whole length, so the

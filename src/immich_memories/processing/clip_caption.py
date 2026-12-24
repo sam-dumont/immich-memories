@@ -375,8 +375,9 @@ def caption_frame_windows(
     ):
         start = edge_frames(incoming, fade_frames)
         end = int(clip.duration * fps) - edge_frames(outgoing, fade_frames)
-        landed = getattr(clip, "cells_landed", None)
-        if landed is not None:
+        timing = getattr(clip, "slot_timing", None)
+        if timing is not None:
+            landed = timing.landed
             # A shared slot's caption shows only while its cells are in place. They were
             # timed to the joins predicted when the slot was made; a card put in front of
             # it later can only make the film's own join shorter.

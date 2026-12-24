@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import inspect
 import shutil
-import subprocess
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import replace
-from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeVar, cast
 
 from immich_memories.filename_builder import normalize_output_path
+from immich_memories.generate_beat_redraws import (
+    STILL_ERRORS,
+    BeatSlots,
+    BeatStills,
+    slot_canvas,
+    stills_at_film_rate,
+)
 from immich_memories.generate_clips import (
     cleanup_temp_clips,
     extract_clips,
@@ -47,7 +52,6 @@ from immich_memories.generate_timeline import (
 )
 from immich_memories.operations.phases import OperationalPhase
 from immich_memories.processing.clip_validation import validate_clips
-from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.film_timeline import shots_shown
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.render_hardware import (
@@ -467,6 +471,7 @@ def render_local(
             settings.still_lengths = BeatStills(
                 params, assembly_clips, run_output_dir, settings, probe_cache
             )
+            settings.slot_lengths = BeatSlots(settings.still_lengths, probe_cache)
             assembler = _create_assembler_with_optional_probe_cache(
                 settings,
                 params.config,
@@ -543,22 +548,17 @@ def _with_shared_slots(
     work_dir: Path,
 ) -> list:
     """The prepared shots with each shared slot's neighbours on one canvas (#2468)."""
-    from immich_memories.generate_canvas import resolve_generation_canvas
     from immich_memories.processing.ffmpeg_prober import FFmpegProber
     from immich_memories.processing.shared_slot_renderer import compose_shared_slots
 
     if params.shot_layout is None or not params.shot_layout.slots:
         return assembly_clips
     prober = FFmpegProber(settings, probe_cache=probe_cache)
-    canvas = settings.target_resolution or (
-        resolve_generation_canvas(params).width,
-        resolve_generation_canvas(params).height,
-    )
     with span("render.shared_slots", items=len(params.shot_layout.slots)):
         return compose_shared_slots(
             assembly_clips,
             params.shot_layout,
-            canvas,
+            slot_canvas(params, settings),
             prober.detect_max_framerate(assembly_clips),
             settings,
             prober,
@@ -584,30 +584,6 @@ def _announce_render_hardware(
         logger.warning("Could not record the render hardware")
         logger.debug("Render hardware not recorded", exc_info=True)
     operational.emit(OperationalPhase.RENDER, clips, clips, hardware.line())
-
-
-_STILL_ERRORS = (OSError, subprocess.SubprocessError, RuntimeError, ValueError)
-
-
-def _stills_at_film_rate(
-    params: GenerationParams,
-    assembly_clips: list,
-    settings: AssemblySettings,
-    probe_cache: ProbeCache | None,
-) -> GenerationParams:
-    """The run's params for a still drawn during assembly: the rate and transfer of the others.
-
-    The film's other stills were rendered at them (#2475, #2709).
-    """
-    from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
-
-    transfer = settings.encoding_plan.target_transfer
-    return replace(
-        params,
-        photo_fps=params.photo_fps
-        or film_frame_rate(assembly_clips, partial(probe_rate, probe_cache or ProbeCache())),
-        photo_transfer=None if transfer is HdrTransfer.NONE else transfer,
-    )
 
 
 def live_still_stand_in(
@@ -638,74 +614,16 @@ def live_still_stand_in(
         source = live.get(dead.asset_id)
         if source is None:
             return None
-        at_film_rate = _stills_at_film_rate(params, assembly_clips, settings, probe_cache)
+        at_film_rate = stills_at_film_rate(params, assembly_clips, settings, probe_cache)
         try:
             return render_photo_as_clip(
                 source, at_film_rate, output_dir, duration_seconds=dead.duration
             )
-        except _STILL_ERRORS as exc:
+        except STILL_ERRORS as exc:
             logger.warning("%s's still could not be rendered either: %s", dead.asset_id, exc)
             return None
 
     return stand_in
-
-
-BEAT_STILLS_DIR = ".on-beat"
-
-
-class BeatStills:
-    """The run's photos drawn again at the length the music's beat gave them (#2473).
-
-    A photo's move is planned over its length, so a photo held longer or cut shorter is
-    drawn again rather than frozen on its last frame or cut before its move ends. Each
-    one is drawn from the picture its first render downloaded, into its own folder.
-    """
-
-    def __init__(
-        self,
-        params: GenerationParams,
-        assembly_clips: list,
-        output_dir: Path,
-        settings: AssemblySettings,
-        probe_cache: ProbeCache | None = None,
-    ) -> None:
-        from immich_memories.api.models import AssetType
-
-        self._params = params
-        self._clips = assembly_clips
-        self._output_dir = output_dir
-        self._settings = settings
-        self._probe_cache = probe_cache
-        self._sources = {
-            clip.asset.id: clip for clip in params.clips if clip.asset.type == AssetType.IMAGE
-        }
-
-    def can(self, clip: AssemblyClip) -> bool:
-        return clip.is_photo and not clip.is_title_screen and clip.asset_id in self._sources
-
-    def __call__(self, clip: AssemblyClip) -> AssemblyClip | None:
-        from immich_memories.generate_photos import render_photo_as_clip
-        from immich_memories.photos.photo_pipeline import source_photo_path
-
-        source = self._sources.get(clip.asset_id) if clip.asset_id else None
-        if source is None:
-            return None
-        downloaded = source_photo_path(source.asset, self._output_dir / "photos")
-        (self._output_dir / BEAT_STILLS_DIR).mkdir(parents=True, exist_ok=True)
-        at_film_rate = _stills_at_film_rate(
-            self._params, self._clips, self._settings, self._probe_cache
-        )
-        try:
-            return render_photo_as_clip(
-                source,
-                at_film_rate,
-                self._output_dir / BEAT_STILLS_DIR,
-                source_path=downloaded if downloaded.exists() else None,
-                duration_seconds=clip.duration,
-            )
-        except _STILL_ERRORS as exc:
-            logger.warning("%s could not be drawn at its beat length: %s", clip.asset_id, exc)
-            return None
 
 
 def with_stand_ins(assembly_clips: list, settings: AssemblySettings) -> list:

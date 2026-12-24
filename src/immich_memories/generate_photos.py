@@ -46,8 +46,12 @@ def render_photo_as_clip(
     *,
     source_path: Path | None = None,
     duration_seconds: float | None = None,
+    slot_seconds: float | None = None,
 ) -> AssemblyClip | None:
     """Download and render a photo as an animated video clip for assembly.
+
+    ``slot_seconds`` is how long the slot it shares lasts, once known; until then its move
+    is made for the longest that slot can last.
 
     Uses the same rendering pipeline as photo_pipeline.render_single_photo:
     downloads from Immich, prepares the source (HEIC decode, gain map),
@@ -85,7 +89,7 @@ def render_photo_as_clip(
         # the longest of.
         from immich_memories.processing.slot_timing import longest_slots
 
-        whole = longest_slots(layout.slots, params.transition_duration)[slot]
+        whole = slot_seconds or longest_slots(layout.slots, params.transition_duration)[slot]
         target_w, target_h = cell.width, cell.height
         look = "crop"
         photo_config = photo_config.model_copy(update={"duration": max(held, whole)})

@@ -113,6 +113,7 @@ Expect a few per long film, not one per join: clips are already chosen to end be
 The music is chosen or made before the film is drawn, so the joins can land on its beat. Each join can move as far as its outgoing shot allows, and the lengths are chosen for the whole film at once, so the most joins land on a beat:
 
 - a photo can hold up to one beat longer or shorter, and always keeps at least a second of its own outside its fades;
+- two or three photos sharing a screen can too, and stay in place at least as long as one of them would alone; with a video among them, they only get up to 0.15 seconds longer;
 - a video can only run longer, by up to 150 ms of footage past the part the cut chose, and only when its file has that footage;
 - title screens, dividers, location cards, maps and Live Photos never move.
 

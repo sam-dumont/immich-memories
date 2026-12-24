@@ -186,11 +186,7 @@ def shot_layout(
     return ShotLayout(
         size,
         tuple(
-            SharedSlot(
-                group,
-                max(seconds[asset_id] for asset_id in group),
-                plays=moving.issuperset(group),
-            )
+            SharedSlot.of((asset_id, seconds[asset_id], asset_id in moving) for asset_id in group)
             for group in kept
         ),
     )

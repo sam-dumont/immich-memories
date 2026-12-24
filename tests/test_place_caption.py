@@ -18,6 +18,7 @@ from immich_memories.processing.clip_caption import (
     caption_frame_windows,
     captions_for_timeline,
 )
+from immich_memories.processing.slot_timing import SlotTiming
 
 
 def _clip(date: str | None = "2026-01-05", place: str | None = None) -> AssemblyClip:
@@ -77,7 +78,7 @@ class TestPlaceInTheCaption:
             duration=5.3,
             asset_id="s",
             cells=(_clip(), _clip()),
-            cells_landed=(0.9, 4.4),
+            slot_timing=SlotTiming(5.3, 0.3, 0.3, "slide"),
         )
 
         windows = caption_frame_windows([single, slot, single], ["fade", "fade"], 30, 15)
@@ -92,7 +93,7 @@ class TestPlaceInTheCaption:
             duration=5.4,
             asset_id="s",
             cells=(_clip(), _clip()),
-            cells_landed=(1.0, 4.5),
+            slot_timing=SlotTiming(5.4, 0.4, 0.3, "slide"),
         )
 
         windows = caption_frame_windows([_clip(), slot, _clip()], ["fade", "fade"], 30, 15)

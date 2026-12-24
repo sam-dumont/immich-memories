@@ -13,10 +13,12 @@ and go out around that budget, not inside it:
 * the slot is made longer by whatever of its motion and joins the budget doesn't cover
   (`SlotTiming.around`), and selection counts that length (`slot_extensions`), so the
   film still meets its length;
-* there are two or three pictures to look at, so the cells hold for at least
-  `SETTLED_PER_PICTURE` each. A slot too short for that is made longer (`slot_lengths`),
-  on top of the film's length: no other shot gives up time for it. Only a slot of nothing
-  but videos keeps their time, as holding it longer would freeze every picture in it.
+* there are two or three pictures to look at, so the cells hold for at least the longest
+  photo's own time plus a quarter of each other photo's (`looking_seconds`). A slot too short for that is made longer (`slot_lengths`), on
+  top of the film's length: no other shot gives up time for it. A video adds nothing to
+  it, as holding a slot past its videos would freeze them;
+* the beat pass may make a slot of photos longer or shorter, and never leaves its cells in
+  place for less than the longest photo's own time (`beat_cuts`).
 
 Every cell of a slot moves on the same frames, with the same curve, computed for each
 frame. Each slot comes in one of `ENTRANCES`, picked per slot from the cut itself
@@ -27,7 +29,7 @@ share one.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -39,10 +41,9 @@ if TYPE_CHECKING:
 __all__ = [
     "ENTRANCES",
     "MOTION_ALLOWANCE",
-    "SETTLED_PER_PICTURE",
     "SlotTiming",
-    "least_settled",
     "longest_slots",
+    "looking_seconds",
     "slot_entrances",
     "slot_extensions",
     "slot_lengths",
@@ -60,8 +61,8 @@ _SLOW_LEAST, _SLOW_MOST = 0.3, 0.5
 _EASE_IN, _EASE_OUT = 4, 2
 # Of the motion and the join at each end, the most the slot's budget gives up.
 MOTION_ALLOWANCE = 0.25
-# Seconds a slot's cells are all in place and still, for each picture there is to look at.
-SETTLED_PER_PICTURE = 1.5
+# The share of its own time each photo beside the longest one adds to a slot.
+_EACH_OTHER_PHOTO = 0.25
 
 
 @dataclass(frozen=True)
@@ -132,6 +133,13 @@ class SlotTiming:
         least = start + settled + end if settled > 0 else 0.0
         return replace(timing, seconds=max(budget + extra, least))
 
+    @classmethod
+    def of(
+        cls, slot: SharedSlot, opening: float = 0.0, closing: float = 0.0, entrance: str = "none"
+    ) -> SlotTiming:
+        """``slot`` between joins that overlap it by ``opening`` and ``closing`` seconds."""
+        return cls.around(slot.seconds, opening, closing, entrance, settled=slot.looking)
+
     @property
     def way_in(self) -> _Way:
         """Cells that only fade are simply there in a slot that cuts in."""
@@ -181,21 +189,20 @@ def slot_entrances(slots: Sequence[SharedSlot]) -> tuple[str, ...]:
     return tuple(picked)
 
 
-def least_settled(pictures: int, *, plays: bool) -> float:
-    """Seconds a slot of ``pictures`` holds still at least; none when all it does is play."""
-    return 0.0 if plays else pictures * SETTLED_PER_PICTURE
+def looking_seconds(shots: Iterable[tuple[float, bool]]) -> float:
+    """Seconds a slot of these (seconds, moving) shots holds in place at least: its longest
+    photo's own time, plus a quarter of each other photo's; none when all it does is play."""
+    holds = [seconds for seconds, moving in shots if not moving]
+    if not holds:
+        return 0.0
+    longest = max(holds)
+    return longest + _EACH_OTHER_PHOTO * (sum(holds) - longest)
 
 
 def slot_lengths(slots: Sequence[SharedSlot], join: float) -> dict[SharedSlot, float]:
     """Seconds each slot takes in the film between two joins of ``join`` seconds."""
     return {
-        slot: SlotTiming.around(
-            slot.seconds,
-            join,
-            join,
-            entrance,
-            settled=least_settled(len(slot.asset_ids), plays=slot.plays),
-        ).seconds
+        slot: SlotTiming.of(slot, join, join, entrance).seconds
         for slot, entrance in zip(slots, slot_entrances(slots), strict=True)
     }
 
