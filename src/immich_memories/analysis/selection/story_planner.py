@@ -85,6 +85,8 @@ class StorySelection:
     # pictures the standing or context rule refused: what the finished-cut check reads.
     quiet_partitions: list[dict[str, Any]] = field(default_factory=list)
     standing_refused: list[str] = field(default_factory=list)
+    # The same leftovers of the glimpse stories, offered only to keep a promised partition's voice.
+    glimpse_pool: list[str] = field(default_factory=list)
 
     def record(self) -> dict[str, Any]:
         record: dict[str, Any] = {
@@ -777,6 +779,7 @@ def select_story_first(
         unfunded_pool(stories, waiting, admission.chosen_by_story),
         unused_by_the_plan(admission, gate, stories, story_units, choices_of),
         *_quiet_and_refused(parts, admission, gate, choices_of, slots),
+        glimpse_pool=unfunded_pool(stories, waiting, admission.chosen_by_story, ("glimpse",)),
     )
     record("story-selection", _selection_record(selection, admission, gate))
     return selection

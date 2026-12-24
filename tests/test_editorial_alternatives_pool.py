@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
 from immich_memories.analysis.selection.story_planner import StorySelection
 from immich_memories.analysis.stories.period_account import PeriodStory, StoryEpisode
@@ -73,14 +75,19 @@ def pool_of(
     include_elsewhere=False,
     partition_of=None,
     cut_carriers=None,
+    era_of=None,
+    glimpse_pool=(),
 ):
     return alternatives_pool(
-        selection(carriers, alternatives_of, unfunded_pool),
+        replace(
+            selection(carriers, alternatives_of, unfunded_pool), glimpse_pool=list(glimpse_pool)
+        ),
         event_units,
         anchor_label,
         include_elsewhere=include_elsewhere,
         partition_of=partition_of,
         cut_carriers=cut_carriers,
+        era_of=era_of,
     )
 
 
@@ -273,3 +280,37 @@ def test_a_pool_unit_never_carries_the_refused_carriers_why():
     rows = pool(refused)
 
     assert rows and all("poetry" not in str(row) for row in rows)
+
+
+def test_a_promised_year_is_only_offered_its_own_pictures_a_glimpses_included():
+    """A story can span two years: its own spares from the other one are no offer either."""
+    held = {
+        "asset_id": "held",
+        "event": "F01",
+        "story_episode": "S1",
+        "taken": "2024-06-01T09:00",
+    }
+    shown_elsewhere = {"asset_id": "other", "taken": "2025-06-01T09:00"}
+
+    def offers(era_of):
+        pool = pool_of(
+            [held, shown_elsewhere],
+            {"held": ["spare"]},
+            {
+                "F01": [unit("held", "M1", "2024-06-01T09:00")],
+                "F02": [unit("spare", "M2", "2025-06-01T11:00")],
+                "F03": [
+                    unit("other-story", "M3", "2025-06-01T15:00"),
+                    unit("glimpse", "M3", "2024-06-01T15:00"),
+                ],
+            },
+            {"F01": "A1", "F02": "A2", "F03": "A3"},
+            unfunded_pool=["other-story"],
+            glimpse_pool=["glimpse"],
+            include_elsewhere=True,
+            era_of=era_of,
+        )
+        return [row["asset_id"] for row in pool(held)]
+
+    assert offers(lambda taken: taken[:4]) == ["glimpse"]
+    assert offers(None) == ["spare", "other-story"]

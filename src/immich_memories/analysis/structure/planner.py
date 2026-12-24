@@ -33,6 +33,7 @@ from immich_memories.analysis.film.contract import (
     StructurePlanningInput,
     StructurePlanningResult,
 )
+from immich_memories.analysis.film.intent import voiced_era_of
 from immich_memories.analysis.film.lines import strangers_only
 from immich_memories.analysis.film.material import (
     Material,
@@ -525,6 +526,7 @@ def _select(
     )
     run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
     announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)
+    era_of = voiced_era_of(source.intent)
     demote_edited_exports(
         run,
         ports,
@@ -536,9 +538,11 @@ def _select(
                 include_elsewhere=True,
                 partition_of=partition_of_taken,
                 cut_carriers=run.carriers,
+                era_of=era_of,
             )
         ),
         admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+        era_of=era_of,
     )
     if ports.rules is not None:
         # The last removal pass, so no replacement pass can bring a removed filler's like back in.

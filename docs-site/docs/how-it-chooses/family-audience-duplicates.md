@@ -47,6 +47,8 @@ A video with no camera behind it and a file name no camera writes (an app's edit
 lap-timing video with a speedometer drawn over it) is only a suspect, because a phone clip
 somebody renamed looks the same. It plays last in its moment, holds for a beat instead of the
 12 seconds real footage can grow to, never opens the film, and gives its place to any other
-footage of the moment. Star it and it plays like any other clip.
+footage of the moment. In a film that shows every year (On This Day, a holiday, several birthdays),
+its place only goes to a picture of the same year, and a year with nothing else keeps the clip,
+even as the opening shot. Star it and it plays like any other clip.
 
 For detector coverage, hold precedence, family-seat thresholds and duplicate comparisons, read the [sharing and duplicate reference](../reference/selection-internals/family-audience-duplicates.md).

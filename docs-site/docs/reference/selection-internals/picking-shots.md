@@ -235,6 +235,9 @@ writes is read as a suspected edited export: an app's render with a speedometer 
 an editor, a download. It's demoted, never refused, on every tier. It ranks below every other picture
 of its moment, holds 3.5 s at most, never opens the film, and gives its slot to other footage of the
 story when the duplicate review finds some. `runs why` names the pass. A star clears the suspicion.
+A film that promises every year a voice only takes the replacement from the same year, from a month
+the film already shows. A year's only shot stays, even at the opening, when that year has no other
+picture the film can hold.
 
 A made still (no camera exposure) whose preview reads as a collage never opens a film, and leaves the
 pool when its day holds pictures of the same people.
