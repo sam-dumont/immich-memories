@@ -73,6 +73,18 @@ def resolve_music_arg(music: str | None) -> str | None:
     return music
 
 
+def trip_preset_params(trip: DetectedTrip, config: Config) -> dict[str, object]:
+    """What a trip film is told of its trip: where, when, and the home it leaves from."""
+    return {
+        "location_name": trip.location_name,
+        "location_kind": trip.location_kind,
+        "trip_start": trip.start_date,
+        "trip_end": trip.end_date,
+        "home_lat": config.trips.homebase_latitude,
+        "home_lon": config.trips.homebase_longitude,
+    }
+
+
 def trip_output_path(
     output_path: Path, trip: DetectedTrip, container: str, *, explicit: bool, several: bool
 ) -> Path:
@@ -315,14 +327,7 @@ def handle_trip_generation(
         effective_transition = transition if transition != "smart" else config.defaults.transition
         resolved_music = resolve_music_arg(music)
 
-        trip_preset = {
-            "location_name": trip.location_name,
-            "location_kind": trip.location_kind,
-            "trip_start": trip.start_date,
-            "trip_end": trip.end_date,
-            "home_lat": config.trips.homebase_latitude,
-            "home_lon": config.trips.homebase_longitude,
-        }
+        trip_preset = trip_preset_params(trip, config)
 
         result_path, should_upload, album_name = run_pipeline_and_generate(
             assets=trip_assets,

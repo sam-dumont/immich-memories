@@ -218,7 +218,7 @@ def test_auto_status_and_history_show_the_last_attempt_and_the_automatic_films(
     before = _run(home, "auto", "history")
     by_hand = render(home, *day_args(QUIET_DAY))
     rows = json.loads(_run(home, "auto", "suggest", "--json", "--limit", "50").stdout)
-    album = next(row for row in rows if row["category"] == "album")
+    album = next(row for row in rows if row["memory_key"].startswith("album:"))
 
     ran = _run(home, "auto", "run", "--candidate", album["memory_key"], "--quiet", scripted=True)
     status = _run(home, "auto", "status")
@@ -233,18 +233,19 @@ def test_auto_status_and_history_show_the_last_attempt_and_the_automatic_films(
     data = json.loads(as_json.stdout)
     assert data["last_attempt"]["outcome"] == "completed"
     run_id = data["last_completed_auto_run"]["run_id"]
-    assert data["last_completed_auto_run"]["category"] == "album"
+    # The album is one trip, so its film is a trip.
+    assert data["last_completed_auto_run"]["category"] == "trip"
     assert data["scheduler"]["platform"] in {"launchd", "systemd", "crontab"}
     assert data["scheduler"]["summary"]
     assert status.returncode == 0, status.explain()
     assert f"Scheduler: {data['scheduler']['summary']}" in status.output
     assert "Last attempt: completed" in status.output
-    assert f"Last completed auto run: {run_id} (album)" in status.output
+    assert f"Last completed auto run: {run_id} (trip)" in status.output
     # History lists the automatic film, not the one made by hand.
     assert history.returncode == 0, history.explain()
-    assert re.search(r"│ album\s+│ 2025-07-12 to 2025-07-31", history.stdout), history.explain()
+    assert re.search(r"│ trip\s+│ 2025-07-12 to 2025-07-3[01]", history.stdout), history.explain()
     assert by_hand.film.name not in history.stdout
-    assert "album" not in none_shown.stdout
+    assert "2025-07-12" not in none_shown.stdout
 
 
 # ── accounts and saved groups ────────────────────────────────────────────────

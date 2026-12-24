@@ -26,12 +26,12 @@ class TitleSource(StrEnum):
 def override_source(title: str, memory_type: str | None, preset_params: dict | None) -> TitleSource:
     """Who wrote a title that reached the run as a ready-made override.
 
-    An album memory passes its album's name, and a special day its
+    An album memory, or the trip an album holds, passes its album's name, and a special day its
     catalogue's title, through the same slot as a typed --title; the preset
     parameters still carry both, which is how they are told apart.
     """
     params = preset_params or {}
-    if memory_type == "album" and title == params.get("album_name"):
+    if memory_type in ("album", "trip") and title == params.get("album_name"):
         return TitleSource.ALBUM
     if title == params.get("title"):
         return TitleSource.OCCASION

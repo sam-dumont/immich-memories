@@ -940,6 +940,8 @@ src/immich_memories/
 │   ├── sources/                # What a film may use: the discovery pool for one window, album or household.
 │   │   ├── album.py            # Album mode: the album is the candidate pool, nothing is searched for
 │   │   ├── album_index.py      # Album names by asset, one listing + one read per album, once per run
+│   │   ├── album_trip.py       # album_trip(): the one trip an album is, by the library's trip rules and an
+│   │   │                       # 85% share of its pictures; same_journey() for automation's doubles
 │   │   ├── event_scope.py      # Exact discovered-event membership, shared by product and validation entry points.
 │   │   ├── household.py        # A run naming its accounts (`EditorialRunContext.accounts`) reads the
 │   │   │                       # window per account, keeps chosen owners only, tags `Asset.access_accounts`
@@ -1215,7 +1217,8 @@ src/immich_memories/
 │   ├── _run_timeline.py        # The run's timeline: selection budget, then the settled plan
 │   ├── _asset_fetch.py         # What a memory asks Immich for: videos, Live Photos, stills
 │   ├── _album_generation.py    # Album mode: an Immich album is the candidate pool; a CuratedPool
-│   │                           # (generate --ask) is read by asset id in its place
+│   │                           # (generate --ask) is read by asset id in its place;
+│   │                           # an album that is one trip runs as a trip over its own pictures
 │   ├── _ask_generation.py      # generate --ask: model tier required, translate against the store,
 │   │                           # print + save the trace, then a RunScope (pool as album, or special day)
 │   ├── runs_render.py          # `runs render`: a saved cut or revision → generate_saved_cut
@@ -1514,6 +1517,8 @@ src/immich_memories/
 │   ├── calendar_detectors.py   # Calendar-based detectors (monthly, yearly)
 │   ├── season_holiday_detectors.py  # Season that just ended, holiday across years
 │   ├── album_detector.py       # New or grown Immich albums, including manual film history
+│   ├── album_trips.py          # Which albums are trips (20 new reads a night, remembered) and which
+│   │                           # journeys have a film, so a trip and its album are never both proposed
 │   ├── backfill_detector.py    # Months with no film yet, quiet-night filler
 │   ├── person_detectors.py     # Last month's film per close person
 │   ├── closeness.py            # Registry tier/role -> score weight for people films

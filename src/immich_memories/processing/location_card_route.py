@@ -25,6 +25,28 @@ Point = tuple[float, float]
 
 
 @dataclass(frozen=True)
+class HomeArea:
+    """The ground a trip does not count as away: pictures inside it are no stop of the route."""
+
+    lat: float
+    lon: float
+    radius_km: float
+
+    def holds(self, lat: float | None, lon: float | None) -> bool:
+        if lat is None or lon is None:
+            return False
+        return haversine_km(self.lat, self.lon, lat, lon) < self.radius_km
+
+
+def home_area(lat: float | None, lon: float | None, radius_km: float | None) -> HomeArea | None:
+    """The home area of a film that names one: a trip read from an album, which may hold
+    pictures from home (packing, leaving, coming back)."""
+    if lat is None or lon is None or not radius_km:
+        return None
+    return HomeArea(lat, lon, radius_km)
+
+
+@dataclass(frozen=True)
 class RouteStop:
     """One picture as the card rule sees it: where, what town, which day."""
 

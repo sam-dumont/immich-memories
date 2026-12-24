@@ -9,4 +9,5 @@ __all__ = [
     "scope",
     "trip_detection",
     "trip_legs",
+    "trip_place",
 ]

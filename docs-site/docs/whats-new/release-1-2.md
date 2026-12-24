@@ -46,8 +46,13 @@ first: a few defaults moved.
   film at the end of its period. `upload.film_date: created` dates it when it was made.
   [Automatic films](../make/automate.md)
 
+- **An album of a trip is a trip.** A holiday you put in an album now gets the map, the stops and the
+  chapters of a trip film, under the album's own name. [An album that is a trip](../reference/film-types.mdx#an-album-that-is-a-trip)
+
 ## Automation
 
+- **One film per trip.** A trip and the album you made of it no longer both get a film.
+  [Which one is made](../reference/automation-contract.md#closeness)
 - **The nightly run keeps preparing the library.** After its film, a scheduled run prepares the rest
   of the library, newest first, until 4 hours after it started. `advanced.automation.prepare_hours`
   sets the window, `0` stops after the film. [After the film](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)

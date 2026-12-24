@@ -61,6 +61,7 @@ def run_extra_detectors(
                 generated_keys,
                 today,
                 include_shared=auto_cfg.include_shared_albums,
+                trips=extras.album_trips,
             ),
         )
     if auto_cfg.detect_person_monthly:

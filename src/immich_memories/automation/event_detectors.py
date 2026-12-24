@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from typing import Any
 
 from immich_memories.api.models import Asset
+from immich_memories.automation.album_trips import AlbumTrips
 from immich_memories.automation.candidates import (
     CandidateCategory,
     MemoryCandidate,
@@ -23,11 +24,12 @@ from immich_memories.unfinished_period import is_finished
 logger = logging.getLogger(__name__)
 
 
+# WHY: a week's wait avoids a film of a trip still in progress, or not uploaded yet
+DAYS_AFTER_A_TRIP = 7
+
+
 class TripDetector:
     """Detect trip-based memory candidates from GPS-tagged assets."""
-
-    # WHY: 7-day buffer avoids generating a memory for a trip still in progress
-    _MIN_DAYS_SINCE_END = 7
 
     def detect(
         self,
@@ -38,8 +40,12 @@ class TripDetector:
         today: date,
         assets: list[Asset] | None = None,
         notes: list[str] | None = None,
+        album_trips: AlbumTrips | None = None,
     ) -> list[MemoryCandidate]:
-        """Emit candidates for detected trips that haven't been generated yet."""
+        """Emit candidates for detected trips that haven't been generated yet.
+
+        A trip an album film was already made of (``album_trips``) has its film.
+        """
         trips_cfg = config.trips
         if trips_cfg.homebase_latitude == trips_cfg.homebase_longitude == 0.0:
             return explain_empty([], notes, "No trip film: the home base is not set")
@@ -62,11 +68,13 @@ class TripDetector:
         candidates: list[MemoryCandidate] = []
         for trip in trips:
             days_since = (today - trip.end_date).days
-            if days_since < self._MIN_DAYS_SINCE_END:
+            if days_since < DAYS_AFTER_A_TRIP:
                 continue
 
             key = make_memory_key("trip", trip.start_date, trip.end_date)
             if key in generated_keys:
+                continue
+            if album_trips and album_trips.trip_already_filmed((trip.start_date, trip.end_date)):
                 continue
 
             trip_days = (trip.end_date - trip.start_date).days + 1

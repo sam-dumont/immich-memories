@@ -7,6 +7,7 @@ A pool is resolved once per run, before the editor is built, and the editor neve
 __all__ = [
     "album",
     "album_index",
+    "album_trip",
     "event_scope",
     "household",
     "live_photos",

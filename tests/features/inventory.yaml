@@ -1062,6 +1062,7 @@ features:
     covers: ["detector:AlbumDetector"]
     tests:
       - tests/features/test_automation_detectors.py::test_an_album_of_20_pictures_never_filmed_is_proposed
+      - tests/features/test_automation_detectors.py::test_an_album_of_a_trip_is_proposed_as_a_trip_until_that_trip_has_a_film
       - tests/features/test_automation_detectors.py::test_an_album_spanning_more_than_six_months_is_left_out
   - id: detector.backfill
     promise: "The backfill detector proposes a month of this year or last with 20 pictures and no film, newest first."

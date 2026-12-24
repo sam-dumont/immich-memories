@@ -57,6 +57,11 @@ class Case:
     # destination, whose birthday. The summary leads with it; empty for a period film.
     occasion: str = ""
 
+    @property
+    def from_album(self) -> bool:
+        """Whether a person's album is the pool: an album film, or a trip read from an album."""
+        return self.product == "album" or self.album_ref is not None
+
     def __post_init__(self) -> None:
         from immich_memories.analysis.sources.event_scope import validate_special_event_scope
 

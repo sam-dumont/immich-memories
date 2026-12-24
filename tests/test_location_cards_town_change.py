@@ -32,7 +32,7 @@ def _planner(**settings) -> TitleDividerPlanner:
     generator.generate_location_card_screen.side_effect = lambda name, **_: MagicMock(
         path=Path(f"/tmp/{name}.mp4")
     )
-    title_settings = MagicMock()
+    title_settings = MagicMock(home_radius_km=None)
     title_settings.month_divider_duration = 2.0
     title_settings.max_dividers = None
     title_settings.map_tiles = False

@@ -15,6 +15,7 @@ from immich_memories.analysis.sources.person_resolution import (
     store_people,
 )
 from immich_memories.api.accounts import AccountUnavailable, OpenAccount, open_accounts
+from immich_memories.automation.album_trips import without_doubles
 from immich_memories.automation.calendar_detectors import birthday_film_windows
 from immich_memories.automation.candidate_scorer import score_and_rank
 from immich_memories.automation.candidates import (
@@ -25,7 +26,12 @@ from immich_memories.automation.candidates import (
 )
 from immich_memories.automation.catalogue import entries_from, load_catalogue
 from immich_memories.automation.closeness import closeness_by_person, is_close
-from immich_memories.automation.discovery_extras import ExtraPlan, ExtraReads, read_account_extras
+from immich_memories.automation.discovery_extras import (
+    ExtraPlan,
+    ExtraReads,
+    read_account_extras,
+    read_trip_albums,
+)
 from immich_memories.automation.extra_detectors import run_extra_detectors
 from immich_memories.automation.failure_backoff import drop_backed_off
 from immich_memories.automation.group_candidates import GroupCandidateDetector
@@ -304,7 +310,8 @@ def _run_all_detectors(
     )
 
     if auto_cfg.detect_trips:
-        run("trip", lambda: TripDetector().detect(*common, assets=gps_assets, notes=notes))
+        album_trips = extras.album_trips if extras else None
+        run("trip", lambda: TripDetector().detect(*common, gps_assets, notes, album_trips))
 
     run(
         "special day",
@@ -345,7 +352,7 @@ def _run_all_detectors(
         all_candidates.extend(found.candidates)
         notes.extend(found.notes)
 
-    return all_candidates
+    return without_doubles(all_candidates)
 
 
 class CandidateDiscovery:
@@ -564,6 +571,8 @@ class CandidateDiscovery:
                 read.months,
             )
             per_account[name] = read
+            if name == PRIMARY_ACCOUNT:
+                read_trip_albums(client, self._config, plan, extras)
             # Trips stay primary-account only: --accounts refuses trip memories
             # (cli/run_people.py::refuse_household_scope), so discovery never scopes one.
             if auto_cfg.detect_trips and name == PRIMARY_ACCOUNT and gps_assets is None:

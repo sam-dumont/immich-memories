@@ -354,6 +354,21 @@ Smart albums like *Recents* can hold tens of thousands of assets. Album mode rea
 10,000 per media type, newest first, and says so. Past that,
 you probably want a date range.
 
+### An album that is a trip
+
+Put a holiday in an album and it comes out as a [trip](#trip) film: the opening map with its stops,
+a card when you move on, a chapter when the stay changes, a trip's music. The album keeps the rest:
+only its pictures, its name as the title, its file name.
+
+An album is a trip when the detection above finds exactly one trip in it, and at least 85% of its
+pictures were taken on that trip's days and away from home. A picture with no GPS (sent by a friend,
+say) counts as part of the trip when its day fits. So three shots of packing change nothing, and the
+map skips them.
+
+It stays an album film when it holds two trips, a day out, a birthday or the same week every year, when
+the trip is under 85% of it, when no home base is set, or when you gave it a `--subject`. The run
+prints "This album is a trip" when it films one that way.
+
 ### An album made for one subject
 
 An album you built around one thing (every loaf you baked, every car you drove) can say what that

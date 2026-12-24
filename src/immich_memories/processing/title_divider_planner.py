@@ -9,7 +9,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from immich_memories.processing.assembly_config import AssemblyClip
-from immich_memories.processing.location_card_route import RouteStop, location_card_moves
+from immich_memories.processing.location_card_route import (
+    HomeArea,
+    RouteStop,
+    home_area,
+    location_card_moves,
+)
 from immich_memories.processing.map_move_timing import map_move_timing_of
 from immich_memories.progress_text import Stage, coded
 
@@ -149,8 +154,10 @@ def detect_year_changes(clips: list[AssemblyClip]) -> list[tuple[int, int]]:
     return year_changes
 
 
-def clip_route_stop(clip: AssemblyClip) -> RouteStop:
-    """A clip as the location-card rule reads it."""
+def clip_route_stop(clip: AssemblyClip, home: HomeArea | None = None) -> RouteStop:
+    """A clip as the location-card rule reads it; one taken at home is nowhere on the route."""
+    if home is not None and home.holds(clip.latitude, clip.longitude):
+        return RouteStop(None, None, clip.location_name, parse_clip_date(clip))
     return RouteStop(clip.latitude, clip.longitude, clip.location_name, parse_clip_date(clip))
 
 
@@ -389,8 +396,13 @@ class TitleDividerPlanner:
         result: list[AssemblyClip] = []
         location_card_cache: dict[str, Path] = {}
         map_moves = getattr(self._title_settings, "map_tiles", False) is True
+        home = home_area(
+            getattr(self._title_settings, "home_lat", None),
+            getattr(self._title_settings, "home_lon", None),
+            getattr(self._title_settings, "home_radius_km", None),
+        )
         moves = location_card_moves(
-            [clip_route_stop(clip) for clip in clips],
+            [clip_route_stop(clip, home) for clip in clips],
             _divider_limit(self._title_settings),
         )
         points = [

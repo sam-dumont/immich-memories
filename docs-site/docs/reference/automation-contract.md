@@ -140,7 +140,7 @@ the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 | Saved group | last year's film of each [saved group](../run/multi-account.mdx#saved-groups), once | 0.65 × the group's average closeness, counted as multi-person |
 | Season | the season that just ended, from 3 to 30 days after its end, once per season-year. At least 40 pictures on 6 days. Needs the home base: without one there is no hemisphere and no season film | 0.6 |
 | Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 3 days after its window ends (5 days after the holiday), up to a year back, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
-| Album | one of your albums never filmed (20 pictures or more), or one that grew by 30 pictures and to 1.5× the size it had at its last film. Albums spanning more than six months (a phone's Recents, Favorites, Live Photos) are left out. Shared albums only with `include_shared_albums` | 0.55 |
+| Album | one of your albums never filmed (20 pictures or more), or one that grew by 30 pictures and to 1.5× the size it had at its last film. Albums spanning more than six months (a phone's Recents, Favorites, Live Photos) are left out. Shared albums only with `include_shared_albums`. [An album that is a trip](film-types.mdx#an-album-that-is-a-trip) is proposed as a trip, 7 days after the trip ends, and follows the trip rules below | 0.55 |
 | Backfill | a month of this year or last with 20 pictures or more and no film, newest first. The latest completed month is the monthly detector's | 0.35 |
 | Person month | the last completed month of each close person, at least 15 pictures on 4 days. The two months before it are backfill | 0.6, and 0.35 for the two earlier months |
 
@@ -193,6 +193,12 @@ same memory as the one `auto` would propose, so it is not proposed again. An alb
 by the album's dates, and an automatic one carries the album's picture count, so the album comes back only after it
 grows again.
 
+A trip and an album of it are one memory. Once either has a film, the other isn't proposed, and when both
+could be, the album wins because you named it. Two journeys are the same when they share at least half the
+days of the longer one, so a weekend's album doesn't stand in for three weeks away. Asking for either
+yourself always makes the film. To tell, automation reads up to 20 albums a night, newest first, and
+remembers the answer until the album changes; one it hasn't read yet goes by its dates.
+
 ```yaml
 advanced:
   automation:
@@ -223,7 +229,7 @@ advanced:
 
 The list is exactly what is read: `["partner"]` alone leaves the primary library out, and trips with it. Every
 candidate but a trip or an album carries that scope to its `generate --accounts` run; trips always come from
-the primary account, and an album film reads that one album.
+the primary account, and an album film (a trip album too) reads that one album.
 
 `detect_groups` proposes one `multi_person` film of last year for each saved group (`people group add`). A
 group's film is not proposed again once made, and a group none of whose people is among the most-pictured

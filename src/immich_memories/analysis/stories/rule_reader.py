@@ -128,6 +128,12 @@ class RuleStructureReader:
         # named the way its owner named it; None where the run cannot reach the albums.
         self.album_names = album_names
 
+    def _from_album(self) -> bool:
+        """An album's pictures were chosen by a person, whether it is filmed as an album or
+        as the trip it holds."""
+        case = getattr(self.source, "case", None)
+        return self.source.intent.product == "album" or bool(getattr(case, "from_album", False))
+
     def _day_threshold(self) -> float:
         """A day at least this dense is an occasion by its capture count alone."""
         days = Counter(a.local_taken_at.date() for a in self.source.assets.values())
@@ -165,7 +171,7 @@ class RuleStructureReader:
         return {next(iter(values)) for values in families.values() if len(values) == 1}
 
     def _vote(self, members, *, days, threshold, usual, away, required):
-        if self.source.intent.product == "album":
+        if self._from_album():
             return 0, "Owner chose this album as the memory's source"
         if any(days[a.local_taken_at.date()] >= threshold for a in members):
             return 0, "Capture count at least four times the median photographed day"
@@ -756,7 +762,7 @@ class RuleStructureReader:
             or carries_nothing(heads, line, description, face=self._face_on(asset_id))
         ):
             return 0
-        if self.source.intent.product == "album":
+        if self._from_album():
             return 2
         return self._visual_standing(heads, known_people=bool(asset.people))
 
