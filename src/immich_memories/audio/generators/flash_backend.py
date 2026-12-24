@@ -30,6 +30,7 @@ from immich_memories.audio.generators.base import (
     GenerationResult,
     MusicGenerator,
 )
+from immich_memories.audio.generators.flash_brief import brief_caption
 from immich_memories.audio.generators.flash_plan import FlashPlan
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.generators.music_take import (
@@ -98,7 +99,8 @@ def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
     (`flash_api_backend`, `flash_service`): the film's caption, key, meter and seed, and the
     tempo band of its mood and style. The key is spelled as the app writes it.
     """
-    caption = caption_for(request)
+    brief = request.brief
+    caption = brief_caption(brief) if brief else caption_for(request)
     key_scale, time_signature = pinned_key_and_meter(request, caption)
     fields = {
         "caption": caption.caption,
@@ -107,7 +109,9 @@ def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
         "duration": take_duration(request),
         # Flash draws a seed itself when it gets none; a film's takes need theirs to stay related.
         "seed": take_seed(request),
-        "bpm_band": list(tempo_band(caption.mood_key, caption.style_key)),
+        "bpm_band": list(
+            brief.tempo_range if brief else tempo_band(caption.mood_key, caption.style_key)
+        ),
         "mood": caption.mood_key,
         "style": caption.style_key,
     }
@@ -232,6 +236,7 @@ class FlashBackend(MusicGenerator):
                 "key_scale": payload["keyscale"],
                 "time_signature": payload["timesignature"],
                 "model_variant": FLASH_NAME,
+                "music_brief": request.brief is not None,
                 "staged": payload["staged"],
                 "mode": "lib",
             },

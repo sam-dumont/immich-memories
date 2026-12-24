@@ -9,6 +9,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from immich_memories.audio.music_brief import MusicBrief
 
 from immich_memories.ending_timing import ENDING_SECONDS
 
@@ -301,6 +305,8 @@ class GeneratedMusic:
     mood: str = ""
     # Whether the film's cuts follow its beat; not for ACE-Step's joined takes.
     cuts_follow: bool = True
+    # The brief the generator was asked for; None when its backend cannot follow one.
+    brief: MusicBrief | None = None
 
     def cleanup(self):
         """Remove all associated files."""

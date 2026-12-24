@@ -18,6 +18,7 @@ from immich_memories.security import private_temp_dir
 
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.music_brief import MusicBrief
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,10 @@ class GenerationRequest:
     mood_detail: VideoMood | None = None
     # What the film earned of the very energetic styles (`style_gate`); the default earns none.
     style_gate: StyleGate = field(default_factory=StyleGate)
+
+    # The film's genre and instruments (`music_brief`). Backends that cannot follow one
+    # ignore it and build their request from the fields above.
+    brief: MusicBrief | None = None
 
     # Output
     output_dir: Path = field(default_factory=lambda: private_temp_dir("musicgen"))

@@ -477,7 +477,7 @@ like the titles do; without a home base they read the northern one.
 Generated music is planned from the assembled film's length: one song per film. Flash writes it at the
 film's length, up to its own 10 minutes; ACE-Step (deprecated) makes 90 seconds at most. A film longer
 than its song loops that song on its bar lines. No setting chooses the
-style: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. MusicGen continues its own audio, so it gets the whole
+style. ACE Music V1 Flash takes a genre from the film's [music brief](../better/music.md#what-flash-is-asked-for). The other generators: the app picks from the film's mood: solo piano, lo-fi, downtempo, neo-soul, post-rock, funk, city pop, trip hop or drum and bass. Drum and bass and post-rock (outside nostalgic films) need an energetic film that is mostly motion; funk needs an energetic film full of people. MusicGen continues its own audio, so it gets the whole
 film in one request, one scene per chapter.
 
 ## Text model and optional vision captions

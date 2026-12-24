@@ -153,6 +153,7 @@ class FlashApiBackend(MusicGenerator):
                 "key_scale": fields["keyscale"],
                 "time_signature": fields["timesignature"],
                 "model_variant": FLASH_NAME,
+                "music_brief": request.brief is not None,
                 "mode": "api",
                 "task_id": job_id,
             },

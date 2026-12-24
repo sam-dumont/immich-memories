@@ -43,6 +43,7 @@ from immich_memories.progress_text import Stage, coded
 
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.music_brief import BriefChoices, MusicBrief
     from immich_memories.audio.track_quality import TrackQuality
 
 logger = logging.getLogger(__name__)
@@ -93,6 +94,7 @@ class MusicPipeline:
         mood_detail: VideoMood | None = None,
         style_gate: StyleGate | None = None,
         quality_gate: Callable[[Path], TrackQuality | None] | None = None,
+        brief: BriefChoices | None = None,
     ) -> MusicGenerationResult:
         """Generate music using the first available backend, with fallback.
 
@@ -130,6 +132,7 @@ class MusicPipeline:
                 mood_detail=mood_detail,
                 style_gate=style_gate,
                 quality_gate=quality_gate,
+                brief=brief,
             )
 
         versions: list[GeneratedMusic] = []
@@ -147,6 +150,7 @@ class MusicPipeline:
                 photo_cadence_seconds=photo_cadence_seconds,
                 mood_detail=mood_detail,
                 style_gate=style_gate,
+                brief=brief,
                 candidate_index=i,
                 num_versions=num_versions,
                 progress_callback=progress_callback,
@@ -172,6 +176,7 @@ class MusicPipeline:
                     prompt=result.prompt,
                     mood=primary_mood,
                     cuts_follow=result.cuts_follow,
+                    brief=_followed(result, request),
                 )
             )
 
@@ -198,6 +203,7 @@ class MusicPipeline:
         mood_detail: VideoMood | None,
         style_gate: StyleGate | None,
         quality_gate: Callable[[Path], TrackQuality | None],
+        brief: BriefChoices | None,
     ) -> MusicGenerationResult:
         """One take, scored for the log; a flagged score never regenerates (#2702)."""
 
@@ -211,6 +217,7 @@ class MusicPipeline:
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
             style_gate=style_gate,
+            brief=brief,
             candidate_index=0,
             num_versions=1,
             progress_callback=progress_callback,
@@ -237,6 +244,7 @@ class MusicPipeline:
                 prompt=result.prompt,
                 mood=primary_mood,
                 cuts_follow=result.cuts_follow,
+                brief=_followed(result, request),
             )
         ]
 
@@ -259,6 +267,7 @@ class MusicPipeline:
         photo_cadence_seconds: float | None,
         mood_detail: VideoMood | None,
         style_gate: StyleGate | None = None,
+        brief: BriefChoices | None = None,
         candidate_index: int,
         num_versions: int,
         progress_callback: Any | None,
@@ -270,6 +279,7 @@ class MusicPipeline:
         of instruments and tempo is heard (#3272). The result is mastered once, so stems and
         ducking see a balanced track.
         """
+        seed = secrets.randbelow(_SEED_RANGE)
         request = GenerationRequest(
             prompt=primary_mood,
             scenes=scenes,
@@ -281,7 +291,8 @@ class MusicPipeline:
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
             style_gate=style_gate or StyleGate(),
-            seed=secrets.randbelow(_SEED_RANGE),
+            seed=seed,
+            brief=brief.draw(seed) if brief else None,
         )
         progress = _VersionProgress(progress_callback, candidate_index)
         for gen in self._generators:
@@ -347,6 +358,11 @@ class MusicPipeline:
 # A song is asked this much longer than the film: it ends on an outro and then silence, which
 # fall past the last frame, where the mix cuts and fades it.
 _PAST_THE_END_SECONDS = 8
+
+
+def _followed(result: GenerationResult, request: GenerationRequest) -> MusicBrief | None:
+    """The film's brief when the backend that made the song was asked for it."""
+    return request.brief if result.metadata.get("music_brief") else None
 
 
 def _to_film_length(
