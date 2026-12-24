@@ -43,7 +43,8 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
 def _song_cues(request) -> SongCues:
     cues = request.plan.song_cues
     moment = None if cues.moment is None else str(cues.moment)
-    return SongCues(tuple(cues.bars), cues.peak, moment)
+    quiet = None if cues.quiet is None else (cues.quiet[0], cues.quiet[1])
+    return SongCues(tuple(cues.bars), cues.peak, moment, quiet)
 
 
 def generation_params(

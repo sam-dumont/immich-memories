@@ -64,7 +64,7 @@ def make_film_music(
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
     from immich_memories.audio.film_shape import biggest_moment
-    from immich_memories.audio.song_map import confirmed_bar_lines, song_peak
+    from immich_memories.audio.song_map import confirmed_bar_lines, found_quiet_part, song_peak
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
@@ -99,7 +99,7 @@ def make_film_music(
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
     # The mix starts the song with the film, so the map's seconds are the film's.
-    cues = SongCues(confirmed_bar_lines(selection.path))
+    cues = SongCues(confirmed_bar_lines(selection.path), quiet=found_quiet_part(selection.path))
     if layout and (moment := biggest_moment(clips, params.editorial_attempt_dir)):
         peak = song_peak(selection.path, layout.joins[moment])
         if peak is not None:

@@ -17,3 +17,5 @@ class SongCues:
     # The song's peak, and the shot that opens the film's biggest moment. Both or neither.
     peak: float | None = None
     moment: str | None = None
+    # The quiet part found in the song (start, end), never the one only asked for.
+    quiet: tuple[float, float] | None = None

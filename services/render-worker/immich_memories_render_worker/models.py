@@ -95,6 +95,7 @@ class SongCues(Contract):
     bars: list[float] = Field(default_factory=list, max_length=20_000)
     peak: float | None = Field(default=None, ge=0)
     moment: UUID | None = None
+    quiet: list[float] | None = Field(default=None, min_length=2, max_length=2)
 
 
 class RenderPlan(Contract):

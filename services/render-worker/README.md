@@ -183,7 +183,8 @@ without `places` answers 422 and names the field; one that names other clips ans
 `contract_version` 3 is the first with it. `plan.song_cues.bars` lists the song's bar lines
 in seconds of the film, for cuts that prefer them; it is empty without a confirmed map.
 `peak` is the second the song peaks and `moment` the clip that opens the film's biggest moment,
-both null unless the join into it is to land there.
+both null unless the join into it is to land there. `quiet` is the start and end of the quiet
+part heard in the song, where photos may hold longer, or null.
 `contract_version` 4 is the first with it. The app refuses a worker on another version.
 
 `certified_content_intervals` has no default. An envelope that omits the key is

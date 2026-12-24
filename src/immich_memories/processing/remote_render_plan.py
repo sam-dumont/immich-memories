@@ -125,7 +125,12 @@ def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
 
 def _song_cues(params: GenerationParams) -> dict:
     cues = params.song_cues
-    return {"bars": list(cues.bars), "peak": cues.peak, "moment": cues.moment}
+    return {
+        "bars": list(cues.bars),
+        "peak": cues.peak,
+        "moment": cues.moment,
+        "quiet": None if cues.quiet is None else list(cues.quiet),
+    }
 
 
 def _shared_slots(params: GenerationParams) -> dict:

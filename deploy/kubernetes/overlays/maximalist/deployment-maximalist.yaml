@@ -24,7 +24,7 @@ spec:
     spec:
       initContainers:
         - name: install-config
-          image: ghcr.io/sam-dumont/immich-memories:1.2.0-rc.2
+          image: ghcr.io/sam-dumont/immich-memories:1.2.0-rc.3
           imagePullPolicy: Always
           command:
             - /bin/sh

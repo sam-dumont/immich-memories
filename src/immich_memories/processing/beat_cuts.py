@@ -66,11 +66,16 @@ _PHOTO_OWN_SECONDS = 1.0
 
 @dataclass(frozen=True)
 class Shot:
-    """A shot's length in frames, and how many frames it may gain or lose."""
+    """A shot's length in frames, and how many frames it may gain or lose.
+
+    ``hold`` is for stills alone: the frames one would hold longer in the song's quiet
+    part, or pay for another to. None for every other shot, which the quiet part leaves be.
+    """
 
     frames: int
     grow: int = 0
     shrink: int = 0
+    hold: int | None = None
 
 
 def join_frames(frames: Sequence[int], transitions: Sequence[str], fade_frames: int) -> list[float]:
@@ -97,6 +102,8 @@ class _Course:
 
     drifts: list[int]
     held: tuple[int, float] | None = None
+    # A second course the search also stays within reach of: the cut before the quiet part.
+    also: list[int] | None = None
 
 
 def beat_frames(
@@ -108,6 +115,7 @@ def beat_frames(
     period: float,
     bars: Sequence[float] = (),
     peak: Peak | None = None,
+    quiet: tuple[float, float] | None = None,
 ) -> list[int]:
     """Each shot's length in frames, with as many joins on a beat as the shots can reach.
 
@@ -119,8 +127,11 @@ def beat_frames(
 
     With a ``peak`` in reach, its join is held on the peak's beat and the drift widens
     towards it, closing to within a beat at the end; out of reach, the peak is ignored.
+
+    With a ``quiet`` part (start, end, in seconds), the stills in it then hold longer on the
+    beat and the other stills pay, unless that would cost the peak or a join on a beat.
     """
-    return _fit(shots, transitions, fade_frames, fps, beats, period, bars, peak)[0]
+    return _fit(shots, transitions, fade_frames, fps, beats, period, bars, peak, quiet)[0]
 
 
 def _fit(
@@ -132,6 +143,7 @@ def _fit(
     period: float,
     bars: Sequence[float],
     peak: Peak | None,
+    quiet: tuple[float, float] | None,
 ) -> tuple[list[int], str | None]:
     """``beat_frames``, and why the peak was left alone when it was."""
     frames = [shot.frames for shot in shots]
@@ -142,20 +154,116 @@ def _fit(
     budget = int(period * fps)
     joins = join_frames(frames, transitions, fade_frames)
     refused = None
+    course = _Course([0] * len(joins))
+    moves = None
     if peak is not None:
-        course = _to_the_peak(shots, joins, targets, peak, fps, budget)
-        if isinstance(course, str):
-            refused = course
-        elif moves := _search(shots, joins, targets, bar_lines, budget, course):
-            return [length + move for length, move in zip(frames, moves, strict=False)] + frames[
-                len(moves) :
-            ], None
+        towards = _to_the_peak(shots, joins, targets, peak, fps, budget)
+        if isinstance(towards, str):
+            refused = towards
+        elif moves := _search(shots, joins, targets, bar_lines, budget, towards):
+            course = towards
         else:
             refused = "the shots around it cannot move it there"
-    moves = _search(shots, joins, targets, bar_lines, budget, _Course([0] * len(joins))) or []
+    moves = moves or _search(shots, joins, targets, bar_lines, budget, course) or []
+    if quiet is not None and moves:
+        part = (quiet[0] * fps, quiet[1] * fps)
+        moves = _breathe(shots, moves, joins, targets, bar_lines, budget, course, part)
     for index, move in enumerate(moves):
         frames[index] += move
     return frames, refused
+
+
+def _breathe(
+    shots: Sequence[Shot],
+    moves: list[int],
+    joins: Sequence[float],
+    targets: np.ndarray,
+    bar_lines: np.ndarray,
+    budget: int,
+    course: _Course,
+    quiet: tuple[float, float],
+) -> list[int]:
+    """``moves`` again, with the stills of the quiet part holding longer and the others paying.
+
+    Shots that are no still keep their move, and none in the quiet part gets shorter. The moves come back as they were when nothing
+    holds longer, or when holding would take a join off the beat.
+    """
+    inside = _playing_in(shots, joins, moves, quiet)
+    wanted = [
+        max(0, min(shot.hold, shot.grow - move)) if within and shot.hold else 0
+        for shot, move, within in zip(shots, moves, inside, strict=False)
+    ]
+    changes = _paid_for(shots, moves, inside, wanted, course)
+    if not any(changes):
+        return moves
+    pinned = [_pinned(*each) for each in zip(shots, moves, inside, strict=False)]
+    drifts = [round(float(drift)) for drift in np.cumsum(np.add(moves, changes))]
+    held = _Course(drifts, course.held, also=[int(drift) for drift in np.cumsum(moves)])
+    longer = [(move, want) if want else None for move, want in zip(moves, wanted, strict=True)]
+    again = _search(pinned, joins, targets, bar_lines, budget, held, longer)
+    if again is None or _on_targets(joins, again, targets) < _on_targets(joins, moves, targets):
+        return moves
+    gained = sum(now - was for now, was, want in zip(again, moves, wanted, strict=True) if want)
+    return again if gained > 0 else moves
+
+
+def _pinned(shot: Shot, move: int, inside: bool) -> Shot:
+    """What a shot may still do once the quiet part is read: a still outside it moves as it
+    did, a still inside never gets shorter, any other shot keeps its move."""
+    if shot.hold is None:
+        return replace(shot, grow=move, shrink=-move)
+    return replace(shot, shrink=-move) if inside else shot
+
+
+def _playing_in(
+    shots: Sequence[Shot],
+    joins: Sequence[float],
+    moves: Sequence[int],
+    quiet: tuple[float, float],
+) -> list[bool]:
+    """Whether the middle of each shot that has an outgoing join plays in ``quiet``."""
+    ends = [join + drift for join, drift in zip(joins, np.cumsum(moves), strict=True)]
+    return [
+        quiet[0] <= (start + end) / 2 < quiet[1]
+        for start, end, _ in zip([0.0, *ends], ends, shots, strict=False)
+    ]
+
+
+def _paid_for(
+    shots: Sequence[Shot],
+    moves: Sequence[int],
+    inside: Sequence[bool],
+    wanted: Sequence[int],
+    course: _Course,
+) -> list[float]:
+    """Each shot's change for the holds ``wanted``: longer inside, the other stills shorter.
+
+    A held join stays where it is, so what holds before it is paid before it. The payment is
+    shared out over every still that can give, and holds no more than they can give.
+    """
+    changes = [0.0] * len(moves)
+    split = len(moves) if course.held is None else course.held[0] + 1
+    for side in (range(split), range(split, len(moves))):
+        spare = {
+            i: shots[i].shrink + moves[i]
+            for i in side
+            if shots[i].hold is not None and not inside[i]
+        }
+        asked, given = sum(wanted[i] for i in side), sum(spare.values())
+        if not asked or not given:
+            continue
+        paid = min(asked, given)
+        for i in side:
+            changes[i] = wanted[i] * paid / asked - spare.get(i, 0) * paid / given
+    return changes
+
+
+def _on_targets(joins: Sequence[float], moves: Sequence[int], targets: np.ndarray) -> int:
+    """How many joins are within a frame of a beat once ``moves`` are made."""
+    return sum(
+        _off_the_beat(targets, join + drift) <= 1.0
+        for join, drift in zip(joins, np.cumsum(moves), strict=True)
+    )
 
 
 def _to_the_peak(
@@ -191,7 +299,7 @@ def _to_the_peak(
     return _Course(drifts, (peak.join, beat))
 
 
-Score = tuple[int, int, float, float, int]
+Score = tuple[int, int, int, float, float, int]
 
 
 def _search(
@@ -201,25 +309,33 @@ def _search(
     bar_lines: np.ndarray,
     budget: int,
     course: _Course,
+    longer: Sequence[tuple[int, int] | None] = (),
 ) -> list[int] | None:
-    """Each shot's move, for drifts within a beat of the course that end within a beat."""
-    # drift -> (joins on a beat, of them on a bar line, -how far from the course towards
-    # a peak, -their distance to the beat, -frames moved)
-    best: dict[int, Score] = {0: (0, 0, 0.0, 0.0, 0)}
+    """Each shot's move, for drifts within a beat of the course that end within a beat.
+
+    ``longer`` gives, for a shot that would hold in the quiet part, its move without it and
+    the most frames worth gaining on that.
+    """
+    # drift -> (joins on a beat, frames held longer in the quiet part, joins on a bar line,
+    # -how far from the course, -their distance to the beat, -frames moved)
+    best: dict[int, Score] = {0: (0, 0, 0, 0.0, 0.0, 0)}
     steps: list[dict[int, tuple[int, int]]] = []
     for index, join in enumerate(joins):
         centre = course.drifts[index]
+        other = centre if course.also is None else course.also[index]
         misses = {
             after: _off_the_beat(targets, join + after)
-            for after in range(centre - budget, centre + budget + 1)
+            for after in range(min(centre, other) - budget, max(centre, other) + budget + 1)
         }
         if course.held and course.held[0] == index:
             frame = course.held[1]
             misses = {a: m for a, m in misses.items() if abs(join + a - frame) <= 1.0}
         barred = {after for after in misses if _off_the_beat(bar_lines, join + after) <= 1.0}
         # Only a film going to a peak is held to its course: any other keeps the frames it had.
-        strays = {a: ((a - centre) / budget) ** 2 if course.held else 0.0 for a in misses}
-        best, step = _next_drifts(best, shots[index], misses, barred, strays)
+        steered = bool(course.held or longer)
+        strays = {a: ((a - centre) / budget) ** 2 if steered else 0.0 for a in misses}
+        holds = longer[index] if longer else None
+        best, step = _next_drifts(best, shots[index], misses, barred, strays, holds)
         steps.append(step)
     ends = [drift for drift in best if abs(drift) <= budget]
     if not ends:
@@ -238,11 +354,12 @@ def _next_drifts(
     misses: dict[int, float],
     barred: set[int],
     strays: dict[int, float],
+    holds: tuple[int, int] | None,
 ) -> tuple[dict[int, Score], dict[int, tuple[int, int]]]:
     """Every drift one more join can leave, its best score, and the move that gave it."""
     reached: dict[int, Score] = {}
     step: dict[int, tuple[int, int]] = {}
-    for drift, (landed, on_bar, strayed, off, moved) in best.items():
+    for drift, (landed, held, on_bar, strayed, off, moved) in best.items():
         for move in range(-shot.shrink, shot.grow + 1):
             after = drift + move
             if after not in misses:
@@ -250,6 +367,7 @@ def _next_drifts(
             on = misses[after] <= 1.0
             score = (
                 landed + on,
+                held + (0 if holds is None else min(move - holds[0], holds[1])),
                 on_bar + (on and after in barred),
                 strayed - strays[after],
                 off - (misses[after] if on else 0.0),
@@ -275,6 +393,7 @@ def _shot(
     fade_frames: int,
     beat: int,
     redrawn: Callable[[AssemblyClip], bool],
+    usual: int = 0,
 ) -> Shot:
     """How far a clip may move its outgoing join: a card not at all, a photo a beat, a video 150 ms.
 
@@ -289,12 +408,28 @@ def _shot(
         past = [cell.tail_reach for cell in clip.cells if not cell.is_photo]
         if past:
             return Shot(length, grow=_past_window(min(past), fps))
-        return Shot(length, grow=beat, shrink=max(0, min(beat, length - _least(clip, fps))))
+        shrink = max(0, min(beat, length - _least(clip, fps)))
+        longest = max(cell.duration for cell in clip.cells)
+        return Shot(length, beat, shrink, _hold(int(longest * fps), usual, beat))
     if clip.is_photo:
         edges = sum(edge_frames(kind, fade_frames) for kind in sides)
         own = length - edges - round(_PHOTO_OWN_SECONDS * fps)
-        return Shot(length, grow=beat, shrink=max(0, min(beat, own)))
+        return Shot(length, beat, max(0, min(beat, own)), _hold(length, usual, beat))
     return Shot(length, grow=_past_window(clip.tail_reach, fps))
+
+
+def _hold(length: int, usual: int, beat: int) -> int:
+    """Frames a still would hold longer in a quiet part: up to a beat over the film's usual.
+
+    A still that already holds that long there asks for nothing.
+    """
+    return max(0, min(beat, usual + beat - length))
+
+
+def _usual_hold(clips: Sequence[AssemblyClip], fps: int) -> int:
+    """The frames the film's photographs usually hold: their median, 0 without one."""
+    holds = [int(clip.duration * fps) for clip in clips if clip.is_photo and not clip.cells]
+    return int(np.median(holds)) if holds else 0
 
 
 def _least(slot: AssemblyClip, fps: int) -> int:
@@ -327,19 +462,22 @@ def on_the_beat(
     if not beats or period <= 0:
         return list(clips)
     joins = [CUT, *transitions, CUT]
+    usual, beat = _usual_hold(clips, fps), round(period * fps)
     shots = [
-        _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, round(period * fps), redrawn)
+        _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, beat, redrawn, usual)
         for i, clip in enumerate(clips)
     ]
     peak = _peak_of(clips, cues)
     drawn = [shot.frames for shot in shots]
     frames, refused = _fit(
-        shots, transitions, fade_frames, fps, beats, period, bars=cues.bars, peak=peak
+        shots, transitions, fade_frames, fps, beats, period, cues.bars, peak, cues.quiet
     )
     if refused:
         logger.info("The biggest moment stays off the song's peak: %s", refused)
     elif peak is not None:
-        without = beat_frames(shots, transitions, fade_frames, fps, beats, period, cues.bars)
+        without = beat_frames(
+            shots, transitions, fade_frames, fps, beats, period, cues.bars, quiet=cues.quiet
+        )
         laid = [join_frames(each, transitions, fade_frames) for each in (drawn, frames, without)]
         _log_peak(*laid, peak=peak, beats=beats, fps=fps)
     _log_moves(drawn, frames, transitions, fps, fade_frames, beats, cues)
@@ -397,6 +535,9 @@ def _log_moves(
         sum(1 for old, now in zip(was, frames, strict=True) if now != old),
         (sum(frames) - sum(was)) / fps,
     )
+    if cues.quiet:
+        start, end = cues.quiet
+        logger.info("The song is quiet from %s to %s", _clock(start), _clock(end))
     if cues.bars:
         on_bar = _landed(after, cues.bars, fps)
         logger.info("Cuts on a bar line: %d of %d joins", on_bar, len(transitions))

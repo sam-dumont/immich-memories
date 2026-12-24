@@ -73,7 +73,7 @@ A quiet part comes before the peak only when the film is calm there. It starts w
 
 The `music` folder keeps `flash_v0.abc` (what was played), `flash_v0.own.abc` (what Flash wrote) and `flash_v0.shape.json` (the plan in bars, and why it was left alone if it was).
 
-Flash may play the quiet part early, or not quiet at all. The app listens for it in the finished song and writes the planned and the found seconds to `flash_v0.shape.json` and `song_map_v0.json`. It looks for a drop held over the planned length, in the tune and chords or in the whole song, so a quiet part that is only slightly quieter is recorded as not found. Where the quiet part is found, the film's biggest moment is cut to [land where it ends](../make/titles-maps-music.md#cuts-on-the-beat). The music preview in the web app isn't rearranged.
+Flash may play the quiet part early, or not quiet at all. The app listens for it in the finished song and writes the planned and the found seconds to `flash_v0.shape.json` and `song_map_v0.json`. It looks for a drop held over the planned length, in the tune and chords or in the whole song, so a quiet part that is only slightly quieter is recorded as not found. Where the quiet part is found, the film's biggest moment is cut to [land where it ends](../make/titles-maps-music.md#cuts-on-the-beat), and the photos in it can [stay a beat longer](../make/titles-maps-music.md#cuts-on-the-beat). The music preview in the web app isn't rearranged.
 
 | Mood | bpm | Mood | bpm | Mood | bpm |
 |---|---|---|---|---|---|

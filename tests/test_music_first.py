@@ -222,6 +222,22 @@ def _record(track: Path, **record) -> None:
     (track.parent / "song_map_v0.json").write_text(json.dumps(body), encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    ("record", "quiet"),
+    [
+        ({"planned": [20, 28], "found": {"start": 18.0, "end": 26.5}}, (18.0, 26.5)),
+        ({"planned": [20, 28], "found": None}, None),
+    ],
+    ids=["found", "only-planned"],
+)
+def test_the_film_gets_the_quiet_part_that_was_found_never_the_planned_one(
+    tmp_path, monkeypatch, record, quiet
+):
+    track = _click_track(tmp_path / "song.wav")
+    _record(track, quiet_part=record)
+    assert _cues_of(tmp_path, monkeypatch, track).quiet == quiet
+
+
 def test_the_peak_is_the_end_of_the_quiet_part_that_was_found(tmp_path):
     track = tmp_path / "song.wav"
     _record(track, quiet_part={"planned": [20, 28], "found": {"start": 18.0, "end": 26.5}})

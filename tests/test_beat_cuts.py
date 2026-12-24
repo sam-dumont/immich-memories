@@ -573,3 +573,116 @@ def test_with_no_peak_every_film_keeps_the_frames_it_had(seed: int) -> None:
     plain = _sung(clips, kinds, SongCues(bars=bars))
     assert _sung(clips, kinds, SongCues(bars=bars, moment="a2")) == plain
     assert _sung(clips, kinds, SongCues(bars=bars, peak=30.0)) == plain
+
+
+# A quiet part from 30 to 40 s into the forty photographs: shots 10 to 12 of them.
+_QUIET = (30.0, 40.0)
+
+
+def _frames(clips: list[AssemblyClip]) -> list[int]:
+    return [int(c.duration * FPS) for c in clips]
+
+
+def _inside(clips: list[AssemblyClip], kinds: list[str], quiet: tuple[float, float]) -> list[int]:
+    """The shots whose middle plays in the quiet part."""
+    joins = [0.0, *join_frames(_frames(clips), kinds, FADE), float(_length(clips))]
+    return [
+        i for i in range(len(clips)) if quiet[0] <= (joins[i] + joins[i + 1]) / 2 / FPS < quiet[1]
+    ]
+
+
+def _breathing(
+    clips: list[AssemblyClip], quiet: tuple[float, float] = _QUIET, **cues
+) -> tuple[list[AssemblyClip], list[AssemblyClip], list[str]]:
+    """The film without and with its song's quiet part."""
+    kinds = ["cut"] * (len(clips) - 1)
+    plain = _sung(clips, kinds, SongCues(**cues))
+    return plain, _sung(clips, kinds, SongCues(quiet=quiet, **cues)), kinds
+
+
+def test_photos_in_the_quiet_part_hold_longer_and_the_others_pay() -> None:
+    clips = _photos()
+    plain, quiet, kinds = _breathing(clips)
+    inside = _inside(plain, kinds, _QUIET)
+    gained = [_frames(quiet)[i] - _frames(plain)[i] for i in inside]
+    assert sum(gained) >= 2 * PERIOD * FPS
+    assert min(gained) >= 0
+    assert abs(_length(quiet) - _length(clips)) <= PERIOD * FPS
+    for old, new in zip(_frames(clips), _frames(quiet), strict=True):
+        assert abs(new - old) <= PERIOD * FPS
+    on_beat = _beats(0.12, 400)
+    assert _on(_frames(quiet), kinds, on_beat) == _on(_frames(plain), kinds, on_beat)
+
+
+def test_the_payment_is_spread_over_the_photos_around_the_quiet_part() -> None:
+    plain, quiet, kinds = _breathing(_photos())
+    moves = [n - o for o, n in zip(_frames(plain), _frames(quiet), strict=True)]
+    outside = [m for i, m in enumerate(moves) if i not in _inside(plain, kinds, _QUIET)]
+    assert max(abs(sum(outside[i : i + 5])) for i in range(len(outside) - 4)) <= 2 * PERIOD * FPS
+
+
+def test_a_quiet_part_full_of_videos_changes_nothing() -> None:
+    clips = _photos()
+    for i in range(8, 16):
+        clips[i] = _clip(3.1, tail_reach=0.4, asset_id=f"a{i}")
+    plain, quiet, _ = _breathing(clips)
+    assert quiet == plain
+
+
+@pytest.mark.parametrize("quiet_part", [(0.0, 8.0), (115.0, 140.0)], ids=["opening", "ending"])
+def test_a_quiet_part_at_an_edge_of_the_film_keeps_every_limit(quiet_part) -> None:
+    clips = _photos()
+    plain, quiet, kinds = _breathing(clips, quiet_part)
+    inside = _inside(plain, kinds, quiet_part)
+    assert sum(_frames(quiet)[i] - _frames(plain)[i] for i in inside) > 0
+    assert abs(_length(quiet) - _length(clips)) <= PERIOD * FPS
+    for old, new in zip(_frames(clips), _frames(quiet), strict=True):
+        assert abs(new - old) <= PERIOD * FPS
+
+
+def test_photos_that_already_hold_long_in_the_quiet_part_are_left_alone() -> None:
+    clips = _photos()
+    for i in range(8, 16):
+        clips[i] = _clip(4.6, is_photo=True, asset_id=f"a{i}")
+    plain, quiet, _ = _breathing(clips)
+    assert quiet == plain
+
+
+def test_the_moment_stays_on_the_peak_when_the_quiet_part_leads_to_it() -> None:
+    clips = _photos()
+    kinds = ["cut"] * 39
+    beats = _beats(0.12, 400)
+    peak = min(beats, key=lambda beat: abs(beat - _moment_join(clips, kinds) - 1.0))
+    part = (peak - 10.0, peak)
+    plain, quiet, kinds = _breathing(clips, part, peak=peak, moment=f"a{_MOMENT}")
+    assert _moment_join(quiet, kinds) == pytest.approx(peak, abs=1.5 / FPS)
+    inside = _inside(plain, kinds, part)
+    assert sum(_frames(quiet)[i] - _frames(plain)[i] for i in inside) > 0
+    assert abs(_length(quiet) - _length(clips)) <= PERIOD * FPS
+
+
+@pytest.mark.parametrize("seed", range(80))
+def test_a_quiet_part_keeps_every_limit_of_every_shot(seed: int) -> None:
+    rng = random.Random(seed)
+    clips = [replace(c, asset_id=f"a{i}") for i, c in enumerate(_mixed_clips(seed))]
+    kinds = (["cut", "fade"] * len(clips))[: len(clips) - 1]
+    start = rng.uniform(0.0, sum(c.duration for c in clips))
+    at = rng.randrange(1, len(clips))
+    cues = {"peak": _moment_join(clips, kinds, at) + rng.uniform(-3, 3), "moment": f"a{at}"}
+    plain = _sung(clips, kinds, SongCues(**cues))
+    after = _sung(clips, kinds, SongCues(quiet=(start, start + rng.uniform(4, 20)), **cues))
+    assert abs(_length(after) - _length(clips)) <= PERIOD * FPS
+    on_beat = _beats(0.12, 400)
+    assert _on(_frames(after), kinds, on_beat) >= _on(_frames(plain), kinds, on_beat)
+    if _moment_join(plain, kinds, at) == pytest.approx(cues["peak"], abs=0.3):
+        assert _moment_join(after, kinds, at) == pytest.approx(
+            _moment_join(plain, kinds, at), abs=1.5 / FPS
+        )
+    sides = ["cut", *kinds, "cut"]
+    for index, (old, base, new) in enumerate(zip(clips, plain, after, strict=True)):
+        was, now = int(old.duration * FPS), int(new.duration * FPS)
+        if old.is_photo and not old.is_title_screen:
+            edges = sum(edge_frames(kind, FADE) for kind in sides[index : index + 2])
+            assert abs(now - was) <= PERIOD * FPS and now >= min(was, FPS + edges)
+        else:
+            assert new.duration == base.duration

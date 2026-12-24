@@ -424,6 +424,16 @@ def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
 _CHORUS_NEAR_SECONDS = 8.0
 
 
+def found_quiet_part(audio: Path) -> tuple[float, float] | None:
+    """The quiet part heard in ``audio``, (start, end), from the record beside it, or None."""
+    try:
+        found = ((_record_of(audio) or {}).get("quiet_part") or {}).get("found")
+        return (float(found["start"]), float(found["end"])) if found else None
+    except (ValueError, KeyError, TypeError, AttributeError):
+        logger.warning("Unreadable song map; no quiet part is read from it")
+        return None
+
+
 def song_peak(audio: Path, planned: float) -> float | None:
     """The second ``audio`` reaches its peak: where the quiet part found in it ends, else the
     start of the confirmed chorus nearest the ``planned`` moment, else None."""
