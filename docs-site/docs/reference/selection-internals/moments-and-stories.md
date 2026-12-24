@@ -198,7 +198,8 @@ its first story in funding order. When no picture that story offered stands
 on its own, the year's next story gets the shot, and so on down the year. A year where none stands
 stays quiet, and the run record names the year and the stories that were tried
 (`quiet_partitions`). The passes that cut for length or taste keep a year's only shot: the favourite
-readmission, the timing trim, the filler drop, and the model polish's vote and standing gate (see
+readmission, the timing trim, the filler drop, the duplicate review, the family seat, and the model
+polish's vote and standing gate (see
 [Length, quiet weeks and filler](./length-and-filler.md)). The family-viewing gate still removes a
 shot it holds back, whatever year it carries. The finished-cut check reports a year left without
 one. A year-in-review film is one year, so this does not apply to it.
