@@ -98,7 +98,7 @@ and the render's fit doesn't take it back: it comes on top of the film's length,
 allows for it. The frame and the cells never move: a photo cell makes the move a single
 photo makes, planned for its cell's size and shape and made for the slot's whole length, so the
 photos of a slot move together; a video cell plays. The slot's place and date captions are one block,
-the place over the date in the bottom corner. The frame is encoded as an x264 intermediate
+the place above the date in the bottom corner, as far from it as a caption is from the edge. The frame is encoded as an x264 intermediate
 (8-bit SDR, 10-bit in the film's transfer for HDR), with the longest video's audio, and the film
 joins it like any other shot. The slot's budget is its longest shot's, and it counts once, with
 its added motion, against the length budget. Selection counts the cut the same way, with the render's canvas and look: a

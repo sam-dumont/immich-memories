@@ -37,6 +37,8 @@ logger = logging.getLogger(__name__)
 # title cards carry the large typography.
 _FONT_RATIO = 0.0444
 _MARGIN_RATIO = 0.055
+# How tall the captions' capital letters are, as a share of the caption size.
+_CAPITAL_RATIO = 0.72
 # How far a long place caption may shrink before it is shortened instead: below
 # this share of the caption size it stops reading as the date's companion line.
 _MIN_PLACE_SCALE = 0.6
@@ -242,8 +244,9 @@ def caption_filters(
         place, place_size = _fitted_place(place, font_path, font_size, width - 2 * inset)
     day = display_upper(caption.date)
     # Stacked, the place sits over the date, right-aligned with it, or on the date's
-    # own line when there is none.
-    rise = inset + line + (round(place_size * 1.05) if day else 0)
+    # own line when there is none. Its letters stand as far above the date as a caption
+    # stands from the frame's edge: a line apart, an accent on the date touched them.
+    rise = inset + line + (round(place_size * _CAPITAL_RATIO) + inset if day else 0)
 
     def place_image_at(style: CaptionStyle) -> tuple[int, int]:
         if caption.stacked:
