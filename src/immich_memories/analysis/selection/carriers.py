@@ -31,6 +31,11 @@ from immich_memories.analysis.selection.standing import (
     WEIGHED_STORY_WEIGHTS,
     StandingGate,
 )
+from immich_memories.analysis.selection.take_order import (
+    one_per_day_first,
+    spread_by_tier,
+    with_its_days,
+)
 from immich_memories.analysis.selection.trim import sole_era_shots
 from immich_memories.analysis.selection.vote import pick_story_moments
 from immich_memories.analysis.stories.rule_quality import promote_quality_choice
@@ -39,7 +44,6 @@ from immich_memories.analysis.stories.shortlist import (
     nearby_picture_alternatives,
     shortlist_story_moments,
     spaced_choices,
-    spread_evenly,
 )
 from immich_memories.analysis.stories.slots import PartitionedSlots
 
@@ -71,19 +75,18 @@ def shortlist_by_partition(
             carries_motion(unit_by_asset[a][1]) for a in choice.members if a in unit_by_asset
         )
 
-    return [
-        c
-        for part, part_choices in parts.split(choices).items()
-        if grants_by_part.get(part, 0)
-        for c in shortlist_story_moments(
-            spaced_choices(part_choices, unit_by_asset),
-            grants_by_part[part],
-            starred=starred,
-            life=life,
-            kind_of=kind_of,
-            plays=holds_motion,
+    short: list[DepictedChoice] = []
+    for part, part_choices in parts.split(choices).items():
+        if not (grant := grants_by_part.get(part, 0)):
+            continue
+        spaced = spaced_choices(part_choices, unit_by_asset)
+        sample = shortlist_story_moments(
+            spaced, grant, starred=starred, life=life, kind_of=kind_of, plays=holds_motion
         )
-    ]
+        if any(parts.most_moments(c.episode) is not None for c in spaced):
+            sample = with_its_days(sample, spaced, grant, starred=starred)
+        short.extend(sample)
+    return short
 
 
 def _unit_reader(
@@ -432,9 +435,11 @@ class CarrierAdmission:
         # other moment the story holds, never before one showing somebody the library knows.
         rest = [c for c in eligible if not self.starred_choice(c) and not self.of_strangers(c)]
         strangers = [c for c in eligible if not self.starred_choice(c) and self.of_strangers(c)]
-        preferred = [*spread_evenly(stars, n), *spread_evenly(rest, max(0, n - len(stars)))]
-        preferred.extend(spread_evenly(strangers, max(0, n - len(preferred))))
-        return [*preferred, *(c for c in (*stars, *rest, *strangers) if c not in preferred)]
+        tiers = (stars, rest, strangers)
+        if self.parts.most_moments(s["key"]) is None:
+            return spread_by_tier(tiers, n)
+        mine = (c for c in self.carriers if c["story_episode"] == s["key"])
+        return one_per_day_first(tiers, n, {c["taken"][:10] for c in mine})
 
     def _repeat_pick(self, s, eligible, n, chosen) -> list[DepictedChoice]:
         """A story already asked in this partition refills mechanically, never with a new call."""
@@ -547,9 +552,12 @@ class CarrierAdmission:
     def _spares(self, s, asset, short_of, open_of) -> list[str]:
         """The pool the audience gate draws a replacement from: a spare must stand by itself
         under the same rule the carrier it would replace had to meet."""
+        offered = short_of.get(s["key"], open_of[s["key"]])
+        if self.parts.most_moments(s["key"]) is not None:
+            offered = self.rules_order(s, offered, 1)
         return [
             o.primary
-            for o in short_of.get(s["key"], open_of[s["key"]])
+            for o in offered
             if o.key not in self._used_choice_keys
             and self.free(o.primary)
             and self.gate.stands(o.primary, s["weight"], s["key"])

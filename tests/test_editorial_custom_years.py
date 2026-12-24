@@ -145,8 +145,8 @@ def test_the_timing_trim_takes_a_years_only_shot_last():
         film, lambda _shots: 10.5, 3.5, era_of=lambda taken: f"year-{taken[:4]}"
     )
 
-    assert [c["asset_id"] for c in dropped] == ["m2"]
-    assert [c["asset_id"] for c in kept] == ["g", "m0", "m1"]
+    assert [c["asset_id"] for c in dropped] == ["m1"]
+    assert [c["asset_id"] for c in kept] == ["g", "m0", "m2"]
 
 
 def _works_years(tmp_path, *, second_stands: bool):

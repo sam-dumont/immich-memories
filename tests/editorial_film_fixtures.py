@@ -136,9 +136,11 @@ def film_source(
     home_base: bool = True,
     pictures: int = 1,
     picture_gap: timedelta = timedelta(minutes=7),
+    moment_gap: timedelta = timedelta(hours=2),
     people: Mapping[str, PersonPromptContext] | None = None,
 ) -> StructurePlanningInput:
-    """A film over `span` holding `days`; each moment has `pictures` pictures, `picture_gap` apart."""
+    """A film over `span` holding `days`; each moment has `pictures` pictures, `picture_gap` apart,
+    and starts `moment_gap` after the one before."""
     groups, episodes, cards, candidates, annotations = [], [], [], [], {}
     for day_index, spec in enumerate(days):
         day_candidates = []
@@ -149,7 +151,8 @@ def film_source(
             for picture in range(pictures):
                 taken = (
                     datetime.combine(spec.day, datetime.min.time(), UTC)
-                    + timedelta(hours=9 + 2 * moment)
+                    + timedelta(hours=9)
+                    + moment_gap * moment
                     + picture_gap * picture
                 )
                 asset = _asset(

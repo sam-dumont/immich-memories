@@ -757,6 +757,12 @@ def select_story_first(
     )
     admission.run()
     record("story-places", places.record())
+    # What a story held to its grant left out is offered its unshown days and its stars first.
+    waiting = choices_of | {
+        s["key"]: admission.rules_order(s, choices_of[s["key"]], 1)
+        for s in stories
+        if parts.most_moments(s["key"]) is not None
+    }
 
     selection = StorySelection(
         admission.carriers,
@@ -768,7 +774,7 @@ def select_story_first(
         slots,
         calls,
         story_lines,
-        unfunded_pool(stories, choices_of, admission.chosen_by_story),
+        unfunded_pool(stories, waiting, admission.chosen_by_story),
         unused_by_the_plan(admission, gate, stories, story_units, choices_of),
         *_quiet_and_refused(parts, admission, gate, choices_of, slots),
     )
