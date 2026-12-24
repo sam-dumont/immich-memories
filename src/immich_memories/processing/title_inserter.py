@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from immich_memories.ending_timing import ending_borrow
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     AssemblySettings,
@@ -41,11 +42,11 @@ _ENCODE_START = 0.50
 
 
 def title_borrow(clip_duration: float) -> float:
-    """Seconds a content-backed title or ending plays from its neighbouring clip.
+    """Seconds a content-backed title plays from the clip it opens on.
 
     The title deblurs out of the first clip's opening half-second in slow
-    motion and the ending out of the last clip's closing one, so those clips
-    hold that much less on screen. A clip too short to spare it keeps it all.
+    motion, so that clip holds that much less on screen. A clip too short to
+    spare it keeps it all.
     The timeline preview uses the same rule, so the film it promises is the one
     assembly renders.
     """
@@ -60,8 +61,8 @@ class TitleInserter:
         self.prober = prober
         self.background_renderer = TitleBackgroundRenderer(settings, prober)
         self._certified_intervals = settings.certified_content_intervals.copy()
-        # Seconds the title (head) and ending (tail) play from a clip in slow
-        # motion, which the clip itself therefore no longer plays.
+        # Seconds the title (head) and ending (tail) play from a clip, which the
+        # clip itself therefore no longer plays.
         self._borrowed: dict[str, tuple[float, float]] = {}
 
     def _validate_certified_content(self, clips: list[AssemblyClip]) -> None:
@@ -224,9 +225,10 @@ class TitleInserter:
         hdr_type: str | None,
         progress_callback: Callable[[float, str], None] | None,
     ) -> None:
-        """Generate ending screen with the configured solid-color fade."""
+        """The last clip gives its end to the ending, which plays on from there."""
         if progress_callback:
             progress_callback(_ENDING_START, coded(Stage.RENDER_ENDING))
+        tail = ending_borrow(clips[-1].duration)
         ending_clip = self.background_renderer.render_last_clip(
             clips,
             title_output_dir,
@@ -234,6 +236,7 @@ class TitleInserter:
             target_h,
             detected_fps,
             hdr_type,
+            seconds=tail,
         )
 
         def _ending_frame_progress(frame: int, total: int) -> None:
@@ -247,17 +250,18 @@ class TitleInserter:
         ending_screen = generator.generate_ending_screen(
             content_clip_path=ending_clip, frame_progress=_ending_frame_progress
         )
-        # WHY: last content clip gets hard cut → ending, and trim 0.5s from
-        # the end since those frames were used in the ending slow-mo.
+        # WHY: the last clip cuts to the ending, which starts on the frame after its last.
+        # Its sound isn't cut there: it runs on under the ending, to its own end.
         if final_clips and not final_clips[-1].is_title_screen:
             last = final_clips[-1]
-            tail = title_borrow(last.duration) if ending_clip else 0.0
+            tail = tail if ending_clip else 0.0
             self._borrow(last.asset_id, tail=tail)
             # Same here: the hand-built copy also lost the clip's place, so a
             # cut ending on a located clip dropped its caption.
             final_clips[-1] = replace(
                 last,
                 duration=last.duration - tail,
+                sound_tail=tail,
                 outgoing_transition="cut",
             )
         final_clips.append(
@@ -467,7 +471,7 @@ class TitleInserter:
         final_clips.extend(content_clips)
         _t_dividers_done = _time.monotonic()
 
-        # 4. Ending screen: content-backed (reverse slow-mo) even for trips
+        # 4. Ending screen: content-backed even for trips
         # whose INTRO is a map.
         if title_settings.show_ending_screen:
             self._generate_ending(

@@ -125,6 +125,17 @@ orientation they had; one with a few long landscape videos among many portrait p
 landscape. A saved cut rendered again keeps the orientation it was made with, and `--orientation`
 still decides when you set it.
 
+### The ending is 2.5 seconds, not 7
+
+A film used to end on about 6 seconds of still blur, then a second of white. Now the last picture
+plays on while it softens and goes to the fade colour, in 2.5 seconds. A film keeps its length: the
+4.5 seconds go to pictures. A saved cut rendered again gets the short ending but keeps its
+pictures, so that film comes out about 5 seconds shorter; cut again to fill them. HDR films now fade
+to the same white as their transitions, instead of the brightest one the screen can show.
+
+If you set `title_screens.ending_duration`, your value still applies, with the same single move
+spread over it. Remove the key to get the 2.5 seconds.
+
 ### A video's sound can start before its picture
 
 Between two videos, the sound of one that opens on speech now starts a moment before its picture,
@@ -408,7 +419,7 @@ your value does until 2.0 depends on the key; in 2.0 none of them is read. Delet
 | `analysis.max_album_assets` | your value still applies | fixed at 10,000 per media type |
 | `title_screens.title_duration` | your value still applies | fixed at 3.5 s |
 | `title_screens.month_divider_duration` | your value still applies | fixed at 2 s |
-| `title_screens.ending_duration` | your value still applies | fixed at 7 s |
+| `title_screens.ending_duration` | your value still applies | fixed at 2.5 s |
 | `title_screens.month_divider_threshold` | your value still applies | fixed at 2 clips |
 | `llm.preflight_timeout_seconds` | your value still applies | fixed at 10 s |
 | `speech.vad_threshold` | your value still applies | fixed at 0.25 |

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.processing.encoding_plan import EncodingPlan
 from immich_memories.processing.map_move_timing import MapMoveTiming
 
@@ -51,7 +52,7 @@ class TitleScreenConfig:
     # Timing
     title_duration: float = 3.5  # seconds
     month_divider_duration: float = 2.0
-    ending_duration: float = 4.0
+    ending_duration: float = ENDING_SECONDS
     # A trip map's flight and still hold (the intro and every location card)
     map_move: MapMoveTiming = field(default_factory=MapMoveTiming)
 
@@ -422,13 +423,26 @@ class TitleScreenGenerator:
         content_clip_path: Path | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
     ) -> GeneratedScreen:
-        """Generate the ending screen — reverse slow-mo blur and the configured edge fade."""
+        """The ending: the last picture plays on, softens and goes to the fade colour.
+
+        `content_clip_path` is the end the last clip gave it; without one, a plain
+        background fades instead.
+        """
         output_path = self.output_dir / f"ending_screen{self.config.output_suffix}"
         width, height = self.config.output_resolution
 
-        if content_clip_path and self.style.background_type == "content_backed":
-            # Reverse slow-mo: sharp→blur, then fade to the configured edge color
-            logger.info(f"Using reverse slow-mo ending from {content_clip_path.name}")
+        if content_clip_path and not self._rendering.use_gpu:
+            self._ending.create_from_clip(
+                clip_path=content_clip_path,
+                output_path=output_path,
+                fade_color=self.config.fade_color,
+                width=width,
+                height=height,
+                duration=self.config.ending_duration,
+                fps=self.config.fps,
+                encoding_plan=self.config.encoding_plan,
+            )
+        elif content_clip_path:
             self._rendering.create_title_video(
                 title="",
                 subtitle=None,

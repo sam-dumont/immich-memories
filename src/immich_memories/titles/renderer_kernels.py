@@ -16,6 +16,8 @@ from typing import Any
 
 import numpy as np
 
+from immich_memories.ending_timing import fading, softening
+
 # Import module for runtime access to compiled kernels.
 # Kernels are initially None and compiled lazily by init_kernels().
 # Direct `from .kernels import _func` would capture None at import time,
@@ -124,6 +126,9 @@ class KernelTitleConfig:
     # HLG rather than in SDR for FFmpeg to convert on every frame (#2709).
     hlg: Any | None = None
 
+    # The share of full scale that is white in the frames' transfer: 203 nits in HDR.
+    white: float = 1.0
+
     # Reverse blur: for ending screens — blur increases instead of decreasing
     reverse_blur: bool = False
 
@@ -135,16 +140,12 @@ def _deblur_mix(progress: float, cfg: KernelTitleConfig) -> float:
     """How much of the blurred background this frame shows, 0 to 1.
 
     Flat at 1.0 for most of a title -- the last second of an opening ramps it
-    away, the first second of an ending ramps it in -- which is what makes the
+    away, the first part of an ending ramps it in -- which is what makes the
     blurred buffer worth holding on to.
     """
     transition_duration = REVEAL_SECONDS
     if cfg.reverse_blur:
-        transition_end = transition_duration / cfg.duration
-        if progress > transition_end:
-            return 1.0
-        t = progress / transition_end
-        return 3 * t * t - 2 * t * t * t
+        return softening(progress)
 
     deblur_start = 1.0 - (transition_duration / cfg.duration)
     if progress < deblur_start:
@@ -231,8 +232,10 @@ class KernelTitleRenderer:
     ) -> np.ndarray:
         """Render and optionally fade a frame, with one final device readback."""
         t = frame_number / self.config.fps
-        progress = frame_number / self.total_frames
         cfg = self.config
+        # An ending's last frame is the end of its move; an opening's is one before the clip.
+        steps = max(1, self.total_frames - 1) if cfg.reverse_blur else self.total_frames
+        progress = frame_number / steps
 
         # 1. Background into the frame buffer
         has_animated_bg = self._load_background(cfg, t, progress)
@@ -252,7 +255,10 @@ class KernelTitleRenderer:
         # of the deblur must be the clip itself. The look (vignette, grain,
         # bokeh) belongs to the blurred picture and leaves with the blur;
         # left on, it snapped off at the cut and the picture visibly jumped.
+        # An ending has none of it: the picture softens and goes to the fade colour.
         look = _deblur_mix(progress, cfg) if has_animated_bg else 1.0
+        if cfg.reverse_blur:
+            look = 0.0
 
         # 3. Color pulse (GPU in-place, non-animated only)
         if not has_animated_bg:
@@ -280,15 +286,8 @@ class KernelTitleRenderer:
 
         # 7. Finalize on GPU: clip + scale + convert, then single GPU→CPU readback
         max_val = 65535.0 if cfg.hdr else 255.0
-        fade_in_frames = int(0.8 * cfg.fps) if fade_from_white else 0
-        fade_out_frames = int(1.5 * cfg.fps) if fade_to_white else 0
-        fade_out_start = self.total_frames - fade_out_frames
-        fade_in = 1.0
-        fade_out = 0.0
-        if frame_number < fade_in_frames:
-            fade_in = 1.0 - (1.0 - frame_number / fade_in_frames) ** 2
-        if fade_out_frames > 0 and frame_number >= fade_out_start:
-            fade_out = ((frame_number - fade_out_start) / fade_out_frames) ** 2
+        fade_in = self._fade_in(frame_number) if fade_from_white else 1.0
+        fade_out = self._fade_out(frame_number, progress) if fade_to_white else 0.0
         if cfg.hlg is not None:
             from immich_memories.titles.hlg_frames import finalize_to_hlg
 
@@ -308,8 +307,26 @@ class KernelTitleRenderer:
             fade_in=fade_in,
             fade_out=fade_out,
             fade_color=fade_color,
+            white=cfg.white,
         )
         return self.gpu.read_output()
+
+    def _fade_in(self, frame_number: int) -> float:
+        """How much of the picture has come out of the fade colour, 0 to 1."""
+        frames = int(0.8 * self.config.fps)
+        if frame_number >= frames:
+            return 1.0
+        return 1.0 - (1.0 - frame_number / frames) ** 2
+
+    def _fade_out(self, frame_number: int, progress: float) -> float:
+        """How much of the fade colour covers the picture, 0 to 1."""
+        if self.config.reverse_blur:
+            return fading(progress)
+        frames = int(1.5 * self.config.fps)
+        start = self.total_frames - frames
+        if frames <= 0 or frame_number < start:
+            return 0.0
+        return ((frame_number - start) / frames) ** 2
 
     def _load_background(self, cfg, t: float, progress: float) -> bool:
         """Fill the frame buffer for this frame; True when it came from footage.
@@ -342,7 +359,7 @@ class KernelTitleRenderer:
         """Apply animated blur transition (all GPU-resident).
 
         Intro (reverse_blur=False): full blur → sharp reveal in last 1s
-        Ending (reverse_blur=True): sharp → full blur in first 1s, then fade to white
+        Ending (reverse_blur=True): sharp → full blur while it goes to the fade colour
         """
         blur_mix = _deblur_mix(progress, cfg)
 
@@ -357,6 +374,8 @@ class KernelTitleRenderer:
         if blur_mix < 1.0:
             kernels.compiled_blend_fields(self.gpu.frame, self.gpu.sharp, 1.0 - blur_mix)
 
+        if cfg.reverse_blur:
+            return  # darkening is for a title's text; an ending only ever gets lighter
         brightness_delta = -0.15 * blur_mix
         kernels.compiled_apply_color_pulse(self.gpu.frame, brightness_delta, 1.0)
 

@@ -26,6 +26,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from immich_memories.ending_timing import ENDING_SECONDS
+
 from .cpu_video import create_title_video
 from .encoding import get_resolution_for_orientation
 from .styles import TitleStyle, get_random_style
@@ -153,7 +155,7 @@ def generate_ending_screen(
     output_path: Path | None = None,
     orientation: str = "landscape",
     resolution: str = "1080p",
-    duration: float = 4.0,
+    duration: float = ENDING_SECONDS,
     fps: float = 60.0,
 ) -> Path:
     """Generate an ending screen with fade to white.

@@ -132,17 +132,17 @@ def _timed_plan() -> dict:
 def test_shots_are_timed_and_placed_the_way_the_renderer_will_play_them() -> None:
     """The renderer trims the content to its budget and the opening card plays first.
 
-    The title and ending each play half a second of their clip, so the first
-    and last shots hold that much less on screen.
+    The title and ending play half a second and a second of their clip, as far as
+    it can spare them, so the first and last shots hold that much less on screen.
     """
     board = storyboard_from_plan(_timed_plan(), _projection())
 
-    assert [shot.seconds for shot in board.shots] == [1.5, 2.75, 1.5]
+    assert [shot.seconds for shot in board.shots] == [1.5, 2.75, 1.0]
     # Each shot is a day of its own, so smart fades between them; a 1.5 s shot has no
     # room for the long fade a new day gets, so they play the plain 0.5 s one.
     assert [shot.start for shot in board.shots] == [3.5, 4.5, 6.75]
     assert board.shots[-1].timecode == "0:06"
-    assert board.summary_label == "3 pictures, 0:05 of pictures and video, about 0:15 of film"
+    assert board.summary_label == "3 pictures, 0:05 of pictures and video, about 0:14 of film"
 
 
 def test_crossfades_and_month_cards_both_move_the_shot_timecodes() -> None:
@@ -156,7 +156,7 @@ def test_crossfades_and_month_cards_both_move_the_shot_timecodes() -> None:
     # Content-backed intro/ending cut. A 1 s fade needs 1 s from each side, so only the
     # join between the 2.75 s shot and the divider fades; the renderer cuts the others.
     assert [shot.start for shot in board.shots] == [3.5, 5.0, 8.75]
-    assert board.film_seconds == 17.25
+    assert board.film_seconds == 16.75
     assert board.shots[-1].start + board.shots[-1].seconds + 7 == board.film_seconds
 
 

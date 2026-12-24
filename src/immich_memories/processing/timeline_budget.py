@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Any, Literal
 
+from immich_memories.ending_timing import SHORTEST_ENDING_SECONDS
 from immich_memories.processing.join_policy import (
     ShotFacts,
     in_capture_order,
@@ -19,7 +20,6 @@ from immich_memories.processing.join_policy import (
 logger = logging.getLogger(__name__)
 
 _TITLE_SHARE = 0.20
-_MIN_ENDING_SECONDS = 2.0
 
 DividerPolicy = Literal["pending", "all", "none", "capped"]
 
@@ -397,9 +397,9 @@ def plan_timeline(
 
     configured_ending = max(0.0, float(title_settings.ending_duration))
     # Every film ends on its ending card (owner, 28 Sep): a short film gets a short one, at least
-    # _MIN_ENDING_SECONDS, taken from the pictures when the titles' share has run out.
+    # SHORTEST_ENDING_SECONDS, taken from the pictures when the titles' share has run out.
     ending_duration = (
-        min(configured_ending, max(remaining, _MIN_ENDING_SECONDS))
+        min(configured_ending, max(remaining, SHORTEST_ENDING_SECONDS))
         if configured_ending > 0
         else 0.0
     )

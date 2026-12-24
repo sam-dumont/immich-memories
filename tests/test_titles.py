@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.titles.animations import (
     EASING_FUNCTIONS,
@@ -371,7 +372,7 @@ class TestTitleScreenConfig:
         assert config.enabled
         assert config.title_duration == 3.5
         assert config.month_divider_duration == 2.0
-        assert config.ending_duration == 4.0
+        assert config.ending_duration == ENDING_SECONDS
         assert config.locale == "en"
         assert config.orientation == "landscape"
         assert config.resolution == "1080p"

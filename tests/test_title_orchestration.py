@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytest
 
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.titles.generator import (
     GeneratedScreen,
     TitleScreenConfig,
@@ -302,7 +303,7 @@ class TestGenerateEndingScreen:
         # Verify output properties
         assert result.screen_type == "ending"
         assert result.path == tmp_output / "ending_screen.mp4"
-        assert result.duration == 4.0
+        assert result.duration == ENDING_SECONDS
 
     def test_gradient_ending_passes_white_fade(
         self, tmp_output, mock_rendering, mock_ending, mock_trip
@@ -319,23 +320,38 @@ class TestGenerateEndingScreen:
     ):
         gen = _make_generator(tmp_output, mock_rendering, mock_ending, mock_trip)
         gen.style.background_type = "content_backed"
+        mock_rendering.use_gpu = True
         clip = Path("/fake/last_clip.mp4")
 
         result = gen.generate_ending_screen(content_clip_path=clip)
 
-        # Routing IS behavior: content_backed → reverse slow-mo via RenderingService
+        # Routing IS behavior: a clip and a rendering GPU → RenderingService
         mock_rendering.create_title_video.assert_called_once()
         mock_ending.create_ending_video.assert_not_called()
         # Verify output properties
         assert result.screen_type == "ending"
         assert result.path == tmp_output / "ending_screen.mp4"
-        assert result.duration == 4.0
+        assert result.duration == ENDING_SECONDS
+
+    def test_without_a_gpu_the_last_picture_still_plays_on(
+        self, tmp_output, mock_rendering, mock_ending, mock_trip
+    ):
+        """The software ending gets the clip too, not a frozen frame or a plain background."""
+        gen = _make_generator(tmp_output, mock_rendering, mock_ending, mock_trip)
+        clip = Path("/fake/last_clip.mp4")
+
+        gen.generate_ending_screen(content_clip_path=clip)
+
+        assert mock_ending.create_from_clip.call_args.kwargs["clip_path"] == clip
+        mock_ending.create_ending_video.assert_not_called()
+        mock_rendering.create_title_video.assert_not_called()
 
     def test_content_backed_ending_sets_reverse_flags(
         self, tmp_output, mock_rendering, mock_ending, mock_trip
     ):
         gen = _make_generator(tmp_output, mock_rendering, mock_ending, mock_trip)
         gen.style.background_type = "content_backed"
+        mock_rendering.use_gpu = True
         clip = Path("/fake/last_clip.mp4")
 
         gen.generate_ending_screen(content_clip_path=clip)
@@ -361,7 +377,7 @@ class TestGenerateEndingScreen:
         # Verify fallback still produces valid ending output
         assert result.screen_type == "ending"
         assert result.path == tmp_output / "ending_screen.mp4"
-        assert result.duration == 4.0
+        assert result.duration == ENDING_SECONDS
 
     def test_ending_uses_config_duration(self, tmp_output, mock_rendering, mock_ending, mock_trip):
         gen = _make_generator(

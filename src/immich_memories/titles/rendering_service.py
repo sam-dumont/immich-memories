@@ -26,6 +26,8 @@ from .cpu_video import create_title_video
 from .styles import TitleStyle
 
 if TYPE_CHECKING:
+    from .content_background import SlowmoBackgroundReader
+    from .ending_reader import EndingReader
     from .generator import TitleScreenConfig
     from .renderer_kernels import KernelTitleConfig
 
@@ -71,6 +73,24 @@ def load_kernel_renderer() -> KernelRenderer | None:
 # init_kernels(), so anything not listed here means the GPU renderer is
 # running on the processor.
 _GPU_BACKENDS = frozenset({"Metal", "CUDA", "Vulkan"})
+
+
+def _background_reader(
+    clip_path: Path,
+    size: tuple[int, int],
+    fps: float,
+    duration: float,
+    transfer: HdrTransfer,
+    *,
+    is_ending: bool,
+) -> SlowmoBackgroundReader | EndingReader:
+    """The footage behind a card: an opening deblurs into its clip, an ending plays on from it."""
+    from .content_background import SlowmoBackgroundReader
+    from .ending_reader import EndingReader
+
+    if is_ending:
+        return EndingReader(clip_path, *size, fps, duration, source_transfer=transfer)
+    return SlowmoBackgroundReader(clip_path, *size, fps, duration, source_transfer=transfer)
 
 
 class RenderingService:
@@ -242,16 +262,13 @@ class RenderingService:
         # Slow-mo reader for animated content-backed backgrounds
         slowmo_reader = None
         if content_clip_path is not None:
-            from .content_background import SlowmoBackgroundReader
-
-            slowmo_reader = SlowmoBackgroundReader(
+            slowmo_reader = _background_reader(
                 content_clip_path,
-                width,
-                height,
+                (width, height),
                 fps,
                 duration,
-                source_transfer=encoding_plan.target_transfer,
-                reveal=not is_ending,
+                encoding_plan.target_transfer,
+                is_ending=is_ending,
             )
             if not slowmo_reader.is_active:
                 slowmo_reader = None
@@ -283,8 +300,8 @@ class RenderingService:
             # WHY: blur scales with resolution — 10% of height gives consistent
             # dreamlike effect at any resolution. 1080p=108, 4K=216.
             blur_radius=int(height * 0.10) if slowmo_reader is not None else 20,
-            # Keep bokeh on content-backed — user likes them
-            enable_bokeh=True,
+            # Bokeh belongs behind a title's text; an ending is the picture and nothing else.
+            enable_bokeh=not is_ending,
             # Animated background — disable gradient animation for content-backed
             gradient_rotation=0.0 if has_content else (10.0 if animated_background else 0.0),
             color_pulse_amount=0.0 if has_content else (0.03 if animated_background else 0.0),

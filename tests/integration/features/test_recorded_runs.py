@@ -13,6 +13,7 @@ import json
 
 import pytest
 
+from immich_memories.ending_timing import BORROWED_SECONDS
 from tests.e2e.fake_editorial import RECORDING_ENV, RECORDINGS
 from tests.e2e.fake_library import ACCOUNTS_BY_ID
 from tests.features.cli_harness import UserHome
@@ -39,10 +40,13 @@ def test_a_recorded_month_replays_its_own_cut(library_home: UserHome) -> None:
         (p.day, "video" if p.is_video else "photo") for p in picked
     ]
     # Held as long as the real run held them: its own `runs story`, titles' trims included.
-    assert [shot.seconds for shot in replay.shots] == [
+    held = [
         float(m["seconds"])
         for m in _SHOT.finditer((RECORDINGS / "monthly_highlights" / "story.txt").read_text())
     ]
+    # Recorded when the ending took half a second of the last shot; it plays on for a whole one.
+    held[-1] -= BORROWED_SECONDS - 0.5
+    assert [shot.seconds for shot in replay.shots] == held
 
 
 def test_a_picture_the_recording_left_out_keeps_the_recorded_reason(

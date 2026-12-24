@@ -80,7 +80,6 @@ class AudioMixerService:
                 release_ms=500.0,
             ),
             fade_in_seconds=2.0,
-            fade_out_seconds=3.0,
         )
 
         try:
@@ -126,7 +125,6 @@ class AudioMixerService:
                 release_ms=500.0,
             ),
             fade_in_seconds=2.0,
-            fade_out_seconds=3.0,
         )
 
         ducking_levels = StemDuckingLevels(

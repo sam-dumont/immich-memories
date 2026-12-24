@@ -223,6 +223,12 @@ def hdr_source_names(clips: list, *, probe_cache: ProbeCache | None = None) -> l
 RGB_TO_BT709_TV = "scale=in_range=full:out_color_matrix=bt709:out_range=tv"
 
 
+# A dip's colour on the 10-bit luma scale, per transfer: the white a title card's
+# white lands on once converted (`titles.encoding.title_color_filter`, reference
+# white at 203 nits), so a dip and the ending's fade are the same white.
+WHITE_10BIT = {"hlg": 721, "pq": 573, "sdr": 940}
+
+
 def get_colorspace_filter(hdr_type: str) -> str:
     """Get the setparams filter string for the given HDR type.
 

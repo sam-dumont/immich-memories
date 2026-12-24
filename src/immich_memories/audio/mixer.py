@@ -10,6 +10,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from immich_memories.ending_timing import DUCKING_LEAVES_SECONDS, ENDING_SECONDS
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
 from immich_memories.processing.ffmpeg_runner import audio_file_source
@@ -97,7 +98,11 @@ class MixConfig:
 
     ducking: DuckingConfig
     fade_in_seconds: float = 2.0
-    fade_out_seconds: float = 3.0
+    # The length of a film's ending, so the music goes with the picture.
+    fade_out_seconds: float = ENDING_SECONDS
+    # How long the film's ending lasts; 0 when it has none. The music comes back up from
+    # under the last clip's sound there, rather than ending the film ducked.
+    ending_seconds: float = 0.0
     music_starts_at: float = 0.0  # Seconds into video
     normalize_audio: bool = True
     # Timeline windows [start, end) where the source audio IS music and the
@@ -322,6 +327,14 @@ def mix_audio_with_ducking(
     return output_path
 
 
+def ducking_key_filter(config: MixConfig, video_duration: float) -> str:
+    """What the sound that ducks the music goes through: it leaves as the ending starts."""
+    if config.ending_seconds <= 0:
+        return "anull"
+    start = max(0.0, video_duration - config.ending_seconds)
+    return f"afade=t=out:st={start}:d={DUCKING_LEAVES_SECONDS}"
+
+
 def _build_ducking_filter(
     config: MixConfig, ducking: DuckingConfig, video_duration: float, music_path: Path
 ) -> list[str]:
@@ -352,7 +365,7 @@ def _build_ducking_filter(
 
     # Prepare video audio (normalize if requested)
     # WHY: Split into two copies — FFmpeg 6.x doesn't allow consuming a label twice.
-    # [va] feeds sidechaincompress (as sidechain input), [vamix] feeds amix.
+    # [key] feeds sidechaincompress (as sidechain input), [vamix] feeds amix.
     # WHY: apad+atrim forces audio to exact video duration. The mux step before
     # this already pads, but some FFmpeg versions/codecs don't honor padded AAC
     # duration on re-decode — the stream decodes shorter than container metadata.
@@ -360,10 +373,12 @@ def _build_ducking_filter(
     if config.normalize_audio:
         # Resample loudnorm's large 192 kHz blocks before the FFmpeg 6/7 sidechain.
         filter_parts.append(
-            f"[0:a]{pad}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asplit=2[va][vamix]"
+            f"[0:a]{pad}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asplit=2[key][vamix]"
         )
     else:
-        filter_parts.append(f"[0:a]{pad}asplit=2[va][vamix]")
+        filter_parts.append(f"[0:a]{pad}asplit=2[key][vamix]")
+
+    filter_parts.append(f"[key]{ducking_key_filter(config, video_duration)}[va]")
 
     # Apply sidechain compression: duck music when video audio is present
     sidechain_filter = (
@@ -420,9 +435,11 @@ def music_mute_windows(
             start -= overlap_frames(transitions[idx - 1], fade_frames)
         end = start + int(clip.duration * fps)
         if getattr(clip, "has_music", False):
+            # The last clip's sound runs on under the ending.
+            until = end + int(getattr(clip, "sound_tail", 0.0) * fps)
             if windows and start <= windows[-1][1]:
-                windows[-1] = (windows[-1][0], end)
+                windows[-1] = (windows[-1][0], until)
             else:
-                windows.append((start, end))
+                windows.append((start, until))
         start = end
     return [(start / fps, end / fps) for start, end in windows]

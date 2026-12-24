@@ -59,8 +59,8 @@ def test_real_default_title_budget_credits_configured_overlap(transition, overla
     for asset in assets.values():
         asset.file_created_at = datetime(2010, 1, 1)
     plan = policy.resolve(carriers, assets)
-    assert plan.content_budget == pytest.approx(49.5 + overlap)
-    assert plan.title_budget == 10.5
+    assert plan.content_budget == pytest.approx(54.0 + overlap)
+    assert plan.title_budget == 6.0
     assert plan.transition_budget == pytest.approx(overlap)
     assert read_editorial_timeline(bind_editorial_timeline(policy, plan, list(assets))) == plan
 
@@ -303,12 +303,12 @@ def test_actual_photo_planner_allocates_and_binds_finished_film_budget(tmp_path,
     )
     plan = plan_structure(replace(captured, render_timing=policy), _ports()).plan
     timeline = read_editorial_timeline(plan["render_timing"])
-    assert timeline.content_budget == (49.5 if titles else 60)
+    assert timeline.content_budget == (54.0 if titles else 60)
     assert plan["content_cap_seconds"] == timeline.content_budget
-    assert len(plan["carriers"]) == (12 if titles else 15)
+    assert len(plan["carriers"]) == (13 if titles else 15)
     # Nominal stills, with the film's two ends held half a second longer where the budget
     # leaves room; the untitled film is already at its cap, so the shave takes it straight back.
-    assert sum(c["seconds"] for c in plan["carriers"]) == (49 if titles else 60)
+    assert sum(c["seconds"] for c in plan["carriers"]) == (53 if titles else 60)
 
 
 def test_an_impossible_render_budget_fails_before_the_cut_is_settled(tmp_path, monkeypatch):

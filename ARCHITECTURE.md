@@ -512,7 +512,8 @@ missing read rights as errors; upload/delete limits and unrestricted keys are wa
 **TitleScreenGenerator** (titles/generator.py) composes 3 services:
 - `RenderingService` (rendering_service.py): GPU/CPU renderer selection, video creation
   - `cpu_video.py`: rasterizes text once; FFmpeg slides/scales/fades the cropped text over a still background on CPU-only/NAS hosts
-- `EndingService` (ending_service.py): fade-to-white ending generation
+- `EndingService` (ending_service.py): the ending drawn by FFmpeg, without a rendering GPU
+- `ending_reader.py`: the last clip's end, streamed to the GPU renderer at the pace of `ending_timing`
 - `TripService` (trip_service.py): trip map and location card screens
 
 **`assemble_streaming()`** (processing/streaming_assembler.py) is the streaming render path,
@@ -616,6 +617,7 @@ these helper modules:
   for the saved cut's titles and the worker request
 - `generate_timeline.py`: final-duration validation and content budget guards
 - `generate_delivery.py`: Immich upload of a finished artifact + delivered/pending/failed run state
+- `ending_timing.py`: all of the ending's timing: its length, what it plays on from the last clip, its blur and fade curves, and when the clips stop ducking the music
 - `delivery_timestamp.py`: the instant a film is filed under (`upload.film_date`: what it is about, or when it was made), and the container tag and movie header carrying it
 
 ## Analysis stages
@@ -1123,7 +1125,8 @@ src/immich_memories/
 ├── titles/                     # Title screen generation (film_title.py: explicit, model or template title, any surface)
 │   ├── generator.py            # TitleScreenGenerator (composes 3 services)
 │   ├── rendering_service.py    # RenderingService: GPU/CPU renderer selection
-│   ├── ending_service.py       # EndingService: fade-to-white ending
+│   ├── ending_service.py       # EndingService: the ending without a rendering GPU
+│   ├── ending_reader.py        # Streams the last clip's end to the GPU renderer
 │   ├── trip_service.py         # TripService: trip map + location cards
 │   ├── _text_memory_types.py   # Memory type title helpers
 │   ├── _trip_titles.py         # Trip title text generation
@@ -1613,6 +1616,7 @@ src/immich_memories/
 ├── generate.py                 # End-to-end generation orchestrator
 ├── generate_clips.py           # Clip extraction, probing, cleanup
 ├── generate_delivery.py        # Immich upload + delivered/pending/failed run state
+├── ending_timing.py            # All of the ending's timing, read by the planner, both renderers and the mix
 ├── delivery_timestamp.py       # The date a film is filed under: the end of what it is about, or when it was made
 ├── generate_downloads.py       # Parallel asset downloads
 ├── generate_music.py           # Music resolution, AI generation, audio mixing

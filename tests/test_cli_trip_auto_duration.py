@@ -43,7 +43,7 @@ def cli_config(monkeypatch):
     [
         ([], [], 4, None, 150.0, True),
         (["--start", "2021-04-08", "--end", "2021-04-19"], [], 4, None, 150.0, True),
-        ([], [], 1, None, 55.0, True),
+        ([], [], 1, None, 50.0, True),
         ([], ["--duration", "420"], 1, 420.0, 420.0, True),
         ([], ["--duration", "420"], 1, 420.0, 420.0, False),
     ],

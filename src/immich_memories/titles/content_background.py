@@ -44,9 +44,7 @@ class SlowmoBackgroundReader:
     """Generates smooth slow-motion frames without changing their transfer.
 
     Pre-reads all source frames (typically 15 at 0.5s/30fps), then
-    generates intermediate frames on demand. An ending blends neighbours
-    (Catmull-Rom), which reads as motion only under its heavy blur; an
-    opening, whose blur lifts, motion-interpolates them (motion_interpolation).
+    motion-interpolates the frames in between on demand (motion_interpolation).
 
     HDR content remains in its source transfer. The title encoder receives
     that transfer explicitly so content-backed title frames can be tagged and
@@ -60,23 +58,17 @@ class SlowmoBackgroundReader:
         height: int,
         fps: float,
         title_duration: float = 3.5,
-        source_seconds: float = 0.5,
         source_transfer: HdrTransfer = HdrTransfer.NONE,
-        reveal: bool = False,
     ):
-        """`reveal` makes this an opening's background.
-
-        The whole source is then played in slow motion that reaches the clip's
-        own speed on the last frame, the one before the clip resumes, with
-        motion-interpolated in-between frames over the deblur. When those can't
-        be had, the source plays frame for frame at its own speed instead.
-        Without `reveal` the cubic slow motion the ending uses plays.
+        """The whole source plays in slow motion that reaches the clip's own speed on the
+        last frame, the one before the clip resumes, with motion-interpolated in-between
+        frames over the deblur. When those can't be had, it plays frame for frame at its
+        own speed instead.
         """
         self._source_frames: list[np.ndarray] = []
         self._float_cache: dict[int, np.ndarray] = {}
         self._output_index = 0
         self._total_output_frames = int(title_duration * fps)
-        self._reveal = reveal
         self._reveal_frames = round(REVEAL_SECONDS * fps)
         self._interpolator: FlowInterpolator | None = None
 
@@ -86,21 +78,18 @@ class SlowmoBackgroundReader:
         from immich_memories.processing.clip_probing import probe_format_duration
 
         clip_duration = probe_format_duration(clip_path) or 3.0
-        # WHY the whole file for a reveal: its pre-render is exactly the
-        # seconds the title borrows, and the clip resumes after its last frame.
-        actual_source = clip_duration if self._reveal else min(source_seconds, clip_duration * 0.8)
-        if actual_source < 0.1:
+        if clip_duration < 0.1:
             return
 
         source_is_hdr = source_transfer is not HdrTransfer.NONE
 
         # WHY: extract source frames at native fps — no slowdown in FFmpeg.
         # Interpolation happens in Python for smooth blending.
-        window = [] if self._reveal else ["-t", str(actual_source)]
+        # The whole file: its pre-render is exactly the seconds the title borrows, and
+        # the clip resumes after its last frame.
         cmd = with_cpu_threads([
             "ffmpeg",
             "-ss", "0",
-            *window,
             "-i", str(clip_path),
             "-f", "rawvideo",
             "-pix_fmt", "rgb48le" if source_is_hdr else "rgb24",
@@ -134,10 +123,9 @@ class SlowmoBackgroundReader:
             f"Loaded {len(self._source_frames)} source frames for "
             f"{self._total_output_frames} output frames ({title_duration}s)"
         )
-        if reveal:
-            self._interpolator = build_flow_interpolator(
-                self._source_frames, warps_needed=self._reveal_frames
-            )
+        self._interpolator = build_flow_interpolator(
+            self._source_frames, warps_needed=self._reveal_frames
+        )
 
     def _decode_source_frames(
         self,
@@ -212,9 +200,8 @@ class SlowmoBackgroundReader:
     def _blend_window(self) -> tuple[tuple[int, int, int, int], float]:
         """Which four source frames the next output frame blends, and by how much.
 
-        An ending eases in cubically: very slow (dreamy slow-mo) speeding up
-        under the blur. An opening without interpolated in-betweens plays its
-        source frame for frame into the cut (see _source_position).
+        Without interpolated in-betweens the source plays frame for frame into
+        the cut (see _source_position).
 
         Shared by the numpy path and the GPU one so the two cannot drift.
         """
@@ -230,8 +217,6 @@ class SlowmoBackgroundReader:
         """Which source frame (fractional) the current output frame shows."""
         last = max(1, self._total_output_frames - 1)
         progress = self._output_index / last
-        if not self._reveal:
-            return progress * progress * progress * (n_src - 1)
         if self._interpolator is not None:
             # WHY this power: s = (n-1)·p^k reaches the last frame at the cut,
             # and k = last/(n-1) makes its slope there one source frame per

@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.analysis.facts.framing_target import PictureFaces
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.map_move_timing import MapMoveTiming
 
@@ -92,7 +93,7 @@ class TitleScreenSettings:
     # Timing
     title_duration: float = 3.5
     month_divider_duration: float = 2.0
-    ending_duration: float = 4.0
+    ending_duration: float = ENDING_SECONDS
     # A trip map's flight and still hold (title_screens.map_move_*_seconds)
     map_move: MapMoveTiming = field(default_factory=MapMoveTiming)
 
@@ -260,6 +261,8 @@ class AssemblyClip:
     # seconds on that sound's clock: where a J or L cut may move its sound (#2474).
     speech: tuple[tuple[float, float], ...] = ()
     sound_margins: Path | None = None
+    # Seconds of its own sound that run on past `duration`, under the ending that took them.
+    sound_tail: float = 0.0
     # Seconds of picture the segment holds past `duration`, which a join may grow into
     # to land on the music's beat (#2473); the selected window itself never shrinks.
     tail_reach: float = 0.0
