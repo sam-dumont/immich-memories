@@ -87,6 +87,47 @@ def test_a_film_shorter_than_its_track_plays_it_as_it_is(tmp_path: Path, loops) 
     assert loops == []
 
 
+def test_a_film_plays_the_track_that_covers_it_instead_of_looping(
+    tmp_path: Path, loops, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    library = _library(tmp_path, "calm", ("a", "b", "long"))
+    # WHY: replaces the decode of the empty fixture tracks; one of them covers the film.
+    monkeypatch.setattr(
+        "immich_memories.audio.song_loop.plays_for", lambda p: 240.0 if p.stem == "long" else 85.0
+    )
+
+    chosen = {_resolve(library, tmp_path, 200.0) for _ in range(20)}
+
+    assert chosen == {library / "calm" / "long.opus"}
+    assert loops == []
+
+
+def test_your_own_folder_is_not_split_by_length(
+    tmp_path: Path, loops, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    own = _library(tmp_path / "own", "happy", ("a", "long"))
+    # WHY: replaces the decode of the empty fixture tracks; one of them covers the film.
+    monkeypatch.setattr(
+        "immich_memories.audio.song_loop.plays_for", lambda p: 240.0 if p.stem == "long" else 85.0
+    )
+    config = _config()
+    config.audio.local_music_dir = str(own)
+
+    for _ in range(20):
+        resolve_music(
+            config=config,
+            music_path=None,
+            no_music=False,
+            assembly_clips=[],
+            run_output_dir=tmp_path / "run",
+            memory_type=None,
+            transition_overlap=0.0,
+            video_duration=200.0,
+        )
+
+    assert {track.stem for track, _ in loops} == {"a"}, "the short one still gets its turn"
+
+
 def test_without_a_video_duration_the_mixer_loops_the_track(tmp_path: Path, loops) -> None:
     library = _library(tmp_path, "calm", ("a", "b", "c"))
 

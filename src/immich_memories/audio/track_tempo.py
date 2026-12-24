@@ -18,7 +18,6 @@ strongest. That is the beat period.
 from __future__ import annotations
 
 import logging
-import random
 from pathlib import Path
 
 import numpy as np
@@ -75,18 +74,18 @@ def _beat_misfit(bpm: float, cadence_seconds: float) -> float:
     return abs(beats - round(beats))
 
 
-def track_for_cadence(candidates: list[Path], cadence_seconds: float) -> Path | None:
-    """One of the candidates whose beat lands on the cadence, chosen at random.
+def tracks_on_cadence(candidates: list[Path], cadence_seconds: float) -> list[Path]:
+    """The candidates whose beat lands on the cadence.
 
     Returning the single least-misfitting track would hand the same memory the
-    same song forever, however badly the winner actually fit — so the tolerance
-    decides who qualifies and chance decides between them.
+    same song forever, however badly the winner actually fit, so the tolerance
+    decides who qualifies and the caller chooses between them.
 
-    A track that cannot be read costs itself its turn, not the run. None means
-    nothing was near enough, and the caller's own fallback applies.
+    A track that cannot be read costs itself its turn, not the run. An empty list
+    means nothing was near enough, and the caller's own fallback applies.
     """
-    if not candidates or cadence_seconds <= 0:
-        return None
+    if cadence_seconds <= 0:
+        return []
 
     aligned = []
     for track in candidates:
@@ -98,15 +97,7 @@ def track_for_cadence(candidates: list[Path], cadence_seconds: float) -> Path | 
         if _beat_misfit(bpm, cadence_seconds) <= _BEAT_TOLERANCE:
             aligned.append(track)
 
-    if not aligned:
-        logger.debug("No bundled track lands on a %.1fs cadence", cadence_seconds)
-        return None
-    chosen = random.choice(aligned)
     logger.info(
-        "Bundled track %s fits a %.1fs cadence (%d of %d did)",
-        chosen.name,
-        cadence_seconds,
-        len(aligned),
-        len(candidates),
+        "%d of %d tracks fit a %.1fs photo cadence", len(aligned), len(candidates), cadence_seconds
     )
-    return chosen
+    return aligned

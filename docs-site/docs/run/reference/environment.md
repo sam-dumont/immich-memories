@@ -57,7 +57,7 @@ replace a key that is in the file, use `IMMICH_MEMORIES_LLM__API_KEY`.
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | Trace each run, live, to this OpenTelemetry collector (HTTP, e.g. `http://collector:4318`). The other standard `OTEL_*` exporter variables apply; see [Traces](../maintenance/health-logs-cache.md#traces) |
 | `IMMICH_FORCE_CPU` | `1`, `true` or `yes` puts the GPU kernels (titles and photo moves) on the CPU even with a GPU. FFmpeg's decode and encode are untouched |
 | `IMMICH_MEMORIES_FONTS_DIR` | Where `titles fonts --install` puts the Noto fonts for other alphabets and where titles look for them (default `~/.immich-memories/fonts/noto`; the image sets its own) |
-| `IMMICH_MEMORIES_MUSIC_DIR` | Where `models fetch` unpacks the bundled `music-v4` library and where films look for it (default `~/.immich-memories/models/music-v4`; the image sets its own) |
+| `IMMICH_MEMORIES_MUSIC_DIR` | Where `models fetch` unpacks the bundled `music-v5` library and where films look for it (default `~/.immich-memories/models/music-v5`; the image sets its own) |
 | `IMMICH_MEMORIES_OWNER` | Who "you" is in the people registry, for `people scan` (same as `--owner`) |
 | `ACEMUSIC_MODELS_DIR` | ACE Music V1 Flash: where `make install-flash` puts its weights and where films look for them (default `~/.local/share/acemusic/models`, the folder Flash's own tools use) |
 | `FLASH_SERVICE_HOST`, `FLASH_SERVICE_PORT` | The [Flash service](../../better/music.md#flash-from-a-mac-for-other-hosts), not the app: the address it binds (default `127.0.0.1`, port `8002`) |

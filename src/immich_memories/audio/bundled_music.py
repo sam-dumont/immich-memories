@@ -1,9 +1,10 @@
 """Bundled royalty-free music, used when no generation backend is available.
 
-The music-v4 library (``models fetch``, built into the Docker image) plays when it
-is installed. Otherwise the older tracks of the separate ``immich-memories-music``
-distribution (the ``music`` extra) do, so a plain install stays small and the
-Docker image has music without a GPU or a music server.
+The music-v5 library (``models fetch``, built into the Docker image) plays when it
+is installed; until then a music-v4 library already on the disk does. Without either,
+the older tracks of the separate ``immich-memories-music`` distribution (the ``music``
+extra) play, so a plain install stays small and the Docker image has music without a
+GPU or a music server.
 
 Your own folder (``audio.local_music_dir``), laid out the same way, takes the
 bundle's place for every mood it has a folder for.
@@ -14,10 +15,12 @@ from __future__ import annotations
 import json
 import logging
 import random
+import subprocess
 from pathlib import Path
 
 from immich_memories.audio.mood_analyzer import MOOD_FOLDERS
 from immich_memories.audio.style_gate import StyleGate, canonical_style
+from immich_memories.cache.file_facts import remembered_fact
 
 logger = logging.getLogger(__name__)
 
@@ -29,25 +32,29 @@ _SUFFIXES = (".opus", ".mp3", ".m4a", ".flac", ".ogg", ".wav")
 
 
 def bundled_library() -> Path | None:
-    """Directory of bundled tracks: the music-v4 library when installed, else the 0.1.0 package.
+    """Directory of bundled tracks: music-v5 when installed, else music-v4, else the 0.1.0 package.
 
     Reads the disk only. A film never downloads music; ``models fetch`` and the
-    image build put music-v4 in place ahead of time.
+    image build put music-v5 in place ahead of time.
     """
-    from immich_memories.music_library import installed_music_v4
+    from immich_memories.music_library import installed_music_v4, installed_music_v5
 
-    installed = installed_music_v4()
+    installed = installed_music_v5()
     if installed is not None:
         return installed
+    previous = installed_music_v4()
+    if previous is not None:
+        logger.info("music-v5 is not installed; using the music-v4 library (run `models fetch`)")
+        return previous
     try:
         from immich_memories_music import tracks_dir
     except ImportError:
-        logger.info("music-v4 is not installed and the music package is absent; no bundled music")
+        logger.info("music-v5 is not installed and the music package is absent; no bundled music")
         return None
     directory = tracks_dir()
     if not directory.is_dir():
         return None
-    logger.info("music-v4 is not installed; using the 0.1.0 tracks (run `models fetch`)")
+    logger.info("music-v5 is not installed; using the 0.1.0 tracks (run `models fetch`)")
     return directory
 
 
@@ -88,6 +95,7 @@ def bundled_track_for_mood(
     library: Path | None = None,
     cadence_seconds: float | None = None,
     gate: StyleGate | None = None,
+    film_seconds: float | None = None,
 ) -> Path | None:
     """Pick a bundled track for a mood, at random so repeats differ.
 
@@ -99,10 +107,14 @@ def bundled_track_for_mood(
     music beats silence, and the analyser's mood vocabulary is wider than the set
     of moods we ship.
 
-    With a photo cadence, the pick stops being random and becomes the track whose
-    beat divides that cadence -- the bundled counterpart to asking a generator
-    for a beat-aligned tempo (#312). Without photos there is no rhythm to sync
-    to, so variety wins and the choice stays random.
+    With a photo cadence, the pick is among the tracks whose beat divides that
+    cadence -- the bundled counterpart to asking a generator for a beat-aligned
+    tempo (#312). Without photos there is no rhythm to sync to, so every track of
+    the mood is in.
+
+    A film whose length is known (``film_seconds``) takes one of the short songs while one
+    lasts until its end, and a long one above that (`_songs_for_length`). Mood and style come
+    before the length, the beat after it.
     """
     root = library if library is not None else bundled_library()
     if root is None or not root.is_dir():
@@ -112,7 +124,8 @@ def bundled_track_for_mood(
     if not candidates:
         return None
 
-    chosen = _fitting_track(candidates, cadence_seconds) or random.choice(candidates)
+    songs = _songs_for_length(candidates, film_seconds)
+    chosen = random.choice(_fitting_tracks(songs, cadence_seconds) or songs)
     logger.info("Using music track: %s/%s", chosen.parent.name, chosen.name)
     return chosen
 
@@ -153,17 +166,45 @@ def _tracks_in(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in _SUFFIXES)
 
 
-def _fitting_track(candidates: list[Path], cadence_seconds: float | None) -> Path | None:
-    """The candidate whose beat lands on the cadence, when there is one to land on."""
+def _fitting_tracks(candidates: list[Path], cadence_seconds: float | None) -> list[Path]:
+    """The candidates whose beat lands on the cadence, when there is one to land on."""
     if not cadence_seconds:
-        return None
-    from immich_memories.audio.track_tempo import track_for_cadence
+        return []
+    from immich_memories.audio.track_tempo import tracks_on_cadence
 
-    return track_for_cadence(candidates, cadence_seconds)
+    return tracks_on_cadence(candidates, cadence_seconds)
+
+
+def _songs_for_length(tracks: list[Path], film_seconds: float | None) -> list[Path]:
+    """The short songs that play until the film ends, else the long ones.
+
+    This is the one place that splits short from long, and the split comes from the tracks:
+    a song is short when it lasts less than half as long as the longest one here. The
+    film moves to the long songs where the last short one would have to loop.
+    Tracks of one length only (one style, an older library) are one group, whatever the film.
+    """
+    if film_seconds is None or len(tracks) < 2:
+        return tracks
+    # A track's length up to its outro never changes, and reading it is a full decode.
+    lasts = {track: remembered_fact("track-plays", track, _plays_for) or 0.0 for track in tracks}
+    half = max(lasts.values()) / 2
+    short = [track for track in tracks if film_seconds <= lasts[track] < half]
+    return short or [track for track in tracks if lasts[track] >= half]
+
+
+def _plays_for(track: Path) -> float | None:
+    """Seconds the track plays before its outro, or None when it cannot be read."""
+    from immich_memories.audio.song_loop import plays_for
+
+    try:
+        return plays_for(track)
+    except (subprocess.SubprocessError, OSError, ValueError):
+        logger.debug("No length read from %s; other tracks go first", track.name)
+        return None
 
 
 # An optional `styles.json` at the library's root names the style of the tracks that have one:
-# {"energetic/track.opus": "postrock"}, keys relative to the library. The music-v4 library ships it.
+# {"energetic/track.opus": "postrock"}, keys relative to the library. The music-v5 library ships it.
 STYLES_FILE = "styles.json"
 
 

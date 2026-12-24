@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from immich_memories.audio.track_tempo import detect_bpm, track_for_cadence
+from immich_memories.audio.track_tempo import detect_bpm, tracks_on_cadence
 
 
 def _click_track(path: Path, bpm: int, seconds: int = 12) -> Path:
@@ -56,9 +56,9 @@ def test_the_track_whose_beat_divides_the_cadence_wins(tmp_path: Path) -> None:
     good = _click_track(tmp_path / "a.wav", 120)
     poor = _click_track(tmp_path / "b.wav", 100)
 
-    chosen = track_for_cadence([poor, good], cadence_seconds=4.0)
+    chosen = tracks_on_cadence([poor, good], cadence_seconds=4.0)
 
-    assert chosen == good
+    assert chosen == [good]
 
 
 def _tracks_at(tmp_path: Path, bpms: dict[str, float], monkeypatch) -> list[Path]:
@@ -86,28 +86,26 @@ def test_every_track_that_lands_on_the_cadence_is_a_candidate(tmp_path: Path, mo
     """Returning the single best fit makes every repeat of a memory sound the same."""
     tracks = _tracks_at(tmp_path, {"a.opus": 120.0, "b.opus": 90.0, "c.opus": 150.0}, monkeypatch)
 
-    picks = {track_for_cadence(tracks, cadence_seconds=4.0) for _ in range(40)}
-
-    assert picks == set(tracks), "all three land on whole beats at 4s"
+    assert tracks_on_cadence(tracks, cadence_seconds=4.0) == tracks, (
+        "all three land on whole beats at 4s"
+    )
 
 
 def test_a_track_that_misses_the_beat_is_not_a_candidate(tmp_path: Path, monkeypatch) -> None:
     tracks = _tracks_at(tmp_path, {"fits.opus": 120.0, "misses.opus": 97.0}, monkeypatch)
 
-    picks = {track_for_cadence(tracks, cadence_seconds=4.0) for _ in range(40)}
-
-    assert picks == {tracks[0]}
+    assert tracks_on_cadence(tracks, cadence_seconds=4.0) == [tracks[0]]
 
 
 def test_nothing_on_the_beat_defers_to_the_callers_own_choice(tmp_path: Path, monkeypatch) -> None:
-    """None means "no opinion", which is what makes the caller fall back to random."""
+    """An empty list means "no opinion": the caller then chooses among all of them."""
     tracks = _tracks_at(tmp_path, {"a.opus": 97.0, "b.opus": 113.0}, monkeypatch)
 
-    assert track_for_cadence(tracks, cadence_seconds=4.0) is None
+    assert tracks_on_cadence(tracks, cadence_seconds=4.0) == []
 
 
 def test_no_candidates_is_not_an_error() -> None:
-    assert track_for_cadence([], cadence_seconds=4.0) is None
+    assert tracks_on_cadence([], cadence_seconds=4.0) == []
 
 
 def test_an_unreadable_track_is_skipped_not_fatal(tmp_path: Path) -> None:
@@ -116,4 +114,4 @@ def test_an_unreadable_track_is_skipped_not_fatal(tmp_path: Path) -> None:
     broken.write_bytes(b"not audio")
     good = _click_track(tmp_path / "good.wav", 120)
 
-    assert track_for_cadence([broken, good], cadence_seconds=4.0) == good
+    assert tracks_on_cadence([broken, good], cadence_seconds=4.0) == [good]
