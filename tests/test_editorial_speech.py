@@ -345,8 +345,8 @@ def test_real_planner_budgets_video_lengths_and_fits_after_speech_detection(tmp_
         replace(captured, render_timing=timing), replace(_ports(), resolve_speech=speech)
     ).plan
     assert calls and all(c["seconds"] == 6.0 for c in calls[0])
-    assert len(calls[0]) == 8  # 49.5 seconds funds eight six-second videos.
-    assert sum(c["seconds"] for c in plan["carriers"]) <= 49.5
+    assert len(calls[0]) == 9  # 54 seconds funds nine six-second videos.
+    assert sum(c["seconds"] for c in plan["carriers"]) <= 54.0
     for carrier in plan["carriers"]:
         assert carrier["end_time"] - carrier["start_time"] == carrier["seconds"]
         assert carrier["end_time"] <= 3.92 or carrier["end_time"] >= 8.08

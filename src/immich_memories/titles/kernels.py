@@ -699,13 +699,16 @@ def finalize_to_output(
     fade_in: float = 1.0,
     fade_out: float = 0.0,
     fade_color: str = "white",
+    white: float = 1.0,
 ) -> None:
     """Quantize and fade on device before the single u8/u16 readback.
+
+    `white` is where the fade's white sits on the output's scale.
 
     Compute the edge-color offsets on the host: the previous NumPy path truncated
     them separately before blending the already-quantized frame.
     """
-    edge_val = 0.0 if fade_color == "black" else max_val
+    edge_val = 0.0 if fade_color == "black" else max_val * white
     _finalize_output(
         frame,
         output,

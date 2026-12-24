@@ -20,8 +20,10 @@ camera roll:
   gets one too: at most one a day, never the same town twice in a row. Home follows the same rule. With
   map tiles on, each card flies from the town the last card named to the new one, then holds on its name.
   See [Map moves](#map-moves).
-- **Ending**: a fade to `title_screens.fade_color` (`white` by default, or `black`), no text. Every film
-  keeps it; a short film squeezes it to 2 s rather than dropping it.
+- **Ending**: 2.5 seconds, no text and no map in any film type or style. The last picture softens
+  into its blur and goes to `title_screens.fade_color` (`white` by default, or `black`) in one move. It plays on
+  for its last second meanwhile, so a video keeps moving and its sound runs to its end. Every film
+  keeps its ending; a short film squeezes it to 2 s rather than dropping it.
 
 Under the default `smart` transition, a divider, a location card or a map move is entered and left
 with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
@@ -422,7 +424,8 @@ A film plays that one track from start to end, and a track from your music folde
 When the film is longer than the track, the track loops onto itself: each pass starts on its first
 downbeat, and the pass before ends where the next 3 seconds sound most like what follows that downbeat,
 so beat and chords carry on across a 0.3 s crossfade.
-The music fades out over the film's last 2 seconds.
+The music fades out over the film's last 2.5 seconds, with the picture. The last clip's sound stops ducking it
+when the ending starts.
 
 Ducking is a sidechain compressor keyed on the clips' audio, so speech, laughter and wind all lower the music.
 `--music-volume` (0.0 to 1.0, default 0.5) maps onto -20 dB to 0 dB before ducking. When a generator gave

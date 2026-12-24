@@ -27,6 +27,9 @@ first: a few defaults moved.
 - **Joins that read the shots.** The default `smart` transition cuts inside a moment, fades
   between moments, fades longer across days and dips to the fade colour around dividers and map
   moves. `defaults.transition: dip` dips everywhere. [How shots join](../make/titles-maps-music.md#how-shots-join)
+- **An ending with something in it.** The last picture plays on while it softens and goes to white, in
+  2.5 seconds. It used to be 7, mostly still blur; the rest goes to pictures.
+  [Titles and cards](../reference/output-rendering.md)
 - **Cuts on the beat.** The music is picked or made before the film is drawn, so cuts land on the
   track's beat. [Cuts on the beat](../make/titles-maps-music.md#cuts-on-the-beat)
 - **Sound that leads its picture.** Between two videos, speech starts a moment before its picture,

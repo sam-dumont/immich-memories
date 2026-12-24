@@ -3,17 +3,21 @@
 A film longer than its bundled track, or a track from your music folder, plays that one
 track for its whole length: no second track joins it. The loop meets itself on a bar
 line in a short crossfade, so the bar grid runs straight on, the level never dips at a
-seam, no splice clicks, and the music still fades out at the film's last second.
+seam, no splice clicks, and the music still fades out at the film's end.
 """
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from immich_memories.audio.mixer import DuckingConfig, MixConfig, mix_audio_with_ducking
+from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
 from immich_memories.config.loader import Config
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.generate_music import resolve_music
 from tests.integration.audio_mixing.test_take_join import (
     BAR,
@@ -58,7 +62,7 @@ def _config(own_folder: Path | None) -> Config:
 
 
 @pytest.fixture(params=["bundled", "own folder"])
-def film_music(request: pytest.FixtureRequest, tmp_path: Path) -> np.ndarray:
+def film_track(request: pytest.FixtureRequest, tmp_path: Path) -> Path:
     library = _library(tmp_path / "library")
     own = request.param == "own folder"
     selection = resolve_music(
@@ -74,7 +78,12 @@ def film_music(request: pytest.FixtureRequest, tmp_path: Path) -> np.ndarray:
         video_duration=FILM_SECONDS,
     )
     assert selection.path is not None
-    return _mono(selection.path)
+    return selection.path
+
+
+@pytest.fixture
+def film_music(film_track: Path) -> np.ndarray:
+    return _mono(film_track)
 
 
 def _body(samples: np.ndarray) -> np.ndarray:
@@ -83,7 +92,8 @@ def _body(samples: np.ndarray) -> np.ndarray:
 
 
 def test_the_music_lasts_the_whole_film(film_music: np.ndarray) -> None:
-    assert film_music.size / RATE == pytest.approx(FILM_SECONDS, abs=0.1)
+    # And past it: the loop's own closing fade falls after the film, whose mix fades it once.
+    assert film_music.size / RATE == pytest.approx(FILM_SECONDS + MUSIC_TAIL_SECONDS, abs=0.1)
 
 
 def test_one_track_plays_the_whole_film(film_music: np.ndarray) -> None:
@@ -120,12 +130,26 @@ def test_the_loop_seams_neither_dip_nor_click(film_music: np.ndarray) -> None:
     assert tone_steps.max() < 1.5 * np.percentile(tone_steps, 99.9)
 
 
-def test_the_music_fades_out_on_the_films_last_second(film_music: np.ndarray) -> None:
+def test_the_music_fades_out_with_the_films_ending(film_track: Path, tmp_path: Path) -> None:
+    """One even fade over the ending: heard until the last frames, gone with them."""
+    silent = tmp_path / "silent.mp4"
+    subprocess.run(  # noqa: S603, S607
+        [
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "lavfi", "-i", f"color=c=black:s=64x64:r=10:d={FILM_SECONDS}",
+            "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={FILM_SECONDS}",
+            "-c:v", "libx264", "-c:a", "aac", "-shortest", str(silent),
+        ],
+        check=True,
+    )  # fmt: skip
+    mix = MixConfig(ducking=DuckingConfig(), normalize_audio=False, ending_seconds=ENDING_SECONDS)
+    film = _mono(mix_audio_with_ducking(silent, film_track, tmp_path / "film.mp4", mix))
+
     def rms(start: float, end: float) -> float:
-        part = film_music[int(start * RATE) : int(end * RATE)]
+        part = film[int(start * RATE) : int(end * RATE)]
         return float(np.sqrt(np.mean(np.square(part))))
 
-    body = rms(FILM_SECONDS - 6.0, FILM_SECONDS - 2.5)
-
+    body = rms(FILM_SECONDS - 7.0, FILM_SECONDS - ENDING_SECONDS)
     assert rms(FILM_SECONDS - 0.1, FILM_SECONDS) < 0.1 * body
-    assert rms(FILM_SECONDS - 1.0, FILM_SECONDS - 0.5) < 0.6 * body
+    middle = FILM_SECONDS - ENDING_SECONDS / 2
+    assert 0.35 * body < rms(middle - 0.3, middle + 0.3) < 0.65 * body

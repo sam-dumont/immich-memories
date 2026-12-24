@@ -10,6 +10,7 @@ from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_clips import validated_render_directives
 from immich_memories.processing.editorial_live_render import validate_editorial_live_clip
@@ -182,6 +183,28 @@ def test_explicit_render_settings_rebind_same_selected_material(tmp_path, change
     assert result.clips == tuple(params.clips)
     assert result.selections == params.editorial_selections
     prepare_certified_timeline(rendered_params(requested, result))
+
+
+def test_a_cut_saved_with_the_long_ending_renders_with_the_short_one(tmp_path):
+    """A cut kept from before the ending was 2.5 s still renders, every picture in it."""
+    saved = original_params(tmp_path)
+    saved.config.title_screens.ending_duration = 7.0
+    policy = timing_policy_for_params(saved)
+    ids = [clip.asset.id for clip in saved.clips]
+    saved.timeline_plan = policy.resolve(
+        [{"asset_id": key, "seconds": 4} for key in ids],
+        {clip.asset.id: clip.asset for clip in saved.clips},
+    )
+    saved.editorial_render_timing = bind_editorial_timeline(policy, saved.timeline_plan, ids)
+    assert saved.timeline_plan.ending_duration == 7.0
+
+    today = original_params(tmp_path)
+    result = project(saved, policy=timing_policy_for_params(today))
+
+    assert result.timeline.ending_duration == ENDING_SECONDS
+    assert result.clips == tuple(saved.clips)
+    assert result.segments == saved.clip_segments
+    prepare_certified_timeline(rendered_params(today, result))
 
 
 @pytest.mark.parametrize(

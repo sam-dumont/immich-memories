@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
+from immich_memories.ending_timing import ending_borrow
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     TitleScreenSettings,
@@ -71,7 +72,7 @@ def _close_with_ending(sequence: list[AssemblyClip], duration: float) -> None:
     """Put the ending last; it plays the last clip's close, then cuts to itself."""
     if sequence:
         last = sequence[-1]
-        tail = 0.0 if last.is_title_screen else title_borrow(last.duration)
+        tail = 0.0 if last.is_title_screen else ending_borrow(last.duration)
         sequence[-1] = replace(last, duration=last.duration - tail, outgoing_transition="cut")
     sequence.append(AssemblyClip(Path(), duration, asset_id="ending_screen", is_title_screen=True))
 

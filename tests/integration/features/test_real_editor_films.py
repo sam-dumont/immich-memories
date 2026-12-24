@@ -45,8 +45,6 @@ YEAR = LIBRARY[0].taken_at[:4]
 _RENDER = ("--include-photos", "--no-music", "--quiet")
 # What ffprobe reads past the planned length: the last frame's own duration and AAC priming.
 _CONTAINER_SLACK = 0.5
-# Shared screens hold a little longer so people can look at every picture on them.
-_LENGTH_DRIFT = 1.05
 
 
 @pytest.fixture
@@ -111,19 +109,39 @@ def _seconds_apart(left: Picture, right: Picture) -> float:
     return abs((instant(left) - instant(right)).total_seconds())
 
 
+def _twins(film: EditedFilm, picture: Picture, later: list[Picture]) -> list[Picture]:
+    """The later stills that are this one taken twice.
+
+    A lone photo of the canvas's other shape gets a partner of its own occasion on its
+    screen, however close in time (`shared_partners`); those two are twins only when the
+    library calls the later one a near-copy.
+    """
+    leads = {row["asset_id"]: row.get("partner_of") for row in film.carriers}
+
+    def partners(other: Picture) -> bool:
+        return (
+            picture.asset_id == leads[other.asset_id] or other.asset_id == leads[picture.asset_id]
+        )
+
+    return [
+        p
+        for p in later
+        if p.scene == picture.scene
+        and _seconds_apart(p, picture) <= _NEAR_IDENTICAL_SECONDS
+        and (not partners(p) or "near-copy" in (p.drop_reason or ""))
+    ]
+
+
 def assert_one_frame_per_moment(film: EditedFilm) -> None:
     """Near-identical stills (the same scene, minutes apart) compete for one place.
 
     A scene is one photographer's run of shots without a long gap, so two of its stills half
-    an hour apart are two pictures; two taken within a couple of minutes are the same one.
+    an hour apart are two pictures; two taken within a couple of minutes are the same one,
+    unless one was put beside the other on purpose.
     """
     stills = [p for p in film.kept() if not p.is_video]
     for index, picture in enumerate(stills):
-        twins = [
-            p
-            for p in stills[index + 1 :]
-            if p.scene == picture.scene and _seconds_apart(p, picture) <= _NEAR_IDENTICAL_SECONDS
-        ]
+        twins = _twins(film, picture, stills[index + 1 :])
         assert not twins, [picture.asset_id, *(p.asset_id for p in twins)]
 
 
@@ -188,8 +206,20 @@ def assert_every_shot_says_why_in_words(film: EditedFilm) -> None:
     assert reasons and not any(_NOT_WORDS.search(reason) for reason in reasons), reasons
 
 
+def _looking_time(film: EditedFilm) -> float:
+    """Seconds the shared screens hold past one shot's own, on top of the film's length."""
+    shown = dict(zip((r["asset_id"] for r in film.carriers), film.shots, strict=True))
+    planned = {row["asset_id"]: float(row["seconds"]) for row in film.carriers}
+    screens = {tuple(r["slot"]) for r in film.carriers if len(r.get("slot") or ()) > 1}
+    return sum(
+        max(0.0, shown[screen[0]].seconds - max(planned[key] for key in screen))
+        for screen in screens
+    )
+
+
 def assert_within(film: EditedFilm, seconds: float) -> None:
-    assert film_facts(film.film).duration <= seconds * _LENGTH_DRIFT + _CONTAINER_SLACK, film.output
+    allowed = seconds + _looking_time(film) + _CONTAINER_SLACK
+    assert film_facts(film.film).duration <= allowed, film.output
 
 
 def assert_the_editing_rules(home, film: EditedFilm) -> None:

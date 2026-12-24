@@ -81,9 +81,9 @@ def test_native_renders_live_sources_titles_and_audio(tmp_path, through_app, fal
             capture_output=True,
         )
         assert max(abs(value) for value in array.array("f", decoded.stdout)) > 0.05
-        # 1 s title + two 2 s clips + 2 s ending, less the half-second the
-        # title and the ending each play from their clip in slow motion.
-        assert artifact.probe.duration_seconds == pytest.approx(4.5, abs=0.15)
+        # 1 s title + a 2 s clip + 2 s ending, less the half-second the title and the
+        # ending each play from that clip: 1 + (2 - 0.5 - 0.5) + 2.
+        assert artifact.probe.duration_seconds == pytest.approx(4.0, abs=0.15)
         assert all(
             f"/api/assets/{video_id}/original" in [row[0] for row in calls]
             for video_id in material.video_ids

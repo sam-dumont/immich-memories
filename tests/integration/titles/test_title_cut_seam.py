@@ -20,6 +20,7 @@ import pytest
 os.environ["IMMICH_FORCE_CPU"] = "1"
 
 from immich_memories.titles.content_background import SlowmoBackgroundReader  # noqa: E402
+from immich_memories.titles.ending_reader import EndingReader  # noqa: E402
 from immich_memories.titles.kernels import KERNELS_AVAILABLE, init_kernels  # noqa: E402
 from immich_memories.titles.renderer_kernels import (  # noqa: E402
     KernelTitleConfig,
@@ -76,12 +77,13 @@ def _render(clip: Path, *, reverse: bool) -> tuple[list[np.ndarray], list[np.nda
     reader = SlowmoBackgroundReader(clip, WIDTH, HEIGHT, FPS, title_duration=DURATION)
     assert reader.is_active
     sources = [frame.astype(np.float64) for frame in reader.source_frames]
+    footage = EndingReader(clip, WIDTH, HEIGHT, FPS, DURATION) if reverse else reader
     config = KernelTitleConfig(
         width=WIDTH,
         height=HEIGHT,
         fps=FPS,
         duration=DURATION,
-        background_reader=reader,
+        background_reader=footage,
         blur_radius=int(HEIGHT * 0.10),
         gradient_rotation=0.0,
         color_pulse_amount=0.0,
@@ -94,6 +96,7 @@ def _render(clip: Path, *, reverse: bool) -> tuple[list[np.ndarray], list[np.nda
     frames = [
         renderer.render_frame(n, "", None).astype(np.float64) for n in range(renderer.total_frames)
     ]
+    footage.close()
     reader.close()
     return sources, frames
 

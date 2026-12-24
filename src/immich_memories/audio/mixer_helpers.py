@@ -16,6 +16,7 @@ from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
     db_to_linear,
+    ducking_key_filter,
     final_mix_safety_filter,
     get_audio_duration,
     get_video_duration,
@@ -114,9 +115,11 @@ def mix_audio_with_stem_ducking(
     # WHY asplit: the clip audio feeds both the sidechain key and the mix; FFmpeg 6/7
     # refuse a filter label consumed twice (FFmpeg 8 tolerates it, which hid this).
     if config.normalize_audio:
-        filter_parts.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,asplit=2[vidaud][vidkey]")
+        filter_parts.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,asplit=2[vidaud][key]")
     else:
-        filter_parts.append("[0:a]asplit=2[vidaud][vidkey]")
+        filter_parts.append("[0:a]asplit=2[vidaud][key]")
+
+    filter_parts.append(f"[key]{ducking_key_filter(config, video_duration)}[vidkey]")
 
     # Apply sidechain compression ONLY to vocals/melody
     # When there's speech, vocals get ducked while accompaniment stays full
@@ -266,7 +269,13 @@ def mix_audio_with_4stem_ducking(
         # loudnorm emits large 192 kHz blocks; FFmpeg 6/7 sidechains can lose the
         # stem samples behind those blocks. Resample before splitting the voice.
         source_filter += "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
-    filter_parts.append(source_filter + "asplit=4[voice_bass][voice_vocals][voice_other][original]")
+    filter_parts.extend(
+        (
+            source_filter + "asplit=2[key][original]",
+            f"[key]{ducking_key_filter(config, video_duration)},"
+            "asplit=3[voice_bass][voice_vocals][voice_other]",
+        )
+    )
 
     # Apply sidechain compression to stems that should duck during speech.
     # Drums: NO ducking — constant level keeps rhythmic energy.

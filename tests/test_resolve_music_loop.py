@@ -74,7 +74,8 @@ def test_a_film_ten_times_its_track_loops_that_one_track(tmp_path: Path, loops) 
     assert len(loops) == 1, "one track, looped; never a playlist"
     track, target = loops[0]
     assert track.parent.name == "calm"
-    assert target == 300.0
+    # Past the film's end, so the loop's closing fade doesn't add to the mix's.
+    assert target == 301.0
 
 
 def test_a_film_shorter_than_its_track_plays_it_as_it_is(tmp_path: Path, loops) -> None:

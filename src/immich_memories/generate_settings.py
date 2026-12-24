@@ -602,6 +602,7 @@ def run_music_phase(
                 encoding_plan,
                 mute_windows=mute_windows,
                 stems=selection.stems,
+                ending_seconds=_ending_seconds(params),
             )
     except Exception as exc:  # WHY: optional music must not invalidate the base artifact
         return _complete_music_failure(
@@ -612,6 +613,14 @@ def run_music_phase(
         )
     run_tracker.complete_phase(items_processed=1)
     return MusicPhaseResult(applied=True, warning=selection.warning)
+
+
+def _ending_seconds(params: GenerationParams) -> float:
+    """How long the film's ending card lasts, 0.0 when it has none."""
+    if params.timeline_plan is not None:
+        return params.timeline_plan.ending_duration
+    titles = params.config.title_screens
+    return titles.ending_duration if titles.enabled else 0.0
 
 
 def _mix_film_music(
@@ -638,6 +647,7 @@ def _mix_film_music(
             encoding_plan,
             mute_windows=mute_windows,
             stems=selection.stems,
+            ending_seconds=_ending_seconds(params),
         )
     except Exception as exc:  # WHY: optional music must not invalidate the base artifact
         return _complete_music_failure(

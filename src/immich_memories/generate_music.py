@@ -319,19 +319,23 @@ def _music_outcome(warning: str | None, outcome: str) -> str | None:
 
 
 def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
-    """The track, looped onto itself to the film's length when it is shorter.
+    """The track, looped onto itself past the film's end when it is shorter.
+
+    Past it, so the loop's own closing fade doesn't add to the one the mix gives the film.
 
     A track the loop cannot read is left as it is; the mixer then loops it
     with a plain crossfade, still the same piece.
     """
     from immich_memories.audio.mixer import get_audio_duration
+    from immich_memories.audio.music_generator_models import MUSIC_TAIL_SECONDS
     from immich_memories.audio.take_join import loop_track
 
-    if get_audio_duration(track) >= video_duration:
+    needed = video_duration + MUSIC_TAIL_SECONDS
+    if get_audio_duration(track) >= needed:
         return track
     run_output_dir.mkdir(parents=True, exist_ok=True)
     try:
-        return loop_track(track, video_duration, run_output_dir / f"looped_{track.stem}.wav")
+        return loop_track(track, needed, run_output_dir / f"looped_{track.stem}.wav")
     except (subprocess.SubprocessError, OSError, ValueError):
         logger.warning("The library track could not be looped onto itself; the mixer crossfades it")
         return track
@@ -700,8 +704,12 @@ def apply_music_file(
     mute_windows: list[tuple[float, float]] | None = None,
     *,
     stems: MusicStems | None = None,
+    ending_seconds: float = 0.0,
 ) -> OutputProbe:
-    """Mix a music file and publish it only when it matches the encoding plan."""
+    """Mix a music file and publish it only when it matches the encoding plan.
+
+    `ending_seconds` is how long the film's ending lasts, where its clips stop ducking the music.
+    """
     from immich_memories.audio.mixer import DuckingConfig, MixConfig, mix_audio_with_ducking
     from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
 
@@ -710,6 +718,7 @@ def apply_music_file(
             music_volume_db=-20 + (volume * 20),
         ),
         mute_windows=mute_windows,
+        ending_seconds=ending_seconds,
     )
     with staged_music_output(video_path, encoding_plan) as staged_path:
         if (

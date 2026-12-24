@@ -24,6 +24,7 @@ from immich_memories.processing.join_policy import CUT, DIP, edge_seconds
 from immich_memories.processing.split_edits import (
     CUT_RAMP,
     SAMPLE_RATE,
+    SPLIT_BLEND,
     ClipSound,
     SoundJoin,
     describe_splits,
@@ -537,6 +538,12 @@ def _split_windows(
     return windows
 
 
+def _under_the_ending(last: object, offset: float) -> float:
+    """The last join's split: the last clip's sound runs on under the ending that took its end."""
+    tail_seconds = getattr(last, "sound_tail", 0.0)
+    return tail_seconds - SPLIT_BLEND / 2 if tail_seconds else offset
+
+
 def _margin_source(margins: Path, index: int, privacy_mode: bool, work_dir: Path) -> list[str]:
     if not privacy_mode:
         return ["-i", str(margins)]
@@ -645,6 +652,7 @@ def extract_and_mix_audio(
     try:
         sounds = _clip_sounds(clips, fps, sound, pre_extracted_audio)
         offsets = split_offsets([s for s, _ in sounds], transitions, fade_seconds)
+        offsets[-1] = _under_the_ending(clips[-2], offsets[-1])
         if any(offsets):
             lengths = [s.length for s, _ in sounds]
             logger.info(
@@ -656,15 +664,11 @@ def extract_and_mix_audio(
         windows = _split_windows(
             clips, sounds, reach, sources, fps, privacy_mode=privacy_mode, work_dir=work_dir
         )
+        fades = _edge_fades(transitions, joins, fade_seconds)
+        # The sound under the ending fades out there, over its second half.
+        fades[-2] = (fades[-2][0], max(fades[-2][1], getattr(clips[-2], "sound_tail", 0.0) / 2))
         segments = _render_segments(
-            clips,
-            sources,
-            work_dir,
-            fps,
-            normalize_audio,
-            privacy_mode,
-            _edge_fades(transitions, joins, fade_seconds),
-            windows,
+            clips, sources, work_dir, fps, normalize_audio, privacy_mode, fades, windows
         )
         _merge_segments(
             segments,

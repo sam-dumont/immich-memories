@@ -15,6 +15,8 @@ from typing import Protocol
 import cv2
 import numpy as np
 
+from immich_memories.processing.hdr_utilities import WHITE_10BIT
+
 logger = logging.getLogger(__name__)
 
 
@@ -77,12 +79,6 @@ def _match_blend_bufs(
     return black, blend_buf
 
 
-# A dip's colour on the 10-bit luma scale, per transfer: the white a title card's
-# white lands on once converted (`titles.encoding.title_color_filter`, reference
-# white at 203 nits), so a dip and the ending's fade are the same white.
-_WHITE_10BIT = {"hlg": 721, "pq": 573, "sdr": 940}
-
-
 def solid_frame(
     ref: np.ndarray, color: str, transfer: str | None, semi_planar: bool = False
 ) -> np.ndarray:
@@ -94,7 +90,7 @@ def solid_frame(
         return frame
     y_size = len(ref) * 2 // 3
     if ref.dtype == np.uint16:
-        luma = _WHITE_10BIT.get(transfer or "sdr", 940) if white else 64
+        luma = WHITE_10BIT.get(transfer or "sdr", 940) if white else 64
         shift = 6 if semi_planar else 0
         frame[:y_size] = luma << shift
         frame[y_size:] = 512 << shift

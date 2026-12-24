@@ -10,6 +10,8 @@ import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from immich_memories.ending_timing import ENDING_SECONDS
+
 # =============================================================================
 # Seasonal Prompts
 # =============================================================================
@@ -92,7 +94,7 @@ class VideoTimeline:
     """Timeline info for music duration calculation."""
 
     title_duration: float = 3.5  # Opening title screen
-    ending_duration: float = 7.0  # Ending screen (fade to white)
+    ending_duration: float = ENDING_SECONDS  # Ending screen (fade to white)
     fade_buffer: float = 5.0  # Extra for smooth fade out (5s as requested)
 
     # Per-clip mood information
@@ -177,7 +179,7 @@ class VideoTimeline:
         clips: list[tuple[float, str, int | None]],  # List of (duration, mood, month)
         transitions_after: list[int] | None = None,  # Indices with transitions after
         title_duration: float = 3.5,
-        ending_duration: float = 4.0,
+        ending_duration: float = ENDING_SECONDS,
         transition_duration: float = 2.0,
         fade_buffer: float = 5.0,
     ) -> VideoTimeline:

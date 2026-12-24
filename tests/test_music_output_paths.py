@@ -12,6 +12,7 @@ import pytest
 
 from immich_memories import generate_render as generate_render_module
 from immich_memories.config.loader import Config
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.generate import GenerationParams
 from immich_memories.operational_warnings import render_warning
 from immich_memories.progress_text import Stage, coded
@@ -804,6 +805,7 @@ def test_music_phase_passes_exact_encoding_plan_to_publication(tmp_path: Path) -
         plan,
         mute_windows=None,
         stems=None,
+        ending_seconds=ENDING_SECONDS,
     )
     tracker.complete_phase.assert_called_once_with(items_processed=1)
 

@@ -859,7 +859,7 @@ class TestMixAudioWithStemDucking:
             cmd = mock_sub.run.call_args[0][0]
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             assert "loudnorm" not in filter_arg
-            assert "[0:a]asplit=2[vidaud][vidkey]" in filter_arg
+            assert "[0:a]asplit=2[vidaud][key]" in filter_arg
 
 
 class TestMixAudioWith4StemDucking:

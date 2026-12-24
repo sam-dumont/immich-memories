@@ -89,9 +89,7 @@ def content(name, start=0.0):
 
 
 @pytest.mark.parametrize("certified_ids", [(), ("first",), ("last",), ("first", "last")])
-def test_titles_borrow_the_same_half_second_from_certified_clips(
-    title_path, tmp_path, certified_ids
-):
+def test_titles_borrow_the_same_seconds_from_certified_clips(title_path, tmp_path, certified_ids):
     _, build, generator = title_path
     certified = dict.fromkeys(certified_ids, (0.25, 4.25))
     start = {name: certified[name][0] if name in certified else 0.0 for name in ("first", "last")}
@@ -103,11 +101,13 @@ def test_titles_borrow_the_same_half_second_from_certified_clips(
     )
     by_id = {clip.asset_id: clip for clip in delivered}
     # WHY the same either way: the title plays the first clip's opening
-    # half-second in slow motion and the ending its last, so the clip gives
-    # those frames up. Certified or not, every second is shown exactly once;
+    # half-second in slow motion and the ending its last second, so the clip
+    # gives those frames up. Certified or not, every second is shown exactly once;
     # keeping them in the clip too replayed them and the picture jumped back.
     assert (by_id["first"].duration, by_id["first"].input_seek) == (3.5, start["first"] + 0.5)
-    assert (by_id["last"].duration, by_id["last"].input_seek) == (3.5, start["last"])
+    assert (by_id["last"].duration, by_id["last"].input_seek) == (3.0, start["last"])
+    # Its sound is not cut with it: that second runs on under the ending.
+    assert by_id["last"].sound_tail == 1.0
     assert [clip.asset_id for clip in delivered] == [
         "title_screen",
         "first",
@@ -129,8 +129,8 @@ def test_single_certified_clip_survives_both_title_consumption_paths(title_path,
     inserter, clips, assemble, delivered = build({"only": (1.0, 5.0)}, [content("only", 1.0)])
     inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble)
     selected = [clip for clip in delivered if clip.asset_id == "only"]
-    # The title shows 1-1.5 s of the material, the clip 1.5-4.5 s, the ending 4.5-5 s.
-    assert len(selected) == 1 and selected[0].duration == 3.0 and selected[0].input_seek == 1.5
+    # The title shows 1-1.5 s of the material, the clip 1.5-4 s, the ending 4-5 s.
+    assert len(selected) == 1 and selected[0].duration == 2.5 and selected[0].input_seek == 1.5
 
 
 @pytest.mark.parametrize(
@@ -257,5 +257,5 @@ def test_final_timeline_explains_source_time_borrowed_by_titles(title_path, tmp_
         inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble)
     lines = [r.getMessage() for r in caplog.records if "Final timeline:" in r.getMessage()]
     assert len(lines) == 1
-    assert "7.0s content" in lines[0]
-    assert "1.0s of selected content used in title backgrounds" in lines[0]
+    assert "6.5s content" in lines[0]
+    assert "1.5s of selected content used in title backgrounds" in lines[0]

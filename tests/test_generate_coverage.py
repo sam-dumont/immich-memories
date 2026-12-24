@@ -10,6 +10,7 @@ from unittest.mock import ANY, MagicMock, patch
 import pytest
 
 from immich_memories.config.loader import Config
+from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.generate import (
     GenerationError,
     GenerationParams,
@@ -1187,6 +1188,7 @@ class TestRunMusicPhase:
             encoding_plan,
             mute_windows=None,
             stems=None,
+            ending_seconds=ENDING_SECONDS,
         )
         mock_tracker.start_phase.assert_called_once_with("music", 1)
         mock_tracker.complete_phase.assert_called_once_with(items_processed=1)

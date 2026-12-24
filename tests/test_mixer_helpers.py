@@ -12,6 +12,7 @@ from immich_memories.audio.mixer import (
     db_to_linear,
 )
 from immich_memories.audio.mixer_helpers import StemDuckingLevels
+from immich_memories.ending_timing import ENDING_SECONDS
 
 # ---------------------------------------------------------------------------
 # db_to_linear
@@ -73,7 +74,7 @@ class TestMixConfig:
     def test_defaults(self):
         config = MixConfig(ducking=DuckingConfig())
         assert config.fade_in_seconds == 2.0
-        assert config.fade_out_seconds == 3.0
+        assert config.fade_out_seconds == ENDING_SECONDS
         assert config.music_starts_at == 0.0
         assert config.normalize_audio is True
 

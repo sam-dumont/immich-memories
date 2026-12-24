@@ -66,9 +66,7 @@ class TestSlowmoBackgroundReader:
         from immich_memories.titles.content_background import SlowmoBackgroundReader
 
         with measure_resources("slowmo_init", resolution="720p") as result:
-            reader = SlowmoBackgroundReader(
-                pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5, source_seconds=0.5
-            )
+            reader = SlowmoBackgroundReader(pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5)
 
         assert reader.is_active, "SlowmoBackgroundReader failed to initialize"
         n_frames = len(reader._source_frames)
@@ -82,9 +80,7 @@ class TestSlowmoBackgroundReader:
         """Time: 105 frames of Catmull-Rom cubic interpolation."""
         from immich_memories.titles.content_background import SlowmoBackgroundReader
 
-        reader = SlowmoBackgroundReader(
-            pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5, source_seconds=0.5
-        )
+        reader = SlowmoBackgroundReader(pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5)
         assert reader.is_active
 
         total_frames = reader._total_output_frames
@@ -119,9 +115,7 @@ class TestKernelContentBacked:
         from immich_memories.titles.content_background import SlowmoBackgroundReader
         from immich_memories.titles.renderer_kernels import KernelTitleConfig, KernelTitleRenderer
 
-        reader = SlowmoBackgroundReader(
-            pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5, source_seconds=0.5
-        )
+        reader = SlowmoBackgroundReader(pre_rendered_clip, 1280, 720, 30.0, title_duration=3.5)
 
         config = KernelTitleConfig(
             width=1280,

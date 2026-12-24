@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import math
 import subprocess
-from collections import deque
 from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -20,17 +19,15 @@ from immich_memories.processing.hdr_utilities import get_colorspace_filter
 
 logger = logging.getLogger(__name__)
 
-# How much of the last clip's end goes through the assembly's filters for the ending,
-# which keeps half a second of it (#2709).
-_LAST_CLIP_SECONDS_FILTERED = 1.5
+# Read back this far when the ending only holds the last picture, or the file ends early.
+_LAST_PICTURE_SECONDS = 0.5
 
 
 class TitleBackgroundRenderer:
     """Renders the content clips that the title and ending screens reveal into.
 
-    The title screen deblurs out of the first clip and the ending screen runs
-    the last clip backwards in slow motion, so both need that clip already put
-    through the assembly pipeline — same rotation, same scale mode, same HDR
+    The title screen deblurs out of the first clip and the ending plays on from
+    the last one, so both need that clip already put through the assembly pipeline — same rotation, same scale mode, same HDR
     conversion, same canvas.
     """
 
@@ -181,8 +178,9 @@ class TitleBackgroundRenderer:
         target_h: int,
         fps: int,
         hdr_type: str | None,
+        seconds: float,
     ) -> Path | None:
-        """Pre-render the last clip's final second for the ending screen."""
+        """Pre-render the last clip's final `seconds`, or its last picture when that is none."""
         if not clips:
             return None
 
@@ -194,27 +192,22 @@ class TitleBackgroundRenderer:
         return _decoding_in_software_on_failure(
             ctx,
             lambda attempt: self._render_last_clip(
-                clips, output_dir, target_w, target_h, fps, hdr_type, attempt
+                clips, output_dir, target_w, target_h, fps, hdr_type, seconds, attempt
             ),
         )
 
-    def _tail_start(self, clip: AssemblyClip) -> float:
-        """Where the last clip's filtered tail starts on its decoded timeline; 0 for all of it.
-
-        The decode runs to the end of the file, which can be longer than the clip's
-        nominal duration, so the shorter of the two bounds it.
-        """
+    def _decoded_seconds(self, clip: AssemblyClip) -> float:
+        """How much picture the clip has; its file can end before its nominal duration."""
         from immich_memories.processing.probe_cache import ProbeError
 
         try:
             probe = self.prober.probe_cache.get(clip.path)
         except (ProbeError, OSError, ValueError, AttributeError):
-            return 0.0
+            return clip.duration
         lengths = [d for d in (probe.duration_seconds, probe.video_duration_seconds) if d > 0]
         if not lengths:
-            return 0.0
-        decoded = min(lengths) - getattr(clip, "input_seek", 0.0)
-        return max(0.0, min(clip.duration, decoded) - _LAST_CLIP_SECONDS_FILTERED)
+            return clip.duration
+        return min(clip.duration, min(lengths) - clip.input_seek)
 
     def _render_last_clip(
         self,
@@ -224,11 +217,17 @@ class TitleBackgroundRenderer:
         target_h: int,
         fps: int,
         hdr_type: str | None,
+        seconds: float,
         ctx: AssemblyContext,
     ) -> Path | None:
         from immich_memories.processing.streaming_frame_decoder import make_decoder
 
         clip = clips[-1]
+        # The clip plays int((duration - seconds) * fps) frames: the ending's first is the next.
+        start = int((clip.duration - seconds) * fps) / fps
+        wanted = max(1, round(seconds * fps))
+        latest = max(0.0, self._decoded_seconds(clip) - _LAST_PICTURE_SECONDS)
+        only_last = seconds <= 0 or start > latest
         plan = self.settings.encoding_plan
         output_path = output_dir / f"last_clip_processed.{plan.container}"
 
@@ -242,25 +241,26 @@ class TitleBackgroundRenderer:
             privacy_mode=self.settings.privacy_mode,
             scale_mode=self.settings.scale_mode or "blur",
             hdr_type=hdr_type,
-            from_seconds=self._tail_start(clip),
+            from_seconds=min(start, latest),
         )
 
         cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type)
 
-        # WHY exactly this many and no more: only the last 0.5s is written,
-        # matching what SlowmoBackgroundReader reads — the ending starts where
-        # the clip ends, with no going back in time. Buffering two seconds to
-        # use half of one cost 4x the memory for nothing, and at 4K/60 a
-        # 120-frame rgb24 ring is about 3 GB inside the module whose whole
-        # design goal is flat memory.
-        source_frames = max(1, fps // 2)
+        def _frames() -> Iterator[memoryview | bytes]:
+            # One frame is held at a time: a second of 4K film is over a gigabyte.
+            last: bytes | None = None
+            written = 0
+            for frame in decoder:
+                if only_last:
+                    last = bytes(frame.data)
+                elif written < wanted:
+                    yield frame.data
+                    written += 1
+            if last is not None:
+                yield last
 
         try:
-            tail_frames: deque[bytes] = deque(maxlen=source_frames)
-            for frame in decoder:
-                tail_frames.append(bytes(frame.data))
-
-            returncode, stderr = write_frames_to_ffmpeg(cmd, tail_frames)
+            returncode, stderr = write_frames_to_ffmpeg(cmd, _frames())
             if returncode == 0 and output_path.exists():
                 logger.info(f"Pre-rendered last clip for ending: {output_path}")
                 return output_path

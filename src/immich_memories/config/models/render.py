@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, Field, field_serializer, field_validator, model_validator
 
+from immich_memories.ending_timing import ENDING_SECONDS, SHORTEST_ENDING_SECONDS
 from immich_memories.processing.encoding_plan import HdrMode
 
 TitleStyleMode = Literal[
@@ -303,8 +304,8 @@ class TitleScreenConfig(BaseModel):
         description="Duration of month divider screens in seconds",
     )
     ending_duration: float = Field(
-        default=7.0,
-        ge=2.0,
+        default=ENDING_SECONDS,
+        ge=SHORTEST_ENDING_SECONDS,
         le=15.0,
         description="Duration of ending screen in seconds",
     )

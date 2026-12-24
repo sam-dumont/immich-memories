@@ -100,6 +100,7 @@ class FrameDecoder:
         sdr_to_hdr_filter: str = "",
         input_seek: float = 0.0,
         input_duration: float | None = None,
+        sound_tail: float = 0.0,
         audio_output: Path | None = None,
         caption: ClipCaption | None = None,
         caption_font: str | None = None,
@@ -130,6 +131,8 @@ class FrameDecoder:
         # The clip's window of its file ends here: a Live clip's merged material runs on
         # past the certified interval it plays (#3094).
         self._input_duration = input_duration
+        # The sound the ending plays on with: extracted, while the picture stops where it did.
+        self._sound_tail = sound_tail if audio_output is not None else 0.0
         self._audio_output = audio_output
         self._frame_limit = frame_limit
         self._width = width
@@ -414,7 +417,7 @@ class FrameDecoder:
         seek_args = ["-ss", str(self._input_seek)] if self._input_seek > 0 else []
         if self._input_duration is not None:
             # An input option: FFmpeg trims the decoded frames at input_seek + this, exactly.
-            seek_args += ["-t", str(self._input_duration)]
+            seek_args += ["-t", str(self._input_duration + self._sound_tail)]
 
         # WHY: Extract audio alongside video in the same FFmpeg pass.
         # Audio timing matches the decoded video frames exactly, preventing
@@ -611,7 +614,9 @@ class FrameDecoder:
         if not self._audio_output:
             return []
         duration = (
-            ["-t", str(self._frame_limit / self._fps)] if self._frame_limit is not None else []
+            ["-t", str(self._frame_limit / self._fps + self._sound_tail)]
+            if self._frame_limit is not None
+            else []
         )
         return [
             "-map",
@@ -735,6 +740,7 @@ def make_decoder(
         sdr_to_hdr_filter=sdr_to_hdr_filter,
         input_seek=getattr(clip, "input_seek", 0.0),
         input_duration=getattr(clip, "duration", None),
+        sound_tail=getattr(clip, "sound_tail", 0.0),
         audio_output=audio_output,
         caption=caption if not is_title else None,
         caption_font=caption_font,
