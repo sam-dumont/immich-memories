@@ -101,7 +101,7 @@ def build_assembly_settings(
     except ValueError:
         transition_type = TransitionType.CROSSFADE
 
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
+    from immich_memories.generate_canvas import resolve_generation_canvas
 
     canvas = resolve_generation_canvas(params)
     # WHY: photos and titles are rendered before final assembly. Leaving

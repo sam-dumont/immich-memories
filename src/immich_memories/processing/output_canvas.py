@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from functools import partial
 from typing import TYPE_CHECKING, Literal, Protocol, TypeVar
+
+from immich_memories.processing.screen_fill import FilmLook, ScreenShot, filling_orientation
 
 if TYPE_CHECKING:
     from immich_memories.config import Config
-    from immich_memories.generate import GenerationParams
 
 logger = logging.getLogger(__name__)
 
@@ -44,7 +44,12 @@ class OutputCanvas:
     orientation: Orientation
 
 
-def _orientation_for(clips: Sequence[_SizedClip], fallback: Orientation) -> Orientation:
+def counted_orientation(clips: Sequence[_SizedClip], fallback: Orientation) -> Orientation:
+    """The orientation most of ``clips`` have, a tie keeping ``fallback``.
+
+    How a saved cut that recorded no orientation was made; every other automatic
+    orientation is the one its pictures fill more of (`screen_fill`).
+    """
     portrait = sum(1 for clip in clips if clip.height > clip.width)
     landscape = sum(1 for clip in clips if clip.width >= clip.height)
     if portrait > landscape:
@@ -81,7 +86,8 @@ def _auto_tier(clips: Sequence[_SizedClip], configured_resolution: tuple[int, in
     return "720p"
 
 
-def _orient(width: int, height: int, orientation: Orientation) -> OutputCanvas:
+def oriented(width: int, height: int, orientation: Orientation) -> OutputCanvas:
+    """A canvas with these edges, turned ``orientation``; a square takes the short one."""
     long_edge = max(width, height)
     short_edge = min(width, height)
     if orientation == "portrait":
@@ -92,12 +98,20 @@ def _orient(width: int, height: int, orientation: Orientation) -> OutputCanvas:
 
 
 def turned_to(
-    canvas: tuple[int, int], clips: Sequence[_SizedClip], fallback: Orientation
+    canvas: tuple[int, int], shots: Sequence[ScreenShot], look: FilmLook, fallback: Orientation
 ) -> tuple[int, int]:
-    """``canvas`` turned to the shape most of ``clips`` have, a tie keeping ``fallback``:
+    """``canvas`` turned the way ``shots`` fill more of it, a tie keeping ``fallback``:
     the orientation an automatic one resolves to once the cut is known."""
-    turned = _orient(*canvas, _orientation_for(clips, fallback))
+    turned = oriented(*canvas, filling_orientation(shots, canvas, look, fallback))
     return turned.width, turned.height
+
+
+def orientation_of(canvas: tuple[int, int]) -> Orientation:
+    """Which way a canvas of this size is turned."""
+    width, height = canvas
+    if width == height:
+        return "square"
+    return "landscape" if width > height else "portrait"
 
 
 def _memory_bounded(tier: str, hardware_hevc: Callable[[], bool], *, explicit: bool) -> str:
@@ -159,24 +173,21 @@ def resolve_output_canvas(
     configured_resolution: tuple[int, int],
     clips: Sequence[_SizedClip],
     hardware_hevc: Callable[[], bool] = lambda: True,
+    shots: Sequence[ScreenShot] | None = None,
+    look: FilmLook = FilmLook(),
 ) -> OutputCanvas:
     """Resolve resolution tier and orientation once from metadata.
 
     Explicit command values are authoritative. ``resolution="auto"`` chooses
-    the source tier, while an omitted orientation follows the dominant source
-    orientation and falls back to the configured canvas on ties. An automatic
+    the source tier, while an omitted orientation is the one in which ``shots``
+    fill more of the screen under ``look`` (`screen_fill`), the configured one on a
+    tie. Without ``shots``, a pool not cut yet, every clip counts alike. An automatic
     4K drops to 1080p when ``hardware_hevc()`` is false and the memory budget is
     below what a 4K software HEVC film needs.
     """
     configured_orientation: Orientation = (
         "portrait" if configured_resolution[1] > configured_resolution[0] else "landscape"
     )
-    effective_orientation: Orientation
-    if orientation in {"landscape", "portrait", "square"}:
-        effective_orientation = orientation  # type: ignore[assignment]
-    else:
-        effective_orientation = _orientation_for(clips, configured_orientation)
-
     if resolution == "auto":
         tier = _memory_bounded(
             _auto_tier(clips, configured_resolution), hardware_hevc, explicit=False
@@ -186,23 +197,13 @@ def resolve_output_canvas(
         width, height = _LANDSCAPE_RESOLUTIONS.get(resolution or "", configured_resolution)
         _memory_bounded(_tier_for_dimensions(width, height), hardware_hevc, explicit=True)
 
-    return _orient(width, height, effective_orientation)
-
-
-def resolve_generation_canvas(params: GenerationParams) -> OutputCanvas:
-    """Return and memoize the canvas for one generation request."""
-    if params.output_canvas is None:
-        params.output_canvas = resolve_output_canvas(
-            resolution=params.output_resolution,
-            orientation=params.output_orientation,
-            configured_resolution=params.config.output.resolution_tuple,
-            clips=params.clips,
-            hardware_hevc=partial(hardware_hevc_available, params.config),
+    effective_orientation: Orientation
+    if orientation in {"landscape", "portrait", "square"}:
+        effective_orientation = orientation  # type: ignore[assignment]
+    else:
+        if shots is None:
+            shots = [ScreenShot(clip.width or 0, clip.height or 0) for clip in clips]
+        effective_orientation = filling_orientation(
+            shots, (width, height), look, configured_orientation
         )
-    canvas = params.output_canvas
-    if params.config.tier == "basic" and (
-        max(canvas.width, canvas.height) > 1920 or min(canvas.width, canvas.height) > 1080
-    ):
-        logger.info("Basic tier renders at most 1080p; capping the shared output canvas")
-        params.output_canvas = _orient(1920, 1080, canvas.orientation)
-    return params.output_canvas
+    return oriented(width, height, effective_orientation)

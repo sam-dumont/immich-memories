@@ -185,6 +185,8 @@ class PlanOutcome:
     content_cap: float = 0.0
     # The cut's seconds on screen, a shared slot's shots once (#2468); None adds them up.
     screen_seconds: float | None = None
+    # The canvas the cut's slots were decided on, which the render keeps.
+    orientation: str | None = None
     shaved: int = 0
     timing_binding: dict = field(default_factory=dict)
     # What the finished film read of the marked pictures it had time to consider.
@@ -377,6 +379,7 @@ def _plan_dict(source, ports, facts: PlanFacts, outcome: PlanOutcome, judged) ->
     carried_events = {x["event"] for x in outcome.carriers}
     return {
         **outcome.timing_binding,
+        **({"orientation": outcome.orientation} if outcome.orientation else {}),
         **story_plan_fields(outcome.selection),
         **(
             {"person_expression": case.person_expression.to_dict()}

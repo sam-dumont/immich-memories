@@ -429,6 +429,17 @@ def test_the_canvas_is_the_film_s_own_vote():
     assert [row["slot"] for row in _partners(film[0])] == [["lead", "p"]]
 
 
+def test_the_plan_records_the_canvas_its_slots_were_decided_on(tmp_path):
+    turning = FilmScreen((1920, 1080), "blur", turns="landscape")
+
+    tall = _plan(_library(tmp_path / "tall", portrait=0.9, screen=turning))
+    wide = _plan(_library(tmp_path / "wide", portrait=0.1, screen=turning))
+    fixed = _plan(_library(tmp_path / "fixed", portrait=0.9))
+
+    assert (tall["orientation"], wide["orientation"]) == ("portrait", "landscape")
+    assert fixed["orientation"] == "landscape"
+
+
 class _Stands:
     def ensure(self, _assets, _needs=None):
         return None

@@ -8,13 +8,13 @@ from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from immich_memories.api.models import AssetType
+from immich_memories.generate_canvas import resolve_generation_canvas
 from immich_memories.i18n import resolve_film_locale
 from immich_memories.processing.editorial_timing import (
     bind_editorial_timeline,
     prepare_certified_timeline,
     timing_policy_for_params,
 )
-from immich_memories.processing.output_canvas import resolve_generation_canvas
 
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams

@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from pathlib import Path
 from time import monotonic
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 from uuid import uuid4
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -33,11 +33,18 @@ from immich_memories.operations.revision_render import RenderUnavailable, projec
 from immich_memories.processing.editorial_timing import timing_policy_for_params
 from immich_memories.processing.encoding_plan import resolve_output_selection
 from immich_memories.processing.output_canvas import (
+    counted_orientation,
     hardware_hevc_available,
+    orientation_of,
     resolve_output_canvas,
     voting_clips,
 )
-from immich_memories.processing.render_inputs import CutTitles, read_cut_titles, read_render_inputs
+from immich_memories.processing.render_inputs import (
+    CutTitles,
+    RenderInputs,
+    read_cut_titles,
+    read_render_inputs,
+)
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import read_film_stories
 from immich_memories.titles.film_subtitle import subtitle_reader
@@ -52,6 +59,7 @@ if TYPE_CHECKING:
     from immich_memories.config.loader import Config
     from immich_memories.operations.cut_revisions import CutRevision
     from immich_memories.processing.added_material import LiveMotion
+    from immich_memories.processing.output_canvas import Orientation
     from immich_memories.tracking.models import RunMetadata
 
 
@@ -281,6 +289,15 @@ def _render_base_path(
     )
 
 
+def _made_orientation(inputs: RenderInputs, config: Config) -> Orientation:
+    """The orientation the cut was made with: the one it recorded, else, for a cut made
+    before it was recorded, the one most of its shots have, which decided it then."""
+    if inputs.orientation in {"landscape", "portrait", "square"}:
+        return cast("Orientation", inputs.orientation)
+    configured = orientation_of(config.output.resolution_tuple)
+    return counted_orientation(voting_clips(inputs.clips, inputs.selections), configured)
+
+
 def render_saved_cut(
     *,
     config: Config,
@@ -330,7 +347,7 @@ def render_saved_cut(
     if request.output_orientation in {None, "auto"}:
         params.output_canvas = resolve_output_canvas(
             resolution=request.output_resolution,
-            orientation=request.output_orientation,
+            orientation=_made_orientation(inputs, config),
             configured_resolution=config.output.resolution_tuple,
             clips=voting_clips(params.clips, projection.selections),
             hardware_hevc=lambda: hardware_hevc_available(config),

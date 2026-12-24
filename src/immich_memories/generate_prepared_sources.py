@@ -183,12 +183,12 @@ def _timing(request: PreparationRequest) -> dict[str, Any]:
 
 
 def _rendering(request: PreparationRequest) -> dict[str, Any]:
+    from immich_memories.generate_canvas import resolve_generation_canvas
     from immich_memories.photos.photo_pipeline import photo_rendition
     from immich_memories.processing.editorial_live_render import (
         FRAME_QUANTIZATION,
         RENDER_VERSION,
     )
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
 
     params = request.params
     return {

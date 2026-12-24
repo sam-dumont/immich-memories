@@ -50,6 +50,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
     owner_vouches_for,
 )
 from immich_memories.operations.cut_progress import StageUpdate, announce_stage
+from immich_memories.processing.output_canvas import orientation_of
 from immich_memories.processing.slot_timing import slot_entrances
 from immich_memories.progress_text import Stage
 from immich_memories.security import write_secret_file
@@ -112,6 +113,8 @@ class PlanRun:
     still_floor: float = MIN_CARRIER_SECONDS
     # The cut's time on screen, its shared slots counted once (#2468).
     screen: ScreenTime = field(default_factory=ScreenTime)
+    # Which way the finished cut's canvas is turned, before any partner joins it.
+    orientation: str | None = None
     # Any picture of the period as a row, and why one may not share a kept shot's screen.
     row_of: Callable[[str], dict | None] = lambda _asset: None
     refuses_beside: Callable[..., Any] = lambda _row, _cut: None
@@ -136,10 +139,12 @@ class PlanRun:
 def record_slot_repeats(run: PlanRun, repeats: SlotRepeats, audit_dir: Path) -> None:
     """Mark on each kept shot the neighbours it repeats, so no slot puts two takes of one
     picture side by side (#2468), and the slot it shares (its own id alone for none): the
-    render shows these slots as given. Keep what was read for the audit."""
+    render shows these slots as given, on the canvas they were decided on. Keep what was
+    read for the audit."""
     readings = repeats.mark(run.carriers)
     layout = run.screen.layout(run.carriers)
     if layout is not None:
+        run.orientation = orientation_of(layout.canvas)
         for row in run.carriers:
             slot = layout.slot_of(row["asset_id"])
             row["slot"] = list(slot.asset_ids) if slot else [row["asset_id"]]

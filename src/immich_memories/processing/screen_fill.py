@@ -1,0 +1,133 @@
+"""How much of the screen a cut's pictures fill, and the orientation in which they fill more.
+
+A film whose orientation is automatic takes the one in which its pictures fill the larger
+share of the screen over its length: each shot counts for its seconds, by the area it takes
+once it meets the canvas under the film's look (`defaults.scale_mode`). A portrait photo on
+a landscape canvas is a strip between two bands for as long as it stays there, so counting
+shots would let eight short photos turn six long videos into strips.
+
+* a video, and any still under ``blur`` or ``fit``, is shown whole between its bands;
+* a still that ``crop`` or ``auto`` crops fills the canvas, by the renderer's own rule
+  (`photos.photo_looks.still_framing`): one whose crop would cut a face, or would be left
+  with too few pixels, keeps its bands.
+
+Where both orientations fill the screen about as well, the one that cuts less of the
+pictures away wins, and where that is as close too, the configured orientation stands.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from functools import lru_cache
+from typing import TYPE_CHECKING, NamedTuple
+
+from immich_memories.analysis.facts.framing_target import PictureFaces
+
+if TYPE_CHECKING:
+    from immich_memories.processing.output_canvas import Orientation
+
+__all__ = ["NEAR_EQUAL", "FilmLook", "ScreenShot", "ScreenUse", "filling_orientation", "screen_use"]
+
+# Two orientations this close, as a share of the screen over the whole film, are a tie. Two
+# points is under a second of one 16:9 shot in a minute's film: too little to see, and too
+# little for the last half second a fit trims from a shot to turn the film.
+NEAR_EQUAL = 0.02
+
+
+@dataclass(frozen=True, slots=True)
+class FilmLook:
+    """The film's ``scale_mode``, and the people it is about, whose faces a crop keeps."""
+
+    mode: str = "blur"
+    subjects: tuple[str, ...] = ()
+
+    @property
+    def crops(self) -> bool:
+        """Whether a still may be cropped, so where its faces sit matters."""
+        return self.mode in {"crop", "auto"}
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenShot:
+    """One shot of the cut, as it is displayed: its size, its seconds, and a still's faces."""
+
+    width: int
+    height: int
+    seconds: float = 1.0
+    still: bool = False
+    asset_id: str = ""
+    faces: PictureFaces = PictureFaces()
+
+
+class ScreenUse(NamedTuple):
+    """The share of the screen a picture fills, and the share of the picture a crop drops."""
+
+    filled: float
+    cut: float
+
+
+def screen_use(shot: ScreenShot, canvas: tuple[int, int], look: FilmLook) -> ScreenUse:
+    """What ``shot`` alone on ``canvas`` fills of it under ``look``."""
+    if shot.still and look.crops:
+        kept = _kept_by_crop(
+            shot.asset_id, (shot.width, shot.height), shot.faces, canvas, look.mode, look.subjects
+        )
+        if kept is not None:
+            return ScreenUse(1.0, 1.0 - kept)
+    shape, screen = shot.width / shot.height, canvas[0] / canvas[1]
+    return ScreenUse(min(shape, screen) / max(shape, screen), 0.0)
+
+
+# Selection asks this of the same shots at every trim of the cut.
+@lru_cache(maxsize=4096)
+def _kept_by_crop(
+    asset_id: str,
+    picture: tuple[int, int],
+    faces: PictureFaces,
+    canvas: tuple[int, int],
+    mode: str,
+    subjects: tuple[str, ...],
+) -> float | None:
+    """The share of a still its crop keeps, or None when the still is shown whole."""
+    from immich_memories.photos.ken_burns_moves import film_subject
+    from immich_memories.photos.photo_looks import prepared_size, still_framing
+
+    size = prepared_size(picture, mode, canvas, has_faces=bool(faces.faces))
+    # Which way and how long the still moves changes nothing of what its crop keeps.
+    framing = still_framing(
+        asset_id, faces, film_subject(subjects), size, canvas, mode, fps=30, duration=1.0
+    )
+    window = framing.window
+    return None if window is None else window.width * window.height
+
+
+def filling_orientation(
+    shots: Sequence[ScreenShot],
+    size: tuple[int, int],
+    look: FilmLook,
+    fallback: Orientation,
+) -> Orientation:
+    """The orientation of a ``size`` canvas in which ``shots`` fill more of the screen."""
+    known = [shot for shot in shots if shot.width > 0 and shot.height > 0 and shot.seconds > 0]
+    if not known:
+        return fallback
+    long_edge, short_edge = max(size), min(size)
+    landscape = [screen_use(shot, (long_edge, short_edge), look) for shot in known]
+    portrait = [screen_use(shot, (short_edge, long_edge), look) for shot in known]
+    total = sum(shot.seconds for shot in known)
+
+    def lead(measure: Callable[[ScreenUse], float]) -> float:
+        """By how much landscape is ahead of portrait, over the film's length."""
+        return (
+            sum(
+                shot.seconds * (measure(wide) - measure(tall))
+                for shot, wide, tall in zip(known, landscape, portrait, strict=True)
+            )
+            / total
+        )
+
+    for ahead in (lead(lambda use: use.filled), lead(lambda use: -use.cut)):
+        if abs(ahead) > NEAR_EQUAL:
+            return "landscape" if ahead > 0 else "portrait"
+    return fallback

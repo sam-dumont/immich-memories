@@ -13,9 +13,12 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
+from immich_memories.processing.screen_fill import FilmLook, ScreenShot
 from immich_memories.processing.shot_faces import face_shares, with_face_boxes
 from immich_memories.processing.shot_layout import (
     LayoutShot,
@@ -96,6 +99,34 @@ def _shot(
     )
 
 
+def film_look(params: GenerationParams) -> FilmLook:
+    """How this render shows a picture of another shape, and whose faces its crops keep."""
+    from immich_memories.config.models.render import normalize_scale_mode
+    from immich_memories.generate_photos import memory_subjects
+
+    mode = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
+    return FilmLook(mode, memory_subjects(params))
+
+
+def voting_shots(params: GenerationParams, look: FilmLook) -> list[ScreenShot]:
+    """The shots an automatic orientation is read from: the cut without its shared slots'
+    partners, each for the seconds it plays."""
+    from immich_memories.processing.output_canvas import voting_clips
+
+    directives = {selection.asset_id: selection for selection in params.editorial_selections}
+    shots = []
+    for clip in voting_clips(params.clips, params.editorial_selections):
+        seconds, moving = _on_screen(params, clip, directives.get(clip.asset.id))
+        shot = ScreenShot(
+            *_displayed_size(params, clip), seconds, still=not moving, asset_id=clip.asset.id
+        )
+        if shot.still and look.crops:
+            asset = with_face_boxes(clip.asset, params.client)
+            shot = replace(shot, faces=picture_faces(asset, look.subjects))
+        shots.append(shot)
+    return shots
+
+
 def _decided_slots(params: GenerationParams) -> list[tuple[str, ...]] | None:
     """The slots selection decided for this cut, or None when it decided none for it."""
     directives = {selection.asset_id: selection for selection in params.editorial_selections}
@@ -128,13 +159,12 @@ def shot_layout(
 ) -> ShotLayout:
     """The film's shared slots on its canvas: the ``groups`` a render plan carries, else
     the ones selection decided, else decided here for a cut that has none."""
-    from immich_memories.config.models.render import normalize_scale_mode
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
+    from immich_memories.generate_canvas import resolve_generation_canvas
 
     canvas = resolve_generation_canvas(params)
     size = (canvas.width, canvas.height)
     directives = {selection.asset_id: selection for selection in params.editorial_selections}
-    look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
+    look = film_look(params).mode
     if groups is None:
         groups = _decided_slots(params)
     if groups is None:

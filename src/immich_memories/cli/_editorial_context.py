@@ -180,13 +180,18 @@ def build_editorial_context(
 
 
 def film_screen_for(
-    canvas: OutputCanvas, scale_mode: str | None, config: Config, *, turns: bool = False
+    canvas: OutputCanvas,
+    scale_mode: str | None,
+    config: Config,
+    *,
+    turns: bool = False,
+    subjects: tuple[str, ...] = (),
 ) -> FilmScreen:
     """The canvas and look the render will use, so selection decides the shared slots.
 
-    With ``turns`` (the orientation left automatic), the run turns the canvas to the cut's
-    majority shape once the cut is chosen; selection turns it the same way, a tie keeping
-    the configured orientation as the run's does.
+    With ``turns`` (the orientation left automatic), selection turns the canvas the way the
+    cut's pictures fill more of it, a tie keeping the configured orientation, and the run
+    renders on the canvas it recorded. ``subjects`` are who the film is about, by name.
     """
     from immich_memories.config.models.render import normalize_scale_mode
     from immich_memories.processing.shot_layout import FilmScreen
@@ -198,6 +203,7 @@ def film_screen_for(
         look,
         config.defaults.transition_duration,
         turns=("portrait" if height > width else "landscape") if turns else None,
+        subjects=subjects,
     )
 
 

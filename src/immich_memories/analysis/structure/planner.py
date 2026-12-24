@@ -261,6 +261,7 @@ def _plan_structure(
     outcome.content_cap = run.final_content_cap
     outcome.screen_seconds = run.screen_seconds() if run.screen.screen is not None else None
     record_slot_repeats(run, repeats, audit_dir)
+    outcome.orientation = run.orientation
     if finished:
         # The film is finished: its shots, holds, length and slots are all settled above.
         joined = join_partners(

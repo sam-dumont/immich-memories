@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -20,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 def detect_photo_resolution(params: GenerationParams) -> tuple[int, int]:
     """Return the same memoized canvas used by final assembly."""
-    from immich_memories.processing.output_canvas import resolve_generation_canvas
+    from immich_memories.generate_canvas import resolve_generation_canvas
 
     canvas = resolve_generation_canvas(params)
     return canvas.width, canvas.height
@@ -28,7 +29,12 @@ def detect_photo_resolution(params: GenerationParams) -> tuple[int, int]:
 
 def memory_subjects(params: GenerationParams) -> tuple[str, ...]:
     """The people the film is about, by name; empty for a film about nobody in particular."""
-    named = (*params.memory_people, params.person_name)
+    return named_subjects(params.memory_people, params.person_name)
+
+
+def named_subjects(people: Iterable[str], person_name: str | None) -> tuple[str, ...]:
+    """A film's people and the person it names, each once."""
+    named = (*people, person_name)
     # memory_people arrive casefolded and person_name as typed: one person, not two.
     return tuple(dict.fromkeys(" ".join(name.split()).casefold() for name in named if name))
 

@@ -1044,6 +1044,7 @@ src/immich_memories/
 │   ├── probe_cache.py          # ProbeCache: run-scoped normalized source probing (injected into FFmpegProber)
 │   ├── encoding_plan.py        # EncodingPlan / resolve_encoding_plan(): immutable output encoding contract
 │   ├── output_canvas.py        # Resolve the single pixel canvas used by one run
+│   ├── screen_fill.py          # An automatic orientation: the one in which the cut's pictures fill more of the screen, by seconds and the look's own crops
 │   ├── output_contract.py      # metadata probe, render-bounded full decode check, atomic publish
 │   ├── timeline_budget.py      # plan_timeline(): pure planning of content + title-screen timeline
 │   ├── film_timeline.py        # measure_film_timeline(): content + regular title seconds + map extra on top
@@ -1616,6 +1617,7 @@ src/immich_memories/
 ├── generate_music.py           # Music resolution, AI generation, audio mixing
 ├── generate_music_first.py     # Music made before the film is drawn, and its beats
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
+├── generate_canvas.py          # The one pixel canvas a render uses, its automatic orientation read from the cut
 ├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
 ├── generate_progress.py        # Adapters from pipeline progress to caller-supplied callbacks
