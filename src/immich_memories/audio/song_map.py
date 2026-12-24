@@ -391,22 +391,53 @@ def record_song_map(
         logger.warning("No song map (%s)", type(error).__name__)
 
 
+def _record_of(audio: Path) -> dict[str, Any] | None:
+    """What was recorded beside ``audio`` about it: its map, and its quiet part if it has one."""
+    for path in sorted(audio.parent.glob("song_map_v*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record["audio"] == audio.name:
+                return record
+        except (OSError, ValueError, KeyError, TypeError):
+            logger.warning("Unreadable song map; the cuts follow the beat alone")
+    return None
+
+
 def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
     """The bar lines of ``audio``, from the map recorded beside it, if its downbeat is confirmed.
 
     None for a track with no map (a library song, an older service), a map without bars (a
     looped song) or one whose bar lines only the score vouches for.
     """
-    for path in sorted(audio.parent.glob("song_map_v*.json")):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-            if record["audio"] != audio.name:
-                continue
-            mapped = record["map"]
-            if not mapped["downbeat_confirmed"]:
-                return ()
-            # A bar line before the file opens is held at 0: there is none to cut on there.
-            return tuple(float(bar["downbeat"]) for bar in mapped["bars"] if bar["downbeat"] > 0)
-        except (OSError, ValueError, KeyError, TypeError):
-            logger.warning("Unreadable song map; the cuts follow the beat alone")
-    return ()
+    try:
+        mapped = (_record_of(audio) or {}).get("map")
+        if not mapped or not mapped["downbeat_confirmed"]:
+            return ()
+        # A bar line before the file opens is held at 0: there is none to cut on there.
+        return tuple(float(bar["downbeat"]) for bar in mapped["bars"] if bar["downbeat"] > 0)
+    except (ValueError, KeyError, TypeError):
+        logger.warning("Unreadable song map; the cuts follow the beat alone")
+        return ()
+
+
+# How far a chorus may start from the planned moment and still be the peak that was asked for.
+_CHORUS_NEAR_SECONDS = 8.0
+
+
+def song_peak(audio: Path, planned: float) -> float | None:
+    """The second ``audio`` reaches its peak: where the quiet part found in it ends, else the
+    start of the confirmed chorus nearest the ``planned`` moment, else None."""
+    try:
+        record = _record_of(audio) or {}
+        if found := (record.get("quiet_part") or {}).get("found"):
+            return float(found["end"])
+        starts = [
+            float(section["start"])
+            for section in (record.get("map") or {}).get("sections") or ()
+            if section["confirmed"] and "chorus" in section["name"].lower()
+        ]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        logger.warning("Unreadable song map; no peak is read from it")
+        return None
+    near = [start for start in starts if abs(start - planned) <= _CHORUS_NEAR_SECONDS]
+    return min(near, key=lambda start: abs(start - planned), default=None)

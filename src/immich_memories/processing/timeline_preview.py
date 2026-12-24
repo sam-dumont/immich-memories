@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from dataclasses import replace
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from immich_memories.ending_timing import ending_borrow
@@ -166,6 +166,67 @@ def preview_map_extra(
     return measure_film_timeline(sequence, settings).map_extra_seconds
 
 
+@dataclass(frozen=True)
+class PlannedLayout:
+    """A film laid out before it is drawn, as its song is shaped to it."""
+
+    # Asset -> the second its shot cuts in: the middle of a fade, a shared slot's for each shot.
+    joins: Mapping[str, float]
+    # Seconds of the opening (a title, or a trip's map) and of the ending; 0 without one.
+    opening: float
+    ending: float
+    seconds: float
+
+
+def _laid_out(
+    clips: list[AssemblyClip],
+    plan: TimelinePlan,
+    titles: TitleScreenSettings,
+    transition: str,
+    transition_duration: float,
+    shared_slots: Sequence[Sequence[str]],
+) -> tuple[list[AssemblyClip], list[str]]:
+    sequence, _ = _composed(_sharing(clips, shared_slots), plan, titles)
+    transitions = fit_joins(
+        decide_transitions(sequence, transition_type(transition), transition_duration),
+        [clip.duration for clip in sequence],
+        transition_duration,
+    )
+    return _slots_at_length(sequence, transitions, transition_duration), transitions
+
+
+def preview_layout(
+    clips: list[AssemblyClip],
+    plan: TimelinePlan,
+    titles: TitleScreenSettings,
+    transition: str,
+    transition_duration: float,
+    shared_slots: Sequence[Sequence[str]] = (),
+) -> PlannedLayout:
+    """Where each shot of the cut cuts in, on the film assembly will compose."""
+    sequence, transitions = _laid_out(
+        clips, plan, titles, transition, transition_duration, shared_slots
+    )
+    joins: dict[str, float] = {}
+    start = overlap = 0.0
+    for index, clip in enumerate(sequence):
+        if not clip.is_title_screen:
+            for shot in clip.cells or (clip,):
+                joins[shot.asset_id] = start + overlap / 2
+        overlap = (
+            overlap_seconds(transitions[index], transition_duration)
+            if index < len(transitions)
+            else 0.0
+        )
+        start += clip.duration - overlap
+    ends = (sequence[0], sequence[-1]) if sequence else ()
+    opening, ending = [
+        card.duration if card.asset_id == name else 0.0
+        for card, name in zip(ends, ("title_screen", "ending_screen"), strict=False)
+    ] or (0.0, 0.0)
+    return PlannedLayout(joins, opening, ending, max(0.0, start))
+
+
 def preview_timeline(
     clips: list[AssemblyClip],
     plan: TimelinePlan,
@@ -178,13 +239,9 @@ def preview_timeline(
 
     Shots that share a slot share its start and hold.
     """
-    sequence, _ = _composed(_sharing(clips, shared_slots), plan, titles)
-    transitions = fit_joins(
-        decide_transitions(sequence, transition_type(transition), transition_duration),
-        [clip.duration for clip in sequence],
-        transition_duration,
+    sequence, transitions = _laid_out(
+        clips, plan, titles, transition, transition_duration, shared_slots
     )
-    sequence = _slots_at_length(sequence, transitions, transition_duration)
     positions = {}
     start = 0.0
     for index, clip in enumerate(sequence):

@@ -244,7 +244,7 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
 
     params.beat_times = (0.25, 0.75, 1.25)
     params.beat_period = 0.5
-    params.song_cues = SongCues(bars=(0.25, 2.25))
+    params.song_cues = SongCues(bars=(0.25, 2.25), peak=1.25, moment=clip.asset.id)
 
     from immich_memories.i18n import resolve_film_locale
 
@@ -274,7 +274,7 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     # Its joins land on the beats of the music the app made first (#2473).
     assert received.beat_times == (0.25, 0.75, 1.25)
     assert received.beat_period == 0.5
-    assert received.song_cues == SongCues(bars=(0.25, 2.25))
+    assert received.song_cues == SongCues(bars=(0.25, 2.25), peak=1.25, moment=clip.asset.id)
     assert received.clips[0].llm_emotion == "happy"
 
 
@@ -504,6 +504,27 @@ def test_the_worker_renders_the_shared_slots_the_app_decided(tmp_path, monkeypat
 
     assert body["plan"]["shared_slots"] == [[first, second]]
     assert [slot.asset_ids for slot in received.shot_layout.slots] == [(first, second)]
+
+
+def test_the_film_laid_out_for_its_music_counts_a_shared_slot_once(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from immich_memories.processing import shot_layout
+    from immich_memories.processing.remote_render_plan import planned_cut
+
+    # A two-shot film: the share of shared pages has tests of its own.
+    monkeypatch.setattr(shot_layout, "SHARED_PAGE_SHARE", 1.0)
+    first, second = str(uuid4()), str(uuid4())
+    params = replace(
+        manual_params(tmp_path),
+        clips=[_portrait_video(first, 0), _portrait_video(second, 2)],
+        output_orientation="landscape",
+        clip_segments={},
+    )
+
+    _, cut = planned_cut(params)
+
+    assert cut["plan"]["shared_slots"] == [[first, second]]
 
 
 def test_a_plan_without_slots_pairs_nothing_on_the_worker(tmp_path):

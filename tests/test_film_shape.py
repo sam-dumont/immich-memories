@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 
-from immich_memories.audio.film_shape import read_film_shape
+from immich_memories.audio.film_shape import biggest_moment, read_film_shape
 from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.timeline_preview import PlannedLayout
 
 
 def _film(
@@ -110,3 +111,25 @@ def test_the_films_cards_are_not_counted_among_its_shots(tmp_path):
     shape = read_film_shape([card, *shots], tmp_path, 19.5, title_seconds=3.5)
 
     assert shape is not None and shape.moment_seconds == 3.5 + 12.0
+
+
+def test_the_moment_is_named_by_the_shot_that_opens_it(tmp_path):
+    _film(tmp_path, {"a": "minor", "b": "dominant"}, list("aaaaaabbaa"))
+    clips = [AssemblyClip(tmp_path / "x", 4.0, asset_id=f"a{i}") for i in range(10)]
+
+    assert biggest_moment(clips, tmp_path) == "a6"
+    assert biggest_moment(clips, None) is None
+
+
+def test_a_laid_out_film_gives_the_moment_its_own_second(tmp_path):
+    # Cards and a map put the shots later than their lengths add up to.
+    layout = PlannedLayout(
+        joins={f"a{i}": 8.0 + 3.5 * i for i in range(20)}, opening=8.0, ending=4.5, seconds=82.0
+    )
+
+    shape = _film(tmp_path, _PLAN, _STORIES, 82.0, stills="ppp.pppp", layout=layout)
+
+    assert shape is not None
+    assert shape.moment_seconds == layout.joins["a8"]
+    assert shape.quiet_seconds == layout.joins["a8"] - layout.joins["a4"]
+    assert (shape.intro_seconds, shape.outro_seconds) == (8.0, 4.5)

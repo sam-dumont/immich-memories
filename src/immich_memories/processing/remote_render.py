@@ -41,6 +41,7 @@ from immich_memories.progress_text import Stage, coded
 if TYPE_CHECKING:
     from immich_memories.config.models.render import RenderWorkerConfig
     from immich_memories.generate import GenerationParams
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 Progress = Callable[[str, float, str], None]
@@ -356,6 +357,21 @@ def expected_film(
     expected = _expected_duration(params, request, clips)
     _, longest = film_length_bounds(expected, clips)
     return tuple(clips), longest, float(fps), expected
+
+
+def planned_layout(params: GenerationParams, request: dict, clips) -> PlannedLayout:
+    """Where each of ``clips`` cuts in, on the film the worker is expected to return."""
+    from immich_memories.processing.timeline_preview import preview_layout
+
+    timeline, titles = _preview_inputs(params, request, clips)
+    return preview_layout(
+        list(clips),
+        timeline,
+        titles,
+        params.transition,
+        params.transition_duration,
+        request["plan"].get("shared_slots", ()),
+    )
 
 
 def film_length_bounds(expected: float, clips, beat: float = 0.0) -> tuple[float, float]:

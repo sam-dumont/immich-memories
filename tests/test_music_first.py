@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from immich_memories.audio.song_map import Bar, SongMap
+from immich_memories.audio.song_map import Bar, Section, SongMap, song_peak
 from immich_memories.generate import GenerationError, generate_memory
 from immich_memories.generate_music import MusicSelection
 from immich_memories.generate_music_first import FilmMusic, make_film_music
@@ -105,7 +105,7 @@ def test_a_chosen_track_is_read_for_its_beats(tmp_path, monkeypatch):
     params.music_path = track
     # WHY: laying out the film needs a whole frozen run; the track is what is read here.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0, None)
     )
 
     music = make_film_music(params, tmp_path)
@@ -140,7 +140,7 @@ def test_the_song_is_shaped_to_the_films_own_length_not_the_room_left_for_its_be
 
     # WHY: laying out the film needs a whole frozen run; the lengths handed on are under test.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 61.8, 30.0, 60.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 61.8, 30.0, 60.0, None)
     )
     monkeypatch.setattr("immich_memories.generate_music.resolve_music", resolve)
 
@@ -168,7 +168,7 @@ def _cues_of(tmp_path: Path, monkeypatch, track: Path) -> SongCues:
     params.music_path = track
     # WHY: laying out the film needs a whole frozen run; the track and its map are read here.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0, None)
     )
     music = make_film_music(params, tmp_path)
     assert music is not None
@@ -204,3 +204,34 @@ def test_an_unreadable_map_costs_only_the_bar_lines(tmp_path, monkeypatch, conte
     track = _click_track(tmp_path / "song.wav")
     (tmp_path / "song_map_v0.json").write_text(content, encoding="utf-8")
     assert _cues_of(tmp_path, monkeypatch, track) == SongCues()
+
+
+def _record(track: Path, **record) -> None:
+    mapped = SongMap(
+        "score",
+        120.0,
+        "4/4",
+        (0.25, 0.75),
+        sections=(
+            Section("chorus", 14.0, 20.0, confirmed=False),
+            Section("Chorus", 22.0, 30.0, confirmed=True),
+            Section("chorus", 90.0, 99.0, confirmed=True),
+        ),
+    )
+    body = {"audio": track.name, "map": asdict(mapped)} | record
+    (track.parent / "song_map_v0.json").write_text(json.dumps(body), encoding="utf-8")
+
+
+def test_the_peak_is_the_end_of_the_quiet_part_that_was_found(tmp_path):
+    track = tmp_path / "song.wav"
+    _record(track, quiet_part={"planned": [20, 28], "found": {"start": 18.0, "end": 26.5}})
+    assert song_peak(track, 25.0) == 26.5
+
+
+@pytest.mark.parametrize("quiet", [{}, {"quiet_part": {"planned": [20, 28], "found": None}}])
+def test_without_a_quiet_part_a_confirmed_chorus_near_the_plan_is_the_peak(tmp_path, quiet):
+    track = tmp_path / "song.wav"
+    _record(track, **quiet)
+    assert song_peak(track, 25.0) == 22.0
+    assert song_peak(track, 50.0) is None
+    assert song_peak(tmp_path / "other.wav", 25.0) is None

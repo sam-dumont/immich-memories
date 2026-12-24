@@ -12,10 +12,13 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.audio.film_mood import GROUP_FACES, read_plan
 from immich_memories.audio.score_shape import FilmShape
+
+if TYPE_CHECKING:
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 _MOMENT_SHARE = 0.5
 # A shorter quiet part is a hiccup in the song; a longer one, or more than this share of the
@@ -48,35 +51,20 @@ def _with_music(plan: Mapping[str, Any]) -> set[str]:
     }
 
 
-def _calm_before(clips: Sequence[Any], with_music: set[str]) -> float:
-    """The seconds of the calm shots that run up to the end of ``clips``."""
-    seconds = 0.0
+def _calm_before(clips: Sequence[Any], with_music: set[str]) -> int:
+    """Where the run of calm shots that ends ``clips`` starts."""
+    start = len(clips)
     for clip in reversed(clips):
         loud = clip.has_music or clip.asset_id in with_music
         if not clip.is_photo or loud or len(clip.known_faces.faces) >= GROUP_FACES:
             break
-        seconds += clip.duration
-    return seconds
+        start -= 1
+    return start
 
 
-def read_film_shape(
-    clips: Sequence[Any],
-    attempt: Path | None,
-    film_seconds: float | None,
-    *,
-    title_seconds: float = 0.0,
-    ending_seconds: float = 0.0,
-) -> FilmShape | None:
-    """What the film asks of its song, or None when it should simply play through.
-
-    Title cards among ``clips`` are left out: the opening and ending lengths are given apart.
-    """
-    clips = [clip for clip in clips if not clip.is_title_screen]
+def _moment_start(clips: Sequence[Any], plan: Mapping[str, Any]) -> int | None:
+    """The index of the shot that opens the biggest moment, or None for a film without one."""
     total = sum(clip.duration for clip in clips)
-    content = (film_seconds or 0.0) - title_seconds - ending_seconds
-    if not film_seconds or total <= 0 or content <= 0:
-        return None
-    plan = read_plan(attempt) or {}
     carries = _dominant_pictures(plan)
     starts: dict[str, int] = {}
     screen: dict[str, float] = defaultdict(float)
@@ -89,14 +77,56 @@ def read_film_shape(
         return None
     if screen[ranked[0]] > total * _MOMENT_SHARE:
         return None
-    # Joins overlap, so the clips add up to more than the film between its cards.
-    scale = content / total
-    before = clips[: starts[ranked[0]]]
-    calm = _calm_before(before, _with_music(plan)) * scale
+    return starts[ranked[0]]
+
+
+def biggest_moment(clips: Sequence[Any], attempt: Path | None) -> str | None:
+    """The asset id of the shot that opens the film's biggest moment, or None."""
+    clips = [clip for clip in clips if not clip.is_title_screen]
+    start = _moment_start(clips, read_plan(attempt) or {})
+    return None if start is None else clips[start].asset_id
+
+
+def read_film_shape(
+    clips: Sequence[Any],
+    attempt: Path | None,
+    film_seconds: float | None,
+    *,
+    title_seconds: float = 0.0,
+    ending_seconds: float = 0.0,
+    layout: PlannedLayout | None = None,
+) -> FilmShape | None:
+    """What the film asks of its song, or None when it should simply play through.
+
+    Title cards among ``clips`` are left out: the opening and ending lengths are given apart.
+    With the film's ``layout``, the moment, the calm before it and the cards at both ends are
+    the laid-out ones; without one (music made after the render) they are scaled from the
+    shots' lengths.
+    """
+    clips = [clip for clip in clips if not clip.is_title_screen]
+    total = sum(clip.duration for clip in clips)
+    if layout:
+        title_seconds, ending_seconds = layout.opening, layout.ending
+    content = (film_seconds or 0.0) - title_seconds - ending_seconds
+    if not film_seconds or total <= 0 or content <= 0:
+        return None
+    plan = read_plan(attempt) or {}
+    start = _moment_start(clips, plan)
+    if start is None:
+        return None
+    calm_start = _calm_before(clips[:start], _with_music(plan))
+    if layout:
+        moment = layout.joins[clips[start].asset_id]
+        calm = moment - layout.joins[clips[calm_start].asset_id]
+    else:
+        # Joins overlap, so the clips add up to more than the film between its cards.
+        scale = content / total
+        moment = title_seconds + sum(clip.duration for clip in clips[:start]) * scale
+        calm = sum(clip.duration for clip in clips[calm_start:start]) * scale
     quiet = min(calm, _MAX_QUIET_SECONDS, film_seconds * _MAX_QUIET_SHARE)
     return FilmShape(
         film_seconds,
-        title_seconds + sum(clip.duration for clip in before) * scale,
+        moment,
         quiet if quiet >= _MIN_QUIET_SECONDS else 0.0,
         title_seconds,
         ending_seconds,
