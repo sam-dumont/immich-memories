@@ -399,6 +399,60 @@ def test_a_partner_never_repeats_one_that_already_joined():
     assert _join(film(), alike=("p", "twin"))["asked"] == [{"joined": 1}, {"repeat": 1}]
 
 
+def _two_leads(early, late, *, wide):
+    """A lone portrait early and one late, each with one still of its own left out."""
+    return _pool_film(
+        *((f"k{i}", WIDE, {}) for i in range(wide)),
+        ("lead-1", PORTRAIT, {}),
+        ("early", PORTRAIT, early),
+        ("between", WIDE, {}),
+        ("lead-2", PORTRAIT, {}),
+        ("late", PORTRAIT, late),
+    )
+
+
+def _pool_film(*specs):
+    rows, assets = _rows(*specs)
+    pool = [row for row in rows if row["asset_id"] in {"early", "late"}]
+    return [row for row in rows if row not in pool], assets, pool
+
+
+STAR = {"favourite": True}
+
+
+@pytest.mark.parametrize(
+    ("early", "late", "seated"),
+    [
+        ({}, STAR, "late"),
+        # Among equals the film's own order decides, as with no star at all.
+        ({}, {}, "early"),
+        (STAR, {}, "early"),
+        (STAR, STAR, "early"),
+    ],
+)
+def test_one_seat_goes_to_the_lead_whose_partner_is_starred(early, late, seated):
+    film = _two_leads(early, late, wide=4)
+    record = _join(film)
+
+    assert (record["room"], record["joined"]) == (1, 1)
+    assert [row["asset_id"] for row in _partners(film[0])] == [seated]
+
+
+def test_a_starred_still_that_cannot_join_leaves_the_seat_to_the_first_lead():
+    film = _two_leads({}, STAR, wide=4)
+    record = _join(film, refuses=lambda row, _cut: _Held if row["asset_id"] == "late" else None)
+
+    assert [row["asset_id"] for row in _partners(film[0])] == ["early"]
+    assert record["asked"] == [{"joined": 1}, {"audience": 1}]
+
+
+def test_with_a_seat_for_every_lead_a_star_changes_nothing():
+    starred, plain = _two_leads({}, STAR, wide=10), _two_leads({}, {}, wide=10)
+
+    assert _join(starred) == _join(plain)
+    assert [row["asset_id"] for row in starred[0]] == [row["asset_id"] for row in plain[0]]
+
+
 def test_a_partner_never_sits_past_another_shot():
     film = _film(("early", PORTRAIT, {"taken": "2030-05-10T09:59:00"}))
     assert _join(film)["asked"] == [{}]

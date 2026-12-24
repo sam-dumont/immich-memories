@@ -14,7 +14,8 @@ the period's other stills for one that can join a lone still on its screen:
 * no repeat of any shot of the film, by the duplicate review's own readings;
 * the picture checks a shot of its own would pass, and the audience check.
 
-The best one joins: starred first, then the better picture. A
+The best one joins: starred first, then the better picture. With fewer shared slots left than
+lone shots, those a starred still can join are served first, then the film's own order. A
 partner takes its lead's hold and changes no other shot's; the time its screen needs to
 be looked at comes on top of the film (`processing.slot_timing.slot_lengths`). The film's
 shared slots stay within one screen in six.
@@ -145,6 +146,15 @@ def _partner_for(
     return None
 
 
+def _turns(stills: Rows, *, short: bool) -> list[Rows]:
+    """The stills offered to every lead, turn by turn: with too few seats for them all, the
+    starred ones first, so a pair that brings a star is never left standing for one without."""
+    starred = [unit for unit in stills if unit.get("favourite")]
+    if not (short and starred):
+        return [stills]
+    return [starred, [unit for unit in stills if not unit.get("favourite")]]
+
+
 def join_partners(
     cut: list[dict[str, Any]],
     *,
@@ -165,21 +175,22 @@ def join_partners(
         film.left_out(pool),
         key=lambda unit: (not unit.get("favourite"), -quality(unit["asset_id"]), _taken(unit)),
     )
-    room, joined, asked = film.room(), 0, []
-    leads = film.leads()
-    for lead in leads:
-        if joined >= room:
-            break
-        outcome: Counter[str] = Counter()
-        if (partner := _partner_for(lead, film, stills, row_of, refuses, outcome)) is not None:
-            film.place(lead, partner)
-            outcome["joined"] += 1
-            joined += 1
-        asked.append(dict(outcome))
+    room, leads = film.room(), film.leads()
+    asked: dict[str, Counter[str]] = {}
+    for offered in _turns(stills, short=room < len(leads)):
+        for lead in leads:
+            seated = sum(outcome["joined"] for outcome in asked.values())
+            outcome = asked.get(lead["asset_id"], Counter())
+            if seated >= room or outcome["joined"]:
+                continue
+            asked[lead["asset_id"]] = outcome
+            if partner := _partner_for(lead, film, offered, row_of, refuses, outcome):
+                film.place(lead, partner)
+                outcome["joined"] += 1
     return {
         "room": room,
         "leads": len(leads),
         "stills": len(stills),
-        "joined": joined,
-        "asked": asked,
+        "joined": sum(outcome["joined"] for outcome in asked.values()),
+        "asked": [dict(outcome) for outcome in asked.values()],
     }
