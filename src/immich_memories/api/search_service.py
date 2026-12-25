@@ -29,7 +29,7 @@ _DATE_RANGE_PAGE_SIZE = 1000
 # calendar time on the picture's own clock, the one Immich's timeline files it under (#2355).
 # Every zone is within 14 h of UTC, so a calendar window is asked for 14 h wider each side and
 # the pictures whose own clock falls outside it are dropped.
-_FURTHEST_ZONE = timedelta(hours=14)
+FURTHEST_ZONE = timedelta(hours=14)
 
 
 def _calendar_bound(value: date | datetime | None, *, end: bool) -> datetime | None:
@@ -107,10 +107,10 @@ class SearchService:
         after_clock = _calendar_bound(taken_after, end=False)
         before_clock = _calendar_bound(taken_before, end=True)
         if taken_after:
-            padded = None if after_clock is None else after_clock - _FURTHEST_ZONE
+            padded = None if after_clock is None else after_clock - FURTHEST_ZONE
             payload["takenAfter"] = _api_datetime(padded or taken_after)
         if taken_before:
-            padded = None if before_clock is None else before_clock + _FURTHEST_ZONE
+            padded = None if before_clock is None else before_clock + FURTHEST_ZONE
             payload["takenBefore"] = _api_datetime(padded or taken_before, inclusive_end=True)
         if updated_after:
             payload["updatedAfter"] = _api_datetime(updated_after)

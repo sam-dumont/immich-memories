@@ -665,6 +665,8 @@ src/immich_memories/
 ├── api/                        # Immich server communication
 │   ├── immich.py               # ImmichClient (composes 5 services)
 │   ├── search_service.py       # SearchService: video search, time buckets
+│   ├── remembered_windows.py   # RememberedWindows: a run's client reads each stretch of the timeline once;
+│   │                           # a window inside one already read asks nothing, one sticking out its edges
 │   ├── all_assets_service.py   # AllAssetsService: type-agnostic queries
 │   ├── asset_service.py        # AssetService: asset/video download
 │   ├── person_service.py       # PersonService: person/face operations
@@ -1225,10 +1227,11 @@ src/immich_memories/
 │   ├── _run_timeline.py        # The run's timeline: selection budget, then the settled plan
 │   ├── _asset_fetch.py         # What a memory asks Immich for: videos, Live Photos, stills
 │   ├── _album_generation.py    # Album mode: an Immich album is the candidate pool; a CuratedPool
-│   │                           # (generate --ask) is read by asset id in its place;
+│   │                           # (generate --ask) brings the pictures its request read (`pool_assets`);
 │   │                           # an album that is one trip runs as a trip over its own pictures
 │   ├── _ask_generation.py      # generate --ask: model tier required, translate against the store,
-│   │                           # print + save the trace, then a RunScope (pool as album, or special day)
+│   │                           # print + save the trace, then a RunScope (pool as album, or special day);
+│   │                           # one timeline read serves the preparation check, rule preview and cut
 │   ├── runs_render.py          # `runs render`: a saved cut or revision → generate_saved_cut
 │   ├── runs_upload.py          # `runs upload`: send a finished run's film to Immich, no new render
 │   ├── runs_album.py           # `runs album`, `generate --create-album`: a saved cut as an Immich album

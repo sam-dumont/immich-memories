@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -13,9 +13,11 @@ from immich_memories.cli._album_generation import (
     CuratedPool,
     album_output_path,
     handle_album_generation,
+    pool_assets,
 )
 from immich_memories.config.loader import Config
 from immich_memories.timeperiod import DateRange
+from tests.immich_fakes import fake_immich_client
 
 
 def test_output_filename_is_built_from_the_album_name():
@@ -178,35 +180,22 @@ def test_an_explicit_output_is_where_the_album_film_goes():
     assert album_output_path(asked, "Trip 2025", "mp4", explicit=True) == asked
 
 
-class _AssetsById(_Client):
-    """WHY: replaces the Immich API; a curated pool is read from its window, never as an album."""
-
-    def __init__(self, assets):
-        super().__init__(AlbumRef(id="unused", name="unused", asset_count=0), [], [])
-        self._by_id = {asset.id: asset for asset in assets}
-
-    def resolve_album(self, _name_or_id):
-        raise AssertionError("a curated pool is no Immich album")
-
-    def search_metadata(self, **query):
-        return _PagedImmich(list(self._by_id.values())).search_metadata(**query)
-
-
-def test_a_curated_pool_is_read_from_immich_and_filmed_as_an_album_of_its_subject(monkeypatch):
+def test_a_curated_pool_is_filmed_from_its_own_pictures_as_an_album_of_its_subject(monkeypatch):
     video = _asset("v1", AssetType.VIDEO, datetime(2024, 3, 1, tzinfo=UTC))
     photo = _asset("p1", AssetType.IMAGE, datetime(2025, 7, 9, tzinfo=UTC))
     pool = CuratedPool(
         name="our cat along the years",
         ref="ask-1234",
         asset_ids=("v1", "p1"),
-        window=DateRange(start=video.file_created_at, end=photo.file_created_at),
+        assets=(photo, video),
     )
 
     captured = _run_album(
         monkeypatch,
         [],
         [],
-        client=_AssetsById([video, photo]),
+        # WHY: replaces the Immich API; the request already read the pool, so nothing is asked.
+        client=object(),
         album_ref=pool.ref,
         curated=pool,
         subject=pool.name,
@@ -225,50 +214,16 @@ def test_a_curated_pool_is_read_from_immich_and_filmed_as_an_album_of_its_subjec
     assert captured["title_override"] is None
 
 
-class _PagedImmich:
-    """WHY: replaces the Immich API; it pages a date range's assets and counts every call."""
-
-    def __init__(self, assets):
-        self.assets = sorted(assets, key=lambda a: a.file_created_at)
-        self.calls = 0
-
-    def get_asset(self, asset_id):
-        self.calls += 1
-        return next(asset for asset in self.assets if asset.id == asset_id)
-
-    def search_metadata(self, *, page, size, taken_after, taken_before, **_filters):
-        from immich_memories.api.models import MetadataSearchResult
-
-        self.calls += 1
-        inside = [a for a in self.assets if taken_after <= a.file_created_at <= taken_before]
-        items = inside[(page - 1) * size : page * size]
-        more = page * size < len(inside)
-        return MetadataSearchResult.model_validate(
-            {
-                "assets": {
-                    "items": items,
-                    "total": len(items),
-                    "nextPage": str(page + 1) if more else None,
-                }
-            }
-        )
-
-
-def test_a_large_pool_is_read_in_pages_not_one_call_per_picture():
-    from datetime import timedelta
-
-    from immich_memories.cli._album_generation import pool_media
-
+def test_a_pool_is_kept_out_of_its_window_newest_first():
     first = datetime(2020, 1, 1, tzinfo=UTC)
-    library = [_asset(f"p{n}", AssetType.IMAGE, first + timedelta(hours=n)) for n in range(3000)]
-    pool = [asset.id for asset in library[:2500]]
-    immich = _PagedImmich(library)
-    window = DateRange(start=first, end=first + timedelta(hours=2499))
+    clip = _asset("clip", AssetType.VIDEO, first + timedelta(hours=5))
+    stills = [_asset(f"p{n}", AssetType.IMAGE, first + timedelta(hours=n)) for n in range(3)]
+    # WHY: replaces the Immich API; the pool reads its window, never one picture at a time.
+    immich = fake_immich_client()
+    immich.get_videos_for_date_range.return_value = [clip]
+    immich.get_photos_for_date_range.return_value = stills
 
-    media = pool_media(
-        immich, pool, Config(), window=window, use_live_photos=False, use_photos=True
-    )
+    kept = pool_assets(immich, ["p0", "p2", "clip", "not-listed"], DateRange(first, first))
 
-    assert sorted(a.id for a in media.photos) == sorted(pool)
-    # 2,500 pictures (and the 500 around them) in pages of 1,000, not 2,500 single reads.
-    assert immich.calls <= 4
+    assert [asset.id for asset in kept] == ["clip", "p2", "p0"]
+    immich.get_asset.assert_not_called()
