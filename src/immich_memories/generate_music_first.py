@@ -15,7 +15,7 @@ its cuts where selection put them. So does a film whose music has no clear beat.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -46,12 +46,14 @@ class FilmMusic:
 
 
 def planned_film(params: GenerationParams, directory: Path):
-    """The clips, longest length, frame rate and planned length of the cut, before drawing it."""
-    from immich_memories.processing.remote_render import expected_film
+    """The clips, longest length, frame rate, planned length and layout of the cut, before
+    drawing it."""
+    from immich_memories.processing.remote_render import expected_film, planned_layout
     from immich_memories.processing.remote_render_plan import planned_cut
 
     params, cut = planned_cut(params)
-    return expected_film(params, cut, directory)
+    clips, longest, fps, planned = expected_film(params, cut, directory)
+    return clips, longest, fps, planned, planned_layout(params, cut, clips)
 
 
 def make_film_music(
@@ -61,11 +63,12 @@ def make_film_music(
 ) -> FilmMusic | None:
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
-    from immich_memories.audio.song_map import confirmed_bar_lines
+    from immich_memories.audio.film_shape import biggest_moment
+    from immich_memories.audio.song_map import confirmed_bar_lines, song_peak
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
-        clips, longest, fps, planned = planned_film(params, run_output_dir)
+        clips, longest, fps, planned, layout = planned_film(params, run_output_dir)
     except Exception:  # WHY: a layout that cannot be read costs the cuts their beat, not the film
         logger.warning("The film could not be laid out before drawing it; music comes after")
         logger.debug("Planned film unreadable", exc_info=True)
@@ -88,6 +91,7 @@ def make_film_music(
         video_duration=longest + _BEAT_ROOM_SECONDS,
         planned_seconds=planned,
         fps=fps,
+        layout=layout,
     )
     if selection.path is None or not selection.cuts_follow:
         return FilmMusic(selection)
@@ -95,4 +99,9 @@ def make_film_music(
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
     # The mix starts the song with the film, so the map's seconds are the film's.
-    return FilmMusic(selection, beats, period, SongCues(confirmed_bar_lines(selection.path)))
+    cues = SongCues(confirmed_bar_lines(selection.path))
+    if layout and (moment := biggest_moment(clips, params.editorial_attempt_dir)):
+        peak = song_peak(selection.path, layout.joins[moment])
+        if peak is not None:
+            cues = replace(cues, peak=peak, moment=moment)
+    return FilmMusic(selection, beats, period, cues)

@@ -16,6 +16,12 @@ keeps that drift within one beat and picks the lengths for the whole film at
 once, so the most joins land on a beat; a film without a beat is left as it is.
 Where the song has confirmed bar lines (#3136), lengths that land as many joins on a
 beat prefer those that land more of them on a bar line.
+
+Where the song has a peak and the film a biggest moment (#3136), the join into that
+moment goes on the peak's beat, if that is within 4 s of it. The photos before it take
+or give the difference and the photos after it give it back, each at most a beat, along
+a drift that grows towards the moment and closes by the end. A peak the film can't reach
+changes nothing: there is no partial shift.
 """
 
 from __future__ import annotations
@@ -52,6 +58,8 @@ class StillLengths(Protocol):
 
 # How far a video's join may move: later only, into the footage past its window.
 VIDEO_REACH_SECONDS = 0.15
+# The farthest the biggest moment is moved to meet the song's peak.
+_PEAK_REACH_SECONDS = 4.0
 # A photo keeps at least this much of itself outside its fades.
 _PHOTO_OWN_SECONDS = 1.0
 
@@ -75,6 +83,22 @@ def join_frames(frames: Sequence[int], transitions: Sequence[str], fade_frames: 
     return joins
 
 
+@dataclass(frozen=True)
+class Peak:
+    """The join into the film's biggest moment, and the second of the song's peak."""
+
+    join: int
+    seconds: float
+
+
+@dataclass(frozen=True)
+class _Course:
+    """The drift each join is chosen around, and a join held on one frame of the film."""
+
+    drifts: list[int]
+    held: tuple[int, float] | None = None
+
+
 def beat_frames(
     shots: Sequence[Shot],
     transitions: Sequence[str],
@@ -83,6 +107,7 @@ def beat_frames(
     beats: Sequence[float],
     period: float,
     bars: Sequence[float] = (),
+    peak: Peak | None = None,
 ) -> list[int]:
     """Each shot's length in frames, with as many joins on a beat as the shots can reach.
 
@@ -91,48 +116,142 @@ def beat_frames(
     drift the film can carry (at most a beat either way) and keeps the lengths that put
     the most joins on a beat, then the most of those on one of the ``bars``, then the
     joins closest to their beat, then the least moved.
+
+    With a ``peak`` in reach, its join is held on the peak's beat and the drift widens
+    towards it, closing to within a beat at the end; out of reach, the peak is ignored.
     """
+    return _fit(shots, transitions, fade_frames, fps, beats, period, bars, peak)[0]
+
+
+def _fit(
+    shots: Sequence[Shot],
+    transitions: Sequence[str],
+    fade_frames: int,
+    fps: float,
+    beats: Sequence[float],
+    period: float,
+    bars: Sequence[float],
+    peak: Peak | None,
+) -> tuple[list[int], str | None]:
+    """``beat_frames``, and why the peak was left alone when it was."""
     frames = [shot.frames for shot in shots]
     if not beats or period <= 0 or not transitions:
-        return frames
+        return frames, None
     targets = np.array(sorted(beat * fps for beat in beats))
     bar_lines = np.array(sorted(bar * fps for bar in bars))
     budget = int(period * fps)
-    # drift -> (joins on a beat, of them on a bar line, -their distance to it, -frames moved)
-    best: dict[int, Score] = {0: (0, 0, 0.0, 0)}
-    steps: list[dict[int, tuple[int, int]]] = []
-    for index, join in enumerate(join_frames(frames, transitions, fade_frames)):
-        misses = {
-            after: _off_the_beat(targets, join + after) for after in range(-budget, budget + 1)
-        }
-        barred = {after for after in misses if _off_the_beat(bar_lines, join + after) <= 1.0}
-        best, step = _next_drifts(best, shots[index], misses, barred, budget)
-        steps.append(step)
-    drift = max(best, key=lambda end: (best[end], -abs(end)))
-    for index in reversed(range(len(steps))):
-        drift, move = steps[index][drift]
+    joins = join_frames(frames, transitions, fade_frames)
+    refused = None
+    if peak is not None:
+        course = _to_the_peak(shots, joins, targets, peak, fps, budget)
+        if isinstance(course, str):
+            refused = course
+        elif moves := _search(shots, joins, targets, bar_lines, budget, course):
+            return [length + move for length, move in zip(frames, moves, strict=False)] + frames[
+                len(moves) :
+            ], None
+        else:
+            refused = "the shots around it cannot move it there"
+    moves = _search(shots, joins, targets, bar_lines, budget, _Course([0] * len(joins))) or []
+    for index, move in enumerate(moves):
         frames[index] += move
-    return frames
+    return frames, refused
 
 
-Score = tuple[int, int, float, int]
+def _to_the_peak(
+    shots: Sequence[Shot],
+    joins: Sequence[float],
+    targets: np.ndarray,
+    peak: Peak,
+    fps: float,
+    budget: int,
+) -> _Course | str:
+    """The course that carries the peak's join to the peak's beat, or why there is none.
+
+    The drift it is chosen around grows with what the shots before can give, and falls
+    with what the shots after can give back, so the change is spread over all of them.
+    """
+    wanted = peak.seconds * fps
+    beat = float(targets[np.argmin(np.abs(targets - wanted))])
+    if abs(beat - wanted) > budget:
+        return "the song has no clear beat at its peak"
+    shift = beat - joins[peak.join]
+    if abs(shift) > _PEAK_REACH_SECONDS * fps:
+        return f"the song's peak is {abs(shift) / fps:.1f} s from it"
+    later = shift > 0
+    before = [s.grow if later else s.shrink for s in shots[: peak.join + 1]]
+    after = [s.shrink if later else s.grow for s in shots[peak.join + 1 : len(joins)]]
+    if sum(before) < abs(shift) - 1:
+        return "the shots before it cannot move it that far"
+    if sum(after) < abs(shift) - budget:
+        return "the shots after it cannot give the time back"
+    rise = np.cumsum(before) / max(1, sum(before))
+    fall = 1 - np.cumsum(after) / max(1, sum(after))
+    drifts = [round(shift * float(share)) for share in (*rise, *fall)]
+    return _Course(drifts, (peak.join, beat))
+
+
+Score = tuple[int, int, float, float, int]
+
+
+def _search(
+    shots: Sequence[Shot],
+    joins: Sequence[float],
+    targets: np.ndarray,
+    bar_lines: np.ndarray,
+    budget: int,
+    course: _Course,
+) -> list[int] | None:
+    """Each shot's move, for drifts within a beat of the course that end within a beat."""
+    # drift -> (joins on a beat, of them on a bar line, -how far from the course towards
+    # a peak, -their distance to the beat, -frames moved)
+    best: dict[int, Score] = {0: (0, 0, 0.0, 0.0, 0)}
+    steps: list[dict[int, tuple[int, int]]] = []
+    for index, join in enumerate(joins):
+        centre = course.drifts[index]
+        misses = {
+            after: _off_the_beat(targets, join + after)
+            for after in range(centre - budget, centre + budget + 1)
+        }
+        if course.held and course.held[0] == index:
+            frame = course.held[1]
+            misses = {a: m for a, m in misses.items() if abs(join + a - frame) <= 1.0}
+        barred = {after for after in misses if _off_the_beat(bar_lines, join + after) <= 1.0}
+        # Only a film going to a peak is held to its course: any other keeps the frames it had.
+        strays = {a: ((a - centre) / budget) ** 2 if course.held else 0.0 for a in misses}
+        best, step = _next_drifts(best, shots[index], misses, barred, strays)
+        steps.append(step)
+    ends = [drift for drift in best if abs(drift) <= budget]
+    if not ends:
+        return None
+    drift = max(ends, key=lambda end: (best[end], -abs(end)))
+    moves = []
+    for step in reversed(steps):
+        drift, move = step[drift]
+        moves.append(move)
+    return moves[::-1]
 
 
 def _next_drifts(
-    best: dict[int, Score], shot: Shot, misses: dict[int, float], barred: set[int], budget: int
+    best: dict[int, Score],
+    shot: Shot,
+    misses: dict[int, float],
+    barred: set[int],
+    strays: dict[int, float],
 ) -> tuple[dict[int, Score], dict[int, tuple[int, int]]]:
     """Every drift one more join can leave, its best score, and the move that gave it."""
     reached: dict[int, Score] = {}
     step: dict[int, tuple[int, int]] = {}
-    for drift, (landed, on_bar, off, moved) in best.items():
+    for drift, (landed, on_bar, strayed, off, moved) in best.items():
         for move in range(-shot.shrink, shot.grow + 1):
             after = drift + move
-            if abs(after) > budget:
+            if after not in misses:
                 continue
             on = misses[after] <= 1.0
             score = (
                 landed + on,
                 on_bar + (on and after in barred),
+                strayed - strays[after],
                 off - (misses[after] if on else 0.0),
                 moved - abs(move),
             )
@@ -212,12 +331,52 @@ def on_the_beat(
         _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, round(period * fps), redrawn)
         for i, clip in enumerate(clips)
     ]
-    frames = beat_frames(shots, transitions, fade_frames, fps, beats, period, cues.bars)
-    _log_moves([shot.frames for shot in shots], frames, transitions, fps, fade_frames, beats, cues)
+    peak = _peak_of(clips, cues)
+    drawn = [shot.frames for shot in shots]
+    frames, refused = _fit(
+        shots, transitions, fade_frames, fps, beats, period, bars=cues.bars, peak=peak
+    )
+    if refused:
+        logger.info("The biggest moment stays off the song's peak: %s", refused)
+    elif peak is not None:
+        without = beat_frames(shots, transitions, fade_frames, fps, beats, period, cues.bars)
+        laid = [join_frames(each, transitions, fade_frames) for each in (drawn, frames, without)]
+        _log_peak(*laid, peak=peak, beats=beats, fps=fps)
+    _log_moves(drawn, frames, transitions, fps, fade_frames, beats, cues)
     return [
         clip if now == shot.frames else replace(clip, duration=(now + 0.5) / fps)
         for clip, shot, now in zip(clips, shots, frames, strict=True)
     ]
+
+
+def _peak_of(clips: Sequence[AssemblyClip], cues: SongCues) -> Peak | None:
+    """The join into the biggest moment's shot, or the shared slot that holds it."""
+    if cues.peak is None or cues.moment is None:
+        return None
+    for index, clip in enumerate(clips):
+        if index and cues.moment in (clip.asset_id, *(cell.asset_id for cell in clip.cells)):
+            return Peak(index - 1, cues.peak)
+    logger.info("The biggest moment has no join to put on the song's peak")
+    return None
+
+
+def _log_peak(
+    drawn: list[float],
+    moved: list[float],
+    without: list[float],
+    *,
+    peak: Peak,
+    beats: Sequence[float],
+    fps: int,
+) -> None:
+    logger.info(
+        "The biggest moment lands on the song's peak at %s, moved %+.2f s; "
+        "%d joins off the beat (%d without the peak)",
+        _clock(moved[peak.join] / fps),
+        (moved[peak.join] - drawn[peak.join]) / fps,
+        len(moved) - _landed(moved, beats, fps),
+        len(without) - _landed(without, beats, fps),
+    )
 
 
 def _log_moves(

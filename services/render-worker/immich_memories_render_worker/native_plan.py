@@ -40,6 +40,12 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
     return config
 
 
+def _song_cues(request) -> SongCues:
+    cues = request.plan.song_cues
+    moment = None if cues.moment is None else str(cues.moment)
+    return SongCues(tuple(cues.bars), cues.peak, moment)
+
+
 def generation_params(
     request,
     directory,
@@ -84,7 +90,7 @@ def generation_params(
         transition_duration=request.plan.transition_duration,
         beat_times=tuple(request.plan.beats),
         beat_period=request.plan.beat_period,
-        song_cues=SongCues(bars=tuple(request.plan.song_cues.bars)),
+        song_cues=_song_cues(request),
         output_resolution=request.output.resolution,
         output_orientation=request.output.orientation,
         output_crf=request.output.crf,

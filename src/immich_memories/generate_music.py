@@ -40,6 +40,7 @@ if TYPE_CHECKING:
     )
     from immich_memories.audio.score_shape import FilmShape
     from immich_memories.config.loader import Config
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +176,7 @@ def resolve_music(
     planned_seconds: float | None = None,
     fps: float = 30,
     work_dir: Path | None = None,
+    layout: PlannedLayout | None = None,
 ) -> MusicSelection:
     """Determine the music to use: provided path, generated, bundled, or none.
 
@@ -189,7 +191,7 @@ def resolve_music(
     Callers that cannot supply it leave the looping to the mixer and get a
     length estimated from the clips.
     ``planned_seconds`` is the film's own length where ``video_duration`` leaves the music
-    room past it; the song is shaped to the film's.
+    room past it; the song is shaped to the film's, at the joins of its ``layout``.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
     """
     from immich_memories.audio.film_shape import read_film_shape
@@ -230,6 +232,7 @@ def resolve_music(
                     planned_seconds or video_duration,
                     title_seconds=cards.title_duration if cards.enabled else 0,
                     ending_seconds=cards.ending_duration if cards.enabled else 0,
+                    layout=layout,
                 ),
             )
         except Exception as exc:  # WHY: optional music must not invalidate the base artifact
