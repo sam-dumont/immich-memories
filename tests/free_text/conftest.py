@@ -69,7 +69,8 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "toy": ("noun.artifact",),
     "bucket": ("noun.artifact",),
     "cake": ("noun.food",),
-    "birthday": ("noun.time",),
+    "calendar_day": (Sense("noun.time", kind_of="time_period.n.01"),),
+    "birthday": (Sense("noun.time", kind_of="calendar_day.n.01"),),
     "holiday": ("noun.time",),
     "pool": ("noun.artifact",),
     "home": ("noun.location",),
@@ -105,6 +106,25 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "dusk": (Sense("noun.time", kind_of="time_period.n.01"),),
     "autumn": (Sense("noun.time", kind_of="time_period.n.01"),),
     "winter": (Sense("noun.time", kind_of="time_period.n.01"),),
+    # What a photo shows beside the head noun: a time of day, a place, a building.
+    "night": (Sense("noun.time", kind_of="time_period.n.01"),),
+    "hour": ("noun.time", "noun.time"),
+    "sunrise": (Sense("noun.time", kind_of="hour.n.02"),),
+    "mountain": ("noun.object",),
+    "city": ("noun.location",),
+    "horse": ("noun.animal",),
+    "market": ("noun.act",),
+    "flower": ("noun.plant",),
+    "sofa": ("noun.artifact",),
+    "colour": ("noun.attribute",),
+    "trip": ("noun.act",),
+    "vacation": ("noun.time",),
+    "social_group": ("noun.group",),
+    "church": (
+        Sense("noun.group", kind_of="social_group.n.01"),
+        Sense("noun.artifact", kind_of="building.n.01"),
+    ),
+    "choir": (Sense("noun.group", kind_of="social_group.n.01"),),
 }
 # Irregular plurals, as WordNet's noun.exc lists them.
 EXCEPTIONS = {"children": "child"}

@@ -23,6 +23,7 @@ from immich_memories.free_text.homes import homes_over_time
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryView
 from immich_memories.free_text.linking import (
+    FILTERS_NOTHING,
     Household,
     Reason,
     WhenLink,
@@ -45,7 +46,7 @@ from immich_memories.free_text.pool import (
 from immich_memories.free_text.pool_questions import lasts_one_day, one_occasion
 from immich_memories.free_text.preparation import NeedsPreparationPreview
 from immich_memories.free_text.preparation_scope import PlaceFilter, place_filter
-from immich_memories.free_text.reading import Asker, read_request
+from immich_memories.free_text.reading import Asker, Reading, read_request, words_of
 from immich_memories.free_text.subject import Subject, build_subject, recover_undated_subject
 
 # What `prepare_window` hands back: the refreshed view, and the account scope read fresh
@@ -124,13 +125,21 @@ def translate(
         # Nothing further to read: the request has no days to look in.
         untold = Translation(reading, who, when, WhereLink(), LibraryFacts(), Subject(), gone)
         return Ask(untold, undated_pool(view, when))
-    captions = [picture.caption for picture in view.pictures]
-    subject = build_subject(reading, household, captions, lexicon, asker)
-    when = _one_day_occasion(request, when, subject, lexicon, asker)
-    # Linking a place reads no caption (the subject's heads and words as written come from the
-    # request), so it comes first and tells preparation which pictures are worth reading.
-    where = link_where(request, reading.where, (*subject.heads, *subject.written), household, asker)
     facts = link_facts(gone.kept_request, view, lexicon)
+
+    def read_subject(view: LibraryView, dates: WhenLink) -> Subject:
+        captions = [picture.caption for picture in view.pictures]
+        named = {word for _, place in facts.places for word in words_of(place)}
+        return build_subject(
+            reading, household, captions, lexicon, asker, dated=dates.dated, named=named
+        )
+
+    subject = read_subject(view, when)
+    when = _looked_for(when, subject, lexicon)
+    when = _one_day_occasion(request, when, subject, lexicon, asker)
+    # Linking a place reads no caption (the subject's words come from the request), so it comes
+    # first and tells preparation which pictures are worth reading.
+    where = _where(request, reading, subject, household, asker)
     gone = with_library_facts(gone, view, lexicon)
     translation = Translation(reading, who, when, where, facts, subject, gone)
     if prepare_window is not None and _depends_on_captions(subject, who, gone):
@@ -139,8 +148,7 @@ def translate(
             view, picture_accounts, face_accounts = prepare_window(when, place)
         except NeedsPreparationPreview as preview:
             return Ask(translation, Pool((), (), NEEDS_PREPARATION, preview.why))
-        captions = [picture.caption for picture in view.pictures]
-        subject = build_subject(reading, household, captions, lexicon, asker)
+        subject = read_subject(view, when)
         facts = link_facts(gone.kept_request, view, lexicon)
         gone = with_library_facts(gone, view, lexicon)
         translation = Translation(reading, who, when, where, facts, subject, gone)
@@ -159,6 +167,33 @@ def translate(
     return Ask(translation, pool)
 
 
+def _looked_for(when: WhenLink, subject: Subject, lexicon: Lexicon) -> WhenLink:
+    """The same dates, the trace no longer saying "at night" filters nothing when it does."""
+    if not any(lexicon.is_time_of_day(asked.word) for asked in subject.shown):
+        return when
+    outcome = "any time: the subject looks for them in the captions"
+    said = [
+        replace(reason, outcome=outcome) if reason.outcome == FILTERS_NOTHING else reason
+        for reason in when.reasons
+    ]
+    return replace(when, reasons=tuple(said))
+
+
+def _where(
+    request: str, reading: Reading, subject: Subject, household: Household, asker: Asker
+) -> WhereLink:
+    """Where the photos were taken, by the place words the subject does not already show.
+
+    A trip with nothing else to show is the pictures taken away from home.
+    """
+    if subject.travels and household.homes:
+        rule = "a trip is the pictures taken away from home"
+        return WhereLink("trips", reasons=(Reason(" | ".join(reading.what), rule, "trips"),))
+    return link_where(
+        request, reading.where, subject.said, household, asker, whose=subject.beside.places
+    )
+
+
 def _one_day_occasion(
     request: str, when: WhenLink, subject: Subject, lexicon: Lexicon, asker: Asker
 ) -> WhenLink:
@@ -168,17 +203,27 @@ def _one_day_occasion(
     (#2793). Settled before anything reads the dates, so preparation reads the day, the pool
     keeps the day, and the handoff films it as that special day even when no caption names
     the occasion. A start with no end that is many occasions, or one that lasted longer
-    ("our honeymoon"), keeps its open window.
+    ("our honeymoon"), keeps its open window. One the request dates only by its year ("our
+    trip 2024") is somewhere in that year.
     """
-    if when.start is None or when.end is not None or not subject.words:
+    if when.start is None or when.end is not None or not (subject.words or subject.travels):
         return when
     one, why = one_occasion(request, subject, lexicon, asker)
     if not one:
         return when
+    said = " | ".join(reason.said for reason in when.reasons if reason.said)
+    if (when.start.month, when.start.day) == (1, 1) and str(when.start.year) in words_of(request):
+        # "Our mountain trip 2024" was read as opening on 1 January: a year is no day.
+        end = when.start.replace(month=12, day=31)
+        rule = f"one occasion: {why.rule}; dated by its year alone"
+        return replace(
+            when,
+            end=end,
+            reasons=(*when.reasons, Reason(said, rule, f"{when.start} to {end}")),
+        )
     lasted, how_long = lasts_one_day(request, when.start, asker)
     if not lasted:
         return when
-    said = " | ".join(reason.said for reason in when.reasons if reason.said)
     rule = f"one occasion: {why.rule}; {how_long.rule}"
     ended = Reason(said, rule, f"{when.start} to {when.start}")
     return WhenLink(when.start, when.start, (*when.reasons, ended))
@@ -192,4 +237,4 @@ def _depends_on_captions(subject: Subject, who: WhoLink, gone: LeftOut) -> bool:
     everything plugs into).
     """
     company = who.company or who.absent_company
-    return bool(subject.words or gone.phrases) or company is not None
+    return bool(subject.words or subject.shown or gone.phrases) or company is not None

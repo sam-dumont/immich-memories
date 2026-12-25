@@ -27,6 +27,7 @@ Only words that do; none when none does. Give a brief reason, then the choices. 
 _SLOT_USES = 3
 _MOST_SLOT_WORDS = 40
 _MOST_SAME = 6
+_EVERY_ANSWER = 3
 
 
 def other_names(
@@ -47,6 +48,8 @@ def other_names(
     if not subject.main:
         return (), None
     taken = {word for phrase in (*subject.main, *subject.extent) for word in words_of(phrase)}
+    # What is asked beside the subject ("fireworks over the river") is no other name for it.
+    taken |= {form for thing in subject.shown for form in thing.forms}
     heads = [words_of(phrase)[-1] for phrase in subject.main if words_of(phrase)]
     same = [name for head in heads for name in lexicon.synonyms(head) if name not in taken]
     things = any(is_thing(phrase, lexicon) for phrase in subject.main)
@@ -60,7 +63,9 @@ def other_names(
             offered,
             most=_MOST_SAME,
         )
-        same += picked
+        # A wrong name brings in every picture of something else ("trees" for flowers), a
+        # missing one only the few captions that use it, so all three answers must agree.
+        same += [name for name in picked if votes[name] == _EVERY_ANSWER]
     if not same:
         return (), None
     quality = _qualities(subject.main, lexicon)
@@ -180,7 +185,7 @@ def printed_words(
         for word in words_of(phrase)
         if not word.isdigit() or _YEAR.match(word)
     }
-    named = {word.lower() for word in (*subject.heads, *subject.words, *subject.written)}
+    named = {word.lower() for word in (*subject.said, *subject.words)}
     named |= {word for phrase in where for word in words_of(phrase)}
     offered = [
         word

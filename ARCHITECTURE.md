@@ -1477,8 +1477,13 @@ src/immich_memories/
 │   │                           # head no caption writes, or with a word neither captions nor WordNet
 │   │                           # know, is put in English by the reader first; the grammar reads that
 │   │                           # (Subject.written keeps the words as written). Subject.heads and
-│   │                           # .written feed link_where; subject_kind()
+│   │                           # .written feed link_where; the parts that touch are read whole, so
+│   │                           # "at night" filed under when still narrows; subject_kind()
 │   │                           # (the model's place/animal/thing/activity vote)
+│   ├── companions.py           # What a picture must show beside the head noun (Subject.shown): a noun after
+│   │                           # a preposition always, one before a noun or a time of day when captions
+│   │                           # say it (else `unsaid`, named in the verdict); trips, dates, homes,
+│   │                           # people never. pool._beside() keeps the captions showing all of them
 │   ├── pool.py                 # build_pool(Translation, LibraryView, ...): the funnel, each Step keeps a
 │   │                           # count and a Reason: when; who (a face on the picture itself, strict per
 │   │                           # picture, #1954);

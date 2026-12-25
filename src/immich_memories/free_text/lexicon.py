@@ -26,6 +26,19 @@ _HUMAN = frozenset({"person.n.01", "people.n.01", "social_group.n.01"})
 # A young person, and someone's child: WordNet files a baby under offspring, not juvenile.
 _YOUNG = frozenset({"juvenile.n.01", "child.n.02"})
 _TIME_PERIOD = "time_period.n.01"
+# A word whose first sense is a group can also name the building the group uses ("church",
+# "school"), looked for in its first senses.
+_GROUP = "social_group.n.01"
+_BUILDING = "building.n.01"
+_EVERYDAY_SENSES = 3
+# An hour of the clock ("sunset", "dusk"), and what a day and a night are made of.
+_HOURS = frozenset({"hour.n.02", "day.n.04", "night.n.01", "evening.n.01", "morning.n.01"})
+# A day or a season people keep ("Christmas", "birthday"), never a day of the week.
+_FEASTS = frozenset({"calendar_day.n.01", "season.n.03"})
+_WEEKDAY = "day_of_the_week.n.01"
+_TRAVEL = frozenset(
+    {"travel.n.01", "journey.n.01", "trip.n.01", "tour.n.01", "excursion.n.01", "vacation.n.01"}
+)
 
 # nltk_data's `packages/corpora/wordnet.zip`, WordNet 3.0 as nltk distributes it.
 WORDNET_SHA256 = "cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59"
@@ -88,6 +101,18 @@ class Lexicon(Protocol):
 
     def is_time_period(self, word: str) -> bool:
         """Whether the word's first noun sense is a period of time ("years", "summers")."""
+        ...
+
+    def is_time_of_day(self, word: str) -> bool:
+        """Whether the word is an hour or a part of the day, which a photo shows ("night")."""
+        ...
+
+    def is_feast(self, word: str) -> bool:
+        """Whether the word is a day people keep ("Christmas", "birthday")."""
+        ...
+
+    def is_travel(self, word: str) -> bool:
+        """Whether the word means being away and nothing a photo shows ("trip", "holidays")."""
         ...
 
     def names_role(self, word: str, role: str) -> bool:
@@ -163,13 +188,38 @@ class WordNetLexicon:
         return str(base) if base else None
 
     def is_human(self, word: str) -> bool:
-        return bool(self._kinds(word) & _HUMAN)
+        kinds = self._kinds(word)
+        if not kinds & _HUMAN:
+            return False
+        return _GROUP not in kinds or not self._names_a_building(word)
+
+    def _names_a_building(self, word: str) -> bool:
+        base = self.noun_base(word) or word.strip().lower()
+        return any(
+            kind.name() == _BUILDING
+            for sense in self._reader.synsets(base, pos=NOUN)[:_EVERYDAY_SENSES]
+            for path in sense.hypernym_paths()
+            for kind in path
+        )
 
     def is_young(self, word: str) -> bool:
         return bool(self._kinds(word) & _YOUNG)
 
     def is_time_period(self, word: str) -> bool:
         return _TIME_PERIOD in self._kinds(word)
+
+    def is_time_of_day(self, word: str) -> bool:
+        return bool(self._kinds(word) & _HOURS)
+
+    def is_feast(self, word: str) -> bool:
+        kinds = self._kinds(word)
+        return bool(kinds & _FEASTS) and _WEEKDAY not in kinds
+
+    def is_travel(self, word: str) -> bool:
+        base = self.noun_base(word) or word.strip().lower()
+        return any(
+            str(sense.name()) in _TRAVEL for sense in self._reader.synsets(base, pos=NOUN)[:1]
+        )
 
     def names_role(self, word: str, role: str) -> bool:
         wanted = " ".join(role.lower().split())
