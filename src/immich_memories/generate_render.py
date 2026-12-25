@@ -356,6 +356,7 @@ def render_base(params, output_path, directory, tracker, operational, progress, 
                 result.clips_selected,
                 "Render complete",
             )
+            tracker.record_shot_times(result.shot_times)
             phase_times["assembly"] = remote.duration
             return result
     return render_local(params, output_path, directory, tracker, operational, progress, phase_times)
@@ -500,6 +501,7 @@ def render_local(
             film_timeline = settings.film_timeline
             if film_timeline is not None:
                 run_tracker.record_film_timeline(film_timeline)
+            run_tracker.record_shot_times(settings.shot_times)
             metrics, duration_warning = check_rendered_film(
                 params,
                 staged_result_path,
@@ -535,6 +537,7 @@ def render_local(
             clips_analyzed=len(params.clips),
             clips_selected=shots_shown(assembly_clips),
             music_mute_windows=settings.music_mute_windows,
+            shot_times=settings.shot_times,
             duration_warning=duration_warning,
             render_metrics=metrics,
             encode_seconds=encode_seconds,

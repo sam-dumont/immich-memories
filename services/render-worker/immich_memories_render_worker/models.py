@@ -292,3 +292,4 @@ class JobStatus(Contract):
     degradations: tuple[str, ...] = ()
     # Optional, so an app that predates it reads the status unchanged.
     backend: str | None = None
+    shot_times: dict[str, tuple[float, float]] | None = None

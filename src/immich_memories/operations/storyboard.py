@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -30,7 +30,7 @@ from babel.dates import format_skeleton
 from immich_memories.analysis.facts.shot_reason import reads_as_telemetry, shot_reason_of_row
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.timeline_budget import TimelinePlan
-from immich_memories.processing.timeline_preview import preview_timeline
+from immich_memories.processing.timeline_preview import preview_timeline, seconds_on_screen
 
 PLAN_FILE = "plan.private.json"
 PROJECTION_FILE = "render-projection.private.json"
@@ -41,6 +41,8 @@ MOTION_KINDS = frozenset({"video", "live-motion", "motion"})
 
 
 _TITLE_PARTS = 2
+
+NOT_IN_FILM = "not in the film: it could not be rendered"
 
 
 def carrier_reason(row: Mapping[str, Any], title: str) -> str:
@@ -84,6 +86,8 @@ class Shot:
     reason: str
     # What became of a Live Photo planned as motion that plays as its still, and why.
     note: str = ""
+    # Whether it plays on the same screen as the shot before it, at the same time.
+    beside: bool = False
 
     @property
     def timecode(self) -> str:
@@ -97,10 +101,34 @@ class Storyboard:
     film_seconds: float | None = None
     # The seconds of pictures and video the titles leave room for; an edit may not exceed it.
     content_budget_seconds: float | None = None
+    # Whether the times are the finished film's own, or what its render is expected to give.
+    rendered: bool = False
 
     @property
     def total_seconds(self) -> float:
-        return round(sum(shot.seconds for shot in self.shots), 2)
+        """Seconds of pictures and video: shots that share a screen count once."""
+        return round(sum(shot.seconds for shot in self.shots if not shot.beside), 2)
+
+    def as_rendered(
+        self, times: Mapping[str, tuple[float, float]], film_seconds: float
+    ) -> Storyboard:
+        """This cut with the times its finished film recorded, beat moves included.
+
+        A shot the film has no time for left it (a source that could not be prepared): it
+        stays in the list, holding nothing.
+        """
+        shots: list[Shot] = []
+        last: tuple[float, float] | None = None
+        for shot in self.shots:
+            played = times.get(shot.asset_id)
+            if played is None:
+                end = round(sum(last), 2) if last else 0.0
+                shots.append(replace(shot, start=end, seconds=0.0, note=NOT_IN_FILM, beside=False))
+                continue
+            start, held = round(played[0], 2), round(played[1], 2)
+            shots.append(replace(shot, start=start, seconds=held, beside=played == last))
+            last = played
+        return replace(self, shots=tuple(shots), film_seconds=film_seconds, rendered=True)
 
     @property
     def total_label(self) -> str:
@@ -110,15 +138,16 @@ class Storyboard:
     def summary_label(self) -> str:
         """The pictures and video, and beside them the whole film the title cards make.
 
-        The film's length is an estimate while the file does not exist: smart
-        transitions draw their overlap boundary by boundary.
+        The film's length is an estimate while the file does not exist: the music's
+        beat still moves its joins.
         """
         count = len(self.shots)
         noun = "picture" if count == 1 else "pictures"
         pictures = f"{count} {noun}, {self.total_label} of pictures and video"
         if self.film_seconds is None:
             return pictures
-        return f"{pictures}, about {_clock(self.film_seconds)} of film"
+        about = "" if self.rendered else "about "
+        return f"{pictures}, {about}{_clock(self.film_seconds)} of film"
 
 
 def _clock(seconds: float) -> str:
@@ -174,22 +203,15 @@ def _film_timing(
 
     The squeeze is what `apply_final_content_budget` will apply: a selection over
     its content budget is scaled down to fit, so a shot is held for less than the
-    editor granted it.
+    editor granted it. Shots that share a screen count once, as they do there.
     """
     timeline = _recorded_timeline(plan)
     budget = _content_budget(plan, timeline)
-    content_seconds = sum(granted)
-    squeeze = 1.0
-    if budget is not None and 0.0 < budget < content_seconds:
-        squeeze = budget / content_seconds
-    if timeline is None:
-        return squeeze, {}, None
-    policy = (plan.get("render_timing") or {}).get("policy") or {}
-    options = json.loads(policy.get("title_settings_json") or "null") or {}
+    slots = [slot for row in rows if len(slot := row.get("slot") or ()) > 1]
     clips = [
         AssemblyClip(
             Path(),
-            seconds * squeeze,
+            seconds,
             asset_id=str(row["asset_id"]),
             date=row.get("taken"),
             is_photo=str(row.get("kind", "")).endswith("still"),
@@ -197,13 +219,21 @@ def _film_timing(
         )
         for row, seconds in zip(rows, granted, strict=True)
     ]
+    content_seconds = seconds_on_screen(clips, slots)
+    squeeze = 1.0
+    if budget is not None and 0.0 < budget < content_seconds:
+        squeeze = budget / content_seconds
+    if timeline is None:
+        return squeeze, {}, None
+    policy = (plan.get("render_timing") or {}).get("policy") or {}
+    options = json.loads(policy.get("title_settings_json") or "null") or {}
     positions, film = preview_timeline(
-        clips,
+        [replace(clip, duration=clip.duration * squeeze) for clip in clips],
         timeline,
         TitleScreenSettings(**options, memory_type=policy.get("memory_type")),
         policy.get("transition", "none"),
         float(policy.get("transition_duration") or 0.0),
-        [slot for row in rows if len(slot := row.get("slot") or ()) > 1],
+        slots,
     )
     return squeeze, positions, film
 
@@ -228,11 +258,13 @@ def storyboard_from_plan(
     start = 0.0
     shots: list[Shot] = []
     previous_day = previous_month = ""
+    previous_slot: tuple[str, ...] = ()
     for row, seconds in zip(rows, granted, strict=True):
         taken = str(row.get("taken") or "")
         day, month = taken[:10], _month(taken)
         key = str(row.get("story_episode") or "")
         title = titles.get(key, key)
+        slot = tuple(row.get("slot") or ())
         held = round(seconds * squeeze, 2)
         start, held = positions.get(str(row["asset_id"]), (start, held))
         shots.append(
@@ -250,10 +282,11 @@ def storyboard_from_plan(
                 chapter=month if month != previous_month else "",
                 reason=carrier_reason(row, title),
                 note=str(row.get("live_note") or ""),
+                beside=len(slot) > 1 and slot == previous_slot,
             )
         )
         start += held
-        previous_day, previous_month = day, month
+        previous_day, previous_month, previous_slot = day, month, slot
     return Storyboard(
         thesis=str(story.get("thesis") or ""),
         shots=tuple(shots),

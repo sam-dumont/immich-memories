@@ -60,6 +60,7 @@ def _plan_record(artifact: RenderArtifact, probe) -> dict:
         "render_metrics": probe.render_metrics(plan),
         "encoder": plan.encoder,
         "music_mute_windows": artifact.music_mute_windows,
+        "shot_times": artifact.shot_times,
         "clips": artifact.clips,
         "degradations": artifact.degradations,
         "backend": artifact.backend,

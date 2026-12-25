@@ -110,3 +110,28 @@ def test_the_run_record_and_its_report_carry_the_map_extra() -> None:
     assert RunMetadata.from_dict(run.to_dict()).film_timeline == expected
     report = build_report(run, Collector(), privacy=ReportPrivacy())
     assert report.data["run"]["timeline"] == expected
+
+
+def test_the_run_record_keeps_each_shots_times_and_the_report_leaves_them_out() -> None:
+    """The report is made to be pasted in an issue; asset ids stay in the run's own record."""
+    import json
+
+    from immich_memories.tracking.models import RunMetadata
+    from immich_memories.tracking.report import build_report
+    from immich_memories.tracking.report_privacy import ReportPrivacy
+    from immich_memories.tracking.run_database import RunDatabase
+    from immich_memories.tracking.run_tracker import RunTracker
+    from immich_memories.tracking.timing import Collector
+
+    tracker = RunTracker("timed-run", capture_system=False)
+    tracker.start_run()
+    tracker.record_shot_times({"shot-one": (3.5, 4.00049), "shot-two": (7.0, 2.0)})
+    # A render that can't say (a worker of an older release) leaves the record as it was.
+    tracker.record_shot_times({})
+
+    run = RunDatabase().get_run("timed-run")
+    assert run is not None
+    assert run.shot_times == {"shot-one": (3.5, 4.0), "shot-two": (7.0, 2.0)}
+    assert RunMetadata.from_dict(json.loads(run.to_json())).shot_times == run.shot_times
+    report = build_report(run, Collector(), privacy=ReportPrivacy())
+    assert "shot-one" not in json.dumps(report.data, default=str)

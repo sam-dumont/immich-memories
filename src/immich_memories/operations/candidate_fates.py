@@ -90,14 +90,17 @@ class CandidateFates:
     fallback: str
 
     @classmethod
-    def read(cls, attempt_dir: Path | None) -> CandidateFates:
-        """Take one snapshot per pool page, keeping ticks independent of saved decisions."""
+    def read(cls, attempt_dir: Path | None, board: Storyboard | None = None) -> CandidateFates:
+        """Take one snapshot per pool page, keeping ticks independent of saved decisions.
+
+        `board` is the cut at its film's times, when the caller knows the run.
+        """
         if attempt_dir is None:
             # Before the first cut there is nothing to say about any picture.
             # A placeholder repeated under every thumbnail in the pool is not
             # nothing: it is a line claiming evidence is missing when none is due.
             return cls(None, None, {}, "")
-        board, trace = read_storyboard(attempt_dir), read_trace(attempt_dir)
+        board, trace = board or read_storyboard(attempt_dir), read_trace(attempt_dir)
         outcomes = _trace_outcomes(trace) if trace else {}
         for shot in board.shots if board else ():
             reason = f": {shot.reason}" if shot.reason else ""

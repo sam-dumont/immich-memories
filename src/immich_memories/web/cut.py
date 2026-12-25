@@ -24,6 +24,7 @@ from immich_memories.operations.cut_revisions import (
     read_revisions,
     save_revision,
 )
+from immich_memories.operations.film_storyboard import cut_storyboard
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run
 from immich_memories.operations.story_view import StoryEntry, read_story_view
@@ -34,6 +35,7 @@ from immich_memories.operations.storyboard import (
     read_storyboard,
     source_intervals,
 )
+from immich_memories.tracking.run_database import RunDatabase
 from immich_memories.web.dependencies import current_config
 from immich_memories.web.schemas import (
     Alternative,
@@ -116,14 +118,16 @@ def _shot(position: int, shot: Shot, evidence: _Evidence) -> CutShot:
 @router.get("/{run_id}/cut", response_model=Cut)
 def read_cut(run_id: str, config: Annotated[Config, Depends(current_config)]) -> Cut:
     """The cut in the order it plays, each shot with every reason the run recorded for it."""
-    attempt = attempt_dir_for_run(run_id, store=open_store(config))
-    board = read_storyboard(attempt) if attempt else None
+    store = open_store(config)
+    attempt = attempt_dir_for_run(run_id, store=store)
+    run = RunDatabase(store).get_run(run_id)
+    board = cut_storyboard(store, run, attempt) if attempt else None
     if attempt is None or board is None:
         raise HTTPException(404, "This run left no saved cut.")
     evidence = _Evidence(
         decisions=read_cut_decisions(attempt),
         intervals=source_intervals(attempt),
-        fates=CandidateFates.read(attempt),
+        fates=CandidateFates.read(attempt, board),
         siblings=moment_alternatives(attempt),
         captions=read_captions(attempt, [shot.asset_id for shot in board.shots]),
     )

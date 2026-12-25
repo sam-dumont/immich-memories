@@ -474,6 +474,10 @@ class RunDatabase:
         """Store the rendered film's content, title and map-extra seconds."""
         self._set(run_id, film_timeline=timeline.copy())
 
+    def record_shot_times(self, run_id: str, times: dict[str, tuple[float, float]]) -> None:
+        """Store when each shot of the rendered film starts and how long it holds."""
+        self._set(run_id, shot_times=times.copy())
+
     def _set(self, run_id: str, **values: Any) -> None:
         with self.store.begin() as conn:
             conn.execute(sa.update(pipeline_runs).where(_RUNS.run_id == run_id).values(values))

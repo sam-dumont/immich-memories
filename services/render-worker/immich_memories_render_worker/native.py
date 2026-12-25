@@ -148,6 +148,7 @@ class NativeRenderer:
             plan,
             probe=probe,
             music_mute_windows=result.music_mute_windows,
+            shot_times=result.shot_times,
             clips=tuple(
                 {
                     "asset_id": clip.asset_id,

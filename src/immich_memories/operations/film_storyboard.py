@@ -19,6 +19,7 @@ from immich_memories.operations.storyboard import (
     PLAN_FILE,
     PROJECTION_FILE,
     Storyboard,
+    read_storyboard,
     storyboard_from_plan,
 )
 
@@ -38,6 +39,43 @@ def film_storyboard(attempt_dir: Path, edits: Mapping[str, Any] | None) -> Story
     """
     revised = _film_plan(attempt_dir, edits)
     return storyboard_from_plan(*revised) if revised is not None else None
+
+
+def run_storyboard(store: Store, run: RunMetadata | None, attempt_dir: Path) -> Storyboard | None:
+    """What this run's film plays, at the times it was rendered with.
+
+    A run with no film yet, or one from before runs kept their shots' times, reads the times
+    its render is expected to give.
+    """
+    edits = film_edits_of_run(store, run, attempt_dir) if run is not None else None
+    return _at_film_times(film_storyboard(attempt_dir, edits), run)
+
+
+def storyboard_of(store: Store, run_id: str | None, attempt_dir: Path | None) -> Storyboard | None:
+    """`run_storyboard` for a caller that holds only the run's id, or neither yet."""
+    from immich_memories.tracking.run_database import RunDatabase
+
+    if attempt_dir is None:
+        return None
+    run = RunDatabase(store).get_run(run_id) if run_id else None
+    return run_storyboard(store, run, attempt_dir)
+
+
+def cut_storyboard(store: Store, run: RunMetadata | None, attempt_dir: Path) -> Storyboard | None:
+    """The cut a run chose, at its film's own times when the film plays that cut.
+
+    The review page edits the cut, so a film rendered from a revision doesn't change it.
+    """
+    board = read_storyboard(attempt_dir)
+    if run is None or film_edits_of_run(store, run, attempt_dir):
+        return board
+    return _at_film_times(board, run)
+
+
+def _at_film_times(board: Storyboard | None, run: RunMetadata | None) -> Storyboard | None:
+    if board is None or run is None or not run.shot_times or not run.output_duration_seconds:
+        return board
+    return board.as_rendered(run.shot_times, run.output_duration_seconds)
 
 
 def film_carriers(attempt_dir: Path, edits: Mapping[str, Any] | None) -> list[dict[str, Any]]:

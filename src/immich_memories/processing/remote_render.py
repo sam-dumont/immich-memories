@@ -21,6 +21,7 @@ from immich_memories.generate import GenerationError, PreparedGeneration
 from immich_memories.generate_delivery import safe_delivery_message
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
+from immich_memories.processing.film_timeline import ShotTimes
 from immich_memories.processing.output_contract import (
     FileStamp,
     InvalidOutputArtifact,
@@ -173,6 +174,7 @@ class RemoteRenderClient:
                 clips_analyzed=len(params.clips),
                 clips_selected=len(clips),
                 music_mute_windows=[tuple(window) for window in windows] if windows else None,
+                shot_times=_reported_times(status),
                 duration_warning=warning,
                 render_metrics=probe.render_metrics(plan),
                 render_backend=_reported_backend(status),
@@ -492,6 +494,14 @@ def _validate_encoding(output, probe, plan) -> None:
     hdr_mode = output["hdr_mode"]
     if (hdr_mode == "hdr" and not plan.hdr) or (hdr_mode == "sdr" and plan.hdr):
         raise GenerationError("Render worker changed the requested dynamic range")
+
+
+def _reported_times(status: dict) -> ShotTimes:
+    """When the worker's film plays each shot; empty from a worker too old to say."""
+    return {
+        str(asset_id): (float(start), float(held))
+        for asset_id, (start, held) in (status.get("shot_times") or {}).items()
+    }
 
 
 def _reported_backend(status: dict) -> str | None:
