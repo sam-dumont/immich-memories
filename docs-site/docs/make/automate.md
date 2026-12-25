@@ -71,7 +71,9 @@ A film prepares only the pictures it needs. Once the day's film is done (or the 
 
 It keeps no bookmark. At the deadline it finishes the picture in flight and stops; the next night reads the store, sees what is still unprepared and carries on from there. A film or a request you start in the meantime wins: preparation stops as soon as it sees it, and that film prepares what it needs itself. Preparation never counts toward the cooldown, and a model service that doesn't answer ends it for the night with a log line, never failing the film. A month or a picture that fails for another reason is logged and left for the next night, and the older ones go on.
 
-`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose. `auto run` prints what it prepared and what is left, and `auto status` shows the last night's numbers. To run it once by hand, with no film and no upload:
+Some pictures can't be read at all: Immich answers 404 for the preview or for a Live Photo's clip, or the file is damaged. They're counted apart ("3 can't be read") and the log names a few of them so you can look them up in Immich. Their month still gets its readings, without them. Every night tries them again, and once you've repaired one its month is read again with it.
+
+`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose. `auto run` prints what it prepared, what is left and what can't be read, and `auto status` shows the last night's numbers. To run it once by hand, with no film and no upload:
 
 ```bash
 immich-memories prepare --library --hours 2

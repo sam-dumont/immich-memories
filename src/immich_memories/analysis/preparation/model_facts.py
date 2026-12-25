@@ -52,6 +52,9 @@ class ModelFactStage(Protocol):
     def failures(self) -> dict[str, str]: ...
 
     @property
+    def unreadable_clips(self) -> set[str]: ...
+
+    @property
     def service_seconds(self) -> dict[str, float]: ...
 
     @property
@@ -203,6 +206,7 @@ def acquire_clip_companions(
             check=stage.check,
             report=stage.report,
             failures=stage.failures,
+            unreadable=stage.unreadable_clips,
             timed=stage.timed,
             offset=offset,
             total=total,
@@ -292,6 +296,7 @@ def _acquire_frame_batches(stage, pending, previews, frames, clips, motion):
             check=stage.check,
             report=stage.report,
             failures=stage.failures,
+            unreadable=stage.unreadable_clips,
             timed=stage.timed,
             offset=offset,
             total=total,

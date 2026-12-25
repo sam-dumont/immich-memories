@@ -10,7 +10,11 @@ import subprocess
 import pytest
 from PIL import Image
 
-from immich_memories.processing.playback_keyframes import keyframes_of, sample_keyframes
+from immich_memories.processing.playback_keyframes import (
+    PlaybackIndex,
+    keyframes_of,
+    sample_keyframes,
+)
 
 
 def box(kind: bytes, payload: bytes) -> bytes:
@@ -62,6 +66,42 @@ def test_a_track_without_a_sync_table_is_all_keyframes():
 def test_an_index_without_a_video_track_is_refused():
     with pytest.raises(ValueError, match="video track"):
         keyframes_of(track(b"soun", sync=None))
+
+
+def second_index(*, before: bytes = b"", after: bytes = b"") -> bytes:
+    """A playback of six samples whose own index sits between two other `moov` boxes."""
+    real = box(b"moov", track(b"vide", sync=(1, 4)))
+    return box(b"ftyp", b"isom\0\0\0\0") + before + real + after
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        second_index(after=box(b"moov", full(b"mvhd", b"\0" * 96))),
+        second_index(after=box(b"moov", track(b"soun", sync=None))),
+        second_index(before=box(b"moov", full(b"mvhd", b"\0" * 96))),
+        second_index(after=box(b"moov", box(b"trak", b"\0" * 3))),
+    ],
+    ids=["nearly empty second", "sound-only second", "empty first", "damaged second"],
+)
+def test_the_index_with_a_video_track_is_read_whichever_other_a_clip_carries(data):
+    index = PlaybackIndex(ranged(data, []))
+
+    assert index.duration == 2.0
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        box(b"moov", full(b"mvhd", b"\0" * 96)),
+        box(b"moov", track(b"vide", sync=(1,)).replace(b"mdhd" + b"\0" * 4, b"mdhd")[:-4]),
+        box(b"ftyp", b"isom") + b"\0\0",
+    ],
+    ids=["no video track", "damaged tables", "cut short"],
+)
+def test_a_damaged_index_is_a_playback_that_cannot_be_read(data, tmp_path):
+    with pytest.raises(ValueError, match="MP4"):
+        sample_keyframes(ranged(data, []), count=2, width=64, workdir=tmp_path)
 
 
 requires_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="needs ffmpeg")
@@ -134,3 +174,12 @@ def test_a_clip_with_one_keyframe_is_read_whole_and_sampled_across_its_length(tm
 
     assert len(sampled.frames) == 3
     assert sampled.bytes_read >= len(data)
+
+
+@requires_ffmpeg
+def test_a_clip_with_a_second_nearly_empty_index_still_gives_its_frames(tmp_path):
+    clip = encode(tmp_path / "clip.mp4", gop=30) + box(b"moov", full(b"mvhd", b"\0" * 96))
+
+    sampled = sample_keyframes(ranged(clip, []), count=3, width=320, workdir=tmp_path / "work")
+
+    assert len(sampled.frames) == 3

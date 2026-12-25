@@ -295,12 +295,16 @@ until preparation ends.
 Quiet output and `auto status --json` carry it under `library_fill`, `null` when nothing ran:
 
 ```json
-"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "readings": 3, "readings_remaining": 41, "readings_skipped": 0, "reached": "2026-09"}
+"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "unreadable": 3, "readings": 3, "readings_remaining": 41, "readings_skipped": 0, "reached": "2026-09"}
 ```
 
 `ended` is `done`, `deadline`, `yielded` (a film started), `endpoint unreachable` or `error`. `prepared` and
 `remaining` count pictures; a Live Photo whose clip nothing has read yet counts as unprepared. `remaining` is
-`null` when it stopped before it had counted the whole library. `readings_skipped` counts the months whose
+`null` when it stopped before it had counted the whole library. `unreadable` counts, apart from `remaining`,
+the pictures this run tried and can't read: Immich answers 404 for the preview or for a Live Photo's clip, or
+the file doesn't decode. They're tried again every run but don't hold back their month's reading, which is
+made without them and made again once they can be read. A timeout, a 5xx, a refused key or a model's failure
+leaves the picture in `remaining`, and its month waits. `readings_skipped` counts the months whose
 reading failed: each is logged with the error's type and where it was raised, stays in `readings_remaining`
 for the next run, and the older months go on. A month with nothing to read, or whose every episode the
 model answered without a usable reading, is done and isn't asked again. `endpoint unreachable` means
