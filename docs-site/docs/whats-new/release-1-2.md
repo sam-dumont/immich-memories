@@ -56,8 +56,9 @@ first: a few defaults moved.
 - **Long trips keep their days.** When a long trip is cut to size, a day keeps its only shot while
   another day has several to give, and starred pictures go last.
   [Length and filler](../reference/selection-internals/length-and-filler.md)
-- **An edited-looking clip doesn't cost its year.** In a film that gives every year a shot, like On This
-  Day, a clip that looks like an app's export is only swapped for a picture of the same year.
+- **Every year keeps its shot.** In a film that gives every year a shot, like On This Day, a year's only
+  shot stays when it looks like an app's export or repeats a shot of the year before: it is only
+  swapped for a picture of the same year. A picture held back for family viewing still leaves.
   [Duplicates](../how-it-chooses/family-audience-duplicates.md)
 - **Year cards for every year, or none.** A film from 2008 to 2025 used to name one year and skip the
   others. [Titles and cards](../reference/output-rendering.md)
@@ -78,6 +79,20 @@ first: a few defaults moved.
 - **A film you make by hand leaves the schedule alone.** `generate --source=auto` run by hand no
   longer starts the daily cooldown, so that night's scheduled film still comes.
   [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
+
+## Free-text requests (highly experimental)
+
+A film from a sentence can still get your request wrong: preview it first.
+[A film from a sentence](../make/free-text.md)
+
+- **Seasons and months.** "This winter" is one winter, "the lake in summer" is every summer and only the
+  summers. A time it can't date makes no film, and the preview quotes the words.
+  [Saying when](../make/free-text.md#saying-when)
+- **Every word counts.** "Sunset on the beach" needs a sunset and a beach. When no picture shows both,
+  there is no film and the preview says what it found. [Saying what](../make/free-text.md#saying-what)
+- **What you leave out stays out.** "Without Alex" or "no cars" holds for every kind of film a sentence can
+  become. [Leaving things out](../make/free-text.md#leaving-things-out)
+- **Less memory on a big library.** A request no longer keeps the preview of every picture in memory.
 
 ## Setup and platforms
 
@@ -106,6 +121,13 @@ first: a few defaults moved.
 - **An empty cut says why.** When every picture is dropped, the Create page and the CLI count each
   reason, and offer the fix for forwarded or downloaded copies (`--accept-any-provenance`).
   [Troubleshooting](../reference/troubleshooting.md)
+- **Make it anyway stays with its film.** After a reload the form still holds the refused request, with
+  the box unticked, and changing the form takes the box away. [The web UI](../make/web-ui.mdx)
+- **Runs names the album** a film was made from, and the player has **Use this track** for the track you
+  just previewed.
+- **Reasons in your language.** A refused cut says why, with the log folded under it, and so does every
+  suggestion.
+- **The render form fits a phone** in every language.
 - **A short survey, once per version.** The CLI and the web UI show a link to an anonymous survey;
   the app sends nothing. `immich-memories survey --never` stops it. [The user survey](../run/survey.md)
 
@@ -116,7 +138,8 @@ first: a few defaults moved.
 - **A slow machine finishes its film.** FFmpeg is stopped when it stalls, not after a fixed time.
 - **Films from a render worker** name the same places as films made by the app, and frame cropped
   iPhone clips the same way. [Upgrading](../run/maintenance/upgrading.md#a-render-worker-draws-the-apps-place-names)
-- **One month that can't be read** no longer ends the nightly preparation of the library.
+- **One month that can't be read** no longer ends the nightly preparation of the library, and one picture
+  that can't be read no longer keeps its month from being read. The month is read again once the picture is.
 - **A blurry picture** no longer joins a shared screen, and a sharp portrait marked as blurry can get
   its shot when the film has room.
 - **One bad picture leaves the film, not the run.** A preview that can't be decoded drops that
