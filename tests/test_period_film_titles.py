@@ -252,4 +252,4 @@ def test_an_uncatalogued_special_day_with_no_model_is_its_date_not_a_place():
         model=False,
     )
 
-    assert (title, subtitle, source) == ("July 5, 2025", None, "fallback")
+    assert (title, subtitle, source) == ("5 July 2025", None, "fallback")

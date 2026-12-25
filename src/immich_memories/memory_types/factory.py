@@ -317,7 +317,7 @@ def holiday_label(
     in that language, then the catalogue's name for a holiday on the same date ("Christmas Day"
     is Christmas), then the calendar in English, then the household's ``own_name`` for a day
     of its own, and only then the date."""
-    from immich_memories.i18n import month_name_forms
+    from immich_memories.i18n import written_day
     from immich_memories.memory_types.date_builders import known_holiday_key, public_holiday_name
 
     key = known_holiday_key(holiday)
@@ -336,9 +336,8 @@ def holiday_label(
         return public
     if own_name:
         return own_name
-    # A household's own MM-DD occasion has no catalogue entry to translate, so the
-    # fallback is built from CLDR's month forms rather than strftime's English names.
-    return f"{resolved.day} {month_name_forms(resolved.month, locale)['month_of']}"
+    # A household's own MM-DD occasion has no catalogue entry to translate.
+    return written_day(resolved, locale)
 
 
 def _catalogue_holiday(key: str, locale: str) -> str | None:

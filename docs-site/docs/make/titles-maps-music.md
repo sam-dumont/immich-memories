@@ -19,10 +19,10 @@ app titles a film by what it is and when, in the film's language. No model write
 | Several people | every first name, whether you picked them by name, group or expression: "Kit, Pat & Lou · 2025", with the same span of years when you gave no dates |
 | A birthday | whose it is and the year being celebrated: "Kit's birthday · 2026" |
 | A holiday | its own name and the years the cut shows: "Assomption · 2015–2026" |
-| On this day | the day and its span of years: "October 15 · 2012–2025" |
-| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("June 24, 2021") |
+| On this day | the day and its span of years: "15 October · 2012–2025" |
+| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("24 June 2021") |
 
-A title too wide for one line breaks at its "·", and the dot goes: "October 15" over "2012–2025".
+A title too wide for one line breaks at its "·", and the dot goes: "15 October" over "2012–2025".
 
 Nothing goes under the title unless you type a subtitle, or turn on `title_screens.llm_titles`
 (experimental, off by default). Then an optional [text reader](../better/reader.md) writes a few

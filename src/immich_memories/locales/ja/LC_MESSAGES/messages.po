@@ -46,9 +46,6 @@ msgstr "{year}年の{season}"
 msgid "title.season_year_span"
 msgstr "{start_year}〜{end_year}年の{season}"
 
-msgid "title.on_this_day"
-msgstr "{month_num}月{day}日"
-
 msgid "title.on_this_day_subtitle"
 msgstr "あの日の思い出"
 
