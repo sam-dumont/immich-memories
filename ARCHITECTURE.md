@@ -1671,7 +1671,7 @@ src/immich_memories/
 ├── generate_settings.py        # Assembly/title settings, assembler creation, music, upload call
 ├── generate_timeline.py        # Final-duration validation + content budget guards
 ├── pinned_models.py            # One digest-pinned artifact table: `models fetch` and the inference service both read it
-├── pinned_download.py          # The one download of a pinned file (models, music, fonts): retries, redirects, digest
+├── pinned_download.py          # The one download of a pinned file (models, music, fonts): retries, font mirror, redirects, digest
 ├── model_bundle.py             # Bake all CUDA small-model weights into an immutable image directory
 ├── filename_builder.py         # Output filename generation
 ├── timeperiod.py               # Date range utilities

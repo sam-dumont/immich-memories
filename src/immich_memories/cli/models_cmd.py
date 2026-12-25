@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import urllib.error
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 import click
@@ -76,7 +77,7 @@ def _fetch_pinned(
     max_bytes: int | None = None,
     unpack: bool = False,
 ) -> None:
-    limit = {} if max_bytes is None else {"max_bytes": max_bytes}
+    limit: dict[str, Any] = {} if max_bytes is None else {"max_bytes": max_bytes}
     try:
         if unpack:
             outcome = install_music_v5(destination, url=url, sha256=sha256, force=force, **limit)

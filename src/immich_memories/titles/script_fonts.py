@@ -26,6 +26,9 @@ NOTO_COMMIT = "e0ad9f160a2942bcdd249bb1958e8336742edef3"
 # notofonts/noto-cjk: one collection per weight holds JP, KR, SC, TC and HK.
 NOTO_CJK_TAG = "Sans2.004"
 FONT_HOST = "raw.githubusercontent.com"
+# jsDelivr serves any public GitHub repository at a commit or a tag. Asked only when
+# FONT_HOST is busy or unreachable; the SHA-256 pins hold for both.
+FONT_MIRROR_HOST = "cdn.jsdelivr.net"
 FONTS_DIR_ENV = "IMMICH_MEMORIES_FONTS_DIR"
 
 
@@ -38,14 +41,23 @@ class ScriptFont:
     size: int
 
     @property
-    def url(self) -> str:
+    def _source(self) -> tuple[str, str, str]:
+        """Repository, commit or tag, and path inside it."""
         if self.file.startswith("NotoSansCJK"):
-            return f"https://{FONT_HOST}/notofonts/noto-cjk/{NOTO_CJK_TAG}/Sans/OTC/{self.file}"
+            return "notofonts/noto-cjk", NOTO_CJK_TAG, f"Sans/OTC/{self.file}"
         family = self.file.split("-")[0]
-        return (
-            f"https://{FONT_HOST}/notofonts/notofonts.github.io/{NOTO_COMMIT}"
-            f"/fonts/{family}/unhinted/ttf/{self.file}"
-        )
+        path = f"fonts/{family}/unhinted/ttf/{self.file}"
+        return "notofonts/notofonts.github.io", NOTO_COMMIT, path
+
+    @property
+    def url(self) -> str:
+        repository, revision, path = self._source
+        return f"https://{FONT_HOST}/{repository}/{revision}/{path}"
+
+    @property
+    def mirror_url(self) -> str:
+        repository, revision, path = self._source
+        return f"https://{FONT_MIRROR_HOST}/gh/{repository}@{revision}/{path}"
 
     @property
     def bold(self) -> bool:
@@ -300,7 +312,10 @@ def install_script_fonts(dest: Path | None = None) -> list[str]:
     for font in SCRIPT_FONTS:
         try:
             outcome = fetch_pinned_model(
-                url=font.url, destination=folder / font.file, sha256=font.sha256
+                url=font.url,
+                mirror=font.mirror_url,
+                destination=folder / font.file,
+                sha256=font.sha256,
             )
         except OSError:
             logger.error("Could not download the font %s", font.file)
