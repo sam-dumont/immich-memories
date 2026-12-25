@@ -430,6 +430,35 @@ def test_a_request_the_library_cannot_show_makes_no_film_and_says_why(ask) -> No
     assert "Not possible, no film" in result.output
 
 
+def test_time_words_nobody_could_date_are_named_and_make_no_film(ask, tmp_path: Path) -> None:
+    storm = {
+        **ANSWERS,
+        "Split the owner's request": {
+            **ANSWERS["Split the owner's request"],
+            "when": ["the day before"],
+        },
+        "time_words gave no dates": lambda schema: {
+            "reason": "banked",
+            "choice": next(
+                option
+                for option in schema["properties"]["choice"]["enum"]
+                if option.startswith("a particular time")
+            ),
+        },
+    }
+    kept = tmp_path / "ask.json"
+    sentence = "our cat the day before"
+
+    preview = ask("--ask", sentence, "--dry-run", "--ask-trace", str(kept), answers=storm)
+    film = ask("--ask", sentence, answers=storm)
+
+    assert (preview.exit_code, film.exit_code) == (0, 0), preview.output + film.output
+    record = json.loads(kept.read_text())
+    assert (record["verdict"], record["pool"]["pictures"]) == ("not possible", 0)
+    assert '"the day before" says when' in record["why"]
+    assert 'Not possible, no film: "the day before" says when' in film.output
+
+
 class _RecordingImmich(_ReadableKey):
     """WHY: replaces the Immich HTTP API, keeping the windows the run asked for."""
 

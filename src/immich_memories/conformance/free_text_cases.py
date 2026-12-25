@@ -5,6 +5,7 @@ from functools import partial
 
 from immich_memories.config.models.llm import LLMConfig
 from immich_memories.conformance.runtime import Case
+from immich_memories.free_text.calendar import PARTICULAR, meaning_of_undated
 from immich_memories.free_text.facts import LibraryFacts
 from immich_memories.free_text.handoff import CatalogueEvent, film_for
 from immich_memories.free_text.library import LibraryPerson
@@ -52,6 +53,27 @@ def calendar_dates(llm: LLMConfig) -> str:
     )
     assert (answer.start, answer.end) == (date(2030, 1, 1), date(2030, 12, 31)), "wrong year bounds"
     return "calendar bounds cover exactly 2030"
+
+
+def season_of_every_year(llm: LLMConfig) -> str:
+    answer = link_when(
+        "the lake in summer",
+        ("in summer",),
+        WhoLink(),
+        Household({}),
+        WireAsker(llm),
+        today=date(2030, 12, 25),
+    )
+    assert answer.months == (6, 7, 8) and answer.start is answer.end is None, "wrong season"
+    return "a season with no year is its months in every year"
+
+
+def undated_words(llm: LLMConfig) -> str:
+    meaning, votes = meaning_of_undated(
+        "hikes the day before the storm", ("the day before the storm",), WireAsker(llm)
+    )
+    assert meaning == PARTICULAR and votes >= 2, "a particular time was read as any time"
+    return "a time nothing can date is not any time"
 
 
 def age_range(llm: LLMConfig) -> str:
@@ -154,6 +176,21 @@ def free_text_cases(llm: LLMConfig) -> tuple[Case, ...]:
             "free-text calendar dates",
             partial(calendar_dates, llm),
             _COMMON | {"free_text.linking:_dates"},
+        ),
+        Case(
+            "free-text season",
+            partial(season_of_every_year, llm),
+            _COMMON
+            | {
+                "free_text.calendar:_name",
+                "free_text.calendar:_which",
+                "free_text.reading:choose",
+            },
+        ),
+        Case(
+            "free-text undated words",
+            partial(undated_words, llm),
+            _COMMON | {"free_text.calendar:meaning_of_undated", "free_text.reading:choose"},
         ),
         Case(
             "free-text subject in English",

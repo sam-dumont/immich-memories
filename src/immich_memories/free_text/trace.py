@@ -196,7 +196,7 @@ def _spec(translation: Translation, names: Sequence[str]) -> dict[str, object]:
     when = translation.when
     return {
         "people": [{"value": name} for name in names],
-        "when": {"value": f"{when.start or 'any time'} to {when.end or 'open'}"},
+        "when": {"value": when.said()},
         "where": {"value": translation.where.scope},
         "subject": [{"word": word} for word in translation.subject.main],
         "alongside": [{"word": word} for word in translation.subject.also],

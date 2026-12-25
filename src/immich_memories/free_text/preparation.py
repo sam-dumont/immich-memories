@@ -137,6 +137,9 @@ def assess(  # noqa: PLR0913 - every argument is one external boundary or the re
         assets = _household_source(client, config, accounts, window)
     else:
         _scope, _sources, assets = eligible_source(client, config, [window])
+    if when.months:
+        # A season of every year reads its own months, never the rest of the library.
+        assets = [asset for asset in assets if when.holds(picture_of(asset).taken_at.date())]
     if not assets:
         return Readiness(window=window, missing=())
     if place is not None:

@@ -68,7 +68,7 @@ In the web UI, open **Describe the film in your own words** under the memory typ
 the translated people, dates, places and subject. Check the pool: a plausible sentence does not
 guarantee the right pictures. The preview's verdict is one of five: **possible** (enough
 pictures, the film is made), **thin** (fewer, a short film is made and the run says why),
-**not possible** (the pool is empty), **needs preparation** (the window above) or **not yet**.
+**not possible** (the pool is empty, or it couldn't tell when you meant), **needs preparation** (the window above) or **not yet**.
 A sentence about a period that is not over yet ("this year") is **not yet**: no film until 3 days
 after it ends. Tick **Make it anyway** under the verdict to make that one film now, ending today
 (`--allow-unfinished-period` on the command line). When it looks right:
@@ -89,6 +89,15 @@ The title comes from a model that reads your request as the occasion, written in
 configured language ([titles and languages](../reference/output-rendering.md#languages)); that
 is not necessarily the language you typed the sentence in, and it is never the raw sentence
 itself. With no model, or one that refuses, the title falls back to the dated template.
+
+## Saying when
+
+A year, a month, a season or someone's age all work. "This winter" and "last summer" are one
+season; "the lake in summer" is every summer you have, and only the summers. The exact days are in
+[Seasons and months](../reference/sentence-parser.md#seasons-and-months).
+
+If you name a time it can't date ("the day before the storm"), there is no film: the preview quotes
+the words it didn't get. Write a year, a month or a season instead.
 
 ## Leaving things out
 
