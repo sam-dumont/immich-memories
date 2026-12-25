@@ -36,6 +36,7 @@ gets the prompts.
 | `huggingface.co`, then `dl.fbaipublicfiles.com` if the hub fails | local Demucs on first use, including `capabilities --test-music` | weight requests (the hub's `htdemucs` files, or the Torch Hub checkpoint), no library data | optional stem separation; cache prevents repeat downloads |
 | Hugging Face and its download/CDN hosts; `github.com`, `pypi.org` and, on Pascal or Volta cards, `download.pytorch.org` for `make install-flash` | `make install-flash` (the Flash package and its Python dependencies, then the ACE Music V1 Flash weights, about 10 GB, once; a render never downloads them), ACE-Step `lib` mode checkpoint preparation, including music capability tests | checkpoint requests, no library data | optional generated music; the app pins immutable snapshot revisions listed below and refuses incomplete snapshots |
 | `raw.githubusercontent.com` | only `titles fonts --install`, `models fetch`, or while the Docker image builds | nothing about your library: 42 Noto files, 43 MB; the WordNet 3.0 corpus, 11 MB, checked by SHA-256 | a render never downloads |
+| `cdn.jsdelivr.net` | only `titles fonts --install` or while a Docker image builds, and only for a Noto file `raw.githubusercontent.com` is too busy or unreachable to serve | nothing about your library: the same file at the same commit, checked by the same SHA-256 | a render never downloads |
 
 The trip prompt also has room for a country and up to 20 object labels; the film-title caller
 leaves both empty.
@@ -96,8 +97,9 @@ immich-memories titles fonts --install
 ```
 
 It fetches from `raw.githubusercontent.com` (the Noto project's repositories, pinned to one commit
-and one tag) and refuses any file whose digest doesn't match. Skip it, and a title with letters no
-installed font covers draws what it can and logs one line naming the step.
+and one tag). When that host is busy or unreachable, it takes the file from `cdn.jsdelivr.net`, a
+public mirror of the same repositories. Either way it refuses any file whose digest doesn't match.
+Skip the step, and a title with letters no installed font covers draws what it can and logs one line naming the step.
 
 
 ## Geocoding and maps

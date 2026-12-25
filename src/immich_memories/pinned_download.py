@@ -28,6 +28,13 @@ _CHUNK_BYTES = 1024 * 1024
 # giving up after 13 seconds of it failed an image build.
 _RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0, 9.0, 20.0, 30.0)
 
+_CONNECTION_ERRORS = (
+    urllib.error.URLError,
+    http.client.HTTPException,
+    TimeoutError,
+    ConnectionError,
+)
+
 
 def fetch_pinned_model(
     *,
@@ -36,19 +43,23 @@ def fetch_pinned_model(
     sha256: str,
     force: bool = False,
     max_bytes: int = MAX_MODEL_BYTES,
+    mirror: str | None = None,
 ) -> str:
     """Put a digest-pinned file at ``destination``; return what it took.
 
     ``"present"`` when the file already carries the pinned digest, ``"downloaded"``
     when it was fetched. The bytes are hashed in a temporary file and only renamed
     into place once they match, so a bad download never leaves a loadable path.
+
+    ``mirror`` is a second URL for the same bytes, asked only when ``url`` is busy or
+    unreachable. The digest is checked the same way whichever one answered.
     """
     if not force and destination.is_file() and _digest_of(destination) == sha256:
         return "present"
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(f"{destination.name}.partial")
     try:
-        digest = _stream_with_retries(url, temporary, max_bytes=max_bytes)
+        digest = _stream_with_retries(url, temporary, max_bytes=max_bytes, mirror=mirror)
         if digest != sha256:
             raise ValueError(
                 f"{destination.name}: digest {digest[:12]} is not the pinned {sha256[:12]}"
@@ -75,36 +86,39 @@ class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def _stream_with_retries(url: str, destination: Path, *, max_bytes: int) -> str:
+def _stream_with_retries(
+    url: str, destination: Path, *, max_bytes: int, mirror: str | None = None
+) -> str:
     """Stream the artifact, starting over after a dropped connection, a 429 or a 5xx.
 
     Each attempt rewrites `destination` from the first byte, so a half-written try is
-    never hashed. A 404, a size cap or an off-HTTP(S) redirect raises at once.
+    never hashed. A 404, a size cap or an off-HTTP(S) redirect raises at once. The mirror
+    is asked before any wait: a wait only starts once both have failed.
     """
-    for delay in _RETRY_DELAYS:
+    for delay in (*_RETRY_DELAYS, None):
         try:
             return _stream_to(url, destination, max_bytes=max_bytes)
-        except (
-            urllib.error.URLError,
-            http.client.HTTPException,
-            TimeoutError,
-            ConnectionError,
-        ) as exc:
+        except _CONNECTION_ERRORS as exc:
             if isinstance(exc, urllib.error.HTTPError) and exc.code not in TRANSIENT_STATUS:
                 raise
-            reason = (
-                f"HTTP {exc.code}"
-                if isinstance(exc, urllib.error.HTTPError)
-                else type(exc).__name__
-            )
-            logger.warning(
-                "Download of %s failed (%s), retrying in %.0fs",
-                destination.name.removesuffix(".partial"),
-                reason,
-                delay,
-            )
+            name = destination.name.removesuffix(".partial")
+            reason = _reason(exc)
+            if mirror is not None:
+                logger.warning("Download of %s failed (%s), trying its mirror", name, reason)
+                try:
+                    return _stream_to(mirror, destination, max_bytes=max_bytes)
+                except _CONNECTION_ERRORS as mirror_exc:
+                    # Whatever the mirror answers, the first host may still recover.
+                    reason = f"{reason}; mirror: {_reason(mirror_exc)}"
+            if delay is None:
+                raise
+            logger.warning("Download of %s failed (%s), retrying in %.0fs", name, reason, delay)
             time.sleep(delay)
-    return _stream_to(url, destination, max_bytes=max_bytes)
+    raise AssertionError("the last attempt returns or raises")
+
+
+def _reason(exc: Exception) -> str:
+    return f"HTTP {exc.code}" if isinstance(exc, urllib.error.HTTPError) else type(exc).__name__
 
 
 def _stream_to(url: str, destination: Path, *, max_bytes: int) -> str:

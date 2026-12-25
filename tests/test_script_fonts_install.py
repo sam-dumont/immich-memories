@@ -51,6 +51,7 @@ def font_host(monkeypatch: pytest.MonkeyPatch) -> Iterator[_FontHost]:
     monkeypatch.setattr(script_fonts, "SCRIPT_FONTS", (_PIN,))
     url = f"http://127.0.0.1:{server.server_port}/{_PIN.file}"
     monkeypatch.setattr(ScriptFont, "url", property(lambda _self: url))
+    monkeypatch.setattr(ScriptFont, "mirror_url", property(lambda _self: url))
     try:
         yield host
     finally:
@@ -100,7 +101,20 @@ def test_every_pin_is_a_full_sha256_on_a_pinned_url() -> None:
     for font in SCRIPT_FONTS:
         assert len(font.sha256) == 64
         assert "/main/" not in font.url
-        assert script_fonts.NOTO_COMMIT in font.url or script_fonts.NOTO_CJK_TAG in font.url
+        for url in (font.url, font.mirror_url):
+            assert script_fonts.NOTO_COMMIT in url or script_fonts.NOTO_CJK_TAG in url
+
+
+def test_the_mirror_names_the_same_file_of_the_same_commit() -> None:
+    urls = {font.file: font.mirror_url for font in SCRIPT_FONTS}
+
+    assert urls["NotoSansThai-Bold.ttf"] == (
+        "https://cdn.jsdelivr.net/gh/notofonts/notofonts.github.io@"
+        f"{script_fonts.NOTO_COMMIT}/fonts/NotoSansThai/unhinted/ttf/NotoSansThai-Bold.ttf"
+    )
+    assert urls["NotoSansCJK-Bold.ttc"] == (
+        "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@Sans2.004/Sans/OTC/NotoSansCJK-Bold.ttc"
+    )
 
 
 def test_both_weights_of_every_script_are_pinned() -> None:

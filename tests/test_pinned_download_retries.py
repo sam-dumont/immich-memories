@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 from urllib.error import HTTPError
@@ -16,11 +17,12 @@ from immich_memories.titles import script_fonts
 _BODY = b"synthetic pinned artifact"
 
 
-@pytest.fixture
-def flaky_host():
+@contextmanager
+def _host():
     """A loopback host that gives the scripted answers in turn, then serves the file.
 
-    An answer is a status, "reset" (hang up before a word) or "cut" (stop halfway).
+    An answer is a status, "reset" (hang up before a word), "cut" (stop halfway) or
+    "other" (a file that is not the pinned one).
     """
     answers: list[int | str] = []
     requests: list[str] = []
@@ -33,9 +35,11 @@ def flaky_host():
                 self.close_connection = True
                 self.connection.close()
                 return
-            status = 200 if answer == "cut" else answer
+            status = 200 if isinstance(answer, str) else answer
             self.send_response(status)
             body = _BODY if status == 200 else b"busy"
+            if answer == "other":
+                body = b"some other file"
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body[: len(body) // 2] if answer == "cut" else body)
@@ -54,6 +58,18 @@ def flaky_host():
         thread.join(timeout=5)
 
 
+@pytest.fixture
+def flaky_host():
+    with _host() as host:
+        yield host
+
+
+@pytest.fixture
+def mirror_host():
+    with _host() as host:
+        yield host
+
+
 @pytest.fixture(params=["model", "font"])
 def download(request, monkeypatch, tmp_path):
     destination = tmp_path / "artifact"
@@ -69,6 +85,7 @@ def download(request, monkeypatch, tmp_path):
             # WHY: one synthetic pin on a loopback source; fetching and verification stay real.
             monkeypatch.setattr(script_fonts, "SCRIPT_FONTS", (font,))
             monkeypatch.setattr(script_fonts.ScriptFont, "url", property(lambda _self: url))
+            monkeypatch.setattr(script_fonts.ScriptFont, "mirror_url", property(lambda _self: url))
             script_fonts.install_script_fonts(tmp_path)
         return destination
 
@@ -109,12 +126,13 @@ def test_a_host_busy_for_half_a_minute_is_waited_out(flaky_host, monkeypatch, tm
 def test_a_host_that_stays_busy_fails_after_the_retries(flaky_host, download):
     url, answers, requests = flaky_host
     fetch, destination = download
-    answers.extend([503] * 10)
+    answers.extend([503] * 20)
 
     with pytest.raises(HTTPError):
         fetch(url)
 
-    assert len(requests) == 6
+    # Six rounds; a font asks both of its sources in each one.
+    assert len(requests) in (6, 12)
     assert not destination.exists()
 
 
@@ -128,3 +146,77 @@ def test_a_missing_file_fails_at_once(flaky_host, download):
 
     assert len(requests) == 1
     assert not destination.exists()
+
+
+@pytest.fixture
+def install_font(flaky_host, mirror_host, monkeypatch, tmp_path):
+    """Install one font whose two sources are the loopback hosts; return its path and the waits."""
+    waits: list[float] = []
+    # WHY: the clock; these tests also check that a working mirror costs no wait.
+    monkeypatch.setattr(pinned_download.time, "sleep", waits.append)
+    font = script_fonts.ScriptFont("artifact", hashlib.sha256(_BODY).hexdigest(), len(_BODY))
+    # WHY: one synthetic pin on two loopback sources; fetching and verification stay real.
+    monkeypatch.setattr(script_fonts, "SCRIPT_FONTS", (font,))
+    first, mirror = flaky_host[0], mirror_host[0]
+    monkeypatch.setattr(script_fonts.ScriptFont, "url", property(lambda _self: first))
+    monkeypatch.setattr(script_fonts.ScriptFont, "mirror_url", property(lambda _self: mirror))
+
+    def install():
+        script_fonts.install_script_fonts(tmp_path)
+        return tmp_path / "artifact"
+
+    return install, waits
+
+
+@pytest.mark.parametrize("answer", [503, 429, "reset", "cut"])
+def test_a_font_comes_from_the_mirror_at_once_when_its_host_is_busy(
+    flaky_host, mirror_host, install_font, answer
+):
+    install, waits = install_font
+    flaky_host[1].extend([answer] * 100)
+
+    assert install().read_bytes() == _BODY
+    assert (len(flaky_host[2]), len(mirror_host[2]), waits) == (1, 1, [])
+
+
+def test_a_working_host_leaves_the_mirror_alone(mirror_host, install_font):
+    install, _waits = install_font
+
+    assert install().read_bytes() == _BODY
+    assert mirror_host[2] == []
+
+
+def test_a_mirror_without_the_file_does_not_stop_the_wait_for_the_host(
+    flaky_host, mirror_host, install_font
+):
+    install, waits = install_font
+    flaky_host[1].extend([503, 503])
+    mirror_host[1].extend([403] * 100)
+
+    assert install().read_bytes() == _BODY
+    assert len(waits) == 2
+
+
+def test_a_mirror_that_serves_other_bytes_is_refused(
+    flaky_host, mirror_host, install_font, tmp_path
+):
+    install, _waits = install_font
+    flaky_host[1].append(503)
+    mirror_host[1].append("other")
+
+    with pytest.raises(ValueError, match="is not the pinned"):
+        install()
+
+    assert not any(tmp_path.iterdir())
+
+
+def test_a_file_missing_from_its_host_is_not_looked_for_on_the_mirror(
+    flaky_host, mirror_host, install_font
+):
+    install, _waits = install_font
+    flaky_host[1].append(404)
+
+    with pytest.raises(HTTPError):
+        install()
+
+    assert mirror_host[2] == []
