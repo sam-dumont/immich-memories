@@ -389,3 +389,24 @@ def record_song_map(
     except Exception as error:
         # WHY broad: the map is a by-product; no way of failing to make it may cost the music.
         logger.warning("No song map (%s)", type(error).__name__)
+
+
+def confirmed_bar_lines(audio: Path) -> tuple[float, ...]:
+    """The bar lines of ``audio``, from the map recorded beside it, if its downbeat is confirmed.
+
+    None for a track with no map (a library song, an older service), a map without bars (a
+    looped song) or one whose bar lines only the score vouches for.
+    """
+    for path in sorted(audio.parent.glob("song_map_v*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record["audio"] != audio.name:
+                continue
+            mapped = record["map"]
+            if not mapped["downbeat_confirmed"]:
+                return ()
+            # A bar line before the file opens is held at 0: there is none to cut on there.
+            return tuple(float(bar["downbeat"]) for bar in mapped["bars"] if bar["downbeat"] > 0)
+        except (OSError, ValueError, KeyError, TypeError):
+            logger.warning("Unreadable song map; the cuts follow the beat alone")
+    return ()

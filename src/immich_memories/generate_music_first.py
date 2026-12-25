@@ -19,6 +19,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from immich_memories.processing.song_cues import SongCues
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -40,6 +42,7 @@ class FilmMusic:
     selection: MusicSelection
     beats: tuple[float, ...] = ()
     period: float = 0.0
+    cues: SongCues = SongCues()
 
 
 def planned_film(params: GenerationParams, directory: Path):
@@ -58,6 +61,7 @@ def make_film_music(
 ) -> FilmMusic | None:
     """Make or choose the music for the film the cut will render to; None leaves it for later."""
     from immich_memories.audio.beat_grid import music_beats
+    from immich_memories.audio.song_map import confirmed_bar_lines
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
@@ -90,4 +94,5 @@ def make_film_music(
     beats, period = music_beats(selection.path)
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
-    return FilmMusic(selection, beats, period)
+    # The mix starts the song with the film, so the map's seconds are the film's.
+    return FilmMusic(selection, beats, period, SongCues(confirmed_bar_lines(selection.path)))

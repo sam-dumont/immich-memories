@@ -16,6 +16,7 @@ from immich_memories.analysis.facts.framing_target import PictureFaces
 from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.map_move_timing import MapMoveTiming
+from immich_memories.processing.song_cues import SongCues
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -174,6 +175,8 @@ class AssemblySettings:
     # beat's length. The engine moves each join onto a beat it can reach (#2473).
     beat_times: tuple[float, ...] = ()
     beat_period: float = 0.0
+    # The bar lines the pass prefers among those beats (#3136).
+    song_cues: SongCues = SongCues()
     # Draws a still again at the length the beat gave it, so its move stays whole. Given
     # by the run, which can render one; without it, stills keep their length.
     still_lengths: StillLengths | None = None

@@ -23,8 +23,8 @@ WORKER_TOKEN = uuid4().hex
     ("health", "says"),
     [
         ({"status": "ok"}, "does not point at a render worker"),
-        ({"app_version": "old", "contract_version": 3, "ready": True}, "version differs"),
-        ({"app_version": __version__, "contract_version": 2, "ready": True}, "version differs"),
+        ({"app_version": "old", "contract_version": 4, "ready": True}, "version differs"),
+        ({"app_version": __version__, "contract_version": 3, "ready": True}, "version differs"),
     ],
 )
 def test_an_address_that_is_not_a_render_worker_is_named_as_such(health, says):
