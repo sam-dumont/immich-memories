@@ -14,8 +14,9 @@ from itertools import chain
 
 from immich_memories.free_text import negation
 from immich_memories.free_text.calendar import MONTHS, SEASONS, months_of
-from immich_memories.free_text.caption_words import shows_any
-from immich_memories.free_text.facts import LibraryFacts, link_facts
+from immich_memories.free_text.caption_words import KINDS, shows_any
+from immich_memories.free_text.facts import THE_PICTURES, LibraryFacts, link_facts
+from immich_memories.free_text.function_words import FUNCTION_WORDS
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPicture, LibraryView
 from immich_memories.free_text.linking import FIRST_PERSON, GLUE, Household, Reason, WhoLink
@@ -33,15 +34,6 @@ _ENGLISH_MARKERS = frozenset({"no", "not", "without", "none", "except", "excludi
 # A season or a month asked away is left out by its days: no caption has to say it.
 _CALENDAR = {name.lower(): name for name in (*SEASONS, *MONTHS)} | {"fall": "autumn"}
 _NO_THING = GLUE | FIRST_PERSON | {"any"}
-# Articles in every spaced locale, so none is offered, or kept, as a thing of its own.
-_ARTICLES = frozenset(
-    {
-        "le", "la", "les", "un", "une", "des", "du", "de",  # fr
-        "het", "een", "der", "die", "das", "den", "dem", "ein", "eine", "einen",  # nl, de
-        "el", "los", "las", "una", "il", "lo", "gli", "i", "uno",  # es, it
-        "o", "os", "a", "as", "um", "uma", "en", "ett",  # pt, sv
-    }
-)  # fmt: skip
 _TOKEN = re.compile(r"[\w'’-]+|[,;.!?]")
 _SENTENCE_ENDS = frozenset(";.!?")
 
@@ -107,7 +99,6 @@ def left_out(
     the subject itself ("garden" out of "our garden"). Nothing is asked when nothing is
     negated, nor about the `proven` words, which faces settle.
     """
-    skipped = _NO_THING | _ARTICLES
     settled = frozenset(proven)
     runs: list[list[str]] = [[]]
     for word in _read(request):
@@ -116,6 +107,7 @@ def left_out(
             word.after is None
             or negation.is_negation(text)
             or text in settled
+            or text in FUNCTION_WORDS - GLUE
             or not text[0].isalpha()
         ):
             runs.append([])
@@ -126,7 +118,7 @@ def left_out(
         for run in runs
         for size in range(1, _LONGEST + 1)
         for at in range(len(run) - size + 1)
-        if not set(run[at : at + size]) <= skipped
+        if not all(w in _NO_THING or negation.is_article(w) for w in run[at : at + size])
     ]
     offered = list(dict.fromkeys(grams))[:_MOST_OFFERED]
     if not offered:
@@ -149,25 +141,17 @@ def read_left_out(
     asker: Asker,
 ) -> LeftOut:
     """What the request leaves out besides people, each phrase in the captions' English."""
-    people = household.people
-    proven = {word for person in people.values() for word in words_of(person.name)}
-    roles = [role for person in who.absent_present if (role := people[person].role)]
-    proven |= {
-        word
-        for word in words_of(negation.elide(request))
-        if negation.request_kind_of(word, negated=True)
-        in {"people", who.absent_company or "people"}
-        or any(lexicon.names_role(word, role) for role in roles)
-    }
+    proven = _people_said(request, who, household, lexicon)
     picked, reason = left_out(request, asker, proven=proven)
     if not picked or reason is None:
         return LeftOut(kept_request=request, reason=reason)
+    english = {phrase: _in_english(request, phrase, lexicon, asker) for phrase in picked}
+    # "Sans personne sur les photos": the photos are where nobody is, not what goes.
+    picked = tuple(p for p in picked if not set(words_of(english[p])) <= _NO_THING | THE_PICTURES)
+    if not picked:
+        return LeftOut(kept_request=request, reason=replace(reason, outcome="nothing left out"))
     phrases = tuple(
-        dict.fromkeys(
-            form
-            for phrase in picked
-            for form in _in_captions(_in_english(request, phrase, lexicon, asker), lexicon)
-        )
+        dict.fromkeys(form for p in picked for form in _in_captions(english[p], lexicon))
     )
     kept, removed = _cut(request, picked)
     return LeftOut(
@@ -182,6 +166,34 @@ def read_left_out(
         removed=removed,
         reason=replace(reason, outcome=f"leave out {', '.join(phrases)}"),
     )
+
+
+def _people_said(request: str, who: WhoLink, household: Household, lexicon: Lexicon) -> set[str]:
+    """The request's words for people, which faces settle."""
+    people = household.people
+    proven = {word for person in people.values() for word in words_of(person.name)}
+    roles = [role for person in who.absent_present if (role := people[person].role)]
+    proven |= {
+        word
+        for word in words_of(negation.elide(request))
+        if negation.request_kind_of(word, negated=True)
+        in {"people", who.absent_company or "people"}
+        or any(lexicon.names_role(word, role) for role in roles)
+        or word in who.words
+    }
+    return proven
+
+
+def nobody_by_their_faces(who: WhoLink, gone: LeftOut) -> tuple[WhoLink, LeftOut]:
+    """The people asked away in words only the reader's English knew ("pas de monde"), handed to
+    the one check that sees faces: a caption alone lets through whoever it does not name."""
+    kinds = [phrase for phrase in gone.phrases if phrase in KINDS]
+    if not kinds:
+        return who, gone
+    kind = "people" if "people" in kinds else kinds[0]
+    absent = who.absent_company if who.absent_company in (kind, "people") else kind
+    phrases = tuple(phrase for phrase in gone.phrases if phrase != absent)
+    return replace(who, absent_company=absent), replace(gone, phrases=phrases)
 
 
 def with_library_facts(gone: LeftOut, view: LibraryView, lexicon: Lexicon) -> LeftOut:
@@ -232,11 +244,16 @@ def _in_english(request: str, phrase: str, lexicon: Lexicon, asker: Asker) -> st
 def _in_captions(phrase: str, lexicon: Lexicon) -> tuple[str, ...]:
     """The phrase as a caption shows it: without its articles, a word for people as its kind,
     and a noun's adjective too ("snow": "a snowy street")."""
-    words = [word for word in words_of(phrase) if word not in _NO_THING]
+    said = words_of(phrase)
+    kinds = {word: negation.request_kind_of(word, negated=True) for word in said}
+    # "Pas de monde" comes back as "no people": the words around the people say nothing.
+    words = [word for word in said if word not in _NO_THING and word not in FUNCTION_WORDS]
+    kind = next((kinds[word] for word in said if kinds[word]), None)
+    if kind and all(kinds[word] for word in words):
+        return (kind,)
     if len(words) != 1:
         return (" ".join(words),) if words else ()
-    kind = negation.request_kind_of(words[0], negated=True)
-    return (kind,) if kind else (words[0], *sorted(lexicon.derived_adjectives(words[0])))
+    return (words[0], *sorted(lexicon.derived_adjectives(words[0])))
 
 
 def _cut(request: str, picked: Iterable[str]) -> tuple[str, str]:

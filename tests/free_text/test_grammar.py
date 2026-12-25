@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import pytest
+
 from immich_memories.free_text.grammar import free_tier, is_about, is_thing
 from immich_memories.free_text.lexicon import Lexicon
 
@@ -23,6 +25,28 @@ def test_a_group_of_and_a_screenshot_of_read_through_to_what_they_hold() -> None
     assert is_about("A group of cyclists riding along a coastal road", ["cyclist"])
     assert is_about("A screenshot of a fitness app showing a route", ["app"])
     assert not is_about("A slice of bread on a plate", ["bread"])
+
+
+@pytest.mark.parametrize(
+    ("caption", "shows"),
+    [
+        ("A vase of red flowers on a table", True),
+        ("A vase filled with flowers", True),
+        ("A vase with flowers on a table", True),
+        ("A field of yellow flowers", True),
+        ("A vase with flowers painted on it", False),
+        ("A field with flowers", False),
+        ("A woman in a dress with flowers", False),
+        ("A flower-patterned dress", False),
+        ("A statue of a flower", False),
+    ],
+)
+def test_what_a_vase_or_a_field_holds_is_the_subject_too(
+    lexicon: Lexicon, caption: str, shows: bool
+) -> None:
+    assert is_about(caption, ["flowers"], lexicon=lexicon) is shows
+    if caption.startswith("A vase"):
+        assert is_about(caption, ["vase"], lexicon=lexicon)
 
 
 def test_trailing_participles_and_particles_leave_the_subject() -> None:
@@ -46,6 +70,8 @@ def test_a_thing_is_decided_by_the_head_words_first_wordnet_sense(lexicon: Lexic
     assert is_thing("our black cats", lexicon)
     assert not is_thing("the park", lexicon)
     assert is_thing("sport app", lexicon)
+    # Somewhere to be, though WordNet files a garden under artifacts.
+    assert not is_thing("our garden", lexicon)
 
 
 @dataclass(frozen=True)

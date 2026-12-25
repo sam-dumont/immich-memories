@@ -42,6 +42,7 @@ _NAMED_BY_KINDS = _SEEN - {"noun.act", "noun.event", "noun.body"}
 _VANTAGE = "from"
 # Where people live is proven by the homes, not by a caption: indoors, none says "house".
 HOMES = frozenset({"home", "house", "flat", "apartment", "place"})
+_AT_A_PLACE = frozenset({"at", "in", "near", "around", "by"})
 # A word that narrows a noun ("birthday cake", "black cat") filters only when enough captions
 # say the two together: "black cat" is written hundreds of times, "live concert" hardly ever.
 SAID_TOGETHER = 3
@@ -62,6 +63,10 @@ class CaptionWords:
     def knows(self, word: str) -> bool:
         """Whether any caption writes the word, in either number; vacuous with none read."""
         return not self._said or any(self._counts[form] for form in (word, f"{word}s", f"{word}es"))
+
+    def writes(self, word: str) -> bool:
+        """Whether any caption writes the word, in either number; false with none read."""
+        return any(self._counts[form] for form in (word, f"{word}s", f"{word}es"))
 
     def says(self, quality: str, noun: str) -> bool:
         """Whether enough captions put the quality beside the noun, in either order."""
@@ -130,9 +135,10 @@ def shown_forms(word: str, lexicon: Lexicon) -> frozenset[str]:
     forms = {word, base, *lexicon.synonyms(base), *lexicon.derived_adjectives(base)}
     if word.endswith("ing") and (verb := lexicon.verb_base(word)):
         forms.add(verb)
+    doing = lexicon.doings(word)
     if lexicon.noun_file(base) in _NAMED_BY_KINDS or lexicon.is_time_of_day(base):
         forms |= {r.word for r in lexicon.relatives(base) if not r.shared_with}
-    return frozenset(form for form in forms if form == word or not lexicon.is_human(form))
+    return doing | {form for form in forms if form == word or not lexicon.is_human(form)}
 
 
 @dataclass(frozen=True)
@@ -165,8 +171,12 @@ def companions(
         last = number == len(parts) - 1
         for preposition, stretch, measured in _stretches(part):
             beside = _beside(stretch, head, skipped, lexicon, measured=measured, dated=dated)
-            if preposition and _says_whose(stretch, beside):
-                places.append(" ".join((preposition, *stretch)))
+            if (
+                (preposition and _says_whose(stretch, beside))
+                or _says_home(preposition, stretch)
+                or _is_ours(stretch, lexicon)
+            ):
+                places.append(" ".join((preposition, *stretch)).strip())
             if preposition == _VANTAGE:
                 unsaid += [one.word for one in beside]
                 continue
@@ -204,6 +214,20 @@ def _goes_with(head: str | None, all_heads: bool) -> tuple[str, ...]:
 def _says_whose(stretch: Sequence[str], beside: Sequence[_Beside]) -> bool:
     mine = not FIRST_PERSON.isdisjoint(stretch)
     return mine and any(one.narrows is None for one in beside)
+
+
+def _is_ours(stretch: Sequence[str], lexicon: Lexicon) -> bool:
+    # "Our garden" is the one at home even when the garden is the subject; "our city trip" is a
+    # trip.
+    return not FIRST_PERSON.isdisjoint(stretch[:-1]) and lexicon.is_place(stretch[-1])
+
+
+def _says_home(preposition: str, stretch: Sequence[str]) -> bool:
+    # "The snow at home": the homes prove it, and no caption says it. "On the house" is a roof.
+    if preposition not in _AT_A_PLACE:
+        return False
+    mine = not FIRST_PERSON.isdisjoint(stretch)
+    return any(word in HOMES and (mine or word != "place") for word in stretch)
 
 
 def _reasons(shown: Collection[str], unsaid: Sequence[str]) -> tuple[Reason, ...]:

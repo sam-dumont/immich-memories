@@ -44,14 +44,14 @@ _NEGATION: frozenset[str] = _folded(
     {
         "no", "not", "without", "none", "except", "excluding",  # en
         "sans", "pas", "aucun", "aucune", "sauf", "excepte", "hormis",  # fr
-        "zonder", "geen",  # nl
-        "ohne", "kein", "keine", "keinen", "ausser",  # de
+        "zonder", "geen", "niet",  # nl
+        "ohne", "kein", "keine", "keinen", "ausser", "nicht",  # de
         "sin", "ningun", "ninguna", "ninguno", "excepto",  # es
         "senza", "nessun", "nessuna", "nessuno", "tranne",  # it
-        "sem", "nenhum", "nenhuma",  # pt-BR, pt-PT
+        "sem", "nenhum", "nenhuma", "não",  # pt-BR, pt-PT
         "bez", "zadnych", "zadnego", "nie", "oprocz",  # pl (bez also in cs)
         "kromě", "žádný", "žádná", "žádné", "žádní", "žádných", "žádného",  # cs
-        "utan", "ingen", "inga", "behalve",  # sv (and nl)
+        "utan", "ingen", "inga", "behalve", "inte",  # sv (and nl)
         "без", "нет", "никаких", "кроме",  # ru
     }
 )  # fmt: skip
@@ -69,9 +69,14 @@ _NEGATION_ALSO_COMPANY: frozenset[str] = _folded(
         "nadie",  # es
         "nessuno",  # it
         "ninguem",  # pt-BR, pt-PT
-        "nikt",  # pl
+        "nikt",
+        "nikogo",  # pl
+        "nikdo",
+        "nikoho",  # cs
+        "keiner",  # de
         "ingen",  # sv (also a pure marker: "inga" is the plural form used before a noun)
-        "никто",  # ru
+        "никто",
+        "никого",  # ru
     }
 )
 
@@ -96,6 +101,16 @@ _EXCLUSIVE: frozenset[str] = _folded(
         "только",  # ru
     }
 )
+
+# Articles in every spaced locale, so none is offered, or kept, as a thing of its own.
+_ARTICLES = frozenset(
+    {
+        "le", "la", "les", "un", "une", "des", "du", "de",  # fr
+        "het", "een", "der", "die", "das", "den", "dem", "ein", "eine", "einen",  # nl, de
+        "el", "los", "las", "una", "il", "lo", "gli", "i", "uno",  # es, it
+        "o", "os", "a", "as", "um", "uma", "en", "ett",  # pt, sv
+    }
+)  # fmt: skip
 
 # "And", "or" and "nor" between two names a negation asks away: read only there, as several are
 # another word elsewhere (Dutch "en", French "en").
@@ -220,35 +235,22 @@ _BARE_PEOPLE_WORDS: frozenset[str] = _folded(
         "nessuno",
         "ninguem",
         "nikt",
+        "nikogo",
+        "nikdo",
+        "nikoho",
+        "keiner",
         "никто",
+        "никого",
+        # After a negation, any person at all: "without anyone".
+        "anyone",
+        "anybody",
+        "someone",
+        "somebody",
     }
 )
-# A relational plural still asks for company positively ("with friends"): it names a group
-# the request itself picked out, unlike the bare noun above.
-_RELATIONAL_WORDS: frozenset[str] = _folded(
+# Grandparents: a specific relation, counted the same way "friends"/"family" are.
+_GRANDPARENT_WORDS: frozenset[str] = _folded(
     {
-        "friends",
-        "friend",
-        "family",
-        "guests",
-        "visitors",  # en
-        "amis",
-        "ami",
-        "famille",  # fr
-        "vrienden",
-        "familie",  # nl, de (same spelling)
-        "freunde",  # de
-        "amigos",
-        "familia",  # es, pt-BR, pt-PT
-        "amici",
-        "famiglia",  # it
-        "przyjaciele",
-        "rodzina",  # pl
-        "vanner",
-        "familj",  # sv
-        "друзья",
-        "семья",  # ru
-        # Grandparents: a specific relation, counted the same way "friends"/"family" are.
         "grandpa",
         "grandma",
         "grandfather",
@@ -271,6 +273,33 @@ _RELATIONAL_WORDS: frozenset[str] = _folded(
         "farmor",  # sv
         "дедушка",
         "бабушка",  # ru
+    }
+)
+# A relational plural still asks for company positively ("with friends"): it names a group
+# the request itself picked out, unlike the bare noun above.
+_RELATIONAL_WORDS: frozenset[str] = _GRANDPARENT_WORDS | _folded(
+    {
+        "friends",
+        "friend",
+        "family",
+        "guests",
+        "visitors",  # en
+        "amis",
+        "ami",
+        "famille",  # fr
+        "vrienden",
+        "familie",  # nl, de (same spelling)
+        "freunde",  # de
+        "amigos",
+        "familia",  # es, pt-BR, pt-PT
+        "amici",
+        "famiglia",  # it
+        "przyjaciele",
+        "rodzina",  # pl
+        "vanner",
+        "familj",  # sv
+        "друзья",
+        "семья",  # ru
     }
 )
 # An absolute positive pronoun ("everyone"): the opposite of "nobody", always a people word
@@ -563,6 +592,21 @@ def is_specific_relation(token: str) -> bool:
     """Whether the token names one relation ("grandpa", "friends"), not everyone: said
     against "everyone", it carves a person out of the group (#2072)."""
     return _fold(token) in _RELATIONAL_WORDS
+
+
+def is_grandparent(token: str) -> bool:
+    """Whether the token is a grandparent ("oma", "grandpa"): one person, whoever has the role."""
+    return _fold(token) in _GRANDPARENT_WORDS
+
+
+def is_conjunction(token: str) -> bool:
+    """Whether the token joins two clauses ("and", "with"), in any spaced locale."""
+    return _fold(token) in _CONJUNCTIONS
+
+
+def is_article(token: str) -> bool:
+    """Whether the token is an article in any spaced locale, never a word of its own."""
+    return token.lower().rstrip("'’") in _ARTICLES
 
 
 def cjk_locale_of(text: str) -> str | None:

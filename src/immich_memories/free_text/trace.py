@@ -11,6 +11,8 @@ import copy
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from immich_memories.free_text.facts import PICTURE_WORDS
+from immich_memories.free_text.function_words import is_function_word
 from immich_memories.free_text.handoff import Film, verdict_of
 from immich_memories.free_text.library import LibraryPerson
 from immich_memories.free_text.linking import Reason
@@ -47,7 +49,7 @@ def trace_blocks(
     steps = [f"{step.name}: {step.reason.line()}" for step in pool.funnel]
     occasion = [f"one occasion? {pool.occasion.line()}"] if pool.occasion else []
     blocks = [
-        ("READING", _reading(translation.reading)),
+        ("READING", [*_reading(translation.reading), *_unread(translation)]),
         ("WHO", _said(translation.who.reasons) or ["nothing said -> anyone"]),
         ("WHEN", _said(translation.when.reasons)),
         ("WHERE", _said(translation.where.reasons)),
@@ -114,6 +116,20 @@ def _reading(reading: Reading) -> list[str]:
         for n, answer in enumerate(reading.answers, 1)
     ]
     return [f"{_READ_RULE} -> {agreed}", *answers]
+
+
+def _unread(translation: Translation) -> list[str]:
+    """The words no part took, said so that none is lost in silence, nor guessed at."""
+    reading = translation.reading
+    taken = {word for part in PARTS for span in getattr(reading, part) for word in words_of(span)}
+    # What is asked away was taken out of the reading before it was linked.
+    taken |= set(words_of(translation.left_out.removed)) | translation.who.words
+    left = [
+        word
+        for word in dict.fromkeys(words_of(reading.request))
+        if word not in taken and word not in PICTURE_WORDS and not is_function_word(word)
+    ]
+    return [f'your words "{", ".join(left)}" -> nothing (no part took them)'] if left else []
 
 
 def _parts(said: Mapping[str, Sequence[str]]) -> str:

@@ -86,6 +86,10 @@ PICTURE_WORDS = _ORDINARY.union(
 )
 
 
+# The film's own pictures ("nobody in the photos"): never a kind the request asks for or away.
+THE_PICTURES = _ORDINARY | {"image", "images", "film", "films", "movie", "movies"}
+
+
 def _fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in decomposed if not unicodedata.combining(c))

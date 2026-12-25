@@ -23,6 +23,7 @@ from immich_memories.config.models.automation import TripsConfig
 from immich_memories.free_text import caption_words
 from immich_memories.free_text.companions import UNSAID, Shown
 from immich_memories.free_text.exclusions import LeftOut
+from immich_memories.free_text.faceless import FaceReader, faceless
 from immich_memories.free_text.facts import (
     LibraryFacts,
     TripRules,
@@ -122,6 +123,8 @@ class _Funnel:
         # captions could not tell: both belong in the verdict, so nothing is widened in silence.
         self.together: list[str] = []
         self.unsaid = ""
+        # Who the request also names and nobody is: said with every verdict.
+        self.unknown: tuple[str, ...] = ()
         self.one_occasion = False
         self.occasion: Reason | None = None
         self.day: date | None = None
@@ -139,14 +142,6 @@ class PrintedText(Protocol):
 
     def pictures_reading(self, text: str) -> frozenset[str]:
         """The ids of the pictures whose printed text holds `text`."""
-        ...
-
-
-class FaceReader(Protocol):
-    """Immich's face detection, for pictures whose faces no preparation read (#2327)."""
-
-    def face_counts(self, asset_ids: Sequence[str]) -> Mapping[str, int]:
-        """How many faces each picture holds; a picture whose read failed is left out."""
         ...
 
 
@@ -175,6 +170,7 @@ def build_pool(
     picture is judged by its caption alone, and the trace says how many were.
     """
     funnel = _Funnel(view.pictures)
+    funnel.unknown = (*translation.who.unplaced, *translation.who.unproven)
     gone = translation.left_out.besides(translation.subject.heads)
     _when(funnel, translation.when)
     _present(funnel, translation.who, view, face_accounts, picture_accounts)
@@ -197,6 +193,7 @@ def build_pool(
         if leaves_out:
             _dated_day(funnel, translation.when, before)
     _company(funnel, translation.who, lexicon, faces)
+    _described(funnel, translation.who, lexicon)
     return _verdict(
         funnel,
         tuple(dict.fromkeys((*gone.phrases, *_company_exclusions(translation.who, view)))),
@@ -215,6 +212,17 @@ def undated_pool(view: LibraryView, when: WhenLink) -> Pool:
         "someone's age instead"
     )
     return replace(_verdict(funnel), why=why)
+
+
+def nobody_pool(view: LibraryView, who: WhoLink) -> Pool:
+    """No pool for a request about someone the people file does not know: a film of anyone is
+    a film of somebody else."""
+    funnel = _Funnel(view.pictures)
+    why = "; ".join(who.unplaced)
+    rule = "the request is about someone your people file does not have"
+    funnel.keep("who", [], Reason("", rule, why))
+    fix = "give them that role or name in your people, or ask by a name it has"
+    return replace(_verdict(funnel), why=f"{why}: {fix}")
 
 
 def _left_out(funnel: _Funnel, gone: LeftOut) -> None:
@@ -371,8 +379,10 @@ def _occasion(
     funnel.occasion = reason
     if not funnel.one_occasion or translation.when.start or translation.when.end:
         return False
+    who = translation.who
+    belongs = [person for person in who.anchors if person not in who.only_whose]
     found = occasion_day(
-        together or funnel.pictures, words, translation.who.anchors, max_gap_days=trips.max_gap_days
+        together or funnel.pictures, words, belongs, max_gap_days=trips.max_gap_days
     )
     said = ", ".join(words)
     if found.many:
@@ -478,7 +488,12 @@ def _printed(funnel: _Funnel, translation: Translation, printed: PrintedText, as
     request = translation.reading.request
     reading = translation.reading
     words, reason = printed_words(
-        request, reading.when, translation.subject, asker, where=reading.where
+        request,
+        reading.when,
+        translation.subject,
+        asker,
+        where=reading.where,
+        who=translation.who.words,
     )
     if not words:
         return False
@@ -545,6 +560,18 @@ def _company(
     funnel.keep("company", kept, Reason(kind, rule, f"{kind} in the photos"))
 
 
+def _described(funnel: _Funnel, who: WhoLink, lexicon: Lexicon) -> None:
+    """Keep the captions naming the people asked for who are nobody of the owner's ("cyclists")."""
+    if not who.described:
+        return
+    words = {form for word in who.described for form in (word, *lexicon.synonyms(word))}
+    named = Shown(who.described[0], frozenset(words))
+    kept = [p for p in funnel.pictures if named.in_caption(p.caption or "", lexicon)]
+    said = ", ".join(who.described)
+    rule = "a word for people that names no one of yours: a caption has to say it"
+    funnel.keep("people named", kept, Reason(said, rule, f"captions naming {said}"))
+
+
 def _names_another_kind(picture: LibraryPicture, kind: str) -> bool:
     # #2072: a performer shot with the audience in frame is still a performer shot -- the
     # crowd is what makes a concert a concert. Only a shot naming no performer at all (an
@@ -571,43 +598,9 @@ def _drop_company(funnel: _Funnel, kind: str, faces: FaceReader | None) -> None:
     kept = [picture for picture in funnel.pictures if not named(picture)]
     rule = f"no caption naming {kind}"
     if kind == "people":
-        kept, faced = _faceless(kept, faces)
+        kept, faced = faceless(kept, faces)
         rule += faced
     funnel.keep("absent company", kept, Reason(kind, rule, f"no {kind} in the photos"))
-
-
-# What neither evidence can rule out, said on every "no people" pool rather than promised away.
-_UNSEEN = "a person no face detector and no caption caught can still be in frame"
-
-
-def _faceless(
-    pictures: Sequence[LibraryPicture], faces: FaceReader | None
-) -> tuple[list[LibraryPicture], str]:
-    """The pictures with no detected face, and the rule's words on how that was known.
-
-    A picture whose faces no preparation read is read now when `faces` can (#2327): unknown is
-    never zero. One that still could not be read stays, judged by its caption, and is counted.
-    """
-    unread = [picture.asset_id for picture in pictures if picture.face_count is None]
-    counts = faces.face_counts(unread) if faces is not None and unread else {}
-    known = [
-        replace(picture, face_count=counts[picture.asset_id])
-        if picture.asset_id in counts
-        else picture
-        for picture in pictures
-    ]
-    kept = [picture for picture in known if not picture.face_count]
-    said = ["no detected face"]
-    if counts:
-        said.append(f"faces read now for {len(counts)} pictures")
-    if unknown := len(unread) - len(counts):
-        said.append(
-            f"{unknown} picture's faces could not be read"
-            if unknown == 1
-            else f"{unknown} pictures' faces could not be read"
-        )
-    said.append(_UNSEEN)
-    return kept, "; " + "; ".join(said)
 
 
 def _subject(
@@ -643,8 +636,11 @@ def _subject(
     # Another name for the subject is a guess about what the request means: it counts only as
     # what the caption is about, never as a place it merely mentions ("a toy on the beach"
     # is no scenery, #2125).
-    about |= {p.asset_id for p in funnel.pictures if is_about(p.caption, inferred, excluded)}
+    about |= {
+        p.asset_id for p in funnel.pictures if is_about(p.caption, inferred, excluded, lexicon)
+    }
     about |= _shown_beside(funnel.pictures, subject, asked, lexicon)
+    about |= _doing_it(funnel.pictures, subject.main, lexicon)
     kept = [p for p in funnel.pictures if p.asset_id in about or p.asset_id in funnel.anchors]
     rule = "caption grammar: a thing is the caption's subject, a scene counts anywhere"
     if inferred:
@@ -656,6 +652,15 @@ def _subject(
     funnel.keep(
         "subject", kept, Reason(", ".join(phrases), rule, f"captions about {', '.join(phrases)}")
     )
+
+
+def _doing_it(
+    pictures: Sequence[LibraryPicture], main: Sequence[str], lexicon: Lexicon
+) -> set[str]:
+    """The pictures whose caption says the act another way: "a hiker" for "mountain hikes",
+    whoever the caption is about."""
+    act = Shown(" ".join(main), frozenset().union(*(lexicon.doings(word) for word in main)))
+    return {p.asset_id for p in pictures if act.in_caption(p.caption or "", lexicon)}
 
 
 def _shown_beside(
@@ -750,6 +755,8 @@ def _verdict(
         why = f"{'; '.join(funnel.together)}; {why}"
     if funnel.unsaid:
         why = f"{funnel.unsaid}; {why}"
+    if funnel.unknown:
+        why = f"{'; '.join(funnel.unknown)}; {why}"
     return Pool(
         pictures=tuple(kept),
         funnel=tuple(funnel.steps),

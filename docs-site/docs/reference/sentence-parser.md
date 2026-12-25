@@ -58,15 +58,24 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      household: name the people when you mean a different group.
    - A name or a role from your people registry means that face, as Immich recognised it. A role
      word reaches the role it belongs to: "my son" or "my daughter" is the person registered as
-     your child.
-   - A plural word for people ("friends", "kids") asks for company: a caption naming people, or
+     your child, "my sisters" is every sister, "my parents" is your mother and your father. In
+     another language the model puts the words for people in English first, so "mon fils" and
+     "min son" find the same person as "my son".
+   - A relative, someone you call yours ("our neighbour") or a name that nobody in your registry
+     has is **not possible**: "nobody in your people has the role daughter". It never becomes a
+     film of anyone. "My son and my daughter" with no daughter registered is a film of your son,
+     and the verdict says who is missing. Someone you leave out and nobody has can only be left
+     out by the caption, and the verdict says that too.
+   - Other words for people ("cyclists", "a fisherman") have to be in the caption.
+   - A plural or a group ("friends", "kids", "the family") asks for company: a caption naming people, or
      the specific kind when the word is specific (children, teens, performers). A word list
      covers this in all 14 supported languages, because a dictionary lookup misses irregular
      plurals like "humans".
    - "No", "without" and each language's own negation word turn that company into an absence
      instead of a requirement: "landscapes, no humans" drops any picture with a face or a
      caption naming a person, "sans les enfants" drops children instead of requiring
-     them. A person in a caption is a word on a list kept by hand ("runners", "someone",
+     them. However you say nobody ("without anyone", "pas de monde", "bez nikogo"), it is the same
+     check. A person in a caption is a word on a list kept by hand ("runners", "someone",
      "individuals", "a bride"), since the dictionary also files "fields" and "village" under
      people. Preparation only reads faces on pictures that name somebody, so a "no people"
      request reads the rest from Immich on the spot, once, and keeps the answer. A picture
@@ -106,7 +115,8 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    occasions, or one that lasted longer ("our honeymoon"), keep every day since.
 4. **Where.** The model votes one place per phrase among the options code builds: anywhere, a
    home, near home, away on a trip. A place a photo can show ("at the park", "on the beach") is
-   part of the subject, so captions prove it, not this vote. "In our garden" asks both. One
+   part of the subject, so captions prove it, not this vote. "Our garden" and "the snow at home"
+   ask both, in every language. One
    particular place at home has to be proven by GPS. A trip or holidays with nothing else to show
    ("our trip in 2024") is the pictures taken away from home, no question asked.
 5. **What.** The head noun of each phrase ("bread" in "bread making", "park" in "at the park with
@@ -120,13 +130,22 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    Captions are written in English, and so is the dictionary that finds the head. A subject
    phrase whose head no caption uses, or with a word the dictionary doesn't know ("la plage",
    "der Wald im Nebel"), is first put in English by the model, whole, and the head is read from
-   that ("the forest in the fog": forest). WordNet adds the other everyday names and the thing's
+   that ("the forest in the fog": forest). One word in the request that no dictionary, caption or
+   name explains does the same for every phrase. A function word ("just", "this", "last") is never
+   the head, a word printed in the photos or something to leave out, and neither is a word already
+   used for the date, the person or the place. "Photos in March 2024" has no subject: it is
+   everything from that month. WordNet adds the other everyday names and the thing's
    own kinds and parts, and the model votes which one is the main subject. For a thing, the
    model also picks the caption subjects that name it too ("kitten" for a cat), kept when all
-   three answers agree; a place or an
+   three answers agree and the dictionary doesn't know it as something else ("apple" for
+   strawberries, "pot" for flowers); a place or an
    activity keeps WordNet's names only, since the model offers the setting around it
    ("landscape" for a beach). A thing has to be what the caption is about ("a
-   loaf of bread on a rack" yes, "a toddler holding toast" no). A place, a scene or something
+   loaf of bread on a rack" yes, "a toddler holding toast" no). What a container, a group or a
+   field holds counts as well: "a bouquet of flowers", "a vase with flowers" and "a field of
+   flowers" are flowers, "a flower-patterned dress" and "a vase with flowers painted on it" are not.
+   An act counts by the person doing it and by its verb: "mountain hikes" takes "a hiker on a
+   mountain trail" and "two people hiking". So does a bike ("a cyclist"). A place, a scene or something
    people do counts anywhere in the caption, since captions put the people first ("kids playing
    in a park"). A name the model added only counts as what the caption is about: a scenery
    film takes "a sandy beach under a blue sky", not "a toy bucket on the beach". A word printed in the photos (a club's name on the jerseys, read by Immich's OCR)
@@ -152,7 +171,7 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    What follows a negation ("no", "without", "sans", "ohne") is read before any of this. The model
    picks which of those words you want left out, they are put in English when they aren't, and
    they never count as the subject, a place or a kind of picture to look for: "Christmas without
-   the dog" is a Christmas film. A picture whose caption shows one is dropped, in either number,
+   the dog" is a Christmas film. In "nobody in the photos", the photos themselves stay. A picture whose caption shows one is dropped, in either number,
    and so is one from a place, a kind of picture or a sharpness you asked away ("except
    &lt;a town&gt;", "no videos", "not blurry"), or from the months of a season you
    asked away ("not in winter"). The trace has a LEFT OUT line. In Japanese,
@@ -232,7 +251,7 @@ language you typed the sentence in: an English sentence in a French-titled film 
 French title.
 
 `POOL` is the funnel: how many pictures were left after each filter. When a film is wrong, this
-line usually says where. A subject count of 3 means the captioner never writes your word. A count
+line usually says where. Words no part took are listed under `READING`, and nothing guesses at them. A subject count of 3 means the captioner never writes your word. A count
 that barely moves means the filter did nothing.
 
 `VERDICT` is one of five:

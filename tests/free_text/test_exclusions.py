@@ -11,10 +11,11 @@ import pytest
 from immich_memories.free_text.handoff import CatalogueEvent, Film, film_for
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPerson, LibraryPicture, LibraryView
-from immich_memories.free_text.linking import Household, WhoLink, link_who
+from immich_memories.free_text.linking import Household, WhoLink
+from immich_memories.free_text.people import link_who
 from immich_memories.free_text.trace import explain
 from immich_memories.free_text.translate import Ask, translate
-from tests.free_text.banked import BankedAsker, QuestionAsker
+from tests.free_text.banked import QuestionAsker
 
 ADA = LibraryPerson("p-ada", "Ada Example", None, date(1990, 6, 15))
 BO = LibraryPerson("p-bo", "Bo Example", "partner", date(1991, 2, 1))
@@ -199,8 +200,10 @@ def test_a_request_that_only_leaves_out_reads_captions_first(lexicon: Lexicon) -
 
 
 def _who(request: str, lexicon: Lexicon, *spans: str) -> WhoLink:
-    # WHY: stands in for the model server; an empty bank fails any question asked.
-    return link_who(request, spans, HOUSEHOLD, lexicon, BankedAsker())
+    # WHY: stands in for the model server, which only puts "notre" in English; any other
+    # question fails the test.
+    asker = QuestionAsker({"Say who the phrase means": {"english": "our"}})
+    return link_who(request, spans, HOUSEHOLD, lexicon, asker)
 
 
 @pytest.mark.parametrize(
@@ -327,3 +330,49 @@ def test_a_season_left_out_is_no_time_to_look_in_and_its_months_go(lexicon: Lexi
     assert not asked.translation.when.unread
     assert set(film.asset_ids) == {"summer-2021", "summer-2022", "summer-2023", "bathers"}
     assert not any("season or month" in q or "gave no dates" in q for q in questions)
+
+
+def test_the_photos_nobody_is_in_are_not_left_out_themselves(lexicon: Lexicon) -> None:
+    asked, film, _ = _asked(
+        "the park, no humans on the pictures",
+        ["the park"],
+        lexicon,
+        *(_picture(f"empty-{n}", f"2024-0{n}-04", "A bench in a park") for n in range(1, 6)),
+        _picture("busy", "2024-05-09", "A man in a park", face_count=1),
+        gone=["pictures"],
+        **{"captions are written in English": {"reason": "banked", "english": "pictures"}},
+    )
+
+    assert asked.translation.left_out.phrases == ()
+    assert set(film.asset_ids) == {f"empty-{n}" for n in range(1, 6)}
+
+
+@pytest.mark.parametrize(
+    ("request_text", "what", "gone", "english"),
+    [
+        ("the park without anyone", "the park", None, None),
+        ("le parc, pas de monde", "le parc", "de monde", "no people"),
+        ("der Park ohne jemanden", "der park", "jemanden", "anyone"),
+        ("parken utan folk", "parken", "folk", "people"),
+        ("park bez nikogo", "park", None, None),
+    ],
+)
+def test_every_way_of_saying_nobody_checks_the_faces(
+    lexicon: Lexicon, request_text: str, what: str, gone: str | None, english: str | None
+) -> None:
+    """A face the caption does not mention is somebody, whatever words asked them away."""
+    asked, film, _ = _asked(
+        request_text,
+        [what],
+        lexicon,
+        *(_picture(f"empty-{n}", f"2024-0{n}-04", "A bench in a park") for n in range(1, 6)),
+        _picture("busy", "2024-05-09", "A bench in a park", face_count=1),
+        gone=[gone] if gone else [],
+        **{
+            f'"phrase": "{gone}"': {"reason": "banked", "english": english},
+            "captions are written in English": {"reason": "banked", "english": "the park"},
+        },
+    )
+
+    assert asked.translation.who.absent_company == "people"
+    assert set(film.asset_ids) == {f"empty-{n}" for n in range(1, 6)}

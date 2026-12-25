@@ -102,6 +102,13 @@ season; "the lake in summer" is every summer you have, and only the summers. The
 If you name a time it can't date ("the day before the storm"), there is no film: the preview quotes
 the words it didn't get. Write a year, a month or a season instead.
 
+## Saying who
+
+A name or a role from your people registry works in every supported language: "my son", "mon fils"
+and "min son" are the same person. If nobody has that role or name, there is no film and the preview
+says so ("nobody in your people has the role daughter"). Add the role in your people, or use a name
+it knows.
+
 ## Saying what
 
 Every word a photo can show counts: "the city at night" needs a city and a night in the caption,

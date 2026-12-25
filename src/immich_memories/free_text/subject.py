@@ -12,10 +12,12 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import pairwise
 
 from immich_memories.free_text.companions import HOMES, CaptionWords, Companions, Shown, companions
 from immich_memories.free_text.facts import PICTURE_WORDS
+from immich_memories.free_text.function_words import FUNCTION_WORDS
 from immich_memories.free_text.lexicon import Lexicon, Relative
 from immich_memories.free_text.linking import (
     FIRST_PERSON,
@@ -25,7 +27,8 @@ from immich_memories.free_text.linking import (
     Reason,
     time_cut,
 )
-from immich_memories.free_text.negation import is_skip_word, request_kind_of
+from immich_memories.free_text.negation import is_exclusive, is_skip_word, request_kind_of
+from immich_memories.free_text.people import is_unknown, unknown_words
 from immich_memories.free_text.reading import (
     Asker,
     Reading,
@@ -86,9 +89,22 @@ class SubjectWords:
     travels: bool = False
 
 
-def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> SubjectWords:
-    """The head noun of each coordinated part of the what-spans, by grammar and WordNet."""
-    skipped = GLUE | PICTURE_WORDS | people_words(reading, household, lexicon)
+def subject_words(
+    reading: Reading,
+    household: Household,
+    lexicon: Lexicon,
+    *,
+    proven: Collection[str] = (),
+    only_when: bool = False,
+) -> SubjectWords:
+    """The head noun of each coordinated part of the what-spans, by grammar and WordNet.
+
+    `proven` words are already the date or the place, so none of them heads a phrase;
+    `only_when` says a lone period of time ("weekends") is no subject either, as the request's
+    dates or its people are the film.
+    """
+    skipped = FUNCTION_WORDS | PICTURE_WORDS | people_words(reading, household, lexicon)
+    skipped |= set(proven)
     heads: list[str] = []
     found: list[str] = []
     reasons: list[Reason] = []
@@ -99,6 +115,10 @@ def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> S
         uncut = _parts(span)
         for number, whole in enumerate(cut):
             head, activity, why = _part_head(whole, skipped, lexicon)
+            if head and only_when and lexicon.is_calendar(head[0]):
+                rule = "a period of time, and nothing else to show: dates and faces choose"
+                why = [Reason(" ".join(whole), rule, "no subject")]
+                head, activity = [], []
             reasons += why
             if head and lexicon.is_travel(head[0]):
                 travels = True
@@ -206,7 +226,7 @@ def _head_phrase(part: Sequence[str], skipped: frozenset[str], lexicon: Lexicon)
 def _names_a_thing(word: str, lexicon: Lexicon) -> bool:
     if _is_container(word, lexicon):
         return False
-    return bool(lexicon.noun_base(word) or lexicon.verb_base(word) or _unknown(word, lexicon))
+    return bool(lexicon.noun_base(word) or lexicon.verb_base(word) or is_unknown(word, lexicon))
 
 
 def _is_container(word: str, lexicon: Lexicon) -> bool:
@@ -225,6 +245,8 @@ def _container_modifier(words: Sequence[str], head: list[str], lexicon: Lexicon)
             return None
     else:
         return None
+    # "In" is an adjective to WordNet: "photos in March" is no film of "in".
+    words = [word for word in words if word not in FUNCTION_WORDS]
     return next((word for word in reversed(words) if lexicon.is_adjective(word)), None)
 
 
@@ -238,7 +260,7 @@ def _naming_a_thing(nouns: list[str], lexicon: Lexicon) -> list[str]:
 
 def _head_of(words: Sequence[str], lexicon: Lexicon) -> tuple[list[str], list[str]]:
     # A word WordNet does not hold is a noun, as in caption grammar: "app" is newer than 2006.
-    nouns = [word for word in words if lexicon.noun_base(word) or _unknown(word, lexicon)]
+    nouns = [word for word in words if lexicon.noun_base(word) or is_unknown(word, lexicon)]
     nouns = _naming_a_thing(nouns, lexicon)
     # "bread making": the -ing word names the doing and the noun before it what is photographed;
     # the making itself adds nothing (a maker is no subject).
@@ -262,14 +284,6 @@ def _head_of(words: Sequence[str], lexicon: Lexicon) -> tuple[list[str], list[st
 
 def _is_doing(word: str, lexicon: Lexicon) -> bool:
     return word.endswith("ing") and lexicon.verb_base(word) is not None
-
-
-def _unknown(word: str, lexicon: Lexicon) -> bool:
-    return (
-        word.isalpha()
-        and not (lexicon.noun_base(word) or lexicon.verb_base(word))
-        and not lexicon.is_adjective(word)
-    )
 
 
 def people_words(reading: Reading, household: Household, lexicon: Lexicon) -> frozenset[str]:
@@ -347,6 +361,7 @@ def build_subject(
     asker: Asker,
     *,
     dated: bool = False,
+    somebody: bool = False,
     named: Collection[str] = (),
 ) -> Subject:
     """The request's subject: its own words by grammar, the main subject by the model's vote.
@@ -361,25 +376,32 @@ def build_subject(
 
     Everything else the request asks to see narrows it (`companions`), whichever part the
     reading filed it under: "the city at night" is a city and a night. `dated` says the
-    request's dates are known, so a feast is a day and not a look; `named` are the words the
-    library's place names prove.
+    request's dates are known, so a feast is a day and not a look; `somebody` that it is about
+    someone recognised by their face; `named` are the words the library's place names prove.
     """
     index = CaptionWords(captions)
     placed = frozenset(named)
-    if dated:
-        # The dates already read these words; alone they call for no translation.
-        named = {*named, *(word for span in reading.when for word in words_of(span))}
+    proven, timed = _already_read(reading, placed, lexicon, dated=dated)
     whole, others = _whole_phrases(reading, dated=dated)
-    english, written, read_in_english = in_caption_language(
-        replace(reading, what=whole), household, index, lexicon, asker, named=named
+    in_english = partial(
+        in_caption_language,
+        household=household,
+        index=index,
+        lexicon=lexicon,
+        asker=asker,
+        proven=proven,
+        foreign=_in_another_language(reading, household, index, lexicon, named=placed),
     )
+    # The dates already read these words; alone they call for no translation.
+    named = {*named, *timed}
+    english, written, read_in_english = in_english(replace(reading, what=whole), named=named)
     # Home and the calendar are proven without captions, so nothing asks what they mean here.
-    proven = {word for phrase in others for word in words_of(phrase) if _proven(word, lexicon)}
-    around, written_around, around_in_english = in_caption_language(
-        replace(reading, what=others), household, index, lexicon, asker, named={*named, *proven}
+    settled = {word for phrase in others for word in words_of(phrase) if _proven(word, lexicon)}
+    around, written_around, around_in_english = in_english(
+        replace(reading, what=others), named={*named, *settled}
     )
     written = tuple(dict.fromkeys((*written, *written_around)))
-    found = subject_words(english, household, lexicon)
+    found = subject_words(english, household, lexicon, proven=proven, only_when=dated or somebody)
     reasons = [*found.reasons, *read_in_english, *around_in_english]
     beside = _beside(found, around, reading, household, index, lexicon, dated=dated, named=placed)
     reasons += beside.reasons
@@ -395,14 +417,7 @@ def build_subject(
         )
     main = _qualities(reading.request, main, index, lexicon, asker, reasons)
     extent, kind = _extent(reading.request, main, relatives, candidates, lexicon, asker, reasons)
-    for head in found.heads:
-        if lexicon.is_adjective(head) and not lexicon.noun_base(head):
-            forms = {head} | lexicon.derived_nouns(head)
-            if forms.intersection(main):
-                extent.extend(sorted(forms - set(main) - set(extent)))
-    # "the snow" is also "snowy" in a caption (#2140): its adjective forms are the subject too.
-    for noun in main:
-        extent.extend(sorted(lexicon.derived_adjectives(noun) - set(main) - set(extent)))
+    _add_forms(extent, found.heads, main, lexicon)
     return Subject(
         heads=found.heads,
         words=found.words,
@@ -417,6 +432,30 @@ def build_subject(
         votes=dict(votes),
         reasons=tuple(reasons),
     )
+
+
+def _add_forms(
+    extent: list[str], heads: Sequence[str], main: Sequence[str], lexicon: Lexicon
+) -> None:
+    for head in heads:
+        if lexicon.is_adjective(head) and not lexicon.noun_base(head):
+            forms = {head} | lexicon.derived_nouns(head)
+            if forms.intersection(main):
+                extent.extend(sorted(forms - set(main) - set(extent)))
+    # "the snow" is also "snowy" in a caption (#2140): its adjective forms are the subject too.
+    for noun in main:
+        extent.extend(sorted(lexicon.derived_adjectives(noun) - set(main) - set(extent)))
+
+
+def _already_read(
+    reading: Reading, placed: Collection[str], lexicon: Lexicon, *, dated: bool
+) -> tuple[set[str], set[str]]:
+    """The words the date or the place already uses, so none of them is what the photos show, and
+    every word of the request's dates."""
+    timed = {word for span in reading.when for word in words_of(span)} if dated else set()
+    shown = {word for span in reading.what for word in words_of(span)}
+    proven = {word for word in timed if _only_dates(word, lexicon, shown)}
+    return proven | {word for word in placed if not lexicon.is_common_word(word)}, timed
 
 
 def _whole_phrases(reading: Reading, *, dated: bool) -> tuple[tuple[str, ...], tuple[str, ...]]:
@@ -443,6 +482,32 @@ def _whole_phrases(reading: Reading, *, dated: bool) -> tuple[tuple[str, ...], t
     whole += [span for span in reading.what if not covered(tokens, (span,))]
     others = [phrase for run, phrase in joined if not run & what and (run & where or not dated)]
     return tuple(whole), tuple(others)
+
+
+def _only_dates(word: str, lexicon: Lexicon, shown: Collection[str]) -> bool:
+    """Whether a word of the request's dates says nothing else: "août" and "March" do, a "night"
+    is also what a photo shows, and so is a "wedding" the reading filed there too."""
+    if is_unknown(word, lexicon) or lexicon.is_calendar(word):
+        return True
+    return word not in shown and not lexicon.is_time_of_day(word)
+
+
+def _in_another_language(
+    reading: Reading,
+    household: Household,
+    index: CaptionWords,
+    lexicon: Lexicon,
+    *,
+    named: Collection[str],
+) -> bool:
+    """Whether the request holds a word no English dictionary, caption or name explains.
+
+    One such word puts every phrase in English: "la mer en août" is known word by word to an
+    English dictionary, all but the month.
+    """
+    skipped = PICTURE_WORDS | people_words(reading, household, lexicon) | set(named)
+    unknown = unknown_words(reading.request, lexicon)
+    return any(word not in skipped and not index.writes(word) for word in unknown)
 
 
 def _proven(word: str, lexicon: Lexicon) -> bool:
@@ -475,6 +540,8 @@ def in_caption_language(
     asker: Asker,
     *,
     named: Collection[str] = (),
+    proven: Collection[str] = (),
+    foreign: bool = False,
 ) -> tuple[Reading, tuple[str, ...], tuple[Reason, ...]]:
     """The what-phrases in English, the captions' language, before the grammar picks their head.
 
@@ -482,28 +549,28 @@ def in_caption_language(
     ("la", lanthanum) and the head goes wrong (#3199). A phrase whose head no caption writes,
     or that holds a word no caption writes and WordNet does not know, is put in English by the
     reader once, and the grammar reads its answer (#2136). A caption word counts in its WordNet
-    noun forms, kinds and parts too. The phrase's own words come back as written, so a place
-    phrase or a printed-text question never reads them as something else.
+    noun forms, kinds and parts too. In a request known to be in another language (`foreign`)
+    every phrase with a word of its own is put in English. The phrase's own words come back as
+    written, so a place phrase or a printed-text question never reads them as something else.
     """
-    skipped = GLUE | PREPOSITIONS | PICTURE_WORDS | people_words(reading, household, lexicon)
+    skipped = FUNCTION_WORDS | PICTURE_WORDS | people_words(reading, household, lexicon)
     skipped |= set(named)
     what: list[str] = []
     written: list[str] = []
     reasons: list[Reason] = []
     for span in reading.what:
         said = words_of(span)
-        heads = subject_words(replace(reading, what=(span,)), household, lexicon).heads
-        foreign = [
-            word
-            for word in said
-            if (
-                (word in heads and word not in named)
-                or (_unknown(word, lexicon) and word not in skipped)
-            )
-            and not is_skip_word(word)
-            and not any(index.knows(form) for form in _forms(word, lexicon))
-        ]
-        english = english_phrase(reading.request, span, asker) if foreign else None
+        heads = subject_words(
+            replace(reading, what=(span,)), household, lexicon, proven=proven
+        ).heads
+        suspects = {word for word in heads if word not in named}
+        suspects |= {word for word in said if is_unknown(word, lexicon) and word not in skipped}
+        unread = _unwritten(said, suspects, index, lexicon)
+        if foreign and not unread:
+            unread = [word for word in said if word not in skipped and word.isalpha()]
+        # "Bara katten" is only the cat: a small model reads the "bara" as something else.
+        phrase = " ".join(word for word in said if not is_exclusive(word))
+        english = english_phrase(reading.request, phrase, asker) if unread else None
         if not english or words_of(english) == said:
             what.append(span)
             continue
@@ -512,12 +579,25 @@ def in_caption_language(
         reasons.append(
             Reason(
                 span,
-                f"no caption writes {', '.join(foreign)}; the reader put the phrase in "
+                f"no caption writes {', '.join(unread)}; the reader put the phrase in "
                 "English, the captions' language",
                 english,
             )
         )
     return replace(reading, what=tuple(what)), tuple(dict.fromkeys(written)), tuple(reasons)
+
+
+def _unwritten(
+    said: Sequence[str], suspects: Collection[str], index: CaptionWords, lexicon: Lexicon
+) -> list[str]:
+    """The suspect words no caption writes in any of their forms."""
+    return [
+        word
+        for word in said
+        if word in suspects
+        and not is_skip_word(word)
+        and not any(index.knows(form) for form in _forms(word, lexicon))
+    ]
 
 
 def _forms(word: str, lexicon: Lexicon) -> set[str]:

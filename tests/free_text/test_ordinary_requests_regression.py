@@ -16,7 +16,8 @@ import pytest
 from immich_memories.free_text.facts import LibraryFacts
 from immich_memories.free_text.lexicon import Lexicon, load_wordnet
 from immich_memories.free_text.library import LibraryPicture, LibraryView
-from immich_memories.free_text.linking import Household, WhenLink, WhereLink, WhoLink, link_who
+from immich_memories.free_text.linking import Household, WhenLink, WhereLink, WhoLink
+from immich_memories.free_text.people import link_who
 from immich_memories.free_text.pool import Translation, build_pool
 from immich_memories.free_text.reading import Reading
 from immich_memories.free_text.subject import Subject
