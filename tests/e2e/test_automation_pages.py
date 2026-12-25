@@ -64,6 +64,22 @@ def test_suggestions_page_offers_the_discovered_candidates(
     expect(page.get_by_text("No on this day film:", exact=False)).to_be_visible()
 
 
+@pytest.mark.feature("web.suggestions")
+def test_suggestion_reasons_are_in_the_page_language(
+    browser, launch_app_url, stand_in_the_next_year
+):
+    with browser.new_context(locale="fr-FR") as french:
+        page = french.new_page()
+        page.goto(f"{launch_app_url}/app/suggestions")
+        run = page.get_by_role("button", name="Lancer cette suggestion")
+        expect(run.first).to_be_visible(timeout=60_000)
+        page.locator("summary").last.click()
+        expect(page.get_by_text("Pas de film", exact=False).first).to_be_visible()
+        said = page.locator("main").inner_text()
+        for english in ("assets", "film:", "never generated", "most featured", "retrying"):
+            assert english not in said
+
+
 def test_runs_page_reads_the_existing_database(page, launch_app_url, launch_workspace):
     from datetime import datetime
 

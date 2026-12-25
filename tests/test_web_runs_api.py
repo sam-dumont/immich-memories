@@ -68,6 +68,34 @@ def test_each_run_names_every_person_it_was_about(client, config):
     }
 
 
+@pytest.mark.parametrize("memory_type", ["album", "trip"])
+def test_a_film_made_from_an_album_names_it_even_when_the_album_is_a_trip(
+    client, config, memory_type
+):
+    from immich_memories.operations.run_index import attempt_dir_for_run
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    run_id = "20260913_080000_road"
+    save_run(config, run_id, cut=True, memory_type=memory_type)
+    write_cut_titles(
+        attempt_dir_for_run(run_id, store=open_store(config)),
+        title=None,
+        subtitle=None,
+        source=None,
+        preset_params={"album_id": "album-1", "album_name": "The road north"},
+    )
+
+    assert client.get("/api/v1/runs").json()["runs"][0]["album_name"] == "The road north"
+    run = client.get(f"/api/v1/runs/{run_id}").json()
+    assert (run["memory_type"], run["album_name"]) == (memory_type, "The road north")
+
+
+def test_a_run_not_made_from_an_album_names_none(client, config):
+    save_run(config, "20260913_080000_trip", cut=True, memory_type="trip")
+
+    assert client.get("/api/v1/runs").json()["runs"][0]["album_name"] is None
+
+
 def _jpeg(px: int) -> bytes:
     from io import BytesIO
 

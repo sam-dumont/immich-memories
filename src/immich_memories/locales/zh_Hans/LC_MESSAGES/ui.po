@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 00:09+0100\n"
+"POT-Creation-Date: 2026-12-25 01:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -14,6 +14,25 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: web/lib/reasons.ts:67
+#, python-brace-format
+msgid "#{rank} most featured person"
+msgstr "出镜最多的人物第 {rank} 位"
+
+#: web/lib/reasons.ts:66
+#, python-brace-format
+msgid "#{rank} most featured person, {count} assets"
+msgstr "出镜最多的人物第 {rank} 位，{count} 个素材"
+
+#: web/lib/reasons.ts:108
+#, python-brace-format
+msgid "1 year ago on {day}"
+msgstr "1 年前的{day}"
+
+#: web/lib/reasons.ts:109
+msgid "1 year ago today"
+msgstr "1 年前的今天"
 
 #: web/lib/AskPanel.svelte:147
 msgid ""
@@ -54,7 +73,7 @@ msgstr "API 密钥"
 msgid "API version"
 msgstr "API 版本"
 
-#: web/lib/JobPanel.svelte:54
+#: web/lib/JobPanel.svelte:59
 #, python-brace-format
 msgid "About {amount} left overall"
 msgstr "总计剩余约 {amount}"
@@ -74,7 +93,7 @@ msgstr "剪辑方案完成还需约 {amount}"
 msgid "About {amount} until the film is ready"
 msgstr "影片完成还需约 {amount}"
 
-#: web/lib/JobPanel.svelte:42
+#: web/lib/JobPanel.svelte:47
 #, python-brace-format, python-format
 msgid "About {percent}% overall"
 msgstr "总体约 {percent}%"
@@ -83,7 +102,7 @@ msgstr "总体约 {percent}%"
 msgid "Accept all suggestions"
 msgstr "全部接受建议"
 
-#: web/routes/create/+page.svelte:551
+#: web/routes/create/+page.svelte:602
 msgid "Accept forwarded and downloaded media"
 msgstr "接受转发和下载的媒体"
 
@@ -103,7 +122,7 @@ msgstr "添加"
 msgid "Add a relationship"
 msgstr "添加关系"
 
-#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "显示日期"
 
@@ -116,7 +135,7 @@ msgstr "添加 Immich 中没有的人物"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "添加：{include}·排除：{exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:285
+#: web/routes/runs/[run_id]/+page.svelte:286
 msgid "Added"
 msgstr "已添加"
 
@@ -142,15 +161,25 @@ msgstr "额外耗时尚未估算：{phases}。"
 msgid "Advanced: type the expression"
 msgstr "高级：输入表达式"
 
-#: web/routes/create/+page.svelte:389
+#: web/routes/create/+page.svelte:440
 msgid "After a period"
 msgstr "一段时间之后"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:411 web/routes/create/+page.svelte:412
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:462 web/routes/create/+page.svelte:463
 msgid "Album"
 msgstr "相册"
 
-#: web/lib/RenderPanel.svelte:304 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/reasons.ts:44
+#, python-brace-format
+msgid "Album '{album}' has grown from {before} to {count} pictures"
+msgstr "相册“{album}”，素材从 {before} 个增加到 {count} 个"
+
+#: web/lib/reasons.ts:40
+#, python-brace-format
+msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
+msgstr "相册“{album}”，{days} 天的旅行，素材从 {before} 个增加到 {count} 个"
+
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
 msgid "Album name"
 msgstr "相册名称"
 
@@ -212,7 +241,7 @@ msgstr "分析"
 msgid "Animated background"
 msgstr "动态背景"
 
-#: web/routes/create/+page.svelte:426
+#: web/routes/create/+page.svelte:477
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -222,7 +251,7 @@ msgstr "先显示纪念日，其余随后。定时任务只会在纪念日当天
 msgid "Annotation database"
 msgstr "标注数据库"
 
-#: web/routes/create/+page.svelte:398
+#: web/routes/create/+page.svelte:449
 msgid "Another day (MM-DD)"
 msgstr "其他日期 (MM-DD)"
 
@@ -238,14 +267,14 @@ msgstr "任何人"
 msgid "Anyone. Only pictures nothing held back: no detector flag, no private moment."
 msgstr "任何人。仅使用未受限制的画面：没有检测标记，也没有私密时刻。"
 
-#: web/lib/RenderPanel.svelte:198 web/lib/RenderPanel.svelte:204 web/lib/RenderPanel.svelte:213
-#: web/lib/RenderPanel.svelte:236 web/lib/RenderPanel.svelte:242 web/lib/RenderPanel.svelte:248
-#: web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:304 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:543
+#: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
+#: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
+#: web/routes/create/+page.svelte:594
 msgid "As configured"
 msgstr "按配置"
 
-#: web/lib/RenderPanel.svelte:222
+#: web/lib/RenderPanel.svelte:234
 msgid "As generate decides"
 msgstr "由 generate 决定"
 
@@ -263,15 +292,15 @@ msgstr "附上缩略图"
 msgid "Audio"
 msgstr "音频"
 
-#: web/lib/RenderPanel.svelte:205
+#: web/lib/RenderPanel.svelte:217
 msgid "Auto (match the mood)"
 msgstr "自动（配合影片氛围）"
 
-#: web/lib/RenderPanel.svelte:230 web/lib/labels.ts:39
+#: web/lib/RenderPanel.svelte:242 web/lib/labels.ts:39
 msgid "Automatic"
 msgstr "自动"
 
-#: web/lib/RenderPanel.svelte:274
+#: web/lib/RenderPanel.svelte:286
 msgid "Automatic (as configured)"
 msgstr "自动（按配置）"
 
@@ -283,7 +312,11 @@ msgstr "自动（浏览器）"
 msgid "Automation"
 msgstr "自动化"
 
-#: web/routes/suggestions/+page.svelte:60
+#: web/lib/reasons.ts:133
+msgid "Automation is already running."
+msgstr "自动化已在运行。"
+
+#: web/routes/suggestions/+page.svelte:61
 msgid "Automation is already running. Open Runs to follow it."
 msgstr "自动化已在运行。打开任务查看进度。"
 
@@ -291,7 +324,7 @@ msgstr "自动化已在运行。打开任务查看进度。"
 msgid "Autumn"
 msgstr "秋季"
 
-#: web/routes/runs/[run_id]/+page.svelte:311
+#: web/routes/runs/[run_id]/+page.svelte:312
 msgid "Back to pictures"
 msgstr "返回素材"
 
@@ -323,19 +356,29 @@ msgstr "批处理最少请求数"
 msgid "Batch mode"
 msgstr "批处理模式"
 
-#: web/routes/create/+page.svelte:381
+#: web/routes/create/+page.svelte:432
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "生日 (MM-DD；留空则使用 Immich 中的出生日期)"
 
-#: web/routes/create/+page.svelte:380
+#: web/lib/reasons.ts:62
+#, python-brace-format
+msgid "Birthday ({age} years old)"
+msgstr "生日（{age} 岁）"
+
+#: web/lib/reasons.ts:61
+#, python-brace-format
+msgid "Birthday ({age} years old), {count} assets"
+msgstr "生日（{age} 岁），{count} 个素材"
+
+#: web/routes/create/+page.svelte:431
 msgid "Birthday to birthday"
 msgstr "从生日到生日"
 
-#: web/lib/RenderPanel.svelte:214
+#: web/lib/RenderPanel.svelte:226
 msgid "Black"
 msgstr "黑色"
 
-#: web/lib/RenderPanel.svelte:254
+#: web/lib/RenderPanel.svelte:266
 msgid "Blurred background"
 msgstr "模糊背景"
 
@@ -359,7 +402,7 @@ msgstr "缓存"
 msgid "Caches"
 msgstr "缓存"
 
-#: web/lib/JobPanel.svelte:140 web/routes/runs/[run_id]/pool/+page.svelte:211
+#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:211
 msgid "Cancel"
 msgstr "取消"
 
@@ -367,7 +410,7 @@ msgstr "取消"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: web/routes/suggestions/+page.svelte:108
+#: web/routes/suggestions/+page.svelte:109
 msgid "Candidate key"
 msgstr "候选项标识"
 
@@ -379,7 +422,7 @@ msgstr "字幕描述 API 密钥"
 msgid "Caption base URL"
 msgstr "字幕描述基础 URL"
 
-#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "在片段上显示地点"
 
@@ -403,16 +446,16 @@ msgstr "字幕描述超时（秒）"
 msgid "Captions were read; the rules chose this cut."
 msgstr "已读取描述，并按规则选择此剪辑。"
 
-#: web/routes/create/+page.svelte:422 web/routes/create/+page.svelte:427
+#: web/routes/create/+page.svelte:473 web/routes/create/+page.svelte:478
 msgid "Catalogued days"
 msgstr "已收录的日期"
 
-#: web/routes/runs/[run_id]/+page.svelte:320
+#: web/routes/runs/[run_id]/+page.svelte:321
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "更改：{count}"
 
-#: web/routes/suggestions/+page.svelte:110
+#: web/routes/suggestions/+page.svelte:111
 msgid "Check eligibility"
 msgstr "检查是否符合条件"
 
@@ -485,7 +528,7 @@ msgstr "正在检查视频帧是否适合家庭观看"
 msgid "Checks"
 msgstr "检查"
 
-#: web/routes/create/+page.svelte:413
+#: web/routes/create/+page.svelte:464
 msgid "Choose an album"
 msgstr "请选择相册"
 
@@ -493,11 +536,19 @@ msgstr "请选择相册"
 msgid "Choose the owner"
 msgstr "选择所有者"
 
-#: web/routes/create/+page.svelte:337
+#: web/routes/create/+page.svelte:388
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
 msgstr "选择影片要讲述的内容。下方命令会生成剪辑，你可以先检查，再开始渲染。"
+
+#: web/lib/reasons.ts:121
+msgid "Christmas"
+msgstr "圣诞节"
+
+#: web/lib/reasons.ts:120
+msgid "Christmas Eve"
+msgstr "平安夜"
 
 #: web/routes/settings/+page.svelte:134
 msgid "Clear"
@@ -540,7 +591,7 @@ msgstr "编解码器"
 msgid "Codec policy"
 msgstr "编解码器策略"
 
-#: web/routes/create/+page.svelte:556
+#: web/routes/create/+page.svelte:607
 msgid "Command"
 msgstr "命令"
 
@@ -575,7 +626,7 @@ msgstr "确认 {name} 是 {other} 的 {relationship}"
 msgid "Confirm: {statement}"
 msgstr "确认：{statement}"
 
-#: web/routes/create/+page.svelte:342
+#: web/routes/create/+page.svelte:393
 msgid "Connect your Immich server in Settings"
 msgstr "在设置中连接你的 Immich 服务器"
 
@@ -600,11 +651,11 @@ msgstr "缩略图总览"
 msgid "Cooldown (hours)"
 msgstr "冷却时间（小时）"
 
-#: web/lib/JobPanel.svelte:138 web/lib/RunReport.svelte:76
+#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "已复制"
 
-#: web/lib/JobPanel.svelte:138
+#: web/lib/JobPanel.svelte:146
 msgid "Copy as CLI command"
 msgstr "复制为 CLI 命令"
 
@@ -629,15 +680,20 @@ msgstr "无法绘制家谱。"
 msgid "Could not load people."
 msgstr "无法加载人物。"
 
-#: web/lib/RenderPanel.svelte:255
+#: web/lib/reasons.ts:75
+#, python-brace-format
+msgid "Could not read {what} from Immich ({error}); that detector skipped"
+msgstr "无法从 Immich 读取“{what}”（{error}）；已跳过该检测"
+
+#: web/lib/RenderPanel.svelte:267
 msgid "Crop photos around faces"
 msgstr "围绕人脸裁剪照片"
 
-#: web/lib/RenderPanel.svelte:255
+#: web/lib/RenderPanel.svelte:267
 msgid "Crop photos with faces, blur the rest"
 msgstr "有人脸的照片裁剪，其余模糊"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/RenderPanel.svelte:211
 msgid "Crossfade"
 msgstr "交叉淡化"
 
@@ -649,11 +705,11 @@ msgstr "待核对的人物"
 msgid "Custom date range"
 msgstr "自定义时间范围"
 
-#: web/routes/create/+page.svelte:561
+#: web/routes/create/+page.svelte:612
 msgid "Cut"
 msgstr "剪辑"
 
-#: web/routes/runs/[run_id]/+page.svelte:270
+#: web/routes/runs/[run_id]/+page.svelte:271
 msgid "Cut contact sheet"
 msgstr "剪辑缩略图总览"
 
@@ -673,11 +729,11 @@ msgstr "数据库 URL"
 msgid "Database file"
 msgstr "数据库文件"
 
-#: web/routes/create/+page.svelte:378
+#: web/routes/create/+page.svelte:429
 msgid "Day"
 msgstr "日期"
 
-#: web/routes/create/+page.svelte:401
+#: web/routes/create/+page.svelte:452
 msgid "Day (MM-DD)"
 msgstr "日期 (MM-DD)"
 
@@ -693,7 +749,7 @@ msgstr "使用 GPU 解码"
 msgid "Default"
 msgstr "默认"
 
-#: web/routes/runs/[run_id]/+page.svelte:184
+#: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 
@@ -757,7 +813,7 @@ msgstr "检测旅行"
 msgid "Detect years"
 msgstr "检测年份"
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:506
 msgid "Detecting trips from GPS data..."
 msgstr "正在根据 GPS 数据检测旅行…"
 
@@ -769,15 +825,15 @@ msgstr "检测器 Python"
 msgid "Detector cache folder"
 msgstr "检测器缓存文件夹"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/RenderPanel.svelte:211
 msgid "Dip to the fade colour"
 msgstr "渐隐到淡出颜色"
 
-#: web/routes/runs/[run_id]/+page.svelte:329
+#: web/routes/runs/[run_id]/+page.svelte:330
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: web/routes/suggestions/+page.svelte:95
+#: web/routes/suggestions/+page.svelte:96
 #, python-brace-format
 msgid "Discovery failed: {error}"
 msgstr "搜索失败：{error}"
@@ -790,15 +846,15 @@ msgstr "关闭"
 msgid "Don't ask me again"
 msgstr "不再询问"
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "Done."
 msgstr "已完成。"
 
-#: web/routes/runs/[run_id]/+page.svelte:374
+#: web/routes/runs/[run_id]/+page.svelte:378
 msgid "Download child output"
 msgstr "下载处理日志"
 
-#: web/lib/RenderPanel.svelte:181 web/routes/runs/[run_id]/+page.svelte:198
+#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:199
 msgid "Download film"
 msgstr "下载影片"
 
@@ -870,6 +926,10 @@ msgid ""
 "the other account. Nothing is matched for you: the same name only comes first in the list."
 msgstr "每个 Immich 账户都会给同一个人各自的 id。在某个人下面，选择 TA 在另一个账户里是谁。不会自动匹配：同名的人只是排在列表最前面。"
 
+#: web/lib/reasons.ts:123
+msgid "Easter"
+msgstr "复活节"
+
 #: web/lib/ShotInspector.svelte:67
 msgid "Edit this shot"
 msgstr "编辑此镜头"
@@ -923,7 +983,7 @@ msgstr "剪辑挑选已完成"
 msgid "Editorial selection failed"
 msgstr "剪辑挑选失败"
 
-#: web/lib/RenderPanel.svelte:206
+#: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "简约雅致"
 
@@ -931,7 +991,7 @@ msgstr "简约雅致"
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "选择这个镜头时，这些素材也符合条件。打开一个来比较。"
 
-#: web/routes/suggestions/+page.svelte:65
+#: web/routes/suggestions/+page.svelte:66
 msgid "Eligible. No video was generated."
 msgstr "符合条件。未生成视频。"
 
@@ -981,7 +1041,7 @@ msgstr "正在编码视频…"
 msgid "End here"
 msgstr "在此结束"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:439
 msgid "Ends"
 msgstr "结束方式"
 
@@ -1011,7 +1071,7 @@ msgid ""
 "config.yaml and the environment are never written, and they win over it."
 msgstr "每个设置及其取值来源。你在此保存的内容会写入数据库；config.yaml 和环境变量永远不会被写入，并且优先于此处保存的值。"
 
-#: web/routes/create/+page.svelte:471
+#: web/routes/create/+page.svelte:522
 msgid "Every trip of the year"
 msgstr "这一年的所有旅行"
 
@@ -1067,7 +1127,7 @@ msgstr "失败"
 msgid "Fall back to this machine"
 msgstr "回退到本机"
 
-#: web/routes/create/+page.svelte:544 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:595 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "家人"
@@ -1076,6 +1136,10 @@ msgstr "家人"
 #: web/lib/people/FamilyTree.svelte:86
 msgid "Family tree"
 msgstr "家谱"
+
+#: web/lib/reasons.ts:126
+msgid "Father's Day"
+msgstr "父亲节"
 
 #: web/lib/stages.ts:99
 msgid "Fetching Live Photo clip previews"
@@ -1113,11 +1177,11 @@ msgstr "影片标签"
 msgid "Films that may use it"
 msgstr "可以使用它的影片"
 
-#: web/routes/create/+page.svelte:482 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:533 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "搜索姓名"
 
-#: web/routes/create/+page.svelte:404
+#: web/routes/create/+page.svelte:455
 msgid "Find an album"
 msgstr "查找相册"
 
@@ -1129,7 +1193,7 @@ msgstr "正在查找人脸"
 msgid "First names only"
 msgstr "仅用名字"
 
-#: web/lib/RenderPanel.svelte:254
+#: web/lib/RenderPanel.svelte:266
 msgid "Fit with bars"
 msgstr "加黑边适配"
 
@@ -1145,7 +1209,7 @@ msgstr "Flash 服务密钥"
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/lib/RenderPanel.svelte:240 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
 msgid "Format"
 msgstr "格式"
 
@@ -1157,7 +1221,7 @@ msgstr "素材不足时的转发副本"
 msgid "Free text"
 msgstr "自由文本"
 
-#: web/routes/create/+page.svelte:386
+#: web/routes/create/+page.svelte:437
 msgid "From"
 msgstr "起始"
 
@@ -1194,7 +1258,7 @@ msgstr "正在生成旅行地图…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "祖父母、兄弟姐妹、群聊。排除私密时刻。"
 
-#: web/routes/create/+page.svelte:510
+#: web/routes/create/+page.svelte:561
 msgid "Grouped condition"
 msgstr "分组条件"
 
@@ -1202,7 +1266,11 @@ msgstr "分组条件"
 msgid "HDR mode"
 msgstr "HDR 模式"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/reasons.ts:119
+msgid "Halloween"
+msgstr "万圣节"
+
+#: web/lib/RenderPanel.svelte:211
 msgid "Hard cut"
 msgstr "硬切"
 
@@ -1219,7 +1287,7 @@ msgstr "头部捆绑包"
 msgid "Held: {reasons}."
 msgstr "已限制：{reasons}。"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "Hemisphere"
 msgstr "半球"
 
@@ -1232,11 +1300,11 @@ msgstr "在 Immich 时间线中隐藏：{n}"
 msgid "Hide the family tree"
 msgstr "隐藏家谱"
 
-#: web/lib/RenderPanel.svelte:248
+#: web/lib/RenderPanel.svelte:260
 msgid "High"
 msgstr "高"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:395
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:446
 msgid "Holiday"
 msgstr "节日"
 
@@ -1293,7 +1361,7 @@ msgstr ""
 msgid "Immich Server URL"
 msgstr "Immich 服务器地址"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:575
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "要读取的 Immich 账户(未选择时仅主账户)"
 
@@ -1301,7 +1369,7 @@ msgstr "要读取的 Immich 账户(未选择时仅主账户)"
 msgid "Immich delivery incomplete; local film kept"
 msgstr "未能完整发送到 Immich；本地影片已保留"
 
-#: web/routes/runs/[run_id]/+page.svelte:364
+#: web/routes/runs/[run_id]/+page.svelte:368
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "上传到 Immich：{value}"
@@ -1313,7 +1381,7 @@ msgid ""
 "it the next time it opens."
 msgstr "Immich 中已没有此人原先关联的面孔，现在有多人或没有人使用这个名字。请在 Immich 中只把这个名字给一个人：下次打开此页面时会自动跟上。"
 
-#: web/routes/create/+page.svelte:345
+#: web/routes/create/+page.svelte:396
 msgid "Immich unreachable"
 msgstr "无法连接 Immich"
 
@@ -1333,7 +1401,7 @@ msgstr "在剪辑中"
 msgid "In the film"
 msgstr "在影片中"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:549
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:600
 msgid "Include Live Photos"
 msgstr "包含 Live Photos"
 
@@ -1341,7 +1409,7 @@ msgstr "包含 Live Photos"
 msgid "Include captions of flagged photos"
 msgstr "包含已标记照片的描述"
 
-#: web/routes/create/+page.svelte:548
+#: web/routes/create/+page.svelte:599
 msgid "Include photos"
 msgstr "包含照片"
 
@@ -1369,11 +1437,11 @@ msgstr "用户名或密码无效"
 msgid "Issuer URL"
 msgstr "签发者 URL"
 
-#: web/lib/JobPanel.svelte:73
+#: web/lib/JobPanel.svelte:78
 msgid "It did not finish."
 msgstr "未能完成。"
 
-#: web/routes/create/+page.svelte:543 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:594 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "仅自己家"
@@ -1386,7 +1454,7 @@ msgstr "保持分开"
 msgid "Keep downloaded videos"
 msgstr "保留已下载的视频"
 
-#: web/lib/RenderPanel.svelte:271
+#: web/lib/RenderPanel.svelte:283
 msgid "Keep original audio"
 msgstr "保留原始音频"
 
@@ -1407,7 +1475,7 @@ msgstr "保留原因"
 msgid "Label"
 msgstr "标签"
 
-#: web/lib/RenderPanel.svelte:230
+#: web/lib/RenderPanel.svelte:242
 msgid "Landscape"
 msgstr "横屏"
 
@@ -1419,7 +1487,7 @@ msgstr "语言模型"
 msgid "Language model size"
 msgstr "语言模型大小"
 
-#: web/lib/JobPanel.svelte:102
+#: web/lib/JobPanel.svelte:107
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "上次测得进度：{amount}前。"
@@ -1441,11 +1509,16 @@ msgstr "Laya 检查点 URL"
 msgid "Left out for another reason: {n}"
 msgstr "因其他原因被排除：{n}"
 
-#: web/routes/create/+page.svelte:538
+#: web/lib/reasons.ts:48
+#, python-brace-format
+msgid "Left out {count} album(s) that span more than six months: a collection, not a moment"
+msgstr "因跨度超过六个月而排除的相册（是合集，不是一段时光）：{count}"
+
+#: web/routes/create/+page.svelte:589
 msgid "Length and pictures"
 msgstr "时长与素材"
 
-#: web/routes/create/+page.svelte:540
+#: web/routes/create/+page.svelte:591
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "时长（分钟，留空则根据素材自动调整）"
 
@@ -1470,7 +1543,7 @@ msgstr "浏览器中指向 Immich 的链接使用此地址。"
 msgid "Live"
 msgstr "Live"
 
-#: web/lib/JobPanel.svelte:97
+#: web/lib/JobPanel.svelte:102
 msgid "Live updates disconnected. Checking the saved job status."
 msgstr "实时更新已断开。正在检查已保存的任务状态。"
 
@@ -1499,11 +1572,15 @@ msgstr "本地视觉投影器"
 msgid "Location card {index} of {count}"
 msgstr "地点卡片 {index}/{count}"
 
+#: web/lib/JobPanel.svelte:139
+msgid "Log"
+msgstr "日志"
+
 #: web/lib/settingLabels.ts:67
 msgid "Longest source video (seconds)"
 msgstr "源视频最长时长（秒）"
 
-#: web/routes/suggestions/+page.svelte:98
+#: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "正在浏览媒体库以推荐回忆..."
 
@@ -1511,7 +1588,7 @@ msgstr "正在浏览媒体库以推荐回忆..."
 msgid "Looks linked to"
 msgstr "看起来已关联到"
 
-#: web/lib/RenderPanel.svelte:249
+#: web/lib/RenderPanel.svelte:261
 msgid "Low"
 msgstr "低"
 
@@ -1527,7 +1604,7 @@ msgstr "主要故事"
 msgid "Make an album"
 msgstr "创建相册"
 
-#: web/lib/UnfinishedPeriodNote.svelte:15
+#: web/lib/UnfinishedPeriodNote.svelte:16
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "仍然制作：这个时间段尚未结束，影片将截止到今天"
 
@@ -1563,7 +1640,7 @@ msgstr "Marqo ONNX URL"
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 模型"
 
-#: web/lib/RenderPanel.svelte:236
+#: web/lib/RenderPanel.svelte:248
 msgid "Match the sources"
 msgstr "与源一致"
 
@@ -1595,15 +1672,20 @@ msgstr "正在测量视频片段中的运动"
 msgid "Measuring the pictures"
 msgstr "正在分析素材的特征"
 
-#: web/lib/RenderPanel.svelte:249
+#: web/lib/RenderPanel.svelte:261
 msgid "Medium"
 msgstr "中"
+
+#: web/lib/reasons.ts:72
+#, python-brace-format
+msgid "Memories from this date across {years} years ({span})"
+msgstr "{years} 年来这一天的回忆（{span}）"
 
 #: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "回忆"
 
-#: web/routes/create/+page.svelte:355
+#: web/routes/create/+page.svelte:406
 msgid "Memory type"
 msgstr "回忆类型"
 
@@ -1663,11 +1745,11 @@ msgstr "模型建议"
 msgid "Model variant"
 msgstr "模型变体"
 
-#: web/lib/RenderPanel.svelte:206
+#: web/lib/RenderPanel.svelte:218
 msgid "Modern warm"
 msgstr "现代温暖"
 
-#: web/routes/create/+page.svelte:368 web/routes/create/+page.svelte:369
+#: web/routes/create/+page.svelte:419 web/routes/create/+page.svelte:420
 msgid "Month"
 msgstr "月份"
 
@@ -1684,15 +1766,19 @@ msgstr "月度精选"
 msgid "Months to backfill"
 msgstr "回填月数"
 
-#: web/routes/create/+page.svelte:407
+#: web/routes/create/+page.svelte:458
 msgid "Most pictures"
 msgstr "照片最多"
+
+#: web/lib/reasons.ts:125
+msgid "Mother's Day"
+msgstr "母亲节"
 
 #: web/lib/labels.ts:8
 msgid "Multi-Person"
 msgstr "多人"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:270
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:282
 msgid "Music"
 msgstr "音乐"
 
@@ -1712,7 +1798,7 @@ msgstr "音乐服务失败；正在尝试下一个服务"
 msgid "Music upload quota (MB)"
 msgstr "音乐上传配额（MB）"
 
-#: web/lib/RenderPanel.svelte:295
+#: web/lib/RenderPanel.svelte:315
 msgid "Music volume:"
 msgstr "音乐音量："
 
@@ -1728,7 +1814,7 @@ msgstr "正在静音原始音频…"
 msgid "Muxing final output..."
 msgstr "正在合成最终文件…"
 
-#: web/routes/create/+page.svelte:408
+#: web/routes/create/+page.svelte:459
 msgid "Name"
 msgstr "名称"
 
@@ -1748,30 +1834,78 @@ msgstr "网络"
 msgid "Never use"
 msgstr "永不使用"
 
-#: web/routes/create/+page.svelte:332 web/routes/create/+page.svelte:336
+#: web/lib/reasons.ts:117
+msgid "New Year's Day"
+msgstr "元旦"
+
+#: web/lib/reasons.ts:122
+msgid "New Year's Eve"
+msgstr "跨年夜"
+
+#: web/lib/reasons.ts:45
+#, python-brace-format
+msgid "New album '{album}', a {days}-day trip, {count} pictures, never filmed"
+msgstr "新相册“{album}”，{days} 天的旅行，{count} 个素材，从未制作影片"
+
+#: web/lib/reasons.ts:47
+#, python-brace-format
+msgid "New album '{album}', {count} pictures, never filmed"
+msgstr "新相册“{album}”，{count} 个素材，从未制作影片"
+
+#: web/routes/create/+page.svelte:383 web/routes/create/+page.svelte:387
 msgid "New memory"
 msgstr "新建回忆"
 
-#: web/lib/JobPanel.svelte:87
+#: web/lib/JobPanel.svelte:92
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "接下来：选择图片并保存剪辑方案。选择过程中可能还需要其他检查。"
 
-#: web/routes/create/+page.svelte:413
+#: web/lib/reasons.ts:49
+#, python-brace-format
+msgid "No album film: {reasons}"
+msgstr "没有相册影片：{reasons}"
+
+#: web/routes/create/+page.svelte:464
 msgid "No album matches"
 msgstr "没有匹配的相册"
+
+#: web/lib/reasons.ts:71
+#, python-brace-format
+msgid "No birthday film for {person}: {count} pictures over {days} days, it needs {needed} days"
+msgstr "没有{person}的生日影片：{days} 天内 {count} 个素材，需要 {needed} 天"
+
+#: web/lib/reasons.ts:60
+#, python-brace-format
+msgid "No birthday film for {person}: {count} pictures, it needs {needed}"
+msgstr "没有{person}的生日影片：{count} 个素材，需要 {needed} 个"
+
+#: web/lib/reasons.ts:70
+msgid "No birthday film: no unfilmed birthday from 2 to 60 days ago has enough pictures"
+msgstr "没有生日影片：2 至 60 天前的生日中，没有未制作影片且素材足够的"
+
+#: web/lib/reasons.ts:84
+msgid "No busy month film: at least two months of history are needed"
+msgstr "没有繁忙月份影片：至少需要两个月的历史"
+
+#: web/lib/reasons.ts:79
+#, python-brace-format
+msgid ""
+"No busy month film: no unfilmed month in the last year exceeds {ratio} times its earlier "
+"monthly average"
+msgstr "没有繁忙月份影片：过去一年未制作影片的月份中，没有超过此前月平均值 {ratio} 倍的"
 
 #: web/lib/EmptyCutNote.svelte:10
 #, python-brace-format
 msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
 msgstr "没有相机元数据（导出、下载或转发的副本）：{n}"
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:491
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
 msgstr "还没有已收录的日期。运行 immich-memories discover-days 来查找，或直接选择日期制作影片。"
 
-#: web/routes/runs/[run_id]/+page.svelte:376
+#: web/routes/runs/[run_id]/+page.svelte:380
 msgid "No child output was retained for this run."
 msgstr "此任务未保留处理日志。"
 
@@ -1787,37 +1921,101 @@ msgid ""
 "sentence found."
 msgstr "媒体库中没有足够的匹配素材来制作这部影片。试着换个说法，或查看下方每部分描述的匹配结果。"
 
+#: web/lib/reasons.ts:91
+msgid "No group film: no saved group has an unfilmed year with pictures"
+msgstr "没有分组影片：没有已保存的分组拥有有素材且未制作影片的年份"
+
+#: web/lib/reasons.ts:99
+msgid "No holiday film: no unfilmed holiday is due"
+msgstr "没有节日影片：目前没有待制作影片的节日"
+
+#: web/lib/reasons.ts:100
+#, python-brace-format
+msgid ""
+"No holiday film: no unfilmed holiday stands out in {years} years: the day needs {count} "
+"pictures and {ratio} times the days around it"
+msgstr "没有节日影片：没有未制作影片的节日在 {years} 年中显得突出；当天需要 {count} 个素材，并达到前后几天的 {ratio} 倍"
+
+#: web/lib/reasons.ts:54
+#, python-brace-format
+msgid "No missed month film: no older unfilmed month from this year or last has {count} pictures"
+msgstr "没有补做的月份影片：今年或去年更早的月份中，没有未制作影片且有 {count} 个素材的月份"
+
 #: web/lib/ShotInspector.svelte:162
 msgid "No model read this cut: the rules chose every picture."
 msgstr "此剪辑完全由筛选规则生成，没有经过模型分析。"
 
-#: web/lib/RenderPanel.svelte:275 web/lib/settingLabels.ts:120
+#: web/lib/reasons.ts:57
+msgid "No month film: the last completed month already has a film"
+msgstr "没有月度影片：最近结束的月份已有影片"
+
+#: web/lib/reasons.ts:56
+msgid "No month film: the last completed month has no pictures"
+msgstr "没有月度影片：最近结束的月份没有素材"
+
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
 msgid "No music"
 msgstr "无音乐"
 
-#: web/routes/create/+page.svelte:492
+#: web/routes/create/+page.svelte:543
 msgid "No name matches."
 msgstr "没有匹配的姓名。"
 
-#: web/routes/create/+page.svelte:492
+#: web/routes/create/+page.svelte:543
 msgid "No named people in Immich yet."
 msgstr "Immich 中还没有已命名的人物。"
 
-#: web/lib/JobPanel.svelte:99
+#: web/lib/JobPanel.svelte:104
 #, python-brace-format
 msgid "No new progress for {amount}. The job is still running."
 msgstr "已有 {amount}没有新进度。任务仍在运行。"
 
+#: web/lib/reasons.ts:68
+#, python-brace-format
+msgid "No on this day film: this month has pictures in {years} prior years; it needs {needed}"
+msgstr "没有“那年今日”影片：本月在过去 {years} 年有素材，需要 {needed} 年"
+
+#: web/lib/reasons.ts:69
+msgid "No on this day film: today's film already exists"
+msgstr "没有“那年今日”影片：今天的影片已存在"
+
 #: web/lib/ShotInspector.svelte:179
 msgid "No outcome recorded."
 msgstr "未记录结果。"
+
+#: web/lib/reasons.ts:85
+msgid "No people together film: fewer than two named people have pictures in the previous year"
+msgstr "没有人物合影影片：上一年有素材的已命名人物不足两人"
+
+#: web/lib/reasons.ts:81
+msgid "No people together film: no unfilmed pair has enough shared pictures in the previous year"
+msgstr "没有人物合影影片：没有未制作影片且上一年合影足够的两人"
+
+#: web/lib/reasons.ts:95
+msgid "No person month film: no named people are marked close in the people registry"
+msgstr "没有人物月度影片：人物登记中没有标记为亲近的人"
+
+#: web/lib/reasons.ts:96
+#, python-brace-format
+msgid ""
+"No person month film: no unfilmed month in the last three has {count} pictures over {days} "
+"days"
+msgstr "没有人物月度影片：最近三个月中，没有未制作影片且 {days} 天内有 {count} 个素材的月份"
+
+#: web/lib/reasons.ts:65
+msgid "No person spotlight film: no named person with pictures in the previous year is eligible"
+msgstr "没有人物影片：没有已命名的人物拥有上一年的素材"
+
+#: web/lib/reasons.ts:59
+msgid "No person spotlight film: the eligible people already have films for the previous year"
+msgstr "没有人物影片：符合条件的人物已有上一年的影片"
 
 #: web/lib/EmptyCutNote.svelte:24
 #, python-brace-format
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "这部影片没有剩下任何素材：找到 {found} 个，排除 {dropped} 个。"
 
-#: web/routes/runs/[run_id]/+page.svelte:302
+#: web/routes/runs/[run_id]/+page.svelte:303
 msgid "No pictures match this filter."
 msgstr "没有符合此筛选条件的素材。"
 
@@ -1829,11 +2027,11 @@ msgstr "未记录选择此素材的原因。"
 msgid "No rule the preview can check would drop a picture."
 msgstr "预览中检查的规则不会排除任何素材。"
 
-#: web/routes/runs/+page.svelte:122
+#: web/routes/runs/+page.svelte:123
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "没有符合筛选条件的任务。请从“回忆”或“建议”创建回忆。"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:356
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
 msgid "No saved cut is available for this run."
 msgstr "此任务没有已保存的剪辑。"
 
@@ -1841,13 +2039,80 @@ msgstr "此任务没有已保存的剪辑。"
 msgid "No saved groups yet."
 msgstr "还没有保存的分组。"
 
-#: web/routes/suggestions/+page.svelte:115
+#: web/lib/reasons.ts:102
+msgid "No season film: no season ended between 3 and 30 days ago"
+msgstr "没有季节影片：3 至 30 天前没有季节结束"
+
+#: web/lib/reasons.ts:103
+msgid ""
+"No season film: the home base is not set (trips.homebase_latitude and "
+"trips.homebase_longitude), so the hemisphere is unknown"
+msgstr "没有季节影片：未设置居住地（trips.homebase_latitude 和 trips.homebase_longitude），因此无法判断所在半球"
+
+#: web/lib/reasons.ts:101
+msgid "No season film: the season already has a film"
+msgstr "没有季节影片：该季节已有影片"
+
+#: web/lib/reasons.ts:113
+#, python-brace-format
+msgid "No special day film of {day} yet: it waits for {holiday}"
+msgstr "{day} 的特别日子暂无影片：等待{holiday}"
+
+#: web/lib/reasons.ts:114
+#, python-brace-format
+msgid "No special day film of {day}: a film may use none of its pictures"
+msgstr "没有 {day} 的特别日子影片：当天没有可用于影片的素材"
+
+#: web/lib/reasons.ts:111
+msgid "No special day film: no unfilmed anniversary is within three days of today"
+msgstr "没有特别日子影片：今天前后三天内没有未制作影片的纪念日"
+
+#: web/lib/reasons.ts:112
+msgid "No special day film: the catalogue has no days to suggest"
+msgstr "没有特别日子影片：目录中没有可推荐的日子"
+
+#: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "暂无建议。"
 
-#: web/routes/create/+page.svelte:473
+#: web/lib/reasons.ts:83
+msgid "No trip film: no location data was available"
+msgstr "没有旅行影片：没有位置数据"
+
+#: web/lib/reasons.ts:77
+msgid ""
+"No trip film: no unfilmed trip meets the distance and duration rules and ended at least seven"
+" days ago"
+msgstr "没有旅行影片：没有未制作影片、符合距离和时长规则且至少七天前结束的旅行"
+
+#: web/lib/reasons.ts:82
+msgid "No trip film: the home base is not set"
+msgstr "没有旅行影片：未设置居住地"
+
+#: web/routes/create/+page.svelte:524
 msgid "No trips detected for this year."
 msgstr "这一年没有检测到旅行。"
+
+#: web/lib/reasons.ts:58
+msgid "No year film: no unfilmed year with pictures has reached January 15 of the following year"
+msgstr "没有年度影片：没有已过次年 1 月 15 日、有素材且未制作影片的年份"
+
+#: web/lib/reasons.ts:74
+#, python-brace-format
+msgid "No {kind} film: its detector failed ({error})"
+msgstr "没有“{kind}”影片：检测失败（{error}）"
+
+#: web/lib/reasons.ts:94
+#, python-brace-format
+msgid "No {month} film for {people}: under {count} pictures over {days} days"
+msgstr "没有{people}的{month}影片：未达到 {days} 天内 {count} 个素材"
+
+#: web/lib/reasons.ts:104
+#, python-brace-format
+msgid ""
+"No {season} film: {count} pictures over {days} days, it needs {needed} pictures over "
+"{needed_days} days"
+msgstr "没有季节影片（{season}）：{days} 天内 {count} 个素材，需要 {needed_days} 天内 {needed} 个"
 
 #: web/lib/people/RelationshipRows.svelte:55 web/lib/people/RelationshipRows.svelte:59
 #: web/lib/people/RelationshipRows.svelte:75
@@ -1865,7 +2130,7 @@ msgid ""
 "does."
 msgstr "暂时没有人。这个列表会在首次准备媒体库或重新扫描时填充。新建回忆里的人物选择器直接读取 Immich，所以可能比本页更早显示名字。"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "North"
 msgstr "北半球"
 
@@ -1925,7 +2190,7 @@ msgstr "卸载到 CPU"
 msgid "On This Day"
 msgstr "历史上的今天"
 
-#: web/routes/create/+page.svelte:389
+#: web/routes/create/+page.svelte:440
 msgid "On a date"
 msgstr "指定日期"
 
@@ -1935,15 +2200,15 @@ msgid ""
 " place it can be fixed."
 msgstr "一个名字对应两条人物记录：被拆开的人脸分组。请在 Immich 中合并这些记录，只有那里能修复。"
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "只要生日，往前这么多年（留空：整整一年）"
 
-#: web/routes/create/+page.svelte:480
+#: web/routes/create/+page.svelte:531
 msgid "Only with (optional)"
 msgstr "仅包含（可选）"
 
-#: web/routes/runs/[run_id]/+page.svelte:347
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Open"
 msgstr "打开"
 
@@ -1951,7 +2216,7 @@ msgstr "打开"
 msgid "Open in Immich"
 msgstr "在 Immich 中打开"
 
-#: web/routes/suggestions/+page.svelte:89
+#: web/routes/suggestions/+page.svelte:90
 msgid "Open run"
 msgstr "打开任务"
 
@@ -1959,7 +2224,7 @@ msgstr "打开任务"
 msgid "Open the album in Immich"
 msgstr "在 Immich 中打开相册"
 
-#: web/lib/RenderPanel.svelte:183
+#: web/lib/RenderPanel.svelte:195
 msgid "Open the film run"
 msgstr "打开影片任务"
 
@@ -1968,15 +2233,15 @@ msgstr "打开影片任务"
 msgid "Open {name} in Immich"
 msgstr "在 Immich 中打开 {name}"
 
-#: web/lib/RenderPanel.svelte:211
+#: web/lib/RenderPanel.svelte:223
 msgid "Opening and closing fade"
 msgstr "开头和结尾的淡入淡出"
 
-#: web/routes/runs/[run_id]/+page.svelte:235
+#: web/routes/runs/[run_id]/+page.svelte:236
 msgid "Order and timecodes from the saved cut."
 msgstr "已保存剪辑的顺序和时间码。"
 
-#: web/lib/RenderPanel.svelte:228
+#: web/lib/RenderPanel.svelte:240
 msgid "Orientation"
 msgstr "方向"
 
@@ -2007,7 +2272,7 @@ msgstr "不在影片要求的相册、图库或地点内：{n}"
 msgid "Outside the film’s dates: {n}"
 msgstr "不在影片的日期范围内：{n}"
 
-#: web/lib/JobPanel.svelte:92 web/lib/PhaseTimeline.svelte:26
+#: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
 msgstr "总剩余时间尚不清楚。"
 
@@ -2037,21 +2302,21 @@ msgstr "密码"
 msgid "Pending"
 msgstr "等待中"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:480
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:531
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "人物"
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:562
 msgid "People condition"
 msgstr "人物筛选条件"
 
-#: web/routes/create/+page.svelte:393
+#: web/routes/create/+page.svelte:444
 msgid "Period (6m, 1y, 2w)"
 msgstr "时间范围（6m、1y、2w）"
 
-#: web/lib/UnfinishedPeriodNote.svelte:13
+#: web/lib/UnfinishedPeriodNote.svelte:14
 msgid "Period not over yet"
 msgstr "时间段尚未结束"
 
@@ -2072,7 +2337,7 @@ msgstr "人物月度回顾"
 msgid "Phases"
 msgstr "阶段"
 
-#: web/routes/create/+page.svelte:550
+#: web/routes/create/+page.svelte:601
 msgid "Photo duration (seconds)"
 msgstr "照片时长（秒）"
 
@@ -2096,7 +2361,7 @@ msgstr "照片描述"
 msgid "Picture review"
 msgstr "素材审阅"
 
-#: web/lib/JobPanel.svelte:105
+#: web/lib/JobPanel.svelte:110
 msgid "Pictures just read"
 msgstr "刚分析的素材"
 
@@ -2104,13 +2369,13 @@ msgstr "刚分析的素材"
 msgid "Pictures left after each step"
 msgstr "每一步后剩余的素材"
 
-#: web/routes/create/+page.svelte:518
+#: web/routes/create/+page.svelte:569
 msgid "Pictures with"
 msgstr "包含以下人物的素材"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:172 web/routes/runs/[run_id]/+page.svelte:249
-#: web/routes/suggestions/+page.svelte:106
+#: web/routes/runs/[run_id]/+page.svelte:173 web/routes/runs/[run_id]/+page.svelte:250
+#: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
 msgstr "素材：{count}"
@@ -2123,7 +2388,7 @@ msgstr "地点查询"
 msgid "Place lookup URL"
 msgstr "地点查询 URL"
 
-#: web/lib/RenderPanel.svelte:207
+#: web/lib/RenderPanel.svelte:219
 msgid "Playful bright"
 msgstr "明快活泼"
 
@@ -2131,7 +2396,7 @@ msgstr "明快活泼"
 msgid "Please enter both URL and API key"
 msgstr "请同时填写地址和 API 密钥"
 
-#: web/routes/runs/[run_id]/+page.svelte:236 web/routes/runs/[run_id]/pool/+page.svelte:139
+#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:139
 #: web/routes/runs/[run_id]/pool/+page.svelte:146 web/routes/runs/[run_id]/pool/+page.svelte:160
 msgid "Pool"
 msgstr "候选素材"
@@ -2140,7 +2405,7 @@ msgstr "候选素材"
 msgid "Port"
 msgstr "端口"
 
-#: web/lib/RenderPanel.svelte:231
+#: web/lib/RenderPanel.svelte:243
 msgid "Portrait"
 msgstr "竖屏"
 
@@ -2205,7 +2470,7 @@ msgstr "预设"
 msgid "Preview"
 msgstr "预览"
 
-#: web/lib/RenderPanel.svelte:282
+#: web/lib/RenderPanel.svelte:294
 msgid "Preview a track"
 msgstr "试听曲目"
 
@@ -2213,15 +2478,15 @@ msgstr "试听曲目"
 msgid "Preview with these choices"
 msgstr "按此选择预览"
 
-#: web/lib/JobPanel.svelte:117
+#: web/lib/JobPanel.svelte:122
 msgid "Previous stages"
 msgstr "之前的步骤"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:278
 msgid "Privacy mode: blur every picture and scramble names"
 msgstr "隐私模式：模糊所有素材并打乱姓名"
 
-#: web/lib/JobPanel.svelte:121
+#: web/lib/JobPanel.svelte:126
 msgid "Processed"
 msgstr "已处理"
 
@@ -2229,7 +2494,7 @@ msgstr "已处理"
 msgid "Producers"
 msgstr "制作者"
 
-#: web/lib/JobPanel.svelte:67 web/lib/JobPanel.svelte:81
+#: web/lib/JobPanel.svelte:72 web/lib/JobPanel.svelte:86
 msgid "Progress"
 msgstr "进度"
 
@@ -2245,11 +2510,11 @@ msgstr "公开 URL"
 msgid "Put it back"
 msgstr "放回"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
 msgid "Quality"
 msgstr "画质"
 
-#: web/lib/RenderPanel.svelte:205
+#: web/lib/RenderPanel.svelte:217
 msgid "Random"
 msgstr "随机"
 
@@ -2302,15 +2567,15 @@ msgstr "正在读取你的句子"
 msgid "Recorded alternative"
 msgstr "已记录的备选项"
 
-#: web/routes/create/+page.svelte:451
+#: web/routes/create/+page.svelte:502
 msgid "Refresh"
 msgstr "刷新"
 
-#: web/routes/suggestions/+page.svelte:79
+#: web/routes/suggestions/+page.svelte:80
 msgid "Refresh suggestions"
 msgstr "刷新建议"
 
-#: web/routes/create/+page.svelte:451
+#: web/routes/create/+page.svelte:502
 msgid "Refreshing..."
 msgstr "正在刷新…"
 
@@ -2342,11 +2607,11 @@ msgstr "从此剪辑中移除"
 msgid "Remove this relationship"
 msgstr "移除此关系"
 
-#: web/routes/runs/[run_id]/+page.svelte:283
+#: web/routes/runs/[run_id]/+page.svelte:284
 msgid "Removed"
 msgstr "已移除"
 
-#: web/lib/RenderPanel.svelte:168 web/lib/RenderPanel.svelte:169 web/lib/RenderPanel.svelte:310
+#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:330
 msgid "Render"
 msgstr "渲染"
 
@@ -2378,11 +2643,11 @@ msgstr "立即重新扫描"
 msgid "Rescan the library"
 msgstr "重新扫描媒体库"
 
-#: web/lib/RenderPanel.svelte:234 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
 msgid "Resolution"
 msgstr "分辨率"
 
-#: web/lib/JobPanel.svelte:121
+#: web/lib/JobPanel.svelte:126
 msgid "Reused"
 msgstr "已复用"
 
@@ -2394,12 +2659,12 @@ msgstr "正在复用已保存的图片检查结果"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "请先查看报告，再复制。不会自动发送任何内容。"
 
-#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:344
+#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:345
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "修订 {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:340
+#: web/routes/runs/[run_id]/+page.svelte:341
 msgid "Revisions"
 msgstr "修订"
 
@@ -2412,7 +2677,7 @@ msgstr "角色（可选建议或自行输入）"
 msgid "Ruled out: {statement}"
 msgstr "已排除：{statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:362
+#: web/routes/runs/[run_id]/+page.svelte:366
 msgid "Run details"
 msgstr "任务详情"
 
@@ -2428,7 +2693,7 @@ msgstr "重新检查"
 msgid "Run the preflight checks"
 msgstr "运行预检"
 
-#: web/routes/suggestions/+page.svelte:111
+#: web/routes/suggestions/+page.svelte:112
 msgid "Run this suggestion"
 msgstr "运行此建议"
 
@@ -2436,7 +2701,7 @@ msgstr "运行此建议"
 msgid "Running"
 msgstr "运行中"
 
-#: web/routes/suggestions/+page.svelte:86
+#: web/routes/suggestions/+page.svelte:87
 #, python-brace-format
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "正在服务器上运行：{phase}。离开此页面后仍会继续。"
@@ -2475,7 +2740,7 @@ msgstr "保存"
 msgid "Save Config"
 msgstr "保存配置"
 
-#: web/lib/RenderPanel.svelte:310
+#: web/lib/RenderPanel.svelte:330
 msgid "Save and render"
 msgstr "保存并渲染"
 
@@ -2491,7 +2756,7 @@ msgstr "保存为 SVG"
 msgid "Save group"
 msgstr "保存分组"
 
-#: web/routes/runs/[run_id]/+page.svelte:331
+#: web/routes/runs/[run_id]/+page.svelte:332
 msgid "Save revision"
 msgstr "保存修订"
 
@@ -2499,13 +2764,23 @@ msgstr "保存修订"
 msgid "Saved - type a new key to replace it"
 msgstr "已保存，输入新密钥可替换它"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:335
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "已保存为修订 {number}。"
 
+#: web/lib/reasons.ts:93
+#, python-brace-format
+msgid "Saved group '{group}'"
+msgstr "已保存的分组“{group}”"
+
+#: web/lib/reasons.ts:92
+#, python-brace-format
+msgid "Saved group '{group}', {count} assets"
+msgstr "已保存的分组“{group}”，{count} 个素材"
+
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:497
+#: web/routes/create/+page.svelte:548
 msgid "Saved groups"
 msgstr "已保存的分组"
 
@@ -2522,7 +2797,7 @@ msgstr "已在此保存，但 {name} 无法解密：正在使用默认值"
 msgid "Saved to the database"
 msgstr "已保存到数据库"
 
-#: web/routes/runs/[run_id]/+page.svelte:363
+#: web/routes/runs/[run_id]/+page.svelte:367
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "已保存至：{output_path}"
@@ -2531,7 +2806,7 @@ msgstr "已保存至：{output_path}"
 msgid "Scale mode"
 msgstr "缩放模式"
 
-#: web/lib/RenderPanel.svelte:252
+#: web/lib/RenderPanel.svelte:264
 msgid "Scaling Mode"
 msgstr "缩放模式"
 
@@ -2551,7 +2826,7 @@ msgstr "范围"
 msgid "Screen time (seconds)"
 msgstr "显示时长（秒）"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:373
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:424
 msgid "Season"
 msgstr "季节"
 
@@ -2605,7 +2880,7 @@ msgstr "在 config.yaml 中设为 {key}"
 msgid "Settings"
 msgstr "设置"
 
-#: web/routes/create/+page.svelte:544
+#: web/routes/create/+page.svelte:595
 msgid "Shareable"
 msgstr "可分享"
 
@@ -2613,7 +2888,7 @@ msgstr "可分享"
 msgid "Sharing level"
 msgstr "分享级别"
 
-#: web/routes/runs/[run_id]/+page.svelte:225
+#: web/routes/runs/[run_id]/+page.svelte:226
 msgid "Show"
 msgstr "显示"
 
@@ -2625,7 +2900,7 @@ msgstr "显示月份分隔"
 msgid "Show more"
 msgstr "显示更多"
 
-#: web/lib/JobPanel.svelte:95 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
+#: web/lib/JobPanel.svelte:100 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
 #: web/routes/login/+page.svelte:72
 msgid "Sign in"
 msgstr "登录"
@@ -2662,11 +2937,11 @@ msgstr "已跳过"
 msgid "Small moment"
 msgstr "小片段"
 
-#: web/lib/RenderPanel.svelte:198
+#: web/lib/RenderPanel.svelte:210
 msgid "Smart (fades and cuts)"
 msgstr "智能（淡入淡出与剪切）"
 
-#: web/lib/RenderPanel.svelte:208
+#: web/lib/RenderPanel.svelte:220
 msgid "Soft romantic"
 msgstr "柔和浪漫"
 
@@ -2678,11 +2953,11 @@ msgstr "其中的一些素材"
 msgid "Some pictures were edited without descriptions."
 msgstr "部分素材在没有描述的情况下完成了剪辑。"
 
-#: web/routes/create/+page.svelte:405 web/routes/create/+page.svelte:406
+#: web/routes/create/+page.svelte:456 web/routes/create/+page.svelte:457
 msgid "Sort albums by"
 msgstr "相册排序方式"
 
-#: web/lib/RenderPanel.svelte:272
+#: web/lib/RenderPanel.svelte:284
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "视频和实况照片中录制的声音。关闭后只播放音乐，同时选择“无音乐”则生成无声影片。"
 
@@ -2690,7 +2965,7 @@ msgstr "视频和实况照片中录制的声音。关闭后只播放音乐，同
 msgid "Source preparation workers"
 msgstr "素材预处理线程数"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "South"
 msgstr "南半球"
 
@@ -2710,7 +2985,7 @@ msgstr "语音"
 msgid "Spring"
 msgstr "春季"
 
-#: web/lib/RenderPanel.svelte:231
+#: web/lib/RenderPanel.svelte:243
 msgid "Square"
 msgstr "正方形"
 
@@ -2718,7 +2993,7 @@ msgstr "正方形"
 msgid "Start here"
 msgstr "从此开始"
 
-#: web/lib/JobPanel.svelte:70
+#: web/lib/JobPanel.svelte:75
 msgid "Starting"
 msgstr "正在启动"
 
@@ -2734,15 +3009,15 @@ msgstr "静态素材"
 msgid "Stills"
 msgstr "静态图片"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:354
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:355
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "任务在保存影片前已停止。原始剪辑保存在“任务”中创建它的那次任务里。"
 
-#: web/lib/JobPanel.svelte:72
+#: web/lib/JobPanel.svelte:77
 msgid "Stopped."
 msgstr "已停止。"
 
-#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:242
+#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:243
 msgid "Stories"
 msgstr "故事"
 
@@ -2762,7 +3037,7 @@ msgstr "结构化输出"
 msgid "Style mode"
 msgstr "风格模式"
 
-#: web/lib/RenderPanel.svelte:218
+#: web/lib/RenderPanel.svelte:230
 msgid "Subtitle"
 msgstr "副标题"
 
@@ -2770,12 +3045,12 @@ msgstr "副标题"
 msgid "Suggested"
 msgstr "建议"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
-#: web/routes/suggestions/+page.svelte:74
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "建议"
 
-#: web/routes/suggestions/+page.svelte:94
+#: web/routes/suggestions/+page.svelte:95
 msgid "Suggestions could not be loaded."
 msgstr "无法加载建议。"
 
@@ -2787,7 +3062,7 @@ msgstr "夏季"
 msgid "Supporting"
 msgstr "次要"
 
-#: web/routes/runs/[run_id]/+page.svelte:287
+#: web/routes/runs/[run_id]/+page.svelte:288
 msgid "Swapped"
 msgstr "已替换"
 
@@ -2803,6 +3078,10 @@ msgstr "参与问卷"
 msgid "Test Connection"
 msgstr "测试连接"
 
+#: web/lib/reasons.ts:124
+msgid "Thanksgiving"
+msgstr "感恩节"
+
 #: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "无法保存。"
@@ -2811,7 +3090,7 @@ msgstr "无法保存。"
 msgid "That expression could not be saved."
 msgstr "该表达式无法保存。"
 
-#: web/lib/RenderPanel.svelte:154
+#: web/lib/RenderPanel.svelte:166
 msgid "That file is not an MP3, M4A or WAV"
 msgstr "此文件不是 MP3、M4A 或 WAV"
 
@@ -2849,19 +3128,19 @@ msgstr "无法运行检查。"
 msgid "The connection could not be checked."
 msgstr "无法检查连接。"
 
-#: web/lib/RenderPanel.svelte:192
+#: web/lib/RenderPanel.svelte:204
 msgid "The cut as chosen"
 msgstr "当前选择的剪辑"
 
-#: web/routes/create/+page.svelte:302
+#: web/routes/create/+page.svelte:353
 msgid "The cut could not start."
 msgstr "剪辑无法启动。"
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "The cut is ready."
 msgstr "剪辑已准备好。"
 
-#: web/lib/RenderPanel.svelte:224
+#: web/lib/RenderPanel.svelte:236
 msgid "The dates and places, never a model"
 msgstr "只用日期和地点，绝不使用模型"
 
@@ -2875,8 +3154,8 @@ msgstr "环境变量优先，其次是 config.yaml，然后是此处保存的值
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "文件在此浏览器中生成，不会上传任何内容。"
 
-#: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:176
-#: web/routes/runs/[run_id]/+page.svelte:180
+#: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:181
 msgid "The film"
 msgstr "影片"
 
@@ -2884,13 +3163,30 @@ msgstr "影片"
 msgid "The film file is gone, so there is nothing to upload."
 msgstr "影片文件已不存在，没有可上传的内容。"
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "The film is ready."
 msgstr "影片已准备好。"
 
-#: web/lib/JobPanel.svelte:89
+#: web/lib/JobPanel.svelte:94
 msgid "The film still needs its playback check before it is ready."
 msgstr "影片还需要通过播放检查才能完成。"
+
+#: web/lib/RenderPanel.svelte:62
+msgid "The film will have no music."
+msgstr "影片将没有音乐。"
+
+#: web/lib/RenderPanel.svelte:66
+msgid "The film will play a new track, made when it renders, not the one you previewed."
+msgstr "影片将播放渲染时新生成的曲目，而不是您试听的那首。"
+
+#: web/lib/RenderPanel.svelte:64
+msgid "The film will play the previewed track."
+msgstr "影片将播放已试听的曲目。"
+
+#: web/lib/RenderPanel.svelte:63
+#, python-brace-format
+msgid "The film will play {name}."
+msgstr "影片将播放 {name}。"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -2914,9 +3210,13 @@ msgid ""
 "part of the sentence became and how many pictures fit, and films nothing."
 msgstr "模型会根据媒体库中已准备好的素材理解你的描述。先预览，看看每部分描述是如何理解的，以及有多少素材符合条件。此时不会制作影片。"
 
-#: web/lib/RenderPanel.svelte:223
+#: web/lib/RenderPanel.svelte:235
 msgid "The model, when one is configured"
 msgstr "已配置模型时使用模型"
+
+#: web/lib/RenderPanel.svelte:67
+msgid "The music is chosen when the film renders."
+msgstr "音乐会在渲染影片时选定。"
 
 #: web/routes/settings/people/+page.svelte:137
 msgid "The people registry: who is close, their roles, and how they relate."
@@ -2926,7 +3226,7 @@ msgstr "人物登记：谁比较亲近、他们的角色，以及彼此的关系
 msgid "The picture it replaced"
 msgstr "被替换的素材"
 
-#: web/lib/RenderPanel.svelte:263
+#: web/lib/RenderPanel.svelte:275
 msgid ""
 "The place is Immich's. With geocoding on (Settings, network), it names the district in the "
 "film's language, through the public Nominatim or network.geocoding_url."
@@ -2940,7 +3240,7 @@ msgstr "候选素材"
 msgid "The preview could not start."
 msgstr "预览无法启动。"
 
-#: web/lib/RenderPanel.svelte:276
+#: web/lib/RenderPanel.svelte:288
 msgid "The previewed track"
 msgstr "已试听的曲目"
 
@@ -2952,7 +3252,7 @@ msgstr "上一次自动生成的回忆使用了这个分类。"
 msgid "The remaining work changed. The estimate has been revised."
 msgstr "剩余工作已变化。估算已更新。"
 
-#: web/lib/RenderPanel.svelte:133
+#: web/lib/RenderPanel.svelte:143
 msgid "The render could not start."
 msgstr "渲染无法启动。"
 
@@ -2960,12 +3260,12 @@ msgstr "渲染无法启动。"
 msgid "The report could not be loaded."
 msgstr "无法加载报告。"
 
-#: web/lib/RenderPanel.svelte:101 web/routes/runs/[run_id]/+page.svelte:98
+#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:98
 #: web/routes/runs/[run_id]/pool/+page.svelte:121
 msgid "The revision could not be saved."
 msgstr "无法保存修订。"
 
-#: web/routes/runs/+page.svelte:127
+#: web/routes/runs/+page.svelte:128
 msgid "The runs could not be loaded."
 msgstr "无法加载任务记录。"
 
@@ -3042,7 +3342,7 @@ msgstr "时间尚不清楚"
 msgid "Timeout (seconds)"
 msgstr "超时（秒）"
 
-#: web/lib/RenderPanel.svelte:217
+#: web/lib/RenderPanel.svelte:229
 msgid "Title (decided as generate decides when empty)"
 msgstr "标题（留空则由 generate 决定）"
 
@@ -3054,7 +3354,7 @@ msgstr "标题画面已准备好"
 msgid "Title screens"
 msgstr "标题画面"
 
-#: web/lib/RenderPanel.svelte:202
+#: web/lib/RenderPanel.svelte:214
 msgid "Title style"
 msgstr "标题样式"
 
@@ -3062,7 +3362,7 @@ msgstr "标题样式"
 msgid "Titles written by the model"
 msgstr "由模型撰写的标题"
 
-#: web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:443
 msgid "To"
 msgstr "结束"
 
@@ -3082,7 +3382,7 @@ msgstr "替换了模型从这个故事中移除的素材。"
 msgid "Transition"
 msgstr "转场"
 
-#: web/lib/RenderPanel.svelte:196
+#: web/lib/RenderPanel.svelte:208
 msgid "Transition Style"
 msgstr "转场样式"
 
@@ -3098,15 +3398,15 @@ msgstr "初筛"
 msgid "Trigger token"
 msgstr "触发令牌"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:447
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:498
 msgid "Trip"
 msgstr "旅行"
 
-#: web/routes/create/+page.svelte:215 web/routes/create/+page.svelte:219
+#: web/routes/create/+page.svelte:223 web/routes/create/+page.svelte:227
 msgid "Trip detection failed."
 msgstr "旅行检测失败。"
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:459
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:510
 msgid "Trips"
 msgstr "旅行"
 
@@ -3114,7 +3414,7 @@ msgstr "旅行"
 msgid "Trusted proxies"
 msgstr "受信任的代理"
 
-#: web/routes/runs/+page.svelte:128 web/routes/settings/people/+page.svelte:147
+#: web/routes/runs/+page.svelte:129 web/routes/settings/people/+page.svelte:147
 msgid "Try again"
 msgstr "重试"
 
@@ -3126,7 +3426,7 @@ msgstr "开启"
 msgid "Turned on. Cut again to use them."
 msgstr "已开启。再剪辑一次即可使用它们。"
 
-#: web/routes/runs/[run_id]/+page.svelte:328 web/routes/runs/[run_id]/pool/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "撤销"
 
@@ -3155,7 +3455,7 @@ msgstr "更新"
 msgid "Upgrading guide"
 msgstr "升级指南"
 
-#: web/lib/RenderPanel.svelte:285
+#: web/lib/RenderPanel.svelte:297
 msgid "Upload a track"
 msgstr "上传曲目"
 
@@ -3163,7 +3463,7 @@ msgstr "上传曲目"
 msgid "Upload availability could not be checked."
 msgstr "无法检查上传是否可用。"
 
-#: web/lib/RenderPanel.svelte:71
+#: web/lib/RenderPanel.svelte:81
 msgid "Upload availability could not be checked. The film can still be rendered and downloaded."
 msgstr "无法检查是否可以上传。影片仍可渲染和下载。"
 
@@ -3171,7 +3471,7 @@ msgstr "无法检查是否可以上传。影片仍可渲染和下载。"
 msgid "Upload film"
 msgstr "上传影片"
 
-#: web/lib/RenderPanel.svelte:302
+#: web/lib/RenderPanel.svelte:322
 msgid "Upload the film to Immich"
 msgstr "将影片上传到 Immich"
 
@@ -3192,7 +3492,7 @@ msgstr "已上传到 Immich。"
 msgid "Uploading to Immich..."
 msgstr "正在上传到 Immich…"
 
-#: web/routes/create/+page.svelte:514
+#: web/routes/create/+page.svelte:565
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "请使用媒体库中的准确姓名，每个素材都须符合此条件。此条件将替代上方选择的姓名。"
 
@@ -3204,6 +3504,10 @@ msgstr "使用语言模型"
 msgid "Use this picture instead"
 msgstr "改用这个素材"
 
+#: web/lib/RenderPanel.svelte:307
+msgid "Use this track"
+msgstr "使用这首曲目"
+
 #: web/lib/settingLabels.ts:174
 msgid "User header"
 msgstr "用户标头"
@@ -3211,6 +3515,10 @@ msgstr "用户标头"
 #: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "用户名"
+
+#: web/lib/reasons.ts:118
+msgid "Valentine's Day"
+msgstr "情人节"
 
 #: web/lib/stages.ts:19
 msgid "Validating selected source timing"
@@ -3220,8 +3528,8 @@ msgstr "正在校验所选来源的时间"
 msgid "Verdict"
 msgstr "结论"
 
-#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:259
-#: web/routes/runs/[run_id]/+page.svelte:291 web/routes/runs/[run_id]/pool/+page.svelte:167
+#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:260
+#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:167
 msgid "Video"
 msgstr "视频"
 
@@ -3246,21 +3554,21 @@ msgstr "视频"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "太长无法获取或没有时长的视频：{n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:173
+#: web/routes/runs/[run_id]/+page.svelte:174
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "视频：{count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:217
+#: web/routes/runs/[run_id]/+page.svelte:218
 msgid "View"
 msgstr "查看"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:187
 msgid "View in Immich"
 msgstr "在 Immich 中查看"
 
-#: web/lib/RenderPanel.svelte:207
+#: web/lib/RenderPanel.svelte:219
 msgid "Vintage charm"
 msgstr "复古韵味"
 
@@ -3290,7 +3598,7 @@ msgstr "重温回忆，打造属于你的影片。"
 msgid "What"
 msgstr "什么"
 
-#: web/routes/suggestions/+page.svelte:75
+#: web/routes/suggestions/+page.svelte:76
 msgid ""
 "What automation would make next, the same list `auto suggest` prints. Run one as `auto run` "
 "would, or check it first without rendering."
@@ -3309,7 +3617,7 @@ msgstr "剪辑规则会排除的素材"
 msgid "What the library measures"
 msgstr "媒体库中的测量结果"
 
-#: web/lib/RenderPanel.svelte:190
+#: web/lib/RenderPanel.svelte:202
 msgid "What to render"
 msgstr "渲染内容"
 
@@ -3321,7 +3629,7 @@ msgstr "何时"
 msgid "Where"
 msgstr "何地"
 
-#: web/lib/RenderPanel.svelte:214
+#: web/lib/RenderPanel.svelte:226
 msgid "White"
 msgstr "白色"
 
@@ -3333,11 +3641,11 @@ msgstr "谁"
 msgid "Who is who, their roles and relationships."
 msgstr "谁是谁，以及他们的角色和关系。"
 
-#: web/routes/create/+page.svelte:541
+#: web/routes/create/+page.svelte:592
 msgid "Who may see it"
 msgstr "谁可以看到"
 
-#: web/lib/RenderPanel.svelte:220
+#: web/lib/RenderPanel.svelte:232
 msgid "Who names the film"
 msgstr "谁来命名影片"
 
@@ -3347,7 +3655,7 @@ msgid ""
 "depend on it. A scan only guesses; what you pick here stays."
 msgstr "这是谁的媒体库？这会影响人物关系、影片中留给家人的篇幅和标题。扫描会推荐人选，你在这里的选择会被保留。"
 
-#: web/routes/suggestions/+page.svelte:120
+#: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
 msgstr "其他建议为何被跳过"
 
@@ -3387,7 +3695,7 @@ msgstr "工作进程 URL"
 msgid "Worker token"
 msgstr "工作进程令牌"
 
-#: web/routes/create/+page.svelte:366
+#: web/routes/create/+page.svelte:417
 msgid "Year"
 msgstr "年份"
 
@@ -3400,11 +3708,11 @@ msgstr "年份分隔 {index}/{count}"
 msgid "Year in Review"
 msgstr "年度回顾"
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Years back (all when empty)"
 msgstr "回溯年数（留空则为全部）"
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Years to span"
 msgstr "跨越的年数"
 
@@ -3429,13 +3737,13 @@ msgstr "已是最新版本。"
 msgid "Your first film needs these model files. Nothing downloads until you press the button."
 msgstr "制作第一部影片需要这些模型文件。点击按钮前不会开始下载。"
 
-#: web/lib/RenderPanel.svelte:308
+#: web/lib/RenderPanel.svelte:328
 msgid ""
 "Your latest changes are in no revision yet. Rendering saves them as a new revision first, so "
 "the film has them."
 msgstr "你最近的更改还不在任何修订中。渲染前会先将它们保存为新的修订，让影片包含这些更改。"
 
-#: web/lib/JobPanel.svelte:95
+#: web/lib/JobPanel.svelte:100
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "登录已过期。请重新登录以查看任务状态。"
 
@@ -3443,16 +3751,29 @@ msgstr "登录已过期。请重新登录以查看任务状态。"
 msgid "a guess: the longest span and the most pictures"
 msgstr "猜测：时间跨度最长且素材最多"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/lib/reasons.ts:42
+#, python-brace-format
+msgid "a trip waits {days} days after it ends"
+msgstr "旅行结束后需等待 {days} 天"
+
+#: web/routes/runs/[run_id]/+page.svelte:176
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "影片约 {film}"
 
-#: web/routes/create/+page.svelte:519
+#: web/lib/reasons.ts:52
+msgid "albums already have hand-made films"
+msgstr "有相册已有手动制作的影片"
+
+#: web/lib/reasons.ts:51
+msgid "albums span more than six months"
+msgstr "有相册跨度超过六个月"
+
+#: web/routes/create/+page.svelte:570
 msgid "all of them together"
 msgstr "所有人同时出现"
 
-#: web/routes/create/+page.svelte:519
+#: web/routes/create/+page.svelte:570
 msgid "any of them"
 msgstr "其中任意一人"
 
@@ -3492,13 +3813,32 @@ msgstr "是以下人员的堂表亲"
 msgid "daughter of"
 msgstr "是以下人员的女儿"
 
+#: web/lib/reasons.ts:86
+#, python-brace-format
+msgid "failed {count}x, retrying after {days}d"
+msgstr "失败 {count} 次，{days} 天后重试"
+
+#: web/lib/reasons.ts:88
+#, python-brace-format
+msgid "failed {count}x, retrying after {hours}h"
+msgstr "失败 {count} 次，{hours} 小时后重试"
+
 #: web/lib/people/relationshipLabels.ts:11
 msgid "father of"
 msgstr "是以下人员的父亲"
 
+#: web/lib/reasons.ts:43
+#, python-brace-format
+msgid "filmed albums need {count} more pictures and {ratio} times their previous size"
+msgstr "已有影片的相册还需要 {count} 个素材，并达到之前规模的 {ratio} 倍"
+
 #: web/lib/people/relationshipLabels.ts:24
 msgid "friend of"
 msgstr "是以下人员的朋友"
+
+#: web/lib/reasons.ts:128
+msgid "generation completed"
+msgstr "影片已生成"
 
 #: web/lib/people/relationshipLabels.ts:22
 msgid "godchild of"
@@ -3524,6 +3864,10 @@ msgstr "是以下人员的孙辈"
 msgid "grandparent of"
 msgstr "是以下人员的祖辈"
 
+#: web/lib/reasons.ts:132
+msgid "interrupted: the process running it stopped before it finished"
+msgstr "已中断：进程在完成前停止"
+
 #: web/lib/people/OwnerSection.svelte:26
 msgid "it matches the Immich account name"
 msgstr "与 Immich 账户名一致"
@@ -3536,13 +3880,30 @@ msgstr "与以下人员结婚"
 msgid "mother of"
 msgstr "是以下人员的母亲"
 
+#: web/lib/reasons.ts:46
+#, python-brace-format
+msgid "new albums need {count} pictures"
+msgstr "新相册需要 {count} 个素材"
+
 #: web/lib/people/relationshipLabels.ts:28
 msgid "niece or nephew of"
 msgstr "是以下人员的侄甥辈"
 
+#: web/lib/reasons.ts:131
+msgid "no eligible candidates"
+msgstr "没有符合条件的推荐"
+
 #: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "暂未知"
+
+#: web/lib/reasons.ts:130
+msgid "nothing worth a film"
+msgstr "没有值得制作影片的内容"
+
+#: web/lib/reasons.ts:129
+msgid "nothing worth a film in this period"
+msgstr "这段时间没有值得制作影片的内容"
 
 #: web/lib/people/relationshipLabels.ts:77
 msgid "often in the same pictures"
@@ -3576,6 +3937,10 @@ msgstr "生日相同"
 msgid "same name"
 msgstr "名字相同"
 
+#: web/lib/reasons.ts:50
+msgid "shared albums are excluded"
+msgstr "共享相册已排除"
+
 #: web/lib/people/relationshipLabels.ts:15
 msgid "sibling of"
 msgstr "是以下人员的兄弟姐妹"
@@ -3592,9 +3957,17 @@ msgstr "是以下人员的姐妹"
 msgid "son of"
 msgstr "是以下人员的儿子"
 
-#: web/routes/suggestions/+page.svelte:86
+#: web/routes/suggestions/+page.svelte:87
 msgid "starting"
 msgstr "正在启动"
+
+#: web/lib/reasons.ts:53
+msgid "the library has no albums"
+msgstr "图库中没有相册"
+
+#: web/lib/reasons.ts:41
+msgid "the trip an album holds already has a film"
+msgstr "相册中的旅行已有影片"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"
@@ -3769,15 +4142,35 @@ msgstr "{a}是{b}的双胞胎"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}是{b}的叔叔或舅舅"
 
-#: web/routes/runs/[run_id]/+page.svelte:174
+#: web/routes/runs/[run_id]/+page.svelte:175
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "素材和视频共 {content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:324
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}：为了全部收录，影片会超过原定的 {budget}"
+
+#: web/lib/reasons.ts:73
+#, python-brace-format
+msgid "{count} assets across the year, never generated"
+msgstr "全年 {count} 个素材，从未制作影片"
+
+#: web/lib/reasons.ts:63
+#, python-brace-format
+msgid "{count} assets, most recent month"
+msgstr "{count} 个素材，最近的月份"
+
+#: web/lib/reasons.ts:64
+#, python-brace-format
+msgid "{count} assets, never generated"
+msgstr "{count} 个素材，从未制作影片"
+
+#: web/lib/reasons.ts:98
+#, python-brace-format
+msgid "{count} close people"
+msgstr "{count} 位亲近的人"
 
 #: web/lib/stages.ts:27
 #, python-brace-format
@@ -3785,6 +4178,11 @@ msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
 "{duration}"
 msgstr "此时段有 {count} 个素材尚未准备；先准备它们约需 {duration}"
+
+#: web/lib/reasons.ts:55
+#, python-brace-format
+msgid "{count} pictures in {month}, no film yet"
+msgstr "{month}有 {count} 个素材，还没有影片"
 
 #: web/lib/stages.ts:28
 #, python-brace-format
@@ -3796,10 +4194,15 @@ msgstr "已准备 {count} 个素材"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} 至 {date_range_end}"
 
-#: web/routes/create/+page.svelte:466
+#: web/routes/create/+page.svelte:517
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} 天 · {count} 个素材"
+
+#: web/lib/reasons.ts:76
+#, python-brace-format
+msgid "{days}-day trip to {place}, {count} assets"
+msgstr "{days} 天的旅行：{place}，{count} 个素材"
 
 #: web/lib/labels.ts:100
 #, python-brace-format
@@ -3826,10 +4229,32 @@ msgstr "{done} / {total} 个片段"
 msgid "{done} of {total} pictures"
 msgstr "{done} / {total} 张图片"
 
+#: web/lib/reasons.ts:89
+#, python-brace-format
+msgid "{film}: {day}"
+msgstr "{film}：{day}"
+
+#: web/lib/reasons.ts:87
+#, python-brace-format
+msgid "{film}: {start} to {end}"
+msgstr "{film}：{start} 至 {end}"
+
+#: web/lib/reasons.ts:80
+#, python-brace-format
+msgid "{first} & {second} together, ~{count} shared moments"
+msgstr "{first}和{second}在一起，约 {count} 个共同时刻"
+
 #: web/lib/people/relationshipLabels.ts:89
 #, python-brace-format
 msgid "{first}; {second}"
 msgstr "{first}；{second}"
+
+#: web/lib/reasons.ts:106
+#, python-brace-format
+msgid ""
+"{holiday}: the day stands out in {marked} years ({years}), {count} pictures on it across "
+"{span} years"
+msgstr "{holiday}：这一天在 {marked} 年中显得突出（{years}），{span} 年间当天共有 {count} 个素材"
 
 #: web/lib/people/FamilyTree.svelte:84
 #, python-brace-format
@@ -3873,20 +4298,40 @@ msgid ""
 "not prepared yet."
 msgstr "已准备好的 {checked} 个素材中有 {passed} 个符合剪辑前检查的条件；还有 {unread} 个尚未准备。"
 
-#: web/lib/JobPanel.svelte:41
+#: web/lib/JobPanel.svelte:46
 #, python-brace-format, python-format
 msgid "{percent}% of this stage"
 msgstr "此步骤的 {percent}%"
 
-#: web/lib/UnfinishedPeriodNote.svelte:14
+#: web/lib/unfinishedPeriod.ts:17
 #, python-brace-format
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period} 尚未结束：可从 {date} 起制作它的影片。"
+
+#: web/lib/reasons.ts:97
+#, python-brace-format
+msgid "{person} in {month}, {count} pictures over {days} days"
+msgstr "{person}，{month}，{days} 天内 {count} 个素材"
 
 #: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}：{photos}、{videos}"
+
+#: web/lib/reasons.ts:78
+#, python-brace-format
+msgid "{ratio}x average activity ({count} assets vs {average} avg)"
+msgstr "活动量是平均值的 {ratio} 倍（{count} 个素材，平均 {average} 个）"
+
+#: web/lib/reasons.ts:90
+#, python-brace-format
+msgid "{reason}, retrying after 7d"
+msgstr "{reason}，7 天后重试"
+
+#: web/lib/reasons.ts:105
+#, python-brace-format
+msgid "{season} just ended, {count} pictures over {days} days"
+msgstr "{season}刚刚结束，{days} 天内 {count} 个素材"
 
 #: web/lib/ShotInspector.svelte:95
 #, python-brace-format
@@ -3903,10 +4348,25 @@ msgstr "{stage}（帧 {frame}/{frames}）"
 msgid "{version} is out"
 msgstr "{version} 已发布"
 
-#: web/routes/create/+page.svelte:434
+#: web/lib/reasons.ts:115
+#, python-brace-format
+msgid "{when} · {count} photos over {hours} hours"
+msgstr "{when} · {hours} 小时内 {count} 张照片"
+
+#: web/routes/create/+page.svelte:485
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years} 年前"
+
+#: web/lib/reasons.ts:107
+#, python-brace-format
+msgid "{years} years ago on {day}"
+msgstr "{years} 年前的{day}"
+
+#: web/lib/reasons.ts:110
+#, python-brace-format
+msgid "{years} years ago today"
+msgstr "{years} 年前的今天"
 
 #: web/lib/PhaseTimeline.svelte:41
 #, python-brace-format
@@ -3918,7 +4378,7 @@ msgstr "估算约 {amount}，另有未测量的工作"
 msgid "~{amount} left"
 msgstr "剩余约 {amount}"
 
-#: web/lib/JobPanel.svelte:56
+#: web/lib/JobPanel.svelte:61
 #, python-brace-format
 msgid "~{amount} left in this stage"
 msgstr "此阶段约剩 {amount}"

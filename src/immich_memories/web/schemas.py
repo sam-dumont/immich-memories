@@ -28,6 +28,8 @@ class RunSummary(BaseModel):
     memory_type: str | None
     # Every person the run was about, as given; empty for a run about nobody in particular.
     people: list[str]
+    # The Immich album the film was made from, one that is a trip included.
+    album_name: str | None = None
     date_range_start: date | None
     date_range_end: date | None
     preview_asset_ids: list[str]
@@ -515,6 +517,9 @@ class UnfinishedPeriod(BaseModel):
 
     label: str
     ready_on: date
+    # The period itself, for a page to write in its own language; `label` is English.
+    start: date | None = None
+    end: date | None = None
 
 
 class AskPreview(BaseModel):
@@ -677,3 +682,50 @@ class JobView(Job):
     empty_cut: EmptyCut | None = None
     # Set for a failed cut or render refused because its period is not over yet.
     unfinished_period: UnfinishedPeriod | None = None
+
+
+class ReasonDay(BaseModel):
+    """A date inside a reason; `style` is how much of it is said."""
+
+    day: date
+    style: Literal["date", "month", "month_name", "day_of_year"]
+
+
+class ReasonText(BaseModel):
+    """A reason as the interface catalogue's message and its values, for the client to word."""
+
+    template: str
+    # A list is reasons said one after the other, or one name the catalogue may have.
+    params: dict[str, int | str | ReasonDay | list[ReasonText]] = {}
+
+
+class Suggestion(BaseModel):
+    memory_key: str
+    memory_type: str
+    category: str
+    # The English sentence; `reason_text` is the same one to translate. None in an answer kept
+    # from before it was sent.
+    reason: str
+    reason_text: ReasonText | None = None
+    person_names: list[str]
+    date_range_start: str
+    date_range_end: str
+    asset_count: int
+
+
+class Skipped(BaseModel):
+    label: str
+    rule: str
+    label_text: ReasonText | None = None
+    rule_text: ReasonText | None = None
+
+
+class Suggestions(BaseModel):
+    candidates: list[Suggestion]
+    skipped: list[Skipped]
+    notes: list[str] = Field(default_factory=list)
+    note_texts: list[ReasonText] = Field(default_factory=list)
+    error: str | None
+    # When this list was worked out, and whether a fresher one is being worked out now.
+    computed_at: datetime | None = None
+    refreshing: bool = False

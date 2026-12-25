@@ -16,8 +16,8 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.closeness import UNKNOWN_WEIGHT
+from immich_memories.automation.reasons import because
 from immich_memories.config.loader import Config
-from immich_memories.i18n import get_ordinal
 from immich_memories.memory_types.date_builders import build_birthday_windows
 from immich_memories.timeperiod import DateRange, birthday_year, same_day_in_year
 from immich_memories.unfinished_period import SETTLE_DAYS, is_finished
@@ -62,9 +62,9 @@ class MonthlyDetector:
             score = self.BASE_SCORE * max(recency, 0.3)
 
             reason = (
-                f"{count} assets, most recent month"
+                because("{count} assets, most recent month", count=count)
                 if i == 0
-                else f"{count} assets, never generated"
+                else because("{count} assets, never generated", count=count)
             )
 
             candidates.append(
@@ -82,11 +82,11 @@ class MonthlyDetector:
             )
 
         reason = (
-            "the last completed month has no pictures"
+            because("No month film: the last completed month has no pictures")
             if not any(assets_by_month.get(f"{year}-{month:02d}", 0) for year, month in months)
-            else "the last completed month already has a film"
+            else because("No month film: the last completed month already has a film")
         )
-        return explain_empty(candidates, notes, f"No month film: {reason}")
+        return explain_empty(candidates, notes, reason)
 
 
 class YearlyDetector:
@@ -141,7 +141,7 @@ class YearlyDetector:
                     person_names=[],
                     memory_key=mem_key,
                     score=round(score, 3),
-                    reason=f"{total} assets across the year, never generated",
+                    reason=because("{count} assets across the year, never generated", count=total),
                     asset_count=total,
                 )
             )
@@ -149,7 +149,9 @@ class YearlyDetector:
         return explain_empty(
             candidates,
             notes,
-            "No year film: no unfilmed year with pictures has reached January 15 of the following year",
+            because(
+                "No year film: no unfilmed year with pictures has reached January 15 of the following year"
+            ),
         )
 
 
@@ -179,7 +181,9 @@ class PersonSpotlightDetector:
             return explain_empty(
                 [],
                 notes,
-                "No person spotlight film: no named person with pictures in the previous year is eligible",
+                because(
+                    "No person spotlight film: no named person with pictures in the previous year is eligible"
+                ),
             )
 
         target_year = today.year - 1
@@ -200,7 +204,9 @@ class PersonSpotlightDetector:
             return explain_empty(
                 [],
                 notes,
-                "No person spotlight film: no named person with pictures in the previous year is eligible",
+                because(
+                    "No person spotlight film: no named person with pictures in the previous year is eligible"
+                ),
             )
 
         # Sort by asset count if available, otherwise keep Immich default order
@@ -225,9 +231,13 @@ class PersonSpotlightDetector:
             weight = (closeness or {}).get(person.id, UNKNOWN_WEIGHT)
             score = self.BASE_SCORE * max(0.2, appearance_ratio) * weight
 
-            ordinal = get_ordinal(rank + 1)
-            count_str = f", {asset_count} assets" if asset_count else ""
-            reason = f"{ordinal} most featured person{count_str}"
+            reason = (
+                because(
+                    "#{rank} most featured person, {count} assets", rank=rank + 1, count=asset_count
+                )
+                if asset_count
+                else because("#{rank} most featured person", rank=rank + 1)
+            )
 
             candidates.append(
                 MemoryCandidate(
@@ -246,7 +256,9 @@ class PersonSpotlightDetector:
         return explain_empty(
             candidates,
             notes,
-            "No person spotlight film: the eligible people already have films for the previous year",
+            because(
+                "No person spotlight film: the eligible people already have films for the previous year"
+            ),
         )
 
 
@@ -282,7 +294,11 @@ class OnThisDayDetector:
             return explain_empty(
                 [],
                 notes,
-                f"No on this day film: this month has pictures in {len(years_with_content)} prior years; it needs {self.MIN_YEARS}",
+                because(
+                    "No on this day film: this month has pictures in {years} prior years; it needs {needed}",
+                    years=len(years_with_content),
+                    needed=self.MIN_YEARS,
+                ),
             )
 
         mem_key = make_memory_key(
@@ -292,7 +308,9 @@ class OnThisDayDetector:
         )
 
         if mem_key in generated_keys:
-            return explain_empty([], notes, "No on this day film: today's film already exists")
+            return explain_empty(
+                [], notes, because("No on this day film: today's film already exists")
+            )
 
         n_years = len(years_with_content)
         year_span = f"{years_with_content[0]}-{years_with_content[-1]}"
@@ -306,7 +324,11 @@ class OnThisDayDetector:
                 person_names=[],
                 memory_key=mem_key,
                 score=round(self.BASE_SCORE * min(1.0, n_years / 10), 3),
-                reason=f"Memories from this date across {n_years} years ({year_span})",
+                reason=because(
+                    "Memories from this date across {years} years ({span})",
+                    years=n_years,
+                    span=year_span,
+                ),
                 asset_count=n_years,
                 extra_params={"source_years": years_with_content},
             )
@@ -386,7 +408,9 @@ class BirthdayDetector:
             return explain_empty(
                 candidates,
                 notes,
-                "No birthday film: no unfilmed birthday from 2 to 60 days ago has enough pictures",
+                because(
+                    "No birthday film: no unfilmed birthday from 2 to 60 days ago has enough pictures"
+                ),
             )
         return candidates
 
@@ -397,13 +421,24 @@ class BirthdayDetector:
             # Nothing in the film's windows: not worth a note, let alone a film.
             return False
         if pictures < self.MIN_PICTURES:
-            shortfall = f"{pictures} pictures, it needs {self.MIN_PICTURES}"
+            shortfall = because(
+                "No birthday film for {person}: {count} pictures, it needs {needed}",
+                person=person.name,
+                count=pictures,
+                needed=self.MIN_PICTURES,
+            )
         elif days is not None and days < self.MIN_DAYS:
-            shortfall = f"{pictures} pictures over {days} days, it needs {self.MIN_DAYS} days"
+            shortfall = because(
+                "No birthday film for {person}: {count} pictures over {days} days, it needs {needed} days",
+                person=person.name,
+                count=pictures,
+                days=days,
+                needed=self.MIN_DAYS,
+            )
         else:
             return True
         if notes is not None:
-            notes.append(f"No birthday film for {person.name}: {shortfall}")
+            notes.append(shortfall)
         return False
 
     def _candidate(
@@ -416,9 +451,9 @@ class BirthdayDetector:
         score: float,
     ) -> MemoryCandidate:
         reason = (
-            f"Birthday ({age} years old), {asset_count} assets"
+            because("Birthday ({age} years old), {count} assets", age=age, count=asset_count)
             if asset_count
-            else f"Birthday ({age} years old)"
+            else because("Birthday ({age} years old)", age=age)
         )
         return MemoryCandidate(
             memory_type="person_spotlight",

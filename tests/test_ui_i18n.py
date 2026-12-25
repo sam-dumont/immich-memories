@@ -139,6 +139,9 @@ _SERVER_WORDED = {
     ("routes/settings/+page.svelte", "body.detail"),
     ("routes/login/+page.svelte", "body.detail"),
     ("routes/runs/[run_id]/+page.svelte", "story.preparation"),
+    # Automation's reasons, listed in reasons.ts itself (test_automation_reasons.py).
+    ("lib/reasons.ts", "english"),
+    ("lib/reasons.ts", "reason.template"),
 }
 
 

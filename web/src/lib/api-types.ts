@@ -2500,6 +2500,37 @@ export interface components {
             status: "ok" | "warning" | "error" | "skipped";
         };
         /**
+         * ReasonDay
+         * @description A date inside a reason; `style` is how much of it is said.
+         */
+        ReasonDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "date" | "month" | "month_name" | "day_of_year";
+        };
+        /**
+         * ReasonText
+         * @description A reason as the interface catalogue's message and its values, for the client to word.
+         */
+        ReasonText: {
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: number | string | components["schemas"]["ReasonDay"] | components["schemas"]["ReasonText"][];
+            };
+            /** Template */
+            template: string;
+        };
+        /**
          * RelabelAnswer
          * @description What re-labelling a delivered film in Immich did.
          */
@@ -2797,6 +2828,8 @@ export interface components {
         };
         /** RunDetail */
         RunDetail: {
+            /** Album Name */
+            album_name?: string | null;
             /** Child Output */
             child_output: boolean;
             /** Clips Selected */
@@ -2865,6 +2898,8 @@ export interface components {
         };
         /** RunSummary */
         RunSummary: {
+            /** Album Name */
+            album_name?: string | null;
             /** Created At */
             created_at: string;
             /** Date Range End */
@@ -3054,8 +3089,10 @@ export interface components {
         Skipped: {
             /** Label */
             label: string;
+            label_text?: components["schemas"]["ReasonText"] | null;
             /** Rule */
             rule: string;
+            rule_text?: components["schemas"]["ReasonText"] | null;
         };
         /** SpecialDay */
         SpecialDay: {
@@ -3150,6 +3187,7 @@ export interface components {
             person_names: string[];
             /** Reason */
             reason: string;
+            reason_text?: components["schemas"]["ReasonText"] | null;
         };
         /** Suggestions */
         Suggestions: {
@@ -3159,6 +3197,8 @@ export interface components {
             computed_at?: string | null;
             /** Error */
             error: string | null;
+            /** Note Texts */
+            note_texts?: components["schemas"]["ReasonText"][];
             /** Notes */
             notes?: string[];
             /**
@@ -3286,6 +3326,8 @@ export interface components {
          * @description A film refused because its period is not over: which period, and when it will be.
          */
         UnfinishedPeriod: {
+            /** End */
+            end?: string | null;
             /** Label */
             label: string;
             /**
@@ -3293,6 +3335,8 @@ export interface components {
              * Format: date
              */
             ready_on: string;
+            /** Start */
+            start?: string | null;
         };
         /**
          * UpdateStatus

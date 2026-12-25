@@ -2,7 +2,8 @@
 
 Each place the web client can start a film (the create form, the render panel, the free-text
 panel) shows the refusal with an unticked "Make it anyway" box. Ticking it sends the override
-with the next request only, and a reload never brings it back ticked.
+with the next request only, and a reload never brings it back ticked. On the create form the
+box belongs to the very request that was refused: another film is never offered it.
 """
 
 from __future__ import annotations
@@ -134,6 +135,47 @@ def test_create_and_render_make_a_period_not_over_only_when_asked_each_time(
     assert not _override(again.value)
     expect(_note(panel)).to_be_visible(timeout=60_000)
     expect(_note(panel).get_by_label(MAKE_IT_ANYWAY)).not_to_be_checked()
+
+
+@pytest.mark.feature("scope.unfinished-period")
+def test_make_it_anyway_never_reaches_another_film(page, launch_app_url, mid_fixture_month):
+    _monthly_brief(page, launch_app_url)
+    page.get_by_role("button", name="Cut", exact=True).click()
+    expect(_note(page)).to_be_visible(timeout=120_000)
+
+    # The plain reason stands where the log was; the log is one click away.
+    panel = page.get_by_role("region", name="Progress")
+    expect(panel.get_by_role("alert")).to_contain_text("is not over yet: its film can be made from")
+    expect(panel.locator("pre")).to_be_hidden()
+    panel.get_by_text("Log", exact=True).click()
+    expect(panel.locator("pre")).to_contain_text("--allow-unfinished-period")
+
+    # Reloaded, the form asks for the refused film again, so the offer still fits it.
+    page.reload(wait_until="domcontentloaded")
+    box = _note(page).get_by_label(MAKE_IT_ANYWAY)
+    expect(box).to_be_visible(timeout=30_000)
+    month = page.get_by_label("Month", exact=True)
+    expect(month).to_have_value(str(MONTH))
+    box.check()
+
+    month.select_option(str(MONTH - 1))
+    expect(_note(page)).to_have_count(0)
+    # WHY: the other film's cut is not the point, only what the page asks for it.
+    page.route(
+        "**/api/v1/cuts",
+        lambda route: route.fulfill(status=400, json={"detail": "The test stops the cut here."}),
+    )
+    with _posted(page, "/api/v1/cuts") as other:
+        page.get_by_role("button", name="Cut", exact=True).click()
+    assert other.value.post_data_json["month"] == MONTH - 1
+    assert not _override(other.value)
+
+    # The refused request once more: offered again, and never still ticked.
+    month.select_option(str(MONTH))
+    expect(box).not_to_be_checked()
+    page.get_by_text("Length and pictures").click()
+    page.get_by_label("Length in minutes", exact=False).fill("3")
+    expect(_note(page)).to_have_count(0)
 
 
 SENTENCE = "our cat this year"

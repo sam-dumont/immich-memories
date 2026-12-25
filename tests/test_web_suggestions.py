@@ -73,8 +73,10 @@ def test_suggestions_list_candidates_and_why_others_were_set_aside(tmp_path):
 
     assert body["candidates"][0]["memory_key"] == "monthly_highlights:2024-06"
     assert body["candidates"][0]["asset_count"] == 133
-    assert {"label": "May 2024", "rule": "category_limit_two_of_six"} in body["skipped"]
-    assert {"label": "Trip", "rule": "failed twice"} in body["skipped"]
+    assert [(row["label"], row["rule"]) for row in body["skipped"]] == [
+        ("May 2024", "category_limit_two_of_six"),
+        ("Trip", "failed twice"),
+    ]
 
 
 def test_running_a_suggestion_executes_it_like_auto_run_and_refuses_a_second(tmp_path):

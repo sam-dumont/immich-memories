@@ -155,6 +155,7 @@ features:
       - tests/test_unfinished_period.py::TestTheCommandLine::test_the_override_makes_this_one_film_and_says_so
       - tests/test_unfinished_period.py::test_a_re_render_asks_again
       - tests/e2e/test_unfinished_period.py::test_create_and_render_make_a_period_not_over_only_when_asked_each_time
+      - tests/e2e/test_unfinished_period.py::test_make_it_anyway_never_reaches_another_film
       - tests/e2e/test_unfinished_period.py::test_the_free_text_panel_makes_a_period_not_over_only_when_asked
   - id: selection.accept-any-provenance
     promise: "--accept-any-provenance keeps forwarded and re-encoded media for one memory, while date, person and privacy boundaries still apply."
@@ -1418,6 +1419,7 @@ features:
     covers: ["web:suggestions"]
     tests:
       - tests/e2e/test_automation_pages.py::test_suggestions_page_offers_the_discovered_candidates
+      - tests/e2e/test_automation_pages.py::test_suggestion_reasons_are_in_the_page_language
       - tests/e2e/test_automation_pages.py::test_choose_generate_and_read_the_same_automatic_run
       - tests/e2e/test_web_features.py::test_suggestions_come_back_at_once_and_check_eligibility_makes_no_film
   - id: web.report-buttons

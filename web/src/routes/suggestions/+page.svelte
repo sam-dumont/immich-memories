@@ -6,7 +6,8 @@
   import type { components } from '#lib/api-types.ts';
   import { t } from '#lib/i18n.svelte.ts';
   import { updatedAgo } from '#lib/ago.ts';
-  import { memoryTypeLabel, ruleLabel, statusLabel } from '#lib/labels.ts';
+  import { memoryTypeLabel, statusLabel } from '#lib/labels.ts';
+  import { reasonText, skipReason } from '#lib/reasons.ts';
 
   type Suggestions = components['schemas']['Suggestions'];
   type Attempt = components['schemas']['AttemptView'];
@@ -57,13 +58,13 @@
     checking = key;
     const { status, body } = await post<Attempt>('/suggestions/run', { memory_key: key, dry_run: dryRun });
     if (status === 202) attempt = body;
-    else busy = body.detail ?? t('Automation is already running. Open Runs to follow it.');
+    else busy = body.detail ? reasonText(null, body.detail) : t('Automation is already running. Open Runs to follow it.');
   }
 
   const settled = (value: Attempt) =>
     value.outcome === 'dry_run'
       ? t('Eligible. No video was generated.')
-      : `${statusLabel(value.outcome)}: ${value.reason}`;
+      : `${statusLabel(value.outcome)}: ${reasonText(null, value.reason)}`;
 </script>
 
 <svelte:head><title>{t('Suggestions')} · Immich Memories</title></svelte:head>
@@ -100,7 +101,7 @@
     <ul class="grid gap-4 md:grid-cols-2">
       {#each data.candidates as candidate (candidate.memory_key)}
         <li class="flex flex-col gap-2 rounded-2xl border border-gray-200 p-4 dark:border-gray-800">
-          <p class="text-lg font-semibold">{candidate.reason}</p>
+          <p class="text-lg font-semibold">{reasonText(candidate.reason_text, candidate.reason)}</p>
           {#if candidate.person_names.length}<p class="font-medium">{candidate.person_names.join(', ')}</p>{/if}
           <p class="text-sm text-gray-600 tabular-nums dark:text-gray-400">
             {memoryTypeLabel(candidate.memory_type)} · {candidate.date_range_start} – {candidate.date_range_end} · {t('Pictures: {count}', { count: candidate.asset_count })}
@@ -119,8 +120,8 @@
       <details class="rounded-xl border border-gray-200 p-4 dark:border-gray-800">
         <summary class="cursor-pointer text-sm font-semibold">{t('Why other suggestions were skipped')}</summary>
         <ul class="mt-2 flex flex-col gap-1 text-sm">
-          {#each data.notes ?? [] as note}<li>{note}</li>{/each}
-          {#each data.skipped as item, index (index)}<li><span class="font-medium">{item.label}</span>: {ruleLabel(item.rule)}</li>{/each}
+          {#each data.notes ?? [] as note, index (index)}<li>{reasonText(data.note_texts?.[index], note)}</li>{/each}
+          {#each data.skipped as item, index (index)}<li><span class="font-medium">{reasonText(item.label_text, item.label)}</span>: {skipReason(item)}</li>{/each}
         </ul>
       </details>
     {/if}

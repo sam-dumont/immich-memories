@@ -12,6 +12,7 @@ from immich_memories.automation.candidates import (
     MemoryCandidate,
     make_manual_memory_key,
 )
+from immich_memories.automation.reasons import Day, because
 
 
 class BackfillDetector:
@@ -53,7 +54,11 @@ class BackfillDetector:
                         person_names=[],
                         memory_key=key,
                         score=self.BASE_SCORE,
-                        reason=f"{count} pictures in {first:%B %Y}, no film yet",
+                        reason=because(
+                            "{count} pictures in {month}, no film yet",
+                            count=count,
+                            month=Day(first, "month"),
+                        ),
                         asset_count=count,
                     )
                 )
@@ -62,7 +67,10 @@ class BackfillDetector:
             ()
             if candidates
             else (
-                f"No missed month film: no older unfilmed month from this year or last has {self.MIN_PICTURES} pictures",
+                because(
+                    "No missed month film: no older unfilmed month from this year or last has {count} pictures",
+                    count=self.MIN_PICTURES,
+                ),
             ),
         )
 

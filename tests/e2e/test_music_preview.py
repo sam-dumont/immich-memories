@@ -82,7 +82,10 @@ def test_preview_uses_text_mood_and_plays_the_track(page: Page, music_launch) ->
         arg=player.element_handle(),
         timeout=30_000,
     )
-    expect(panel.get_by_label("The previewed track")).to_be_visible()
+    # Heard is not chosen: Automatic makes a track of its own, and the page says so.
+    taken = panel.get_by_label("The previewed track")
+    expect(taken).not_to_be_checked()
+    expect(panel.get_by_text("not the one you previewed", exact=False)).to_be_visible()
     request = json.loads((records / MODEL_REQUEST).read_text())
     assert request["prompt"].startswith("music-cut-text-v")
     assert "images" not in request
@@ -90,3 +93,18 @@ def test_preview_uses_text_mood_and_plays_the_track(page: Page, music_launch) ->
     scenes = json.loads((records / MUSIC_REQUEST).read_text())
     assert "playful" in scenes[0]["mood"]
     evidence(page, "music-preview")
+
+    panel.get_by_role("button", name="Use this track").click()
+
+    expect(taken).to_be_checked()
+    expect(panel.get_by_text("The film will play the previewed track.", exact=True)).to_be_visible()
+    expect(panel.get_by_role("button", name="Use this track")).to_have_count(0)
+    # WHY: the render itself is another test's; this one checks the track it is asked for.
+    page.route(
+        "**/renders",
+        lambda route: route.fulfill(status=400, json={"detail": "The test stops the render here."}),
+    )
+    with page.expect_request("**/renders") as asked:
+        panel.get_by_role("button", name="Render", exact=True).click()
+    assert player.get_attribute("src").endswith(asked.value.post_data_json["music"])
+    evidence(page, "music-preview-taken")

@@ -11,6 +11,7 @@ from enum import StrEnum
 from typing import Any, TypeVar
 
 from immich_memories.api.person_expression import PersonExpression
+from immich_memories.automation.reasons import because, named
 
 logger = logging.getLogger(__name__)
 
@@ -192,6 +193,27 @@ def explain_empty(
     return candidates
 
 
+# The interface's own name for the film each detector proposes.
+_FILM_LABELS = {
+    "month": "Monthly Highlights",
+    "year": "Year in Review",
+    "person spotlight": "Person Spotlight",
+    "people together": "Multi-Person",
+    "busy month": "Monthly Highlights",
+    "on this day": "On This Day",
+    "birthday": "Person Spotlight",
+    "trip": "Trip",
+    "special day": "Special day",
+    "group": "Multi-Person",
+    "season": "Season",
+    "holiday": "Holiday",
+    "album": "Album",
+    "album trip": "Album",
+    "person month": "Person month",
+    "missed month": "Missed month",
+}
+
+
 def guarded_detector(
     kind: str, notes: list[str], detect: Callable[[], _Found], empty: _Found
 ) -> _Found:
@@ -204,5 +226,11 @@ def guarded_detector(
         return detect()
     except Exception as exc:  # WHY: any detector fault; only the type is kept, never values
         logger.warning("The %s detector failed (%s)", kind, type(exc).__name__)
-        notes.append(f"No {kind} film: its detector failed ({type(exc).__name__})")
+        notes.append(
+            because(
+                "No {kind} film: its detector failed ({error})",
+                kind=named(kind, _FILM_LABELS.get(kind)),
+                error=type(exc).__name__,
+            )
+        )
         return empty

@@ -434,8 +434,8 @@ class TestBirthdayDetector:
             {}, people, set(), _make_config(), date(2026, 3, 1)
         )
 
-        assert "1st most featured" in result[0].reason
-        assert "2nd most featured" in result[1].reason
+        assert "#1 most featured" in result[0].reason
+        assert "#2 most featured" in result[1].reason
 
     def test_memory_key_uses_lowercase_name(self):
         people = [_make_person("Ada")]

@@ -2600,6 +2600,70 @@
         "title": "PreflightCheck",
         "type": "object"
       },
+      "ReasonDay": {
+        "description": "A date inside a reason; `style` is how much of it is said.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "date",
+              "month",
+              "month_name",
+              "day_of_year"
+            ],
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "style"
+        ],
+        "title": "ReasonDay",
+        "type": "object"
+      },
+      "ReasonText": {
+        "description": "A reason as the interface catalogue's message and its values, for the client to word.",
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/ReasonDay"
+                },
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/ReasonText"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "title": "ReasonText",
+        "type": "object"
+      },
       "RelabelAnswer": {
         "description": "What re-labelling a delivered film in Immich did.",
         "properties": {
@@ -3413,6 +3477,17 @@
       },
       "RunDetail": {
         "properties": {
+          "album_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Name"
+          },
           "child_output": {
             "title": "Child Output",
             "type": "boolean"
@@ -3670,6 +3745,17 @@
       },
       "RunSummary": {
         "properties": {
+          "album_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Name"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -4164,9 +4250,29 @@
             "title": "Label",
             "type": "string"
           },
+          "label_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rule": {
             "title": "Rule",
             "type": "string"
+          },
+          "rule_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4409,6 +4515,16 @@
           "reason": {
             "title": "Reason",
             "type": "string"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4455,6 +4571,13 @@
               }
             ],
             "title": "Error"
+          },
+          "note_texts": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonText"
+            },
+            "title": "Note Texts",
+            "type": "array"
           },
           "notes": {
             "items": {
@@ -4778,6 +4901,18 @@
       "UnfinishedPeriod": {
         "description": "A film refused because its period is not over: which period, and when it will be.",
         "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -4786,6 +4921,18 @@
             "format": "date",
             "title": "Ready On",
             "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
           }
         },
         "required": [

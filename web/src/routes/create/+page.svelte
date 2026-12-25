@@ -84,7 +84,7 @@
   let sharing = $state<'just-us' | 'family' | 'shareable' | ''>('');
   let photoSeconds = $state<number | null>(null);
   let forwarded = $state(false);
-  // One film of a period not over yet: offered only after such a cut is refused, never kept.
+  // One film of a period not over yet: offered only for the very request that was refused.
   let unfinished = $state(false);
   let lengthOpen = $state(false);
 
@@ -147,7 +147,7 @@
       : [...accountsChosen, name];
   };
 
-  const brief = $derived.by((): CutBrief => {
+  const request = $derived.by((): CutBrief => {
     const has = (name: string) => shown.includes(name);
     return {
       memory_type: kind === 'custom' ? null : kind,
@@ -179,9 +179,17 @@
       sharing: sharing || null,
       photo_duration: photoSeconds || null,
       accept_any_provenance: forwarded,
-      allow_unfinished_period: unfinished,
     } as CutBrief;
   });
+
+  // The request the job on screen was started for, as this page sent it; null for a job
+  // another tab, the terminal or a sentence started.
+  let asked = $state<{ id: string; request: string } | null>(null);
+  const offered = $derived(!!job?.unfinished_period && asked?.id === job.id && asked.request === JSON.stringify(request));
+  $effect(() => {
+    if (!offered) unfinished = false;
+  });
+  const brief = $derived({ ...request, allow_unfinished_period: offered && unfinished } as CutBrief);
 
   // The command is the server's own reading of the brief, so what the page shows is what runs.
   $effect(() => {
@@ -263,6 +271,33 @@
   const remember = (id: string) => { try { localStorage.setItem(LAST_CUT, id); } catch { /* private window */ } };
   const recalled = () => { try { return localStorage.getItem(LAST_CUT); } catch { return null; } };
 
+  // The form that cut was asked with: a reload brings a refused one back, so "Make it anyway" is
+  // offered again for that request and no other.
+  const LAST_REQUEST = 'immich-memories:last-cut-request';
+  const formNow = () => ({
+    kind, year, month, season, hemisphere, day, yearsBack, start, end, span, period, birthdayYear, birthdayOverride,
+    chosen, match, expression, groupLabel, accountsChosen, holidayPick, holidayOther, minutes, photos, live, sharing,
+    photoSeconds, forwarded,
+  });
+  type Form = ReturnType<typeof formNow>;
+  function fillForm(form: Form) {
+    ({
+      kind, year, month, season, hemisphere, day, yearsBack, start, end, span, period, birthdayYear, birthdayOverride,
+      chosen, match, expression, groupLabel, accountsChosen, holidayPick, holidayOther, minutes, photos, live, sharing,
+      photoSeconds, forwarded,
+    } = form);
+  }
+  function rememberRequest(id: string) {
+    asked = { id, request: JSON.stringify(request) };
+    try { localStorage.setItem(LAST_REQUEST, JSON.stringify({ ...asked, form: formNow() })); } catch { /* private window */ }
+  }
+  function recalledRequest(id: string): { id: string; request: string; form: Form } | null {
+    try {
+      const kept = JSON.parse(localStorage.getItem(LAST_REQUEST) ?? 'null');
+      return kept?.id === id && kept.form ? kept : null;
+    } catch { return null; }
+  }
+
   function follow(started: JobView) {
     job = started;
     remember(started.id);
@@ -274,12 +309,25 @@
   }
 
   onMount(() => {
+    const untouched = JSON.stringify(request);
+    const askAgain = (id: string) => {
+      const kept = recalledRequest(id);
+      if (!kept) return;
+      asked = { id, request: kept.request };
+      // Not over a form somebody has started to fill in meanwhile.
+      if (JSON.stringify(request) === untouched) fillForm(kept.form);
+    };
     void api<JobView | null>('/jobs/active').then(async (running) => {
-      if (running?.kind === 'cut') return follow(running);
+      if (running?.kind === 'cut') {
+        askAgain(running.id);
+        return follow(running);
+      }
       const last = recalled();
       if (!last) return;
       const earlier = await api<JobView>(`/jobs/${encodeURIComponent(last)}`).catch(() => null);
-      if (earlier && (earlier.status === 'failed' || earlier.status === 'interrupted')) job = earlier;
+      if (!earlier || (earlier.status !== 'failed' && earlier.status !== 'interrupted')) return;
+      if (earlier.unfinished_period) askAgain(earlier.id);
+      job = earlier;
     });
     void fetch('/health/ready')
       .then((answer) => answer.json())
@@ -295,9 +343,12 @@
   });
 
   // Starts the cut and follows it; what went wrong otherwise, for the form that asked.
-  async function startCut(body: CutBrief): Promise<string> {
+  async function startCut(body: CutBrief, fromForm = false): Promise<string> {
     const { status, body: answer } = await post<JobView>('/cuts', body);
-    if (status === 202) follow(answer);
+    if (status === 202) {
+      if (fromForm) rememberRequest(answer.id);
+      follow(answer);
+    }
     else if (status === 409 && answer.job) follow(answer.job);
     else return answer.detail ?? t('The cut could not start.');
     return '';
@@ -308,7 +359,7 @@
     const body = brief;
     // The override covers the film it was ticked for; the next cut asks again.
     unfinished = false;
-    problem = await startCut(body);
+    problem = await startCut(body, true);
   }
 
   // A sentence is a brief of its own: `generate --ask` is the whole scope.
@@ -557,7 +608,7 @@
         {#if problem}<p class="text-sm text-danger" role="alert">{problem}</p>{/if}
         {#if job && job.status !== 'running'}<JobPanel {job} onCancel={cancel} />{/if}
         {#if job?.empty_cut}<EmptyCutNote empty={job.empty_cut} accepted={forwarded} onAccept={acceptForwarded} />{/if}
-        {#if job?.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} bind:allowed={unfinished} />{/if}
+        {#if offered && job?.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} said bind:allowed={unfinished} />{/if}
         <Button type="submit" leadingIcon={mdiMovieOpenPlayOutline} class="w-fit" disabled={!tripChosen}>{t('Cut')}</Button>
       </div>
     </form>

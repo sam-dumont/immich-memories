@@ -153,7 +153,7 @@
   ] as const;
 </script>
 
-<svelte:head><title>{memoryTypeLabel(run.memory_type)} · {t('Runs')} · Immich Memories</title></svelte:head>
+<svelte:head><title>{run.album_name ? `${run.album_name} · ` : ''}{memoryTypeLabel(run.memory_type)} · {t('Runs')} · Immich Memories</title></svelte:head>
 <svelte:window onkeydown={walk} />
 
 <div class="flex flex-col gap-6">
@@ -165,6 +165,7 @@
       <Heading size="large" tag="h1">{memoryTypeLabel(run.memory_type)}</Heading>
       <Badge color={run.status === 'completed' ? 'success' : run.status === 'failed' ? 'danger' : 'secondary'}>{statusLabel(run.status)}</Badge>
     </div>
+    {#if run.album_name}<p class="font-medium">{run.album_name}</p>{/if}
     <p class="flex flex-wrap gap-x-3 text-sm text-gray-600 tabular-nums dark:text-gray-400">
       <span>{run.run_id}</span>
       <span>{sourceLabel(run.source)}</span>
@@ -356,7 +357,10 @@
     <Text color="muted">{t('No saved cut is available for this run.')}</Text>
   {/if}
 
-  {#if cut}<RenderPanel runId={run.run_id} {revisions} current={showing} unsaved={pending} onSave={save} />{/if}
+  <!-- Its job, its choices and an override ticked there are this run's own. -->
+  {#key run.run_id}
+    {#if cut}<RenderPanel runId={run.run_id} {revisions} current={showing} unsaved={pending} onSave={save} />{/if}
+  {/key}
 
   <section class="flex flex-col gap-3 border-t border-gray-200 pt-6 dark:border-gray-800">
     <Heading size="tiny" tag="h2">{t('Run details')}</Heading>

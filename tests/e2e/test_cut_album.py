@@ -25,14 +25,14 @@ _STILLS = ("home-0702-kit-stuffie", "north-0712-0012", "trip-0712-bike-harbour")
 _CLIP = "north-clip-0712-0"
 
 
-def _seed(workspace, run_id: str) -> None:
+def _seed(workspace, run_id: str, memory_type: str = "monthly_highlights") -> None:
     """A saved cut of three stills and a clip, never rendered."""
     RunDatabase(workspace.store()).save_run(
         RunMetadata(
             run_id=run_id,
             created_at=datetime.now(UTC),
             status="completed",
-            memory_type="monthly_highlights",
+            memory_type=memory_type,
         )
     )
     attempt = workspace.cache_dir / "editorial-runs" / run_id / "attempts" / "a1"
@@ -58,6 +58,30 @@ def _seed(workspace, run_id: str) -> None:
         json.dumps(source_payload(list(assets.values())), default=str)
     )
     record_run_attempt(run_id, attempt, attempt / "film.mp4", store=workspace.store())
+
+
+def test_runs_names_the_album_of_a_film_filmed_as_a_trip(
+    page: Page, launch_app_url: str, launch_workspace
+) -> None:
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    run = "20250730_album_trip"
+    _seed(launch_workspace, run, memory_type="trip")
+    write_cut_titles(
+        launch_workspace.cache_dir / "editorial-runs" / run / "attempts" / "a1",
+        title=None,
+        subtitle=None,
+        source=None,
+        preset_params={"album_id": "album-road-north", "album_name": "The road north"},
+    )
+    page.goto(f"{launch_app_url}/app/runs")
+    card = page.locator(f'a[href="/app/runs/{run}"]')
+    expect(card.get_by_text("Trip", exact=True)).to_be_visible()
+    expect(card.get_by_text("The road north", exact=True)).to_be_visible()
+
+    card.click()
+    expect(page.get_by_role("heading", name="Trip", level=1)).to_be_visible()
+    expect(page.get_by_text("The road north", exact=True)).to_be_visible()
 
 
 @pytest.mark.feature("web.make-an-album")

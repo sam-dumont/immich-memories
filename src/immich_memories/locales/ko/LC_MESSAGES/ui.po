@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 00:09+0100\n"
+"POT-Creation-Date: 2026-12-25 01:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -14,6 +14,25 @@ msgstr ""
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
+
+#: web/lib/reasons.ts:67
+#, python-brace-format
+msgid "#{rank} most featured person"
+msgstr "가장 많이 나온 인물 {rank}위"
+
+#: web/lib/reasons.ts:66
+#, python-brace-format
+msgid "#{rank} most featured person, {count} assets"
+msgstr "가장 많이 나온 인물 {rank}위, 소재 {count}개"
+
+#: web/lib/reasons.ts:108
+#, python-brace-format
+msgid "1 year ago on {day}"
+msgstr "1년 전 {day}"
+
+#: web/lib/reasons.ts:109
+msgid "1 year ago today"
+msgstr "1년 전 오늘"
 
 #: web/lib/AskPanel.svelte:147
 msgid ""
@@ -54,7 +73,7 @@ msgstr "API 키"
 msgid "API version"
 msgstr "API 버전"
 
-#: web/lib/JobPanel.svelte:54
+#: web/lib/JobPanel.svelte:59
 #, python-brace-format
 msgid "About {amount} left overall"
 msgstr "전체 약 {amount} 남음"
@@ -74,7 +93,7 @@ msgstr "편집안 완료까지 약 {amount}"
 msgid "About {amount} until the film is ready"
 msgstr "영상 완료까지 약 {amount}"
 
-#: web/lib/JobPanel.svelte:42
+#: web/lib/JobPanel.svelte:47
 #, python-brace-format, python-format
 msgid "About {percent}% overall"
 msgstr "전체 약 {percent}%"
@@ -83,7 +102,7 @@ msgstr "전체 약 {percent}%"
 msgid "Accept all suggestions"
 msgstr "제안 모두 수락"
 
-#: web/routes/create/+page.svelte:551
+#: web/routes/create/+page.svelte:602
 msgid "Accept forwarded and downloaded media"
 msgstr "전달되거나 다운로드된 미디어 허용"
 
@@ -103,7 +122,7 @@ msgstr "추가"
 msgid "Add a relationship"
 msgstr "관계 추가"
 
-#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "날짜 표시"
 
@@ -116,7 +135,7 @@ msgstr "Immich에 없는 인물 추가"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "추가: {include} · 제외: {exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:285
+#: web/routes/runs/[run_id]/+page.svelte:286
 msgid "Added"
 msgstr "추가됨"
 
@@ -142,15 +161,25 @@ msgstr "추가 시간을 아직 추정하지 않은 단계: {phases}."
 msgid "Advanced: type the expression"
 msgstr "고급: 식 직접 입력"
 
-#: web/routes/create/+page.svelte:389
+#: web/routes/create/+page.svelte:440
 msgid "After a period"
 msgstr "기간 후"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:411 web/routes/create/+page.svelte:412
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:462 web/routes/create/+page.svelte:463
 msgid "Album"
 msgstr "앨범"
 
-#: web/lib/RenderPanel.svelte:304 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/reasons.ts:44
+#, python-brace-format
+msgid "Album '{album}' has grown from {before} to {count} pictures"
+msgstr "앨범 ‘{album}’, 소재가 {before}개에서 {count}개로 늘어남"
+
+#: web/lib/reasons.ts:40
+#, python-brace-format
+msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
+msgstr "앨범 ‘{album}’, {days}일간의 여행, 소재가 {before}개에서 {count}개로 늘어남"
+
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
 msgid "Album name"
 msgstr "앨범 이름"
 
@@ -212,7 +241,7 @@ msgstr "분석"
 msgid "Animated background"
 msgstr "움직이는 배경"
 
-#: web/routes/create/+page.svelte:426
+#: web/routes/create/+page.svelte:477
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -222,7 +251,7 @@ msgstr "기념일을 먼저, 나머지는 그다음에 표시합니다. 예약�
 msgid "Annotation database"
 msgstr "주석 데이터베이스"
 
-#: web/routes/create/+page.svelte:398
+#: web/routes/create/+page.svelte:449
 msgid "Another day (MM-DD)"
 msgstr "다른 날 (MM-DD)"
 
@@ -238,14 +267,14 @@ msgstr "누구나"
 msgid "Anyone. Only pictures nothing held back: no detector flag, no private moment."
 msgstr "누구나. 감지기 표시나 사적인 순간 등 제한이 없는 소재만 사용합니다."
 
-#: web/lib/RenderPanel.svelte:198 web/lib/RenderPanel.svelte:204 web/lib/RenderPanel.svelte:213
-#: web/lib/RenderPanel.svelte:236 web/lib/RenderPanel.svelte:242 web/lib/RenderPanel.svelte:248
-#: web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:304 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:543
+#: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
+#: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
+#: web/routes/create/+page.svelte:594
 msgid "As configured"
 msgstr "설정대로"
 
-#: web/lib/RenderPanel.svelte:222
+#: web/lib/RenderPanel.svelte:234
 msgid "As generate decides"
 msgstr "generate가 결정"
 
@@ -263,15 +292,15 @@ msgstr "썸네일 첨부"
 msgid "Audio"
 msgstr "오디오"
 
-#: web/lib/RenderPanel.svelte:205
+#: web/lib/RenderPanel.svelte:217
 msgid "Auto (match the mood)"
 msgstr "자동(영상 분위기에 맞게)"
 
-#: web/lib/RenderPanel.svelte:230 web/lib/labels.ts:39
+#: web/lib/RenderPanel.svelte:242 web/lib/labels.ts:39
 msgid "Automatic"
 msgstr "자동"
 
-#: web/lib/RenderPanel.svelte:274
+#: web/lib/RenderPanel.svelte:286
 msgid "Automatic (as configured)"
 msgstr "자동(설정대로)"
 
@@ -283,7 +312,11 @@ msgstr "자동(브라우저)"
 msgid "Automation"
 msgstr "자동화"
 
-#: web/routes/suggestions/+page.svelte:60
+#: web/lib/reasons.ts:133
+msgid "Automation is already running."
+msgstr "자동화가 이미 실행 중입니다."
+
+#: web/routes/suggestions/+page.svelte:61
 msgid "Automation is already running. Open Runs to follow it."
 msgstr "자동화가 이미 실행 중입니다. 작업 내역을 열어 확인하세요."
 
@@ -291,7 +324,7 @@ msgstr "자동화가 이미 실행 중입니다. 작업 내역을 열어 확인�
 msgid "Autumn"
 msgstr "가을"
 
-#: web/routes/runs/[run_id]/+page.svelte:311
+#: web/routes/runs/[run_id]/+page.svelte:312
 msgid "Back to pictures"
 msgstr "소재로 돌아가기"
 
@@ -323,19 +356,29 @@ msgstr "배치 최소 요청 수"
 msgid "Batch mode"
 msgstr "배치 모드"
 
-#: web/routes/create/+page.svelte:381
+#: web/routes/create/+page.svelte:432
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "생일(MM-DD, 비워두면 Immich에 등록된 생년월일)"
 
-#: web/routes/create/+page.svelte:380
+#: web/lib/reasons.ts:62
+#, python-brace-format
+msgid "Birthday ({age} years old)"
+msgstr "생일({age}세)"
+
+#: web/lib/reasons.ts:61
+#, python-brace-format
+msgid "Birthday ({age} years old), {count} assets"
+msgstr "생일({age}세), 소재 {count}개"
+
+#: web/routes/create/+page.svelte:431
 msgid "Birthday to birthday"
 msgstr "생일부터 생일까지"
 
-#: web/lib/RenderPanel.svelte:214
+#: web/lib/RenderPanel.svelte:226
 msgid "Black"
 msgstr "검은색"
 
-#: web/lib/RenderPanel.svelte:254
+#: web/lib/RenderPanel.svelte:266
 msgid "Blurred background"
 msgstr "흐린 배경"
 
@@ -359,7 +402,7 @@ msgstr "캐시"
 msgid "Caches"
 msgstr "캐시"
 
-#: web/lib/JobPanel.svelte:140 web/routes/runs/[run_id]/pool/+page.svelte:211
+#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:211
 msgid "Cancel"
 msgstr "취소"
 
@@ -367,7 +410,7 @@ msgstr "취소"
 msgid "Cancelled"
 msgstr "취소됨"
 
-#: web/routes/suggestions/+page.svelte:108
+#: web/routes/suggestions/+page.svelte:109
 msgid "Candidate key"
 msgstr "후보 키"
 
@@ -379,7 +422,7 @@ msgstr "캡션 API 키"
 msgid "Caption base URL"
 msgstr "캡션 기본 URL"
 
-#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "클립에 장소 표시"
 
@@ -403,16 +446,16 @@ msgstr "캡션 제한 시간(초)"
 msgid "Captions were read; the rules chose this cut."
 msgstr "설명을 읽은 뒤 규칙에 따라 이 컷을 선택했습니다."
 
-#: web/routes/create/+page.svelte:422 web/routes/create/+page.svelte:427
+#: web/routes/create/+page.svelte:473 web/routes/create/+page.svelte:478
 msgid "Catalogued days"
 msgstr "기록된 날"
 
-#: web/routes/runs/[run_id]/+page.svelte:320
+#: web/routes/runs/[run_id]/+page.svelte:321
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "변경: {count}"
 
-#: web/routes/suggestions/+page.svelte:110
+#: web/routes/suggestions/+page.svelte:111
 msgid "Check eligibility"
 msgstr "사용 가능 여부 확인"
 
@@ -485,7 +528,7 @@ msgstr "동영상 프레임의 가족 시청 적합성 확인 중"
 msgid "Checks"
 msgstr "점검"
 
-#: web/routes/create/+page.svelte:413
+#: web/routes/create/+page.svelte:464
 msgid "Choose an album"
 msgstr "앨범을 선택하세요"
 
@@ -493,11 +536,19 @@ msgstr "앨범을 선택하세요"
 msgid "Choose the owner"
 msgstr "소유자 선택"
 
-#: web/routes/create/+page.svelte:337
+#: web/routes/create/+page.svelte:388
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
 msgstr "영상에 담고 싶은 내용을 선택하세요. 아래 명령어로 편집본을 만들고, 렌더링 전에 확인할 수 있습니다."
+
+#: web/lib/reasons.ts:121
+msgid "Christmas"
+msgstr "크리스마스"
+
+#: web/lib/reasons.ts:120
+msgid "Christmas Eve"
+msgstr "크리스마스이브"
 
 #: web/routes/settings/+page.svelte:134
 msgid "Clear"
@@ -540,7 +591,7 @@ msgstr "코덱"
 msgid "Codec policy"
 msgstr "코덱 정책"
 
-#: web/routes/create/+page.svelte:556
+#: web/routes/create/+page.svelte:607
 msgid "Command"
 msgstr "명령어"
 
@@ -575,7 +626,7 @@ msgstr "{name}이(가) {other}의 {relationship}임을 확인"
 msgid "Confirm: {statement}"
 msgstr "확인: {statement}"
 
-#: web/routes/create/+page.svelte:342
+#: web/routes/create/+page.svelte:393
 msgid "Connect your Immich server in Settings"
 msgstr "설정에서 Immich 서버를 연결하세요"
 
@@ -600,11 +651,11 @@ msgstr "밀착 인화"
 msgid "Cooldown (hours)"
 msgstr "대기 시간(시간)"
 
-#: web/lib/JobPanel.svelte:138 web/lib/RunReport.svelte:76
+#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "복사됨"
 
-#: web/lib/JobPanel.svelte:138
+#: web/lib/JobPanel.svelte:146
 msgid "Copy as CLI command"
 msgstr "CLI 명령어로 복사"
 
@@ -629,15 +680,20 @@ msgstr "가계도를 그릴 수 없습니다."
 msgid "Could not load people."
 msgstr "인물을 불러오지 못했습니다."
 
-#: web/lib/RenderPanel.svelte:255
+#: web/lib/reasons.ts:75
+#, python-brace-format
+msgid "Could not read {what} from Immich ({error}); that detector skipped"
+msgstr "Immich에서 ‘{what}’을(를) 읽지 못했습니다({error}). 해당 감지를 건너뛰었습니다"
+
+#: web/lib/RenderPanel.svelte:267
 msgid "Crop photos around faces"
 msgstr "얼굴을 중심으로 사진 자르기"
 
-#: web/lib/RenderPanel.svelte:255
+#: web/lib/RenderPanel.svelte:267
 msgid "Crop photos with faces, blur the rest"
 msgstr "얼굴이 있는 사진은 자르고 나머지는 흐리게"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/RenderPanel.svelte:211
 msgid "Crossfade"
 msgstr "크로스페이드"
 
@@ -649,11 +705,11 @@ msgstr "인물 정보 확인"
 msgid "Custom date range"
 msgstr "직접 지정한 기간"
 
-#: web/routes/create/+page.svelte:561
+#: web/routes/create/+page.svelte:612
 msgid "Cut"
 msgstr "편집하기"
 
-#: web/routes/runs/[run_id]/+page.svelte:270
+#: web/routes/runs/[run_id]/+page.svelte:271
 msgid "Cut contact sheet"
 msgstr "편집본 한눈에 보기"
 
@@ -673,11 +729,11 @@ msgstr "데이터베이스 URL"
 msgid "Database file"
 msgstr "데이터베이스 파일"
 
-#: web/routes/create/+page.svelte:378
+#: web/routes/create/+page.svelte:429
 msgid "Day"
 msgstr "날짜"
 
-#: web/routes/create/+page.svelte:401
+#: web/routes/create/+page.svelte:452
 msgid "Day (MM-DD)"
 msgstr "날짜 (MM-DD)"
 
@@ -693,7 +749,7 @@ msgstr "GPU로 디코딩"
 msgid "Default"
 msgstr "기본값"
 
-#: web/routes/runs/[run_id]/+page.svelte:184
+#: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich에 전달했습니다. 디스크 공간을 아끼기 위해 로컬 파일을 삭제했습니다."
 
@@ -757,7 +813,7 @@ msgstr "여행 감지"
 msgid "Detect years"
 msgstr "연도 감지"
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:506
 msgid "Detecting trips from GPS data..."
 msgstr "GPS 데이터로 여행을 감지하는 중…"
 
@@ -769,15 +825,15 @@ msgstr "감지기 Python"
 msgid "Detector cache folder"
 msgstr "감지기 캐시 폴더"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/RenderPanel.svelte:211
 msgid "Dip to the fade colour"
 msgstr "페이드 색으로 디졸브"
 
-#: web/routes/runs/[run_id]/+page.svelte:329
+#: web/routes/runs/[run_id]/+page.svelte:330
 msgid "Discard changes"
 msgstr "변경 취소"
 
-#: web/routes/suggestions/+page.svelte:95
+#: web/routes/suggestions/+page.svelte:96
 #, python-brace-format
 msgid "Discovery failed: {error}"
 msgstr "검색 실패: {error}"
@@ -790,15 +846,15 @@ msgstr "닫기"
 msgid "Don't ask me again"
 msgstr "다시 묻지 않기"
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "Done."
 msgstr "완료되었습니다."
 
-#: web/routes/runs/[run_id]/+page.svelte:374
+#: web/routes/runs/[run_id]/+page.svelte:378
 msgid "Download child output"
 msgstr "처리 로그 다운로드"
 
-#: web/lib/RenderPanel.svelte:181 web/routes/runs/[run_id]/+page.svelte:198
+#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:199
 msgid "Download film"
 msgstr "영상 다운로드"
 
@@ -872,6 +928,10 @@ msgstr ""
 "Immich 계정마다 같은 사람에게 서로 다른 id가 붙습니다. 사람 아래에서 다른 계정의 누구인지 고르세요. 자동으로 맞춰지는 것은 없고, 같은 이름이 목록 맨 앞에"
 " 올 뿐입니다."
 
+#: web/lib/reasons.ts:123
+msgid "Easter"
+msgstr "부활절"
+
 #: web/lib/ShotInspector.svelte:67
 msgid "Edit this shot"
 msgstr "이 장면 편집"
@@ -925,7 +985,7 @@ msgstr "편집 선별 완료"
 msgid "Editorial selection failed"
 msgstr "편집 선별 실패"
 
-#: web/lib/RenderPanel.svelte:206
+#: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "우아하고 간결하게"
 
@@ -933,7 +993,7 @@ msgstr "우아하고 간결하게"
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "이 장면이 선택될 때 후보였습니다. 열어서 비교하세요."
 
-#: web/routes/suggestions/+page.svelte:65
+#: web/routes/suggestions/+page.svelte:66
 msgid "Eligible. No video was generated."
 msgstr "대상입니다. 영상은 생성되지 않았습니다."
 
@@ -983,7 +1043,7 @@ msgstr "동영상 인코딩 중…"
 msgid "End here"
 msgstr "여기서 끝"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:439
 msgid "Ends"
 msgstr "종료"
 
@@ -1015,7 +1075,7 @@ msgid ""
 "config.yaml and the environment are never written, and they win over it."
 msgstr "각 설정과 값이 어디서 오는지. 여기서 저장한 내용은 데이터베이스로 이동합니다. config.yaml과 환경 변수는 절대 기록되지 않으며, 이 값보다 우선합니다."
 
-#: web/routes/create/+page.svelte:471
+#: web/routes/create/+page.svelte:522
 msgid "Every trip of the year"
 msgstr "그 해의 모든 여행"
 
@@ -1073,7 +1133,7 @@ msgstr "실패"
 msgid "Fall back to this machine"
 msgstr "이 컴퓨터로 대체"
 
-#: web/routes/create/+page.svelte:544 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:595 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "가족"
@@ -1082,6 +1142,10 @@ msgstr "가족"
 #: web/lib/people/FamilyTree.svelte:86
 msgid "Family tree"
 msgstr "가계도"
+
+#: web/lib/reasons.ts:126
+msgid "Father's Day"
+msgstr "아버지날"
 
 #: web/lib/stages.ts:99
 msgid "Fetching Live Photo clip previews"
@@ -1119,11 +1183,11 @@ msgstr "영상 태그"
 msgid "Films that may use it"
 msgstr "이를 사용할 수 있는 영상"
 
-#: web/routes/create/+page.svelte:482 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:533 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "이름 검색"
 
-#: web/routes/create/+page.svelte:404
+#: web/routes/create/+page.svelte:455
 msgid "Find an album"
 msgstr "앨범 찾기"
 
@@ -1135,7 +1199,7 @@ msgstr "얼굴을 찾는 중"
 msgid "First names only"
 msgstr "이름만 사용"
 
-#: web/lib/RenderPanel.svelte:254
+#: web/lib/RenderPanel.svelte:266
 msgid "Fit with bars"
 msgstr "여백을 두고 맞춤"
 
@@ -1151,7 +1215,7 @@ msgstr "Flash 서비스 키"
 msgid "Folder"
 msgstr "폴더"
 
-#: web/lib/RenderPanel.svelte:240 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
 msgid "Format"
 msgstr "형식"
 
@@ -1163,7 +1227,7 @@ msgstr "부족할 때 전달 사본"
 msgid "Free text"
 msgstr "자유 입력"
 
-#: web/routes/create/+page.svelte:386
+#: web/routes/create/+page.svelte:437
 msgid "From"
 msgstr "시작"
 
@@ -1200,7 +1264,7 @@ msgstr "여행 지도 생성 중…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "조부모, 형제자매, 단체 대화방. 사적인 순간은 제외합니다."
 
-#: web/routes/create/+page.svelte:510
+#: web/routes/create/+page.svelte:561
 msgid "Grouped condition"
 msgstr "그룹 조건"
 
@@ -1208,7 +1272,11 @@ msgstr "그룹 조건"
 msgid "HDR mode"
 msgstr "HDR 모드"
 
-#: web/lib/RenderPanel.svelte:199
+#: web/lib/reasons.ts:119
+msgid "Halloween"
+msgstr "핼러윈"
+
+#: web/lib/RenderPanel.svelte:211
 msgid "Hard cut"
 msgstr "컷 전환"
 
@@ -1225,7 +1293,7 @@ msgstr "헤드 번들"
 msgid "Held: {reasons}."
 msgstr "제한됨: {reasons}."
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "Hemisphere"
 msgstr "반구"
 
@@ -1238,11 +1306,11 @@ msgstr "Immich 타임라인에서 숨김: {n}"
 msgid "Hide the family tree"
 msgstr "가계도 숨기기"
 
-#: web/lib/RenderPanel.svelte:248
+#: web/lib/RenderPanel.svelte:260
 msgid "High"
 msgstr "높음"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:395
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:446
 msgid "Holiday"
 msgstr "명절·기념일"
 
@@ -1299,7 +1367,7 @@ msgstr ""
 msgid "Immich Server URL"
 msgstr "Immich 서버 URL"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:575
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "읽을 Immich 계정(선택하지 않으면 기본 계정만)"
 
@@ -1307,7 +1375,7 @@ msgstr "읽을 Immich 계정(선택하지 않으면 기본 계정만)"
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich 전송이 완료되지 않았습니다. 로컬 영상은 보관됩니다"
 
-#: web/routes/runs/[run_id]/+page.svelte:364
+#: web/routes/runs/[run_id]/+page.svelte:368
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Immich 전송: {value}"
@@ -1321,7 +1389,7 @@ msgstr ""
 "이 사람과 연결되어 있던 얼굴이 Immich에 더 이상 없고, 지금은 그 이름을 가진 사람이 여러 명이거나 아무도 없습니다. Immich에서 정확히 한 사람에게만 이 "
 "이름을 지정하세요. 다음에 이 페이지를 열 때 그 사람을 따라갑니다."
 
-#: web/routes/create/+page.svelte:345
+#: web/routes/create/+page.svelte:396
 msgid "Immich unreachable"
 msgstr "Immich에 연결할 수 없습니다"
 
@@ -1341,7 +1409,7 @@ msgstr "편집본에 포함"
 msgid "In the film"
 msgstr "영상에 포함"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:549
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:600
 msgid "Include Live Photos"
 msgstr "Live Photos 포함"
 
@@ -1349,7 +1417,7 @@ msgstr "Live Photos 포함"
 msgid "Include captions of flagged photos"
 msgstr "표시된 사진의 설명 포함"
 
-#: web/routes/create/+page.svelte:548
+#: web/routes/create/+page.svelte:599
 msgid "Include photos"
 msgstr "사진 포함"
 
@@ -1377,11 +1445,11 @@ msgstr "사용자 이름 또는 비밀번호가 올바르지 않습니다"
 msgid "Issuer URL"
 msgstr "발급자 URL"
 
-#: web/lib/JobPanel.svelte:73
+#: web/lib/JobPanel.svelte:78
 msgid "It did not finish."
 msgstr "완료되지 않았습니다."
 
-#: web/routes/create/+page.svelte:543 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:594 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "우리끼리"
@@ -1394,7 +1462,7 @@ msgstr "따로 두기"
 msgid "Keep downloaded videos"
 msgstr "다운로드한 동영상 보관"
 
-#: web/lib/RenderPanel.svelte:271
+#: web/lib/RenderPanel.svelte:283
 msgid "Keep original audio"
 msgstr "원본 오디오 유지"
 
@@ -1415,7 +1483,7 @@ msgstr "유지한 이유"
 msgid "Label"
 msgstr "레이블"
 
-#: web/lib/RenderPanel.svelte:230
+#: web/lib/RenderPanel.svelte:242
 msgid "Landscape"
 msgstr "가로"
 
@@ -1427,7 +1495,7 @@ msgstr "언어 모델"
 msgid "Language model size"
 msgstr "언어 모델 크기"
 
-#: web/lib/JobPanel.svelte:102
+#: web/lib/JobPanel.svelte:107
 #, python-brace-format
 msgid "Last measured progress: {amount} ago."
 msgstr "마지막으로 측정된 진행: {amount} 전."
@@ -1449,11 +1517,16 @@ msgstr "Laya 체크포인트 URL"
 msgid "Left out for another reason: {n}"
 msgstr "다른 이유로 제외됨: {n}"
 
-#: web/routes/create/+page.svelte:538
+#: web/lib/reasons.ts:48
+#, python-brace-format
+msgid "Left out {count} album(s) that span more than six months: a collection, not a moment"
+msgstr "6개월이 넘어 제외한 앨범(한 순간이 아닌 모음): {count}"
+
+#: web/routes/create/+page.svelte:589
 msgid "Length and pictures"
 msgstr "길이와 소재"
 
-#: web/routes/create/+page.svelte:540
+#: web/routes/create/+page.svelte:591
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "길이(분, 비워두면 소재에 맞춰 조정)"
 
@@ -1478,7 +1551,7 @@ msgstr "브라우저에서 여는 Immich 링크는 이 주소를 사용합니다
 msgid "Live"
 msgstr "Live"
 
-#: web/lib/JobPanel.svelte:97
+#: web/lib/JobPanel.svelte:102
 msgid "Live updates disconnected. Checking the saved job status."
 msgstr "실시간 업데이트 연결이 끊겼습니다. 저장된 작업 상태를 확인 중입니다."
 
@@ -1507,11 +1580,15 @@ msgstr "로컬 비전 프로젝터"
 msgid "Location card {index} of {count}"
 msgstr "장소 카드 {index}/{count}"
 
+#: web/lib/JobPanel.svelte:139
+msgid "Log"
+msgstr "로그"
+
 #: web/lib/settingLabels.ts:67
 msgid "Longest source video (seconds)"
 msgstr "원본 동영상 최대 길이(초)"
 
-#: web/routes/suggestions/+page.svelte:98
+#: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "라이브러리에서 추천할 추억을 찾는 중..."
 
@@ -1519,7 +1596,7 @@ msgstr "라이브러리에서 추천할 추억을 찾는 중..."
 msgid "Looks linked to"
 msgstr "연결된 것 같은 상대"
 
-#: web/lib/RenderPanel.svelte:249
+#: web/lib/RenderPanel.svelte:261
 msgid "Low"
 msgstr "낮음"
 
@@ -1535,7 +1612,7 @@ msgstr "주요 이야기"
 msgid "Make an album"
 msgstr "앨범 만들기"
 
-#: web/lib/UnfinishedPeriodNote.svelte:15
+#: web/lib/UnfinishedPeriodNote.svelte:16
 msgid "Make it anyway: this period isn’t over, the film will stop at today"
 msgstr "그래도 만들기: 이 기간이 끝나지 않아 영상은 오늘까지만 담깁니다"
 
@@ -1571,7 +1648,7 @@ msgstr "Marqo ONNX URL"
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 모델"
 
-#: web/lib/RenderPanel.svelte:236
+#: web/lib/RenderPanel.svelte:248
 msgid "Match the sources"
 msgstr "원본 해상도에 맞춤"
 
@@ -1603,15 +1680,20 @@ msgstr "동영상 클립의 움직임 측정 중"
 msgid "Measuring the pictures"
 msgstr "소재의 특성을 분석하는 중"
 
-#: web/lib/RenderPanel.svelte:249
+#: web/lib/RenderPanel.svelte:261
 msgid "Medium"
 msgstr "중간"
+
+#: web/lib/reasons.ts:72
+#, python-brace-format
+msgid "Memories from this date across {years} years ({span})"
+msgstr "{years}년에 걸친 이 날짜의 추억({span})"
 
 #: web/lib/labels.ts:21 web/routes/+layout.svelte:35
 msgid "Memory"
 msgstr "추억"
 
-#: web/routes/create/+page.svelte:355
+#: web/routes/create/+page.svelte:406
 msgid "Memory type"
 msgstr "추억 유형"
 
@@ -1671,11 +1753,11 @@ msgstr "모델의 제안"
 msgid "Model variant"
 msgstr "모델 변형"
 
-#: web/lib/RenderPanel.svelte:206
+#: web/lib/RenderPanel.svelte:218
 msgid "Modern warm"
 msgstr "모던하고 따뜻하게"
 
-#: web/routes/create/+page.svelte:368 web/routes/create/+page.svelte:369
+#: web/routes/create/+page.svelte:419 web/routes/create/+page.svelte:420
 msgid "Month"
 msgstr "월"
 
@@ -1692,15 +1774,19 @@ msgstr "이달의 하이라이트"
 msgid "Months to backfill"
 msgstr "소급 처리할 개월 수"
 
-#: web/routes/create/+page.svelte:407
+#: web/routes/create/+page.svelte:458
 msgid "Most pictures"
 msgstr "사진 많은 순"
+
+#: web/lib/reasons.ts:125
+msgid "Mother's Day"
+msgstr "어머니날"
 
 #: web/lib/labels.ts:8
 msgid "Multi-Person"
 msgstr "여러 인물"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:270
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:282
 msgid "Music"
 msgstr "음악"
 
@@ -1720,7 +1806,7 @@ msgstr "음악 서비스 실패. 다음 서비스를 시도하는 중"
 msgid "Music upload quota (MB)"
 msgstr "음악 업로드 한도(MB)"
 
-#: web/lib/RenderPanel.svelte:295
+#: web/lib/RenderPanel.svelte:315
 msgid "Music volume:"
 msgstr "음악 음량:"
 
@@ -1736,7 +1822,7 @@ msgstr "원본 오디오 음소거 중…"
 msgid "Muxing final output..."
 msgstr "최종 파일 결합 중…"
 
-#: web/routes/create/+page.svelte:408
+#: web/routes/create/+page.svelte:459
 msgid "Name"
 msgstr "이름"
 
@@ -1756,30 +1842,78 @@ msgstr "네트워크"
 msgid "Never use"
 msgstr "사용하지 않기"
 
-#: web/routes/create/+page.svelte:332 web/routes/create/+page.svelte:336
+#: web/lib/reasons.ts:117
+msgid "New Year's Day"
+msgstr "새해 첫날"
+
+#: web/lib/reasons.ts:122
+msgid "New Year's Eve"
+msgstr "새해 전날"
+
+#: web/lib/reasons.ts:45
+#, python-brace-format
+msgid "New album '{album}', a {days}-day trip, {count} pictures, never filmed"
+msgstr "새 앨범 ‘{album}’, {days}일간의 여행, 소재 {count}개, 영상 없음"
+
+#: web/lib/reasons.ts:47
+#, python-brace-format
+msgid "New album '{album}', {count} pictures, never filmed"
+msgstr "새 앨범 ‘{album}’, 소재 {count}개, 영상 없음"
+
+#: web/routes/create/+page.svelte:383 web/routes/create/+page.svelte:387
 msgid "New memory"
 msgstr "새 추억"
 
-#: web/lib/JobPanel.svelte:87
+#: web/lib/JobPanel.svelte:92
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "다음: 사진을 선택하고 편집안을 저장합니다. 선택 중에 추가 검사가 필요할 수 있습니다."
 
-#: web/routes/create/+page.svelte:413
+#: web/lib/reasons.ts:49
+#, python-brace-format
+msgid "No album film: {reasons}"
+msgstr "앨범 영상 없음: {reasons}"
+
+#: web/routes/create/+page.svelte:464
 msgid "No album matches"
 msgstr "일치하는 앨범 없음"
+
+#: web/lib/reasons.ts:71
+#, python-brace-format
+msgid "No birthday film for {person}: {count} pictures over {days} days, it needs {needed} days"
+msgstr "{person}님의 생일 영상 없음: {days}일간 소재 {count}개, {needed}일이 필요합니다"
+
+#: web/lib/reasons.ts:60
+#, python-brace-format
+msgid "No birthday film for {person}: {count} pictures, it needs {needed}"
+msgstr "{person}님의 생일 영상 없음: 소재 {count}개, {needed}개가 필요합니다"
+
+#: web/lib/reasons.ts:70
+msgid "No birthday film: no unfilmed birthday from 2 to 60 days ago has enough pictures"
+msgstr "생일 영상 없음: 2~60일 전 생일 중 영상이 없고 소재가 충분한 것이 없습니다"
+
+#: web/lib/reasons.ts:84
+msgid "No busy month film: at least two months of history are needed"
+msgstr "바쁜 달 영상 없음: 최소 두 달의 기록이 필요합니다"
+
+#: web/lib/reasons.ts:79
+#, python-brace-format
+msgid ""
+"No busy month film: no unfilmed month in the last year exceeds {ratio} times its earlier "
+"monthly average"
+msgstr "바쁜 달 영상 없음: 지난 1년간 영상이 없는 달 중 이전 월평균의 {ratio}배를 넘는 달이 없습니다"
 
 #: web/lib/EmptyCutNote.svelte:10
 #, python-brace-format
 msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
 msgstr "카메라 메타데이터 없음(내보내기·다운로드·전달된 사본): {n}"
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:491
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
 msgstr "아직 기록된 날이 없습니다. immich-memories discover-days로 찾거나, 원하는 날짜를 선택해 영상을 만드세요."
 
-#: web/routes/runs/[run_id]/+page.svelte:376
+#: web/routes/runs/[run_id]/+page.svelte:380
 msgid "No child output was retained for this run."
 msgstr "이 작업의 처리 로그가 저장되지 않았습니다."
 
@@ -1795,37 +1929,101 @@ msgid ""
 "sentence found."
 msgstr "라이브러리에서 요청에 맞는 소재를 찾지 못해 영상을 만들 수 없습니다. 다른 표현으로 시도하거나 아래에서 문장별 검색 결과를 확인하세요."
 
+#: web/lib/reasons.ts:91
+msgid "No group film: no saved group has an unfilmed year with pictures"
+msgstr "그룹 영상 없음: 소재가 있고 영상이 없는 해를 가진 저장된 그룹이 없습니다"
+
+#: web/lib/reasons.ts:99
+msgid "No holiday film: no unfilmed holiday is due"
+msgstr "기념일 영상 없음: 지금 만들 차례인 기념일이 없습니다"
+
+#: web/lib/reasons.ts:100
+#, python-brace-format
+msgid ""
+"No holiday film: no unfilmed holiday stands out in {years} years: the day needs {count} "
+"pictures and {ratio} times the days around it"
+msgstr "기념일 영상 없음: {years}년 동안 두드러진 영상 없는 기념일이 없습니다. 그날 소재 {count}개와 앞뒤 날의 {ratio}배가 필요합니다"
+
+#: web/lib/reasons.ts:54
+#, python-brace-format
+msgid "No missed month film: no older unfilmed month from this year or last has {count} pictures"
+msgstr "놓친 달 영상 없음: 올해나 작년의 지난 달 중 영상이 없고 소재가 {count}개인 달이 없습니다"
+
 #: web/lib/ShotInspector.svelte:162
 msgid "No model read this cut: the rules chose every picture."
 msgstr "모델의 분석 없이 선별 규칙만으로 만든 편집본입니다."
 
-#: web/lib/RenderPanel.svelte:275 web/lib/settingLabels.ts:120
+#: web/lib/reasons.ts:57
+msgid "No month film: the last completed month already has a film"
+msgstr "월간 영상 없음: 마지막으로 끝난 달에 이미 영상이 있습니다"
+
+#: web/lib/reasons.ts:56
+msgid "No month film: the last completed month has no pictures"
+msgstr "월간 영상 없음: 마지막으로 끝난 달에 소재가 없습니다"
+
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
 msgid "No music"
 msgstr "음악 없음"
 
-#: web/routes/create/+page.svelte:492
+#: web/routes/create/+page.svelte:543
 msgid "No name matches."
 msgstr "일치하는 이름이 없습니다."
 
-#: web/routes/create/+page.svelte:492
+#: web/routes/create/+page.svelte:543
 msgid "No named people in Immich yet."
 msgstr "Immich에 아직 이름이 지정된 인물이 없습니다."
 
-#: web/lib/JobPanel.svelte:99
+#: web/lib/JobPanel.svelte:104
 #, python-brace-format
 msgid "No new progress for {amount}. The job is still running."
 msgstr "{amount} 동안 새로운 진행이 없습니다. 작업은 아직 실행 중입니다."
 
+#: web/lib/reasons.ts:68
+#, python-brace-format
+msgid "No on this day film: this month has pictures in {years} prior years; it needs {needed}"
+msgstr "‘이날의 추억’ 영상 없음: 이 달에 소재가 있는 지난 해는 {years}년이며 {needed}년이 필요합니다"
+
+#: web/lib/reasons.ts:69
+msgid "No on this day film: today's film already exists"
+msgstr "‘이날의 추억’ 영상 없음: 오늘 영상이 이미 있습니다"
+
 #: web/lib/ShotInspector.svelte:179
 msgid "No outcome recorded."
 msgstr "기록된 결과가 없습니다."
+
+#: web/lib/reasons.ts:85
+msgid "No people together film: fewer than two named people have pictures in the previous year"
+msgstr "함께한 인물 영상 없음: 지난해 소재가 있는 이름이 지정된 인물이 두 명보다 적습니다"
+
+#: web/lib/reasons.ts:81
+msgid "No people together film: no unfilmed pair has enough shared pictures in the previous year"
+msgstr "함께한 인물 영상 없음: 영상이 없고 지난해 함께 나온 소재가 충분한 두 사람이 없습니다"
+
+#: web/lib/reasons.ts:95
+msgid "No person month film: no named people are marked close in the people registry"
+msgstr "인물 월간 영상 없음: 인물 목록에 가까운 사람으로 표시된 사람이 없습니다"
+
+#: web/lib/reasons.ts:96
+#, python-brace-format
+msgid ""
+"No person month film: no unfilmed month in the last three has {count} pictures over {days} "
+"days"
+msgstr "인물 월간 영상 없음: 최근 세 달 중 영상이 없고 {days}일간 소재가 {count}개인 달이 없습니다"
+
+#: web/lib/reasons.ts:65
+msgid "No person spotlight film: no named person with pictures in the previous year is eligible"
+msgstr "인물 영상 없음: 지난해 소재가 있는 이름이 지정된 인물이 없습니다"
+
+#: web/lib/reasons.ts:59
+msgid "No person spotlight film: the eligible people already have films for the previous year"
+msgstr "인물 영상 없음: 대상 인물에게 이미 지난해 영상이 있습니다"
 
 #: web/lib/EmptyCutNote.svelte:24
 #, python-brace-format
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "이 영화에 남은 소재가 없습니다: {found}개 찾음, {dropped}개 제외됨."
 
-#: web/routes/runs/[run_id]/+page.svelte:302
+#: web/routes/runs/[run_id]/+page.svelte:303
 msgid "No pictures match this filter."
 msgstr "이 필터에 맞는 소재가 없습니다."
 
@@ -1837,11 +2035,11 @@ msgstr "이 소재를 선택한 이유가 기록되지 않았습니다."
 msgid "No rule the preview can check would drop a picture."
 msgstr "미리보기에서 확인한 규칙으로 제외될 소재는 없습니다."
 
-#: web/routes/runs/+page.svelte:122
+#: web/routes/runs/+page.svelte:123
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "이 보기에 해당하는 작업이 없습니다. 추억 또는 제안에서 추억을 만드세요."
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:356
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
 msgid "No saved cut is available for this run."
 msgstr "이 작업에는 저장된 편집 결과가 없습니다."
 
@@ -1849,13 +2047,80 @@ msgstr "이 작업에는 저장된 편집 결과가 없습니다."
 msgid "No saved groups yet."
 msgstr "저장된 그룹이 아직 없습니다."
 
-#: web/routes/suggestions/+page.svelte:115
+#: web/lib/reasons.ts:102
+msgid "No season film: no season ended between 3 and 30 days ago"
+msgstr "계절 영상 없음: 3~30일 전에 끝난 계절이 없습니다"
+
+#: web/lib/reasons.ts:103
+msgid ""
+"No season film: the home base is not set (trips.homebase_latitude and "
+"trips.homebase_longitude), so the hemisphere is unknown"
+msgstr "계절 영상 없음: 거주지(trips.homebase_latitude와 trips.homebase_longitude)가 설정되지 않아 반구를 알 수 없습니다"
+
+#: web/lib/reasons.ts:101
+msgid "No season film: the season already has a film"
+msgstr "계절 영상 없음: 이 계절에 이미 영상이 있습니다"
+
+#: web/lib/reasons.ts:113
+#, python-brace-format
+msgid "No special day film of {day} yet: it waits for {holiday}"
+msgstr "{day} 특별한 날의 영상은 아직 없음: {holiday}을(를) 기다립니다"
+
+#: web/lib/reasons.ts:114
+#, python-brace-format
+msgid "No special day film of {day}: a film may use none of its pictures"
+msgstr "{day} 특별한 날의 영상 없음: 영상에 쓸 수 있는 소재가 없습니다"
+
+#: web/lib/reasons.ts:111
+msgid "No special day film: no unfilmed anniversary is within three days of today"
+msgstr "특별한 날 영상 없음: 오늘 전후 3일 안에 영상이 없는 기념일이 없습니다"
+
+#: web/lib/reasons.ts:112
+msgid "No special day film: the catalogue has no days to suggest"
+msgstr "특별한 날 영상 없음: 목록에 제안할 날이 없습니다"
+
+#: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "현재 제안이 없습니다."
 
-#: web/routes/create/+page.svelte:473
+#: web/lib/reasons.ts:83
+msgid "No trip film: no location data was available"
+msgstr "여행 영상 없음: 위치 데이터가 없습니다"
+
+#: web/lib/reasons.ts:77
+msgid ""
+"No trip film: no unfilmed trip meets the distance and duration rules and ended at least seven"
+" days ago"
+msgstr "여행 영상 없음: 거리와 기간 규칙에 맞고 7일 이상 전에 끝난, 영상 없는 여행이 없습니다"
+
+#: web/lib/reasons.ts:82
+msgid "No trip film: the home base is not set"
+msgstr "여행 영상 없음: 거주지가 설정되지 않았습니다"
+
+#: web/routes/create/+page.svelte:524
 msgid "No trips detected for this year."
 msgstr "이 해에 감지된 여행이 없습니다."
+
+#: web/lib/reasons.ts:58
+msgid "No year film: no unfilmed year with pictures has reached January 15 of the following year"
+msgstr "연간 영상 없음: 소재가 있고 영상이 없으며 다음 해 1월 15일이 지난 해가 없습니다"
+
+#: web/lib/reasons.ts:74
+#, python-brace-format
+msgid "No {kind} film: its detector failed ({error})"
+msgstr "‘{kind}’ 영상 없음: 감지에 실패했습니다({error})"
+
+#: web/lib/reasons.ts:94
+#, python-brace-format
+msgid "No {month} film for {people}: under {count} pictures over {days} days"
+msgstr "{people}의 {month} 영상 없음: {days}일간 소재 {count}개에 미치지 못합니다"
+
+#: web/lib/reasons.ts:104
+#, python-brace-format
+msgid ""
+"No {season} film: {count} pictures over {days} days, it needs {needed} pictures over "
+"{needed_days} days"
+msgstr "계절 영상 없음({season}): {days}일간 소재 {count}개, {needed_days}일간 {needed}개가 필요합니다"
 
 #: web/lib/people/RelationshipRows.svelte:55 web/lib/people/RelationshipRows.svelte:59
 #: web/lib/people/RelationshipRows.svelte:75
@@ -1875,7 +2140,7 @@ msgstr ""
 "아직 등록된 인물이 없습니다. 라이브러리를 처음 준비하거나 다시 스캔하면 목록이 채워집니다. 새 추억의 인물 선택은 Immich를 직접 참조하므로 이 페이지보다 먼저 "
 "이름이 표시될 수 있습니다."
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "North"
 msgstr "북반구"
 
@@ -1935,7 +2200,7 @@ msgstr "CPU로 오프로드"
 msgid "On This Day"
 msgstr "이날"
 
-#: web/routes/create/+page.svelte:389
+#: web/routes/create/+page.svelte:440
 msgid "On a date"
 msgstr "특정 날짜에"
 
@@ -1945,15 +2210,15 @@ msgid ""
 " place it can be fixed."
 msgstr "한 이름이 두 인물 기록에 있습니다. 나뉜 얼굴 묶음입니다. Immich에서 이 기록들을 합치세요. 고칠 수 있는 곳은 거기뿐입니다."
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "생일만, 이만큼 지난 해까지 (비우면: 한 해 전체)"
 
-#: web/routes/create/+page.svelte:480
+#: web/routes/create/+page.svelte:531
 msgid "Only with (optional)"
 msgstr "다음만 포함 (선택)"
 
-#: web/routes/runs/[run_id]/+page.svelte:347
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Open"
 msgstr "열기"
 
@@ -1961,7 +2226,7 @@ msgstr "열기"
 msgid "Open in Immich"
 msgstr "Immich에서 열기"
 
-#: web/routes/suggestions/+page.svelte:89
+#: web/routes/suggestions/+page.svelte:90
 msgid "Open run"
 msgstr "작업 열기"
 
@@ -1969,7 +2234,7 @@ msgstr "작업 열기"
 msgid "Open the album in Immich"
 msgstr "Immich에서 앨범 열기"
 
-#: web/lib/RenderPanel.svelte:183
+#: web/lib/RenderPanel.svelte:195
 msgid "Open the film run"
 msgstr "영상 작업 열기"
 
@@ -1978,15 +2243,15 @@ msgstr "영상 작업 열기"
 msgid "Open {name} in Immich"
 msgstr "{name} Immich에서 열기"
 
-#: web/lib/RenderPanel.svelte:211
+#: web/lib/RenderPanel.svelte:223
 msgid "Opening and closing fade"
 msgstr "시작 및 종료 페이드"
 
-#: web/routes/runs/[run_id]/+page.svelte:235
+#: web/routes/runs/[run_id]/+page.svelte:236
 msgid "Order and timecodes from the saved cut."
 msgstr "저장된 편집본의 순서와 타임코드입니다."
 
-#: web/lib/RenderPanel.svelte:228
+#: web/lib/RenderPanel.svelte:240
 msgid "Orientation"
 msgstr "방향"
 
@@ -2017,7 +2282,7 @@ msgstr "영화가 지정한 앨범·라이브러리·장소 밖: {n}"
 msgid "Outside the film’s dates: {n}"
 msgstr "영화 기간 밖: {n}"
 
-#: web/lib/JobPanel.svelte:92 web/lib/PhaseTimeline.svelte:26
+#: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
 msgstr "전체 남은 시간은 아직 알 수 없습니다."
 
@@ -2047,21 +2312,21 @@ msgstr "비밀번호"
 msgid "Pending"
 msgstr "대기 중"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:480
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:531
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "인물"
 
-#: web/routes/create/+page.svelte:511
+#: web/routes/create/+page.svelte:562
 msgid "People condition"
 msgstr "인물 필터"
 
-#: web/routes/create/+page.svelte:393
+#: web/routes/create/+page.svelte:444
 msgid "Period (6m, 1y, 2w)"
 msgstr "기간 (6m, 1y, 2w)"
 
-#: web/lib/UnfinishedPeriodNote.svelte:13
+#: web/lib/UnfinishedPeriodNote.svelte:14
 msgid "Period not over yet"
 msgstr "기간이 아직 끝나지 않았습니다"
 
@@ -2082,7 +2347,7 @@ msgstr "한 인물의 한 달"
 msgid "Phases"
 msgstr "단계"
 
-#: web/routes/create/+page.svelte:550
+#: web/routes/create/+page.svelte:601
 msgid "Photo duration (seconds)"
 msgstr "사진 표시 시간(초)"
 
@@ -2106,7 +2371,7 @@ msgstr "사진 설명"
 msgid "Picture review"
 msgstr "소재 검토"
 
-#: web/lib/JobPanel.svelte:105
+#: web/lib/JobPanel.svelte:110
 msgid "Pictures just read"
 msgstr "방금 분석한 소재"
 
@@ -2114,13 +2379,13 @@ msgstr "방금 분석한 소재"
 msgid "Pictures left after each step"
 msgstr "각 단계에서 남은 소재"
 
-#: web/routes/create/+page.svelte:518
+#: web/routes/create/+page.svelte:569
 msgid "Pictures with"
 msgstr "다음 인물이 있는 소재"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:172 web/routes/runs/[run_id]/+page.svelte:249
-#: web/routes/suggestions/+page.svelte:106
+#: web/routes/runs/[run_id]/+page.svelte:173 web/routes/runs/[run_id]/+page.svelte:250
+#: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
 msgstr "소재: {count}"
@@ -2133,7 +2398,7 @@ msgstr "장소 조회"
 msgid "Place lookup URL"
 msgstr "장소 조회 URL"
 
-#: web/lib/RenderPanel.svelte:207
+#: web/lib/RenderPanel.svelte:219
 msgid "Playful bright"
 msgstr "밝고 경쾌하게"
 
@@ -2141,7 +2406,7 @@ msgstr "밝고 경쾌하게"
 msgid "Please enter both URL and API key"
 msgstr "URL과 API 키를 모두 입력하세요"
 
-#: web/routes/runs/[run_id]/+page.svelte:236 web/routes/runs/[run_id]/pool/+page.svelte:139
+#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:139
 #: web/routes/runs/[run_id]/pool/+page.svelte:146 web/routes/runs/[run_id]/pool/+page.svelte:160
 msgid "Pool"
 msgstr "후보 소재"
@@ -2150,7 +2415,7 @@ msgstr "후보 소재"
 msgid "Port"
 msgstr "포트"
 
-#: web/lib/RenderPanel.svelte:231
+#: web/lib/RenderPanel.svelte:243
 msgid "Portrait"
 msgstr "세로"
 
@@ -2215,7 +2480,7 @@ msgstr "프리셋"
 msgid "Preview"
 msgstr "미리보기"
 
-#: web/lib/RenderPanel.svelte:282
+#: web/lib/RenderPanel.svelte:294
 msgid "Preview a track"
 msgstr "트랙 미리듣기"
 
@@ -2223,15 +2488,15 @@ msgstr "트랙 미리듣기"
 msgid "Preview with these choices"
 msgstr "이 선택으로 미리보기"
 
-#: web/lib/JobPanel.svelte:117
+#: web/lib/JobPanel.svelte:122
 msgid "Previous stages"
 msgstr "이전 단계"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:278
 msgid "Privacy mode: blur every picture and scramble names"
 msgstr "개인정보 보호 모드: 모든 소재를 흐리게 하고 이름을 가립니다"
 
-#: web/lib/JobPanel.svelte:121
+#: web/lib/JobPanel.svelte:126
 msgid "Processed"
 msgstr "처리됨"
 
@@ -2239,7 +2504,7 @@ msgstr "처리됨"
 msgid "Producers"
 msgstr "프로듀서"
 
-#: web/lib/JobPanel.svelte:67 web/lib/JobPanel.svelte:81
+#: web/lib/JobPanel.svelte:72 web/lib/JobPanel.svelte:86
 msgid "Progress"
 msgstr "진행 상황"
 
@@ -2255,11 +2520,11 @@ msgstr "공개 URL"
 msgid "Put it back"
 msgstr "되돌리기"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
 msgid "Quality"
 msgstr "화질"
 
-#: web/lib/RenderPanel.svelte:205
+#: web/lib/RenderPanel.svelte:217
 msgid "Random"
 msgstr "무작위"
 
@@ -2312,15 +2577,15 @@ msgstr "입력한 문장 읽는 중"
 msgid "Recorded alternative"
 msgstr "기록된 대안"
 
-#: web/routes/create/+page.svelte:451
+#: web/routes/create/+page.svelte:502
 msgid "Refresh"
 msgstr "새로고침"
 
-#: web/routes/suggestions/+page.svelte:79
+#: web/routes/suggestions/+page.svelte:80
 msgid "Refresh suggestions"
 msgstr "제안 새로고침"
 
-#: web/routes/create/+page.svelte:451
+#: web/routes/create/+page.svelte:502
 msgid "Refreshing..."
 msgstr "새로고침 중..."
 
@@ -2352,11 +2617,11 @@ msgstr "이 편집본에서 빼기"
 msgid "Remove this relationship"
 msgstr "이 관계 삭제"
 
-#: web/routes/runs/[run_id]/+page.svelte:283
+#: web/routes/runs/[run_id]/+page.svelte:284
 msgid "Removed"
 msgstr "뺌"
 
-#: web/lib/RenderPanel.svelte:168 web/lib/RenderPanel.svelte:169 web/lib/RenderPanel.svelte:310
+#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:330
 msgid "Render"
 msgstr "렌더링"
 
@@ -2388,11 +2653,11 @@ msgstr "지금 다시 스캔"
 msgid "Rescan the library"
 msgstr "라이브러리 다시 스캔"
 
-#: web/lib/RenderPanel.svelte:234 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
 msgid "Resolution"
 msgstr "해상도"
 
-#: web/lib/JobPanel.svelte:121
+#: web/lib/JobPanel.svelte:126
 msgid "Reused"
 msgstr "재사용됨"
 
@@ -2404,12 +2669,12 @@ msgstr "저장된 사진 검사 결과 재사용 중"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "보고서를 검토한 뒤 복사하세요. 자동으로 전송되는 것은 없습니다."
 
-#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:344
+#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:345
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "수정본 {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:340
+#: web/routes/runs/[run_id]/+page.svelte:341
 msgid "Revisions"
 msgstr "수정본"
 
@@ -2422,7 +2687,7 @@ msgstr "역할(제안 선택 또는 직접 입력)"
 msgid "Ruled out: {statement}"
 msgstr "제외됨: {statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:362
+#: web/routes/runs/[run_id]/+page.svelte:366
 msgid "Run details"
 msgstr "작업 세부 정보"
 
@@ -2438,7 +2703,7 @@ msgstr "다시 점검"
 msgid "Run the preflight checks"
 msgstr "사전 점검 실행"
 
-#: web/routes/suggestions/+page.svelte:111
+#: web/routes/suggestions/+page.svelte:112
 msgid "Run this suggestion"
 msgstr "이 제안 실행"
 
@@ -2446,7 +2711,7 @@ msgstr "이 제안 실행"
 msgid "Running"
 msgstr "실행 중"
 
-#: web/routes/suggestions/+page.svelte:86
+#: web/routes/suggestions/+page.svelte:87
 #, python-brace-format
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "서버에서 실행 중: {phase}. 이 페이지를 떠나도 계속됩니다."
@@ -2485,7 +2750,7 @@ msgstr "저장"
 msgid "Save Config"
 msgstr "설정 저장"
 
-#: web/lib/RenderPanel.svelte:310
+#: web/lib/RenderPanel.svelte:330
 msgid "Save and render"
 msgstr "저장하고 렌더링"
 
@@ -2501,7 +2766,7 @@ msgstr "SVG로 저장"
 msgid "Save group"
 msgstr "그룹 저장"
 
-#: web/routes/runs/[run_id]/+page.svelte:331
+#: web/routes/runs/[run_id]/+page.svelte:332
 msgid "Save revision"
 msgstr "수정본 저장"
 
@@ -2509,13 +2774,23 @@ msgstr "수정본 저장"
 msgid "Saved - type a new key to replace it"
 msgstr "저장됨. 교체하려면 새 키를 입력하세요"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:335
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "수정본 {number}로 저장했습니다."
 
+#: web/lib/reasons.ts:93
+#, python-brace-format
+msgid "Saved group '{group}'"
+msgstr "저장된 그룹 ‘{group}’"
+
+#: web/lib/reasons.ts:92
+#, python-brace-format
+msgid "Saved group '{group}', {count} assets"
+msgstr "저장된 그룹 ‘{group}’, 소재 {count}개"
+
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:497
+#: web/routes/create/+page.svelte:548
 msgid "Saved groups"
 msgstr "저장된 그룹"
 
@@ -2532,7 +2807,7 @@ msgstr "여기에 저장되어 있지만 {name}(으)로 복호화할 수 없어 
 msgid "Saved to the database"
 msgstr "데이터베이스에 저장했습니다"
 
-#: web/routes/runs/[run_id]/+page.svelte:363
+#: web/routes/runs/[run_id]/+page.svelte:367
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "저장 위치: {output_path}"
@@ -2541,7 +2816,7 @@ msgstr "저장 위치: {output_path}"
 msgid "Scale mode"
 msgstr "스케일 모드"
 
-#: web/lib/RenderPanel.svelte:252
+#: web/lib/RenderPanel.svelte:264
 msgid "Scaling Mode"
 msgstr "크기 조절 방식"
 
@@ -2561,7 +2836,7 @@ msgstr "범위"
 msgid "Screen time (seconds)"
 msgstr "화면 표시 시간(초)"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:373
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:424
 msgid "Season"
 msgstr "계절"
 
@@ -2615,7 +2890,7 @@ msgstr "config.yaml의 {key}로 설정됨"
 msgid "Settings"
 msgstr "설정"
 
-#: web/routes/create/+page.svelte:544
+#: web/routes/create/+page.svelte:595
 msgid "Shareable"
 msgstr "공유 가능"
 
@@ -2623,7 +2898,7 @@ msgstr "공유 가능"
 msgid "Sharing level"
 msgstr "공유 수준"
 
-#: web/routes/runs/[run_id]/+page.svelte:225
+#: web/routes/runs/[run_id]/+page.svelte:226
 msgid "Show"
 msgstr "표시"
 
@@ -2635,7 +2910,7 @@ msgstr "월 구분선 표시"
 msgid "Show more"
 msgstr "더 보기"
 
-#: web/lib/JobPanel.svelte:95 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
+#: web/lib/JobPanel.svelte:100 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
 #: web/routes/login/+page.svelte:72
 msgid "Sign in"
 msgstr "로그인"
@@ -2672,11 +2947,11 @@ msgstr "건너뜀"
 msgid "Small moment"
 msgstr "작은 순간"
 
-#: web/lib/RenderPanel.svelte:198
+#: web/lib/RenderPanel.svelte:210
 msgid "Smart (fades and cuts)"
 msgstr "스마트(페이드와 컷)"
 
-#: web/lib/RenderPanel.svelte:208
+#: web/lib/RenderPanel.svelte:220
 msgid "Soft romantic"
 msgstr "부드럽고 로맨틱하게"
 
@@ -2688,11 +2963,11 @@ msgstr "해당 소재 일부"
 msgid "Some pictures were edited without descriptions."
 msgstr "일부 소재는 설명 없이 편집되었습니다."
 
-#: web/routes/create/+page.svelte:405 web/routes/create/+page.svelte:406
+#: web/routes/create/+page.svelte:456 web/routes/create/+page.svelte:457
 msgid "Sort albums by"
 msgstr "앨범 정렬 기준"
 
-#: web/lib/RenderPanel.svelte:272
+#: web/lib/RenderPanel.svelte:284
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 재생되며, 음악 없음도 선택하면 무음이 됩니다."
 
@@ -2700,7 +2975,7 @@ msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 
 msgid "Source preparation workers"
 msgstr "소스 준비 작업자 수"
 
-#: web/routes/create/+page.svelte:376
+#: web/routes/create/+page.svelte:427
 msgid "South"
 msgstr "남반구"
 
@@ -2720,7 +2995,7 @@ msgstr "음성"
 msgid "Spring"
 msgstr "봄"
 
-#: web/lib/RenderPanel.svelte:231
+#: web/lib/RenderPanel.svelte:243
 msgid "Square"
 msgstr "정사각형"
 
@@ -2728,7 +3003,7 @@ msgstr "정사각형"
 msgid "Start here"
 msgstr "여기서 시작"
 
-#: web/lib/JobPanel.svelte:70
+#: web/lib/JobPanel.svelte:75
 msgid "Starting"
 msgstr "시작 중"
 
@@ -2744,15 +3019,15 @@ msgstr "정지 소재"
 msgid "Stills"
 msgstr "정지 사진"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:354
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:355
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "영상을 저장하기 전에 중지되었습니다. 원본 편집본은 작업 내역에서 해당 편집 작업을 열면 볼 수 있습니다."
 
-#: web/lib/JobPanel.svelte:72
+#: web/lib/JobPanel.svelte:77
 msgid "Stopped."
 msgstr "중지되었습니다."
 
-#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:242
+#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:243
 msgid "Stories"
 msgstr "이야기"
 
@@ -2772,7 +3047,7 @@ msgstr "구조화된 출력"
 msgid "Style mode"
 msgstr "스타일 모드"
 
-#: web/lib/RenderPanel.svelte:218
+#: web/lib/RenderPanel.svelte:230
 msgid "Subtitle"
 msgstr "부제목"
 
@@ -2780,12 +3055,12 @@ msgstr "부제목"
 msgid "Suggested"
 msgstr "제안됨"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:69
-#: web/routes/suggestions/+page.svelte:74
+#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "제안"
 
-#: web/routes/suggestions/+page.svelte:94
+#: web/routes/suggestions/+page.svelte:95
 msgid "Suggestions could not be loaded."
 msgstr "제안을 불러올 수 없습니다."
 
@@ -2797,7 +3072,7 @@ msgstr "여름"
 msgid "Supporting"
 msgstr "보조"
 
-#: web/routes/runs/[run_id]/+page.svelte:287
+#: web/routes/runs/[run_id]/+page.svelte:288
 msgid "Swapped"
 msgstr "교체됨"
 
@@ -2813,6 +3088,10 @@ msgstr "설문 참여하기"
 msgid "Test Connection"
 msgstr "연결 테스트"
 
+#: web/lib/reasons.ts:124
+msgid "Thanksgiving"
+msgstr "추수감사절"
+
 #: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "저장하지 못했습니다."
@@ -2821,7 +3100,7 @@ msgstr "저장하지 못했습니다."
 msgid "That expression could not be saved."
 msgstr "해당 표현식을 저장할 수 없습니다."
 
-#: web/lib/RenderPanel.svelte:154
+#: web/lib/RenderPanel.svelte:166
 msgid "That file is not an MP3, M4A or WAV"
 msgstr "이 파일은 MP3, M4A 또는 WAV가 아닙니다"
 
@@ -2859,19 +3138,19 @@ msgstr "점검을 실행할 수 없습니다."
 msgid "The connection could not be checked."
 msgstr "연결을 확인할 수 없습니다."
 
-#: web/lib/RenderPanel.svelte:192
+#: web/lib/RenderPanel.svelte:204
 msgid "The cut as chosen"
 msgstr "선택한 그대로의 편집본"
 
-#: web/routes/create/+page.svelte:302
+#: web/routes/create/+page.svelte:353
 msgid "The cut could not start."
 msgstr "편집을 시작할 수 없습니다."
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "The cut is ready."
 msgstr "편집본이 준비되었습니다."
 
-#: web/lib/RenderPanel.svelte:224
+#: web/lib/RenderPanel.svelte:236
 msgid "The dates and places, never a model"
 msgstr "날짜와 장소만, 모델은 사용하지 않음"
 
@@ -2887,8 +3166,8 @@ msgstr ""
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "파일은 이 브라우저에서 만들어집니다. 아무것도 업로드되지 않습니다."
 
-#: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:176
-#: web/routes/runs/[run_id]/+page.svelte:180
+#: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:181
 msgid "The film"
 msgstr "이 영상"
 
@@ -2896,13 +3175,30 @@ msgstr "이 영상"
 msgid "The film file is gone, so there is nothing to upload."
 msgstr "영상 파일이 없어 업로드할 수 없습니다."
 
-#: web/lib/JobPanel.svelte:71
+#: web/lib/JobPanel.svelte:76
 msgid "The film is ready."
 msgstr "영상이 준비되었습니다."
 
-#: web/lib/JobPanel.svelte:89
+#: web/lib/JobPanel.svelte:94
 msgid "The film still needs its playback check before it is ready."
 msgstr "영상이 완료되려면 아직 재생 확인이 필요합니다."
+
+#: web/lib/RenderPanel.svelte:62
+msgid "The film will have no music."
+msgstr "영상에 음악이 들어가지 않습니다."
+
+#: web/lib/RenderPanel.svelte:66
+msgid "The film will play a new track, made when it renders, not the one you previewed."
+msgstr "영상에는 미리 들은 트랙이 아니라 렌더링할 때 새로 만든 트랙이 재생됩니다."
+
+#: web/lib/RenderPanel.svelte:64
+msgid "The film will play the previewed track."
+msgstr "영상에 미리 들은 트랙이 재생됩니다."
+
+#: web/lib/RenderPanel.svelte:63
+#, python-brace-format
+msgid "The film will play {name}."
+msgstr "영상에 {name}이(가) 재생됩니다."
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -2928,9 +3224,13 @@ msgstr ""
 "모델이 준비된 라이브러리를 바탕으로 요청을 이해합니다. 먼저 미리보기에서 문장의 각 부분을 어떻게 이해했는지, 맞는 소재가 얼마나 있는지 확인하세요. 이 단계에서는 "
 "영상을 만들지 않습니다."
 
-#: web/lib/RenderPanel.svelte:223
+#: web/lib/RenderPanel.svelte:235
 msgid "The model, when one is configured"
 msgstr "설정된 경우 모델"
+
+#: web/lib/RenderPanel.svelte:67
+msgid "The music is chosen when the film renders."
+msgstr "음악은 영상을 렌더링할 때 선택됩니다."
 
 #: web/routes/settings/people/+page.svelte:137
 msgid "The people registry: who is close, their roles, and how they relate."
@@ -2940,7 +3240,7 @@ msgstr "인물 레지스트리: 누가 가까운지, 역할, 서로의 관계."
 msgid "The picture it replaced"
 msgstr "대체된 소재"
 
-#: web/lib/RenderPanel.svelte:263
+#: web/lib/RenderPanel.svelte:275
 msgid ""
 "The place is Immich's. With geocoding on (Settings, network), it names the district in the "
 "film's language, through the public Nominatim or network.geocoding_url."
@@ -2956,7 +3256,7 @@ msgstr "후보 소재"
 msgid "The preview could not start."
 msgstr "미리보기를 시작할 수 없습니다."
 
-#: web/lib/RenderPanel.svelte:276
+#: web/lib/RenderPanel.svelte:288
 msgid "The previewed track"
 msgstr "미리 들은 트랙"
 
@@ -2968,7 +3268,7 @@ msgstr "이전 자동 추억은 이 카테고리를 사용했습니다."
 msgid "The remaining work changed. The estimate has been revised."
 msgstr "남은 작업이 변경되었습니다. 추정 시간이 갱신되었습니다."
 
-#: web/lib/RenderPanel.svelte:133
+#: web/lib/RenderPanel.svelte:143
 msgid "The render could not start."
 msgstr "렌더링을 시작할 수 없습니다."
 
@@ -2976,12 +3276,12 @@ msgstr "렌더링을 시작할 수 없습니다."
 msgid "The report could not be loaded."
 msgstr "보고서를 불러오지 못했습니다."
 
-#: web/lib/RenderPanel.svelte:101 web/routes/runs/[run_id]/+page.svelte:98
+#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:98
 #: web/routes/runs/[run_id]/pool/+page.svelte:121
 msgid "The revision could not be saved."
 msgstr "수정본을 저장하지 못했습니다."
 
-#: web/routes/runs/+page.svelte:127
+#: web/routes/runs/+page.svelte:128
 msgid "The runs could not be loaded."
 msgstr "작업 내역을 불러오지 못했습니다."
 
@@ -3058,7 +3358,7 @@ msgstr "시간을 아직 알 수 없음"
 msgid "Timeout (seconds)"
 msgstr "제한 시간(초)"
 
-#: web/lib/RenderPanel.svelte:217
+#: web/lib/RenderPanel.svelte:229
 msgid "Title (decided as generate decides when empty)"
 msgstr "제목(비워두면 generate가 결정)"
 
@@ -3070,7 +3370,7 @@ msgstr "타이틀 화면 준비 완료"
 msgid "Title screens"
 msgstr "타이틀 화면"
 
-#: web/lib/RenderPanel.svelte:202
+#: web/lib/RenderPanel.svelte:214
 msgid "Title style"
 msgstr "제목 스타일"
 
@@ -3078,7 +3378,7 @@ msgstr "제목 스타일"
 msgid "Titles written by the model"
 msgstr "모델이 쓰는 제목"
 
-#: web/routes/create/+page.svelte:392
+#: web/routes/create/+page.svelte:443
 msgid "To"
 msgstr "종료"
 
@@ -3098,7 +3398,7 @@ msgstr "모델이 이 이야기에서 뺀 소재를 대신합니다."
 msgid "Transition"
 msgstr "전환 효과"
 
-#: web/lib/RenderPanel.svelte:196
+#: web/lib/RenderPanel.svelte:208
 msgid "Transition Style"
 msgstr "전환 스타일"
 
@@ -3114,15 +3414,15 @@ msgstr "선별"
 msgid "Trigger token"
 msgstr "트리거 토큰"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:447
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:498
 msgid "Trip"
 msgstr "여행"
 
-#: web/routes/create/+page.svelte:215 web/routes/create/+page.svelte:219
+#: web/routes/create/+page.svelte:223 web/routes/create/+page.svelte:227
 msgid "Trip detection failed."
 msgstr "여행 감지에 실패했습니다."
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:459
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:510
 msgid "Trips"
 msgstr "여행"
 
@@ -3130,7 +3430,7 @@ msgstr "여행"
 msgid "Trusted proxies"
 msgstr "신뢰하는 프록시"
 
-#: web/routes/runs/+page.svelte:128 web/routes/settings/people/+page.svelte:147
+#: web/routes/runs/+page.svelte:129 web/routes/settings/people/+page.svelte:147
 msgid "Try again"
 msgstr "다시 시도"
 
@@ -3142,7 +3442,7 @@ msgstr "켜기"
 msgid "Turned on. Cut again to use them."
 msgstr "켰습니다. 다시 편집하면 사용됩니다."
 
-#: web/routes/runs/[run_id]/+page.svelte:328 web/routes/runs/[run_id]/pool/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "되돌리기"
 
@@ -3171,7 +3471,7 @@ msgstr "업데이트"
 msgid "Upgrading guide"
 msgstr "업그레이드 가이드"
 
-#: web/lib/RenderPanel.svelte:285
+#: web/lib/RenderPanel.svelte:297
 msgid "Upload a track"
 msgstr "트랙 업로드"
 
@@ -3179,7 +3479,7 @@ msgstr "트랙 업로드"
 msgid "Upload availability could not be checked."
 msgstr "업로드를 쓸 수 있는지 확인하지 못했습니다."
 
-#: web/lib/RenderPanel.svelte:71
+#: web/lib/RenderPanel.svelte:81
 msgid "Upload availability could not be checked. The film can still be rendered and downloaded."
 msgstr "업로드할 수 있는지 확인하지 못했습니다. 영화는 여전히 렌더링하고 다운로드할 수 있습니다."
 
@@ -3187,7 +3487,7 @@ msgstr "업로드할 수 있는지 확인하지 못했습니다. 영화는 여�
 msgid "Upload film"
 msgstr "영상 업로드"
 
-#: web/lib/RenderPanel.svelte:302
+#: web/lib/RenderPanel.svelte:322
 msgid "Upload the film to Immich"
 msgstr "영상을 Immich에 업로드"
 
@@ -3208,7 +3508,7 @@ msgstr "Immich에 업로드했습니다."
 msgid "Uploading to Immich..."
 msgstr "Immich에 업로드 중…"
 
-#: web/routes/create/+page.svelte:514
+#: web/routes/create/+page.svelte:565
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "라이브러리에 등록된 이름을 정확히 쓰세요. 각 소재가 이 조건에 맞아야 합니다. 이 조건은 위에서 선택한 이름을 대체합니다."
 
@@ -3220,6 +3520,10 @@ msgstr "언어 모델 사용"
 msgid "Use this picture instead"
 msgstr "대신 이 소재 사용"
 
+#: web/lib/RenderPanel.svelte:307
+msgid "Use this track"
+msgstr "이 트랙 사용"
+
 #: web/lib/settingLabels.ts:174
 msgid "User header"
 msgstr "사용자 헤더"
@@ -3227,6 +3531,10 @@ msgstr "사용자 헤더"
 #: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "사용자 이름"
+
+#: web/lib/reasons.ts:118
+msgid "Valentine's Day"
+msgstr "밸런타인데이"
 
 #: web/lib/stages.ts:19
 msgid "Validating selected source timing"
@@ -3236,8 +3544,8 @@ msgstr "선택한 소스의 타이밍 확인 중"
 msgid "Verdict"
 msgstr "판정"
 
-#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:259
-#: web/routes/runs/[run_id]/+page.svelte:291 web/routes/runs/[run_id]/pool/+page.svelte:167
+#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:260
+#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:167
 msgid "Video"
 msgstr "동영상"
 
@@ -3262,21 +3570,21 @@ msgstr "동영상"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "가져오기에 너무 길거나 길이가 없는 동영상: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:173
+#: web/routes/runs/[run_id]/+page.svelte:174
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "동영상: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:217
+#: web/routes/runs/[run_id]/+page.svelte:218
 msgid "View"
 msgstr "보기"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:187
 msgid "View in Immich"
 msgstr "Immich에서 보기"
 
-#: web/lib/RenderPanel.svelte:207
+#: web/lib/RenderPanel.svelte:219
 msgid "Vintage charm"
 msgstr "빈티지 감성으로"
 
@@ -3306,7 +3614,7 @@ msgstr "나만의 영상으로 추억을 다시 만나세요."
 msgid "What"
 msgstr "무엇"
 
-#: web/routes/suggestions/+page.svelte:75
+#: web/routes/suggestions/+page.svelte:76
 msgid ""
 "What automation would make next, the same list `auto suggest` prints. Run one as `auto run` "
 "would, or check it first without rendering."
@@ -3325,7 +3633,7 @@ msgstr "편집 규칙에 따라 제외될 소재"
 msgid "What the library measures"
 msgstr "라이브러리가 측정하는 것"
 
-#: web/lib/RenderPanel.svelte:190
+#: web/lib/RenderPanel.svelte:202
 msgid "What to render"
 msgstr "렌더링 대상"
 
@@ -3337,7 +3645,7 @@ msgstr "언제"
 msgid "Where"
 msgstr "어디"
 
-#: web/lib/RenderPanel.svelte:214
+#: web/lib/RenderPanel.svelte:226
 msgid "White"
 msgstr "흰색"
 
@@ -3349,11 +3657,11 @@ msgstr "누구"
 msgid "Who is who, their roles and relationships."
 msgstr "누가 누구인지, 역할과 관계입니다."
 
-#: web/routes/create/+page.svelte:541
+#: web/routes/create/+page.svelte:592
 msgid "Who may see it"
 msgstr "볼 수 있는 사람"
 
-#: web/lib/RenderPanel.svelte:220
+#: web/lib/RenderPanel.svelte:232
 msgid "Who names the film"
 msgstr "영상 제목을 정하는 방식"
 
@@ -3363,7 +3671,7 @@ msgid ""
 "depend on it. A scan only guesses; what you pick here stays."
 msgstr "이 라이브러리의 주인은 누구인가요? 인물 관계, 영상에서 가족에게 할애할 분량, 제목에 영향을 줍니다. 스캔이 후보를 제안하지만, 여기서 선택한 내용이 저장됩니다."
 
-#: web/routes/suggestions/+page.svelte:120
+#: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
 msgstr "다른 제안이 제외된 이유"
 
@@ -3403,7 +3711,7 @@ msgstr "작업자 URL"
 msgid "Worker token"
 msgstr "작업자 토큰"
 
-#: web/routes/create/+page.svelte:366
+#: web/routes/create/+page.svelte:417
 msgid "Year"
 msgstr "연도"
 
@@ -3416,11 +3724,11 @@ msgstr "연도 구분 화면 {index}/{count}"
 msgid "Year in Review"
 msgstr "한 해 돌아보기"
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Years back (all when empty)"
 msgstr "지난 연수(비워두면 전체)"
 
-#: web/routes/create/+page.svelte:384
+#: web/routes/create/+page.svelte:435
 msgid "Years to span"
 msgstr "포함할 연도 수"
 
@@ -3445,13 +3753,13 @@ msgstr "최신 버전입니다."
 msgid "Your first film needs these model files. Nothing downloads until you press the button."
 msgstr "첫 영상을 만들려면 이 모델 파일이 필요합니다. 버튼을 누르기 전에는 다운로드하지 않습니다."
 
-#: web/lib/RenderPanel.svelte:308
+#: web/lib/RenderPanel.svelte:328
 msgid ""
 "Your latest changes are in no revision yet. Rendering saves them as a new revision first, so "
 "the film has them."
 msgstr "최근 변경 사항이 아직 어떤 수정본에도 없습니다. 렌더링하면 먼저 새 수정본으로 저장하므로 영상에 반영됩니다."
 
-#: web/lib/JobPanel.svelte:95
+#: web/lib/JobPanel.svelte:100
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "로그인이 만료되었습니다. 작업 상태를 보려면 다시 로그인하세요."
 
@@ -3459,16 +3767,29 @@ msgstr "로그인이 만료되었습니다. 작업 상태를 보려면 다시 �
 msgid "a guess: the longest span and the most pictures"
 msgstr "추정: 가장 긴 기간과 가장 많은 소재"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/lib/reasons.ts:42
+#, python-brace-format
+msgid "a trip waits {days} days after it ends"
+msgstr "여행은 끝난 뒤 {days}일을 기다립니다"
+
+#: web/routes/runs/[run_id]/+page.svelte:176
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "영상 약 {film}"
 
-#: web/routes/create/+page.svelte:519
+#: web/lib/reasons.ts:52
+msgid "albums already have hand-made films"
+msgstr "직접 만든 영상이 이미 있는 앨범이 있습니다"
+
+#: web/lib/reasons.ts:51
+msgid "albums span more than six months"
+msgstr "6개월이 넘는 앨범이 있습니다"
+
+#: web/routes/create/+page.svelte:570
 msgid "all of them together"
 msgstr "모두 함께"
 
-#: web/routes/create/+page.svelte:519
+#: web/routes/create/+page.svelte:570
 msgid "any of them"
 msgstr "그중 한 명이라도"
 
@@ -3508,13 +3829,32 @@ msgstr "다음 사람의 사촌"
 msgid "daughter of"
 msgstr "다음 사람의 딸"
 
+#: web/lib/reasons.ts:86
+#, python-brace-format
+msgid "failed {count}x, retrying after {days}d"
+msgstr "{count}번 실패, {days}일 뒤 다시 시도"
+
+#: web/lib/reasons.ts:88
+#, python-brace-format
+msgid "failed {count}x, retrying after {hours}h"
+msgstr "{count}번 실패, {hours}시간 뒤 다시 시도"
+
 #: web/lib/people/relationshipLabels.ts:11
 msgid "father of"
 msgstr "다음 사람의 아버지"
 
+#: web/lib/reasons.ts:43
+#, python-brace-format
+msgid "filmed albums need {count} more pictures and {ratio} times their previous size"
+msgstr "영상이 있는 앨범에는 소재 {count}개가 더 필요하고 이전 크기의 {ratio}배여야 합니다"
+
 #: web/lib/people/relationshipLabels.ts:24
 msgid "friend of"
 msgstr "다음 사람의 친구"
+
+#: web/lib/reasons.ts:128
+msgid "generation completed"
+msgstr "영상을 만들었습니다"
 
 #: web/lib/people/relationshipLabels.ts:22
 msgid "godchild of"
@@ -3540,6 +3880,10 @@ msgstr "다음 사람의 손주"
 msgid "grandparent of"
 msgstr "다음 사람의 조부모"
 
+#: web/lib/reasons.ts:132
+msgid "interrupted: the process running it stopped before it finished"
+msgstr "중단됨: 끝나기 전에 프로세스가 멈췄습니다"
+
 #: web/lib/people/OwnerSection.svelte:26
 msgid "it matches the Immich account name"
 msgstr "Immich 계정 이름과 일치"
@@ -3552,13 +3896,30 @@ msgstr "다음 사람과 결혼"
 msgid "mother of"
 msgstr "다음 사람의 어머니"
 
+#: web/lib/reasons.ts:46
+#, python-brace-format
+msgid "new albums need {count} pictures"
+msgstr "새 앨범에는 소재가 {count}개 필요합니다"
+
 #: web/lib/people/relationshipLabels.ts:28
 msgid "niece or nephew of"
 msgstr "다음 사람의 조카"
 
+#: web/lib/reasons.ts:131
+msgid "no eligible candidates"
+msgstr "조건에 맞는 제안이 없습니다"
+
 #: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "아직 알 수 없음"
+
+#: web/lib/reasons.ts:130
+msgid "nothing worth a film"
+msgstr "영상으로 만들 만한 내용이 없습니다"
+
+#: web/lib/reasons.ts:129
+msgid "nothing worth a film in this period"
+msgstr "이 기간에는 영상으로 만들 만한 내용이 없습니다"
 
 #: web/lib/people/relationshipLabels.ts:77
 msgid "often in the same pictures"
@@ -3592,6 +3953,10 @@ msgstr "생일이 같음"
 msgid "same name"
 msgstr "이름이 같음"
 
+#: web/lib/reasons.ts:50
+msgid "shared albums are excluded"
+msgstr "공유 앨범은 제외됩니다"
+
 #: web/lib/people/relationshipLabels.ts:15
 msgid "sibling of"
 msgstr "다음 사람의 형제자매"
@@ -3608,9 +3973,17 @@ msgstr "다음 사람의 자매"
 msgid "son of"
 msgstr "다음 사람의 아들"
 
-#: web/routes/suggestions/+page.svelte:86
+#: web/routes/suggestions/+page.svelte:87
 msgid "starting"
 msgstr "시작 중"
+
+#: web/lib/reasons.ts:53
+msgid "the library has no albums"
+msgstr "라이브러리에 앨범이 없습니다"
+
+#: web/lib/reasons.ts:41
+msgid "the trip an album holds already has a film"
+msgstr "앨범의 여행에 이미 영상이 있습니다"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"
@@ -3785,15 +4158,35 @@ msgstr "{a}: {b}의 쌍둥이"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}: {b}의 삼촌"
 
-#: web/routes/runs/[run_id]/+page.svelte:174
+#: web/routes/runs/[run_id]/+page.svelte:175
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "소재와 동영상 {content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:324
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}: 모두 담기 위해 영상이 예정된 {budget}보다 길어집니다"
+
+#: web/lib/reasons.ts:73
+#, python-brace-format
+msgid "{count} assets across the year, never generated"
+msgstr "한 해 동안 소재 {count}개, 영상 없음"
+
+#: web/lib/reasons.ts:63
+#, python-brace-format
+msgid "{count} assets, most recent month"
+msgstr "소재 {count}개, 가장 최근 달"
+
+#: web/lib/reasons.ts:64
+#, python-brace-format
+msgid "{count} assets, never generated"
+msgstr "소재 {count}개, 영상 없음"
+
+#: web/lib/reasons.ts:98
+#, python-brace-format
+msgid "{count} close people"
+msgstr "가까운 사람 {count}명"
 
 #: web/lib/stages.ts:27
 #, python-brace-format
@@ -3801,6 +4194,11 @@ msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
 "{duration}"
 msgstr "이 기간의 소재 {count}개가 아직 준비되지 않았습니다. 먼저 준비하는 데 약 {duration} 걸립니다"
+
+#: web/lib/reasons.ts:55
+#, python-brace-format
+msgid "{count} pictures in {month}, no film yet"
+msgstr "{month} 소재 {count}개, 아직 영상 없음"
 
 #: web/lib/stages.ts:28
 #, python-brace-format
@@ -3812,10 +4210,15 @@ msgstr "소재 {count}개 준비 완료"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start}부터 {date_range_end}까지"
 
-#: web/routes/create/+page.svelte:466
+#: web/routes/create/+page.svelte:517
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days}일 · 소재 {count}개"
+
+#: web/lib/reasons.ts:76
+#, python-brace-format
+msgid "{days}-day trip to {place}, {count} assets"
+msgstr "{days}일간의 여행: {place}, 소재 {count}개"
 
 #: web/lib/labels.ts:100
 #, python-brace-format
@@ -3842,10 +4245,32 @@ msgstr "{total}개 클립 중 {done}개"
 msgid "{done} of {total} pictures"
 msgstr "{total}장 중 {done}장"
 
+#: web/lib/reasons.ts:89
+#, python-brace-format
+msgid "{film}: {day}"
+msgstr "{film}: {day}"
+
+#: web/lib/reasons.ts:87
+#, python-brace-format
+msgid "{film}: {start} to {end}"
+msgstr "{film}: {start}부터 {end}까지"
+
+#: web/lib/reasons.ts:80
+#, python-brace-format
+msgid "{first} & {second} together, ~{count} shared moments"
+msgstr "{first}님과 {second}님이 함께, 함께한 순간 약 {count}개"
+
 #: web/lib/people/relationshipLabels.ts:89
 #, python-brace-format
 msgid "{first}; {second}"
 msgstr "{first}; {second}"
+
+#: web/lib/reasons.ts:106
+#, python-brace-format
+msgid ""
+"{holiday}: the day stands out in {marked} years ({years}), {count} pictures on it across "
+"{span} years"
+msgstr "{holiday}: {marked}년 동안 두드러진 날({years}), {span}년간 그날 소재 {count}개"
 
 #: web/lib/people/FamilyTree.svelte:84
 #, python-brace-format
@@ -3889,20 +4314,40 @@ msgid ""
 "not prepared yet."
 msgstr "준비된 소재 {checked}개 중 {passed}개가 편집 전에 확인할 수 있는 조건을 충족합니다. {unread}개는 아직 준비되지 않았습니다."
 
-#: web/lib/JobPanel.svelte:41
+#: web/lib/JobPanel.svelte:46
 #, python-brace-format, python-format
 msgid "{percent}% of this stage"
 msgstr "이 단계의 {percent}%"
 
-#: web/lib/UnfinishedPeriodNote.svelte:14
+#: web/lib/unfinishedPeriod.ts:17
 #, python-brace-format
 msgid "{period} is not over yet: its film can be made from {date}."
 msgstr "{period}이(가) 아직 끝나지 않았습니다. 이 기간의 영상은 {date}부터 만들 수 있습니다."
+
+#: web/lib/reasons.ts:97
+#, python-brace-format
+msgid "{person} in {month}, {count} pictures over {days} days"
+msgstr "{person}, {month}, {days}일간 소재 {count}개"
 
 #: web/lib/AskPanel.svelte:175
 #, python-brace-format
 msgid "{pictures}: {photos}, {videos}"
 msgstr "{pictures}: {photos}, {videos}"
+
+#: web/lib/reasons.ts:78
+#, python-brace-format
+msgid "{ratio}x average activity ({count} assets vs {average} avg)"
+msgstr "평균 활동의 {ratio}배(소재 {count}개, 평균 {average}개)"
+
+#: web/lib/reasons.ts:90
+#, python-brace-format
+msgid "{reason}, retrying after 7d"
+msgstr "{reason}, 7일 뒤 다시 시도"
+
+#: web/lib/reasons.ts:105
+#, python-brace-format
+msgid "{season} just ended, {count} pictures over {days} days"
+msgstr "{season}이 막 끝남, {days}일간 소재 {count}개"
 
 #: web/lib/ShotInspector.svelte:95
 #, python-brace-format
@@ -3919,10 +4364,25 @@ msgstr "{stage} (프레임 {frame}/{frames})"
 msgid "{version} is out"
 msgstr "{version}이(가) 출시되었습니다"
 
-#: web/routes/create/+page.svelte:434
+#: web/lib/reasons.ts:115
+#, python-brace-format
+msgid "{when} · {count} photos over {hours} hours"
+msgstr "{when} · {hours}시간 동안 사진 {count}장"
+
+#: web/routes/create/+page.svelte:485
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years}년 전"
+
+#: web/lib/reasons.ts:107
+#, python-brace-format
+msgid "{years} years ago on {day}"
+msgstr "{years}년 전 {day}"
+
+#: web/lib/reasons.ts:110
+#, python-brace-format
+msgid "{years} years ago today"
+msgstr "{years}년 전 오늘"
 
 #: web/lib/PhaseTimeline.svelte:41
 #, python-brace-format
@@ -3934,7 +4394,7 @@ msgstr "약 {amount}로 추정, 미측정 작업 별도"
 msgid "~{amount} left"
 msgstr "약 {amount} 남음"
 
-#: web/lib/JobPanel.svelte:56
+#: web/lib/JobPanel.svelte:61
 #, python-brace-format
 msgid "~{amount} left in this stage"
 msgstr "이 단계에 약 {amount} 남음"
