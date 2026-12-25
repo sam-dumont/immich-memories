@@ -4,7 +4,7 @@
 # The web client (#1580): it is not committed, so the image builds it from web/. Every wheel of
 # the app carries it (hatch_build.py refuses one without it).
 # WHY: pinned to digest, like every base image here.
-FROM node:26-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS web-client
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS web-client
 WORKDIR /build/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
