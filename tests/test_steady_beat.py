@@ -118,6 +118,52 @@ def test_a_passage_without_drums_leaves_only_its_own_beats_out() -> None:
     assert (beats < 38).sum() > 55 and (beats > 82).sum() > 55
 
 
+BEATS, OFF_BEATS = (0, 4, 8, 12), (2, 6, 10, 14)
+
+
+def _long_song(off_beat_minutes: tuple[int, ...], claps: tuple[int, ...] = BEATS) -> Band:
+    """Ten minutes with the kick on one, the "and" of two, and three.
+
+    In ``off_beat_minutes`` it plays between the beats instead.
+    """
+    band = Band(105.0, 600).play("hat", 0.2, *range(0, 16, 2)).play("snare", 0.12, *claps)
+    usual, odd = Band(105.0, 600), Band(105.0, 600)
+    usual.play("kick", 0.6, 0, 6, 8)
+    odd.play("kick", 0.6, *OFF_BEATS)
+    for minute in range(10):
+        span = slice(minute * 60 * RATE, (minute + 1) * 60 * RATE)
+        band.song[span] += (odd if minute in off_beat_minutes else usual).song[span]
+    return band
+
+
+def test_a_long_song_keeps_its_beat_through_minutes_that_disagree() -> None:
+    """Folded whole, two odd minutes in ten put the beat just under clear: every cut was lost."""
+    band = _long_song(off_beat_minutes=(4, 7))
+
+    tempo, off = band.off_the_beat()
+    beats = np.array(beats_in(band.song.astype(np.float32))[0])
+
+    assert tempo == pytest.approx(105, rel=0.001)
+    assert off < 0.05
+    # The odd minutes cost their own cuts, and only those.
+    assert not ((beats > 260) & (beats < 280)).any()
+    assert not ((beats > 440) & (beats < 460)).any()
+    assert (beats < 220).sum() > 370 and (beats > 500).sum() > 170
+
+
+def test_a_long_song_whose_minutes_split_on_the_beat_gives_none() -> None:
+    song = _long_song(off_beat_minutes=(4, 7, 8)).song.astype(np.float32)
+
+    assert beats_in(song) == ((), 0.0)
+
+
+def test_a_long_song_whose_claps_contradict_its_kick_gives_no_beat() -> None:
+    """Most of its minutes agree, but only because the kick is louder than the claps."""
+    song = _long_song(off_beat_minutes=(4, 7), claps=OFF_BEATS).song.astype(np.float32)
+
+    assert beats_in(song) == ((), 0.0)
+
+
 def test_a_piano_that_wanders_gives_no_beat() -> None:
     rng = np.random.default_rng(4)
     song = np.zeros(120 * RATE)

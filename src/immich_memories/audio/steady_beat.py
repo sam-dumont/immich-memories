@@ -10,6 +10,8 @@ two things are left to settle:
 * which of its sixteenths is the beat: the kick opens the bar and the snare answers on two and
   four. The whole song is folded into two bars, and the sixteenth where that pattern stands out
   is the beat. Hats, guitars and pianos, which play between the beats as loudly, have no say.
+  Folded, a long song's many fills and changes blur into one another, so where the fold is close
+  its stretches are asked one by one, and most of them must point to that same sixteenth.
 
 A song without a steady beat, or whose drums fit two places as well, is told apart, and the
 film's cuts leave it alone (`beat_grid.beats_in`).
@@ -46,6 +48,12 @@ _CLEAR_PASSAGE = 5.0
 # How much better the beat's place must fit than the off-beat. Fast rock and drum and bass, with
 # drums as loud on both, measured 1.0 to 1.25: a cut there is as likely off the beat as on it.
 _STANDS_OUT = 1.25
+# A long song's stretches, of this many times two bars, each place the beat on their own. This many
+# must stand out by themselves, and this share of those agree. A ten-minute pop song measured 15 of
+# 18; rock whose drums fit two places at most 7 of 12, drum and bass 4 of 5.
+_STRETCH = 4
+_LEAST_STRETCHES = 12
+_AGREE = 0.75
 
 
 @dataclass(frozen=True)
@@ -65,15 +73,17 @@ def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
     period = _period(attacks)
     turns = _turns(attacks, period)
     sixteenths = _sixteenths(attacks, turns)
-    opening, stands_out = _bar_opening(
-        *(_two_bars(_heard(band, sixteenths, 2)) for band in _drums(mono))
-    )
+    kicks, snares = (_heard(band, sixteenths, 2) for band in _drums(mono))
+    opening, stands_out = _bar_opening(_two_bars(kicks), _two_bars(snares))
+    elsewhere = np.zeros(sixteenths.size, dtype=bool)
+    if not stands_out:
+        stands_out, elsewhere = _stretches_agree(kicks, snares, opening % 4)
     beats = sixteenths[opening % 4 :: 4]
     clarity = _clarity(attacks, turns)
     clear = np.zeros(beats.size, dtype=bool)
     if stands_out and np.median(clarity) >= _CLEAR_SONG:
         stretch = np.minimum((beats * clarity.size / attacks.size).astype(int), clarity.size - 1)
-        clear = clarity[stretch] >= _CLEAR_PASSAGE
+        clear = (clarity[stretch] >= _CLEAR_PASSAGE) & ~elsewhere[opening % 4 :: 4]
     return BeatGrid(beats, float(np.median(np.diff(beats))), opening // 4 % 4, clear)
 
 
@@ -176,6 +186,31 @@ def _bar_opening(kicks: np.ndarray, snares: np.ndarray) -> tuple[int, bool]:
     eighths = 0 if both[::2].sum() >= both[1::2].sum() else 1
     (second, _), (first, opening) = sorted((best[eighths], best[eighths + 2]))
     return opening, first >= _STANDS_OUT * second
+
+
+def _stretches_agree(kicks: np.ndarray, snares: np.ndarray, place: int) -> tuple[bool, np.ndarray]:
+    """Whether a long song's stretches put the beat on ``place`` one by one, and where not.
+
+    The kick and the snare must each lean to that eighth too: where one contradicts the other,
+    stretches can agree on the wrong one all song long. The second answer marks the sixteenths
+    of each stretch that clearly points elsewhere.
+    """
+    size = _STRETCH * _STEPS
+    elsewhere = np.zeros(kicks.size, dtype=bool)
+    agree = differ = 0
+    for start in range(0, kicks.size - size + 1, size):
+        kick, snare = (band[start : start + size] for band in (kicks, snares))
+        opening, stands_out = _bar_opening(_two_bars(kick), _two_bars(snare))
+        if not stands_out or not (kick.any() or snare.any()):
+            continue
+        if opening % 4 == place:
+            agree += 1
+        else:
+            differ += 1
+            elsewhere[start : start + size] = True
+    told = agree + differ
+    lean = all(band[place::4].sum() > band[(place + 2) % 4 :: 4].sum() for band in (kicks, snares))
+    return lean and told >= _LEAST_STRETCHES and agree >= _AGREE * told, elsewhere
 
 
 def _two_bars(heard: np.ndarray) -> np.ndarray:
