@@ -16,7 +16,7 @@ import click
 
 from immich_memories.analysis.audience.review_list import review_note
 from immich_memories.analysis.corpus.trace import ClipStory
-from immich_memories.cli._helpers import console, print_error
+from immich_memories.cli._helpers import console, print_error, print_line
 from immich_memories.db import open_store
 from immich_memories.operations.candidate_fates import read_trace
 from immich_memories.operations.caption_origins import caption_origin_note
@@ -203,7 +203,7 @@ def register_reading_commands(runs: click.Group) -> None:
         if trace is None:
             print_error(f"Run {resolved} left no decision log; it predates this version.")
             sys.exit(1)
-        console.print(
+        print_line(
             why_text(asset_id, trace.story_of(asset_id), read_storyboard(attempt)), highlight=False
         )
         from immich_memories.audio.text_mood import music_mood_note
@@ -217,4 +217,4 @@ def register_reading_commands(runs: click.Group) -> None:
             _owner_note(config, asset_id),
         )
         for note in filter(None, notes):
-            console.print(note, highlight=False, markup=False)
+            print_line(note, highlight=False, markup=False)

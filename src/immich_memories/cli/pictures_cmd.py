@@ -6,7 +6,7 @@ from typing import Any
 
 import click
 
-from immich_memories.cli._helpers import console, print_error, print_success
+from immich_memories.cli._helpers import console, print_error, print_line, print_success
 
 _CLEAR_WARNING = (
     "Once cleared, every film up to that level may use it, and nothing the app reads later "
@@ -57,7 +57,7 @@ def register_pictures_commands(main: click.Group) -> None:
             raise SystemExit(1)
         console.print(hold.describe())
         level = level or _ask_level(yes)
-        console.print(_CLEAR_WARNING)
+        print_line(_CLEAR_WARNING)
         if not yes and not click.confirm(f"Clear the hold on {asset_id}?", default=False):
             console.print("Left as it was.")
             return

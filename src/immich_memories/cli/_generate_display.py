@@ -182,7 +182,7 @@ def print_generation_result(
         return
     removed_after_upload = should_upload and not result_path.exists()
     if not removed_after_upload:
-        print_success(saved_path_line(result_path), highlight=False, soft_wrap=True)
+        print_success(saved_path_line(result_path), highlight=False)
     if should_upload:
         print_success(f"Uploaded to Immich (album: {album_name or 'none'})")
         if removed_after_upload:

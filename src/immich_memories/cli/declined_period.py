@@ -56,7 +56,6 @@ def stop_for_empty_period(date_range: DateRange) -> NoReturn:
     """
     print_info(
         f"{NOTHING_WORTH_A_FILM} in {period_name(date_range)}: no pictures or videos in this period",
-        soft_wrap=True,
     )
     end_run_without_a_film()
     sys.exit(0)

@@ -5,7 +5,7 @@ import json
 import click
 
 from immich_memories.analysis.facts.clip_frames import CLIP_FRAMES_HEAD, CLIP_FRAMES_VERSION
-from immich_memories.cli._helpers import console
+from immich_memories.cli._helpers import console, print_line
 from immich_memories.db import open_store
 from immich_memories.store.detector_cache import CONTRACT, fact_status, migrate_facts, refresh_facts
 
@@ -50,7 +50,7 @@ def register_fact_commands(group: click.Group) -> None:
         console.print(
             f"{report['head']} {report['from']} -> {report['to']}: {report['eligible']} compatible facts"
         )
-        console.print(
+        print_line(
             "Applied; old facts retained."
             if apply
             else "Preview only. Use --apply to copy these facts."
@@ -100,7 +100,7 @@ def register_fact_commands(group: click.Group) -> None:
         console.print("Heads: " + ", ".join(report["heads"]), markup=False)
         for asset_id in report["asset_ids"]:
             console.print(asset_id, markup=False)
-        console.print(
+        print_line(
             "Selected facts removed. Run prepare for their scope to recompute."
             if apply
             else "Preview only. Use --apply to remove these facts."

@@ -1173,8 +1173,8 @@ class TestRunOneOutcomes:
     def test_the_specific_reason_survives_the_cli_s_real_rich_wrapping(
         self, config: Config, candidate: MemoryCandidate
     ) -> None:
-        """Rich wraps `print_info`'s line at its guessed width even without a terminal
-        (cli/_helpers.py); without `soft_wrap`, a long reason would split across several
+        """Rich wraps a line at its guessed width even without a terminal; `print_info`
+        prints it whole (cli/_helpers.py), or a long reason would split across several
         lines and the runner's single-line extraction would only recover a fragment
         (#1954). Renders through the CLI's own `print_info`, not a hand-built string."""
         from immich_memories.cli import _helpers
@@ -1193,7 +1193,7 @@ class TestRunOneOutcomes:
         # one; `record=True` is the only way to recover its rendered text in a test.
         headless_console = Console(record=True, width=80, force_terminal=False)
         with patch.object(_helpers, "console", headless_console):
-            _helpers.print_info(message, soft_wrap=True)
+            _helpers.print_info(message)
         stdout = headless_console.export_text()
 
         runner = AutoRunner(config)

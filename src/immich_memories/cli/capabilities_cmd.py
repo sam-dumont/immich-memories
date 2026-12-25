@@ -8,7 +8,7 @@ from dataclasses import asdict
 import click
 from rich.table import Table
 
-from immich_memories.cli._helpers import console
+from immich_memories.cli._helpers import console, print_line
 
 
 def register_capabilities_command(main: click.Group) -> None:
@@ -96,4 +96,4 @@ def register_capabilities_command(main: click.Group) -> None:
 
             table.add_row(Text(row.name), Text(row.status), Text(row.message))
         console.print(table)
-        console.print(note)
+        print_line(note)
