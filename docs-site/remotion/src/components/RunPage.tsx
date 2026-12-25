@@ -3,9 +3,12 @@ import { Img, staticFile } from "remotion";
 import {
   mdiArrowLeft,
   mdiArrowULeftTop,
+  mdiContentCopy,
   mdiContentCut,
   mdiContentSaveOutline,
   mdiDeleteOutline,
+  mdiDownload,
+  mdiImageAlbum,
   mdiPause,
   mdiPlay,
   mdiSwapHorizontal,
@@ -40,12 +43,12 @@ export const RUN_ID = "20260927_101204_7c1e";
 export const SHEET_W = 863;
 export const INSPECTOR_X = SHEET_W + 32;
 export const INSPECTOR_W = 384;
-export const GRID_Y = 346;
+export const GRID_Y = 382;
 export const CARD_W = (SHEET_W - 4 * 12) / 5;
 export const CARD_H = 184;
 export const ROW_Y = GRID_Y + 28 + 16;
 export const PLAYER_H = INSPECTOR_W * 0.75;
-export const TOGGLE_Y = 288;
+export const TOGGLE_Y = 324;
 
 /** Where shot `index`'s card sits, from the main column's left edge. */
 export const cardAt = (index: number) => ({
@@ -101,7 +104,7 @@ const caps: React.CSSProperties = {
 
 const Header: React.FC = () => (
   <div
-    style={{ display: "flex", flexDirection: "column", gap: 12, height: 168 }}
+    style={{ display: "flex", flexDirection: "column", gap: 12, height: 204 }}
   >
     <div
       style={{
@@ -130,8 +133,34 @@ const Header: React.FC = () => (
       <span>{clock(CUT_CONTENT_SECONDS)} of pictures and video</span>
       <span>about {clock(CUT_FILM_SECONDS)} of film</span>
     </div>
-    <div style={{ maxWidth: 896, fontSize: 18, lineHeight: "28px" }}>
-      {THESIS}
+    {THESIS ? (
+      <div style={{ maxWidth: 896, fontSize: 18, lineHeight: "28px" }}>
+        {THESIS}
+      </div>
+    ) : null}
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <Button size="small" variant="outline" icon={mdiImageAlbum}>
+        Make an album
+      </Button>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+        <span
+          style={{
+            width: 13,
+            height: 13,
+            border: `1px solid ${UI.gray600}`,
+            borderRadius: 2,
+          }}
+        />
+        Photos only
+      </div>
+    </div>
+    <div style={{ display: "flex", gap: 8 }}>
+      <Button size="small" variant="outline" icon={mdiContentCopy}>
+        Copy report
+      </Button>
+      <Button size="small" variant="outline" icon={mdiDownload}>
+        Download report
+      </Button>
     </div>
   </div>
 );
@@ -310,7 +339,7 @@ const ShotCard: React.FC<{
         }}
       >
         {shot.motion && <Mdi path={mdiPlay} size={12} />}
-        {shot.seconds.toFixed(1)} s
+        {shot.own.toFixed(1)} sec
       </Chip>
     </div>
     <div
@@ -659,7 +688,7 @@ const Inspector: React.FC<{ state: RunPageState }> = ({ state }) => {
                 fontVariantNumeric: "tabular-nums",
               }}
             >
-              {shot.seconds.toFixed(1)}
+              {shot.own.toFixed(1)}
             </div>
           </div>
         )}
@@ -681,7 +710,7 @@ const Inspector: React.FC<{ state: RunPageState }> = ({ state }) => {
           </span>
           <span>{clock(shot.start)}</span>
           <span>{shot.day}</span>
-          <span>{shot.seconds.toFixed(1)} s on screen</span>
+          <span>{shot.seconds.toFixed(1)} sec on screen</span>
           <Badge size="tiny" color={shot.motion ? "info" : "secondary"}>
             {shot.motion ? "Video" : "Still"}
           </Badge>
@@ -969,7 +998,7 @@ export const FloatingEditBar: React.FC<{
 
 /** The seconds the pictures now fill, after removals: the edit bar's first number. */
 export const contentSeconds = (removed: number[]) =>
-  removed.reduce((sum, i) => sum - SHOTS[i].seconds, CUT_CONTENT_SECONDS);
+  SHOTS.reduce((sum, shot, i) => sum + (removed.includes(i) ? 0 : shot.own), 0);
 
 /** The sticky edit bar at the bottom of the viewport, as the page shows it once there is a change. */
 export const EditBar: React.FC<{

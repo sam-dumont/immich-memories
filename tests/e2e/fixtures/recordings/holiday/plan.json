@@ -3,84 +3,95 @@
   "policy": {
    "target_seconds": 60.0,
    "memory_type": "holiday",
-   "title_settings_json": "{\"divider_mode\":\"year\",\"enabled\":true,\"ending_duration\":7.0,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
+   "title_settings_json": "{\"divider_mode\":\"year\",\"enabled\":true,\"ending_duration\":2.5,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
    "transition": "smart",
    "transition_duration": 0.5,
    "version": "editorial-timing-overlap-v2"
   },
   "timeline": {
    "target_duration": 60.0,
-   "content_budget": 54.4,
-   "title_budget": 10.5,
+   "content_budget": 61.0,
+   "title_budget": 6.0,
    "title_duration": 3.5,
-   "ending_duration": 7.0,
+   "ending_duration": 2.5,
    "divider_duration": 2.0,
    "max_dividers": 0,
    "divider_policy": "capped",
    "eligible_dividers": 0,
    "soft_max_duration": null,
-   "transition_budget": 4.8999999999999995,
+   "transition_budget": 7.0,
    "divider_month_keys": null
   },
   "source_ids": [
    "north-0721-0336",
    "north-0721-0339",
+   "north-0721-0340",
+   "north-0721-0346",
    "north-0721-0349",
-   "north-0721-0365",
+   "north-0721-0355",
+   "north-0721-0358",
+   "north-0721-0364",
    "north-0721-0373",
    "north-0721-0374",
    "north-0721-0375",
    "north-0721-0381",
+   "north-0721-0385",
    "north-0721-0386",
    "north-0721-0390",
    "north-0721-0393",
    "north-0721-0395",
    "north-0721-0397"
   ],
-  "sha256": "a3b4228fd23c987b3f5ca52b122f06dad54378939fec1ca1b36bb49bf4b3c918"
+  "sha256": "c860f951787d4e423d2c0d624c6206ff8cbd73b651532656475cd4c6d14efec5"
  },
+ "orientation": "landscape",
  "story": {
   "version": "story-first-selection-v7-prepared-candidates",
-  "slots": 15,
-  "thesis": "Gravdal, Monday 21 July",
+  "slots": 18,
+  "thesis": "",
   "priorities": [],
   "episodes": [
    {
     "episode": "S001",
-    "title": "Gravdal, Monday 21 July",
+    "title": "Napp, Monday 21 July 2025",
     "role": "supporting",
     "weight": "minor",
     "gate": "remarkable",
-    "purpose": "A day out: Ballstad, Leknes, Reine and 2 more places",
+    "purpose": "A day out: Ballstad, Leknes, Reine and 5 more places",
     "day": "2025-07-21",
     "seen": {
      "days": 1,
      "moments": 15,
-     "pictures": 56,
+     "pictures": 59,
      "favourites": 1
     },
     "day_episodes": [
      "R001",
      "R002"
     ],
-    "units": 56,
+    "units": 59,
     "depicted_moments": 14,
     "groups_offered": 14,
-    "granted": 13,
+    "granted": 18,
     "chosen": [
      "M002:cg",
      "M003:cg",
+     "M009:cg",
      "M011:cg",
+     "M012:cg",
      "M015:cg",
+     "M009:cg",
      "M004:cg",
+     "M004:cg",
+     "M004:cg",
+     "M004:cg",
+     "M004:cg",
+     "M013:cg",
      "M005:cg",
      "M006:cg",
      "M007:cg",
      "M008:cg",
-     "M009:cg",
-     "M010:cg",
-     "M012:cg",
-     "M013:cg"
+     "M010:cg"
     ],
     "kind": "story",
     "occasion": null,
@@ -93,8 +104,11 @@
      "Ballstad",
      "Leknes",
      "Reine",
+     "Hamnøya",
+     "Sund",
      "Ramberg",
-     "Gravdal"
+     "Nusfjord",
+     "Napp"
     ],
     "trip": null
    }
@@ -111,41 +125,39 @@
  },
  "left_out": {
   "north-0721-0335": "it does not stand on its own as a picture of its story",
-  "north-0721-0337": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0338": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0340": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0342": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0343": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0344": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0345": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0346": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0347": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0348": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0350": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0351": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0352": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0353": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0354": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0355": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0356": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0357": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0358": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0337": "its place already holds its share of the film",
+  "north-0721-0338": "its place already holds its share of the film",
+  "north-0721-0342": "its place already holds its share of the film",
+  "north-0721-0343": "its place already holds its share of the film",
+  "north-0721-0344": "its place already holds its share of the film",
+  "north-0721-0345": "its place already holds its share of the film",
+  "north-0721-0347": "its place already holds its share of the film",
+  "north-0721-0348": "its place already holds its share of the film",
+  "north-0721-0350": "its place already holds its share of the film",
+  "north-0721-0351": "its place already holds its share of the film",
+  "north-0721-0352": "its place already holds its share of the film",
+  "north-0721-0353": "its place already holds its share of the film",
+  "north-0721-0354": "its place already holds its share of the film",
+  "north-0721-0356": "its place already holds its share of the film",
+  "north-0721-0357": "its place already holds its share of the film",
   "north-0721-0359": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0360": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0364": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0361": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0362": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0363": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0365": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0366": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0367": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0368": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0372": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0376": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0377": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0378": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0379": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0380": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0382": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0383": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0384": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
-  "north-0721-0385": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "north-0721-0377": "its place already holds its share of the film",
+  "north-0721-0378": "its place already holds its share of the film",
+  "north-0721-0379": "its place already holds its share of the film",
+  "north-0721-0380": "its place already holds its share of the film",
+  "north-0721-0382": "its place already holds its share of the film",
+  "north-0721-0383": "its place already holds its share of the film",
+  "north-0721-0384": "its place already holds its share of the film",
   "north-0721-0388": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0389": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
   "north-0721-0391": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
@@ -155,15 +167,15 @@
   "north-0721-0398": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes"
  },
  "period_evidence": [],
- "content_cap_seconds": 54.4,
+ "content_cap_seconds": 61.0,
  "duration_realization": {
   "requested_seconds": 60.0,
-  "content_budget_seconds": 54.4,
-  "selected_content_seconds": 47.0,
-  "shortfall_seconds": 7.4,
-  "near_target_tolerance_seconds": 8.16,
+  "content_budget_seconds": 61.0,
+  "selected_content_seconds": 60.7,
+  "shortfall_seconds": 0.3,
+  "near_target_tolerance_seconds": 9.15,
   "accepted_shortfall_fraction": 0.15,
-  "requested_picture_slots": 13,
+  "requested_picture_slots": 15,
   "status": "near_target"
  },
  "motion_shaves": 0,
@@ -189,9 +201,9 @@
   "policy": "final-cached-hash-duplicates-v2",
   "scope": "cached preview hashes within one story or one day; no model comparison",
   "maximum_hash_distance": 6,
-  "pairs_compared": 78,
-  "input_carriers": 13,
-  "output_carriers": 13,
+  "pairs_compared": 153,
+  "input_carriers": 18,
+  "output_carriers": 18,
   "removals": [],
   "replaced_from": {},
   "kept_only_shots": [],
@@ -201,20 +213,21 @@
   "scene": {
    "similarity": 0.65,
    "window_days": 14,
-   "pairs_compared": 1,
+   "pairs_compared": 6,
    "unavailable": []
   },
   "status": "complete"
  },
  "thumbnail_metrics": {
-  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.0.0-numpy-2.4.2",
+  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.1.0-numpy-2.4.6",
   "hash_size": 8,
-  "requests": 88,
-  "cache_hits": 88,
+  "requests": 121,
+  "cache_hits": 121,
+  "memory_hits": 121,
   "hashes_computed": 0,
   "unavailable": 0,
-  "preview_bytes": 3793332,
-  "wall_seconds": 0.008,
+  "preview_bytes": 5580689,
+  "wall_seconds": 0.009,
   "preview_acquisition": {
    "fetch_attempts": 0,
    "cache_hits": 62,
@@ -228,7 +241,7 @@
   "anchors": 3,
   "picture_ladders_read": 0,
   "source_assets": 181,
-  "selected_carriers": 13
+  "selected_carriers": 18
  },
  "semantic_reuse": "exact-request-gateway; parsed files are per-run audit only",
  "worthiness_review": {},
@@ -244,7 +257,7 @@
  },
  "shareability": {
   "audience": "family",
-  "checked": 13,
+  "checked": 18,
   "tightened": [],
   "substituted": [],
   "dropped": [],
@@ -254,146 +267,453 @@
   "check_policy": "all-captioned-carrier-members-v1",
   "verdicts": {
    "north-0721-0339": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0336": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0349": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
-   "north-0721-0365": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+   "north-0721-0364": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0373": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0374": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0375": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0381": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0386": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0390": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0393": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0395": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0397": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0340": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0346": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0355": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0358": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0385": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0337": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0359": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0338": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0344": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0347": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0348": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-0721-0342": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    }
   },
@@ -402,70 +722,61 @@
   "anchors_without_shareable_picture": [],
   "judgment_requests": 0
  },
+ "softness": {},
  "carrier_source_exclusions": {
   "policy": "screen-document-carrier-v1",
-  "sources": {
-   "north-0721-0361": "document-head:geographical_map",
-   "north-0721-0362": "document-head:geographical_map",
-   "north-0721-0363": "document-head:geographical_map"
-  },
-  "excluded_units_by_event": {
-   "E03": [
-    "north-0721-0361",
-    "north-0721-0362",
-    "north-0721-0363"
-   ]
-  }
+  "sources": {},
+  "excluded_units_by_event": {}
  },
  "lineage": {
   "episode_readings": [
    {
-    "group_id": "episode-v1-c784eaab00e79d0258179676f19b2127a51e793f9c528d13462cc526db11b87a",
+    "group_id": "episode-v1-f3cb64d83c2f9cf431dedee2689c5043b358654a36c713c5a035edf6490a43e3",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9b913a10331acd74048336fa2933ac3a7f19adcf53f1d93e4c3adafa2887164c",
+    "group_id": "episode-v1-f45a1e040d50315fc97cfc5f8a222e6c22c61ca64851b53e44e58b6b022bed8f",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-23dc4cc0cd16ea82ac5437c3cc021727333bd753f0d3ff5a3a9bf414179fbad3",
+    "group_id": "episode-v1-e7139f8f5ab59f6727f6bbf4eedbc9247af2cf60047ada150a2867a069883e49",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3da9a1973f35a331f7360eab317a532b51510517e2b77e07611eab4a9e6da9b3",
+    "group_id": "episode-v1-e264648a1917266a371fd2c59b7bb5cbbf83bc34646221b7909e7477a3b6f1d8",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-92cc2dbd0037845d515a8dc06d382412c141200f73a86ff4c90e609d3be0e7e2",
+    "group_id": "episode-v1-5e88eced03bf1bd3ed0573bf33c2496031df73314c2310e1e35a73d6af5ec03b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1961949a089cf930924bf61282a04cc50ff2b93a78f25bc0f5027bd2190f39c8",
+    "group_id": "episode-v1-bd9ba63e20940ca031ae574c32f77fa643eccf398fa7ab22abad30ada2a8767d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-29cd62f5763cf97bae613464a0647573d5c083929520c7950092d3acd3acfc81",
+    "group_id": "episode-v1-19f52038161263bb58e810e9260d72b950c6519317c5d7d41776b42c4f998e4a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-34e5de0f4ca623c3bafa403c3722c169dcc6e790e345f5d4c72487f9c3237068",
+    "group_id": "episode-v1-e054661d32314426962151d5905c4dd6e7c82210c1203cd34daa916f98d09b65",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e98e59279f6a4c10193ca9010480dc4af1cc4a916893fad110deb247c5ee4b26",
+    "group_id": "episode-v1-1760c8b3da33487243bec2af403fd38ee6f236f272c908b76c465eb716695e4c",
     "producer_key": "",
     "evidence_key": ""
    }
   ],
-  "eligible_ids_sha256": "95fc5ca339608771e307b0f48e509f9bf4f8b96429595e611c1993fdaf3f83d9",
+  "eligible_ids_sha256": "cb5e03e929b8b401bde54b76203198e9e51fadfa6e4285d4d70b2008a109f2b9",
   "sources": "conserved production workprint, no refetch",
   "render_policy": {
    "allow_live_motion": true
@@ -482,26 +793,26 @@
   "F03": "Outside home radius or the twelve usual cities"
  },
  "beats": [
-  "Gravdal, Monday 21 July"
+  "Napp, Monday 21 July 2025"
  ],
  "threads": {
   "headings": [
-   "Gravdal, Monday 21 July"
+   "Napp, Monday 21 July 2025"
   ],
   "beats": [
-   "Gravdal, Monday 21 July"
+   "Napp, Monday 21 July 2025"
   ],
   "memory_worthy": {},
   "synthesis": {
-   "thesis": "Gravdal, Monday 21 July"
+   "thesis": ""
   }
  },
  "status": "selection-awaiting-owner-review-not-rendered",
  "intent_report": {
   "status": "ok",
   "requested_seconds": 60.0,
-  "usable_seconds": 47.0,
-  "shortfall_seconds": 13.0,
+  "usable_seconds": 63.0,
+  "shortfall_seconds": 0.0,
   "reason": null,
   "coverage": {
    "occurrence-1-1996-07-19": 0,
@@ -533,7 +844,7 @@
    "occurrence-27-2022-07-19": 0,
    "occurrence-28-2023-07-19": 0,
    "occurrence-29-2024-07-19": 0,
-   "occurrence-30-2025-07-19": 13
+   "occurrence-30-2025-07-19": 18
   },
   "violations": []
  },
@@ -580,9 +891,9 @@
   ]
  },
  "target_seconds": 60.0,
- "slots_total": 13,
- "cap_per_anchor": 15,
- "wall_sha256": "0145b3f0dd919394d4408e218cf905dc9d7606d6b56e6fc26eeca0711fca3cbf",
+ "slots_total": 15,
+ "cap_per_anchor": 18,
+ "wall_sha256": "22d25b52cba9c0bbbde5dc9eec85d2306eaf5150e826e006095c48c3a5000257",
  "families": {
   "rule": {
    "same_day": true,
@@ -612,14 +923,14 @@
  "chapters": [
   {
    "chapter": "S01",
-   "beat": "Gravdal, Monday 21 July",
+   "beat": "Napp, Monday 21 July 2025",
    "anchors": [
     "F02",
     "F03"
    ],
    "share": 0.0,
-   "show": "Gravdal, Monday 21 July",
-   "budget": 13,
+   "show": "Napp, Monday 21 July 2025",
+   "budget": 18,
    "capacity": 14,
    "families": [
     "E02",
@@ -642,21 +953,25 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E02",
    "anchor": "F02",
    "chapter": 1,
    "why": "Leknes",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 10:26+00:00 | at Leknes, Nordland, Norway | activity=posing, children=yes, location=outdoor, people=one | resolution:500x334",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M002:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0336"
+   ]
   },
   {
    "favourite": true,
@@ -669,14 +984,14 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine · starred",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 12:32+00:00 | at Reine, Nordland, Norway | activity=posing, location=outdoor, people=one | STARRED by the photographer | resolution:1280x854",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -686,7 +1001,115 @@
     "north-0721-0338",
     "north-0721-0337"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [
+    "north-0721-0340"
+   ],
+   "slot": [
+    "north-0721-0339"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M004",
+   "taken": "2025-07-21T14:57:31+02:00",
+   "kind": "still",
+   "asset_id": "north-0721-0340",
+   "members": [
+    "north-0721-0340"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E03",
+   "anchor": "F03",
+   "chapter": 1,
+   "why": "Reine",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 12:57+00:00 | at Reine, Nordland, Norway | location=outdoor, people=two, venue=water | resolution:1280x854",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M004:cg",
+   "moment_alternatives": [
+    "north-0721-0349",
+    "north-0721-0358",
+    "north-0721-0342",
+    "north-0721-0343",
+    "north-0721-0355",
+    "north-0721-0344",
+    "north-0721-0354",
+    "north-0721-0345",
+    "north-0721-0346",
+    "north-0721-0353",
+    "north-0721-0347",
+    "north-0721-0356",
+    "north-0721-0352",
+    "north-0721-0348",
+    "north-0721-0351",
+    "north-0721-0350",
+    "north-0721-0357"
+   ],
+   "standing": 2,
+   "depth": true,
+   "repeats": [
+    "north-0721-0339"
+   ],
+   "slot": [
+    "north-0721-0340"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M004",
+   "taken": "2025-07-21T15:07:22+02:00",
+   "kind": "still",
+   "asset_id": "north-0721-0346",
+   "members": [
+    "north-0721-0346"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E03",
+   "anchor": "F03",
+   "chapter": 1,
+   "why": "Reine",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 13:07+00:00 | at Reine, Nordland, Norway | location=indoor, people=two | resolution:500x375",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M004:cg",
+   "moment_alternatives": [
+    "north-0721-0349",
+    "north-0721-0355",
+    "north-0721-0340",
+    "north-0721-0358",
+    "north-0721-0353",
+    "north-0721-0347",
+    "north-0721-0356",
+    "north-0721-0345",
+    "north-0721-0354",
+    "north-0721-0352",
+    "north-0721-0344",
+    "north-0721-0343",
+    "north-0721-0348",
+    "north-0721-0351",
+    "north-0721-0342",
+    "north-0721-0350",
+    "north-0721-0357"
+   ],
+   "standing": 2,
+   "depth": true,
+   "repeats": [],
+   "slot": [
+    "north-0721-0346"
+   ]
   },
   {
    "favourite": false,
@@ -706,7 +1129,7 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 13:15+00:00 | at Reine, Nordland, Norway | activity=posing, location=outdoor, people=one | resolution:500x334",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -731,16 +1154,20 @@
     "north-0721-0340",
     "north-0721-0358"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0349"
+   ]
   },
   {
    "favourite": false,
-   "moment": "M005",
-   "taken": "2025-07-21T16:16:45+02:00",
+   "moment": "M004",
+   "taken": "2025-07-21T15:35:32+02:00",
    "kind": "still",
-   "asset_id": "north-0721-0365",
+   "asset_id": "north-0721-0355",
    "members": [
-    "north-0721-0365"
+    "north-0721-0355"
    ],
    "video_ids": [],
    "trim_points": [],
@@ -750,15 +1177,118 @@
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
-   "why": "Reine · the sharpest of 8",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
-   "line": "2025-07-21 14:16+00:00 | at Reine, Nordland, Norway | activity=posing, location=outdoor, people=one, venue=water | resolution:334x500",
+   "why": "Reine",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 13:35+00:00 | at Reine, Nordland, Norway | activity=posing, location=outdoor, people=one | resolution:375x500",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M004:cg",
+   "moment_alternatives": [
+    "north-0721-0349",
+    "north-0721-0340",
+    "north-0721-0358",
+    "north-0721-0354",
+    "north-0721-0346",
+    "north-0721-0353",
+    "north-0721-0347",
+    "north-0721-0356",
+    "north-0721-0345",
+    "north-0721-0352",
+    "north-0721-0344",
+    "north-0721-0343",
+    "north-0721-0348",
+    "north-0721-0351",
+    "north-0721-0342",
+    "north-0721-0350",
+    "north-0721-0357"
+   ],
+   "standing": 2,
+   "depth": true,
+   "repeats": [],
+   "slot": [
+    "north-0721-0355"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M004",
+   "taken": "2025-07-21T15:51:04+02:00",
+   "kind": "still",
+   "asset_id": "north-0721-0358",
+   "members": [
+    "north-0721-0358"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E03",
+   "anchor": "F03",
+   "chapter": 1,
+   "why": "Reine",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 13:51+00:00 | at Reine, Nordland, Norway | activity=posing, children=no, location=outdoor, people=two | resolution:500x375",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M004:cg",
+   "moment_alternatives": [
+    "north-0721-0349",
+    "north-0721-0357",
+    "north-0721-0356",
+    "north-0721-0355",
+    "north-0721-0340",
+    "north-0721-0342",
+    "north-0721-0343",
+    "north-0721-0344",
+    "north-0721-0354",
+    "north-0721-0345",
+    "north-0721-0346",
+    "north-0721-0353",
+    "north-0721-0347",
+    "north-0721-0352",
+    "north-0721-0348",
+    "north-0721-0351",
+    "north-0721-0350"
+   ],
+   "standing": 2,
+   "depth": true,
+   "repeats": [],
+   "slot": [
+    "north-0721-0358"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M005",
+   "taken": "2025-07-21T16:16:35+02:00",
+   "kind": "still",
+   "asset_id": "north-0721-0364",
+   "members": [
+    "north-0721-0364"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E03",
+   "anchor": "F03",
+   "chapter": 1,
+   "why": "Reine · the sharpest of 11",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 14:16+00:00 | at Reine, Nordland, Norway | location=outdoor, people=one, venue=water | resolution:500x334",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M005:cg",
    "moment_alternatives": [
-    "north-0721-0364",
+    "north-0721-0363",
+    "north-0721-0365",
+    "north-0721-0362",
+    "north-0721-0361",
     "north-0721-0367",
     "north-0721-0368",
     "north-0721-0359",
@@ -766,7 +1296,11 @@
     "north-0721-0366",
     "north-0721-0360"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0364"
+   ]
   },
   {
    "favourite": false,
@@ -786,14 +1320,19 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 15:19+00:00 | at Reine, Nordland, Norway | children=no, location=outdoor, people=one | resolution:375x500",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M006:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0373",
+    "north-0721-0374"
+   ]
   },
   {
    "favourite": false,
@@ -813,14 +1352,19 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 15:30+00:00 | at Reine, Nordland, Norway | activity=posing, children=yes, location=outdoor, people=one, venue=water | resolution:375x500",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M007:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0373",
+    "north-0721-0374"
+   ]
   },
   {
    "favourite": false,
@@ -840,7 +1384,7 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 15:43+00:00 | at Reine, Nordland, Norway | activity=working, location=outdoor, people=one | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -849,7 +1393,11 @@
    "moment_alternatives": [
     "north-0721-0376"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0375"
+   ]
   },
   {
    "favourite": false,
@@ -869,7 +1417,7 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 16:14+00:00 | at Reine, Nordland, Norway | location=outdoor, people=one, venue=water | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -885,7 +1433,52 @@
     "north-0721-0377",
     "north-0721-0385"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0381"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M009",
+   "taken": "2025-07-21T18:19:51+02:00",
+   "kind": "still",
+   "asset_id": "north-0721-0385",
+   "members": [
+    "north-0721-0385"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E03",
+   "anchor": "F03",
+   "chapter": 1,
+   "why": "Hamnøya",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 16:19+00:00 | at Hamnøya, Nordland, Norway | activity=posing, location=outdoor, people=one, venue=water | resolution:500x375",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M009:cg",
+   "moment_alternatives": [
+    "north-0721-0381",
+    "north-0721-0377",
+    "north-0721-0384",
+    "north-0721-0378",
+    "north-0721-0379",
+    "north-0721-0383",
+    "north-0721-0380",
+    "north-0721-0382"
+   ],
+   "standing": 2,
+   "depth": true,
+   "repeats": [],
+   "slot": [
+    "north-0721-0385"
+   ]
   },
   {
    "favourite": false,
@@ -904,15 +1497,19 @@
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
-   "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
-   "line": "2025-07-21 16:24+00:00 | at Reine, Nordland, Norway | location=outdoor, people=one | resolution:500x375",
+   "why": "Sund",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 16:24+00:00 | at Sund, Nordland, Norway | location=outdoor, people=one | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M010:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0386"
+   ]
   },
   {
    "favourite": false,
@@ -931,9 +1528,9 @@
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
-   "why": "Reine",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
-   "line": "2025-07-21 16:28+00:00 | at Reine, Nordland, Norway | location=outdoor, people=one, venue=water | resolution:500x375",
+   "why": "Sund",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 16:28+00:00 | at Sund, Nordland, Norway | location=outdoor, people=one, venue=water | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
@@ -944,7 +1541,11 @@
     "north-0721-0388",
     "north-0721-0392"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0390"
+   ]
   },
   {
    "favourite": false,
@@ -964,7 +1565,7 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Ramberg",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 16:44+00:00 | at Ramberg, Nordland, Norway | activity=posing, location=outdoor, people=one | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -973,7 +1574,13 @@
    "moment_alternatives": [
     "north-0721-0394"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [
+    "north-0721-0395"
+   ],
+   "slot": [
+    "north-0721-0393"
+   ]
   },
   {
    "favourite": false,
@@ -993,14 +1600,20 @@
    "anchor": "F03",
    "chapter": 1,
    "why": "Ramberg",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
    "line": "2025-07-21 16:55+00:00 | at Ramberg, Nordland, Norway | activity=posing, location=outdoor, people=one | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M013:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [
+    "north-0721-0393"
+   ],
+   "slot": [
+    "north-0721-0395"
+   ]
   },
   {
    "favourite": false,
@@ -1013,15 +1626,15 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
    "why": "a photo",
-   "event_intention": "A day out: Ballstad, Leknes, Reine and 2 more places",
-   "line": "2025-07-21 17:15+00:00 | at Gravdal, Nordland, Norway | location=outdoor, people=two, venue=water | resolution:500x375",
+   "event_intention": "A day out: Ballstad, Leknes, Reine and 5 more places",
+   "line": "2025-07-21 17:15+00:00 | at Napp, Nordland, Norway | location=outdoor, people=two, venue=water | resolution:500x375",
    "story_episode": "S001",
    "story_role": "supporting",
    "story_weight": "minor",
@@ -1029,7 +1642,11 @@
    "moment_alternatives": [
     "north-0721-0398"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0397"
+   ]
   }
  ],
  "locations": {
@@ -1043,12 +1660,32 @@
    "longitude": 13.085381,
    "location_name": "Reine"
   },
+  "north-0721-0340": {
+   "latitude": 67.928738,
+   "longitude": 13.087874,
+   "location_name": "Reine"
+  },
+  "north-0721-0346": {
+   "latitude": 67.925133,
+   "longitude": 13.082189,
+   "location_name": "Reine"
+  },
   "north-0721-0349": {
    "latitude": 67.922203,
    "longitude": 13.078508,
    "location_name": "Reine"
   },
-  "north-0721-0365": {
+  "north-0721-0355": {
+   "latitude": 67.925042,
+   "longitude": 13.073567,
+   "location_name": "Reine"
+  },
+  "north-0721-0358": {
+   "latitude": 67.926781,
+   "longitude": 13.075567,
+   "location_name": "Reine"
+  },
+  "north-0721-0364": {
    "latitude": 67.927787,
    "longitude": 13.073984,
    "location_name": "Reine"
@@ -1073,15 +1710,20 @@
    "longitude": 13.104478,
    "location_name": "Reine"
   },
+  "north-0721-0385": {
+   "latitude": 67.946625,
+   "longitude": 13.137689,
+   "location_name": "Hamnøya"
+  },
   "north-0721-0386": {
    "latitude": 67.97705,
    "longitude": 13.184886,
-   "location_name": "Reine"
+   "location_name": "Sund"
   },
   "north-0721-0390": {
    "latitude": 68.006172,
    "longitude": 13.171028,
-   "location_name": "Reine"
+   "location_name": "Sund"
   },
   "north-0721-0393": {
    "latitude": 68.083917,
@@ -1096,7 +1738,7 @@
   "north-0721-0397": {
    "latitude": 68.133317,
    "longitude": 13.436772,
-   "location_name": "Gravdal"
+   "location_name": "Napp"
   }
  },
  "cut_carriers": [],
@@ -1128,8 +1770,8 @@
  "assembly_repair": {
   "status": "not_run",
   "asked": false,
-  "input_carriers": 13,
-  "output_carriers": 13,
+  "input_carriers": 18,
+  "output_carriers": 18,
   "shortfall_explanation": "",
   "examined": 0,
   "added": [],
@@ -1141,12 +1783,12 @@
  },
  "selection_stages": {
   "funded_picture_requests": 0,
-  "after_funded_acquisition": 13,
-  "before_shareability": 13,
-  "after_shareability": 13,
-  "before_picture_review": 13,
-  "after_final_duplicate_review": 13,
-  "after_unvouched_filler": 13
+  "after_funded_acquisition": 18,
+  "before_shareability": 18,
+  "after_shareability": 18,
+  "before_picture_review": 18,
+  "after_final_duplicate_review": 18,
+  "after_unvouched_filler": 18
  },
  "prior_plan": null,
  "review_proposed_assets": [],
@@ -1162,78 +1804,202 @@
   "events_ok": true
  },
  "reservoir_beats": [],
- "content_seconds": 47.0,
+ "content_seconds": 60.7,
  "llm_metrics": {
-  "llm_calls": 0,
+  "llm_calls": 44,
   "llm_cache_hits": 0,
-  "llm_prompt_tokens": 0,
-  "llm_cached_prompt_tokens": 0,
-  "llm_completion_tokens": 0,
+  "llm_prompt_tokens": 32746,
+  "llm_cached_prompt_tokens": 42,
+  "llm_completion_tokens": 1718,
   "llm_truncated": 0,
-  "llm_wall_seconds": 0.0
+  "llm_wall_seconds": 47.288
  },
- "calls": [],
- "calls_by_stage": {},
+ "calls": [
+  {
+   "stage": "period-thesis",
+   "wall_seconds": 1.292,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete final JSON payload",
+   "json_fields": [
+    "thesis"
+   ]
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 1.557,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-hashed",
+   "wall_seconds": 1.611,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 3.64,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-hashed",
+   "wall_seconds": 1.869,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-R001-source",
+   "wall_seconds": 2.191,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-D910-source",
+   "wall_seconds": 2.53,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-D911-source",
+   "wall_seconds": 2.441,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-D914-source",
+   "wall_seconds": 2.028,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-D915-source",
+   "wall_seconds": 2.57,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-D916-source",
+   "wall_seconds": 2.084,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S001-R001-source",
+   "wall_seconds": 2.847,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  }
+ ],
+ "calls_by_stage": {
+  "period-thesis": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 1.292
+  },
+  "thesis-fit": {
+   "asked": 4,
+   "cache_hits": 0,
+   "wall_seconds": 8.677
+  },
+  "story-pick": {
+   "asked": 7,
+   "cache_hits": 0,
+   "wall_seconds": 16.691
+  }
+ },
  "pixels_seen_by_text_model": false,
  "episode_reading_health": {
   "status": "complete",
   "unavailable_episodes": 0,
+  "remembered_refusals": 0,
   "episodes": [
    {
-    "group_id": "episode-v1-9b913a10331acd74048336fa2933ac3a7f19adcf53f1d93e4c3adafa2887164c",
+    "group_id": "episode-v1-f45a1e040d50315fc97cfc5f8a222e6c22c61ca64851b53e44e58b6b022bed8f",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": true,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-23dc4cc0cd16ea82ac5437c3cc021727333bd753f0d3ff5a3a9bf414179fbad3",
+    "group_id": "episode-v1-e7139f8f5ab59f6727f6bbf4eedbc9247af2cf60047ada150a2867a069883e49",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-3da9a1973f35a331f7360eab317a532b51510517e2b77e07611eab4a9e6da9b3",
+    "group_id": "episode-v1-e264648a1917266a371fd2c59b7bb5cbbf83bc34646221b7909e7477a3b6f1d8",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-92cc2dbd0037845d515a8dc06d382412c141200f73a86ff4c90e609d3be0e7e2",
+    "group_id": "episode-v1-5e88eced03bf1bd3ed0573bf33c2496031df73314c2310e1e35a73d6af5ec03b",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-1961949a089cf930924bf61282a04cc50ff2b93a78f25bc0f5027bd2190f39c8",
+    "group_id": "episode-v1-bd9ba63e20940ca031ae574c32f77fa643eccf398fa7ab22abad30ada2a8767d",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-29cd62f5763cf97bae613464a0647573d5c083929520c7950092d3acd3acfc81",
+    "group_id": "episode-v1-19f52038161263bb58e810e9260d72b950c6519317c5d7d41776b42c4f998e4a",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-e98e59279f6a4c10193ca9010480dc4af1cc4a916893fad110deb247c5ee4b26",
+    "group_id": "episode-v1-1760c8b3da33487243bec2af403fd38ee6f236f272c908b76c465eb716695e4c",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": true,
+    "remembered_refusal": false
    }
   ]
  }

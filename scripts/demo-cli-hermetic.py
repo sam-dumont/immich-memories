@@ -40,6 +40,8 @@ os.environ.update(
         "IMMICH_MEMORIES_AUTH__ENABLED": "false",
         "IMMICH_MEMORIES_STORAGE_SECRET": "demo-recording-session-key-8b2f6a4c0e9d",
         "IMMICH_MEMORIES_LOG_LEVEL": "error",
+        # A fresh install asks about the user survey and waits for a key: the recording hung there.
+        "DO_NOT_TRACK": "1",
     }
 )
 

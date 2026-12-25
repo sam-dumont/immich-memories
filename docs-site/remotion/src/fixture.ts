@@ -6,7 +6,10 @@ export type Shot = {
   picture: string;
   day: string;
   motion: boolean;
+  /** On screen, its joins and its shared screen counted. */
   seconds: number;
+  /** What the cut gave it: the number on its card. */
+  own: number;
   start: number;
   story: string;
   reason: string;
@@ -37,57 +40,72 @@ export type PoolCard = {
 
 // The household, in the order the brief's people chips list them.
 export const CAST = ["Robin", "Charlie", "Kit", "Pat", "Lou", "Remy", "Jo", "Alex", "Mo", "Sasha", "Nico"];
-export const THESIS = "Kit's birthday, then Lou and Pat's visit, then The road north";
-export const SUMMARY_LINE = "6 stories, 15 pictures";
+export const THESIS = "";
+export const SUMMARY_LINE = "6 stories, 22 pictures";
 export const POOL_LINE = "1131 in the pool (7 videos, 1124 photos)";
 export const POOL_TOTAL = 1131;
 export const POOL_VIDEOS = 7;
 export const POOL_PAGE = 20;
-/** What the suggestions page counts: the album's own row and Kit's pictures in the month. */
-export const ALBUM_NAME = "The road north";
-export const ALBUM_PICTURES = 991;
-export const ALBUM_FIRST = "2025-07-12";
-export const ALBUM_LAST = "2025-07-31";
-export const KIT_PICTURES = 27;
-export const KIT_DAYS = 11;
 export const REQUEST_SECONDS = 60;
-export const CUT_COUNT = 15;
-export const CUT_SECONDS = 55;
-export const CUT_FILM_SECONDS = 60.0;
+export const CUT_COUNT = 22;
+export const CUT_SECONDS = 77;
+export const CUT_FILM_SECONDS = 66.65;
 /** The pictures' own seconds, and what the titles leave them: the edit bar's two numbers. */
-export const CUT_CONTENT_SECONDS = 54.0;
-export const CUT_CONTENT_BUDGET = 55.1;
+export const CUT_CONTENT_SECONDS = 77.14;
+export const CUT_CONTENT_BUDGET = 70.5;
 /** The shots the edit scene swaps for another picture of the moment, and removes. */
-export const EDIT_SWAPPED = 3;
-export const EDIT_REMOVED = 4;
+export const EDIT_SWAPPED = 5;
+export const EDIT_REMOVED = 6;
 
 /** How long output-preview.mp4 runs, measured. */
-export const FILM_SECONDS = 57.44;
-/** The last second of it that still shows a photograph, before the ending card. */
-export const FILM_PICTURES_END = 46.5;
+export const FILM_SECONDS = 63.92;
 /** Its size, in the words the completion page prints. */
-export const FILM_SIZE = "15 MB";
+export const FILM_SIZE = "24 MB";
 
 export const SHOTS: Shot[] = [
   {
-    "picture": "library/birthday-cake.jpg",
-    "day": "2025-07-05",
+    "picture": "library/cast-0701-charlie-laughing-at-somethin.jpg",
+    "day": "2025-07-01",
     "motion": false,
     "seconds": 3.0,
+    "own": 3.5,
     "start": 3.5,
-    "story": "Kit's birthday",
-    "reason": "Ixelles · starred",
+    "story": "Days at home, 1–6 July",
+    "reason": "Charlie",
     "alternatives": [],
     "chapter": "July 2025"
   },
   {
-    "picture": "library/birthday-cupcakes-2.jpg",
+    "picture": "library/home-0703-duden-01.jpg",
+    "day": "2025-07-03",
+    "motion": false,
+    "seconds": 7.57,
+    "own": 3.5,
+    "start": 5.5,
+    "story": "Days at home, 1–6 July",
+    "reason": "Forest - Vorst",
+    "alternatives": []
+  },
+  {
+    "picture": "library/home-0703-duden-10.jpg",
+    "day": "2025-07-03",
+    "motion": false,
+    "seconds": 7.57,
+    "own": 3.5,
+    "start": 5.5,
+    "story": "Days at home, 1–6 July",
+    "reason": "Forest - Vorst",
+    "alternatives": []
+  },
+  {
+    "picture": "library/birthday-cake.jpg",
     "day": "2025-07-05",
     "motion": false,
     "seconds": 3.5,
-    "start": 6.5,
+    "own": 3.5,
+    "start": 12.07,
     "story": "Kit's birthday",
-    "reason": "Ixelles",
+    "reason": "Pentagon · starred",
     "alternatives": []
   },
   {
@@ -95,7 +113,8 @@ export const SHOTS: Shot[] = [
     "day": "2025-07-05",
     "motion": false,
     "seconds": 3.5,
-    "start": 9.5,
+    "own": 3.5,
+    "start": 15.07,
     "story": "Kit's birthday",
     "reason": "Kit",
     "alternatives": []
@@ -105,7 +124,8 @@ export const SHOTS: Shot[] = [
     "day": "2025-07-06",
     "motion": false,
     "seconds": 3.5,
-    "start": 12.5,
+    "own": 3.5,
+    "start": 17.57,
     "story": "Days at home, 1–6 July",
     "reason": "Pat · starred · the only one with Pat",
     "alternatives": [
@@ -117,17 +137,34 @@ export const SHOTS: Shot[] = [
     "day": "2025-07-06",
     "motion": false,
     "seconds": 3.5,
-    "start": 15.5,
-    "story": "Vossem, 6–7 July",
-    "reason": "Tervuren",
+    "own": 3.5,
+    "start": 20.57,
+    "story": "Tervuren, 6–7 July",
+    "reason": "a photo",
     "alternatives": []
+  },
+  {
+    "picture": "library/cast-0707-pat-in-his-reading-glasses.jpg",
+    "day": "2025-07-07",
+    "motion": false,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 23.07,
+    "story": "Tervuren, 6–7 July",
+    "reason": "Pat",
+    "alternatives": [
+      "library/cast-0707-kit-and-the-neighbours-rabbi.jpg",
+      "library/cast-0707-pat-with-a-grandchild-on-his.jpg",
+      "library/cast-0707-pat-with-the-old-camera.jpg"
+    ]
   },
   {
     "picture": "library/home-0707-park-1.jpg",
     "day": "2025-07-07",
     "motion": false,
     "seconds": 3.5,
-    "start": 19.0,
+    "own": 3.5,
+    "start": 26.07,
     "story": "Lou and Pat's visit",
     "reason": "Jette",
     "alternatives": [
@@ -139,7 +176,8 @@ export const SHOTS: Shot[] = [
     "day": "2025-07-07",
     "motion": false,
     "seconds": 3.5,
-    "start": 22.5,
+    "own": 3.5,
+    "start": 29.07,
     "story": "Lou and Pat's visit",
     "reason": "Jette",
     "alternatives": [
@@ -151,31 +189,52 @@ export const SHOTS: Shot[] = [
     "day": "2025-07-07",
     "motion": false,
     "seconds": 3.5,
-    "start": 25.5,
+    "own": 3.5,
+    "start": 32.08,
     "story": "Lou and Pat's visit",
     "reason": "Lou and Pat",
     "alternatives": []
   },
   {
-    "picture": "library/cast-0710-charlie-and-robin-looking-up.jpg",
-    "day": "2025-07-10",
+    "picture": "library/cast-0708-climbing-the-fence.jpg",
+    "day": "2025-07-08",
+    "motion": false,
+    "seconds": 7.57,
+    "own": 3.5,
+    "start": 34.58,
+    "story": "Days at home, 8–11 July",
+    "reason": "Kit",
+    "alternatives": []
+  },
+  {
+    "picture": "library/cast-0708-kit-in-the-dungarees.jpg",
+    "day": "2025-07-08",
+    "motion": false,
+    "seconds": 7.57,
+    "own": 3.5,
+    "start": 34.58,
+    "story": "Days at home, 8–11 July",
+    "reason": "Kit",
+    "alternatives": []
+  },
+  {
+    "picture": "library/home-0711-sunrise.jpg",
+    "day": "2025-07-09",
     "motion": false,
     "seconds": 3.5,
-    "start": 28.5,
+    "own": 3.5,
+    "start": 41.15,
     "story": "Days at home, 8–11 July",
-    "reason": "Charlie and Robin · the only one with both",
-    "alternatives": [
-      "library/home-0710-sofa.jpg",
-      "library/cast-0710-kit-grinning.jpg",
-      "library/cast-0710-robin-holding-the-baby-up.jpg"
-    ]
+    "reason": "Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe · Live Photo",
+    "alternatives": []
   },
   {
     "picture": "library/clips/north-clip-0712-0.jpg",
     "day": "2025-07-12",
     "motion": true,
-    "seconds": 4.0,
-    "start": 31.5,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 43.65,
     "story": "The road north",
     "reason": "a video",
     "alternatives": [
@@ -185,13 +244,29 @@ export const SHOTS: Shot[] = [
     ]
   },
   {
+    "picture": "library/clips/north-clip-0715-2.jpg",
+    "day": "2025-07-15",
+    "motion": true,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 46.15,
+    "story": "The road north",
+    "reason": "a video",
+    "alternatives": [
+      "library/north-0715-0128.jpg",
+      "library/north-0715-0127.jpg",
+      "library/north-0715-0129.jpg"
+    ]
+  },
+  {
     "picture": "library/north-0716-0196.jpg",
     "day": "2025-07-16",
     "motion": false,
-    "seconds": 4.0,
-    "start": 35.5,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 48.65,
     "story": "The road north",
-    "reason": "Honningsvåg · starred",
+    "reason": "Nordkapp · starred",
     "alternatives": [
       "library/north-0716-0200.jpg",
       "library/north-0716-0201.jpg",
@@ -199,35 +274,25 @@ export const SHOTS: Shot[] = [
     ]
   },
   {
-    "picture": "library/north-0718-0252.jpg",
+    "picture": "library/north-0718-0286.jpg",
     "day": "2025-07-18",
     "motion": false,
     "seconds": 3.5,
-    "start": 39.0,
+    "own": 3.5,
+    "start": 51.15,
     "story": "The road north",
-    "reason": "Burfjord",
-    "alternatives": []
-  },
-  {
-    "picture": "library/clips/north-clip-0718-3.jpg",
-    "day": "2025-07-18",
-    "motion": true,
-    "seconds": 4.0,
-    "start": 42.0,
-    "story": "The road north",
-    "reason": "a video",
+    "reason": "Biertavárri - Birtavarre - Pirttavaara",
     "alternatives": [
-      "library/north-0718-0278.jpg",
-      "library/north-0718-0277.jpg",
-      "library/north-0718-0276.jpg"
+      "library/north-0718-0287.jpg"
     ]
   },
   {
     "picture": "library/north-0721-0339.jpg",
     "day": "2025-07-21",
     "motion": false,
-    "seconds": 4.0,
-    "start": 45.5,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 53.65,
     "story": "The road north",
     "reason": "Reine · starred",
     "alternatives": [
@@ -236,11 +301,42 @@ export const SHOTS: Shot[] = [
     ]
   },
   {
+    "picture": "library/clips/north-clip-0723-4.jpg",
+    "day": "2025-07-23",
+    "motion": true,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 56.15,
+    "story": "The road north",
+    "reason": "a video",
+    "alternatives": [
+      "library/north-0723-0423.jpg",
+      "library/north-0723-0424.jpg",
+      "library/north-0723-0422.jpg"
+    ]
+  },
+  {
+    "picture": "library/clips/north-clip-0727-5.jpg",
+    "day": "2025-07-27",
+    "motion": true,
+    "seconds": 3.5,
+    "own": 3.5,
+    "start": 58.65,
+    "story": "The road north",
+    "reason": "a video · the sharpest of 11",
+    "alternatives": [
+      "library/north-0727-0681.jpg",
+      "library/north-0727-0683.jpg",
+      "library/north-0727-0684.jpg"
+    ]
+  },
+  {
     "picture": "library/north-0731-1002.jpg",
     "day": "2025-07-31",
     "motion": false,
-    "seconds": 3.5,
-    "start": 49.5,
+    "seconds": 3.0,
+    "own": 4.0,
+    "start": 61.15,
     "story": "The road north",
     "reason": "a photo",
     "alternatives": []
@@ -250,7 +346,7 @@ export const STORIES: Story[] = [
   {
     "title": "The road north",
     "weight": "major",
-    "purpose": "20 days away, Gedser to Åmli"
+    "purpose": "20 days away, Gedesby to Harstveit"
   },
   {
     "title": "Kit's birthday",
@@ -265,17 +361,17 @@ export const STORIES: Story[] = [
   {
     "title": "Days at home, 1–6 July",
     "weight": "minor",
-    "purpose": "Ordinary days at home: Ganshoren, Strombeek-Bever, Schaerbeek and 3 more places"
+    "purpose": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places"
   },
   {
     "title": "Days at home, 8–11 July",
     "weight": "minor",
-    "purpose": "Ordinary days at home: Woluwe-Saint-Lambert, Strombeek-Bever, Saint-Josse-ten-Noode and 1 more places"
+    "purpose": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places"
   },
   {
-    "title": "Vossem, 6–7 July",
+    "title": "Tervuren, 6–7 July",
     "weight": "minor",
-    "purpose": "Days out: Tervuren, Vossem"
+    "purpose": "Days out: Tervuren"
   }
 ];
 export const POOL: PoolCard[] = [
@@ -325,9 +421,9 @@ export const POOL: PoolCard[] = [
     "taken": "Jul 01 16:14",
     "file": "IMG_2405.jpg",
     "favourite": false,
-    "ticked": false,
+    "ticked": true,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "In the cut at 0:03: Charlie"
   },
   {
     "picture": "library/cast-0701-remy-in-the-grass.jpg",
@@ -347,7 +443,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/home-0702-tram-1.jpg",
@@ -377,7 +473,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/cast-0703-kit-s-paper-octopus.jpg",
@@ -387,7 +483,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/cast-0703-painting-with-the-watercolou.jpg",
@@ -407,7 +503,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/cast-0703-remy-chewing-on-a-block.jpg",
@@ -427,7 +523,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/cast-0703-cutting-out-shapes-at-the-ta.jpg",
@@ -437,7 +533,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/cast-0703-charlie-and-remy-sharing-the.jpg",
@@ -447,7 +543,7 @@ export const POOL: PoolCard[] = [
     "favourite": false,
     "ticked": false,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "Left out at the picture review: its place already holds its share of the film"
   },
   {
     "picture": "library/home-0703-duden-00.jpg",
@@ -465,9 +561,9 @@ export const POOL: PoolCard[] = [
     "taken": "Jul 03 17:08",
     "file": "IMG_2419.jpg",
     "favourite": false,
-    "ticked": false,
+    "ticked": true,
     "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+    "outcome": "In the cut at 0:05: Forest - Vorst"
   },
   {
     "picture": "library/home-0703-duden-02.jpg",
@@ -490,6 +586,36 @@ export const POOL: PoolCard[] = [
     "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
   },
   {
+    "picture": "library/cast-0707-kit-and-the-neighbours-rabbi.jpg",
+    "motion": false,
+    "taken": "Jul 07 11:16",
+    "file": "IMG_2467.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/cast-0707-pat-with-a-grandchild-on-his.jpg",
+    "motion": false,
+    "taken": "Jul 07 11:48",
+    "file": "IMG_2472.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/cast-0707-pat-with-the-old-camera.jpg",
+    "motion": false,
+    "taken": "Jul 07 11:55",
+    "file": "IMG_2473.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
     "picture": "library/home-0707-park-2.jpg",
     "motion": false,
     "taken": "Jul 07 13:57",
@@ -504,36 +630,6 @@ export const POOL: PoolCard[] = [
     "motion": false,
     "taken": "Jul 07 14:13",
     "file": "IMG_2477.jpg",
-    "favourite": false,
-    "ticked": false,
-    "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
-  },
-  {
-    "picture": "library/home-0710-sofa.jpg",
-    "motion": false,
-    "taken": "Jul 10 15:20",
-    "file": "IMG_2513.jpg",
-    "favourite": false,
-    "ticked": false,
-    "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
-  },
-  {
-    "picture": "library/cast-0710-kit-grinning.jpg",
-    "motion": false,
-    "taken": "Jul 10 15:22",
-    "file": "IMG_2514.jpg",
-    "favourite": false,
-    "ticked": false,
-    "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
-  },
-  {
-    "picture": "library/cast-0710-robin-holding-the-baby-up.jpg",
-    "motion": false,
-    "taken": "Jul 10 15:29",
-    "file": "IMG_2515.jpg",
     "favourite": false,
     "ticked": false,
     "seconds": 4,
@@ -570,6 +666,36 @@ export const POOL: PoolCard[] = [
     "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
   },
   {
+    "picture": "library/north-0715-0128.jpg",
+    "motion": false,
+    "taken": "Jul 15 15:25",
+    "file": "IMG_2660.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0715-0127.jpg",
+    "motion": false,
+    "taken": "Jul 15 15:25",
+    "file": "IMG_2659.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0715-0129.jpg",
+    "motion": false,
+    "taken": "Jul 15 15:28",
+    "file": "IMG_2662.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
     "picture": "library/north-0716-0200.jpg",
     "motion": false,
     "taken": "Jul 16 21:54",
@@ -600,30 +726,10 @@ export const POOL: PoolCard[] = [
     "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
   },
   {
-    "picture": "library/north-0718-0278.jpg",
+    "picture": "library/north-0718-0287.jpg",
     "motion": false,
-    "taken": "Jul 18 17:39",
-    "file": "IMG_2810.jpg",
-    "favourite": false,
-    "ticked": false,
-    "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
-  },
-  {
-    "picture": "library/north-0718-0277.jpg",
-    "motion": false,
-    "taken": "Jul 18 17:35",
-    "file": "IMG_2809.jpg",
-    "favourite": false,
-    "ticked": false,
-    "seconds": 4,
-    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
-  },
-  {
-    "picture": "library/north-0718-0276.jpg",
-    "motion": false,
-    "taken": "Jul 18 17:35",
-    "file": "IMG_2808.jpg",
+    "taken": "Jul 18 18:11",
+    "file": "IMG_2820.jpg",
     "favourite": false,
     "ticked": false,
     "seconds": 4,
@@ -644,6 +750,66 @@ export const POOL: PoolCard[] = [
     "motion": false,
     "taken": "Jul 21 12:30",
     "file": "IMG_2870.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0723-0423.jpg",
+    "motion": false,
+    "taken": "Jul 23 07:02",
+    "file": "IMG_2953.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0723-0424.jpg",
+    "motion": false,
+    "taken": "Jul 23 07:03",
+    "file": "IMG_2954.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0723-0422.jpg",
+    "motion": false,
+    "taken": "Jul 23 06:56",
+    "file": "IMG_2952.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0727-0681.jpg",
+    "motion": false,
+    "taken": "Jul 27 10:27",
+    "file": "IMG_3208.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0727-0683.jpg",
+    "motion": false,
+    "taken": "Jul 27 10:35",
+    "file": "IMG_3211.jpg",
+    "favourite": false,
+    "ticked": false,
+    "seconds": 4,
+    "outcome": "Left out at the picture review: the film's content seconds were spent before its turn"
+  },
+  {
+    "picture": "library/north-0727-0684.jpg",
+    "motion": false,
+    "taken": "Jul 27 10:36",
+    "file": "IMG_3212.jpg",
     "favourite": false,
     "ticked": false,
     "seconds": 4,

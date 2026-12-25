@@ -1,62 +1,73 @@
 Sharing: family
-Run 20261013_135308_d238: 53 pictures, 3:06 of pictures and video, about 3:01 of
+Run 20261225_092919_5de6: 62 pictures, 3:43 of pictures and video, about 3:08 of
 film
-  Kit's birthday, then Lou and Pat's visit, then The road north
 
   July 2025
-   0:03  2025-07-01  photo     3 s  Days at home, 1–6 July: Remy
-   0:06  2025-07-02  photo   3.5 s  Days at home, 1–6 July: Schaerbeek
-   0:09  2025-07-04  photo   3.5 s  Days at home, 1–6 July: Kit
-   0:13  2025-07-04  photo   3.5 s  Days at home, 1–6 July: Remy
-   0:16  2025-07-04  photo   3.5 s  Days at home, 1–6 July: Remy
-   0:19  2025-07-05  photo   3.5 s  Kit's birthday: Ixelles · starred
-   0:22  2025-07-05  photo   3.5 s  Kit's birthday: Kit
-   0:25  2025-07-05  photo   3.5 s  Kit's birthday: Charlie, Kit and Robin at 
-Ixelles · the only one with a person
-   0:28  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Pat · starred · the 
+   0:03  2025-07-01  photo     3 s  Days at home, 1–6 July: Laeken - Laken
+   0:06  2025-07-01  photo     4 s  Days at home, 1–6 July: Remy
+   0:09  2025-07-03  photo  7.07 s  Days at home, 1–6 July: Forest - Vorst
+   0:09  2025-07-03  photo  7.07 s  Days at home, 1–6 July: Forest - Vorst
+   0:15  2025-07-05  photo   3.5 s  Kit's birthday: Pentagon · starred
+   0:18  2025-07-05  photo   3.5 s  Kit's birthday: Pentagon
+   0:21  2025-07-05  photo   3.5 s  Kit's birthday: Kit
+   0:24  2025-07-05  photo     4 s  Kit's birthday: Charlie, Kit and Robin at 
+Pentagon · the only one with a person
+   0:27  2025-07-06  photo     4 s  Days at home, 1–6 July: Pat · starred · the 
 only one with Pat
-   0:31  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Kit and Robin
-   0:34  2025-07-06  photo   3.5 s  Vossem, 6–7 July: a photo
-   0:38  2025-07-06  photo   3.5 s  Vossem, 6–7 July: Tervuren
-   0:41  2025-07-06  photo   3.5 s  Vossem, 6–7 July: a photo
-   0:44  2025-07-07  photo   3.5 s  Lou and Pat's visit: Jette
-   0:47  2025-07-07  photo   3.5 s  Lou and Pat's visit: Jette
-   0:51  2025-07-07  photo   3.5 s  Lou and Pat's visit: Lou and Pat
+   0:30  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Boitsfort - 
+Bosvoorde
+   0:33  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Kit and Robin
+   0:37  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Tombeek
+   0:40  2025-07-06  photo   3.5 s  Tervuren, 6–7 July: a photo
+   0:42  2025-07-07  photo   3.5 s  Tervuren, 6–7 July: Pat
+   0:46  2025-07-07  photo   3.5 s  Tervuren, 6–7 July: Pat
+   0:49  2025-07-07  photo   3.5 s  Lou and Pat's visit: Jette
+   0:52  2025-07-07  photo   3.5 s  Lou and Pat's visit: Lou and Pat
    0:54  2025-07-08  photo   3.5 s  Days at home, 8–11 July: Jo
-   0:57  2025-07-08  photo   3.5 s  Days at home, 8–11 July: Alex and Mo
-   1:01  2025-07-08  photo   3.5 s  Days at home, 8–11 July: Alex and Jo
-   1:04  2025-07-09  photo   3.5 s  Days at home, 8–11 July: Strombeek-Bever
-   1:07  2025-07-11  photo   3.5 s  Days at home, 8–11 July: 
-Woluwe-Saint-Lambert
-   1:10  2025-07-12  photo   3.5 s  The road north: Store Damme
-   1:13  2025-07-12  photo   3.5 s  The road north: Stege
-   1:17  2025-07-12  video   3.5 s  The road north: a video
-   1:20  2025-07-12  photo   3.5 s  The road north: Charlie at Copenhagen
-   1:23  2025-07-13  photo   3.5 s  The road north: Gränna
-   1:26  2025-07-13  photo   3.5 s  The road north: Gränna
-   1:30  2025-07-13  photo   3.5 s  The road north: Gränna
-   1:33  2025-07-13  photo   3.5 s  The road north: Hagby
-   1:36  2025-07-14  video   3.5 s  The road north: a video
-   1:39  2025-07-14  photo   3.5 s  The road north: Skutskär
-   1:42  2025-07-15  photo   3.5 s  The road north: Lövånger
-   1:45  2025-07-15  photo   3.5 s  The road north: Muonio
-   1:48  2025-07-16  photo   3.5 s  The road north: a photo
-   1:52  2025-07-16  photo   3.5 s  The road north: Honningsvåg · starred
-   1:55  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:58  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   2:01  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   2:04  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   2:08  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   2:11  2025-07-20  photo   3.5 s  The road north: Kabelvåg
-   2:14  2025-07-20  photo   3.5 s  The road north: Kabelvåg
-   2:18  2025-07-21  photo     4 s  The road north: Reine · starred
-   2:21  2025-07-21  photo   3.5 s  The road north: Reine
-   2:24  2025-07-21  photo   3.5 s  The road north: Gravdal
-   2:27  2025-07-22  photo   3.5 s  The road north: Reine
-   2:31  2025-07-23  video     4 s  The road north: a video
-   2:34  2025-07-23  photo   3.5 s  The road north: Sørland
-   2:37  2025-07-25  photo   3.5 s  The road north: Steinkjer
-   2:41  2025-07-28  photo   3.5 s  The road north: Ålesund
-   2:44  2025-07-29  photo   3.5 s  The road north: Stranda
-   2:47  2025-07-30  photo   3.5 s  The road north: Treungen
-   2:50  2025-07-30  video   3.5 s  The road north: a video
+   0:57  2025-07-09  photo     4 s  Days at home, 8–11 July: 
+Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe
+   1:00  2025-07-10  photo   3.5 s  Days at home, 8–11 July: Pentagon
+   1:02  2025-07-11  photo   3.5 s  Days at home, 8–11 July: Brussels
+   1:05  2025-07-12  photo   3.5 s  The road north: Damsholte
+   1:08  2025-07-12  video     4 s  The road north: a video
+   1:11  2025-07-12  photo     4 s  The road north: Charlie at Ballonparken
+   1:14  2025-07-13  photo   3.5 s  The road north: Gränna
+   1:17  2025-07-13  photo   3.5 s  The road north: Gränna
+   1:20  2025-07-13  photo   3.5 s  The road north: Johannesberg
+   1:23  2025-07-14  video     4 s  The road north: a video
+   1:26  2025-07-14  photo   3.5 s  The road north: Sågarbo
+   1:29  2025-07-15  photo   3.5 s  The road north: Bjuröklubb
+   1:32  2025-07-15  video     4 s  The road north: a video
+   1:35  2025-07-16  photo   3.5 s  The road north: Enontekiö
+   1:38  2025-07-16  photo   3.5 s  The road north: a photo
+   1:41  2025-07-16  photo     4 s  The road north: Nordkapp · starred
+   1:44  2025-07-17  photo   3.5 s  The road north: Skarsvåg
+   1:46  2025-07-18  photo   3.5 s  The road north: Dollejohka - Brennelv
+   1:49  2025-07-18  photo  7.07 s  The road north: a scenic view of a lush 
+forest with a winding dirt path leading to a waterfall…
+   1:49  2025-07-18  photo  7.07 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   1:55  2025-07-20  photo   3.5 s  The road north: Henningsvær
+   1:58  2025-07-20  photo   3.5 s  The road north: Henningsvær
+   2:01  2025-07-21  photo     4 s  The road north: Reine · starred
+   2:04  2025-07-21  photo  7.07 s  The road north: Reine
+   2:04  2025-07-21  photo  7.07 s  The road north: Reine
+   2:10  2025-07-22  photo   3.5 s  The road north: Å
+   2:13  2025-07-22  photo   3.5 s  The road north: a photo
+   2:16  2025-07-23  photo   3.5 s  The road north: a photo
+   2:19  2025-07-23  video     4 s  The road north: a video
+   2:22  2025-07-23  photo   3.5 s  The road north: Værøy
+   2:25  2025-07-23  photo   3.5 s  The road north: Værøy
+   2:28  2025-07-23  photo   3.5 s  The road north: a photo
+   2:31  2025-07-25  photo   3.5 s  The road north: Namsskogan
+   2:34  2025-07-25  photo   3.5 s  The road north: Steinkjer
+   2:36  2025-07-26  photo   3.5 s  The road north: Gløsvåg
+   2:39  2025-07-26  photo   3.5 s  The road north: Kristiansund
+   2:42  2025-07-27  video     4 s  The road north: a video · the sharpest of 11
+   2:45  2025-07-28  photo   3.5 s  The road north: Slinningen
+   2:47  2025-07-29  photo   3.5 s  The road north: Møllsæter
+   2:50  2025-07-29  photo   3.5 s  The road north: Olden
+   2:53  2025-07-30  photo   3.5 s  The road north: Lærdal
+   2:56  2025-07-30  photo   3.5 s  The road north: Kyrkjebygda
+   2:59  2025-07-30  video   4.5 s  The road north: a video
+   3:02  2025-07-31  photo     3 s  The road north: a photo

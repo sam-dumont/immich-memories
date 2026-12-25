@@ -1,6 +1,6 @@
 {
- "title": "The road north",
- "title_source": "model",
+ "title": "21 July \u00b7 2025",
+ "title_source": "fallback",
  "memory_type": "on_this_day",
  "arguments": [
   "--memory-type",
@@ -10,5 +10,5 @@
   "--years-back",
   "1"
  ],
- "seconds": 25
+ "seconds": 250
 }

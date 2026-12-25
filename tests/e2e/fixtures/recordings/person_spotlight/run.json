@@ -1,6 +1,6 @@
 {
- "title": "Kit in 2025",
- "title_source": "model",
+ "title": "Kit \u00b7 2025",
+ "title_source": "fallback",
  "memory_type": "person_spotlight",
  "arguments": [
   "--memory-type",
@@ -10,5 +10,5 @@
   "--year",
   "2025"
  ],
- "seconds": 26
+ "seconds": 91
 }

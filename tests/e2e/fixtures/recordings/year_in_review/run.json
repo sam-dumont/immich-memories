@@ -1,6 +1,6 @@
 {
  "title": "2025",
- "title_source": "model",
+ "title_source": "fallback",
  "memory_type": "year_in_review",
  "arguments": [
   "--memory-type",
@@ -10,5 +10,5 @@
   "--duration",
   "180"
  ],
- "seconds": 99
+ "seconds": 346
 }

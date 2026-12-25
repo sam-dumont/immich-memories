@@ -13,7 +13,7 @@ copied into its home, never printed and never named in the provenance. Nothing e
 from the operator's home.
 
 It writes the web copy of the film and a contact sheet under `docs-site/static/demo/tiers/`:
-one `month.mp4` when every tier rendered the same frames, else one per tier. `provenance.json`
+one `month.mp4` when every tier rendered the same frames, else one per group that did. `provenance.json`
 beside them holds the code revision, the software and models, and for each tier the pictures its
 cut chose (by fixture file name), its summary, its timings and the decode check.
 """
@@ -34,6 +34,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from scripts.demo_films import _still_moments  # noqa: E402
 from scripts.record_demo_runs import (  # noqa: E402
     _birth_dates_into,
     _env,
@@ -152,12 +153,14 @@ def _web_copy(film: Path, target: Path) -> None:
 
 
 def _contact_sheet(film: Path, target: Path) -> None:
-    """Four frames of the finished film, a quarter of the way apart, side by side."""
-    seconds = _probe(film)["seconds"]
-    step = seconds / 5
+    """Four pictures of the finished film, spread across it, side by side."""
+    moments = _still_moments(film, _probe(film)["seconds"], 4)
+    inputs = [part for at in moments for part in ("-ss", f"{at:.2f}", "-i", str(film))]
+    scaled = "".join(f"[{i}:v]scale=480:-1,setsar=1[v{i}];" for i in range(len(moments)))
+    row = "".join(f"[v{i}]" for i in range(len(moments))) + f"hstack=inputs={len(moments)}"
     subprocess.run(  # noqa: S603, S607
-        ["ffmpeg", "-y", "-v", "error", "-i", str(film), "-vf",
-         f"fps=1/{step:.3f},scale=480:-1,tile=4x1", "-frames:v", "1", "-q:v", "3", str(target)],
+        ["ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex", scaled + row,
+         "-frames:v", "1", "-q:v", "3", str(target)],
         check=True,
     )  # fmt: skip
 
@@ -211,19 +214,29 @@ def record(tier: str, base: Path, state: dict[str, Any], file_of: dict[str, str]
 
 
 def _publish(tiers: dict[str, dict]) -> None:
-    """The web copies: one film when every tier rendered the same frames, else one per tier."""
+    """The web copies: one film for each group of tiers that rendered the same frames."""
     OUT.mkdir(parents=True, exist_ok=True)
-    same = len({t["frames_md5"] for t in tiers.values()}) == 1
-    names = {"month": next(iter(tiers))} if same else {tier: tier for tier in tiers}
-    for name, tier in names.items():
+    groups: dict[str, list[str]] = {}
+    for tier, made in tiers.items():
+        groups.setdefault(made["frames_md5"], []).append(tier)
+    for stale in (*OUT.glob("*.mp4"), *OUT.glob("*-contact.jpg")):
+        stale.unlink()
+    for group in groups.values():
+        name = "month" if len(groups) == 1 else "-".join(group)
         web = OUT / f"{name}.mp4"
-        _web_copy(Path(tiers[tier]["source_film"].pop("path")), web)
+        _web_copy(Path(tiers[group[0]]["source_film"]["path"]), web)
         _contact_sheet(web, OUT / f"{name}-contact.jpg")
-        for each in tiers if same else (tier,):
-            tiers[each]["film"] = {"path": f"tiers/{name}.mp4", "bytes": web.stat().st_size,
+        for tier in group:
+            tiers[tier]["film"] = {"path": f"tiers/{name}.mp4", "bytes": web.stat().st_size,
                                    **_probe(web)}  # fmt: skip
     for tier in tiers.values():
         tier["source_film"].pop("path", None)
+
+
+def _reader() -> str:
+    """The Full tier's reader: the app's own local model by name, an operator's server unnamed."""
+    llm = _operator_llm()
+    return "the operator's own" if llm.get("base_url") else f"{llm['model']}, run by the app"
 
 
 def _software() -> dict[str, str]:
@@ -259,8 +272,7 @@ def main() -> None:
         request=[a if a != str(TRACK) else TRACK.name for a in REQUEST],
         services={
             "captioner": "smolvlm2-500m-base-public (gpu, full)",
-            # The operator's own model server: which one stays out of a public file.
-            "reader": "the operator's own (full)" if "full" in (args.only or TIERS) else None,
+            "reader": f"{_reader()} (full)" if "full" in (args.only or TIERS) else None,
         },
     )
     tiers = provenance.setdefault("tiers", {})
