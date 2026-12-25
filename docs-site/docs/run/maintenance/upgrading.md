@@ -117,6 +117,19 @@ work every night. `advanced.automation.prepare_hours` sets the window, and `0` s
 its film as before. A film or request you start meanwhile stops it. See
 [After the film](../../make/automate.md#after-the-film-preparing-the-rest-of-the-library).
 
+### Automation skips a film that comes out too thin
+
+A scheduled run used to make whatever its candidate gave, down to two photos in 16 seconds. It now
+checks the cut before rendering: one that shows less than half of what its film type aims for is
+not made (30 seconds is always enough), and the run tries its next candidate, up to three. If all
+three are too thin, there is no film that day and the run says so. A candidate passed over sits out
+for 7 days. `auto run`, `auto status` and the log give the reason.
+
+A film you ask for yourself, with `generate`, in the web UI or with **Run this suggestion**, is made
+however short it comes out. If you follow `/api/trigger` by its `attempt_id`: that is the first
+candidate's. It ends `skipped` when the cut is too thin, and the next candidate runs under a new id.
+See [When a film comes out too thin](../../make/automate.md#when-a-film-comes-out-too-thin).
+
 ### An album of a trip is filmed as a trip
 
 `generate --from-album` on an album that holds one trip now makes a trip film of it: map, stops, chapters.
@@ -182,7 +195,8 @@ See [The user survey](../survey.md).
 The bundled library is now `music-v5`: 79 tracks made with ACE Music V1 Flash, 30 of them about
 4 minutes long. A film of up to about 83 seconds plays a short track, a longer one a long track.
 On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The Docker image
-already has it, which makes the image about 80 MB bigger than in 1.1.
+already has it. That, the Intel drivers on amd64 and the rest of the release make the image a bigger
+download than 1.1.2: about 140 MB more on amd64, 105 MB on arm64 (compressed layers).
 
 Nothing downloads until you run that command. A `music-v4` library that a 1.2.0 candidate or a
 nightly installed keeps playing until then, offline included, and its folder is safe to delete
