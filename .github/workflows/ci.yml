@@ -52,6 +52,7 @@ jobs:
       unit: ${{ steps.scope.outputs.unit }}
       package: ${{ steps.scope.outputs.package }}
       launch: ${{ steps.scope.outputs.launch }}
+      launch_postgres: ${{ steps.scope.outputs.launch_postgres }}
       render_worker: ${{ steps.scope.outputs.render_worker }}
       extras: ${{ steps.scope.outputs.extras }}
       survey: ${{ steps.scope.outputs.survey }}
@@ -799,7 +800,7 @@ jobs:
         run: make test-scoped HOOK_SCOPE_BASE="$BASE"
 
   # The launch check's e2e suite with the app's store on each backend; the PostgreSQL
-  # legs run when the store changes. Each backend runs in two shards: `make e2e` with
+  # legs run when the store, a page, its API, the settings or an e2e test changes. Each backend runs in two shards: `make e2e` with
   # E2E_SHARD=i/2 runs about half the files, balanced on the seconds each took
   # (scripts/shard_tests.py, tests/shard_durations.json). Whole files, because the page
   # tests reuse what their worker's session rendered. `ci-success` fails when any leg fails.
@@ -814,7 +815,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        database: ${{ fromJSON(needs.changes.outputs.store == 'true' && '["sqlite","postgresql"]' || '["sqlite"]') }}
+        database: ${{ fromJSON(needs.changes.outputs.launch_postgres == 'true' && '["sqlite","postgresql"]' || '["sqlite"]') }}
         shard: [1, 2]
     # Started on every leg (services cannot follow the matrix); only the
     # postgresql legs are given its URL. Pinned like the test-store job's.
