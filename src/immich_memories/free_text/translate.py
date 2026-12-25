@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
 
-from immich_memories.free_text.facts import TripRules, link_facts
+from immich_memories.free_text.facts import LibraryFacts, TripRules, link_facts
 from immich_memories.free_text.homes import homes_over_time
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryView
@@ -20,10 +20,12 @@ from immich_memories.free_text.linking import (
     Household,
     Reason,
     WhenLink,
+    WhereLink,
     WhoLink,
     link_when,
     link_where,
     link_who,
+    settle_undated,
 )
 from immich_memories.free_text.pool import (
     NEEDS_PREPARATION,
@@ -32,6 +34,7 @@ from immich_memories.free_text.pool import (
     PrintedText,
     Translation,
     build_pool,
+    undated_pool,
 )
 from immich_memories.free_text.pool_questions import lasts_one_day, one_occasion
 from immich_memories.free_text.preparation import NeedsPreparationPreview
@@ -58,8 +61,11 @@ class Ask:
 
 
 def household_of(view: LibraryView, *, home_base: tuple[float, float] | None = None) -> Household:
-    """The people file, its owner, and the homes the pictures show (else the configured one)."""
-    return Household(view.people, view.owner_id, homes_over_time(view.pictures, home_base))
+    """The people file, its owner, the homes the pictures show (else the configured one), and
+    the hemisphere: the configured home's, else the latest home's, else the north."""
+    homes = homes_over_time(view.pictures, home_base)
+    latitude = home_base[0] if home_base else homes[-1].latitude if homes else 0.0
+    return Household(view.people, view.owner_id, homes, "south" if latitude < 0 else "north")
 
 
 def translate(
@@ -103,6 +109,11 @@ def translate(
     when = link_when(request, reading.when, who, household, asker, today=today)
     if when.start is when.end is None:
         reading = recover_undated_subject(reading, lexicon)
+        when = settle_undated(when, reading, asker)
+    if when.unread:
+        # Nothing further to read: the request has no days to look in.
+        untold = Translation(reading, who, when, WhereLink(), LibraryFacts(), Subject())
+        return Ask(untold, undated_pool(view, when))
     captions = [picture.caption for picture in view.pictures]
     subject = build_subject(reading, household, captions, lexicon, asker)
     when = _one_day_occasion(request, when, subject, lexicon, asker)

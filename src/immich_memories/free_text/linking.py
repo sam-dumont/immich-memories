@@ -16,11 +16,19 @@ from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
 from immich_memories.free_text import negation
+from immich_memories.free_text.calendar import (
+    ANY_TIME,
+    PARTICULAR,
+    meaning_of_undated,
+    months_said,
+    named_span,
+)
 from immich_memories.free_text.homes import Home
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPerson
 from immich_memories.free_text.reading import (
     Asker,
+    Reading,
     ask_again_if_cut,
     choose,
     object_schema,
@@ -93,6 +101,8 @@ class Household:
     people: Mapping[str, LibraryPerson]
     owner_id: str | None = None
     homes: tuple[Home, ...] = ()
+    # Which months a season name means: "north" or "south".
+    hemisphere: str = "north"
 
     @property
     def owner(self) -> LibraryPerson | None:
@@ -457,6 +467,31 @@ class WhenLink:
     start: date | None = None
     end: date | None = None
     reasons: tuple[Reason, ...] = ()
+    # "The lake in summer": only these months, of every year inside the bounds; () is all.
+    months: tuple[int, ...] = ()
+    # Time words that mean a particular time nothing could date: no film can answer them.
+    unread: str = ""
+
+    @property
+    def dated(self) -> bool:
+        """Whether the request's time words set any date filter."""
+        return bool(self.start or self.end or self.months)
+
+    def holds(self, day: date) -> bool:
+        """Whether a picture taken that day is inside the request's dates."""
+        return (
+            (self.start is None or day >= self.start)
+            and (self.end is None or day <= self.end)
+            and (not self.months or day.month in self.months)
+        )
+
+    def said(self) -> str:
+        """The dates as the trace and the report print them."""
+        bounds = f"{self.start or 'any time'} to {self.end or 'open'}"
+        if not self.months:
+            return bounds
+        months = months_said(self.months)
+        return f"{months}, {bounds}" if self.start or self.end else f"{months} of every year"
 
 
 def link_when(
@@ -468,7 +503,7 @@ def link_when(
     *,
     today: date,
 ) -> WhenLink:
-    """The request's dates: an age read by the model as numbers with the calendar in code, or
+    """The request's dates: an age or a season read by the model with the calendar in code, or
     the model dating the request from the facts given; nothing said, nothing asked.
 
     The model wrote two years for a decade when it did the calendar itself, so it only reads
@@ -491,10 +526,60 @@ def link_when(
     years = sorted(set(_YEAR.findall(request)))
     if not (when or years or who.present):
         return WhenLink(reasons=(Reason("", "no time words, years or people to date", "any time"),))
-    start, end = _dates(request, when, years, anchors, household, asker, today)
+
+    def ask_dates() -> tuple[date | None, date | None]:
+        return _dates(request, when, years, anchors, household, asker, today)
+
+    # Asked even of a lone year: the reading may leave "autumn" of "autumn 2021" to the subject.
+    if when:
+        span = named_span(
+            request,
+            when,
+            [int(year) for year in years],
+            asker,
+            today=today,
+            hemisphere=household.hemisphere,
+            year_of=lambda: [start.year] if (start := ask_dates()[0]) else [],
+        )
+        if span is not None:
+            dated = WhenLink(span.start, span.end, months=span.months)
+            return replace(dated, reasons=(Reason(said, span.rule, dated.said()),))
+    start, end = ask_dates()
     rule = "the model dated it from the facts given (births, moving-in dates, years you wrote)"
     outcome = f"{start or 'any time'} to {end or 'open'}"
     return WhenLink(start, end, (Reason(said, rule, outcome),))
+
+
+def settle_undated(when: WhenLink, reading: Reading, asker: Asker) -> WhenLink:
+    """What becomes of time words that gave no dates: never dropped without a word.
+
+    Words the subject also holds ("our wedding", "foggy days") are looked for there. The others
+    are asked about: "along the years" is any time and "at dusk" is a look, both filmed from any
+    time and said so; a particular time nobody could date is `unread`, and makes no film.
+    """
+    if when.dated:
+        return when
+    shown = {word for span in reading.what for word in words_of(span)}
+    words = [span for span in reading.when if not set(words_of(span)) <= shown]
+    if not reading.when:
+        # A year on the page with no dates is as unread as any other time words.
+        words = sorted(set(_YEAR.findall(reading.request)))
+        if words:
+            return _unread(when, " | ".join(words), "a year the model gave no dates for")
+    if not words:
+        return when
+    said = " | ".join(words)
+    meaning, votes = meaning_of_undated(reading.request, words, asker)
+    rule = f"no dates; the model read them as {meaning.split(':')[0]} ({votes}/3)"
+    if meaning == PARTICULAR:
+        return _unread(when, said, rule)
+    outcome = "any time" if meaning == ANY_TIME else "any time: these words filter nothing"
+    return replace(when, reasons=(*when.reasons, Reason(said, rule, outcome)))
+
+
+def _unread(when: WhenLink, said: str, rule: str) -> WhenLink:
+    reason = Reason(said, rule, "not understood, so no film")
+    return replace(when, unread=said, reasons=(*when.reasons, reason))
 
 
 def _age(

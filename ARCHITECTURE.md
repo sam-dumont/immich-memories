@@ -1420,7 +1420,7 @@ src/immich_memories/
 │
 ├── free_text/                  # A film asked for in a sentence (#1436, experimental; design in
 │   │                           # docs/designs/free-text-memories.md, user page docs-site/docs/make/free-text.md). Only reading.py and the
-│   │                           # model's picks in linking.py, subject.py and pool_questions.py reach an LLM
+│   │                           # model's picks in linking.py, calendar.py, subject.py and pool_questions.py reach an LLM
 │   ├── __init__.py             # The package API (the pool, the reading and the CLI build on it)
 │   ├── lexicon.py              # Lexicon Protocol; load_wordnet(): the pinned WordNet 3.0 zip that
 │   │                           # `models fetch` writes (free_text.wordnet), digest-checked, read through
@@ -1503,6 +1503,10 @@ src/immich_memories/
 │   │                           # with time words, years or people), link_where (one voted place per
 │   │                           # phrase beyond the subject's nouns, widest of several), time_cut; each
 │   │                           # decision keeps a Reason for the trace
+│   ├── calendar.py             # named_span(): the season or month the model says is named, dated by code on
+│   │                           # the season films' own days; months alone = those months every year.
+│   │                           # meaning_of_undated(): any time, a look, or a time nobody could date
+│   │                           # (linking's settle_undated then makes the request "not possible")
 │   ├── library.py              # read_library(): per picture, Immich's date/media kind/places/GPS from
 │   │                           # annotation_assets, and the configured producers' caption, doc_docling
 │   │                           # label, sharpness and people-file faces via AssetAnnotationFactRepository

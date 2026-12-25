@@ -210,6 +210,26 @@ def test_live_progress_reaches_the_watcher_through_the_public_seam(
     assert fractions[-1] == 1.0  # the completion line
 
 
+def test_a_season_of_every_year_prepares_only_its_own_months(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The library is searched whole, but no picture outside the season is captioned for it."""
+    from tests.household_fake import PRIMARY_KEY, FakeHousehold, immich_config, picture
+
+    # WHY: replaces the Immich HTTP API; every picture of this library is taken in June.
+    FakeHousehold(library={PRIMARY_KEY: [picture("p-cat", "primary", 1, ())]}).install(monkeypatch)
+    config = Config()
+    config.immich = ImmichConfig(**immich_config())
+
+    def owed(months: tuple[int, ...]) -> int:
+        with AccessBoundClient(config.immich) as client:
+            window = WhenLink(date(2025, 1, 1), date(2025, 12, 31), months=months)
+            ready = prep.assess(client, config, open_store(), window, today=date(2026, 1, 1))
+        return len(ready.missing)
+
+    assert (owed((6, 7, 8)), owed((1, 2, 12))) == (1, 0)
+
+
 def test_an_unreachable_caption_service_fails_clearly_before_touching_a_picture(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

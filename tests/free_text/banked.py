@@ -27,16 +27,32 @@ class BankedAsker:
         return answer(schema) if callable(answer) else answer
 
 
+# The reader's answer for time words that name no season or month.
+NO_SEASON: Mapping[str, Any] = {
+    "name": "none",
+    "taken": "within that season or month, of one year or of several",
+}
+
+
+def any_time(schema: Mapping[str, Any]) -> Answer:
+    """The reader's answer for undated time words that say no particular time."""
+    options = schema["properties"]["choice"]["enum"]
+    return {"reason": "", "choice": next(o for o in options if o.startswith("any time"))}
+
+
 class QuestionAsker:
     """Answers by what is asked: the first key found in the prompt picks the answer.
 
     For tests that run the whole translation, where the number and order of questions follow
     from the library and are not the point. An entry is an answer or a function of the
-    question's schema; a question no key matches fails the test.
+    question's schema; a question no key matches fails the test. A request's time words name no
+    season, and mean any time when they give no dates, unless the bank says so.
     """
 
     def __init__(self, answers: Mapping[str, Answer | Callable[[Mapping[str, Any]], Answer]]):
-        self._answers = dict(answers)
+        self._answers = {**answers}
+        self._answers.setdefault("Which season or month does", NO_SEASON)
+        self._answers.setdefault("time_words gave no dates", any_time)
         self.questions: list[str] = []
 
     def ask(self, prompt: str, schema: Mapping[str, Any], *, max_tokens: int) -> Answer:

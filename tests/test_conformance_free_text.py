@@ -17,8 +17,21 @@ from immich_memories.conformance.runtime import run_case
         ("subject kind", {"choice": "a place"}, False, 3),
         ("request reading", {"who": [], "when": ["2030"], "where": [], "what": ["cats"]}, True, 3),
         ("request reading", {"who": [], "when": ["2030"], "where": [], "what": []}, False, 3),
-        ("calendar dates", {"date_from": "2030-01-01", "date_to": "2030-12-31"}, True, 1),
-        ("calendar dates", {"date_from": None, "date_to": None}, False, 1),
+        # The season question comes first and can't read this reply: two tries, then the dates.
+        ("calendar dates", {"date_from": "2030-01-01", "date_to": "2030-12-31"}, True, 3),
+        ("calendar dates", {"date_from": None, "date_to": None}, False, 3),
+        (
+            "undated words",
+            {"choice": "a particular time: the photos were taken on, around, before or after it"},
+            True,
+            3,
+        ),
+        (
+            "undated words",
+            {"choice": "any time: always, over the years, no particular time"},
+            False,
+            3,
+        ),
         ("one-day occasion", {"choice": "one day"}, True, 3),
         ("one-day occasion", {"choice": "longer than one day"}, False, 3),
     ],

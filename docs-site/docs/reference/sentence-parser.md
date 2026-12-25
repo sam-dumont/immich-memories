@@ -84,9 +84,20 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      for performers: a stage shot whose caption names the crowd too stays, and a shot of the
      audience alone never matched the performers in the first place.
 3. **When.** Years you write are pattern work. An age ("in our 20s") is read by the model as
-   numbers, and the calendar is arithmetic from the birth date in your people registry. If a phrase
-   such as "foggy days" supplies no dates, its visible modifier still filters the captions. A
-   date with no end ("the birth of my son", from your people registry) is asked two questions:
+   numbers, and the calendar is arithmetic from the birth date in your people registry. A season
+   or a month works the same way: the model says which one you named and whether you meant this,
+   last, next, a year's or every one, and code computes the days
+   ([Seasons and months](#seasons-and-months)). Other dates ("on 4 July 2024", "since we moved
+   in") are the model's own answer. Time words that give no dates are never dropped in
+   silence:
+   - "along the years" is any time, and the trace says so;
+   - "at dusk" says how a photo looks, not when: it filters nothing, and the trace says that;
+   - a visible modifier ("foggy days") still filters the captions;
+   - a particular time nobody could date ("the day before the storm") is **not possible**. The
+     verdict quotes the words it couldn't date, and the library isn't filmed as if you hadn't
+     said them.
+
+   A date with no end ("the birth of my son", from your people registry) is asked two questions:
    one occasion or many, and whether that occasion lasted one day. One occasion of one day
    ends on its own day before anything is prepared, so only that day's pictures are captioned
    and read. Many occasions, or one that lasted longer ("our honeymoon"), keep every day since.
@@ -135,6 +146,35 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    excluded travels with it as a hard rule of the editorial brief, so the run's report can name
    a shot that still showed it, not only filter the pool by it.
 
+## Seasons and months
+
+A season covers the same days as the [season film](../make/memory-types.mdx): three whole months,
+winter from 1 December to the end of February. The hemisphere comes from your home base
+(`trips.homebase_latitude`), or from the home your pictures show when it isn't set. In the south,
+summer is the one that starts in December.
+
+| You write | It covers |
+|---|---|
+| "this winter" | the latest winter that has begun |
+| "last winter" | the latest winter that is over |
+| "next winter" | the first one that has not begun, so there is nothing to film yet |
+| "winter 2023", "winter 2023-2024" | the winter that begins in December 2023, like `--season winter --year 2023` |
+| "winter two years ago" | the winter that begins in December, two calendar years back |
+| "summers 2019 to 2021" | June to August of each of those years, nothing in between |
+| "the lake in winter" | December, January and February of every year |
+| "since last winter" | everything from the first day of that winter |
+
+"This winter" on 25 December is the one that began that month. It isn't over, so the verdict is
+**not yet** until 3 days after it ends, unless you allow it for this one film. In March, July
+and October, "this winter" and "last winter" are the same one: the winter that ended in February.
+In October some people mean the winter ahead, but it has no photos.
+
+Months follow the same rules: "the market in December" is every December, "last July" is the latest
+July that is over.
+
+Two known misses: "every summer since 2019" keeps everything since June 2019, winters included, and
+"the winter garden in 2023" can take "winter" for the time. The `WHEN` line shows both.
+
 ## Reading the trace
 
 Every run prints how it read you before anything else runs, one line per decision. A real dry run:
@@ -165,7 +205,7 @@ that barely moves means the filter did nothing.
 |---|---|---|
 | possible | 12 pictures or more in the pool | the film is made |
 | thin | fewer than 12 | a short film is made, and the run says why |
-| not possible | the pool is empty, on a library the request's window has already read | no film; the trace names the filter that emptied it |
+| not possible | the pool is empty on a window that has been read, or your time words gave no dates | no film; the trace names the filter that emptied it, or the words it couldn't date |
 | needs preparation | a caption-dependent request's window has not been read yet | the run warns, prepares the window, then answers with one of the other three |
 | not yet | the pool fits, but the period the request asks for is not over | no film until 3 days after it ends, unless allowed for this one film (`--allow-unfinished-period`) |
 

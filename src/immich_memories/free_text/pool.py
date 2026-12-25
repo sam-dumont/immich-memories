@@ -192,6 +192,19 @@ def build_pool(
     )
 
 
+def undated_pool(view: LibraryView, when: WhenLink) -> Pool:
+    """No pool for a request whose time words nothing could date: any other day would be a
+    film of something else."""
+    funnel = _Funnel(view.pictures)
+    rule = "these words mean a particular time and gave no dates"
+    funnel.keep("when", [], Reason(when.unread, rule, "no picture can be matched to it"))
+    why = (
+        f'"{when.unread}" says when, but not which days: write a year, a month, a season or '
+        "someone's age instead"
+    )
+    return replace(_verdict(funnel), why=why)
+
+
 def _company_exclusions(who: WhoLink, view: LibraryView) -> tuple[str, ...]:
     # Carried alongside the left-out phrases so a film made from this pool can state every
     # one of the request's exclusions as a hard rule, not only filter the pool by it (#2061).
@@ -206,16 +219,10 @@ def _company_exclusions(who: WhoLink, view: LibraryView) -> tuple[str, ...]:
 
 
 def _when(funnel: _Funnel, when: WhenLink) -> None:
-    if not (when.start or when.end):
+    if not when.dated:
         return
-    kept = [
-        picture
-        for picture in funnel.pictures
-        if (when.start is None or picture.taken_at.date() >= when.start)
-        and (when.end is None or picture.taken_at.date() <= when.end)
-    ]
-    said = f"{when.start or 'any time'} to {when.end or 'open'}"
-    funnel.keep("when", kept, Reason("", "taken inside the request's dates", said))
+    kept = [picture for picture in funnel.pictures if when.holds(picture.taken_at.date())]
+    funnel.keep("when", kept, Reason("", "taken inside the request's dates", when.said()))
 
 
 def _where(
