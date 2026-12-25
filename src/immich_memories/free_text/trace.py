@@ -43,6 +43,7 @@ def trace_blocks(
     """The trace's parts in order, each head with its lines; a part with nothing to say is left out."""
     translation, pool = ask.translation, ask.pool
     path = " -> ".join(f"{step.name} {step.kept}" for step in pool.funnel)
+    gone = translation.left_out.reason
     steps = [f"{step.name}: {step.reason.line()}" for step in pool.funnel]
     occasion = [f"one occasion? {pool.occasion.line()}"] if pool.occasion else []
     blocks = [
@@ -51,6 +52,7 @@ def trace_blocks(
         ("WHEN", _said(translation.when.reasons)),
         ("WHERE", _said(translation.where.reasons)),
         ("WHAT", _said(translation.subject.reasons)),
+        ("LEFT OUT", [gone.line()] if gone else []),
         ("FACTS", list(translation.facts.reasons)),
         ("POOL", [path, *steps, *occasion]),
         ("RULES", rules.lines() if rules else []),

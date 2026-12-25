@@ -1437,7 +1437,7 @@ src/immich_memories/
 │   │                           # (a list, 2-of-3 per option); Asker Protocol and WireAsker
 │   │                           # (llm.query.query_llm with the answer's json_schema, through the async
 │   │                           # bridge so it also answers under a running loop)
-│   ├── translate.py            # translate(): reading -> link_who -> link_when -> build_subject ->
+│   ├── translate.py            # translate(): reading -> link_who -> read_left_out -> link_when -> build_subject ->
 │   │                           # link_where (Subject.heads) -> link_facts -> build_pool, as an Ask
 │   │                           # (Translation + Pool); household_of(): people file, owner, homes
 │   ├── handoff.py              # film_for(): "not possible" -> no film, before any route, unless the
@@ -1447,7 +1447,8 @@ src/immich_memories/
 │   │                           # start-only date, the model's voted "one day or longer") -> special day,
 │   │                           # the model picking between the catalogue's occasions that day; a
 │   │                           # multi-day window is never one day; else the pool as the film's whole
-│   │                           # reach with the request as written subject
+│   │                           # reach with the request as written subject. Anyone or anything left out
+│   │                           # always makes it the pool: no other route carries an exclusion
 │   ├── rule_preview.py         # preview_rules(): a dry run asks the editor's rules about the pool
 │   │                           # before render, through the run's own functions (source pass, screen
 │   │                           # gate, never_auto, carrier sources, video frames); count + hashed ids
@@ -1489,12 +1490,15 @@ src/immich_memories/
 │   │                           # other names, minus left-out); company from captions. Verdict possible /
 │   │                           # thin (<12) / not possible, naming the filter that emptied it. No model
 │   │                           # looks at a picture
-│   ├── pool_questions.py       # Text-only votes the pool asks, each gated by grammar: left_out (only what
-│   │                           # follows a negation), other_names (WordNet synonyms + caption subject-slot
+│   ├── pool_questions.py       # Text-only votes the pool asks, each gated by grammar: other_names (WordNet
+│   │                           # synonyms + caption subject-slot
 │   │                           # words the model picks, for a thing only; quality carried; the pool counts
 │   │                           # them only as a caption's subject), one_particular_place (GPS required),
 │   │                           # printed_words (for OCR; never a where, people or negation word),
-│   │                           # one_occasion (a plural is many)
+│   │                           # one_occasion (a plural is many; facts.occasion_day then checks the library)
+│   ├── exclusions.py           # What a request leaves out besides people, in any spaced locale: left_out()
+│   │                           # (the model picks from what follows a negation), put in English; taken out of
+│   │                           # the reading before the subject, place and facts; dropped on every route
 │   ├── scopes.py               # in_place(): at a home (150 m), home of the picture's time, near it (home
 │   │                           # radius), or trips detected per home; no GPS stays unless one place
 │   ├── preparation_scope.py    # place_filter(): the window's pictures the home scopes can keep, by the

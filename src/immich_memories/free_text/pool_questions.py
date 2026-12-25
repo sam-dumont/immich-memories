@@ -19,42 +19,6 @@ from immich_memories.free_text.negation import is_skip_word, request_kind_of
 from immich_memories.free_text.reading import Asker, Reading, choose, choose_several, words_of
 from immich_memories.free_text.subject import PLACE, Subject, subject_kind
 
-_LEAVE_OUT = """Which of these phrases from the request name what the owner asks to leave out of the
-film? None when the request excludes nothing. Reason first. Return JSON."""
-# Only what follows a negation can be left out: asked over the whole request, the model left
-# out the subject itself ("garden" out of "our garden").
-_NEGATED = re.compile(r"\b(?:not|no|without|except|excluding)\b([^.;!?]*)")
-_NEGATED_WORD = re.compile(r"[a-z][a-z'’-]*")
-_MOST_LEFT_OUT = 4
-_MOST_OFFERED = 40
-
-
-def left_out(request: str, asker: Asker) -> tuple[tuple[str, ...], Reason | None]:
-    """The phrases the request asks to leave out, picked by the model from what follows a
-    negation ("no toy cars"); nothing asked when the request negates nothing."""
-    grams: list[str] = []
-    for span in _NEGATED.findall(request.lower()):
-        tokens = _NEGATED_WORD.findall(span)
-        grams += [
-            " ".join(tokens[i : i + n])
-            for n in (1, 2, 3)
-            for i in range(len(tokens) - n + 1)
-            if not set(tokens[i : i + n]) <= GLUE
-        ]
-    offered = list(dict.fromkeys(grams))[:_MOST_OFFERED]
-    if not offered:
-        return (), None
-    picked, votes = choose_several(
-        asker, _LEAVE_OUT, {"owner_request": request}, offered, most=_MOST_LEFT_OUT
-    )
-    reason = Reason(
-        "; ".join(_NEGATED.findall(request.lower())).strip(),
-        f"only what follows a negation; the model picked ({tally(votes)})",
-        f"leave out {', '.join(picked)}" if picked else "nothing left out",
-    )
-    return tuple(picked), reason
-
-
 _SAME_AS = """Which of these words name the main subject itself too: a young one of it, another name
 for it, or a kind of it? A young one or a more specific kind IS a member of the main subject
 category: select its option, even though its name differs. Do not require an exact synonym.

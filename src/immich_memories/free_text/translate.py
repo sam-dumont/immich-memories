@@ -8,10 +8,16 @@ counts only by its words beyond the subject's own nouns.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from types import MappingProxyType
 
+from immich_memories.free_text.exclusions import (
+    LeftOut,
+    read_left_out,
+    with_library_facts,
+    without_left_out,
+)
 from immich_memories.free_text.facts import LibraryFacts, TripRules, link_facts
 from immich_memories.free_text.homes import homes_over_time
 from immich_memories.free_text.lexicon import Lexicon
@@ -106,13 +112,17 @@ def translate(
     """
     reading = read_request(request, asker)
     who = link_who(request, reading.who, household, lexicon, asker)
-    when = link_when(request, reading.when, who, household, asker, today=today)
+    gone = read_left_out(request, who, household, lexicon, asker)
+    reading = without_left_out(reading, gone)
+    # Dated without what is left out: "not in winter" is no winter to look in.
+    asked = gone.kept_request
+    when = link_when(asked, reading.when, who, household, asker, today=today)
     if when.start is when.end is None:
         reading = recover_undated_subject(reading, lexicon)
-        when = settle_undated(when, reading, asker)
+        when = settle_undated(when, replace(reading, request=asked), asker)
     if when.unread:
         # Nothing further to read: the request has no days to look in.
-        untold = Translation(reading, who, when, WhereLink(), LibraryFacts(), Subject())
+        untold = Translation(reading, who, when, WhereLink(), LibraryFacts(), Subject(), gone)
         return Ask(untold, undated_pool(view, when))
     captions = [picture.caption for picture in view.pictures]
     subject = build_subject(reading, household, captions, lexicon, asker)
@@ -120,9 +130,10 @@ def translate(
     # Linking a place reads no caption (the subject's heads and words as written come from the
     # request), so it comes first and tells preparation which pictures are worth reading.
     where = link_where(request, reading.where, (*subject.heads, *subject.written), household, asker)
-    facts = link_facts(request, view, lexicon)
-    translation = Translation(reading, who, when, where, facts, subject)
-    if prepare_window is not None and _depends_on_captions(subject, who):
+    facts = link_facts(gone.kept_request, view, lexicon)
+    gone = with_library_facts(gone, view, lexicon)
+    translation = Translation(reading, who, when, where, facts, subject, gone)
+    if prepare_window is not None and _depends_on_captions(subject, who, gone):
         place = place_filter(translation, household, lexicon, asker, trips=trips, printed=printed)
         try:
             view, picture_accounts, face_accounts = prepare_window(when, place)
@@ -130,8 +141,9 @@ def translate(
             return Ask(translation, Pool((), (), NEEDS_PREPARATION, preview.why))
         captions = [picture.caption for picture in view.pictures]
         subject = build_subject(reading, household, captions, lexicon, asker)
-        facts = link_facts(request, view, lexicon)
-        translation = Translation(reading, who, when, where, facts, subject)
+        facts = link_facts(gone.kept_request, view, lexicon)
+        gone = with_library_facts(gone, view, lexicon)
+        translation = Translation(reading, who, when, where, facts, subject, gone)
     pool = build_pool(
         translation,
         view,
@@ -172,10 +184,12 @@ def _one_day_occasion(
     return WhenLink(when.start, when.start, (*when.reasons, ended))
 
 
-def _depends_on_captions(subject: Subject, who: WhoLink) -> bool:
+def _depends_on_captions(subject: Subject, who: WhoLink, gone: LeftOut) -> bool:
     """Whether any part of the reading needs a caption a prepared picture carries.
 
-    The subject's own words (#2045) and company ("with friends") both read captions
-    (#2068 extends this list; keep it the one predicate everything plugs into).
+    The subject's own words (#2045), company ("with friends") and what is left out ("no cars",
+    "no people") all read captions (#2068 extends this list; keep it the one predicate
+    everything plugs into).
     """
-    return bool(subject.words) or who.company is not None
+    company = who.company or who.absent_company
+    return bool(subject.words or gone.phrases) or company is not None

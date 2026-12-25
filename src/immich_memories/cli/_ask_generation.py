@@ -321,9 +321,7 @@ def _rule_preview(
     Only a pool is previewed: the special day reads its own day, and no film has no pool.
     """
     from immich_memories.analysis.runtime.evidence import AnnotationReadings
-    from immich_memories.analysis.sources.thumbnail_prefetch import cached_preview_bytes
     from immich_memories.analysis.sources.window_context import library_source_scope
-    from immich_memories.cache.thumbnail_cache import ThumbnailCache
     from immich_memories.cli._album_generation import pool_media
     from immich_memories.free_text.rule_preview import preview_rules
     from immich_memories.people.context import load_people_prompt_context
@@ -340,10 +338,6 @@ def _rule_preview(
     )
     if media.date_range is None:
         return None
-    thumbnails = ThumbnailCache(
-        cache_dir=config.cache.cache_path / "thumbnails",
-        max_size_mb=config.cache.thumbnail_cache_max_size_mb,
-    )
     sources = [*media.videos, *media.photos]
     return preview_rules(
         sources,
@@ -355,7 +349,6 @@ def _rule_preview(
             store=store, config=config, people=load_people_prompt_context(include_derived=True)
         ),
         audience=level_of(config.defaults.sharing),
-        preview_jpeg=lambda asset: cached_preview_bytes(thumbnails, asset.id),
         client=client,
     )
 

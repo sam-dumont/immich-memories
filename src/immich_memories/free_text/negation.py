@@ -97,6 +97,23 @@ _EXCLUSIVE: frozenset[str] = _folded(
     }
 )
 
+# "And", "or" and "nor" between two names a negation asks away: read only there, as several are
+# another word elsewhere (Dutch "en", French "en").
+_LISTS_ON: frozenset[str] = _folded(
+    {
+        "and", "or", "nor",  # en
+        "et", "ou", "ni",  # fr
+        "en", "of",  # nl
+        "und", "oder", "noch",  # de, nl
+        "y", "o", "e", "u",  # es, it, pt
+        "nem",  # pt
+        "i", "lub", "ani",  # pl
+        "a", "nebo",  # cs
+        "och", "eller",  # sv
+        "и", "или",  # ru
+    }
+)  # fmt: skip
+
 # Clause connectors: "and", "but", "with" in every locale, used only to split a who-span
 # into its own negated or positive clauses ("avec les enfants, pas de pluie").
 _CONJUNCTIONS: frozenset[str] = _folded(
@@ -658,6 +675,16 @@ def is_self_negating(token: str) -> bool:
     """Whether the token is an absolute negative pronoun ("nobody", "personne"): it means
     absence on its own, whatever came before it in the clause (#2061)."""
     return _fold(token) in _NEGATION_ALSO_COMPANY
+
+
+def is_exclusive(token: str) -> bool:
+    """Whether the token means "only": "not only Bo" asks nobody away."""
+    return _fold(token) in _EXCLUSIVE
+
+
+def lists_on(token: str) -> bool:
+    """Whether the token goes on with a list ("without Bo and Di"), in any spaced locale."""
+    return _fold(token) in _LISTS_ON
 
 
 def is_negation(token: str) -> bool:

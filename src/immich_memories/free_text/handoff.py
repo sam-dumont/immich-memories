@@ -2,7 +2,8 @@
 
 A pool goes whole to the engine as the film's only material, with the request as its written
 subject, so its pictures stand on that subject (`pool_is_subject`). One occasion of one day is
-the special-day product's, which films the day and its occasion. A request the library cannot
+the special-day product's, which films the day and its occasion, unless the request leaves
+something out: a day is filmed whole, and only a pool can leave a person or a thing out of it. A request the library cannot
 show makes no film and says why.
 """
 
@@ -93,11 +94,13 @@ def film_for(
     either way, and never reported as "not possible" (#2045). One single occasion with a
     day, found by its pictures or dated by the request, is that special day; the model picks
     between the occasions the catalogue holds on it. Otherwise the pool is the film's whole
-    reach.
+    reach, and it always is when the request leaves someone or something out: no other route
+    carries that to the cut.
     """
     pool = ask.pool
+    leaves_out = bool(pool.excluded or pool.excluded_person_ids)
     if pool.verdict == NOT_POSSIBLE:
-        if (dated := _dated_day(ask)) is not None:
+        if not leaves_out and (dated := _dated_day(ask)) is not None:
             why = "one occasion the request dates to one day, with pictures that day"
             why += f"; no caption shows {', '.join(ask.translation.subject.main) or 'it'}"
             return _special_day(ask.request, dated, why, events_on(dated), asker)
@@ -105,12 +108,15 @@ def film_for(
     if pool.verdict == NEEDS_PREPARATION:
         return Film("none", Reason("", "needs preparation: no film yet", pool.why))
     one_day = _one_day(ask)
-    if one_day is not None:
+    if one_day is not None and not leaves_out:
         day, why = one_day
         return _special_day(ask.request, day, why, events_on(day), asker)
+    rule = "the pool is the film's whole reach"
+    if one_day is not None:
+        rule += "; a special day is filmed whole, and the request leaves something out"
     return Film(
         "pool",
-        Reason("", "the pool is the film's whole reach", f"{len(pool.pictures)} pictures"),
+        Reason("", rule, f"{len(pool.pictures)} pictures"),
         asset_ids=tuple(picture.asset_id for picture in pool.pictures),
         subject=ask.request,
         window=DateRange(

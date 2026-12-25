@@ -96,7 +96,7 @@ def named_span(
     if name in SEASONS:
         rule += f", {hemisphere}ern hemisphere"
     if which == _EVERY:
-        return CalendarSpan(None, None, _months(name, hemisphere), rule)
+        return CalendarSpan(None, None, months_of(name, hemisphere), rule)
     if which == _OF_A_YEAR:
         meant = _written(request, years, name, hemisphere) if years else year_of()
         if not meant:
@@ -158,7 +158,8 @@ def _around(name: str, which: str, today: date, hemisphere: str) -> tuple[date, 
     return [days for days in around if days[0] <= today][-1]
 
 
-def _months(name: str, hemisphere: str) -> tuple[int, ...]:
+def months_of(name: str, hemisphere: str) -> tuple[int, ...]:
+    """The months a season or a month name covers, in calendar order."""
     if name in MONTHS:
         return (MONTHS.index(name) + 1,)
     first = _days(name, 2000, hemisphere)[0].month
@@ -185,7 +186,7 @@ def _of_years(name: str, years: Sequence[int], hemisphere: str, rule: str) -> Ca
     if len(years) == 1:
         return CalendarSpan(start, last, (), rule)
     end = _days(name, years[-1], hemisphere)[1]
-    months = _months(name, hemisphere)
+    months = months_of(name, hemisphere)
     return CalendarSpan(start, end, months, f"{rule}, every year from {years[0]} to {years[-1]}")
 
 

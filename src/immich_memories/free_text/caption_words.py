@@ -8,6 +8,9 @@ person synset for ordinary nouns, such as "fields" or "village", that are not ab
 
 from __future__ import annotations
 
+import re
+from collections.abc import Iterable
+
 # ---------------------------------------------------------------------------------------
 # Caption-side (English only): what counts as a person, and which specific kind.
 # ---------------------------------------------------------------------------------------
@@ -352,3 +355,39 @@ def caption_kind_of(word: str) -> str | None:
 # Every company kind this package names, for a caller that needs to tell a kind word
 # ("people", "performers") apart from an ordinary excluded phrase ("toy cars") (#2061).
 KINDS = frozenset({"people", "children", "teens", "performers", "audience"})
+
+_WORD = re.compile(r"\w+")
+
+
+def _numbers(word: str) -> set[str]:
+    # A word in either number ("cars", "ferries"), so "no cars" leaves out "a car".
+    if len(word) < 4 or not word.endswith("s"):
+        return {word}
+    forms = {word, word[:-1]}
+    if word.endswith("es"):
+        forms.add(word[:-2])
+    if word.endswith("ies"):
+        forms.add(word[:-3] + "y")
+    return forms
+
+
+def shows_any(phrases: Iterable[str], caption: str) -> bool:
+    """Whether the caption shows one of the phrases a request left out.
+
+    A company kind ("people", "audience") goes by the curated person words, any other phrase by
+    its own words, all of them in the caption, in either number. The pool's filter and the
+    check on the finished cut both ask here.
+    """
+    words = _WORD.findall(caption.lower())
+    held = set().union(*map(_numbers, words))
+    for phrase in phrases:
+        kind = phrase.strip().lower()
+        if kind in KINDS and any(
+            (found := caption_kind_of(word)) is not None and kind in ("people", found)
+            for word in words
+        ):
+            return True
+        said = _WORD.findall(kind)
+        if said and all(_numbers(word) & held for word in said):
+            return True
+    return False
