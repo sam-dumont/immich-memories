@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
 if TYPE_CHECKING:
-    from authlib.integrations.starlette_client import OAuth  # type: ignore[import-untyped]
+    from authlib.integrations.starlette_client import OAuth
     from starlette.requests import Request
 
     from immich_memories.config.models.auth import AuthConfig

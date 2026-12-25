@@ -101,7 +101,7 @@ mac = [
 ]
 # OIDC authentication (only needed for SSO login)
 auth = [
-    "authlib>=1.9.1",
+    "authlib>=1.10.0",
 ]
 # Local Demucs stem separation (in-process, no API server needed)
 # Model cache: the Hugging Face hub cache (~80MB for htdemucs)
@@ -184,7 +184,8 @@ dev = [
     "grimp>=3.0",
     "deptry>=0.25.1",
     "diff-cover>=10.6.0",
-    "oidc-provider-mock>=0.3",
+    # The OIDC tests import authlib and joserfc; the test environment installs only this extra
+    "authlib>=1.10.0",
     # E2E browser tests
     "pytest-playwright>=0.5",
     # Privacy audio tests (lightweight, no torch needed)
@@ -581,7 +582,6 @@ DEP002 = [
     "diff-cover", "deptry",                             # quality tools
     "python-semantic-release",                          # CI release tool
     "types-PyYAML",                                     # mypy stub
-    "oidc-provider-mock",                               # auth: the OIDC tests' provider (tests/ is excluded)
     "psycopg",                                          # loaded by SQLAlchemy's postgresql+psycopg dialect
     "onnxruntime-gpu",                                  # editorial-cuda: the CUDA variant of the ONNX seats
     "opentelemetry-api", "opentelemetry-sdk",           # imported as the `opentelemetry` namespace
