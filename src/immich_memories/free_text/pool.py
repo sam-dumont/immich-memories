@@ -16,7 +16,7 @@ from types import MappingProxyType, SimpleNamespace
 from typing import Protocol, cast
 
 from immich_memories.analysis.corpus.moment_grouping import EPISODE_WINDOW_MINUTES
-from immich_memories.analysis.sources.person_presence import present_on_assets
+from immich_memories.analysis.sources.person_presence import children_on_assets, present_on_assets
 from immich_memories.api.models import Asset, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.models.automation import TripsConfig
@@ -193,6 +193,8 @@ def build_pool(
         if leaves_out:
             _dated_day(funnel, translation.when, before)
     _company(funnel, translation.who, lexicon, faces)
+    if translation.who.absent_company == "children":
+        _no_known_child(funnel, view, face_accounts, picture_accounts)
     _described(funnel, translation.who, lexicon)
     return _verdict(
         funnel,
@@ -560,6 +562,24 @@ def _company(
     funnel.keep("company", kept, Reason(kind, rule, f"{kind} in the photos"))
 
 
+def _no_known_child(
+    funnel: _Funnel,
+    view: LibraryView,
+    face_accounts: Mapping[str, str | frozenset[str]],
+    picture_accounts: Mapping[str, str],
+) -> None:
+    """Drop the pictures showing someone who was a child that day, whatever the caption says."""
+    held = children_on_assets(
+        [_as_asset(picture, picture_accounts) for picture in funnel.pictures],
+        {picture.asset_id: picture.taken_at.date() for picture in funnel.pictures},
+        {pid: until for pid, person in view.people.items() if (until := person.child_until)},
+        face_accounts=face_accounts,
+    )
+    kept = [picture for picture in funnel.pictures if picture.asset_id not in held]
+    rule = "no recognised face of someone who was a child that day, by their birth date or role"
+    funnel.keep("known children", kept, Reason("children", rule, "no children in the photos"))
+
+
 def _described(funnel: _Funnel, who: WhoLink, lexicon: Lexicon) -> None:
     """Keep the captions naming the people asked for who are nobody of the owner's ("cyclists")."""
     if not who.described:
@@ -590,10 +610,7 @@ def _drop_company(funnel: _Funnel, kind: str, faces: FaceReader | None) -> None:
     # people. A generic "people" absence drops every detected face; a specific kind
     # ("children", "teens", "performers", "audience") only drops that kind's own word.
     def named(picture: LibraryPicture) -> bool:
-        return any(
-            (found := caption_words.caption_kind_of(word)) is not None and kind in ("people", found)
-            for word in words_of(picture.caption or "")
-        )
+        return any(caption_words.shows_kind(word, kind) for word in words_of(picture.caption or ""))
 
     kept = [picture for picture in funnel.pictures if not named(picture)]
     rule = f"no caption naming {kind}"

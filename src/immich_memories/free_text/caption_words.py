@@ -352,6 +352,32 @@ def caption_kind_of(word: str) -> str | None:
     return "people" if folded in PERSON_WORDS else None
 
 
+# What a caption calls a child besides the children's own words. Read only to leave children
+# out: "a girl singing on stage" still belongs in "only the performers".
+_CHILD_TOO = frozenset(
+    {
+        "boy",
+        "boys",
+        "girl",
+        "girls",
+        "preschooler",
+        "preschoolers",
+        "schoolchild",
+        "schoolchildren",
+        "youngster",
+        "youngsters",
+    }
+)
+
+
+def shows_kind(word: str, kind: str) -> bool:
+    """Whether a caption's word shows the company kind a request leaves out."""
+    if kind == "children" and word.lower() in _CHILD_TOO:
+        return True
+    found = caption_kind_of(word)
+    return found is not None and kind in ("people", found)
+
+
 # Every company kind this package names, for a caller that needs to tell a kind word
 # ("people", "performers") apart from an ordinary excluded phrase ("toy cars") (#2061).
 KINDS = frozenset({"people", "children", "teens", "performers", "audience"})
@@ -382,10 +408,7 @@ def shows_any(phrases: Iterable[str], caption: str) -> bool:
     held = set().union(*map(_numbers, words))
     for phrase in phrases:
         kind = phrase.strip().lower()
-        if kind in KINDS and any(
-            (found := caption_kind_of(word)) is not None and kind in ("people", found)
-            for word in words
-        ):
+        if kind in KINDS and any(shows_kind(word, kind) for word in words):
             return True
         said = _WORD.findall(kind)
         if said and all(_numbers(word) & held for word in said):

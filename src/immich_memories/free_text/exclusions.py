@@ -14,7 +14,7 @@ from itertools import chain
 
 from immich_memories.free_text import negation
 from immich_memories.free_text.calendar import MONTHS, SEASONS, YearlyDays, days_of
-from immich_memories.free_text.caption_words import KINDS, shows_any
+from immich_memories.free_text.caption_words import KINDS, shows_any, shows_kind
 from immich_memories.free_text.facts import THE_PICTURES, LibraryFacts, link_facts
 from immich_memories.free_text.function_words import FUNCTION_WORDS
 from immich_memories.free_text.lexicon import Lexicon
@@ -244,7 +244,12 @@ def _in_captions(phrase: str, lexicon: Lexicon) -> tuple[str, ...]:
     """The phrase as a caption shows it: without its articles, a word for people as its kind,
     and a noun's adjective too ("snow": "a snowy street")."""
     said = words_of(phrase)
-    kinds = {word: negation.request_kind_of(word, negated=True) for word in said}
+    kinds = {
+        word: negation.request_kind_of(word, negated=True)
+        # "Babies" asks children away, and so does a boy or a girl.
+        or ("children" if shows_kind(word, "children") else None)
+        for word in said
+    }
     # "Pas de monde" comes back as "no people": the words around the people say nothing.
     words = [word for word in said if word not in _NO_THING and word not in FUNCTION_WORDS]
     kind = next((kinds[word] for word in said if kinds[word]), None)
