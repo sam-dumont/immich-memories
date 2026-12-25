@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from types import MappingProxyType, SimpleNamespace
 from typing import Protocol, cast
@@ -21,6 +21,7 @@ from immich_memories.api.models import Asset, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.models.automation import TripsConfig
 from immich_memories.free_text import caption_words
+from immich_memories.free_text.exclusions import LeftOut
 from immich_memories.free_text.facts import (
     LibraryFacts,
     TripRules,
@@ -34,7 +35,6 @@ from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPicture, LibraryView
 from immich_memories.free_text.linking import Household, Reason, WhenLink, WhereLink, WhoLink
 from immich_memories.free_text.pool_questions import (
-    left_out,
     one_occasion,
     one_particular_place,
     other_names,
@@ -67,6 +67,8 @@ class Translation:
     where: WhereLink
     facts: LibraryFacts
     subject: Subject
+    # What it asked away besides people: a subject, a place, a kind of picture.
+    left_out: LeftOut = field(default_factory=LeftOut)
 
 
 @dataclass(frozen=True)
@@ -168,7 +170,7 @@ def build_pool(
     picture is judged by its caption alone, and the trace says how many were.
     """
     funnel = _Funnel(view.pictures)
-    excluded, left_out_reason = left_out(translation.reading.request, asker)
+    gone = translation.left_out.besides(translation.subject.heads)
     _when(funnel, translation.when)
     _present(funnel, translation.who, view, face_accounts, picture_accounts)
     _absent_present(funnel, translation.who, view, face_accounts, picture_accounts)
@@ -176,18 +178,22 @@ def build_pool(
     if not (printed and _printed(funnel, translation, printed, asker)):
         _where(funnel, translation, household, rules, lexicon, asker)
     _measured(funnel, translation.facts)
+    _left_out(funnel, gone)
+    leaves_out = bool(gone.phrases or translation.who.leaves_out)
     if not _computed(funnel, translation.facts, view, household, rules) and not _occasion(
-        funnel, translation, view, lexicon, asker
+        funnel, translation, view, rules, lexicon, asker
     ):
         names, names_reason = other_names(
             translation.reading.request, translation.subject, funnel.pictures, lexicon, asker
         )
-        notes = (names_reason, left_out_reason)
-        _subject(funnel, translation.subject, names, excluded, lexicon, notes)
+        before = funnel.pictures
+        _subject(funnel, translation.subject, names, gone.phrases, lexicon, names_reason)
+        if leaves_out:
+            _dated_day(funnel, translation.when, before)
     _company(funnel, translation.who, lexicon, faces)
     return _verdict(
         funnel,
-        (*excluded, *_company_exclusions(translation.who, view)),
+        tuple(dict.fromkeys((*gone.phrases, *_company_exclusions(translation.who, view)))),
         translation.who.absent_present,
     )
 
@@ -203,6 +209,24 @@ def undated_pool(view: LibraryView, when: WhenLink) -> Pool:
         "someone's age instead"
     )
     return replace(_verdict(funnel), why=why)
+
+
+def _left_out(funnel: _Funnel, gone: LeftOut) -> None:
+    # Before the film is a computed selection, one occasion's day or a subject, so every one of
+    # them is made of what is left, and before anything that would read it as the ask.
+    if not gone.phrases or gone.reason is None:
+        return
+    kept = [picture for picture in funnel.pictures if not gone.shows(picture)]
+    funnel.keep("left out", kept, gone.reason)
+
+
+def _dated_day(funnel: _Funnel, when: WhenLink, before: Sequence[LibraryPicture]) -> None:
+    # An occasion the request dates to one day is that day even when no caption says so ("the
+    # birth of my son"). The special day's film can't leave anything out, so the pool is the day.
+    if funnel.pictures or not funnel.one_occasion or when.start is None or when.start != when.end:
+        return
+    rule = "one occasion the request dates to one day; no caption has to show it"
+    funnel.keep("dated day", before, Reason("", rule, f"the day's pictures, {when.start}"))
 
 
 def _company_exclusions(who: WhoLink, view: LibraryView) -> tuple[str, ...]:
@@ -316,7 +340,12 @@ def _computed(
 
 
 def _occasion(
-    funnel: _Funnel, translation: Translation, view: LibraryView, lexicon: Lexicon, asker: Asker
+    funnel: _Funnel,
+    translation: Translation,
+    view: LibraryView,
+    trips: TripRules,
+    lexicon: Lexicon,
+    asker: Asker,
 ) -> bool:
     # One undated occasion ("our wedding") is the day whose pictures of it show everyone it
     # belongs to on the picture itself; that day is the film, whatever else it shows.
@@ -329,8 +358,16 @@ def _occasion(
     funnel.occasion = reason
     if not funnel.one_occasion or translation.when.start or translation.when.end:
         return False
-    found = occasion_day(funnel.pictures, words, translation.who.anchors)
+    found = occasion_day(
+        funnel.pictures, words, translation.who.anchors, max_gap_days=trips.max_gap_days
+    )
     said = ", ".join(words)
+    if found.many:
+        # The model judges the words alone; the library says how often it happened.
+        funnel.one_occasion = False
+        rule = f"{reason.rule}, but the library shows it many times"
+        funnel.occasion = Reason(said, rule, f"many occasions: {found.reason}")
+        return False
     if found.day is None:
         seen = "; ".join(
             f"{day} ({count} photos, showing {_names(view, people)})"
@@ -566,7 +603,7 @@ def _subject(
     names: Sequence[str],
     excluded: Sequence[str],
     lexicon: Lexicon,
-    notes: Sequence[Reason | None],
+    other_names_reason: Reason | None,
 ) -> None:
     # Nothing is both the subject and left out, but the request's own nouns stay: "our cat, not
     # the neighbour's cats" still films a cat.
@@ -600,7 +637,8 @@ def _subject(
         rule += f"; {', '.join(inferred)} only as the caption's subject"
     if subject.also:
         rule += f"; a photo may also show {', '.join(subject.also)}, which alone does not count"
-    rule += "".join(f"; {note.rule}: {note.outcome}" for note in notes if note)
+    if other_names_reason:
+        rule += f"; {other_names_reason.rule}: {other_names_reason.outcome}"
     funnel.keep(
         "subject", kept, Reason(", ".join(phrases), rule, f"captions about {', '.join(phrases)}")
     )

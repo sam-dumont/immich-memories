@@ -77,7 +77,8 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      "без зрителей" and Polish "bez publiczności" match. Each
      clause of the sentence is read for its own negation, so "with the kids, no rain" keeps
      the kids filter and a double negation ("not without the kids") cancels back to a
-     requirement.
+     requirement. A name right after a negation counts wherever the model filed it, and a list
+     goes on ("without Alex and Sam"); "no cars at Alex's wedding" leaves Alex in.
    - "Only" narrows company to the kind named and excludes everyone else of that company:
      "only the performers" keeps musicians, singers, dancers and the rest of that cast, and
      drops a caption that also names another specific kind. The audience is the one exception
@@ -124,8 +125,16 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    people do counts anywhere in the caption, since captions put the people first ("kids playing
    in a park"). A name the model added only counts as what the caption is about: a scenery
    film takes "a sandy beach under a blue sky", not "a toy bucket on the beach". A word printed in the photos (a club's name on the jerseys, read by Immich's OCR)
-   vouches for the whole episode it appears in. Only what follows "not", "no", "without" or
-   "except" is left out.
+   vouches for the whole episode it appears in.
+
+   What follows a negation ("no", "without", "sans", "ohne") is read before any of this. The model
+   picks which of those words you want left out, they are put in English when they aren't, and
+   they never count as the subject, a place or a kind of picture to look for: "Christmas without
+   the dog" is a Christmas film. A picture whose caption shows one is dropped, in either number,
+   and so is one from a place, a kind of picture or a sharpness you asked away ("except
+   &lt;a town&gt;", "no videos", "not blurry"), or from the months of a season you
+   asked away ("not in winter"). The trace has a LEFT OUT line. In Japanese,
+   Korean and Chinese only people can be left out so far.
 6. **What the library measures.** Some words link straight to fields the library holds, no
    caption involved:
    - a country, region or city Immich names on your photos ("I love &lt;a country&gt;");
@@ -138,7 +147,11 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
 7. **The film.** The pool goes whole to the editor, filmed like an album whose written subject is
    your sentence: stories, standing, the family-viewing check, duplicates and length all apply.
    Forwarded pictures are kept (a club's photos tend to arrive through a group chat). One occasion
-   of one day ("the birth of my son") goes to the special-day film instead. A season, month,
+   of one day ("the birth of my son") goes to the special-day film instead, with two checks in
+   code. The library has to agree it happened once: a wedding with its eve and the day after is
+   one stretch of days holding most of the matching pictures, while "a sunset over the sea" is
+   spread over dozens, so that is a pool. And nothing may be left out: a special day is filmed
+   whole, so "our wedding without Alex" is a pool of that day's pictures without Alex. A season, month,
    year or range you wrote is filmed whole. An empty pool makes no film, with one exception: an
    occasion your sentence dates to one day ("the birth of my son", dated by your people
    registry) is still that day's film when the day has pictures, since no caption has to say

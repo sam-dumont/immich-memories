@@ -75,6 +75,10 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "home": ("noun.location",),
     "eye": ("noun.body",),
     "closed": ("adj.all",),
+    "blurry": ("adj.all",),
+    "video": ("noun.artifact",),
+    "motorcycle": ("noun.artifact",),
+    "swing": ("noun.artifact",),
     "rose": ("noun.plant",),
     "black": ("adj.all",),
     "best": ("adj.all",),
@@ -100,6 +104,7 @@ VOCABULARY: dict[str, tuple[str | Sense, ...]] = {
     "lighthouse": ("noun.artifact",),
     "dusk": (Sense("noun.time", kind_of="time_period.n.01"),),
     "autumn": (Sense("noun.time", kind_of="time_period.n.01"),),
+    "winter": (Sense("noun.time", kind_of="time_period.n.01"),),
 }
 # Irregular plurals, as WordNet's noun.exc lists them.
 EXCEPTIONS = {"children": "child"}

@@ -6,6 +6,7 @@ from functools import partial
 from immich_memories.config.models.llm import LLMConfig
 from immich_memories.conformance.runtime import Case
 from immich_memories.free_text.calendar import PARTICULAR, meaning_of_undated
+from immich_memories.free_text.exclusions import left_out
 from immich_memories.free_text.facts import LibraryFacts
 from immich_memories.free_text.handoff import CatalogueEvent, film_for
 from immich_memories.free_text.library import LibraryPerson
@@ -18,7 +19,7 @@ from immich_memories.free_text.linking import (
     link_where,
 )
 from immich_memories.free_text.pool import Pool, Translation
-from immich_memories.free_text.pool_questions import lasts_one_day, left_out, printed_words
+from immich_memories.free_text.pool_questions import lasts_one_day, printed_words
 from immich_memories.free_text.reading import Reading, WireAsker, read_request
 from immich_memories.free_text.subject import Subject, english_phrase, subject_kind
 from immich_memories.free_text.translate import Ask
@@ -169,7 +170,7 @@ def free_text_cases(llm: LLMConfig) -> tuple[Case, ...]:
         Case(
             "free-text exclusions",
             partial(exclusions, llm),
-            _COMMON | {"free_text.pool_questions:left_out", "free_text.reading:choose_several"},
+            _COMMON | {"free_text.exclusions:left_out", "free_text.reading:choose_several"},
         ),
         Case("free-text age range", partial(age_range, llm), _COMMON | {"free_text.linking:_age"}),
         Case(

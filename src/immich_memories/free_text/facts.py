@@ -381,10 +381,28 @@ class OccasionDay:
     reason: str
     # When no day qualifies: up to three days its words were found on, with who was on them.
     found: tuple[tuple[date, int, frozenset[str]], ...] = ()
+    # No one stretch of days holds most of its pictures: it happened many times.
+    many: bool = False
+
+
+def _stretches(by_day: Mapping[date, int], max_gap_days: int) -> list[dict[date, int]]:
+    """The days split where more than `max_gap_days` pass without one, each with its count."""
+    found: list[dict[date, int]] = []
+    last: date | None = None
+    for day in sorted(by_day):
+        if last is None or (day - last).days > max_gap_days:
+            found.append({})
+        found[-1][day] = by_day[day]
+        last = day
+    return found
 
 
 def occasion_day(
-    pictures: Iterable[LibraryPicture], words: Sequence[str], people: Iterable[str]
+    pictures: Iterable[LibraryPicture],
+    words: Sequence[str],
+    people: Iterable[str],
+    *,
+    max_gap_days: int,
 ) -> OccasionDay:
     """The day whose pictures of the occasion show all its people on the photo itself.
 
@@ -393,6 +411,11 @@ def occasion_day(
     that day proves nothing (a couple spends most days together), and a guest at somebody
     else's wedding, or a framed old photo, shows one of them. Counted on the request's own
     words.
+
+    One occasion is one stretch of days (its eve and a second day belong to it, by the gap that
+    splits two trips) that holds most of those pictures; the rest are strays, a poster or a
+    framed print. A subject no stretch holds most of ("a sunset over the sea") happened many
+    times, whatever the request sounds like.
     """
     wanted = frozenset(people)
     said = [re.compile(rf"\b{re.escape(word.lower())}") for word in words]
@@ -404,7 +427,20 @@ def occasion_day(
     together = Counter(picture.taken_at.date() for picture in of_it if wanted <= picture.people)
     asked = ", ".join(words)
     if together:
-        day, photos = min(together.items(), key=lambda item: (-item[1], item[0]))
+        stretches = _stretches(together, max_gap_days)
+        lead = max(stretches, key=lambda stretch: sum(stretch.values()))
+        held = sum(lead.values())
+        if 2 * held <= together.total():
+            return OccasionDay(
+                day=None,
+                photos=0,
+                reason=(
+                    f"{together.total()} photos of {asked} on {len(together)} days, at most "
+                    f"{held} of them within one stretch of days"
+                ),
+                many=True,
+            )
+        day, photos = min(lead.items(), key=lambda item: (-item[1], item[0]))
         return OccasionDay(
             day=day,
             photos=photos,

@@ -330,6 +330,24 @@ def test_a_film_runs_report_carries_the_rules_its_pool_met(
     assert "cat-3" not in reported.stdout
 
 
+def test_the_rule_preview_compares_no_pixels_as_the_film_does_not(
+    ask, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The film's source pass folds copies by name and time alone; a preview that also compared
+    cached previews could drop a forwarded copy the film keeps."""
+    read: list[str] = []
+    # WHY: stands in for the preview cache on disk, to see whether anything reads it.
+    monkeypatch.setattr(
+        "immich_memories.analysis.sources.thumbnail_prefetch.cached_preview_bytes",
+        lambda _cache, asset_id: read.append(asset_id),
+    )
+
+    result = ask("--ask", "our cat along the years", "--dry-run")
+
+    assert "14 of 14 pictures pass" in result.output
+    assert read == []
+
+
 def test_a_dry_run_shows_which_rules_would_drop_pool_pictures(ask, tmp_path: Path) -> None:
     import json
 

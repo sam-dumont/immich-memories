@@ -161,14 +161,12 @@ def preview_rules(
     scope: SourceScope,
     readings: AnnotationReadings,
     audience: str,
-    preview_jpeg: Callable[[Asset], bytes | None] | None = None,
     missing: Sequence[str] = (),
     client: object = None,
 ) -> RulePreview:
     """Ask the editor's rules about the pool's `sources`, as the run would before cutting.
 
-    `scope` is the run's source scope and `readings` its line reader; `preview_jpeg` reads the
-    cached previews the run's copy check reads. `missing` are pool pictures Immich's timeline
+    `scope` is the run's source scope and `readings` its line reader. `missing` are pool pictures Immich's timeline
     did not return, which the film never reads. Each picture counts under the first rule that
     drops it, in the run's order: source, screens, holds, carrier rules, then video frames.
     `client`, when given, reads Immich's own OCR for the personal-document check (#2062).
@@ -177,7 +175,8 @@ def preview_rules(
 
     prepared = prepare_editorial_source(
         EditorialSelectionRequest(scope=scope),
-        EditorialDependencies(source_fetcher=lambda _scope: sources, preview_jpeg=preview_jpeg),
+        # No cached previews: the film's own source pass doesn't compare a copy's pixels either.
+        EditorialDependencies(source_fetcher=lambda _scope: sources),
         group=False,
     )
     order = tuple(dict.fromkeys([*missing, *(asset_of(source).id for source in sources)]))

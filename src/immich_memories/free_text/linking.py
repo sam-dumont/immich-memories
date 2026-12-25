@@ -14,6 +14,7 @@ from collections import Counter
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
+from itertools import pairwise
 
 from immich_memories.free_text import negation
 from immich_memories.free_text.calendar import (
@@ -132,6 +133,11 @@ class WhoLink:
     company_only: bool = False
     reasons: tuple[Reason, ...] = ()
 
+    @property
+    def leaves_out(self) -> bool:
+        """Whether the request asks anyone away, by name or by kind."""
+        return bool(self.absent_present or self.absent_company)
+
 
 def _fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.lower())
@@ -156,7 +162,10 @@ def link_who(
     required (#2061). The model only picks between people one word fits.
     """
     people = household.people
-    anchors, reasons = _speakers(set(words_of(request)), household, lexicon)
+    words = words_of(request)
+    # "Without my son" says whose son, not that the owner is in it.
+    said = {word for before, word in pairwise(["", *words]) if not negation.is_negation(before)}
+    anchors, reasons = _speakers(said, household, lexicon)
     present: list[str] = []
     absent_present: list[str] = []
     company: str | None = None
@@ -187,11 +196,17 @@ def link_who(
     if whole.exclusive:
         company = company or whole.required
     absent_company = absent_company or whole.absent
+    named_away, away_reasons = _named_away(request, people, lexicon, asker)
+    if not set(named_away) <= set(absent_present):
+        reasons += away_reasons
+    absent_present += named_away
+    # Asked away wins: a span the reader cut short of its negation reads the name as wanted.
+    present = [person for person in present if person not in named_away]
     company_only = company_only or (whole.exclusive and company is not None)
     return WhoLink(
         present=tuple(present),
         absent_present=tuple(dict.fromkeys(absent_present)),
-        anchors=tuple(dict.fromkeys(anchors + present)),
+        anchors=tuple(p for p in dict.fromkeys(anchors + present) if p not in absent_present),
         company=company,
         absent_company=absent_company,
         company_only=company_only,
@@ -264,6 +279,75 @@ def _company_in_text(text: str, lexicon: Lexicon) -> _SpanCompany:
     for clause in negation.clauses(text):
         company = _scan_clause(clause, text, {}, lexicon, _NO_ASKER, [], [], [], company)
     return company
+
+
+_REQUEST_TOKEN = re.compile(r"[\w'’]+|[,;.!?]")
+# How many words may stand between a negation and the name it asks away ("ohne meinen Bo"): past
+# that the name belongs to something else ("no cars at Bo's wedding").
+_WORDS_BEFORE_A_NAME = 1
+
+
+def _named_away(
+    request: str, people: Mapping[str, LibraryPerson], lexicon: Lexicon, asker: Asker
+) -> tuple[list[str], list[Reason]]:
+    """The people the request names right after a negation, wherever the reader filed them.
+
+    "Our wedding without Bo" can land whole under what the photos show, where no one looks for
+    a name. A list goes on ("without Bo and Di"); a comma or another word ends it.
+    """
+    absent: list[str] = []
+    reasons: list[Reason] = []
+    tokens = [
+        token.removesuffix("'s").removesuffix("’s")
+        for token in _REQUEST_TOKEN.findall(negation.elide(request))
+    ]
+    for start, end in _negated_runs(tokens):
+        for named, rule, token in _names_from(tokens, start, end, people, lexicon):
+            if not any(person.person_id in absent for person in named):
+                _record_named(request, named, rule, token, True, [], absent, reasons, asker)
+    return absent, reasons
+
+
+def _names_from(
+    tokens: Sequence[str],
+    start: int,
+    end: int,
+    people: Mapping[str, LibraryPerson],
+    lexicon: Lexicon,
+) -> list[tuple[list[LibraryPerson], str, str]]:
+    """The people a negated stretch names from its start, each with the rule and the word said."""
+    found: list[tuple[list[LibraryPerson], str, str]] = []
+    others = 0
+    for index in range(start, end):
+        token = tokens[index]
+        named, rule = _matches(" ".join(tokens[index : index + 2]), token.lower(), people, lexicon)
+        # A name that is also a word ("rose") is a name only when written as one.
+        if named and not (token.islower() and lexicon.is_common_word(token) and "name" in rule):
+            found.append((named, rule, token))
+            others = 0
+        elif not (found and negation.lists_on(token)):
+            others += 1
+        if others > _WORDS_BEFORE_A_NAME:
+            break
+    return found
+
+
+def _negated_runs(tokens: Sequence[str]) -> list[tuple[int, int]]:
+    """Each stretch of words a negation covers, up to a comma, a full stop or the next negation.
+
+    Two negations in a row cancel ("not without Bo"), and "not only" asks nothing away.
+    """
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, token in enumerate([*tokens, "."]):
+        marker = negation.is_negation(token)
+        if not (marker or not token[0].isalnum() or negation.is_exclusive(token)):
+            continue
+        cancelled = marker and start == index
+        if start is not None and start < index:
+            runs.append((start, index))
+        start = index + 1 if marker and not cancelled else None
+    return runs
 
 
 class _NoAsker:
