@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from immich_memories.config.loader import Config
+from immich_memories.config.models.free_text import WORDNET_MIRROR_URL, WORDNET_URL
 from immich_memories.config.models.llm import DEFAULT_LOCAL_MODEL
 from immich_memories.laya_checkpoints import LAYA_ONNX_NAME
 from immich_memories.local_inference import local_reader_paths
@@ -34,6 +35,8 @@ class ModelAcquisition:
     max_bytes: int = MAX_MODEL_BYTES
     cli_label: str = ""
     unpack: bool = False
+    # A second URL for the same bytes, asked only when `url` is busy or unreachable.
+    mirror: str | None = None
 
 
 def acquisition_plan(
@@ -73,6 +76,8 @@ def acquisition_plan(
                 config.free_text.wordnet_url,
                 "11 MB",
                 cli_label="wordnet",
+                # A URL the user set may point anywhere; only the pinned default has a twin.
+                mirror=WORDNET_MIRROR_URL if config.free_text.wordnet_url == WORDNET_URL else None,
             ),
         )
     )
