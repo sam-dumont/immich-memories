@@ -46,9 +46,6 @@ msgstr "{year}년 {season}"
 msgid "title.season_year_span"
 msgstr "{start_year}~{end_year}년 {season}"
 
-msgid "title.on_this_day"
-msgstr "{month_num}월 {day}일"
-
 msgid "title.on_this_day_subtitle"
 msgstr "여러 해에 걸친 추억"
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from immich_memories.i18n import full_date, month_name_forms
+from immich_memories.i18n import written_day
 from immich_memories.i18n_places import cast_list
 from immich_memories.titles.text_builder import (
     SelectionType,
@@ -93,7 +93,7 @@ def generate_on_this_day_title(
     locale: str,
     end_date: date | None = None,
 ) -> TitleInfo:
-    """Title an On This Day memory by its anniversary ("October 15").
+    """Title an On This Day memory by its anniversary ("15 October").
 
     The film's span is padded by a day either side of the anniversary in every year it
     searches, so its first day is the day before; the anniversary is read off both ends.
@@ -103,23 +103,22 @@ def generate_on_this_day_title(
     if start_date is None:
         raise ValueError("Start date required for On This Day selection")
     day = on_this_day_anniversary(start_date, end_date)
-    forms = month_name_forms(day.month, locale)
-    main_title = title_pattern("on_this_day", locale, day=day.day, **forms)
     subtitle = title_pattern("on_this_day_subtitle", locale)
     return TitleInfo(
-        main_title=main_title,
+        main_title=written_day(day, locale),
         subtitle=subtitle,
         selection_type=SelectionType.ON_THIS_DAY,
     )
 
 
 def generate_special_day_title(start_date: date | None, locale: str) -> TitleInfo:
-    """Title one day by its own date ("June 24, 2021"), never by the month it fell in.
+    """Title one day by its own date ("24 June 2021"), never by the month it fell in.
 
     A day's run can end past midnight; it is dated by the day it began.
     """
     if start_date is None:
         raise ValueError("Start date required for special day selection")
     return TitleInfo(
-        main_title=full_date(start_date, locale), selection_type=SelectionType.SPECIAL_DAY
+        main_title=written_day(start_date, locale, year=True),
+        selection_type=SelectionType.SPECIAL_DAY,
     )

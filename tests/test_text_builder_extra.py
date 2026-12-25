@@ -246,7 +246,7 @@ class TestMemoryTypeTitles:
             SelectionType.ON_THIS_DAY,
             start_date=date(2024, 3, 12),
         )
-        assert result.main_title == "March 12"
+        assert result.main_title == "12 March"
         assert result.subtitle == "Through the Years"
 
     def test_season_french(self):

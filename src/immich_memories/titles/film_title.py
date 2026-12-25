@@ -196,14 +196,14 @@ def special_day_title(
     day = (preset_params or {}).get("day") or start
     if memory_type != "special_day" or day is None:
         return None
-    from immich_memories.i18n import full_date
+    from immich_memories.i18n import written_day
     from immich_memories.memory_types.holiday_params import holiday_name_on
 
     day = day.date() if isinstance(day, datetime) else day
     locale = resolve_film_locale(config.title_screens.locale)
     if holiday := holiday_name_on(day, config, locale):
         return f"{holiday} · {day.year}", TitleSource.OCCASION
-    return full_date(day, locale), TitleSource.FALLBACK
+    return written_day(day, locale, year=True), TitleSource.FALLBACK
 
 
 def occasion_title(occasion: Occasion, *, locale: str, first_names: bool = True) -> str:
