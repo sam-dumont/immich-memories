@@ -24,9 +24,9 @@ from immich_memories.cli._editorial_context import (
     with_the_days_occasion,
 )
 from immich_memories.cli._helpers import (
-    console,
     print_error,
     print_info,
+    print_line,
     print_success,
     print_warning,
 )
@@ -533,9 +533,7 @@ def run_pipeline_and_generate(
         # Pictures that were read and judged not worth a film are an answer, not a
         # failure; an empty pool is still an error (a filter or connection gone wrong).
         if all_candidates:
-            print_info(
-                nothing_worth_a_film_message(date_range, pipeline_result.stats), soft_wrap=True
-            )
+            print_info(nothing_worth_a_film_message(date_range, pipeline_result.stats))
             end_run_without_a_film()
             sys.exit(0)
         stop_for_empty_cut(pipeline_result.stats.get("admission_drops"))
@@ -735,7 +733,7 @@ def run_pipeline_and_generate(
     attempt_dir = _attempt_dir_of(pipeline_result)
     if attempt_dir is not None:
         write_llm_usage(attempt_dir, llm_metrics.active())
-    console.print(
+    print_line(
         render_run_summary(
             total_seconds=_total_time,
             analysis_seconds=_analysis_time,
@@ -749,7 +747,6 @@ def run_pipeline_and_generate(
             review_before_sharing=review_count(attempt_dir),
         ),
         highlight=False,
-        soft_wrap=True,
     )
     _album_after_film(config, client, attempt_dir, cut_album)
 
