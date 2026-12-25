@@ -25,48 +25,102 @@ from immich_memories.operations.storyboard import (
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Asset
+    from immich_memories.config.loader import Config
     from immich_memories.db import Store
     from immich_memories.tracking.models import RunMetadata
 
 ADDED_REASON = "Added by you"
 
 
-def film_storyboard(attempt_dir: Path, edits: Mapping[str, Any] | None) -> Storyboard | None:
+def title_extras_of(config: Config, attempt_dir: Path) -> dict[str, Any]:
+    """The title settings a render adds that the plan never recorded: maps, home base, trip title.
+
+    They decide how long a trip's intro and location cards run (a map flight of 6 to 8 s, not a
+    3 s card), so a length estimate without them comes out short. The same values
+    `generate_settings.build_title_settings` gives the render, from the same config and from
+    the memory parameters the cut kept.
+    """
+    from immich_memories.generate_privacy import generate_trip_title_text
+    from immich_memories.i18n import resolve_film_locale
+    from immich_memories.processing.map_move_timing import MapMoveTiming
+    from immich_memories.processing.render_inputs import read_cut_titles
+
+    saved = read_cut_titles(attempt_dir)
+    params = saved.preset_params if saved is not None else {}
+    screens = config.title_screens
+    return {
+        "map_tiles": config.network.map_tiles,
+        "map_move": MapMoveTiming(
+            min_seconds=screens.map_move_min_seconds, max_seconds=screens.map_move_max_seconds
+        ),
+        "home_lat": params.get("home_lat"),
+        "home_lon": params.get("home_lon"),
+        "home_radius_km": params.get("home_radius_km"),
+        "trip_title_text": generate_trip_title_text(params, resolve_film_locale(screens.locale)),
+    }
+
+
+def film_storyboard(
+    attempt_dir: Path,
+    edits: Mapping[str, Any] | None,
+    *,
+    title_extras: Mapping[str, Any] | None = None,
+) -> Storyboard | None:
     """The cut in `attempt_dir` as a film with these review `edits` plays it.
 
     `edits` is the record `project_editorial_owner_edits` built for the film; None reads the
     cut as chosen. None comes back when the attempt left no plan.
     """
     revised = _film_plan(attempt_dir, edits)
-    return storyboard_from_plan(*revised) if revised is not None else None
+    if revised is None:
+        return None
+    return storyboard_from_plan(*revised, title_extras=title_extras)
 
 
-def run_storyboard(store: Store, run: RunMetadata | None, attempt_dir: Path) -> Storyboard | None:
+def run_storyboard(
+    store: Store,
+    run: RunMetadata | None,
+    attempt_dir: Path,
+    *,
+    title_extras: Mapping[str, Any] | None = None,
+) -> Storyboard | None:
     """What this run's film plays, at the times it was rendered with.
 
     A run with no film yet, or one from before runs kept their shots' times, reads the times
     its render is expected to give.
     """
     edits = film_edits_of_run(store, run, attempt_dir) if run is not None else None
-    return _at_film_times(film_storyboard(attempt_dir, edits), run)
+    return _at_film_times(film_storyboard(attempt_dir, edits, title_extras=title_extras), run)
 
 
-def storyboard_of(store: Store, run_id: str | None, attempt_dir: Path | None) -> Storyboard | None:
+def storyboard_of(
+    store: Store,
+    run_id: str | None,
+    attempt_dir: Path | None,
+    *,
+    title_extras: Mapping[str, Any] | None = None,
+) -> Storyboard | None:
     """`run_storyboard` for a caller that holds only the run's id, or neither yet."""
     from immich_memories.tracking.run_database import RunDatabase
 
     if attempt_dir is None:
         return None
     run = RunDatabase(store).get_run(run_id) if run_id else None
-    return run_storyboard(store, run, attempt_dir)
+    return run_storyboard(store, run, attempt_dir, title_extras=title_extras)
 
 
-def cut_storyboard(store: Store, run: RunMetadata | None, attempt_dir: Path) -> Storyboard | None:
+def cut_storyboard(
+    store: Store,
+    run: RunMetadata | None,
+    attempt_dir: Path,
+    *,
+    title_extras: Mapping[str, Any] | None = None,
+) -> Storyboard | None:
     """The cut a run chose, at its film's own times when the film plays that cut.
 
     The review page edits the cut, so a film rendered from a revision doesn't change it.
     """
-    board = read_storyboard(attempt_dir)
+    board = read_storyboard(attempt_dir, title_extras=title_extras)
     if run is None or film_edits_of_run(store, run, attempt_dir):
         return board
     return _at_film_times(board, run)

@@ -2,7 +2,6 @@
   import '../app.css';
   import { page } from '$app/state';
   import { afterNavigate, beforeNavigate } from '$app/navigation';
-  import { onMount } from 'svelte';
   import { navigating, startTracing } from '#lib/tracing.ts';
   import { AppShell, AppShellHeader, AppShellSidebar, NavbarItem, ThemeSwitcher, TooltipProvider } from '@immich/ui';
   import { mdiAccountMultipleOutline, mdiCogOutline, mdiHistory, mdiLightbulbOutline, mdiMovieOpenStarOutline } from '@mdi/js';
@@ -10,12 +9,19 @@
   import { demoMode } from '#lib/demo-mode.svelte.ts';
   import UpdateBanner from '#lib/UpdateBanner.svelte';
   import SurveyBanner from '#lib/SurveyBanner.svelte';
-  import { mdiEyeOffOutline, mdiEyeOutline } from '@mdi/js';
+  import { mdiEyeOffOutline, mdiEyeOutline, mdiLogout } from '@mdi/js';
 
   let { children, data } = $props();
 
   // Loads the tracer only when the server exports traces; otherwise this is one small request.
-  onMount(() => void startTracing());
+  // Not on the login page: the endpoint answers a signed-out browser with a 401, and a page
+  // nobody has signed in to has nothing to trace yet. Asked once, when a signed-in page shows.
+  let tracing = false;
+  $effect(() => {
+    if (bare || tracing) return;
+    tracing = true;
+    void startTracing();
+  });
   let navigated: (() => void) | undefined;
   beforeNavigate(({ from, to }) => (navigated = navigating(from?.route.id ?? null, to?.route.id ?? null)));
   afterNavigate(() => {
@@ -70,11 +76,16 @@
           <svg viewBox="0 0 24 24" class="size-5 fill-current" aria-hidden="true"><path d={demoMode.on ? mdiEyeOffOutline : mdiEyeOutline} /></svg>
         </button>
         {/if}
-        <ThemeSwitcher />
+        <div class="shrink-0"><ThemeSwitcher /></div>
         {#if data.session?.auth_enabled && data.session?.signed_in}
-          {#if data.session.username}<span class="text-sm font-medium max-sm:hidden">{data.session.username}</span>{/if}
-          <form method="POST" action="/logout">
-            <button type="submit" class="rounded-lg px-2 py-1 text-sm text-gray-600 hover:text-primary dark:text-gray-400">{t('Sign out')}</button>
+          {#if data.session.username}<span class="max-w-40 truncate text-sm font-medium max-sm:hidden" title={data.session.username}>{data.session.username}</span>{/if}
+          <form method="POST" action="/logout" class="shrink-0">
+            <!-- A phone shows the icon: the longest translation of "Sign out" wrapped and squeezed the theme switch. -->
+            <button type="submit" aria-label={t('Sign out')} title={t('Sign out')}
+              class="flex items-center rounded-lg p-2 text-sm whitespace-nowrap text-gray-600 hover:text-primary sm:px-2 sm:py-1 dark:text-gray-400">
+              <svg viewBox="0 0 24 24" class="size-5 fill-current sm:hidden" aria-hidden="true"><path d={mdiLogout} /></svg>
+              <span class="max-sm:hidden">{t('Sign out')}</span>
+            </button>
           </form>
         {/if}
       </div>

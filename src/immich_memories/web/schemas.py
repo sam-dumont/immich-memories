@@ -80,6 +80,8 @@ class Alternative(BaseModel):
     asset_id: str
     facts: str
     fate: str
+    # The same outcome as the catalogue's message and values, for the client to word.
+    fate_text: ReasonText | None = None
 
 
 class CutShot(BaseModel):
@@ -200,6 +202,7 @@ class Hold(BaseModel):
 
     decision: str | None
     reasons: list[str]
+    reason_texts: list[ReasonText] = []
     can_clear: bool
 
 
@@ -212,6 +215,7 @@ class PoolItem(BaseModel):
     # False when the editor never received it (outside this memory's material): a tick can't reach it.
     reachable: bool
     fate: str
+    fate_text: ReasonText | None = None
     hold: Hold
 
 

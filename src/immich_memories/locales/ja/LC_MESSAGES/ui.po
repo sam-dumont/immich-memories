@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -318,7 +318,7 @@ msgstr "自動"
 msgid "Automatic (as configured)"
 msgstr "自動（設定どおり）"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "自動（ブラウザー）"
 
@@ -767,7 +767,7 @@ msgstr "既定値"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich に送信しました。ディスク容量を節約するため、ローカルファイルを削除しました。"
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "デモモード"
 
@@ -1414,6 +1414,16 @@ msgstr "重要"
 msgid "In the cut"
 msgstr "編集に使用"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "カットの {time} に採用"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "カットの {time} に採用: {reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "ムービーに使用"
@@ -1438,7 +1448,7 @@ msgstr "共有アルバムを含める"
 msgid "Inference"
 msgstr "推論"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "画面の言語"
 
@@ -1520,6 +1530,11 @@ msgstr "Layaチェックポイント"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "LayaチェックポイントURL"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "{stage}で除外: {reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1614,7 +1629,7 @@ msgstr "リンクしていそう"
 msgid "Low"
 msgstr "低"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "メインナビゲーション"
 
@@ -1703,7 +1718,7 @@ msgstr "中"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "この日付の {years} 年分の思い出（{span}）"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "思い出"
 
@@ -2041,6 +2056,10 @@ msgstr "この映画に使える素材が残っていません: {found} 件見�
 msgid "No pictures match this filter."
 msgstr "このフィルターに一致する素材はありません。"
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "理由は記録されていません"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "この素材を選んだ理由の記録がありません。"
@@ -2161,6 +2180,10 @@ msgstr "北"
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "リクエストして作るムービーには適用されません"
+
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "このカットの素材にありません"
 
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
@@ -2286,6 +2309,10 @@ msgstr "この瞬間のほかの素材"
 msgid "Other pictures of this moment"
 msgstr "この瞬間のほかの素材"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "このカットの結果は記録されていません"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "出力"
@@ -2299,6 +2326,11 @@ msgstr "映画が指定したアルバム・ライブラリ・場所の外: {n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "映画の期間外: {n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "この思い出の対象外: {stage}では残りましたが、エディターには渡されませんでした"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2330,7 +2362,7 @@ msgstr "パスワード"
 msgid "Pending"
 msgstr "待機中"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2742,7 +2774,7 @@ msgstr "家族向けチェックを実行中"
 msgid "Running the preflight checks..."
 msgstr "事前チェックを実行中..."
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "実行履歴"
@@ -2903,7 +2935,7 @@ msgstr "{name} で設定（環境変数）"
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml の {key} で設定"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "設定"
@@ -2941,7 +2973,7 @@ msgstr "自動でサインイン"
 msgid "Sign in through the proxy in front of this server."
 msgstr "このサーバーの前段にあるプロキシ経由でサインインします。"
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "サインアウト"
 
@@ -3073,7 +3105,7 @@ msgstr "サブタイトル"
 msgid "Suggested"
 msgstr "提案"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "提案"
@@ -3458,6 +3490,11 @@ msgstr "オンにする"
 msgid "Turned on. Cut again to use them."
 msgstr "オンにしました。もう一度編集すると使われます。"
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "{stage}で未決定: {reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "元に戻す"
@@ -3783,6 +3820,14 @@ msgstr "セッションの有効期限が切れました。ジョブの状態を
 msgid "a guess: the longest span and the most pictures"
 msgstr "推測: 最も長い期間と最も多い素材"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "ヌード検出器が反応しました"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "ヌード検出器がそのモーションクリップに反応しました"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3809,6 +3854,10 @@ msgstr "6 か月を超えるアルバムがあります"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "全員一緒"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "以前の読み取りで、肌の露出した人が見つかりました"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -3913,9 +3962,30 @@ msgstr "中断: 完了前に処理が停止しました"
 msgid "it matches the Immich account name"
 msgstr "Immichのアカウント名と一致"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "キャプションに下着姿の人物が書かれています"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "キャプションにプライベートな場面が書かれています"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "すべての工程で残りましたが、プランでは使われませんでした"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "{source}により「使用しない」に設定されています"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "次の人と結婚"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "前後に撮られた写真の大半がヌードとして検出されています"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4014,9 +4084,86 @@ msgstr "次の人の息子"
 msgid "starting"
 msgstr "開始中"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "選別"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "重複チェック"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "編集済み書き出しのチェック"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "家族向け視聴チェック"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "家族向け視聴チェックで保留されました（{finding}）"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "最終カット"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "最初の選別"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "ライブラリにアルバムがありません"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "思い出に値するかの判定"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "オーナーのチェック"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "オーナーのチェック（家族向け視聴チェックの後）"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "期間の判定"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "写真レビュー"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "繰り返し行う活動の判定"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "共有できるかのチェック"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "ソースのチェック"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "重要度の判定"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "ストーリーの重み付け"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "構成パス"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "タイミング調整"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"

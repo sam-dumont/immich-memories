@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: it\n"
@@ -324,7 +324,7 @@ msgstr "Automatica"
 msgid "Automatic (as configured)"
 msgstr "Automatica (come configurato)"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "Automatico (browser)"
 
@@ -775,7 +775,7 @@ msgstr "Predefinito"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Consegnato a Immich. Il file locale è stato rimosso per risparmiare spazio su disco."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Modalità demo"
 
@@ -1441,6 +1441,16 @@ msgstr "Importante"
 msgid "In the cut"
 msgstr "Nel montaggio"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "Nel montaggio a {time}"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "Nel montaggio a {time}: {reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "Nel film"
@@ -1465,7 +1475,7 @@ msgstr "Includi gli album condivisi"
 msgid "Inference"
 msgstr "Inferenza"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "Lingua dell’interfaccia"
 
@@ -1547,6 +1557,11 @@ msgstr "Checkpoint Laya"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "URL del checkpoint Laya"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "Scartata a {stage}: {reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1641,7 +1656,7 @@ msgstr "Sembra collegata a"
 msgid "Low"
 msgstr "Bassa"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "Navigazione principale"
 
@@ -1730,7 +1745,7 @@ msgstr "Media"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "Ricordi di questa data in {years} anni ({span})"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "Ricordo"
 
@@ -2096,6 +2111,10 @@ msgstr "Nessuna immagine rimasta per questo film: {found} trovate, {dropped} sca
 msgid "No pictures match this filter."
 msgstr "Nessuna immagine corrisponde a questo filtro."
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "Nessun motivo registrato"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "Nessun motivo registrato per questa immagine."
@@ -2226,6 +2245,10 @@ msgstr "Nord"
 msgid "Not applied to a film you asked for"
 msgstr "Non applicato a un film che hai chiesto"
 
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "Non è nel materiale di questo montaggio"
+
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
 msgstr "Non possibile"
@@ -2352,6 +2375,10 @@ msgstr "Altra immagine di questo momento"
 msgid "Other pictures of this moment"
 msgstr "Altre immagini di questo momento"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "Esito non registrato per questo montaggio"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Output"
@@ -2365,6 +2392,11 @@ msgstr "Fuori dall'album, dalla libreria o dal luogo richiesti dal film: {n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "Fuori dalle date del film: {n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "Fuori da questo ricordo: tenuta a {stage}, mai proposta all’editor"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2396,7 +2428,7 @@ msgstr "Password"
 msgid "Pending"
 msgstr "In attesa"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2808,7 +2840,7 @@ msgstr "Controllo per la visione in famiglia"
 msgid "Running the preflight checks..."
 msgstr "Controlli preliminari in corso..."
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Esecuzioni"
@@ -2971,7 +3003,7 @@ msgstr "Impostato da {name} (ambiente)"
 msgid "Set in config.yaml as {key}"
 msgstr "Impostato in config.yaml come {key}"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Impostazioni"
@@ -3009,7 +3041,7 @@ msgstr "Accedi automaticamente"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Accedi tramite il proxy davanti a questo server."
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "Esci"
 
@@ -3145,7 +3177,7 @@ msgstr "Sottotitolo"
 msgid "Suggested"
 msgstr "Suggerito"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "Suggerimenti"
@@ -3541,6 +3573,11 @@ msgstr "Attiva"
 msgid "Turned on. Cut again to use them."
 msgstr "Attivato. Monta di nuovo per usarle."
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "Non decisa a {stage}: {reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "Annulla decisione"
@@ -3876,6 +3913,14 @@ msgstr "La sessione è scaduta. Accedi di nuovo per vedere lo stato del lavoro."
 msgid "a guess: the longest span and the most pictures"
 msgstr "una stima: l'intervallo più lungo e più immagini"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "un rilevatore di nudità l’ha segnalata"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "un rilevatore di nudità ha segnalato la sua clip in movimento"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3902,6 +3947,10 @@ msgstr "alcuni album coprono più di sei mesi"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "tutte insieme"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "una lettura precedente ha visto qualcuno scoperto"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -4006,9 +4055,30 @@ msgstr "interrotto: il processo si è fermato prima di finire"
 msgid "it matches the Immich account name"
 msgstr "corrisponde al nome dell'account Immich"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "la didascalia descrive una persona in sola biancheria intima"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "la didascalia indica un momento privato"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "tenuta da ogni passaggio, ma non usata nel piano"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "segnata come «mai da usare» da {source}"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "sposato o sposata con"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "la maggior parte delle immagini scattate attorno è segnalata per nudità"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4107,9 +4177,86 @@ msgstr "figlio di"
 msgid "starting"
 msgstr "avvio"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "la selezione"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "la revisione dei duplicati"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "il controllo delle esportazioni modificate"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "il controllo per la visione in famiglia"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "il controllo per la visione in famiglia l’ha trattenuta ({finding})"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "il montaggio finale"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "la prima selezione"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "la libreria non ha album"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "la lettura «degno di un ricordo»"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "la spunta del proprietario"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "la spunta del proprietario, dopo il controllo per la visione in famiglia"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "la lettura del periodo"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "la revisione delle immagini"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "la domanda sull’attività ricorrente"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "il controllo della condivisibilità"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "il controllo della sorgente"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "la lettura della rilevanza"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "la ponderazione delle storie"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "il passaggio di struttura"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "la rifilatura dei tempi"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"

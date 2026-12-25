@@ -6,6 +6,7 @@
   import { seconds, tenths } from './format';
   import { t } from './i18n.svelte';
   import { clock, seatLabel } from './labels';
+  import { reasonText } from './reasons';
 
   let { shot, modelPolish, captionsRead, editor, poolHref, onpool }: {
     shot: CutShot; modelPolish: boolean; captionsRead: boolean; editor: CutEditor; poolHref: string; onpool: (event: MouseEvent) => void;
@@ -115,8 +116,8 @@
     <section class="flex flex-col gap-1">
       <h3 class="text-xs font-semibold tracking-wide text-gray-600 uppercase dark:text-gray-400">{t('How the rules got here')}</h3>
       <ul class="flex flex-col gap-1 text-sm">
-        {#if shot.selection.passed.length}<li>{t('Passed {stages}', { stages: shot.selection.passed.join(', ') })}</li>{/if}
-        {#if shot.selection.kept_at}<li>{t('Kept at {stage}', { stage: shot.selection.kept_at })}</li>{/if}
+        {#if shot.selection.passed.length}<li>{t('Passed {stages}', { stages: shot.selection.passed.map((stage) => t(stage)).join(', ') })}</li>{/if}
+        {#if shot.selection.kept_at}<li>{t('Kept at {stage}', { stage: t(shot.selection.kept_at) })}</li>{/if}
         {#if shot.selection.facts}<li class="text-gray-600 dark:text-gray-400">{shot.selection.facts}</li>{/if}
       </ul>
     </section>
@@ -145,7 +146,7 @@
           </figure>
           <figure class="flex flex-col gap-1">
             <img class="aspect-[4/3] w-full rounded-lg bg-gray-100 object-contain dark:bg-gray-900" src={thumbnail(compared.asset_id, 'preview')} alt={compared.facts || t('Other picture of this moment')} />
-            <figcaption class="text-xs"><span class="font-medium">{compared.facts}</span> {compared.fate}</figcaption>
+            <figcaption class="text-xs"><span class="font-medium">{compared.facts}</span> {reasonText(compared.fate_text, compared.fate)}</figcaption>
           </figure>
         </div>
         {#if playing !== compared.asset_id}

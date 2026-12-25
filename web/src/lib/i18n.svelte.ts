@@ -1,16 +1,11 @@
+import { invalidateAll } from '$app/navigation';
 import { api, type Messages } from './api';
 
-const PREFERENCE_KEY = 'immich-memories.ui-language';
+import { keepLanguagePreference, languagePreference } from './language';
 
 let current = $state<Messages>({ locale: 'en', messages: {}, plurals: {}, plural_forms: ['one', 'other'], languages: [] });
 
-function preference(): string {
-  try {
-    return localStorage.getItem(PREFERENCE_KEY) ?? 'auto';
-  } catch {
-    return 'auto';
-  }
-}
+const preference = languagePreference;
 
 export async function loadMessages(fetcher: typeof fetch): Promise<void> {
   current = await api<Messages>(`/i18n?preference=${encodeURIComponent(preference())}`, fetcher);
@@ -23,12 +18,10 @@ export const chosenLanguage = () => preference();
 
 /** Keep this browser's interface language ("auto" follows the browser) and load its words. */
 export async function chooseLanguage(code: string): Promise<void> {
-  try {
-    localStorage.setItem(PREFERENCE_KEY, code);
-  } catch {
-    // A browser that keeps nothing still switches for this page.
-  }
+  keepLanguagePreference(code);
   await loadMessages(fetch);
+  // What the server words per language (a run's warnings) is fetched again in the new one.
+  await invalidateAll();
 }
 
 /** Translate an interface template from the shared `ui.po`; `{name}` placeholders are filled in. */

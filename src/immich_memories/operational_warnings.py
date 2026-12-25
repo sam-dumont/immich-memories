@@ -91,6 +91,7 @@ def merged_warnings(stored: list[str], logged: list[str]) -> list[str]:
     return list(dict.fromkeys([*stored, *(line for line in logged if line not in said)]))
 
 
-def worded_for(config: Config, text: str) -> str:
-    """The warning in the film's language, as the config sets it ("auto" follows the host)."""
-    return render_warning(text, resolve_film_locale(config.title_screens.locale))
+def worded_for(config: Config, text: str, locale: str | None = None) -> str:
+    """The warning in `locale` when the reader gave one (the web page's language), else in the
+    film's language, as the config sets it ("auto" follows the host)."""
+    return render_warning(text, locale or resolve_film_locale(config.title_screens.locale))

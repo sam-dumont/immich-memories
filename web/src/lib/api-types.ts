@@ -1628,6 +1628,7 @@ export interface components {
             facts: string;
             /** Fate */
             fate: string;
+            fate_text?: components["schemas"]["ReasonText"] | null;
         };
         /** AskAvailability */
         AskAvailability: {
@@ -2041,6 +2042,11 @@ export interface components {
             can_clear: boolean;
             /** Decision */
             decision: string | null;
+            /**
+             * Reason Texts
+             * @default []
+             */
+            reason_texts: components["schemas"]["ReasonText"][];
             /** Reasons */
             reasons: string[];
         };
@@ -2467,6 +2473,7 @@ export interface components {
             asset_id: string;
             /** Fate */
             fate: string;
+            fate_text?: components["schemas"]["ReasonText"] | null;
             /** Favourite */
             favourite: boolean;
             hold: components["schemas"]["Hold"];
@@ -4879,7 +4886,10 @@ export interface operations {
     read_run_api_v1_runs__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };
@@ -5379,7 +5389,10 @@ export interface operations {
     upload_run_film_api_v1_runs__run_id__upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };

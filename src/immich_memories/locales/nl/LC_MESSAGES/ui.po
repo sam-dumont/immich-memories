@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -325,7 +325,7 @@ msgstr "Automatisch"
 msgid "Automatic (as configured)"
 msgstr "Automatisch (zoals geconfigureerd)"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "Automatisch (browser)"
 
@@ -776,7 +776,7 @@ msgstr "Standaard"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Afgeleverd bij Immich. Het lokale bestand is verwijderd om schijfruimte te besparen."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Demomodus"
 
@@ -1442,6 +1442,16 @@ msgstr "Belangrijk"
 msgid "In the cut"
 msgstr "In de montage"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "In de montage op {time}"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "In de montage op {time}: {reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "In de film"
@@ -1466,7 +1476,7 @@ msgstr "Gedeelde albums opnemen"
 msgid "Inference"
 msgstr "Inferentie"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "Interfacetaal"
 
@@ -1548,6 +1558,11 @@ msgstr "Laya-checkpoint"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "URL van Laya-checkpoint"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "Afgevallen bij {stage}: {reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1642,7 +1657,7 @@ msgstr "Lijkt gekoppeld aan"
 msgid "Low"
 msgstr "Laag"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "Hoofdnavigatie"
 
@@ -1733,7 +1748,7 @@ msgstr "Gemiddeld"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "Herinneringen van deze datum over {years} jaar ({span})"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "Herinnering"
 
@@ -2099,6 +2114,10 @@ msgstr "Geen beelden meer over voor deze film: {found} gevonden, {dropped} wegge
 msgid "No pictures match this filter."
 msgstr "Geen beelden komen overeen met dit filter."
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "Geen reden vastgelegd"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "Geen reden vastgelegd voor dit beeld."
@@ -2229,6 +2248,10 @@ msgstr "Noord"
 msgid "Not applied to a film you asked for"
 msgstr "Niet toegepast op een film die je zelf vroeg"
 
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "Niet in het materiaal van deze montage"
+
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
 msgstr "Niet mogelijk"
@@ -2355,6 +2378,10 @@ msgstr "Ander beeld van dit moment"
 msgid "Other pictures of this moment"
 msgstr "Andere beelden van dit moment"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "Uitkomst niet vastgelegd voor deze montage"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Uitvoer"
@@ -2368,6 +2395,11 @@ msgstr "Buiten het album, de bibliotheek of de plek die de film vraagt: {n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "Buiten de data van de film: {n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "Buiten deze herinnering: behouden bij {stage}, nooit aan de editor voorgelegd"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2399,7 +2431,7 @@ msgstr "Wachtwoord"
 msgid "Pending"
 msgstr "In afwachting"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2811,7 +2843,7 @@ msgstr "Controle voor het familiepubliek uitvoeren"
 msgid "Running the preflight checks..."
 msgstr "Voorafcontroles worden uitgevoerd..."
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Uitvoeringen"
@@ -2974,7 +3006,7 @@ msgstr "Ingesteld door {name} (omgeving)"
 msgid "Set in config.yaml as {key}"
 msgstr "Ingesteld in config.yaml als {key}"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Instellingen"
@@ -3012,7 +3044,7 @@ msgstr "Automatisch inloggen"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Meld je aan via de proxy voor deze server."
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "Afmelden"
 
@@ -3148,7 +3180,7 @@ msgstr "Ondertitel"
 msgid "Suggested"
 msgstr "Voorgesteld"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "Suggesties"
@@ -3548,6 +3580,11 @@ msgstr "Aanzetten"
 msgid "Turned on. Cut again to use them."
 msgstr "Aangezet. Monteer opnieuw om ze te gebruiken."
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "Onbeslist bij {stage}: {reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "Ongedaan maken"
@@ -3883,6 +3920,14 @@ msgstr "Je sessie is verlopen. Log opnieuw in om de taakstatus te zien."
 msgid "a guess: the longest span and the most pictures"
 msgstr "een gok: de langste periode en de meeste beelden"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "een naaktdetector heeft het gemarkeerd"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "een naaktdetector heeft de bewegingsclip gemarkeerd"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3909,6 +3954,10 @@ msgstr "albums beslaan meer dan zes maanden"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "allemaal samen"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "een oudere lezing zag iemand onbedekt"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -4013,9 +4062,30 @@ msgstr "onderbroken: het proces stopte voordat het klaar was"
 msgid "it matches the Immich account name"
 msgstr "komt overeen met de naam van het Immich-account"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "het bijschrift beschrijft iemand in alleen ondergoed"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "het bijschrift noemt een privémoment"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "door elke stap behouden, maar niet gebruikt in het plan"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "door {source} gemarkeerd als nooit te gebruiken"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "getrouwd met"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "de meeste foto’s eromheen zijn gemarkeerd voor naaktheid"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4114,9 +4184,86 @@ msgstr "zoon van"
 msgid "starting"
 msgstr "wordt gestart"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "de selectie"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "de dubbelencontrole"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "de controle op bewerkte exports"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "de gezinscontrole"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "de gezinscontrole hield het tegen ({finding})"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "de definitieve montage"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "de eerste selectie"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "de bibliotheek heeft geen albums"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "de lezing ‘waard om te herinneren’"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "het vinkje van de eigenaar"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "het vinkje van de eigenaar, na de gezinscontrole"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "de lezing van de periode"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "de beoordeling van de beelden"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "de vraag naar terugkerende activiteiten"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "de deelbaarheidscontrole"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "de bronnencontrole"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "de lezing van het belang"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "het wegen van de verhalen"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "de structuurronde"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "het bijsnijden van de timing"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"

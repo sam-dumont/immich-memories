@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -324,7 +324,7 @@ msgstr "Automaticky"
 msgid "Automatic (as configured)"
 msgstr "Automaticky podle nastavení"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "Automaticky podle prohlížeče"
 
@@ -775,7 +775,7 @@ msgstr "Výchozí"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Film byl doručen do Immich. Místní soubor byl smazán kvůli úspoře místa."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Ukázkový režim"
 
@@ -1439,6 +1439,16 @@ msgstr "Důležité"
 msgid "In the cut"
 msgstr "Ve střihu"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "V sestřihu v {time}"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "V sestřihu v {time}: {reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "Ve filmu"
@@ -1463,7 +1473,7 @@ msgstr "Zahrnout sdílená alba"
 msgid "Inference"
 msgstr "Inference"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "Jazyk rozhraní"
 
@@ -1545,6 +1555,11 @@ msgstr "Kontrolní bod Laya"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "Vyřazeno při kroku {stage}: {reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1639,7 +1654,7 @@ msgstr "Pravděpodobné propojení s"
 msgid "Low"
 msgstr "Nízká"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "Hlavní navigace"
 
@@ -1728,7 +1743,7 @@ msgstr "Střední"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "Vzpomínky z tohoto data, počet let: {years} ({span})"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "Vzpomínka"
 
@@ -2082,6 +2097,10 @@ msgstr "Pro tento film nezbyly žádné snímky: nalezeno {found}, vyřazeno {dr
 msgid "No pictures match this filter."
 msgstr "Tomuto filtru neodpovídá žádný snímek."
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "Důvod nebyl zaznamenán"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "U tohoto snímku nebyl zaznamenán důvod."
@@ -2210,6 +2229,10 @@ msgstr "Sever"
 msgid "Not applied to a film you asked for"
 msgstr "Nevztahuje se na film vytvořený na vyžádání"
 
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "Není v materiálu tohoto sestřihu"
+
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
 msgstr "Není možné"
@@ -2336,6 +2359,10 @@ msgstr "Jiný snímek tohoto okamžiku"
 msgid "Other pictures of this moment"
 msgstr "Další snímky tohoto okamžiku"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "Výsledek pro tento sestřih nebyl zaznamenán"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Výstup"
@@ -2349,6 +2376,11 @@ msgstr "Mimo album, knihovnu nebo místo, které film požaduje: {n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "Mimo data filmu: {n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "Mimo tuto vzpomínku: prošlo krokem {stage}, ale editor ho nikdy nedostal"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2380,7 +2412,7 @@ msgstr "Heslo"
 msgid "Pending"
 msgstr "Čeká"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2792,7 +2824,7 @@ msgstr "Kontrola vhodnosti pro rodinné publikum"
 msgid "Running the preflight checks..."
 msgstr "Probíhají kontroly před spuštěním…"
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Běhy"
@@ -2955,7 +2987,7 @@ msgstr "Nastaveno proměnnou prostředí {name}"
 msgid "Set in config.yaml as {key}"
 msgstr "Nastaveno v config.yaml jako {key}"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Nastavení"
@@ -2993,7 +3025,7 @@ msgstr "Přihlásit se automaticky"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Přihlaste se přes proxy před tímto serverem."
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "Odhlásit se"
 
@@ -3129,7 +3161,7 @@ msgstr "Podtitulek"
 msgid "Suggested"
 msgstr "Navrženo"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "Návrhy"
@@ -3518,6 +3550,11 @@ msgstr "Zapnout"
 msgid "Turned on. Cut again to use them."
 msgstr "Zapnuto. Stříhejte znovu, aby se použily."
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "Nerozhodnuto při kroku {stage}: {reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "Zpět"
@@ -3851,6 +3888,14 @@ msgstr "Platnost přihlášení vypršela. Pro zobrazení stavu úlohy se znovu 
 msgid "a guess: the longest span and the most pictures"
 msgstr "odhad podle nejdelšího období a nejvyššího počtu snímků"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "detektor nahoty ji označil"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "detektor nahoty označil její pohyblivý klip"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3877,6 +3922,10 @@ msgstr "alba pokrývají více než šest měsíců"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "všichni společně"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "starší čtení v ní vidělo někoho odkrytého"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -3981,9 +4030,30 @@ msgstr "přerušeno: proces se zastavil před dokončením"
 msgid "it matches the Immich account name"
 msgstr "odpovídá jménu účtu v Immich"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "jeho popisek popisuje osobu jen ve spodním prádle"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "jeho popisek zmiňuje soukromou chvíli"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "prošlo všemi kroky, ale v plánu se nepoužilo"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "označeno „nikdy nepoužít“ zdrojem {source}"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "manžel nebo manželka osoby"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "většina snímků pořízených kolem ní je označena kvůli nahotě"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4082,9 +4152,86 @@ msgstr "syn osoby"
 msgid "starting"
 msgstr "spouští se"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "výběr"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "kontrola duplicit"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "kontrola upravených exportů"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "kontrola vhodnosti pro rodinu"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "kontrola vhodnosti pro rodinu ji zadržela ({finding})"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "konečný střih"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "první výběr"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "knihovna nemá žádná alba"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "čtení „stojí za vzpomínku“"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "zaškrtnutí majitele"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "zaškrtnutí majitele po kontrole vhodnosti pro rodinu"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "čtení období"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "kontrola snímků"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "otázka opakující se činnosti"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "kontrola sdílitelnosti"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "kontrola zdroje"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "čtení významu"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "vážení příběhů"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "strukturální průchod"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "časové zkrácení"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"
