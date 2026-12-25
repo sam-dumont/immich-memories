@@ -279,7 +279,16 @@ def test_a_received_film_that_fails_its_check_here_is_kept(tmp_path, monkeypatch
 
 
 @pytest.mark.parametrize(
-    "failure", ["version", "not_ready", "redirect", "timeout", "failed", "failed_separate_settings"]
+    "failure",
+    [
+        "version",
+        "contract",
+        "not_ready",
+        "redirect",
+        "timeout",
+        "failed",
+        "failed_separate_settings",
+    ],
 )
 def test_worker_failures_stop_without_publishing_or_leaking_tokens(tmp_path, monkeypatch, failure):
     import json
@@ -292,6 +301,7 @@ def test_worker_failures_stop_without_publishing_or_leaking_tokens(tmp_path, mon
     from immich_memories.generate import GenerationError
     from immich_memories.processing import remote_render
     from immich_memories.processing.remote_render import RemoteRenderClient
+    from immich_memories.processing.remote_render_plan import RENDER_CONTRACT_VERSION
 
     class Clock:
         now = 0.0
@@ -326,7 +336,7 @@ def test_worker_failures_stop_without_publishing_or_leaking_tokens(tmp_path, mon
                 200,
                 json={
                     "app_version": "old" if failure == "version" else __version__,
-                    "contract_version": 3,
+                    "contract_version": RENDER_CONTRACT_VERSION - (failure == "contract"),
                     "ready": failure != "not_ready",
                 },
             )

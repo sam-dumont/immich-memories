@@ -14,6 +14,8 @@ moves time: the kind of every join stays as the join policy chose it.
 Moving a join moves every join after it, so the film's length drifts. The pass
 keeps that drift within one beat and picks the lengths for the whole film at
 once, so the most joins land on a beat; a film without a beat is left as it is.
+Where the song has confirmed bar lines (#3136), lengths that land as many joins on a
+beat prefer those that land more of them on a bar line.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from typing import TYPE_CHECKING, Protocol
 import numpy as np
 
 from immich_memories.processing.join_policy import CUT, edge_frames, overlap_frames
+from immich_memories.processing.song_cues import SongCues
 
 if TYPE_CHECKING:
     from immich_memories.processing.assembly_config import AssemblyClip
@@ -79,27 +82,31 @@ def beat_frames(
     fps: float,
     beats: Sequence[float],
     period: float,
+    bars: Sequence[float] = (),
 ) -> list[int]:
     """Each shot's length in frames, with as many joins on a beat as the shots can reach.
 
     Moving one join moves every join after it, and a video can't give back what an
     earlier move added, so joins aren't chosen one at a time: the pass weighs every
     drift the film can carry (at most a beat either way) and keeps the lengths that put
-    the most joins on a beat, then the joins closest to it, then the least moved.
+    the most joins on a beat, then the most of those on one of the ``bars``, then the
+    joins closest to their beat, then the least moved.
     """
     frames = [shot.frames for shot in shots]
     if not beats or period <= 0 or not transitions:
         return frames
     targets = np.array(sorted(beat * fps for beat in beats))
+    bar_lines = np.array(sorted(bar * fps for bar in bars))
     budget = int(period * fps)
-    # drift -> (joins on a beat, -their distance to it, -frames moved)
-    best: dict[int, Score] = {0: (0, 0.0, 0)}
+    # drift -> (joins on a beat, of them on a bar line, -their distance to it, -frames moved)
+    best: dict[int, Score] = {0: (0, 0, 0.0, 0)}
     steps: list[dict[int, tuple[int, int]]] = []
     for index, join in enumerate(join_frames(frames, transitions, fade_frames)):
         misses = {
             after: _off_the_beat(targets, join + after) for after in range(-budget, budget + 1)
         }
-        best, step = _next_drifts(best, shots[index], misses, budget)
+        barred = {after for after in misses if _off_the_beat(bar_lines, join + after) <= 1.0}
+        best, step = _next_drifts(best, shots[index], misses, barred, budget)
         steps.append(step)
     drift = max(best, key=lambda end: (best[end], -abs(end)))
     for index in reversed(range(len(steps))):
@@ -108,22 +115,27 @@ def beat_frames(
     return frames
 
 
-Score = tuple[int, float, int]
+Score = tuple[int, int, float, int]
 
 
 def _next_drifts(
-    best: dict[int, Score], shot: Shot, misses: dict[int, float], budget: int
+    best: dict[int, Score], shot: Shot, misses: dict[int, float], barred: set[int], budget: int
 ) -> tuple[dict[int, Score], dict[int, tuple[int, int]]]:
     """Every drift one more join can leave, its best score, and the move that gave it."""
     reached: dict[int, Score] = {}
     step: dict[int, tuple[int, int]] = {}
-    for drift, (landed, off, moved) in best.items():
+    for drift, (landed, on_bar, off, moved) in best.items():
         for move in range(-shot.shrink, shot.grow + 1):
             after = drift + move
             if abs(after) > budget:
                 continue
             on = misses[after] <= 1.0
-            score = (landed + on, off - (misses[after] if on else 0.0), moved - abs(move))
+            score = (
+                landed + on,
+                on_bar + (on and after in barred),
+                off - (misses[after] if on else 0.0),
+                moved - abs(move),
+            )
             if after not in reached or score > reached[after]:
                 reached[after] = score
                 step[after] = (drift, move)
@@ -187,6 +199,7 @@ def on_the_beat(
     beats: Sequence[float],
     period: float,
     redrawn: Callable[[AssemblyClip], bool] = lambda _clip: True,
+    cues: SongCues = SongCues(),
 ) -> list[AssemblyClip]:
     """The film's clips with each join moved onto a beat it can reach, the rest untouched.
 
@@ -199,19 +212,35 @@ def on_the_beat(
         _shot(clip, (joins[i], joins[i + 1]), fps, fade_frames, round(period * fps), redrawn)
         for i, clip in enumerate(clips)
     ]
-    frames = beat_frames(shots, transitions, fade_frames, fps, beats, period)
-    targets = [b * fps for b in beats]
+    frames = beat_frames(shots, transitions, fade_frames, fps, beats, period, cues.bars)
+    _log_moves([shot.frames for shot in shots], frames, transitions, fps, fade_frames, beats, cues)
+    return [
+        clip if now == shot.frames else replace(clip, duration=(now + 0.5) / fps)
+        for clip, shot, now in zip(clips, shots, frames, strict=True)
+    ]
+
+
+def _log_moves(
+    was: Sequence[int],
+    frames: Sequence[int],
+    transitions: Sequence[str],
+    fps: int,
+    fade_frames: int,
+    beats: Sequence[float],
+    cues: SongCues,
+) -> None:
+    before = join_frames(was, transitions, fade_frames)
     after = join_frames(frames, transitions, fade_frames)
-    landed = sum(1 for join in after if min(abs(join - t) for t in targets) <= 1)
-    moved = sum(1 for shot, now in zip(shots, frames, strict=True) if now != shot.frames)
     logger.info(
         "Cuts on the beat: %d of %d joins on a beat, %d moved; the film runs %+.2f s",
-        landed,
+        _landed(after, beats, fps),
         len(transitions),
-        moved,
-        (sum(frames) - sum(s.frames for s in shots)) / fps,
+        sum(1 for old, now in zip(was, frames, strict=True) if now != old),
+        (sum(frames) - sum(was)) / fps,
     )
-    before = join_frames([s.frames for s in shots], transitions, fade_frames)
+    if cues.bars:
+        on_bar = _landed(after, cues.bars, fps)
+        logger.info("Cuts on a bar line: %d of %d joins", on_bar, len(transitions))
     logger.info(
         "Joins moved onto the beat: %s",
         ", ".join(
@@ -220,10 +249,12 @@ def on_the_beat(
             if old != new
         ),
     )
-    return [
-        clip if now == shot.frames else replace(clip, duration=(now + 0.5) / fps)
-        for clip, shot, now in zip(clips, shots, frames, strict=True)
-    ]
+
+
+def _landed(joins: Sequence[float], times: Sequence[float], fps: int) -> int:
+    """How many joins fall within a frame of one of ``times``."""
+    frames = np.array(sorted(time * fps for time in times))
+    return sum(1 for join in joins if _off_the_beat(frames, join) <= 1)
 
 
 def _clock(seconds: float) -> str:

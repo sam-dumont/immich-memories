@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import random
+from pathlib import Path
+
 import pytest
 
-from immich_memories.processing.beat_cuts import Shot, beat_frames, join_frames
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.beat_cuts import Shot, beat_frames, join_frames, on_the_beat
+from immich_memories.processing.join_policy import edge_frames
+from immich_memories.processing.song_cues import SongCues
 
 FPS = 30
 FADE = 15  # frames
@@ -356,3 +362,94 @@ def test_a_film_without_a_shared_slot_keeps_every_frame_whatever_slots_can_do(se
 
     expected = beat_frames(shots, kinds, FADE, FPS, _beats(0.13), PERIOD)
     assert [int(c.duration * FPS) for c in moved] == expected
+
+
+def _bars(seconds: float = 400.0) -> list[float]:
+    return _beats(seconds=seconds)[::4]
+
+
+def _on(frames: list[int], kinds: list[str], times: list[float]) -> int:
+    targets = [t * FPS for t in times]
+    joins = join_frames(frames, kinds, FADE)
+    return sum(min(abs(join - t) for t in targets) <= 1 for join in joins)
+
+
+def _random_film(seed: int) -> tuple[list[Shot], list[str]]:
+    """Photos, videos, and shots that can't move, joined by cuts and fades."""
+    rng = random.Random(seed)
+    kinds_of_shot = [(15, 15), (15, 15), (4, 0), (0, 0)]
+    shots = [
+        Shot(rng.randint(70, 180), *rng.choice(kinds_of_shot)) for _ in range(rng.randint(4, 30))
+    ]
+    return shots, [rng.choice(["cut", "fade"]) for _ in shots[1:]]
+
+
+def test_a_bar_line_is_preferred_over_a_nearer_beat() -> None:
+    # Join at 3.1 s: the beat at 3.0 s is nearest, the bar line at 3.5 s is within reach.
+    shots = [Shot(93, grow=15, shrink=15), Shot(90)]
+    bars = [1.5, 3.5, 5.5]
+    assert beat_frames(shots, ["cut"], FADE, FPS, _beats(), PERIOD, bars) == [105, 90]
+
+
+def test_bar_lines_never_cost_a_join_on_the_beat_and_keep_the_film_within_one_beat() -> None:
+    gained = 0
+    for seed in range(200):
+        shots, kinds = _random_film(seed)
+        plain = beat_frames(shots, kinds, FADE, FPS, _beats(0.12, 400), PERIOD)
+        bars = [0.12 + bar for bar in _bars()]
+        sung = beat_frames(shots, kinds, FADE, FPS, _beats(0.12, 400), PERIOD, bars)
+        assert _on(sung, kinds, _beats(0.12, 400)) >= _on(plain, kinds, _beats(0.12, 400))
+        assert abs(sum(sung) - sum(s.frames for s in shots)) <= PERIOD * FPS
+        for shot, now in zip(shots, sung, strict=True):
+            assert shot.frames - shot.shrink <= now <= shot.frames + shot.grow
+        gained += _on(sung, kinds, bars) - _on(plain, kinds, bars)
+    assert gained > 0
+
+
+def _clip(seconds: float, **kind) -> AssemblyClip:
+    return AssemblyClip(Path("shot.mp4"), seconds, **kind)
+
+
+def _mixed_clips(seed: int) -> list[AssemblyClip]:
+    rng = random.Random(seed)
+    kinds = [
+        {"is_photo": True},
+        {"is_photo": True},
+        {"tail_reach": 0.4},
+        {"is_title_screen": True},
+        {},  # a video with nothing past its window, or a Live Photo's certified interval
+    ]
+    return [_clip(rng.uniform(2.2, 6.0), **rng.choice(kinds)) for _ in range(rng.randint(4, 24))]
+
+
+def _sung(clips: list[AssemblyClip], kinds: list[str], cues: SongCues) -> list[AssemblyClip]:
+    return on_the_beat(clips, kinds, FPS, FADE, _beats(0.12, 400), PERIOD, cues=cues)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_with_no_bar_lines_every_film_keeps_the_frames_it_had(seed: int) -> None:
+    clips = _mixed_clips(seed)
+    kinds = ["cut", "fade"] * len(clips)
+    kinds = kinds[: len(clips) - 1]
+    plain = on_the_beat(clips, kinds, FPS, FADE, _beats(0.12, 400), PERIOD)
+    assert _sung(clips, kinds, SongCues()) == plain
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_bar_lines_keep_every_limit_of_every_shot(seed: int) -> None:
+    clips = _mixed_clips(seed)
+    kinds = (["cut", "fade"] * len(clips))[: len(clips) - 1]
+    after = _sung(clips, kinds, SongCues(tuple(0.12 + bar for bar in _bars())))
+    assert len(after) == len(clips)
+    sides = ["cut", *kinds, "cut"]
+    for index, (old, new) in enumerate(zip(clips, after, strict=True)):
+        was, now = int(old.duration * FPS), int(new.duration * FPS)
+        assert (old.is_photo, old.tail_reach, old.path) == (new.is_photo, new.tail_reach, new.path)
+        if old.is_title_screen or not (old.is_photo or old.tail_reach):
+            assert new.duration == old.duration
+        elif old.is_photo:
+            assert abs(now - was) <= PERIOD * FPS
+            edges = sum(edge_frames(kind, FADE) for kind in sides[index : index + 2])
+            assert now >= min(was, FPS + edges)  # a second of its own outside its fades
+        else:
+            assert was <= now <= was + int(0.15 * FPS)

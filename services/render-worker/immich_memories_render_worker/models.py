@@ -91,6 +91,10 @@ class Clip(Contract):
         return self
 
 
+class SongCues(Contract):
+    bars: list[float] = Field(default_factory=list, max_length=20_000)
+
+
 class RenderPlan(Contract):
     clips: list[Clip] = Field(min_length=1, max_length=500)
     transition: Literal["cut", "crossfade", "smart", "none"] = "crossfade"
@@ -98,6 +102,8 @@ class RenderPlan(Contract):
     # The film's music beats, made before the render, for cuts on the beat (#2473).
     beats: list[float] = Field(default_factory=list, max_length=20_000)
     beat_period: float = Field(default=0.0, ge=0, le=4)
+    # The same music's bar lines, which the cuts prefer (#3136).
+    song_cues: SongCues = Field(default_factory=SongCues)
     # Neighbouring clips that share one slot of the canvas, as the app decided (#2468).
     shared_slots: list[list[UUID]] = Field(default_factory=list, max_length=250)
 

@@ -58,6 +58,7 @@ def lengths_on_the_beat(
         settings.beat_times,
         settings.beat_period,
         redrawn=can,
+        cues=settings.song_cues,
     )
     timed = []
     for clip, slot in zip(clips, slots, strict=True):

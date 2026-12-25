@@ -140,6 +140,7 @@ def build_assembly_settings(
         encode_capabilities=capabilities,
         beat_times=params.beat_times,
         beat_period=params.beat_period,
+        song_cues=params.song_cues,
         captured_at=film_date_of(params),
         transition=transition_type,
         transition_duration=params.transition_duration,

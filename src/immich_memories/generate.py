@@ -36,6 +36,7 @@ from immich_memories.processing.output_contract import (
     validate_output,
     video_stream_digest,
 )
+from immich_memories.processing.song_cues import SongCues
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.timed import timed
 
@@ -151,6 +152,7 @@ class GenerationParams:
     # length. Assembly moves each join onto a beat it can reach (#2473).
     beat_times: tuple[float, ...] = ()
     beat_period: float = 0.0
+    song_cues: SongCues = SongCues()  # its bar lines, for the same pass (#3136)
     editorial_duration_realization: dict | None = None
     # The attempt the cut was selected from, so the run id can find its plan and trace.
     editorial_attempt_dir: Path | None = None
@@ -487,7 +489,9 @@ def _music_first(
     phase_times["music"] = span.duration
     run_tracker.complete_phase(items_processed=1 if music is not None else 0)
     if music is not None and music.beats:
-        params = replace(params, beat_times=music.beats, beat_period=music.period)
+        params = replace(
+            params, beat_times=music.beats, beat_period=music.period, song_cues=music.cues
+        )
     return params, music
 
 
