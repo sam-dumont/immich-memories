@@ -1,20 +1,20 @@
 """The subject: what the request's photos show, by grammar and WordNet first, the model's vote last.
 
-A phrase's subject is its head noun: the last noun before a prepositional phrase ("the
+A phrase's subject is led by its head noun: the last noun before a prepositional phrase ("the
 skyline from the bridge": skyline), past words for the picture ("pictures of our cat": cat), one
-per coordinated part ("beaches and pools"). Its other nouns only modify it. Words for the picture
-itself, for people and a trailing time phrase are never the subject: facts, faces and dates
-prove those.
+per coordinated part ("beaches and pools"). Its other nouns narrow it (`companions`). Words for
+the picture itself, for people, for a trip and a trailing time phrase are never the subject:
+facts, faces, the homes and dates prove those.
 """
 
 from __future__ import annotations
 
-import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
+from immich_memories.free_text.companions import HOMES, CaptionWords, Companions, Shown, companions
 from immich_memories.free_text.facts import PICTURE_WORDS
 from immich_memories.free_text.lexicon import Lexicon, Relative
 from immich_memories.free_text.linking import (
@@ -32,6 +32,7 @@ from immich_memories.free_text.reading import (
     ask_again_if_cut,
     choose,
     choose_several,
+    covered,
     object_schema,
     question,
     words_of,
@@ -54,7 +55,6 @@ _PEOPLE_RULE = (
     "a word for people: faces prove people; only a word you wrote or the doer of an activity "
     "you asked for counts"
 )
-_CAPTIONS_PER_USE = 8000
 _QUALITY = """The owner's request puts a quality word before its subject. Does that quality narrow
 which ones belong in the film, or is it inherent to the entire subject category? Compare
 against the subject WITHOUT the quality: could an instance lack it? If yes, it narrows. Do not
@@ -65,11 +65,10 @@ _QUALITIES = (_NARROWS, "every one the request means has it anyway")
 _IN_ENGLISH = """The photos' captions are written in English. The owner's request may be in another
 language. Translate the phrase into English, with the meaning it has in the request. Keep
 singular or plural. Reason first. Return JSON."""
-_LONGEST_PHRASE = 80
-
-# A quality filters captions only when enough of them say it: "black cat" is written hundreds of
-# times, "live concert" hardly ever (a concert caption says "a band on stage").
-_QUALITY_CAPTIONS = 3
+_LONGEST_PHRASE = 160
+# How many words the reading may leave out between two phrases of one subject ("flowers" [at
+# the] "market").
+_LONGEST_GAP = 3
 
 
 @dataclass(frozen=True)
@@ -81,6 +80,10 @@ class SubjectWords:
     # The heads and the nouns an asked activity forms ("hiking": hike, hiker).
     words: tuple[str, ...] = ()
     reasons: tuple[Reason, ...] = ()
+    # Each part as written, with its head noun (None: people, picture words, a trip).
+    parts: tuple[tuple[tuple[str, ...], str | None], ...] = ()
+    # The request names a trip or holidays and nothing else to show ("our trip in 2024").
+    travels: bool = False
 
 
 def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> SubjectWords:
@@ -89,34 +92,25 @@ def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> S
     heads: list[str] = []
     found: list[str] = []
     reasons: list[Reason] = []
+    parts: list[tuple[tuple[str, ...], str | None]] = []
+    travels = False
     for span in reading.what:
-        for whole in _parts(time_cut(span, lexicon)):
-            part = _head_phrase(whole, skipped, lexicon)
-            people = _people_in(part, lexicon)
-            subject_tokens = [
-                word
-                for word in part
-                if word not in skipped and word not in people and not is_skip_word(word)
-            ]
-            if part[-1] in PICTURE_WORDS:
-                subject_tokens = [word for word in subject_tokens if not lexicon.is_adjective(word)]
-            head, activity = _head_of(subject_tokens, lexicon)
-            if modifier := _container_modifier(part, head, lexicon):
-                container = head[0] if head else "picture words"
-                head, activity = [modifier], sorted(lexicon.derived_nouns(modifier))
-                reasons.append(
-                    Reason(
-                        " ".join(part),
-                        f"modifier {modifier} carries the subject of generic {container}; "
-                        "its noun forms come from WordNet",
-                        f"subject words {', '.join(dict.fromkeys(head + activity))}",
-                    )
-                )
+        cut = _parts(time_cut(span, lexicon))
+        uncut = _parts(span)
+        for number, whole in enumerate(cut):
+            head, activity, why = _part_head(whole, skipped, lexicon)
+            reasons += why
+            if head and lexicon.is_travel(head[0]):
+                travels = True
+                head, activity = [], []
             heads += head
             found += head + activity
+            parts.append((tuple(uncut[number]), head[0] if head else None))
     found = list(dict.fromkeys(found))
     said = " | ".join(reading.what)
     outcome = f"subject words {', '.join(found)}" if found else "no subject"
+    if travels and not found:
+        outcome = "no subject: a trip is when you were away, not something a caption shows"
     rule = (
         "the head noun or a generic container's modifier, plus WordNet noun forms; words for "
         "people or the picture itself are skipped"
@@ -125,7 +119,38 @@ def subject_words(reading: Reading, household: Household, lexicon: Lexicon) -> S
         heads=tuple(dict.fromkeys(heads)),
         words=tuple(found),
         reasons=(Reason(said, rule, outcome), *reasons),
+        parts=tuple(parts),
+        travels=travels and not found,
     )
+
+
+def _part_head(
+    whole: Sequence[str], skipped: frozenset[str], lexicon: Lexicon
+) -> tuple[list[str], list[str], list[Reason]]:
+    """One part's head noun, the nouns its activity forms, and why a modifier replaced it."""
+    reasons: list[Reason] = []
+    part = _head_phrase(whole, skipped, lexicon)
+    people = _people_in(part, lexicon)
+    subject_tokens = [
+        word
+        for word in part
+        if word not in skipped and word not in people and not is_skip_word(word)
+    ]
+    if part[-1] in PICTURE_WORDS:
+        subject_tokens = [word for word in subject_tokens if not lexicon.is_adjective(word)]
+    head, activity = _head_of(subject_tokens, lexicon)
+    if modifier := _container_modifier(part, head, lexicon):
+        container = head[0] if head else "picture words"
+        head, activity = [modifier], sorted(lexicon.derived_nouns(modifier))
+        reasons.append(
+            Reason(
+                " ".join(part),
+                f"modifier {modifier} carries the subject of generic {container}; "
+                "its noun forms come from WordNet",
+                f"subject words {', '.join(dict.fromkeys(head + activity))}",
+            )
+        )
+    return head, activity, reasons
 
 
 def _people_in(part: Sequence[str], lexicon: Lexicon) -> frozenset[str]:
@@ -203,12 +228,18 @@ def _container_modifier(words: Sequence[str], head: list[str], lexicon: Lexicon)
     return next((word for word in reversed(words) if lexicon.is_adjective(word)), None)
 
 
-def _head_of(words: Sequence[str], lexicon: Lexicon) -> tuple[list[str], list[str]]:
-    # A word WordNet does not hold is a noun, as in caption grammar: "app" is newer than 2006.
-    nouns = [word for word in words if lexicon.noun_base(word) or _unknown(word, lexicon)]
+def _naming_a_thing(nouns: list[str], lexicon: Lexicon) -> list[str]:
     # A season or a time of day says when the photos were taken, which dates prove: it heads
     # the phrase only when nothing else does ("rainy weekends"), never "the harbour at dusk".
     nouns = [word for word in nouns if not lexicon.is_time_period(word)] or nouns
+    # "Our mountain trip" shows mountains; the trip only says when and why.
+    return [word for word in nouns if not lexicon.is_travel(word)] or nouns
+
+
+def _head_of(words: Sequence[str], lexicon: Lexicon) -> tuple[list[str], list[str]]:
+    # A word WordNet does not hold is a noun, as in caption grammar: "app" is newer than 2006.
+    nouns = [word for word in words if lexicon.noun_base(word) or _unknown(word, lexicon)]
+    nouns = _naming_a_thing(nouns, lexicon)
     # "bread making": the -ing word names the doing and the noun before it what is photographed;
     # the making itself adds nothing (a maker is no subject).
     doing_of = None
@@ -267,36 +298,6 @@ def _parts(phrase: str) -> list[list[str]]:
     return [part for part in parts if part]
 
 
-class _CaptionWords:
-    """How many of the library's captions use each word."""
-
-    def __init__(self, captions: Iterable[str | None]) -> None:
-        said = [caption.lower() for caption in captions if caption]
-        self._counts = Counter(word for caption in said for word in set(words_of(caption)))
-        # Scaled to the library: 2 captions of a few thousand, 10 of eighty thousand.
-        self._floor = max(2, len(said) // _CAPTIONS_PER_USE)
-        self._said = said
-
-    def knows(self, word: str) -> bool:
-        """Whether any caption writes the word, in either number; vacuous with none read."""
-        return not self._said or any(self._counts[form] for form in (word, f"{word}s", f"{word}es"))
-
-    def says(self, quality: str, noun: str) -> bool:
-        # Either word order ("closed eyes" is written "eyes closed"), the noun in either number.
-        said = re.escape(quality.lower())
-        thing = rf"{re.escape(noun.lower())}(?:e?s)?"
-        form = re.compile(rf"\b(?:{said} {thing}|{thing} {said})\b")
-        seen = 0
-        for caption in self._said:
-            seen += form.search(caption) is not None
-            if seen >= _QUALITY_CAPTIONS:
-                return True
-        return False
-
-    def uses(self, word: str) -> bool:
-        return sum(self._counts[form] for form in (word, f"{word}s", f"{word}es")) >= self._floor
-
-
 @dataclass(frozen=True)
 class Subject:
     """What the request's photos show, each word with the reason it was kept or dropped."""
@@ -314,12 +315,28 @@ class Subject:
     also: tuple[str, ...] = ()
     # The WordNet relatives offered, each with its label ("part of house").
     relatives: Mapping[str, str] = field(default_factory=dict)
+    # What else each picture must show ("night" of "the city at night"), what the captions could
+    # not say, and the phrases about whose place it is.
+    beside: Companions = field(default_factory=Companions)
+    # Nothing to show but a trip: the pictures taken away from home.
+    travels: bool = False
     # "a place", "an animal", "a thing" or "an activity or event"; asked only when an inherited
     # part depends on it.
     kind: str | None = None
     # The model's votes per candidate over its three answers; empty when nothing was asked.
     votes: Mapping[str, int] = field(default_factory=dict)
     reasons: tuple[Reason, ...] = ()
+
+    @property
+    def shown(self) -> tuple[Shown, ...]:
+        """What each picture must show beside the main subject."""
+        return self.beside.shown
+
+    @property
+    def said(self) -> tuple[str, ...]:
+        """The request's words the subject accounts for: no place or printed text to look for."""
+        beside = (*(asked.word for asked in self.shown), *self.beside.unsaid)
+        return tuple(dict.fromkeys((*self.heads, *beside, *self.written)))
 
 
 def build_subject(
@@ -328,6 +345,9 @@ def build_subject(
     captions: Iterable[str | None],
     lexicon: Lexicon,
     asker: Asker,
+    *,
+    dated: bool = False,
+    named: Collection[str] = (),
 ) -> Subject:
     """The request's subject: its own words by grammar, the main subject by the model's vote.
 
@@ -338,13 +358,31 @@ def build_subject(
     request's own subject words stand. The main subject's own kinds and parts count as the
     subject; a part it only inherits (a wheel is any wheeled vehicle's) counts for a place,
     whose GPS proves which one, and the model says whether the subject is a place.
+
+    Everything else the request asks to see narrows it (`companions`), whichever part the
+    reading filed it under: "the city at night" is a city and a night. `dated` says the
+    request's dates are known, so a feast is a day and not a look; `named` are the words the
+    library's place names prove.
     """
-    index = _CaptionWords(captions)
+    index = CaptionWords(captions)
+    placed = frozenset(named)
+    if dated:
+        # The dates already read these words; alone they call for no translation.
+        named = {*named, *(word for span in reading.when for word in words_of(span))}
+    whole, others = _whole_phrases(reading, dated=dated)
     english, written, read_in_english = in_caption_language(
-        reading, household, index, lexicon, asker
+        replace(reading, what=whole), household, index, lexicon, asker, named=named
     )
+    # Home and the calendar are proven without captions, so nothing asks what they mean here.
+    proven = {word for phrase in others for word in words_of(phrase) if _proven(word, lexicon)}
+    around, written_around, around_in_english = in_caption_language(
+        replace(reading, what=others), household, index, lexicon, asker, named={*named, *proven}
+    )
+    written = tuple(dict.fromkeys((*written, *written_around)))
     found = subject_words(english, household, lexicon)
-    reasons = [*found.reasons, *read_in_english]
+    reasons = [*found.reasons, *read_in_english, *around_in_english]
+    beside = _beside(found, around, reading, household, index, lexicon, dated=dated, named=placed)
+    reasons += beside.reasons
     allowed = _people_rule(reading, household, lexicon)
     relatives, candidates, labels = _candidates(found, allowed, index, lexicon, reasons)
     main, votes = _vote_main(reading.request, candidates, labels, asker, reasons)
@@ -374,13 +412,69 @@ def build_subject(
         also=tuple(word for word in candidates if word not in main and word not in extent),
         relatives=labels,
         kind=kind,
+        beside=beside,
+        travels=found.travels and not beside.shown,
         votes=dict(votes),
         reasons=tuple(reasons),
     )
 
 
+def _whole_phrases(reading: Reading, *, dated: bool) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The request's phrases about what the photos show, whole, and those that only say where.
+
+    The reading files one phrase under several parts ("flowers" what, "the market" where), and
+    each word of it narrows the film, so the parts that touch are joined again. A phrase of time
+    words alone counts only when it gave no dates ("at night").
+    """
+    tokens = words_of(reading.request)
+    what = covered(tokens, reading.what)
+    where = covered(tokens, reading.where)
+    held = sorted(what | where | covered(tokens, reading.when))
+    runs: list[list[int]] = []
+    for index in held:
+        gap = tokens[runs[-1][-1] + 1 : index] if runs else []
+        if runs and len(gap) <= _LONGEST_GAP and not any(is_skip_word(word) for word in gap):
+            runs[-1] += range(runs[-1][-1] + 1, index + 1)
+        else:
+            runs.append([index])
+    joined = [(set(run), " ".join(tokens[i] for i in run)) for run in runs]
+    whole = [phrase for run, phrase in joined if run & what]
+    # A phrase the request does not hold word for word (a word asked away was taken out).
+    whole += [span for span in reading.what if not covered(tokens, (span,))]
+    others = [phrase for run, phrase in joined if not run & what and (run & where or not dated)]
+    return tuple(whole), tuple(others)
+
+
+def _proven(word: str, lexicon: Lexicon) -> bool:
+    return word in HOMES or lexicon.is_time_period(word) or lexicon.is_travel(word)
+
+
+def _beside(
+    found: SubjectWords,
+    around: Reading,
+    reading: Reading,
+    household: Household,
+    index: CaptionWords,
+    lexicon: Lexicon,
+    *,
+    dated: bool,
+    named: Collection[str],
+) -> Companions:
+    parts = [*((part, None) for phrase in around.what for part in _parts(phrase)), *found.parts]
+    said = [word for part, _ in parts for word in part]
+    skipped = people_words(reading, household, lexicon) | _people_in(said, lexicon) | set(named)
+    skipped |= {word for word in said if is_skip_word(word)}
+    return companions(parts, skipped, index, lexicon, dated=dated)
+
+
 def in_caption_language(
-    reading: Reading, household: Household, index: _CaptionWords, lexicon: Lexicon, asker: Asker
+    reading: Reading,
+    household: Household,
+    index: CaptionWords,
+    lexicon: Lexicon,
+    asker: Asker,
+    *,
+    named: Collection[str] = (),
 ) -> tuple[Reading, tuple[str, ...], tuple[Reason, ...]]:
     """The what-phrases in English, the captions' language, before the grammar picks their head.
 
@@ -392,6 +486,7 @@ def in_caption_language(
     phrase or a printed-text question never reads them as something else.
     """
     skipped = GLUE | PREPOSITIONS | PICTURE_WORDS | people_words(reading, household, lexicon)
+    skipped |= set(named)
     what: list[str] = []
     written: list[str] = []
     reasons: list[Reason] = []
@@ -401,7 +496,10 @@ def in_caption_language(
         foreign = [
             word
             for word in said
-            if (word in heads or (_unknown(word, lexicon) and word not in skipped))
+            if (
+                (word in heads and word not in named)
+                or (_unknown(word, lexicon) and word not in skipped)
+            )
             and not is_skip_word(word)
             and not any(index.knows(form) for form in _forms(word, lexicon))
         ]
@@ -445,7 +543,7 @@ def english_phrase(request: str, phrase: str, asker: Asker) -> str | None:
 def _candidates(
     found: SubjectWords,
     allowed: Callable[[str], bool],
-    index: _CaptionWords,
+    index: CaptionWords,
     lexicon: Lexicon,
     reasons: list[Reason],
 ) -> tuple[dict[str, Relative], list[str], dict[str, str]]:
@@ -515,7 +613,7 @@ def _vote_main(
 def _qualities(
     request: str,
     main: Sequence[str],
-    index: _CaptionWords,
+    index: CaptionWords,
     lexicon: Lexicon,
     asker: Asker,
     reasons: list[Reason],

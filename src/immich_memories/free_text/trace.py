@@ -202,7 +202,13 @@ def _spec(translation: Translation, names: Sequence[str]) -> dict[str, object]:
         "where": {"value": translation.where.scope},
         "subject": [{"word": word} for word in translation.subject.main],
         "alongside": [{"word": word} for word in translation.subject.also],
-        "words": [{"word": word} for word in translation.subject.words],
+        "words": [
+            {"word": word}
+            for word in (
+                *translation.subject.words,
+                *(asked.word for asked in translation.subject.shown),
+            )
+        ],
     }
 
 

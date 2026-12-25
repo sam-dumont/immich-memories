@@ -92,7 +92,8 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    in") are the model's own answer. Time words that give no dates are never dropped in
    silence:
    - "along the years" is any time, and the trace says so;
-   - "at dusk" says how a photo looks, not when: it filters nothing, and the trace says that;
+   - "at dusk" says how a photo looks, not when: the subject looks for it in the captions, and
+     when no caption writes it, it filters nothing and both the trace and the verdict say so;
    - a visible modifier ("foggy days") still filters the captions;
    - a particular time nobody could date ("the day before the storm") is **not possible**. The
      verdict quotes the words it couldn't date, and the library isn't filmed as if you hadn't
@@ -101,10 +102,13 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    A date with no end ("the birth of my son", from your people registry) is asked two questions:
    one occasion or many, and whether that occasion lasted one day. One occasion of one day
    ends on its own day before anything is prepared, so only that day's pictures are captioned
-   and read. Many occasions, or one that lasted longer ("our honeymoon"), keep every day since.
+   and read. One dated only by its year ("our trip 2024") is looked for in that whole year. Many
+   occasions, or one that lasted longer ("our honeymoon"), keep every day since.
 4. **Where.** The model votes one place per phrase among the options code builds: anywhere, a
-   home, near home, away on a trip. A phrase that only repeats the subject ("at the park") stays
-   the subject, not a place. One particular place at home has to be proven by GPS.
+   home, near home, away on a trip. A place a photo can show ("at the park", "on the beach") is
+   part of the subject, so captions prove it, not this vote. "In our garden" asks both. One
+   particular place at home has to be proven by GPS. A trip or holidays with nothing else to show
+   ("our trip in 2024") is the pictures taken away from home, no question asked.
 5. **What.** The head noun of each phrase ("bread" in "bread making", "park" in "at the park with
    kids"). When that head only frames an occasion, the modifier carries the subject instead:
    "rainy weekends" offers "rainy" and WordNet's "rain"; "snowy days" offers "snowy" and "snow".
@@ -118,7 +122,8 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    "der Wald im Nebel"), is first put in English by the model, whole, and the head is read from
    that ("the forest in the fog": forest). WordNet adds the other everyday names and the thing's
    own kinds and parts, and the model votes which one is the main subject. For a thing, the
-   model also picks the caption subjects that name it too ("kitten" for a cat); a place or an
+   model also picks the caption subjects that name it too ("kitten" for a cat), kept when all
+   three answers agree; a place or an
    activity keeps WordNet's names only, since the model offers the setting around it
    ("landscape" for a beach). A thing has to be what the caption is about ("a
    loaf of bread on a rack" yes, "a toddler holding toast" no). A place, a scene or something
@@ -126,6 +131,23 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    in a park"). A name the model added only counts as what the caption is about: a scenery
    film takes "a sandy beach under a blue sky", not "a toy bucket on the beach". A word printed in the photos (a club's name on the jerseys, read by Immich's OCR)
    vouches for the whole episode it appears in.
+
+   **Every other word a photo can show counts too**, wherever the model filed it. The head noun
+   leads, and each picture's caption has to show the rest: "the city at night" is a city AND a
+   night, "a dog on the sofa" needs both. WordNet's other names count ("a snowy street" is snow).
+
+   | The other word | What it does |
+   |---|---|
+   | a thing, a place, the weather ("on the beach", "in the rain") | the caption must show it |
+   | a time of day ("at night") | the caption must show it, unless none of your captions ever writes it |
+   | a noun before a noun ("birthday cakes") | the caption must show it, once 3 captions say both |
+   | where the camera stood ("from the bridge") | filters nothing |
+   | a trip, holidays, a season, a number, "photos", "our" | never looked for in a caption |
+
+   So "our mountain trip" is filmed by its mountains. When no picture shows everything, there is no
+   film, and the verdict counts what it found: "none of the 14 pictures of horses also show
+   beach". A few make a short film. Nothing gets added to fill it up, and a word that filtered
+   nothing is named in the verdict.
 
    What follows a negation ("no", "without", "sans", "ohne") is read before any of this. The model
    picks which of those words you want left out, they are put in English when they aren't, and
@@ -185,8 +207,9 @@ In October some people mean the winter ahead, but it has no photos.
 Months follow the same rules: "the market in December" is every December, "last July" is the latest
 July that is over.
 
-Two known misses: "every summer since 2019" keeps everything since June 2019, winters included, and
-"the winter garden in 2023" can take "winter" for the time. The `WHEN` line shows both.
+Three known misses: "every summer since 2019" keeps everything since June 2019, winters included, and
+"the winter garden in 2023" can take "winter" for the time, and "trams in the snow" can take the
+snow for winter. The `WHEN` line shows all three.
 
 ## Reading the trace
 
@@ -293,6 +316,8 @@ can't be found, however you phrase it.
   a bad answer; they don't remove it.
 - **The editor still decides the film.** A list of one picture per person is cut to the film's
   length, so not every person is guaranteed a shot, and blurry pictures still lose to sharp ones.
+- **Words are taken as they are.** "The city at night" doesn't find "a village street at night": a
+  town or a street is not a city to the dictionary.
 - **English reads best.** Other languages go through the model and can lose meaning.
 
 Wrong results help: report them as below, and check the

@@ -102,6 +102,17 @@ season; "the lake in summer" is every summer you have, and only the summers. The
 If you name a time it can't date ("the day before the storm"), there is no film: the preview quotes
 the words it didn't get. Write a year, a month or a season instead.
 
+## Saying what
+
+Every word a photo can show counts: "the city at night" needs a city and a night in the caption,
+"sunset on the beach" needs both. When no picture shows all of it, there is no film and the preview
+says what it found instead ("none of the 14 pictures of horses also show beach"). With only a few,
+you get a short film. It never fills up with pictures of half your sentence. A word your captions
+can't tell is named in the preview, because it filtered nothing.
+
+"Our trip in 2024" is the pictures you took away from home that year, and "our mountain trip" is
+its mountains.
+
 ## Leaving things out
 
 Whatever you leave out stays out of every kind of film a sentence can become. "No", "without" and their equivalent in your language exclude rather than require: "landscapes, no humans" drops any picture with a face or a person in its caption (faces nobody had read yet get read from Immich on the spot; a stranger no detector or caption caught can still slip through), "sans les enfants" drops children without requiring them. The word after a negation can take its case form: "без публики" and "bez publiczności" both leave the audience out. A named person works the same way: "without Alex" drops Alex's own pictures. Things work the same way: "Christmas without the dog", "der Flohmarkt ohne Autos". It goes by the caption, so a dog the caption doesn't mention can slip through. Mix a request freely: "with the kids, no rain" keeps the kids and drops the rain, since each clause of your sentence is read on its own.

@@ -78,6 +78,8 @@ PREPOSITIONS = (GLUE - _ARTICLES) | _TIME_PREPOSITIONS
 # Nested scopes, narrowest first: several phrases give the widest one.
 _NESTED = ("home", "home_at_time", "near_home", "anywhere")
 
+FILTERS_NOTHING = "any time: these words filter nothing"
+
 _WHICH_PERSON = "Which of these people does the owner's request mean? Pick one. Return JSON."
 
 
@@ -657,7 +659,7 @@ def settle_undated(when: WhenLink, reading: Reading, asker: Asker) -> WhenLink:
     rule = f"no dates; the model read them as {meaning.split(':')[0]} ({votes}/3)"
     if meaning == PARTICULAR:
         return _unread(when, said, rule)
-    outcome = "any time" if meaning == ANY_TIME else "any time: these words filter nothing"
+    outcome = "any time" if meaning == ANY_TIME else FILTERS_NOTHING
     return replace(when, reasons=(*when.reasons, Reason(said, rule, outcome)))
 
 
@@ -834,6 +836,8 @@ def link_where(
     subject_heads: Collection[str],
     household: Household,
     asker: Asker,
+    *,
+    whose: Sequence[str] = (),
 ) -> WhereLink:
     """Where the request's photos were taken: one voted place per phrase, several combined.
 
@@ -841,11 +845,13 @@ def link_where(
     says no place: the beaches are the subject). Each remaining phrase is one choice between
     the places code built from the homes, voted three times; several phrases are their union,
     so nested places give the widest and home with away gives anywhere. Nothing said is
-    anywhere, asked of no one.
+    anywhere, asked of no one. `whose` are phrases asked whole because they say whose place it
+    is ("in our garden").
     """
-    said = " | ".join(where)
+    said = " | ".join(where or whose)
     heads = {head.lower() for head in subject_heads}
     phrases = [phrase for span in where if (phrase := _beyond_subject(span, heads))]
+    phrases = list(dict.fromkeys((*phrases, *whose)))
     if not phrases:
         rule = "nothing beyond the subject's own nouns" if where else "no place words"
         return WhereLink(reasons=(Reason(said, rule, "anywhere"),))

@@ -21,6 +21,7 @@ from immich_memories.api.models import Asset, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.models.automation import TripsConfig
 from immich_memories.free_text import caption_words
+from immich_memories.free_text.companions import UNSAID, Shown
 from immich_memories.free_text.exclusions import LeftOut
 from immich_memories.free_text.facts import (
     LibraryFacts,
@@ -30,7 +31,7 @@ from immich_memories.free_text.facts import (
     last_pictures,
     occasion_day,
 )
-from immich_memories.free_text.grammar import free_tier, is_about
+from immich_memories.free_text.grammar import free_tier, is_about, subject_head
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPicture, LibraryView
 from immich_memories.free_text.linking import Household, Reason, WhenLink, WhereLink, WhoLink
@@ -117,6 +118,10 @@ class _Funnel:
         # Pictures whose printed text the request names: evidence for the subject by themselves.
         self.anchors: set[str] = set()
         self.printed: tuple[str, ...] = ()
+        # How many pictures of the subject show each other thing asked, and the words the
+        # captions could not tell: both belong in the verdict, so nothing is widened in silence.
+        self.together: list[str] = []
+        self.unsaid = ""
         self.one_occasion = False
         self.occasion: Reason | None = None
         self.day: date | None = None
@@ -188,6 +193,7 @@ def build_pool(
         )
         before = funnel.pictures
         _subject(funnel, translation.subject, names, gone.phrases, lexicon, names_reason)
+        _beside(funnel, translation.subject, lexicon)
         if leaves_out:
             _dated_day(funnel, translation.when, before)
     _company(funnel, translation.who, lexicon, faces)
@@ -352,6 +358,13 @@ def _occasion(
     words = translation.subject.words
     if not words:
         return False
+    # "The church at night" is not whatever else that church's busiest day shows.
+    shown = translation.subject.shown
+    together = [
+        picture
+        for picture in funnel.pictures
+        if all(asked.in_caption(picture.caption or "", lexicon) for asked in shown)
+    ]
     funnel.one_occasion, reason = one_occasion(
         translation.reading.request, translation.subject, lexicon, asker
     )
@@ -359,7 +372,7 @@ def _occasion(
     if not funnel.one_occasion or translation.when.start or translation.when.end:
         return False
     found = occasion_day(
-        funnel.pictures, words, translation.who.anchors, max_gap_days=trips.max_gap_days
+        together or funnel.pictures, words, translation.who.anchors, max_gap_days=trips.max_gap_days
     )
     said = ", ".join(words)
     if found.many:
@@ -631,6 +644,7 @@ def _subject(
     # what the caption is about, never as a place it merely mentions ("a toy on the beach"
     # is no scenery, #2125).
     about |= {p.asset_id for p in funnel.pictures if is_about(p.caption, inferred, excluded)}
+    about |= _shown_beside(funnel.pictures, subject, asked, lexicon)
     kept = [p for p in funnel.pictures if p.asset_id in about or p.asset_id in funnel.anchors]
     rule = "caption grammar: a thing is the caption's subject, a scene counts anywhere"
     if inferred:
@@ -641,6 +655,72 @@ def _subject(
         rule += f"; {other_names_reason.rule}: {other_names_reason.outcome}"
     funnel.keep(
         "subject", kept, Reason(", ".join(phrases), rule, f"captions about {', '.join(phrases)}")
+    )
+
+
+def _shown_beside(
+    pictures: Sequence[LibraryPicture], subject: Subject, asked: Sequence[str], lexicon: Lexicon
+) -> set[str]:
+    """The pictures that show the subject with everything asked beside it, whichever leads.
+
+    "Buckets of flowers at a market" is the flowers at the market, though its grammar is about
+    buckets. A caption led by a person stays out, as everywhere: "a man with a cat" is a man.
+    """
+    if not subject.shown:
+        return set()
+    return {
+        picture.asset_id
+        for picture in pictures
+        if not lexicon.is_human(subject_head(picture.caption) or "")
+        and any(_says(phrase, picture.caption or "", lexicon) for phrase in asked)
+        and all(thing.in_caption(picture.caption or "", lexicon) for thing in subject.shown)
+    }
+
+
+def _says(phrase: str, caption: str, lexicon: Lexicon) -> bool:
+    words = [Shown(word, frozenset({word, _head(word, lexicon)})) for word in words_of(phrase)]
+    return all(word.in_caption(caption, lexicon) for word in words)
+
+
+def _beside(funnel: _Funnel, subject: Subject, lexicon: Lexicon) -> None:
+    """Keep the pictures whose caption also shows each other thing the request asks to see.
+
+    Too few is a short film and none is no film, both said: a picture of only the head noun is
+    not what was asked. What the captions cannot tell filters nothing, and the verdict says it.
+    """
+    heads = ", ".join(subject.main)
+    for asked in subject.shown:
+        before = funnel.pictures
+        others = [
+            phrase
+            for phrase in (*subject.main, *subject.extent)
+            if asked.of and not _belongs(phrase, asked.of, lexicon)
+        ]
+        free = {p.asset_id for p in free_tier(before, others, lexicon)} if others else set()
+        kept = [
+            picture
+            for picture in before
+            if picture.asset_id in funnel.anchors | free
+            or asked.in_caption(picture.caption or "", lexicon)
+        ]
+        rule = "every other word a photo can show must be in its caption too"
+        if kept or before:
+            of = f"{len(before)} pictures" + (f" of {heads}" if heads else "")
+            found = f"{len(kept)} of the {of}" if kept else f"none of the {of}"
+            funnel.together.append(f"{found} also show {asked.word}")
+        funnel.keep(f"with {asked.word}", kept, Reason(asked.word, rule, f"shows {asked.word}"))
+        heads = f"{heads} and {asked.word}" if heads else asked.word
+    if unsaid := subject.beside.unsaid:
+        funnel.unsaid = f"{', '.join(unsaid)} filtered nothing: {UNSAID}"
+
+
+def _belongs(phrase: str, heads: Sequence[str], lexicon: Lexicon) -> bool:
+    word = _head(phrase, lexicon)
+    return any(
+        word == _head(head, lexicon)
+        or word in lexicon.derived_nouns(head)
+        or any(word == relative.word for relative in lexicon.relatives(head))
+        for head in heads
     )
 
 
@@ -666,6 +746,10 @@ def _verdict(
     else:
         verdict = THIN if len(kept) < THIN_BELOW and not funnel.computed else POSSIBLE
         why = f"{len(kept)} pictures in the pool; searched {path}"
+    if funnel.together and verdict != POSSIBLE:
+        why = f"{'; '.join(funnel.together)}; {why}"
+    if funnel.unsaid:
+        why = f"{funnel.unsaid}; {why}"
     return Pool(
         pictures=tuple(kept),
         funnel=tuple(funnel.steps),

@@ -16,7 +16,8 @@ from immich_memories.free_text.lexicon import Lexicon
 # tense verbs are listed because a small captioner writes "A child rides a toy car".
 _SUBJECT_ENDS = re.compile(
     r"\b(is|are|was|were|sits|sit|sitting|stands|standing|lies|lying|lays|laying|rests|resting|"
-    r"with|on|in|at|near|next|inside|under|behind|beside|by|against|holding|holds|filled|"
+    r"with|on|in|at|near|next|inside|under|behind|beside|by|against|over|above|below|across|"
+    r"along|among|between|during|holding|holds|filled|"
     r"displays|displayed|shows|showing|parked|driving|riding|walking|covered|surrounded|"
     r"featuring|that|which|while|as|from|into|through|rides|drives|plays|walks|runs|looks|hugs|"
     r"carries|pushes|pulls|eats|drinks|sleeps|jumps|climbs|poses|smiles|waves|hangs|leans|"
