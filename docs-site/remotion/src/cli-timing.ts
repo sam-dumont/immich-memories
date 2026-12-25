@@ -2,9 +2,9 @@
 // command starts at in cli-demo.mp4. Do not edit; re-record instead.
 export const CLI_TIMING = {
   generate: 1.2,
-  story: 36.59,
-  why: 40.15,
-  whyNot: 44.21,
-  open: 48.54,
-  end: 54.18,
+  story: 64.62,
+  why: 68.17,
+  whyNot: 73.26,
+  open: 77.56,
+  end: 83.12,
 } as const;

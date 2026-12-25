@@ -1,16 +1,13 @@
 ---
 title: What's new in 1.2
-sidebar_label: 1.2 (release candidate)
+sidebar_label: '1.2'
 description: What you can do in Immich Memories 1.2 that you couldn't in 1.1, one line per feature, with a link to each.
 ---
 
 # What's new in 1.2
 
-:::info 1.2.0 is a release candidate
-1.2.0 isn't final yet: release candidates are out, and this list can still change before the release.
 Coming from 1.1? Read [Upgrading from 1.1 to 1.2.0](../run/maintenance/upgrading.md#from-11-to-120)
-first: a few defaults moved.
-:::
+first: back up the store, and a few defaults moved.
 
 1.2 is about the edit: how shots share the screen, join and sit on the music.
 
@@ -65,6 +62,9 @@ first: a few defaults moved.
 - **Special days have a name without a model.** The holiday or the date ("Christmas · 2021"), in the
   film's language. [Titles and language](../make/titles-maps-music.md#titles-and-language)
 
+- **One way to write a day.** Titles and captions put the day first: "21 July", in English too, and the
+  way each language does it elsewhere. [Titles and language](../make/titles-maps-music.md#titles-and-language)
+
 ## Automation
 
 - **One film per trip.** A trip and the album you made of it no longer both get a film, and neither do two albums
@@ -76,8 +76,10 @@ first: a few defaults moved.
 - **No more two-photo films nobody asked for.** When a candidate's cut comes out too thin, the nightly run
   tries its next one, up to three. [When a film comes out too thin](../make/automate.md#when-a-film-comes-out-too-thin)
 - **Bigger films first.** The nightly film used to prefer what was new that day, so On This Day came every few
-  days and an old trip hardly ever. Now On This Day comes once a week, a special day or a holiday comes while it's still that time of year, and other nights go to the fullest film still
-  waiting, however old. Short films wait for a night with nothing bigger.
+  days and an old trip hardly ever. Last month, a birthday and the season that just ended still come first.
+  Then On This Day comes once a week, a special day comes around its date and a holiday within 10 days or
+  not at all, and other nights go to the fullest film still waiting, however old. Short films wait for a
+  night with nothing bigger.
   [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
 - **On This Day is about the day.** Pictures of the date come first, the days beside it only fill what's
   missing. [On this day](../reference/film-types.mdx#on-this-day)
@@ -93,11 +95,18 @@ A film from a sentence can still get your request wrong: preview it first.
 - **Seasons and months.** "This winter" is one winter, "the lake in summer" is every summer and only the
   summers. A time it can't date makes no film, and the preview quotes the words.
   [Saying when](../make/free-text.md#saying-when)
+- **A season follows the calendar.** "Summer" in a sentence is 21 June to 22 September; a season film
+  keeps its three whole months. A year you write is closed at both ends, so "from 2022 to 2024" stops on
+  31 December 2024. [Seasons, months and years](../reference/sentence-parser.md#seasons-months-and-years)
+- **People by role, in every language.** "Mon fils" finds the same person as "my son". When nobody has
+  the role, there is no film and the preview says so. "Nobody in the photos" checks the faces, in every
+  language too. [Saying who](../make/free-text.md#saying-who)
 - **Every word counts.** "Sunset on the beach" needs a sunset and a beach. When no picture shows both,
   there is no film and the preview says what it found. [Saying what](../make/free-text.md#saying-what)
 - **What you leave out stays out.** "Without Alex" or "no cars" holds for every kind of film a sentence can
   become. [Leaving things out](../make/free-text.md#leaving-things-out)
-- **Less memory on a big library.** A request no longer keeps the preview of every picture in memory.
+- **Less work on a big library.** A request reads Immich's timeline once, and no longer keeps the preview
+  of every picture in memory.
 
 ## Setup and platforms
 
@@ -128,6 +137,8 @@ A film from a sentence can still get your request wrong: preview it first.
   [Troubleshooting](../reference/troubleshooting.md)
 - **Make it anyway stays with its film.** After a reload the form still holds the refused request, with
   the box unticked, and changing the form takes the box away. [The web UI](../make/web-ui.mdx)
+- **Shots at their real times.** The run page and `runs story` list a finished film's shots when the film
+  plays them, maps and cuts on the beat included. [Runs](../make/cli/runs.md)
 - **Runs names the album** a film was made from, and the player has **Use this track** for the track you
   just previewed.
 - **Reasons in your language.** A refused cut says why, with the log folded under it, and so does every

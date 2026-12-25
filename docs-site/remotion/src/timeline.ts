@@ -1,4 +1,4 @@
-import { FILM_PICTURES_END, SHOTS } from "./fixture.ts";
+import { SHOTS } from "./fixture.ts";
 
 // Frames at 30 fps. The composition and the hero recipe read this same edit.
 export const FPS = 30;
@@ -43,12 +43,11 @@ export const TOTAL_FRAMES = cursor;
 export const MUSIC_FADE_START = SCENE_START.closing;
 export const MUSIC_FADE_END = TOTAL_FRAMES - 15;
 
-// The last stretch of the film's pictures, at normal speed, ending on a photograph: the
-// film ends on a blurred card, and the demo holds its final picture before the closing
-// frame rather than cutting off a moving image. Where that is moves with every re-cut, so
-// the exporter measures it (FILM_PICTURES_END).
+// A stretch of the film at normal speed, whole shots only: Lou and Pat's visit, the two
+// portrait shots of Kit side by side, the sunset, then the cliff the closing frame dissolves
+// from. Find it again by eye in output-preview.mp4 after every re-cut.
 export const OUTPUT_PLAY_FRAMES = 375;
-export const OUTPUT_FROM = Math.max(0, FILM_PICTURES_END - OUTPUT_PLAY_FRAMES / FPS);
+export const OUTPUT_FROM = 30.5;
 // The page's player opens on the film's first picture, ahead of the shots the revision
 // swapped and removed.
 export const PLAYER_FROM = SHOTS[0].start;

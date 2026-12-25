@@ -87,7 +87,7 @@ That choice selects the subject; the normal editor still chooses the shots. Trip
 
 Besides those, it can propose the season that just ended, a holiday your pictures show you keep (the day stands out from the days around it in at least three years), across every year you photographed it, a new or grown album (as a trip, when [that is what it holds](../reference/film-types.mdx#an-album-that-is-a-trip)), and months that never got a film. It films the last month of each person close to you, and weighs birthdays and spotlights by how close each person is, so a trip outranks the birthday of someone who isn't close to you. Each is a switch under `automation:` in the [config reference](../reference/config-reference.md#automation); the [automation reference](../reference/automation-contract.md#how-it-picks-one-memory) lists the thresholds. A season needs your home base, since the hemisphere comes from it.
 
-<ThemedScreenshot name="suggestions" alt="Suggestions: the most recent month and a new album never filmed, each with Check eligibility and Run this suggestion, and why the others were skipped" />
+<ThemedScreenshot name="suggestions" alt="Suggestions: the most recent month with its 1,131 pictures, Check eligibility and Run this suggestion, and a closed list of why the others were skipped" />
 
 ### When a film comes out too thin
 

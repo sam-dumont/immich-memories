@@ -15,8 +15,8 @@ Nothing here runs a model: rerun it after a new recording or a new render.
 
 from __future__ import annotations
 
+import itertools
 import json
-import re
 import subprocess
 import tempfile
 from collections import Counter
@@ -42,12 +42,17 @@ ORDER = (
     "album",
     "special_day",
 )
-# A frame past the opening title and inside the cut, at this share of the film.
-POSTER_AT = 0.3
-# One line of `runs story`: start, day, kind, seconds.
-_SHOT = re.compile(
-    r"^\s+(?P<min>\d+):(?P<sec>\d\d)\s+\d{4}-\d\d-\d\d\s+\w+\s+(?P<len>[\d.]+) s", re.M
-)
+# Frames looked at a second, the contrast under which one is a fade, and the difference under
+# which two show the same picture (grey levels, 0-255).
+SAMPLES = 4
+FLAT = 25
+SAME = 24
+# A photo always moves a little; under this a frame is a town's name on its map, held or barely
+# moving. The first tile may show one, the others go to pictures.
+HELD = 1.5
+# The opening title and the closing fade, which no poster shows.
+TITLE_SECONDS = 3.0
+ENDING_SECONDS = 3.0
 # The reasons the panel names; the rest are summed as "other reasons".
 TOP_REASONS = 3
 
@@ -71,32 +76,58 @@ def _frame(film: Path, at: float, target: Path) -> None:
     )  # fmt: skip
 
 
-def _shot_middles(story: str) -> list[float]:
-    """The middle second of every shot `runs story` lists."""
-    return [int(m["min"]) * 60 + int(m["sec"]) + float(m["len"]) / 2 for m in _SHOT.finditer(story)]
+def _still_moments(film: Path, seconds: float, count: int) -> list[float]:
+    """`count` seconds spread over the film, each on a picture that is standing still.
+
+    Read from the film, not from `runs story`: its times leave out the maps between towns and
+    what the beat moved, so on a trip they fall in a dissolve or on a map in flight.
+    """
+    import numpy as np
+
+    width, height = 64, 36
+    raw = subprocess.run(  # noqa: S603, S607 - our own film, fixed argv
+        ["ffmpeg", "-v", "error", "-i", str(film), "-vf",
+         f"fps={SAMPLES},scale={width}:{height},format=gray", "-f", "rawvideo", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout  # fmt: skip
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, height, width).astype(np.float32)
+    moved = np.abs(np.diff(frames, axis=0)).mean(axis=(1, 2))
+    # A frame moves as much as the livelier of its two neighbours says.
+    motion = np.maximum(np.append(moved, moved[-1]), np.append(moved[0], moved))
+    motion[frames.std(axis=(1, 2)) < FLAT] = np.inf
+    edges = np.linspace(TITLE_SECONDS, seconds - ENDING_SECONDS, count + 1)
+    picks: list[int] = []
+    for start, end in itertools.pairwise(edges):
+        window = np.arange(int(start * SAMPLES), min(int(end * SAMPLES), len(frames)))
+        cost = motion[window].copy()
+        if picks:
+            cost[cost < HELD] = np.inf
+        for pick in picks:
+            cost[np.abs(frames[window] - frames[pick]).mean(axis=(1, 2)) < SAME] = np.inf
+        picks.append(int(window[int(cost.argmin())]))
+    return [pick / SAMPLES for pick in picks]
 
 
-# Shots per contact sheet, as (columns, rows), by how many shots the film has.
-_GRIDS = ((1, (1, 1)), (2, (2, 1)), (4, (2, 2)), (6, (3, 2)))
+# The contact sheet's (columns, rows), by how many shots the film has at least.
+_GRIDS = ((6, (3, 2)), (4, (2, 2)), (2, (2, 1)), (1, (1, 1)))
 TILE = (426, 240)
 
 
 def _grid(shots: int) -> tuple[int, int]:
-    return next((grid for most, grid in _GRIDS if shots <= most), _GRIDS[-1][1])
+    return next(grid for least, grid in _GRIDS if shots >= least)
 
 
-def _poster(film: Path, story: str, seconds: float, target: Path) -> None:
-    """A contact sheet of the film: one frame from each of its shots, spread across it.
+def _poster(film: Path, shots: int, seconds: float, target: Path) -> None:
+    """A contact sheet of the film: frames from different shots, spread across it.
 
     It shows what the run made of the period at a glance (many moments, one film) where a
     single frame would make one face stand for the whole film.
     """
     from PIL import Image, ImageOps
 
-    middles = _shot_middles(story) or [seconds * POSTER_AT]
-    columns, rows = _grid(len(middles))
-    count = columns * rows
-    picks = [middles[round(i * (len(middles) - 1) / max(count - 1, 1))] for i in range(count)]
+    columns, rows = _grid(shots)
+    picks = _still_moments(film, seconds, columns * rows)
     sheet = Image.new("RGB", (columns * TILE[0], rows * TILE[1]), "black")
     with tempfile.TemporaryDirectory() as scratch:
         for n, at in enumerate(picks):
@@ -127,7 +158,7 @@ def film_facts(name: str) -> dict[str, Any] | None:
     projection = json.loads((folder / "render-projection.json").read_text())
     eligibility = next(p for p in trace["editorial_passes"] if p["name"] == "source-eligibility")
     seconds = _seconds(film)
-    _poster(film, (folder / "story.txt").read_text(), seconds, POSTERS / f"{name}.jpg")
+    _poster(film, len(projection["selected_ids"]), seconds, POSTERS / f"{name}.jpg")
     return {
         "memory_type": name,
         "title": run.get("title"),

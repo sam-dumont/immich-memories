@@ -36,6 +36,56 @@ line to the run log. It is off by default because it is a call to GitHub; the
 
 ## From 1.1 to 1.2.0
 
+### Back up the store first: 1.1 can't open it afterwards
+
+1.2.0 adds a column to the store, for the time each shot plays in a finished film. The app does it by
+itself the first time it opens the store, and nothing you have is rewritten. But 1.1.2 and older, and
+the 1.2.0 candidates up to rc.3, don't start on that store: they stop with `Can't locate revision
+identified by '0020_run_shot_times'`.
+
+The app makes no backup by itself, so make one before you upgrade:
+
+```bash
+immich-memories store backup
+```
+
+Going back to 1.1 means restoring that backup ([Rollback](#rollback)). What you made since then is
+lost from the store; the films themselves stay where they are.
+
+### Automatic films come in a new order
+
+If automation is on, expect other films than before, from the first night. What has its time now still
+comes first: last month, a birthday, the season that just ended. After that:
+
+- a special day or a holiday comes once a week at most. A holiday film is made 5 to 10 days after the
+  holiday, or not at all; it could come up to a year late;
+- On This Day comes once a week. It used to come about every fourth night;
+- every other night goes to the fullest film still waiting, however old. The first one can be a trip
+  from ten years ago;
+- a film expected to run under 45 seconds waits for a night with nothing bigger, and one of 5 minutes
+  or more comes once a week.
+
+`auto suggest` and the Suggestions page list the new order, with what gave each film its place. There
+is nothing to set. See [How it picks one memory](../../make/automate.md#how-it-picks-one-memory).
+
+### Titles write the day first
+
+An English title now says "21 July", like the captions already did, where On This Day and special days
+said "July 21". A holiday you give as a date also changes in German, Czech, Spanish, Portuguese,
+Japanese, Chinese and Korean, to the way that language writes a day. File names don't change, and
+films you already have keep their title.
+
+### `runs story` gives the film's own times
+
+For a film made from 1.2.0 on, `runs story`, `runs why` and the run page show when each shot really
+plays, with the maps, the shared screens and the cuts moved onto the beat counted. The times used to
+be an estimate, 7 seconds off at the end of a one-minute film and well over a minute off on a trip with maps.
+`runs story` writes "about" only when it has no recorded times: a cut you haven't rendered, or a film
+from before.
+
+If a script reads the output of the command line: an error, a warning or a hint now stays on one line
+when it goes to a pipe or a file, where it was broken at 80 columns.
+
 ### Films are dated by what they are about
 
 An uploaded film used to carry the date of its newest clip, so an On This Day film made this

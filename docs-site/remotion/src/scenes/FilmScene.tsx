@@ -18,7 +18,7 @@ import { CUT_CONTENT_BUDGET } from "../fixture";
 
 /**
  * The render is done: the panel says so, and the film plays on the page. It
- * starts on the birthday candles, a stretch the revision did not touch.
+ * starts on its first picture, a stretch the revision did not touch.
  */
 
 // The film element's top, from the top of the page, once the job panel above it has finished.

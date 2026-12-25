@@ -3,23 +3,23 @@
   "policy": {
    "target_seconds": 105.0,
    "memory_type": "person_spotlight",
-   "title_settings_json": "{\"divider_mode\":\"month\",\"enabled\":true,\"ending_duration\":7.0,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":true,\"title_duration\":3.5}",
+   "title_settings_json": "{\"divider_mode\":\"month\",\"enabled\":true,\"ending_duration\":2.5,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":true,\"title_duration\":3.5}",
    "transition": "smart",
    "transition_duration": 0.5,
    "version": "editorial-timing-overlap-v2"
   },
   "timeline": {
    "target_duration": 105.0,
-   "content_budget": 96.95,
-   "title_budget": 10.5,
+   "content_budget": 102.0,
+   "title_budget": 6.0,
    "title_duration": 3.5,
-   "ending_duration": 7.0,
+   "ending_duration": 2.5,
    "divider_duration": 2.0,
    "max_dividers": 0,
    "divider_policy": "all",
    "eligible_dividers": 0,
    "soft_max_duration": 115.0,
-   "transition_budget": 2.4499999999999997,
+   "transition_budget": 3.0,
    "divider_month_keys": []
   },
   "source_ids": [
@@ -27,15 +27,15 @@
    "birthday-stairs",
    "birthday-sofa-film",
    "cast-0707-kit-and-the-neighbours-rabbi",
-   "cast-0708-climbing-the-fence",
-   "home-0710-sofa"
+   "cast-0708-climbing-the-fence"
   ],
-  "sha256": "5798adf957325733fb014dd246010a01e772c6499a959081cd8ffec7e9f377bb"
+  "sha256": "aa2929307c864c29c76d708e517a556132f759d427dcc7047103a0ebbfafcc03"
  },
+ "orientation": "landscape",
  "story": {
   "version": "story-first-selection-v7-prepared-candidates",
-  "slots": 25,
-  "thesis": "Kit's birthday, then Lou and Pat's visit",
+  "slots": 31,
+  "thesis": "",
   "priorities": [],
   "episodes": [
    {
@@ -74,7 +74,7 @@
      "2025-07-05"
     ],
     "places": [
-     "Ixelles"
+     "Pentagon"
     ],
     "trip": null
    },
@@ -155,64 +155,28 @@
     "trip": null
    },
    {
-    "episode": "S003",
-    "title": "Days at home, 10–11 July",
+    "episode": "S002",
+    "title": "Days at home, 8–11 July",
     "role": "texture",
     "weight": "glimpse",
     "gate": "background",
     "purpose": "Ordinary days at home",
-    "day": "2025-07-10",
-    "seen": {
-     "days": 2,
-     "moments": 5,
-     "pictures": 8,
-     "favourites": 0
-    },
-    "day_episodes": [
-     "R009",
-     "R010"
-    ],
-    "units": 8,
-    "depicted_moments": 4,
-    "groups_offered": 4,
-    "granted": 1,
-    "chosen": [
-     "M020:cg"
-    ],
-    "funded_by": "quality",
-    "sparse_quality_reason": "The household's period is mostly indicator-less; funded by this week's best picture",
-    "kind": "story",
-    "occasion": null,
-    "people": [
-     "Kit"
-    ],
-    "days": [
-     "2025-07-10",
-     "2025-07-11"
-    ],
-    "places": [],
-    "trip": null
-   },
-   {
-    "episode": "S002",
-    "title": "Tuesday 8 July",
-    "role": "texture",
-    "weight": "glimpse",
-    "gate": "background",
-    "purpose": "A day at home, Tuesday 8 July",
     "day": "2025-07-08",
     "seen": {
-     "days": 1,
-     "moments": 3,
-     "pictures": 3,
+     "days": 4,
+     "moments": 9,
+     "pictures": 12,
      "favourites": 0
     },
     "day_episodes": [
-     "R008"
+     "R008",
+     "R009",
+     "R010",
+     "R011"
     ],
-    "units": 3,
-    "depicted_moments": 3,
-    "groups_offered": 3,
+    "units": 12,
+    "depicted_moments": 8,
+    "groups_offered": 8,
     "granted": 1,
     "chosen": [
      "M015:cg"
@@ -226,7 +190,7 @@
     ],
     "days": [
      "2025-07-08",
-     "2025-07-08"
+     "2025-07-11"
     ],
     "places": [],
     "trip": null
@@ -242,13 +206,12 @@
    "kept_without_standing": 0
   },
   "sparse_quality": {
-   "share": 0.8,
+   "share": 0.75,
    "threshold": 0.6666666666666666,
    "promoted": [
     "S001",
     "S002-2025-07-07",
-    "S002",
-    "S003"
+    "S002"
    ],
    "left_short": []
   }
@@ -257,34 +220,36 @@
   "cast-0701-kit-lining-up-the-chocolate": "its story earned fewer shots than it has moments",
   "home-0702-kit-stuffie": "its story earned fewer shots than it has moments",
   "home-0702-kit-beanbag": "its story earned fewer shots than it has moments",
-  "cast-0703-kit-s-paper-octopus": "its story earned fewer shots than it has moments",
   "cast-0703-painting-with-the-watercolou": "its story earned fewer shots than it has moments",
+  "cast-0703-kit-s-paper-octopus": "its story earned fewer shots than it has moments",
   "home-0703-baking": "its story earned fewer shots than it has moments",
   "cast-0703-cutting-out-shapes-at-the-ta": "its story earned fewer shots than it has moments",
   "cast-0704-kit-digging-on-the-beach": "its story earned fewer shots than it has moments",
   "home-0704-fountain": "its story earned fewer shots than it has moments",
   "forest-0706-pat-02": "its story earned fewer shots than it has moments",
   "forest-0706-picnic": "its story earned fewer shots than it has moments",
+  "cast-0708-kit-in-the-dungarees": "its story earned fewer shots than it has moments",
+  "home-0708-ice-cream-bike": "its story earned fewer shots than it has moments",
+  "live-fountain": "its story earned fewer shots than it has moments",
   "cast-0710-kit-waving-in-the-yellow-dre": "its story earned fewer shots than it has moments",
   "cast-0710-kit-reading-on-the-rug": "its story earned fewer shots than it has moments",
-  "cast-0710-kit-grinning": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes",
+  "home-0710-sofa": "its story earned fewer shots than it has moments",
+  "cast-0710-kit-grinning": "its story earned fewer shots than it has moments",
   "cast-0711-kit-by-the-window": "its story earned fewer shots than it has moments",
   "cast-0711-kit-with-the-braid": "its story earned fewer shots than it has moments",
   "cast-0711-kit-and-the-lollipop": "its story earned fewer shots than it has moments",
-  "cast-0711-sparklers-in-the-garden": "its story earned fewer shots than it has moments",
-  "cast-0708-kit-in-the-dungarees": "its story earned fewer shots than it has moments",
-  "home-0708-ice-cream-bike": "its story earned fewer shots than it has moments"
+  "cast-0711-sparklers-in-the-garden": "its story earned fewer shots than it has moments"
  },
  "period_evidence": [],
- "content_cap_seconds": 96.95,
+ "content_cap_seconds": 102.0,
  "duration_realization": {
   "requested_seconds": 105.0,
-  "content_budget_seconds": 96.95,
-  "selected_content_seconds": 25.0,
-  "shortfall_seconds": 71.95,
-  "near_target_tolerance_seconds": 14.54,
+  "content_budget_seconds": 102.0,
+  "selected_content_seconds": 21.0,
+  "shortfall_seconds": 81.0,
+  "near_target_tolerance_seconds": 15.3,
   "accepted_shortfall_fraction": 0.15,
-  "requested_picture_slots": 25,
+  "requested_picture_slots": 30,
   "status": "editorial_shortfall"
  },
  "motion_shaves": 0,
@@ -311,8 +276,8 @@
   "scope": "cached preview hashes within one story or one day; no model comparison",
   "maximum_hash_distance": 6,
   "pairs_compared": 3,
-  "input_carriers": 6,
-  "output_carriers": 6,
+  "input_carriers": 5,
+  "output_carriers": 5,
   "removals": [],
   "replaced_from": {},
   "kept_only_shots": [],
@@ -322,23 +287,24 @@
   "scene": {
    "similarity": 0.65,
    "window_days": 14,
-   "pairs_compared": 12,
+   "pairs_compared": 7,
    "unavailable": []
   },
   "status": "complete"
  },
  "thumbnail_metrics": {
-  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.0.0-numpy-2.4.2",
+  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.1.0-numpy-2.4.6",
   "hash_size": 8,
-  "requests": 38,
-  "cache_hits": 38,
+  "requests": 42,
+  "cache_hits": 42,
+  "memory_hits": 42,
   "hashes_computed": 0,
   "unavailable": 0,
-  "preview_bytes": 5035867,
-  "wall_seconds": 0.006,
+  "preview_bytes": 5674353,
+  "wall_seconds": 0.014,
   "preview_acquisition": {
    "fetch_attempts": 0,
-   "cache_hits": 26,
+   "cache_hits": 27,
    "download_bytes": 0,
    "unavailable": 0,
    "fetch_seconds": 0.0,
@@ -346,10 +312,10 @@
   }
  },
  "planning_scope": {
-  "anchors": 16,
+  "anchors": 17,
   "picture_ladders_read": 0,
   "source_assets": 1131,
-  "selected_carriers": 6
+  "selected_carriers": 5
  },
  "semantic_reuse": "exact-request-gateway; parsed files are per-run audit only",
  "worthiness_review": {},
@@ -365,7 +331,7 @@
  },
  "shareability": {
   "audience": "family",
-  "checked": 6,
+  "checked": 5,
   "tightened": [],
   "substituted": [],
   "dropped": [],
@@ -375,69 +341,93 @@
   "check_policy": "all-captioned-carrier-members-v1",
   "verdicts": {
    "birthday-superheroes": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-stairs": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.002"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.002",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-sofa-film": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "cast-0707-kit-and-the-neighbours-rabbi": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.001"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.001",
+    "finding": "none",
     "evidence_key": ""
    },
    "cast-0708-climbing-the-fence": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
-    "evidence_key": ""
-   },
-   "home-0710-sofa": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
-    "parsed": true,
-    "missing_members": [],
-    "activity": null,
-    "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    }
   },
@@ -446,6 +436,7 @@
   "anchors_without_shareable_picture": [],
   "judgment_requests": 0
  },
+ "softness": {},
  "carrier_source_exclusions": {
   "policy": "screen-document-carrier-v1",
   "sources": {
@@ -456,97 +447,102 @@
  "lineage": {
   "episode_readings": [
    {
-    "group_id": "episode-v1-b6822c36e9edcf377372ccc7a91ae3555d0b521c8a57be15fbd11042a9c53b0d",
+    "group_id": "episode-v1-6fea7fb85404bf37475dfb164dbd6bd24401f425b1cc605003dd9d127a319f4b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-49d7312f621ea4957e4f46cd3ab5ecc55e72d52b77c81feacb77066527d6788a",
+    "group_id": "episode-v1-29e2921a39a34442bd3481156b6740cc431d3c5b972789699242edf3dee15a21",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-40e440697e75ca8e0cf08c7493ad38b9f4aa32076b93660a5e52c145622d19de",
+    "group_id": "episode-v1-061ff3ababe5e1435f0f2e9b06bb66082885295466a7d4df853e3706a6f66c96",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-6490e1585c50fbc76f3bb2ae1f470a04600ffd2373e6d77d1388f4dc44d85822",
+    "group_id": "episode-v1-be70fe9d2c296af576b6a4146179c8693ff61d6d4d6f5f35563577a8da8fce40",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1136f060b13fe1f64d8255846f1c28d0dbf0dac246cd2772e34600234d7e6d6c",
+    "group_id": "episode-v1-31a748e7d736bdaf3b1cf7e56dc85aac1b6c1a175ab2b5a4ba51167300b37464",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-4ddadd3db5e1833500ec469c42ae45393358a03ac31d0ea31c122fa6c9f40038",
+    "group_id": "episode-v1-942cd1f7b260c22ec61511f3953f10dabbd9dd64be9c984fa68a1742cc84ee17",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-af8f183c48211896d8d80e1b516a346a2a42fbfdbc5bdb5d5a022baa37b138c1",
+    "group_id": "episode-v1-4f81cdfcc62cdca541f15cd7a853c0e186ff7ebc88a5533500892a81d8a6dc2f",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3893f179d587c69db15571b476fa6ebb6b1b673c486de5bafaa216cb30d0cc95",
+    "group_id": "episode-v1-e5b3e9060fa4e6b67b1ad60bc2e5b18eecd0277d054616a5d6b3524fa42e04a6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-7dfb9058913b5e0dc5612770eeb88184c5be7eb84cf1a2b5fd56e7c071a69dd9",
+    "group_id": "episode-v1-c961bb7e63fe152e0c83e2eb4fc9f497bf122a74666bf805f3fdd5ea00902c52",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-7743c77997b8fe7aa4c615df16aabcab6f7fdfe1319dd6b0670faf52eb959e36",
+    "group_id": "episode-v1-c06d962493a6421af02bb16040309f8836207aed0b35273334d7ca29ebaddde6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1470acdda20c6d446ffbd93b86505e8e6b7dd7c3759535eaa2b6ac4eef58a82d",
+    "group_id": "episode-v1-e2c04cf3d56afbbfe5bd2c32c9b541041e019c4122434c713befe81d2d829739",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1c461a58c26ac7fd22812f317272ba13b02e1df86f8c5922ff5b47bc8a363a90",
+    "group_id": "episode-v1-2aafc965292bdadc4154293c60e4df9d8fa5faa95f3a5ded935dc8d8ac4e4570",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f0c619be25dfd820c64d0aa2b1afe6a9d2d2a6af79689cb03ba1d3e840c71d8d",
+    "group_id": "episode-v1-5f569f26debdd024be9520129a5e03f4a5efbcd20a26478dbc2002d809f3651c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f37fac5a0402e31ad130fe43c0f1f7e609197fd7ba956ea674d895b607ba2431",
+    "group_id": "episode-v1-e86684569e2991c6e2d0f7fe79aeca36ac7a3ccf40cd477b64155f978d7d986c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-df208ba87912992955363da87b49feacc6770278b680d339cde322520546dc9e",
+    "group_id": "episode-v1-3e393beeb2179d3561df233782fb57b15ab8592fa385e367a23b286cbb5241c4",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f5d67029149458354e43e065da44dc6f97d727a35f0fc7265ee5e8113099bce4",
+    "group_id": "episode-v1-e42344869d49e0fbacd60b33dc72438518b0bcc135353dfa4a1f562df2a8b6cc",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-56c7779251c9909849f3cf0fd169e7191d7e5fc621ebea42198a47bed5f27d95",
+    "group_id": "episode-v1-2d1d1a80b0125cab36ee61d19395c1786fbdcccd3e61dd529782b3feb023854a",
+    "producer_key": "",
+    "evidence_key": ""
+   },
+   {
+    "group_id": "episode-v1-c40cea33e4ac64f0eb4aba9200d1bd0e14bbf3fe315bdbebf8721eedf4701161",
     "producer_key": "",
     "evidence_key": ""
    }
   ],
-  "eligible_ids_sha256": "7165d320c7c881418bf056f432ed0e87543e288a7d12bccf19eeed9e2f3b330e",
+  "eligible_ids_sha256": "3c51e0790873a2d3e0e49b29893041436a713663f295a4619dbe3ebf358f6f37",
   "sources": "conserved production workprint, no refetch",
   "render_policy": {
    "allow_live_motion": true
@@ -568,7 +564,8 @@
   "F13": 2,
   "F14": 2,
   "F15": 2,
-  "F16": 2
+  "F16": 2,
+  "F17": 2
  },
  "worthy_reasons": {
   "F01": "No occasion indicator in available facts",
@@ -586,44 +583,42 @@
   "F13": "No occasion indicator in available facts",
   "F14": "No occasion indicator in available facts",
   "F15": "No occasion indicator in available facts",
-  "F16": "No occasion indicator in available facts"
+  "F16": "No occasion indicator in available facts",
+  "F17": "No occasion indicator in available facts"
  },
  "beats": [
   "Kit's birthday",
   "Lou and Pat's visit",
   "Days at home, 1–6 July",
-  "Days at home, 10–11 July",
-  "Tuesday 8 July"
+  "Days at home, 8–11 July"
  ],
  "threads": {
   "headings": [
    "Kit's birthday",
    "Lou and Pat's visit",
    "Days at home, 1–6 July",
-   "Days at home, 10–11 July",
-   "Tuesday 8 July"
+   "Days at home, 8–11 July"
   ],
   "beats": [
    "Kit's birthday",
    "Lou and Pat's visit",
    "Days at home, 1–6 July",
-   "Days at home, 10–11 July",
-   "Tuesday 8 July"
+   "Days at home, 8–11 July"
   ],
   "memory_worthy": {},
   "synthesis": {
-   "thesis": "Kit's birthday, then Lou and Pat's visit"
+   "thesis": ""
   }
  },
  "status": "selection-awaiting-owner-review-not-rendered",
  "intent_report": {
   "status": "ok",
   "requested_seconds": 105.0,
-  "usable_seconds": 25.0,
-  "shortfall_seconds": 80.0,
+  "usable_seconds": 21.0,
+  "shortfall_seconds": 84.0,
   "reason": null,
   "coverage": {
-   "scope": 6
+   "scope": 5
   },
   "violations": []
  },
@@ -641,9 +636,9 @@
   ]
  },
  "target_seconds": 105.0,
- "slots_total": 25,
- "cap_per_anchor": 29,
- "wall_sha256": "806c524c1125f57b6c6b097dc137ac1e6ae028922d5f2fa1628aa61d789e9533",
+ "slots_total": 30,
+ "cap_per_anchor": 35,
+ "wall_sha256": "5ae04bbdd2f33698b2904f186dfecfa375edb2f8a9c88fe7bb3619f0e81a80f2",
  "families": {
   "rule": {
    "same_day": true,
@@ -653,8 +648,8 @@
    "fallback_without_gps": "shared place id or none",
    "interleaved_episodes_unioned": false
   },
-  "episodes_before": 18,
-  "families_after": 16,
+  "episodes_before": 19,
+  "families_after": 17,
   "interleave_merges": 0,
   "merged_families": {
    "E08": [
@@ -667,7 +662,7 @@
    ]
   }
  },
- "anchors": 16,
+ "anchors": 17,
  "structure_fallback": null,
  "chapters": [
   {
@@ -710,28 +705,14 @@
   },
   {
    "chapter": "S04",
-   "beat": "Days at home, 10–11 July",
-   "anchors": [
-    "F15"
-   ],
-   "share": 0.0,
-   "show": "Days at home, 10–11 July",
-   "budget": 1,
-   "capacity": 4,
-   "families": [
-    "E17"
-   ]
-  },
-  {
-   "chapter": "S05",
-   "beat": "Tuesday 8 July",
+   "beat": "Days at home, 8–11 July",
    "anchors": [
     "F12"
    ],
    "share": 0.0,
-   "show": "Tuesday 8 July",
+   "show": "Days at home, 8–11 July",
    "budget": 1,
-   "capacity": 3,
+   "capacity": 8,
    "families": [
     "E13"
    ]
@@ -766,7 +747,11 @@
    "story_weight": "major",
    "depicted_moment": "M009:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-superheroes"
+   ]
   },
   {
    "favourite": false,
@@ -785,15 +770,19 @@
    "event": "E08",
    "anchor": "F08",
    "chapter": 1,
-   "why": "Kit at Ixelles",
+   "why": "Kit at Pentagon",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 14:51+00:00 | at Ixelles, Brussels Capital, Belgium | with Kit (child of library owner; aged 5) | subject-framing:3 (0.24% of the frame, inside the frame, the largest face) | activity=posing, children=yes, location=indoor, people=small-group | resolution:1280x852",
+   "line": "2025-07-05 14:51+00:00 | at Pentagon, Brussels Capital, Belgium | with Kit (child of library owner; aged 5) | subject-framing:3 (0.24% of the frame, inside the frame, the largest face) | activity=posing, children=yes, location=indoor, people=small-group | resolution:1280x852",
    "story_episode": "S001-2025-07-05",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M010:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-stairs"
+   ]
   },
   {
    "favourite": false,
@@ -812,15 +801,19 @@
    "event": "E08",
    "anchor": "F08",
    "chapter": 1,
-   "why": "Charlie, Kit and Robin at Ixelles",
+   "why": "Charlie, Kit and Robin at Pentagon",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 17:25+00:00 | at Ixelles, Brussels Capital, Belgium | with Charlie (partner of library owner; aged 38); Kit (child of library owner; aged 5); Robin (library owner (confirmed); aged 38) | subject-framing:2 (0.68% of the frame, inside the frame, not the largest face) | children=yes, location=indoor, people=small-group | resolution:1280x853",
+   "line": "2025-07-05 17:25+00:00 | at Pentagon, Brussels Capital, Belgium | with Charlie (partner of library owner; aged 38); Kit (child of library owner; aged 5); Robin (library owner (confirmed); aged 38) | subject-framing:2 (0.68% of the frame, inside the frame, not the largest face) | children=yes, location=indoor, people=small-group | resolution:1280x853",
    "story_episode": "S001-2025-07-05",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M011:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-sofa-film"
+   ]
   },
   {
    "favourite": false,
@@ -848,7 +841,10 @@
    "depicted_moment": "M014:cg",
    "moment_alternatives": [],
    "standing": 2,
-   "notable_record": "Kit holding a white bunny."
+   "repeats": [],
+   "slot": [
+    "cast-0707-kit-and-the-neighbours-rabbi"
+   ]
   },
   {
    "favourite": false,
@@ -861,62 +857,37 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 4.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E13",
    "anchor": "F12",
-   "chapter": 5,
+   "chapter": 4,
    "why": "Kit",
-   "event_intention": "A day at home, Tuesday 8 July",
+   "event_intention": "Ordinary days at home",
    "line": "2025-07-08 14:01+00:00 | with Kit (child of library owner; aged 5) | subject-framing:3 (0.98% of the frame, inside the frame, the largest face) | activity=playing, children=yes, location=outdoor, people=one | resolution:853x1280",
    "story_episode": "S002",
    "story_role": "texture",
    "story_weight": "glimpse",
    "depicted_moment": "M015:cg",
    "moment_alternatives": [],
-   "standing": 2
-  },
-  {
-   "favourite": false,
-   "moment": "M020",
-   "taken": "2025-07-10T17:20:00+02:00",
-   "kind": "still",
-   "asset_id": "home-0710-sofa",
-   "members": [
-    "home-0710-sofa"
-   ],
-   "video_ids": [],
-   "trim_points": [],
-   "seconds": 4.5,
-   "raw_seconds": null,
-   "residual": null,
-   "event": "E17",
-   "anchor": "F15",
-   "chapter": 4,
-   "why": "Kit and Robin · the only one with both",
-   "event_intention": "Ordinary days at home",
-   "line": "2025-07-10 15:20+00:00 | with Kit (child of library owner; aged 5); Robin (library owner (confirmed); aged 38) | subject-framing:2 (2.43% of the frame, inside the frame, not the largest face) | children=yes, location=indoor, people=two | resolution:1280x854",
-   "story_episode": "S003",
-   "story_role": "texture",
-   "story_weight": "glimpse",
-   "depicted_moment": "M020:cg",
-   "moment_alternatives": [
-    "cast-0710-kit-grinning"
-   ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "cast-0708-climbing-the-fence"
+   ]
   }
  ],
  "locations": {
   "birthday-stairs": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   },
   "birthday-sofa-film": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   }
  },
  "cut_carriers": [],
@@ -948,8 +919,8 @@
  "assembly_repair": {
   "status": "not_run",
   "asked": false,
-  "input_carriers": 6,
-  "output_carriers": 6,
+  "input_carriers": 5,
+  "output_carriers": 5,
   "shortfall_explanation": "",
   "examined": 0,
   "added": [],
@@ -961,12 +932,12 @@
  },
  "selection_stages": {
   "funded_picture_requests": 0,
-  "after_funded_acquisition": 6,
-  "before_shareability": 6,
-  "after_shareability": 6,
-  "before_picture_review": 6,
-  "after_final_duplicate_review": 6,
-  "after_unvouched_filler": 6
+  "after_funded_acquisition": 5,
+  "before_shareability": 5,
+  "after_shareability": 5,
+  "before_picture_review": 5,
+  "after_final_duplicate_review": 5,
+  "after_unvouched_filler": 5
  },
  "prior_plan": null,
  "review_proposed_assets": [],
@@ -982,134 +953,179 @@
   "events_ok": true
  },
  "reservoir_beats": [],
- "content_seconds": 25.0,
+ "content_seconds": 21.0,
  "llm_metrics": {
-  "llm_calls": 0,
+  "llm_calls": 15,
   "llm_cache_hits": 0,
-  "llm_prompt_tokens": 0,
-  "llm_cached_prompt_tokens": 0,
-  "llm_completion_tokens": 0,
+  "llm_prompt_tokens": 9891,
+  "llm_cached_prompt_tokens": 952,
+  "llm_completion_tokens": 1167,
   "llm_truncated": 0,
-  "llm_wall_seconds": 0.0
+  "llm_wall_seconds": 29.12
  },
- "calls": [],
- "calls_by_stage": {},
+ "calls": [
+  {
+   "stage": "period-thesis",
+   "wall_seconds": 1.007,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete final JSON payload",
+   "json_fields": [
+    "thesis"
+   ]
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 1.333,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-hashed",
+   "wall_seconds": 1.276,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  }
+ ],
+ "calls_by_stage": {
+  "period-thesis": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 1.007
+  },
+  "thesis-fit": {
+   "asked": 2,
+   "cache_hits": 0,
+   "wall_seconds": 2.609
+  }
+ },
  "pixels_seen_by_text_model": false,
  "episode_reading_health": {
   "status": "complete",
   "unavailable_episodes": 0,
+  "remembered_refusals": 0,
   "episodes": [
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": true,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-3893f179d587c69db15571b476fa6ebb6b1b673c486de5bafaa216cb30d0cc95",
+    "group_id": "episode-v1-e5b3e9060fa4e6b67b1ad60bc2e5b18eecd0277d054616a5d6b3524fa42e04a6",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-1470acdda20c6d446ffbd93b86505e8e6b7dd7c3759535eaa2b6ac4eef58a82d",
+    "group_id": "episode-v1-e2c04cf3d56afbbfe5bd2c32c9b541041e019c4122434c713befe81d2d829739",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-1c461a58c26ac7fd22812f317272ba13b02e1df86f8c5922ff5b47bc8a363a90",
+    "group_id": "episode-v1-2aafc965292bdadc4154293c60e4df9d8fa5faa95f3a5ded935dc8d8ac4e4570",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-f5d67029149458354e43e065da44dc6f97d727a35f0fc7265ee5e8113099bce4",
+    "group_id": "episode-v1-6fea7fb85404bf37475dfb164dbd6bd24401f425b1cc605003dd9d127a319f4b",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-b6822c36e9edcf377372ccc7a91ae3555d0b521c8a57be15fbd11042a9c53b0d",
+    "group_id": "episode-v1-29e2921a39a34442bd3481156b6740cc431d3c5b972789699242edf3dee15a21",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-49d7312f621ea4957e4f46cd3ab5ecc55e72d52b77c81feacb77066527d6788a",
+    "group_id": "episode-v1-061ff3ababe5e1435f0f2e9b06bb66082885295466a7d4df853e3706a6f66c96",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-40e440697e75ca8e0cf08c7493ad38b9f4aa32076b93660a5e52c145622d19de",
+    "group_id": "episode-v1-be70fe9d2c296af576b6a4146179c8693ff61d6d4d6f5f35563577a8da8fce40",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-6490e1585c50fbc76f3bb2ae1f470a04600ffd2373e6d77d1388f4dc44d85822",
+    "group_id": "episode-v1-31a748e7d736bdaf3b1cf7e56dc85aac1b6c1a175ab2b5a4ba51167300b37464",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-1136f060b13fe1f64d8255846f1c28d0dbf0dac246cd2772e34600234d7e6d6c",
+    "group_id": "episode-v1-942cd1f7b260c22ec61511f3953f10dabbd9dd64be9c984fa68a1742cc84ee17",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-4ddadd3db5e1833500ec469c42ae45393358a03ac31d0ea31c122fa6c9f40038",
+    "group_id": "episode-v1-4f81cdfcc62cdca541f15cd7a853c0e186ff7ebc88a5533500892a81d8a6dc2f",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-af8f183c48211896d8d80e1b516a346a2a42fbfdbc5bdb5d5a022baa37b138c1",
+    "group_id": "episode-v1-c961bb7e63fe152e0c83e2eb4fc9f497bf122a74666bf805f3fdd5ea00902c52",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-7dfb9058913b5e0dc5612770eeb88184c5be7eb84cf1a2b5fd56e7c071a69dd9",
+    "group_id": "episode-v1-c06d962493a6421af02bb16040309f8836207aed0b35273334d7ca29ebaddde6",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
-   },
-   {
-    "group_id": "episode-v1-7743c77997b8fe7aa4c615df16aabcab6f7fdfe1319dd6b0670faf52eb959e36",
-    "producer_key": "",
-    "evidence_key": "",
-    "status": "read",
-    "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    }
   ]
  }
