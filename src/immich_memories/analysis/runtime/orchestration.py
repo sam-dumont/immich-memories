@@ -115,16 +115,20 @@ class TextEditorialPlanner:
         *,
         trace: Trace,
         evidence_exclusions: Mapping[str, str] | None = None,
-        include_previews: bool = True,
+        compare_forwarded_copies: bool = True,
         group: bool = True,
     ) -> PreparedEditorialSource:
-        """Capture canonical context before choosing which eligible sources are demanded."""
+        """Capture canonical context before choosing which eligible sources are demanded.
+
+        `compare_forwarded_copies=False` leaves out the copy check's reads of cached previews,
+        so only file names and capture times fold a picture's files.
+        """
         return prepare_editorial_source(
             self._selection_request
             if evidence_exclusions is None
             else replace(self._selection_request, evidence_exclusions=evidence_exclusions),
             self._source_dependencies
-            if include_previews
+            if compare_forwarded_copies
             else replace(self._source_dependencies, preview_jpeg=None),
             trace=trace,
             group=group,

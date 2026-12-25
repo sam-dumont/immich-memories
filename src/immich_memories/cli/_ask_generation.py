@@ -52,6 +52,7 @@ from immich_memories.free_text.preparation import (
 from immich_memories.free_text.preparation_scope import PlaceFilter
 from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.free_text.reading import RequestUnreadable, WireAsker
+from immich_memories.free_text.request_text import EmptyRequest, request_text
 from immich_memories.free_text.trace import explain, pool_counts, save_with_run, trace_record
 from immich_memories.free_text.translate import household_of, translate
 from immich_memories.security import write_secret_file
@@ -131,7 +132,8 @@ def scope_of_ask(
 ) -> RunScope:
     """The run's scope: as typed without `--ask`, else the one its sentence asks for.
 
-    Flags the sentence already says are refused. A dry run, or a sentence the library
+    A sentence with no words is refused: it would film the whole library. So are flags the
+    sentence already says. A dry run, or a sentence the library
     cannot show, ends the command after the trace: there is nothing to film. `progress_file`
     carries an unprepared window's warning to a watcher such as the web client. `accounts`
     is the run's chosen household accounts (#2044): the pool only ever names a picture they
@@ -139,6 +141,10 @@ def scope_of_ask(
     """
     if request is None:
         return typed
+    try:
+        request = request_text(request)
+    except EmptyRequest as error:
+        raise click.UsageError(f"--ask has no words in it. {error}") from error
     given = [
         f"--{name.replace('_', '-')}"
         for name in _SCOPE_FLAGS

@@ -498,16 +498,15 @@ class RuntimeEditorialPlanner:
         # as metadata for the grouping (#1181). The preliminary pass only admits, so
         # it cuts no groups, and only the final pass belongs to the plan trace.
         preliminary = self._planner.prepare_source(
-            trace=Trace(), include_previews=False, group=False
+            trace=Trace(), compare_forwarded_copies=False, group=False
         )
         reach = film_reach(preliminary.candidates, preliminary.kept_ids(demanded))
         logger.info(
             "preparing %d of %d pictures in the window", len(reach), len(preliminary.candidates)
         )
         exclusions = self._prepare_annotations(preliminary, on_stage, reach)
-        # No preview bytes: nothing reads them, and over a long window they were gigabytes.
         final = self._planner.prepare_source(
-            trace=trace, evidence_exclusions=exclusions, include_previews=False
+            trace=trace, evidence_exclusions=exclusions, compare_forwarded_copies=False
         )
         return final, reach
 

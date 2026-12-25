@@ -96,6 +96,8 @@ itself. With no model, or one that refuses, the title falls back to the dated te
 
 "Only" narrows a company word to the kind you named: "only the performers" keeps musicians, singers, dancers and the rest of that cast, and drops shots of the audience alone. A stage shot with the crowd in it is still a performer shot, so it stays. The exclusion travels with the film all the way to the final cut, so a picture that slipped past the pool filter still gets caught and reported.
 
+A request with no words in it is refused: `--ask ""` would mean your whole library.
+
 The sentence supplies the scope, so do not combine `--ask` with `--year`, `--person` or an album scope. For a predictable date or person film, use [the normal film chooser](./memory-types.mdx).
 
 ## When a result is bad
