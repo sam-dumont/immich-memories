@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:09+0100\n"
+"POT-Creation-Date: 2026-12-25 00:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -38,8 +38,8 @@ msgid "A small favour?"
 msgstr "En liten tjänst?"
 
 #: web/lib/settingLabels.ts:22
-msgid "ACE-Step music"
-msgstr "ACE-Step-musik"
+msgid "ACE Music"
+msgstr "ACE Music"
 
 #: web/routes/settings/+page.svelte:98
 msgid "API Key"
@@ -91,7 +91,7 @@ msgstr "Godkänn alla förslag"
 msgid "Accept forwarded and downloaded media"
 msgstr "Acceptera vidarebefordrade och nedladdade medier"
 
-#: web/lib/people/OwnerSection.svelte:50 web/lib/people/OwnerSection.svelte:51
+#: web/lib/people/OwnerSection.svelte:51 web/lib/people/OwnerSection.svelte:52
 msgid "Account owner"
 msgstr "Kontoägare"
 
@@ -107,21 +107,13 @@ msgstr "Lägg till"
 msgid "Add a relationship"
 msgstr "Lägg till en relation"
 
-#: web/lib/RenderPanel.svelte:259
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "Visa datum"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Lägg till någon som inte finns i Immich"
-
-#: web/lib/settingLabels.ts:58
-msgid "Add the date to titles"
-msgstr "Lägg till datum i titlar"
-
-#: web/lib/settingLabels.ts:59
-msgid "Add the place to titles"
-msgstr "Lägg till plats i titlar"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:189
 #, python-brace-format
@@ -395,7 +387,7 @@ msgstr "API-nyckel för bildtexter"
 msgid "Caption base URL"
 msgstr "Bas-URL för bildtexter"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "Visa plats på klippen"
 
@@ -505,7 +497,7 @@ msgstr "Kontroller"
 msgid "Choose an album"
 msgstr "Välj ett album"
 
-#: web/lib/people/OwnerSection.svelte:58 web/lib/people/OwnerSection.svelte:60
+#: web/lib/people/OwnerSection.svelte:59 web/lib/people/OwnerSection.svelte:61
 msgid "Choose the owner"
 msgstr "Välj ägaren"
 
@@ -570,7 +562,7 @@ msgstr "Klart!"
 msgid "Completed"
 msgstr "Slutfört"
 
-#: web/lib/SettingsEditor.svelte:73
+#: web/lib/SettingsEditor.svelte:77
 #, python-brace-format
 msgid "Config file: {config_path}"
 msgstr "Konfigurationsfil: {config_path}"
@@ -579,7 +571,7 @@ msgstr "Konfigurationsfil: {config_path}"
 msgid "Config warnings"
 msgstr "Konfigurationsvarningar"
 
-#: web/lib/SettingsEditor.svelte:65 web/lib/SettingsEditor.svelte:67
+#: web/lib/SettingsEditor.svelte:69 web/lib/SettingsEditor.svelte:71
 msgid "Configuration"
 msgstr "Konfiguration"
 
@@ -707,7 +699,7 @@ msgstr "Avgjordes under klippningen"
 msgid "Decode on the GPU"
 msgstr "Avkoda på GPU:n"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "Standard"
 
@@ -1739,10 +1731,6 @@ msgstr "Musik"
 msgid "Music finished with a warning"
 msgstr "Musiken klar med en varning"
 
-#: web/lib/settingLabels.ts:21
-msgid "Music generation"
-msgstr "Musikgenerering"
-
 #: web/lib/stages.ts:62
 msgid "Music ready"
 msgstr "Musiken är klar"
@@ -1758,6 +1746,10 @@ msgstr "Kvot för musikuppladdning (MB)"
 #: web/lib/RenderPanel.svelte:295
 msgid "Music volume:"
 msgstr "Musikvolym:"
+
+#: web/lib/settingLabels.ts:21
+msgid "MusicGen"
+msgstr "MusicGen"
 
 #: web/lib/stages.ts:59
 msgid "Muting original audio..."
@@ -1899,7 +1891,7 @@ msgstr "Inga resor hittades för det här året."
 msgid "No, they are not"
 msgstr "Nej, det stämmer inte"
 
-#: web/lib/people/OwnerSection.svelte:56 web/lib/people/OwnerSection.svelte:62
+#: web/lib/people/OwnerSection.svelte:57 web/lib/people/OwnerSection.svelte:63
 msgid "Nobody in this library"
 msgstr "Ingen i det här biblioteket"
 
@@ -2061,7 +2053,7 @@ msgstr "Utanför filmens datum: {n}"
 msgid "Overall time remaining is not known yet."
 msgstr "Den totala återstående tiden är ännu inte känd."
 
-#: web/lib/people/OwnerSection.svelte:58
+#: web/lib/people/OwnerSection.svelte:59
 #, python-brace-format
 msgid "Owner of {account}"
 msgstr "Ägare av {account}"
@@ -2376,7 +2368,7 @@ msgstr "Relationer"
 msgid "Release notes"
 msgstr "Versionsanteckningar"
 
-#: web/lib/SettingsEditor.svelte:68
+#: web/lib/SettingsEditor.svelte:72
 msgid "Reload from Disk"
 msgstr "Läs om från disk"
 
@@ -2517,7 +2509,7 @@ msgstr "Samplar Live Photo-bildrutor"
 msgid "Sampling video frames"
 msgstr "Samplar videobildrutor"
 
-#: web/lib/SettingsEditor.svelte:122
+#: web/lib/SettingsEditor.svelte:126
 msgid "Save"
 msgstr "Spara"
 
@@ -2545,7 +2537,7 @@ msgstr "Spara grupp"
 msgid "Save revision"
 msgstr "Spara version"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "Sparad. Skriv en ny nyckel för att ersätta den"
 
@@ -2559,16 +2551,16 @@ msgstr "Sparad som version {number}."
 msgid "Saved groups"
 msgstr "Sparade grupper"
 
-#: web/lib/SettingsEditor.svelte:41
+#: web/lib/SettingsEditor.svelte:45
 msgid "Saved here"
 msgstr "Sparad här"
 
-#: web/lib/SettingsEditor.svelte:40
+#: web/lib/SettingsEditor.svelte:44
 #, python-brace-format
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Sparad här, men {name} kan inte dekryptera den: standardvärdet används"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "Sparad i databasen"
 
@@ -2605,7 +2597,7 @@ msgstr "Tid i bild (sekunder)"
 msgid "Season"
 msgstr "Årstid"
 
-#: web/lib/SettingsEditor.svelte:78
+#: web/lib/SettingsEditor.svelte:82
 #, python-brace-format
 msgid ""
 "Secrets cannot be saved here until {name} is set. Set it, or keep them in the environment or "
@@ -2642,12 +2634,12 @@ msgstr "Server-URL"
 msgid "Session length (hours)"
 msgstr "Sessionslängd (timmar)"
 
-#: web/lib/SettingsEditor.svelte:38
+#: web/lib/SettingsEditor.svelte:42
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "Satt av {name} (miljö)"
 
-#: web/lib/SettingsEditor.svelte:39
+#: web/lib/SettingsEditor.svelte:43
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "Satt i config.yaml som {key}"
@@ -2859,7 +2851,7 @@ msgstr "Svara på enkäten"
 msgid "Test Connection"
 msgstr "Testa anslutning"
 
-#: web/lib/people/OwnerSection.svelte:40
+#: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "Det gick inte att spara."
 
@@ -2879,7 +2871,7 @@ msgstr "Den filen är för stor för ett ljudspår"
 msgid "That id could not be bound."
 msgstr "Det id:t kunde inte kopplas."
 
-#: web/lib/people/OwnerSection.svelte:65
+#: web/lib/people/OwnerSection.svelte:66
 msgid ""
 "The API key's account name has not been matched to a named person. Choose the owner, or name "
 "people in Immich and rescan."
@@ -2923,7 +2915,7 @@ msgstr "Klippningen är klar."
 msgid "The dates and places, never a model"
 msgstr "Datum och platser, aldrig en modell"
 
-#: web/lib/SettingsEditor.svelte:75
+#: web/lib/SettingsEditor.svelte:79
 msgid ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
@@ -3041,7 +3033,7 @@ msgstr "Körningarna kunde inte läsas in."
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "Server-URL:en ändrades: ange API-nyckeln för den nya servern."
 
-#: web/lib/SettingsEditor.svelte:53
+#: web/lib/SettingsEditor.svelte:57
 msgid "The settings could not be saved."
 msgstr "Inställningarna kunde inte sparas."
 
@@ -3415,7 +3407,7 @@ msgstr "Vem som får se den"
 msgid "Who names the film"
 msgstr "Vem som namnger filmen"
 
-#: web/lib/people/OwnerSection.svelte:52
+#: web/lib/people/OwnerSection.svelte:53
 msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
@@ -3618,7 +3610,7 @@ msgstr "mor till"
 msgid "niece or nephew of"
 msgstr "syskonbarn till"
 
-#: web/lib/people/OwnerSection.svelte:28 web/lib/people/OwnerSection.svelte:56
+#: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "inte känt än"
 

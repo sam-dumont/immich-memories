@@ -34,6 +34,10 @@
   const asText = (value: unknown) =>
     value === null || value === undefined ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
 
+  // Accounts and notification URLs arrive as {} and [] when nothing is saved, and both are truthy.
+  const isSet = (value: unknown) =>
+    typeof value === 'object' && value !== null ? Object.keys(value).length > 0 : Boolean(value);
+
   function origin(row: SettingRow): string {
     if (row.source === 'env') return t('Set by {name} (environment)', { name: row.override ?? '' });
     if (row.source === 'file') return t('Set in config.yaml as {key}', { key: row.override ?? '' });
@@ -70,7 +74,7 @@
   {#if !view}
     <LoadingSpinner />
   {:else}
-    <p class="text-sm text-gray-600 dark:text-gray-400">{t('Config file: {config_path}', { config_path: view.config_path })}</p>
+    <p class="text-sm break-all text-gray-600 dark:text-gray-400">{t('Config file: {config_path}', { config_path: view.config_path })}</p>
     <p class="text-sm text-gray-600 dark:text-gray-400">
       {t('The environment wins, then config.yaml, then what is saved here, then the default. A setting either of the first two sets is greyed out: change it where its label says.')}
     </p>
@@ -109,7 +113,7 @@
                   value={asText(drafts[row.key] ?? row.value)} oninput={(event) => (drafts[row.key] = event.currentTarget.value)} />
               {:else if row.input.kind === 'secret'}
                 <input class={field} type="password" autocomplete="off" aria-label={label} disabled={!row.editable}
-                  placeholder={row.value ? t('Saved - type a new key to replace it') : ''} oninput={(event) => (drafts[row.key] = event.currentTarget.value)} />
+                  placeholder={isSet(row.value) ? t('Saved - type a new key to replace it') : ''} oninput={(event) => (drafts[row.key] = event.currentTarget.value)} />
               {:else}
                 <input class={field} aria-label={label} disabled={!row.editable} placeholder={row.input.hint ?? ''}
                   value={asText(drafts[row.key] ?? row.value)} oninput={(event) => (drafts[row.key] = event.currentTarget.value)} />

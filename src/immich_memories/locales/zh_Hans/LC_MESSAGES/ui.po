@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:09+0100\n"
+"POT-Creation-Date: 2026-12-25 00:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -34,8 +34,8 @@ msgid "A small favour?"
 msgstr "想请您帮个小忙"
 
 #: web/lib/settingLabels.ts:22
-msgid "ACE-Step music"
-msgstr "ACE-Step 音乐"
+msgid "ACE Music"
+msgstr "ACE Music"
 
 #: web/routes/settings/+page.svelte:98
 msgid "API Key"
@@ -87,7 +87,7 @@ msgstr "全部接受建议"
 msgid "Accept forwarded and downloaded media"
 msgstr "接受转发和下载的媒体"
 
-#: web/lib/people/OwnerSection.svelte:50 web/lib/people/OwnerSection.svelte:51
+#: web/lib/people/OwnerSection.svelte:51 web/lib/people/OwnerSection.svelte:52
 msgid "Account owner"
 msgstr "账户所有者"
 
@@ -103,21 +103,13 @@ msgstr "添加"
 msgid "Add a relationship"
 msgstr "添加关系"
 
-#: web/lib/RenderPanel.svelte:259
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "显示日期"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "添加 Immich 中没有的人物"
-
-#: web/lib/settingLabels.ts:58
-msgid "Add the date to titles"
-msgstr "在标题中加入日期"
-
-#: web/lib/settingLabels.ts:59
-msgid "Add the place to titles"
-msgstr "在标题中加入地点"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:189
 #, python-brace-format
@@ -387,7 +379,7 @@ msgstr "字幕描述 API 密钥"
 msgid "Caption base URL"
 msgstr "字幕描述基础 URL"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "在片段上显示地点"
 
@@ -497,7 +489,7 @@ msgstr "检查"
 msgid "Choose an album"
 msgstr "请选择相册"
 
-#: web/lib/people/OwnerSection.svelte:58 web/lib/people/OwnerSection.svelte:60
+#: web/lib/people/OwnerSection.svelte:59 web/lib/people/OwnerSection.svelte:61
 msgid "Choose the owner"
 msgstr "选择所有者"
 
@@ -560,7 +552,7 @@ msgstr "完成！"
 msgid "Completed"
 msgstr "已完成"
 
-#: web/lib/SettingsEditor.svelte:73
+#: web/lib/SettingsEditor.svelte:77
 #, python-brace-format
 msgid "Config file: {config_path}"
 msgstr "配置文件：{config_path}"
@@ -569,7 +561,7 @@ msgstr "配置文件：{config_path}"
 msgid "Config warnings"
 msgstr "配置警告"
 
-#: web/lib/SettingsEditor.svelte:65 web/lib/SettingsEditor.svelte:67
+#: web/lib/SettingsEditor.svelte:69 web/lib/SettingsEditor.svelte:71
 msgid "Configuration"
 msgstr "配置"
 
@@ -697,7 +689,7 @@ msgstr "剪辑时决定"
 msgid "Decode on the GPU"
 msgstr "使用 GPU 解码"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "默认"
 
@@ -1708,10 +1700,6 @@ msgstr "音乐"
 msgid "Music finished with a warning"
 msgstr "音乐已完成，但有一条警告"
 
-#: web/lib/settingLabels.ts:21
-msgid "Music generation"
-msgstr "音乐生成"
-
 #: web/lib/stages.ts:62
 msgid "Music ready"
 msgstr "音乐已准备好"
@@ -1727,6 +1715,10 @@ msgstr "音乐上传配额（MB）"
 #: web/lib/RenderPanel.svelte:295
 msgid "Music volume:"
 msgstr "音乐音量："
+
+#: web/lib/settingLabels.ts:21
+msgid "MusicGen"
+msgstr "MusicGen"
 
 #: web/lib/stages.ts:59
 msgid "Muting original audio..."
@@ -1862,7 +1854,7 @@ msgstr "这一年没有检测到旅行。"
 msgid "No, they are not"
 msgstr "不，不是"
 
-#: web/lib/people/OwnerSection.svelte:56 web/lib/people/OwnerSection.svelte:62
+#: web/lib/people/OwnerSection.svelte:57 web/lib/people/OwnerSection.svelte:63
 msgid "Nobody in this library"
 msgstr "此媒体库中没有人"
 
@@ -2019,7 +2011,7 @@ msgstr "不在影片的日期范围内：{n}"
 msgid "Overall time remaining is not known yet."
 msgstr "总剩余时间尚不清楚。"
 
-#: web/lib/people/OwnerSection.svelte:58
+#: web/lib/people/OwnerSection.svelte:59
 #, python-brace-format
 msgid "Owner of {account}"
 msgstr "{account} 的所有者"
@@ -2334,7 +2326,7 @@ msgstr "关系"
 msgid "Release notes"
 msgstr "发布说明"
 
-#: web/lib/SettingsEditor.svelte:68
+#: web/lib/SettingsEditor.svelte:72
 msgid "Reload from Disk"
 msgstr "从磁盘重新加载"
 
@@ -2475,7 +2467,7 @@ msgstr "正在采样 Live Photo 帧"
 msgid "Sampling video frames"
 msgstr "正在采样视频帧"
 
-#: web/lib/SettingsEditor.svelte:122
+#: web/lib/SettingsEditor.svelte:126
 msgid "Save"
 msgstr "保存"
 
@@ -2503,7 +2495,7 @@ msgstr "保存分组"
 msgid "Save revision"
 msgstr "保存修订"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "已保存，输入新密钥可替换它"
 
@@ -2517,16 +2509,16 @@ msgstr "已保存为修订 {number}。"
 msgid "Saved groups"
 msgstr "已保存的分组"
 
-#: web/lib/SettingsEditor.svelte:41
+#: web/lib/SettingsEditor.svelte:45
 msgid "Saved here"
 msgstr "在此保存"
 
-#: web/lib/SettingsEditor.svelte:40
+#: web/lib/SettingsEditor.svelte:44
 #, python-brace-format
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "已在此保存，但 {name} 无法解密：正在使用默认值"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "已保存到数据库"
 
@@ -2563,7 +2555,7 @@ msgstr "显示时长（秒）"
 msgid "Season"
 msgstr "季节"
 
-#: web/lib/SettingsEditor.svelte:78
+#: web/lib/SettingsEditor.svelte:82
 #, python-brace-format
 msgid ""
 "Secrets cannot be saved here until {name} is set. Set it, or keep them in the environment or "
@@ -2598,12 +2590,12 @@ msgstr "服务器 URL"
 msgid "Session length (hours)"
 msgstr "会话时长（小时）"
 
-#: web/lib/SettingsEditor.svelte:38
+#: web/lib/SettingsEditor.svelte:42
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "由 {name} 设置（环境变量）"
 
-#: web/lib/SettingsEditor.svelte:39
+#: web/lib/SettingsEditor.svelte:43
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "在 config.yaml 中设为 {key}"
@@ -2811,7 +2803,7 @@ msgstr "参与问卷"
 msgid "Test Connection"
 msgstr "测试连接"
 
-#: web/lib/people/OwnerSection.svelte:40
+#: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "无法保存。"
 
@@ -2831,7 +2823,7 @@ msgstr "该文件太大，无法用作配乐"
 msgid "That id could not be bound."
 msgstr "该 id 无法绑定。"
 
-#: web/lib/people/OwnerSection.svelte:65
+#: web/lib/people/OwnerSection.svelte:66
 msgid ""
 "The API key's account name has not been matched to a named person. Choose the owner, or name "
 "people in Immich and rescan."
@@ -2873,7 +2865,7 @@ msgstr "剪辑已准备好。"
 msgid "The dates and places, never a model"
 msgstr "只用日期和地点，绝不使用模型"
 
-#: web/lib/SettingsEditor.svelte:75
+#: web/lib/SettingsEditor.svelte:79
 msgid ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
@@ -2981,7 +2973,7 @@ msgstr "无法加载任务记录。"
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "服务器地址已更改：请输入新服务器的 API 密钥。"
 
-#: web/lib/SettingsEditor.svelte:53
+#: web/lib/SettingsEditor.svelte:57
 msgid "The settings could not be saved."
 msgstr "无法保存设置。"
 
@@ -3349,7 +3341,7 @@ msgstr "谁可以看到"
 msgid "Who names the film"
 msgstr "谁来命名影片"
 
-#: web/lib/people/OwnerSection.svelte:52
+#: web/lib/people/OwnerSection.svelte:53
 msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
@@ -3548,7 +3540,7 @@ msgstr "是以下人员的母亲"
 msgid "niece or nephew of"
 msgstr "是以下人员的侄甥辈"
 
-#: web/lib/people/OwnerSection.svelte:28 web/lib/people/OwnerSection.svelte:56
+#: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "暂未知"
 

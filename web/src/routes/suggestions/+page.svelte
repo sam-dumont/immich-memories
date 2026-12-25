@@ -72,7 +72,7 @@
   <div class="flex flex-wrap items-end justify-between gap-3">
     <div class="flex flex-col gap-1">
       <Heading size="large" tag="h1">{t('Suggestions')}</Heading>
-      <Text color="muted">{t('What automation would make next, the same list `auto suggest` prints. Run one as `auto run` would, or check it first without rendering.')}</Text>
+      <Text color="muted">{#each t('What automation would make next, the same list `auto suggest` prints. Run one as `auto run` would, or check it first without rendering.').split('`') as part, index (index)}{#if index % 2}<code>{part}</code>{:else}{part}{/if}{/each}</Text>
     </div>
     <div class="flex items-center gap-3">
       {#if data?.computed_at}<Text size="small" color="muted">{updatedAgo(data.computed_at)}</Text>{/if}

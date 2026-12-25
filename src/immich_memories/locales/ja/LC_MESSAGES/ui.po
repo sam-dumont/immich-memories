@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:09+0100\n"
+"POT-Creation-Date: 2026-12-25 00:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -36,8 +36,8 @@ msgid "A small favour?"
 msgstr "ちょっとしたお願いです"
 
 #: web/lib/settingLabels.ts:22
-msgid "ACE-Step music"
-msgstr "ACE-Step音楽"
+msgid "ACE Music"
+msgstr "ACE Music"
 
 #: web/routes/settings/+page.svelte:98
 msgid "API Key"
@@ -89,7 +89,7 @@ msgstr "提案をすべて承認"
 msgid "Accept forwarded and downloaded media"
 msgstr "転送・ダウンロードされたメディアを許可"
 
-#: web/lib/people/OwnerSection.svelte:50 web/lib/people/OwnerSection.svelte:51
+#: web/lib/people/OwnerSection.svelte:51 web/lib/people/OwnerSection.svelte:52
 msgid "Account owner"
 msgstr "アカウントの所有者"
 
@@ -105,21 +105,13 @@ msgstr "追加"
 msgid "Add a relationship"
 msgstr "関係を追加"
 
-#: web/lib/RenderPanel.svelte:259
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "日付を表示"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Immich にいない人物を追加"
-
-#: web/lib/settingLabels.ts:58
-msgid "Add the date to titles"
-msgstr "タイトルに日付を入れる"
-
-#: web/lib/settingLabels.ts:59
-msgid "Add the place to titles"
-msgstr "タイトルに場所を入れる"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:189
 #, python-brace-format
@@ -389,7 +381,7 @@ msgstr "キャプションのAPIキー"
 msgid "Caption base URL"
 msgstr "キャプションのベースURL"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "クリップに場所を表示"
 
@@ -499,7 +491,7 @@ msgstr "チェック"
 msgid "Choose an album"
 msgstr "アルバムを選択"
 
-#: web/lib/people/OwnerSection.svelte:58 web/lib/people/OwnerSection.svelte:60
+#: web/lib/people/OwnerSection.svelte:59 web/lib/people/OwnerSection.svelte:61
 msgid "Choose the owner"
 msgstr "所有者を選ぶ"
 
@@ -562,7 +554,7 @@ msgstr "完了しました！"
 msgid "Completed"
 msgstr "完了"
 
-#: web/lib/SettingsEditor.svelte:73
+#: web/lib/SettingsEditor.svelte:77
 #, python-brace-format
 msgid "Config file: {config_path}"
 msgstr "設定ファイル：{config_path}"
@@ -571,7 +563,7 @@ msgstr "設定ファイル：{config_path}"
 msgid "Config warnings"
 msgstr "設定の警告"
 
-#: web/lib/SettingsEditor.svelte:65 web/lib/SettingsEditor.svelte:67
+#: web/lib/SettingsEditor.svelte:69 web/lib/SettingsEditor.svelte:71
 msgid "Configuration"
 msgstr "設定"
 
@@ -699,7 +691,7 @@ msgstr "編集中に判断"
 msgid "Decode on the GPU"
 msgstr "GPUでデコード"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "既定値"
 
@@ -1713,10 +1705,6 @@ msgstr "音楽"
 msgid "Music finished with a warning"
 msgstr "音楽は警告付きで完了しました"
 
-#: web/lib/settingLabels.ts:21
-msgid "Music generation"
-msgstr "音楽生成"
-
 #: web/lib/stages.ts:62
 msgid "Music ready"
 msgstr "音楽の準備完了"
@@ -1732,6 +1720,10 @@ msgstr "音楽アップロード上限（MB）"
 #: web/lib/RenderPanel.svelte:295
 msgid "Music volume:"
 msgstr "音楽の音量："
+
+#: web/lib/settingLabels.ts:21
+msgid "MusicGen"
+msgstr "MusicGen"
 
 #: web/lib/stages.ts:59
 msgid "Muting original audio..."
@@ -1867,7 +1859,7 @@ msgstr "この年に検出された旅行はありません。"
 msgid "No, they are not"
 msgstr "いいえ、違います"
 
-#: web/lib/people/OwnerSection.svelte:56 web/lib/people/OwnerSection.svelte:62
+#: web/lib/people/OwnerSection.svelte:57 web/lib/people/OwnerSection.svelte:63
 msgid "Nobody in this library"
 msgstr "このライブラリには誰もいません"
 
@@ -2026,7 +2018,7 @@ msgstr "映画の期間外: {n}"
 msgid "Overall time remaining is not known yet."
 msgstr "全体の残り時間はまだ不明です。"
 
-#: web/lib/people/OwnerSection.svelte:58
+#: web/lib/people/OwnerSection.svelte:59
 #, python-brace-format
 msgid "Owner of {account}"
 msgstr "{account}の所有者"
@@ -2341,7 +2333,7 @@ msgstr "関係"
 msgid "Release notes"
 msgstr "リリースノート"
 
-#: web/lib/SettingsEditor.svelte:68
+#: web/lib/SettingsEditor.svelte:72
 msgid "Reload from Disk"
 msgstr "ディスクから再読み込み"
 
@@ -2482,7 +2474,7 @@ msgstr "Live Photoのフレームを抽出中"
 msgid "Sampling video frames"
 msgstr "動画フレームを抽出中"
 
-#: web/lib/SettingsEditor.svelte:122
+#: web/lib/SettingsEditor.svelte:126
 msgid "Save"
 msgstr "保存"
 
@@ -2510,7 +2502,7 @@ msgstr "グループを保存"
 msgid "Save revision"
 msgstr "リビジョンを保存"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "保存済み。置き換えるには新しいキーを入力してください"
 
@@ -2524,16 +2516,16 @@ msgstr "リビジョン {number} として保存しました。"
 msgid "Saved groups"
 msgstr "保存されたグループ"
 
-#: web/lib/SettingsEditor.svelte:41
+#: web/lib/SettingsEditor.svelte:45
 msgid "Saved here"
 msgstr "ここで保存"
 
-#: web/lib/SettingsEditor.svelte:40
+#: web/lib/SettingsEditor.svelte:44
 #, python-brace-format
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "ここに保存されていますが、{name} で復号できません。既定値を使用中です"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "データベースに保存しました"
 
@@ -2570,7 +2562,7 @@ msgstr "表示時間（秒）"
 msgid "Season"
 msgstr "季節"
 
-#: web/lib/SettingsEditor.svelte:78
+#: web/lib/SettingsEditor.svelte:82
 #, python-brace-format
 msgid ""
 "Secrets cannot be saved here until {name} is set. Set it, or keep them in the environment or "
@@ -2605,12 +2597,12 @@ msgstr "サーバーURL"
 msgid "Session length (hours)"
 msgstr "セッションの長さ（時間）"
 
-#: web/lib/SettingsEditor.svelte:38
+#: web/lib/SettingsEditor.svelte:42
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "{name} で設定（環境変数）"
 
-#: web/lib/SettingsEditor.svelte:39
+#: web/lib/SettingsEditor.svelte:43
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml の {key} で設定"
@@ -2818,7 +2810,7 @@ msgstr "アンケートに答える"
 msgid "Test Connection"
 msgstr "接続をテスト"
 
-#: web/lib/people/OwnerSection.svelte:40
+#: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "保存できませんでした。"
 
@@ -2838,7 +2830,7 @@ msgstr "そのファイルはサウンドトラックには大きすぎます"
 msgid "That id could not be bound."
 msgstr "そのIDは紐付けできませんでした。"
 
-#: web/lib/people/OwnerSection.svelte:65
+#: web/lib/people/OwnerSection.svelte:66
 msgid ""
 "The API key's account name has not been matched to a named person. Choose the owner, or name "
 "people in Immich and rescan."
@@ -2880,7 +2872,7 @@ msgstr "編集結果の準備ができました。"
 msgid "The dates and places, never a model"
 msgstr "日付と場所のみ、モデルは使いません"
 
-#: web/lib/SettingsEditor.svelte:75
+#: web/lib/SettingsEditor.svelte:79
 msgid ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
@@ -2992,7 +2984,7 @@ msgstr "実行履歴を読み込めませんでした。"
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "サーバーのURLが変更されました。新しいサーバーのAPIキーを入力してください。"
 
-#: web/lib/SettingsEditor.svelte:53
+#: web/lib/SettingsEditor.svelte:57
 msgid "The settings could not be saved."
 msgstr "設定を保存できませんでした。"
 
@@ -3360,7 +3352,7 @@ msgstr "公開範囲"
 msgid "Who names the film"
 msgstr "ムービーのタイトルの決め方"
 
-#: web/lib/people/OwnerSection.svelte:52
+#: web/lib/people/OwnerSection.svelte:53
 msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
@@ -3559,7 +3551,7 @@ msgstr "次の人の母"
 msgid "niece or nephew of"
 msgstr "次の人の姪または甥"
 
-#: web/lib/people/OwnerSection.svelte:28 web/lib/people/OwnerSection.svelte:56
+#: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "まだ不明"
 

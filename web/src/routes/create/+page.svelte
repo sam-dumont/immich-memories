@@ -326,7 +326,7 @@
   }
 
   const field = 'rounded-lg border border-gray-300 bg-light px-3 py-2 dark:border-gray-700';
-  const label = 'flex flex-col gap-1 text-sm font-medium';
+  const label = 'flex min-w-0 flex-col gap-1 text-sm font-medium';
 </script>
 
 <svelte:head><title>{t('New memory')} · Immich Memories</title></svelte:head>

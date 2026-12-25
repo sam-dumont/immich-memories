@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:09+0100\n"
+"POT-Creation-Date: 2026-12-25 00:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -38,8 +38,8 @@ msgid "A small favour?"
 msgstr "Eine kleine Bitte?"
 
 #: web/lib/settingLabels.ts:22
-msgid "ACE-Step music"
-msgstr "ACE-Step-Musik"
+msgid "ACE Music"
+msgstr "ACE Music"
 
 #: web/routes/settings/+page.svelte:98
 msgid "API Key"
@@ -91,7 +91,7 @@ msgstr "Alle Vorschläge übernehmen"
 msgid "Accept forwarded and downloaded media"
 msgstr "Weitergeleitete und heruntergeladene Medien akzeptieren"
 
-#: web/lib/people/OwnerSection.svelte:50 web/lib/people/OwnerSection.svelte:51
+#: web/lib/people/OwnerSection.svelte:51 web/lib/people/OwnerSection.svelte:52
 msgid "Account owner"
 msgstr "Kontoinhaber"
 
@@ -107,21 +107,13 @@ msgstr "Hinzufügen"
 msgid "Add a relationship"
 msgstr "Eine Beziehung hinzufügen"
 
-#: web/lib/RenderPanel.svelte:259
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "Datum einblenden"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Jemanden hinzufügen, der nicht in Immich ist"
-
-#: web/lib/settingLabels.ts:58
-msgid "Add the date to titles"
-msgstr "Datum in Titel einfügen"
-
-#: web/lib/settingLabels.ts:59
-msgid "Add the place to titles"
-msgstr "Ort in Titel einfügen"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:189
 #, python-brace-format
@@ -395,7 +387,7 @@ msgstr "API-Schlüssel für Bildunterschriften"
 msgid "Caption base URL"
 msgstr "Basis-URL für Bildunterschriften"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "Ortsnamen bei Clips einblenden"
 
@@ -505,7 +497,7 @@ msgstr "Prüfungen"
 msgid "Choose an album"
 msgstr "Album wählen"
 
-#: web/lib/people/OwnerSection.svelte:58 web/lib/people/OwnerSection.svelte:60
+#: web/lib/people/OwnerSection.svelte:59 web/lib/people/OwnerSection.svelte:61
 msgid "Choose the owner"
 msgstr "Inhaber wählen"
 
@@ -570,7 +562,7 @@ msgstr "Fertig!"
 msgid "Completed"
 msgstr "Abgeschlossen"
 
-#: web/lib/SettingsEditor.svelte:73
+#: web/lib/SettingsEditor.svelte:77
 #, python-brace-format
 msgid "Config file: {config_path}"
 msgstr "Konfigurationsdatei: {config_path}"
@@ -579,7 +571,7 @@ msgstr "Konfigurationsdatei: {config_path}"
 msgid "Config warnings"
 msgstr "Konfigurationswarnungen"
 
-#: web/lib/SettingsEditor.svelte:65 web/lib/SettingsEditor.svelte:67
+#: web/lib/SettingsEditor.svelte:69 web/lib/SettingsEditor.svelte:71
 msgid "Configuration"
 msgstr "Konfiguration"
 
@@ -707,7 +699,7 @@ msgstr "Beim Schnitt entschieden"
 msgid "Decode on the GPU"
 msgstr "Auf der GPU dekodieren"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "Standard"
 
@@ -1742,10 +1734,6 @@ msgstr "Musik"
 msgid "Music finished with a warning"
 msgstr "Musik mit einer Warnung fertig"
 
-#: web/lib/settingLabels.ts:21
-msgid "Music generation"
-msgstr "Musikgenerierung"
-
 #: web/lib/stages.ts:62
 msgid "Music ready"
 msgstr "Musik fertig"
@@ -1761,6 +1749,10 @@ msgstr "Upload-Kontingent für Musik (MB)"
 #: web/lib/RenderPanel.svelte:295
 msgid "Music volume:"
 msgstr "Musiklautstärke:"
+
+#: web/lib/settingLabels.ts:21
+msgid "MusicGen"
+msgstr "MusicGen"
 
 #: web/lib/stages.ts:59
 msgid "Muting original audio..."
@@ -1906,7 +1898,7 @@ msgstr "Für dieses Jahr wurden keine Reisen erkannt."
 msgid "No, they are not"
 msgstr "Nein, das stimmt nicht"
 
-#: web/lib/people/OwnerSection.svelte:56 web/lib/people/OwnerSection.svelte:62
+#: web/lib/people/OwnerSection.svelte:57 web/lib/people/OwnerSection.svelte:63
 msgid "Nobody in this library"
 msgstr "Niemand in dieser Mediathek"
 
@@ -2068,7 +2060,7 @@ msgstr "Außerhalb der Daten des Films: {n}"
 msgid "Overall time remaining is not known yet."
 msgstr "Die gesamte Restzeit ist noch unbekannt."
 
-#: web/lib/people/OwnerSection.svelte:58
+#: web/lib/people/OwnerSection.svelte:59
 #, python-brace-format
 msgid "Owner of {account}"
 msgstr "Inhaber von {account}"
@@ -2383,7 +2375,7 @@ msgstr "Beziehungen"
 msgid "Release notes"
 msgstr "Versionshinweise"
 
-#: web/lib/SettingsEditor.svelte:68
+#: web/lib/SettingsEditor.svelte:72
 msgid "Reload from Disk"
 msgstr "Von Festplatte neu laden"
 
@@ -2524,7 +2516,7 @@ msgstr "Live Photo-Einzelbilder abtasten"
 msgid "Sampling video frames"
 msgstr "Video-Einzelbilder abtasten"
 
-#: web/lib/SettingsEditor.svelte:122
+#: web/lib/SettingsEditor.svelte:126
 msgid "Save"
 msgstr "Speichern"
 
@@ -2552,7 +2544,7 @@ msgstr "Gruppe speichern"
 msgid "Save revision"
 msgstr "Revision speichern"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "Gespeichert: neuen Schlüssel eingeben, um ihn zu ersetzen"
 
@@ -2566,16 +2558,16 @@ msgstr "Als Revision {number} gespeichert."
 msgid "Saved groups"
 msgstr "Gespeicherte Gruppen"
 
-#: web/lib/SettingsEditor.svelte:41
+#: web/lib/SettingsEditor.svelte:45
 msgid "Saved here"
 msgstr "Hier gespeichert"
 
-#: web/lib/SettingsEditor.svelte:40
+#: web/lib/SettingsEditor.svelte:44
 #, python-brace-format
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Hier gespeichert, aber {name} kann es nicht entschlüsseln: der Standardwert gilt"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "In der Datenbank gespeichert"
 
@@ -2612,7 +2604,7 @@ msgstr "Anzeigedauer (Sekunden)"
 msgid "Season"
 msgstr "Jahreszeit"
 
-#: web/lib/SettingsEditor.svelte:78
+#: web/lib/SettingsEditor.svelte:82
 #, python-brace-format
 msgid ""
 "Secrets cannot be saved here until {name} is set. Set it, or keep them in the environment or "
@@ -2649,12 +2641,12 @@ msgstr "Server-URL"
 msgid "Session length (hours)"
 msgstr "Sitzungsdauer (Stunden)"
 
-#: web/lib/SettingsEditor.svelte:38
+#: web/lib/SettingsEditor.svelte:42
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "Gesetzt durch {name} (Umgebung)"
 
-#: web/lib/SettingsEditor.svelte:39
+#: web/lib/SettingsEditor.svelte:43
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "Gesetzt in config.yaml als {key}"
@@ -2866,7 +2858,7 @@ msgstr "Zur Umfrage"
 msgid "Test Connection"
 msgstr "Verbindung testen"
 
-#: web/lib/people/OwnerSection.svelte:40
+#: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "Das konnte nicht gespeichert werden."
 
@@ -2886,7 +2878,7 @@ msgstr "Diese Datei ist für einen Soundtrack zu groß"
 msgid "That id could not be bound."
 msgstr "Die ID konnte nicht verknüpft werden."
 
-#: web/lib/people/OwnerSection.svelte:65
+#: web/lib/people/OwnerSection.svelte:66
 msgid ""
 "The API key's account name has not been matched to a named person. Choose the owner, or name "
 "people in Immich and rescan."
@@ -2930,7 +2922,7 @@ msgstr "Der Schnitt ist fertig."
 msgid "The dates and places, never a model"
 msgstr "Aufnahmedatum und Ort, ohne Modell"
 
-#: web/lib/SettingsEditor.svelte:75
+#: web/lib/SettingsEditor.svelte:79
 msgid ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
@@ -3049,7 +3041,7 @@ msgstr "Die Läufe konnten nicht geladen werden."
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "Die Server-URL hat sich geändert: API-Schlüssel für den neuen Server eingeben."
 
-#: web/lib/SettingsEditor.svelte:53
+#: web/lib/SettingsEditor.svelte:57
 msgid "The settings could not be saved."
 msgstr "Die Einstellungen konnten nicht gespeichert werden."
 
@@ -3429,7 +3421,7 @@ msgstr "Wer es sehen darf"
 msgid "Who names the film"
 msgstr "Wer den Film benennt"
 
-#: web/lib/people/OwnerSection.svelte:52
+#: web/lib/people/OwnerSection.svelte:53
 msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
@@ -3635,7 +3627,7 @@ msgstr "Mutter von"
 msgid "niece or nephew of"
 msgstr "Nichte oder Neffe von"
 
-#: web/lib/people/OwnerSection.svelte:28 web/lib/people/OwnerSection.svelte:56
+#: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "noch nicht bekannt"
 

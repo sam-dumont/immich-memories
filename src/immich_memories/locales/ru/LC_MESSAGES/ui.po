@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-20 20:09+0100\n"
+"POT-Creation-Date: 2026-12-25 00:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -39,8 +39,8 @@ msgid "A small favour?"
 msgstr "Небольшая просьба"
 
 #: web/lib/settingLabels.ts:22
-msgid "ACE-Step music"
-msgstr "Музыка ACE-Step"
+msgid "ACE Music"
+msgstr "ACE Music"
 
 #: web/routes/settings/+page.svelte:98
 msgid "API Key"
@@ -92,7 +92,7 @@ msgstr "Принять все предложения"
 msgid "Accept forwarded and downloaded media"
 msgstr "Принимать пересланные и скачанные медиафайлы"
 
-#: web/lib/people/OwnerSection.svelte:50 web/lib/people/OwnerSection.svelte:51
+#: web/lib/people/OwnerSection.svelte:51 web/lib/people/OwnerSection.svelte:52
 msgid "Account owner"
 msgstr "Владелец аккаунта"
 
@@ -108,21 +108,13 @@ msgstr "Добавить"
 msgid "Add a relationship"
 msgstr "Добавить связь"
 
-#: web/lib/RenderPanel.svelte:259
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:58
 msgid "Add date overlay"
 msgstr "Показывать дату"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Добавить человека, которого нет в Immich"
-
-#: web/lib/settingLabels.ts:58
-msgid "Add the date to titles"
-msgstr "Добавлять дату в заголовки"
-
-#: web/lib/settingLabels.ts:59
-msgid "Add the place to titles"
-msgstr "Добавлять место в заголовки"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:189
 #, python-brace-format
@@ -396,7 +388,7 @@ msgstr "Ключ API для подписей"
 msgid "Caption base URL"
 msgstr "Базовый URL для подписей"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:260 web/lib/settingLabels.ts:59
 msgid "Caption clips with their place"
 msgstr "Показывать место на клипах"
 
@@ -506,7 +498,7 @@ msgstr "Проверки"
 msgid "Choose an album"
 msgstr "Выберите альбом"
 
-#: web/lib/people/OwnerSection.svelte:58 web/lib/people/OwnerSection.svelte:60
+#: web/lib/people/OwnerSection.svelte:59 web/lib/people/OwnerSection.svelte:61
 msgid "Choose the owner"
 msgstr "Выберите владельца"
 
@@ -571,7 +563,7 @@ msgstr "Готово!"
 msgid "Completed"
 msgstr "Завершено"
 
-#: web/lib/SettingsEditor.svelte:73
+#: web/lib/SettingsEditor.svelte:77
 #, python-brace-format
 msgid "Config file: {config_path}"
 msgstr "Файл конфигурации: {config_path}"
@@ -580,7 +572,7 @@ msgstr "Файл конфигурации: {config_path}"
 msgid "Config warnings"
 msgstr "Предупреждения конфигурации"
 
-#: web/lib/SettingsEditor.svelte:65 web/lib/SettingsEditor.svelte:67
+#: web/lib/SettingsEditor.svelte:69 web/lib/SettingsEditor.svelte:71
 msgid "Configuration"
 msgstr "Конфигурация"
 
@@ -708,7 +700,7 @@ msgstr "Решено во время монтажа"
 msgid "Decode on the GPU"
 msgstr "Декодировать на GPU"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "По умолчанию"
 
@@ -1742,10 +1734,6 @@ msgstr "Музыка"
 msgid "Music finished with a warning"
 msgstr "Музыка готова с предупреждением"
 
-#: web/lib/settingLabels.ts:21
-msgid "Music generation"
-msgstr "Генерация музыки"
-
 #: web/lib/stages.ts:62
 msgid "Music ready"
 msgstr "Музыка готова"
@@ -1761,6 +1749,10 @@ msgstr "Квота загрузки музыки (МБ)"
 #: web/lib/RenderPanel.svelte:295
 msgid "Music volume:"
 msgstr "Громкость музыки:"
+
+#: web/lib/settingLabels.ts:21
+msgid "MusicGen"
+msgstr "MusicGen"
 
 #: web/lib/stages.ts:59
 msgid "Muting original audio..."
@@ -1906,7 +1898,7 @@ msgstr "За этот год поездок не обнаружено."
 msgid "No, they are not"
 msgstr "Нет, это не так"
 
-#: web/lib/people/OwnerSection.svelte:56 web/lib/people/OwnerSection.svelte:62
+#: web/lib/people/OwnerSection.svelte:57 web/lib/people/OwnerSection.svelte:63
 msgid "Nobody in this library"
 msgstr "В этой библиотеке никого нет"
 
@@ -2068,7 +2060,7 @@ msgstr "Вне дат фильма: {n}"
 msgid "Overall time remaining is not known yet."
 msgstr "Общее оставшееся время пока неизвестно."
 
-#: web/lib/people/OwnerSection.svelte:58
+#: web/lib/people/OwnerSection.svelte:59
 #, python-brace-format
 msgid "Owner of {account}"
 msgstr "Владелец {account}"
@@ -2383,7 +2375,7 @@ msgstr "Связи"
 msgid "Release notes"
 msgstr "Заметки о выпуске"
 
-#: web/lib/SettingsEditor.svelte:68
+#: web/lib/SettingsEditor.svelte:72
 msgid "Reload from Disk"
 msgstr "Перечитать с диска"
 
@@ -2524,7 +2516,7 @@ msgstr "Выборка кадров Live Photo"
 msgid "Sampling video frames"
 msgstr "Выборка видеокадров"
 
-#: web/lib/SettingsEditor.svelte:122
+#: web/lib/SettingsEditor.svelte:126
 msgid "Save"
 msgstr "Сохранить"
 
@@ -2552,7 +2544,7 @@ msgstr "Сохранить группу"
 msgid "Save revision"
 msgstr "Сохранить версию"
 
-#: web/lib/SettingsEditor.svelte:112 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
 msgid "Saved - type a new key to replace it"
 msgstr "Сохранено. Введите новый ключ, чтобы заменить его"
 
@@ -2566,16 +2558,16 @@ msgstr "Сохранено как версия {number}."
 msgid "Saved groups"
 msgstr "Сохранённые группы"
 
-#: web/lib/SettingsEditor.svelte:41
+#: web/lib/SettingsEditor.svelte:45
 msgid "Saved here"
 msgstr "Сохранено здесь"
 
-#: web/lib/SettingsEditor.svelte:40
+#: web/lib/SettingsEditor.svelte:44
 #, python-brace-format
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Сохранено здесь, но {name} не может это расшифровать: используется значение по умолчанию"
 
-#: web/lib/SettingsEditor.svelte:58 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
 msgid "Saved to the database"
 msgstr "Сохранено в базе данных"
 
@@ -2612,7 +2604,7 @@ msgstr "Время на экране (секунды)"
 msgid "Season"
 msgstr "Время года"
 
-#: web/lib/SettingsEditor.svelte:78
+#: web/lib/SettingsEditor.svelte:82
 #, python-brace-format
 msgid ""
 "Secrets cannot be saved here until {name} is set. Set it, or keep them in the environment or "
@@ -2649,12 +2641,12 @@ msgstr "URL сервера"
 msgid "Session length (hours)"
 msgstr "Длительность сессии (часы)"
 
-#: web/lib/SettingsEditor.svelte:38
+#: web/lib/SettingsEditor.svelte:42
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "Задано через {name} (окружение)"
 
-#: web/lib/SettingsEditor.svelte:39
+#: web/lib/SettingsEditor.svelte:43
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "Задано в config.yaml как {key}"
@@ -2866,7 +2858,7 @@ msgstr "Пройти опрос"
 msgid "Test Connection"
 msgstr "Проверить подключение"
 
-#: web/lib/people/OwnerSection.svelte:40
+#: web/lib/people/OwnerSection.svelte:41
 msgid "That could not be saved."
 msgstr "Не удалось сохранить."
 
@@ -2886,7 +2878,7 @@ msgstr "Этот файл слишком велик для саундтрека"
 msgid "That id could not be bound."
 msgstr "Этот id не удалось привязать."
 
-#: web/lib/people/OwnerSection.svelte:65
+#: web/lib/people/OwnerSection.svelte:66
 msgid ""
 "The API key's account name has not been matched to a named person. Choose the owner, or name "
 "people in Immich and rescan."
@@ -2930,7 +2922,7 @@ msgstr "Монтаж готов."
 msgid "The dates and places, never a model"
 msgstr "Даты и места, никогда модель"
 
-#: web/lib/SettingsEditor.svelte:75
+#: web/lib/SettingsEditor.svelte:79
 msgid ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
@@ -3046,7 +3038,7 @@ msgstr "Не удалось загрузить запуски."
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "URL сервера изменился: введите ключ API для нового сервера."
 
-#: web/lib/SettingsEditor.svelte:53
+#: web/lib/SettingsEditor.svelte:57
 msgid "The settings could not be saved."
 msgstr "Не удалось сохранить настройки."
 
@@ -3420,7 +3412,7 @@ msgstr "Кто может это увидеть"
 msgid "Who names the film"
 msgstr "Кто называет фильм"
 
-#: web/lib/people/OwnerSection.svelte:52
+#: web/lib/people/OwnerSection.svelte:53
 msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
@@ -3623,7 +3615,7 @@ msgstr "мать человека"
 msgid "niece or nephew of"
 msgstr "племянник или племянница человека"
 
-#: web/lib/people/OwnerSection.svelte:28 web/lib/people/OwnerSection.svelte:56
+#: web/lib/people/OwnerSection.svelte:29 web/lib/people/OwnerSection.svelte:57
 msgid "not known yet"
 msgstr "пока неизвестно"
 

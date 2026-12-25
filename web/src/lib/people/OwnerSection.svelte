@@ -25,7 +25,8 @@
     if (owner.how === 'told') return t('you told the scan');
     if (owner.how === 'account') return t('it matches the Immich account name');
     if (owner.how === 'inferred') return t('a guess: the longest span and the most pictures');
-    return t('not known yet');
+    // Nobody picked yet: the name already says it is not known.
+    return owner.name || owner.nobody ? t('not known yet') : '';
   }
 
   async function choose(owner: AccountOwner, value: string) {
@@ -54,7 +55,7 @@
     <div class="flex flex-wrap items-center gap-2 text-sm" data-testid="owner-row" data-account={owner.account}>
       {#if owners.length > 1}<span class="text-gray-600 dark:text-gray-400">{owner.account}</span>{/if}
       <span class="font-medium" data-testid="owner-name">{owner.nobody ? t('Nobody in this library') : (owner.name ?? t('not known yet'))}</span>
-      <span class="text-xs text-gray-600 dark:text-gray-400">({how(owner)})</span>
+      {#if how(owner)}<span class="text-xs text-gray-600 dark:text-gray-400">({how(owner)})</span>{/if}
       <select class="rounded-lg border border-gray-300 bg-light px-2 py-1 text-sm dark:border-gray-700" aria-label={owners.length > 1 ? t('Owner of {account}', { account: owner.account }) : t('Choose the owner')}
         value="" onchange={(event) => choose(owner, event.currentTarget.value)}>
         <option value="">{t('Choose the owner')}</option>

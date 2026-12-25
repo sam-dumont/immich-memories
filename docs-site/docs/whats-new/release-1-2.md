@@ -7,7 +7,7 @@ description: What you can do in Immich Memories 1.2 that you couldn't in 1.1, on
 # What's new in 1.2
 
 :::info 1.2.0 is a release candidate
-1.2.0 isn't final yet: `v1.2.0-rc.1` is out, and this list can still change before the release.
+1.2.0 isn't final yet: release candidates are out, and this list can still change before the release.
 Coming from 1.1? Read [Upgrading from 1.1 to 1.2.0](../run/maintenance/upgrading.md#from-11-to-120)
 first: a few defaults moved.
 :::
@@ -40,16 +40,29 @@ first: a few defaults moved.
   in the next major version.
   [Generate a soundtrack](../better/music.md)
 - **A new bundled library, music-v5.** 79 tracks made with Flash, in five moods, trip hop and drum
-  and bass included. 30 of them run about 4 minutes, so a long film repeats less. [Music](../make/titles-maps-music.md#music)
+  and bass included. 49 run about 90 seconds and 30 about 4 minutes: a film over about 83 seconds
+  plays a long one, so it repeats less. [Music](../make/titles-maps-music.md#music)
 - **Unfinished periods wait.** A film of a period that isn't over, plus 3 days for late uploads, is
   refused with the day it becomes possible. `--allow-unfinished-period` (web: **Make it anyway**)
   makes that one film now. [A period that is not over yet](../make/cli/generate.md#a-period-that-is-not-over-yet)
 - **Films dated by what they are about.** An On This Day film lands on that day this year, any other
   film at the end of its period. `upload.film_date: created` dates it when it was made.
   [Automatic films](../make/automate.md)
-
 - **An album of a trip is a trip.** A holiday you put in an album now gets the map, the stops and the
   chapters of a trip film, under the album's own name. [An album that is a trip](../reference/film-types.mdx#an-album-that-is-a-trip)
+- **One story can't take half the film.** A story's share of the time follows its share of the shots,
+  so long videos of one weekend leave room for the rest of the month.
+  [Length and filler](../reference/selection-internals/length-and-filler.md)
+- **Long trips keep their days.** When a long trip is cut to size, a day keeps its only shot while
+  another day has several to give, and starred pictures go last.
+  [Length and filler](../reference/selection-internals/length-and-filler.md)
+- **An edited-looking clip doesn't cost its year.** In a film that gives every year a shot, like On This
+  Day, a clip that looks like an app's export is only swapped for a picture of the same year.
+  [Duplicates](../how-it-chooses/family-audience-duplicates.md)
+- **Year cards for every year, or none.** A film from 2008 to 2025 used to name one year and skip the
+  others. [Titles and cards](../reference/output-rendering.md)
+- **Special days have a name without a model.** The holiday or the date ("Christmas · 2021"), in the
+  film's language. [Titles and language](../make/titles-maps-music.md#titles-and-language)
 
 ## Automation
 
@@ -98,6 +111,14 @@ first: a few defaults moved.
 
 ## Fixes worth knowing
 
+- **HDR films open as bright without a GPU as with one.** The title of an HDR film rendered on a CPU
+  used to be far too dark.
+- **A slow machine finishes its film.** FFmpeg is stopped when it stalls, not after a fixed time.
+- **Films from a render worker** name the same places as films made by the app, and frame cropped
+  iPhone clips the same way. [Upgrading](../run/maintenance/upgrading.md#a-render-worker-draws-the-apps-place-names)
+- **One month that can't be read** no longer ends the nightly preparation of the library.
+- **A blurry picture** no longer joins a shared screen, and a sharp portrait marked as blurry can get
+  its shot when the film has room.
 - **One bad picture leaves the film, not the run.** A preview that can't be decoded drops that
   picture with its reason, and the film is made without it.
 - **Live Photos without timestamps** play as their still instead of ending the run.
