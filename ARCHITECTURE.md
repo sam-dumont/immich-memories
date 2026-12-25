@@ -1522,8 +1522,9 @@ src/immich_memories/
 │   │                           # with time words, years or people), link_where (one voted place per
 │   │                           # phrase beyond the subject's nouns, widest of several), time_cut; each
 │   │                           # decision keeps a Reason for the trace
-│   ├── calendar.py             # named_span(): the season or month the model says is named, dated by code on
-│   │                           # the season films' own days; months alone = those months every year.
+│   ├── calendar.py             # named_span(): the season, month or bare year the model reads, dated by code.
+│   │                           # A season is the calendar's (21 June to 22 September), not the season
+│   │                           # film's three months; YearlyDays = the same days of every year.
 │   │                           # meaning_of_undated(): any time, a look, or a time nobody could date
 │   │                           # (linking's settle_undated then makes the request "not possible")
 │   ├── library.py              # read_library(): per picture, Immich's date/media kind/places/GPS from

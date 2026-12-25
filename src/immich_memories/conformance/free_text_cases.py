@@ -5,7 +5,7 @@ from functools import partial
 
 from immich_memories.config.models.llm import LLMConfig
 from immich_memories.conformance.runtime import Case
-from immich_memories.free_text.calendar import PARTICULAR, meaning_of_undated
+from immich_memories.free_text.calendar import PARTICULAR, YearlyDays, meaning_of_undated
 from immich_memories.free_text.exclusions import left_out
 from immich_memories.free_text.facts import LibraryFacts
 from immich_memories.free_text.handoff import CatalogueEvent, film_for
@@ -50,10 +50,41 @@ def request_reading(llm: LLMConfig) -> str:
 
 def calendar_dates(llm: LLMConfig) -> str:
     answer = link_when(
-        "cats in 2030", ("2030",), WhoLink(), Household({}), WireAsker(llm), today=date(2031, 1, 1)
+        "cats on 4 July 2030",
+        ("4 July 2030",),
+        WhoLink(),
+        Household({}),
+        WireAsker(llm),
+        today=date(2031, 1, 1),
     )
-    assert (answer.start, answer.end) == (date(2030, 1, 1), date(2030, 12, 31)), "wrong year bounds"
-    return "calendar bounds cover exactly 2030"
+    assert (answer.start, answer.end) == (date(2030, 7, 4), date(2030, 7, 4)), "wrong day"
+    return "dates one written day"
+
+
+def written_year(llm: LLMConfig) -> str:
+    answer = link_when(
+        "cats since 2029",
+        ("2029",),
+        WhoLink(),
+        Household({}),
+        WireAsker(llm),
+        today=date(2031, 1, 1),
+    )
+    assert (answer.start, answer.end) == (date(2029, 1, 1), None), "since a year was not read"
+    return "a year after since stays open"
+
+
+def photos_from_a_year(llm: LLMConfig) -> str:
+    answer = link_when(
+        "cakes from 2029",
+        ("2029",),
+        WhoLink(),
+        Household({}),
+        WireAsker(llm),
+        today=date(2031, 1, 1),
+    )
+    assert (answer.start, answer.end) == (date(2029, 1, 1), date(2029, 12, 31)), "not closed"
+    return "photos from a year are that year's"
 
 
 def season_of_every_year(llm: LLMConfig) -> str:
@@ -65,8 +96,10 @@ def season_of_every_year(llm: LLMConfig) -> str:
         WireAsker(llm),
         today=date(2030, 12, 25),
     )
-    assert answer.months == (6, 7, 8) and answer.start is answer.end is None, "wrong season"
-    return "a season with no year is its months in every year"
+    assert answer.yearly == YearlyDays((6, 21), (9, 22)) and answer.start is answer.end is None, (
+        "wrong season"
+    )
+    return "a season with no year is its days in every year"
 
 
 def undated_words(llm: LLMConfig) -> str:
@@ -177,6 +210,16 @@ def free_text_cases(llm: LLMConfig) -> tuple[Case, ...]:
             "free-text calendar dates",
             partial(calendar_dates, llm),
             _COMMON | {"free_text.linking:_dates"},
+        ),
+        Case(
+            "free-text written year",
+            partial(written_year, llm),
+            _COMMON | {"free_text.calendar:_year_span"},
+        ),
+        Case(
+            "free-text photos from a year",
+            partial(photos_from_a_year, llm),
+            _COMMON | {"free_text.calendar:_since", "free_text.reading:choose"},
         ),
         Case(
             "free-text season",

@@ -18,8 +18,8 @@ from datetime import date, timedelta
 from immich_memories.free_text.calendar import (
     ANY_TIME,
     PARTICULAR,
+    YearlyDays,
     meaning_of_undated,
-    months_said,
     named_span,
 )
 from immich_memories.free_text.homes import Home
@@ -163,31 +163,31 @@ class WhenLink:
     start: date | None = None
     end: date | None = None
     reasons: tuple[Reason, ...] = ()
-    # "The lake in summer": only these months, of every year inside the bounds; () is all.
-    months: tuple[int, ...] = ()
+    # "The lake in summer": only these days, of every year inside the bounds; None is all.
+    yearly: YearlyDays | None = None
     # Time words that mean a particular time nothing could date: no film can answer them.
     unread: str = ""
 
     @property
     def dated(self) -> bool:
         """Whether the request's time words set any date filter."""
-        return bool(self.start or self.end or self.months)
+        return bool(self.start or self.end or self.yearly)
 
     def holds(self, day: date) -> bool:
         """Whether a picture taken that day is inside the request's dates."""
         return (
             (self.start is None or day >= self.start)
             and (self.end is None or day <= self.end)
-            and (not self.months or day.month in self.months)
+            and (self.yearly is None or self.yearly.holds(day))
         )
 
     def said(self) -> str:
         """The dates as the trace and the report print them."""
         bounds = f"{self.start or 'any time'} to {self.end or 'open'}"
-        if not self.months:
+        if self.yearly is None:
             return bounds
-        months = months_said(self.months)
-        return f"{months}, {bounds}" if self.start or self.end else f"{months} of every year"
+        days = self.yearly.said()
+        return f"{days}, {bounds}" if self.start or self.end else f"{days} of every year"
 
 
 def link_when(
@@ -198,6 +198,7 @@ def link_when(
     asker: Asker,
     *,
     today: date,
+    lexicon: Lexicon | None = None,
 ) -> WhenLink:
     """The request's dates: an age or a season read by the model with the calendar in code, or
     the model dating the request from the facts given; nothing said, nothing asked.
@@ -227,10 +228,11 @@ def link_when(
         return _dates(request, when, years, anchors, household, asker, today)
 
     # Asked even of a lone year: the reading may leave "autumn" of "autumn 2021" to the subject.
-    if when:
+    # A holiday is a day of its year: the dates question reads it.
+    if (when or years) and not _names_a_feast(when, lexicon):
         span = named_span(
             request,
-            when,
+            when or years,
             [int(year) for year in years],
             asker,
             today=today,
@@ -238,12 +240,18 @@ def link_when(
             year_of=lambda: [start.year] if (start := ask_dates()[0]) else [],
         )
         if span is not None:
-            dated = WhenLink(span.start, span.end, months=span.months)
-            return replace(dated, reasons=(Reason(said, span.rule, dated.said()),))
+            dated = WhenLink(span.start, span.end, yearly=span.yearly)
+            return replace(dated, reasons=(Reason(said or years[0], span.rule, dated.said()),))
     start, end = ask_dates()
     rule = "the model dated it from the facts given (births, moving-in dates, years you wrote)"
     outcome = f"{start or 'any time'} to {end or 'open'}"
     return WhenLink(start, end, (Reason(said, rule, outcome),))
+
+
+def _names_a_feast(when: Sequence[str], lexicon: Lexicon | None) -> bool:
+    return lexicon is not None and any(
+        lexicon.is_feast(word) for span in when for word in words_of(span)
+    )
 
 
 def settle_undated(when: WhenLink, reading: Reading, asker: Asker) -> WhenLink:

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field, replace
 from itertools import chain
 
 from immich_memories.free_text import negation
-from immich_memories.free_text.calendar import MONTHS, SEASONS, months_of
+from immich_memories.free_text.calendar import MONTHS, SEASONS, YearlyDays, days_of
 from immich_memories.free_text.caption_words import KINDS, shows_any
 from immich_memories.free_text.facts import THE_PICTURES, LibraryFacts, link_facts
 from immich_memories.free_text.function_words import FUNCTION_WORDS
@@ -44,8 +44,8 @@ class LeftOut:
 
     # In English, the captions' language: what a caption must not show.
     phrases: tuple[str, ...] = ()
-    # The months a season or a month asked away covers, of every year.
-    months: frozenset[int] = frozenset()
+    # The days a season or a month asked away covers, of every year.
+    seasons: tuple[YearlyDays, ...] = ()
     # The request without the words that ask something away, and those words alone.
     kept_request: str = ""
     removed: str = ""
@@ -57,7 +57,7 @@ class LeftOut:
         """Whether the picture shows something the request left out."""
         return (
             shows_any(self.phrases, picture.caption or "")
-            or picture.taken_at.month in self.months
+            or any(days.holds(picture.taken_at.date()) for days in self.seasons)
             or bool(self.facts.places and self.facts.placed(picture))
             or bool(self.facts.picture_kinds and self.facts.of_kind(picture))
             or bool(self.facts.sharpness and picture.sharpness and self.facts.sharp_enough(picture))
@@ -156,11 +156,10 @@ def read_left_out(
     kept, removed = _cut(request, picked)
     return LeftOut(
         phrases=phrases,
-        months=frozenset(
-            month
+        seasons=tuple(
+            days_of(name, household.hemisphere)
             for phrase in phrases
             if (name := _CALENDAR.get(phrase))
-            for month in months_of(name, household.hemisphere)
         ),
         kept_request=kept,
         removed=removed,

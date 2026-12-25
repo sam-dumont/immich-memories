@@ -17,9 +17,12 @@ from immich_memories.conformance.runtime import run_case
         ("subject kind", {"choice": "a place"}, False, 3),
         ("request reading", {"who": [], "when": ["2030"], "where": [], "what": ["cats"]}, True, 3),
         ("request reading", {"who": [], "when": ["2030"], "where": [], "what": []}, False, 3),
-        # The season question comes first and can't read this reply: two tries, then the dates.
-        ("calendar dates", {"date_from": "2030-01-01", "date_to": "2030-12-31"}, True, 3),
-        ("calendar dates", {"date_from": None, "date_to": None}, False, 3),
+        # The season and year questions come first and can't read this reply: two tries each,
+        # then the dates.
+        ("calendar dates", {"date_from": "2030-07-04", "date_to": "2030-07-04"}, True, 5),
+        ("calendar dates", {"date_from": None, "date_to": None}, False, 5),
+        ("written year", {"english": "since 2029"}, True, 3),
+        ("written year", {"english": "in 2029"}, False, 3),
         (
             "undated words",
             {"choice": "a particular time: the photos were taken on, around, before or after it"},
@@ -40,7 +43,7 @@ def test_probe_rejects_wrong_meaning(monkeypatch, name, answer, valid, calls):
     body = json.dumps(
         (
             {"reason": "synthetic answer"}
-            if name not in {"request reading", "calendar dates"}
+            if name not in {"request reading", "calendar dates", "written year"}
             else {}
         )
         | answer
