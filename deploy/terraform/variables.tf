@@ -19,7 +19,7 @@ variable "image_repository" {
 variable "image_tag" {
   description = "Container image tag. Published tags carry no `v` prefix: `vX.Y.Z` ships as `X.Y.Z`, plus `latest`"
   type        = string
-  default     = "1.2.0-rc.3"
+  default     = "1.2.0-rc.4"
 }
 
 variable "replicas" {
