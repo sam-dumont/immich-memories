@@ -37,6 +37,7 @@ from immich_memories.audio.music_generator_models import (
     MusicStems,
     VideoTimeline,
 )
+from immich_memories.audio.quiet_part import record_quiet_part
 from immich_memories.audio.song_loop import cut_track, loop_track, plays_for
 from immich_memories.audio.song_map import record_song_map
 from immich_memories.audio.style_gate import StyleGate
@@ -44,6 +45,7 @@ from immich_memories.progress_text import Stage, coded
 
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.score_shape import FilmShape
     from immich_memories.audio.track_quality import TrackQuality
 
 logger = logging.getLogger(__name__)
@@ -94,6 +96,7 @@ class MusicPipeline:
         mood_detail: VideoMood | None = None,
         style_gate: StyleGate | None = None,
         quality_gate: Callable[[Path], TrackQuality | None] | None = None,
+        film_shape: FilmShape | None = None,
     ) -> MusicGenerationResult:
         """Generate music using the first available backend, with fallback.
 
@@ -131,6 +134,7 @@ class MusicPipeline:
                 mood_detail=mood_detail,
                 style_gate=style_gate,
                 quality_gate=quality_gate,
+                film_shape=film_shape,
             )
 
         versions: list[GeneratedMusic] = []
@@ -148,6 +152,7 @@ class MusicPipeline:
                 photo_cadence_seconds=photo_cadence_seconds,
                 mood_detail=mood_detail,
                 style_gate=style_gate,
+                film_shape=film_shape,
                 candidate_index=i,
                 num_versions=num_versions,
                 progress_callback=progress_callback,
@@ -199,6 +204,7 @@ class MusicPipeline:
         mood_detail: VideoMood | None,
         style_gate: StyleGate | None,
         quality_gate: Callable[[Path], TrackQuality | None],
+        film_shape: FilmShape | None,
     ) -> MusicGenerationResult:
         """One take, scored for the log; a flagged score never regenerates (#2702)."""
 
@@ -212,6 +218,7 @@ class MusicPipeline:
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
             style_gate=style_gate,
+            film_shape=film_shape,
             candidate_index=0,
             num_versions=1,
             progress_callback=progress_callback,
@@ -260,6 +267,7 @@ class MusicPipeline:
         photo_cadence_seconds: float | None,
         mood_detail: VideoMood | None,
         style_gate: StyleGate | None = None,
+        film_shape: FilmShape | None = None,
         candidate_index: int,
         num_versions: int,
         progress_callback: Any | None,
@@ -282,6 +290,7 @@ class MusicPipeline:
             photo_cadence_seconds=photo_cadence_seconds,
             mood_detail=mood_detail,
             style_gate=style_gate or StyleGate(),
+            film_shape=film_shape,
             seed=secrets.randbelow(_SEED_RANGE),
         )
         progress = _VersionProgress(progress_callback, candidate_index)
@@ -383,6 +392,8 @@ def _record_map(made: GenerationResult, destination: Path) -> None:
         destination,
         looped=made.metadata.get("looped", False),
     )
+    if score := made.metadata["score_path"]:
+        record_quiet_part(made.audio_path, score, destination)
 
 
 def _past_the_end(film: GenerationRequest, longest: int | None) -> GenerationRequest:

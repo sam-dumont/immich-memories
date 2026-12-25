@@ -18,6 +18,7 @@ from immich_memories.security import private_temp_dir
 
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.score_shape import FilmShape
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +59,10 @@ class GenerationRequest:
     mood_detail: VideoMood | None = None
     # What the film earned of the very energetic styles (`style_gate`); the default earns none.
     style_gate: StyleGate = field(default_factory=StyleGate)
+
+    # Where the film's biggest moment falls (`film_shape`). Flash shapes its score to it;
+    # None, and the other backends, play the song through.
+    film_shape: FilmShape | None = None
 
     # Output
     output_dir: Path = field(default_factory=lambda: private_temp_dir("musicgen"))

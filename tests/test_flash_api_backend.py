@@ -177,3 +177,15 @@ async def test_a_host_without_flash_is_unavailable(tmp_path):
     service = FlashService(StubWorker(), ready=lambda: False, workdir=tmp_path / "svc")
     with serving(service) as url:
         assert not await FlashApiBackend(FlashApiConfig(url)).is_available()
+
+
+async def test_a_shaped_take_crosses_the_service_with_both_scores_and_its_plan(tmp_path):
+    from immich_memories.audio.score_shape import FilmShape
+
+    stub = StubWorker()
+    shape = FilmShape(film_seconds=40.0, moment_seconds=24.0)
+    with serving(_service(stub, tmp_path)) as url:
+        backend = FlashApiBackend(FlashApiConfig(api_url=url))
+        await backend.generate(_request(tmp_path, film_shape=shape))
+
+    assert stub.seen[0].shape == shape

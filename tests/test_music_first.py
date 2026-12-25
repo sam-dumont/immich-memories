@@ -95,7 +95,7 @@ def test_a_chosen_track_is_read_for_its_beats(tmp_path, monkeypatch):
     params.music_path = track
     # WHY: laying out the film needs a whole frozen run; the track is what is read here.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0)
     )
 
     music = make_film_music(params, tmp_path)
@@ -116,3 +116,24 @@ def test_a_film_that_cannot_be_laid_out_gets_its_music_after_the_render(tmp_path
     # WHY: a layout that fails is the case under test.
     monkeypatch.setattr("immich_memories.generate_music_first.planned_film", unreadable)
     assert make_film_music(params, tmp_path) is None
+
+
+def test_the_song_is_shaped_to_the_films_own_length_not_the_room_left_for_its_beat(
+    tmp_path, monkeypatch
+):
+    params = _GenerationHarness()._make_params(tmp_path, no_music=False)
+    asked: dict[str, float] = {}
+
+    def resolve(**kwargs):
+        asked.update(kwargs)
+        return MusicSelection(None)
+
+    # WHY: laying out the film needs a whole frozen run; the lengths handed on are under test.
+    monkeypatch.setattr(
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 61.8, 30.0, 60.0)
+    )
+    monkeypatch.setattr("immich_memories.generate_music.resolve_music", resolve)
+
+    make_film_music(params, tmp_path)
+
+    assert (asked["video_duration"], asked["planned_seconds"]) == (pytest.approx(63.8), 60.0)
