@@ -86,7 +86,7 @@ def _grant_at_the_idp(client: TestClient) -> str:
         data={"sub": "testuser"},
         follow_redirects=False,
     )
-    assert consent.status_code in (302, 303)  # authlib 1.10 says 303
+    assert consent.status_code == 302
     return consent.headers["location"]
 
 

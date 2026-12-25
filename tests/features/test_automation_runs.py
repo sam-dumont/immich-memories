@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import json
 import secrets
+import time
 from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -742,7 +743,10 @@ def test_the_web_process_runs_the_daily_decision_when_it_starts(
     state = AutomationStateStore(open_store(config))
 
     with immich_holding(_two_candidates()), TestClient(create_app()) as client:
-        for _ in range(400):
+        # Wait for the attempt to settle, not for a fixed budget: a loaded runner is many
+        # times slower than this machine, and the deadline only stops a hang.
+        deadline = time.monotonic() + 120
+        while time.monotonic() < deadline:
             last = state.get_last_attempt()
             if last is not None and last.outcome is not AutoOutcome.RUNNING:
                 break
