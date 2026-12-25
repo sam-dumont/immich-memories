@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -316,7 +316,7 @@ msgstr "自动"
 msgid "Automatic (as configured)"
 msgstr "自动（按配置）"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "自动（浏览器）"
 
@@ -765,7 +765,7 @@ msgstr "默认"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "演示模式"
 
@@ -1409,6 +1409,16 @@ msgstr "重要"
 msgid "In the cut"
 msgstr "在剪辑中"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "在剪辑的 {time} 处"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "在剪辑的 {time} 处：{reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "在影片中"
@@ -1433,7 +1443,7 @@ msgstr "包含共享相册"
 msgid "Inference"
 msgstr "推理"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "界面语言"
 
@@ -1515,6 +1525,11 @@ msgstr "Laya 检查点"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "Laya 检查点 URL"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "在{stage}被剔除：{reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1609,7 +1624,7 @@ msgstr "看起来已关联到"
 msgid "Low"
 msgstr "低"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "主导航"
 
@@ -1698,7 +1713,7 @@ msgstr "中"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "{years} 年来这一天的回忆（{span}）"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "回忆"
 
@@ -2036,6 +2051,10 @@ msgstr "这部影片没有剩下任何素材：找到 {found} 个，排除 {drop
 msgid "No pictures match this filter."
 msgstr "没有符合此筛选条件的素材。"
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "未记录原因"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "未记录选择此素材的原因。"
@@ -2154,6 +2173,10 @@ msgstr "北半球"
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "不适用于你要求的影片"
+
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "不在此剪辑的素材中"
 
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
@@ -2279,6 +2302,10 @@ msgstr "这一时刻的其他素材"
 msgid "Other pictures of this moment"
 msgstr "这一时刻的其他素材"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "此剪辑未记录结果"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "输出"
@@ -2292,6 +2319,11 @@ msgstr "不在影片要求的相册、图库或地点内：{n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "不在影片的日期范围内：{n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "不在此回忆范围内：在{stage}被保留，但从未提供给编辑器"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2323,7 +2355,7 @@ msgstr "密码"
 msgid "Pending"
 msgstr "等待中"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2735,7 +2767,7 @@ msgstr "正在进行全家观看检查"
 msgid "Running the preflight checks..."
 msgstr "正在运行预检..."
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "任务"
@@ -2896,7 +2928,7 @@ msgstr "由 {name} 设置（环境变量）"
 msgid "Set in config.yaml as {key}"
 msgstr "在 config.yaml 中设为 {key}"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "设置"
@@ -2934,7 +2966,7 @@ msgstr "自动登录"
 msgid "Sign in through the proxy in front of this server."
 msgstr "通过此服务器前端的代理登录。"
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "退出登录"
 
@@ -3066,7 +3098,7 @@ msgstr "副标题"
 msgid "Suggested"
 msgstr "建议"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "建议"
@@ -3447,6 +3479,11 @@ msgstr "开启"
 msgid "Turned on. Cut again to use them."
 msgstr "已开启。再剪辑一次即可使用它们。"
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "在{stage}未决定：{reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "撤销"
@@ -3772,6 +3809,14 @@ msgstr "登录已过期。请重新登录以查看任务状态。"
 msgid "a guess: the longest span and the most pictures"
 msgstr "猜测：时间跨度最长且素材最多"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "裸露检测器标记了它"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "裸露检测器标记了它的动态片段"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3798,6 +3843,10 @@ msgstr "有相册跨度超过六个月"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "所有人同时出现"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "较早的识别发现有人裸露"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -3902,9 +3951,30 @@ msgstr "已中断：进程在完成前停止"
 msgid "it matches the Immich account name"
 msgstr "与 Immich 账户名一致"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "说明文字描述了只穿内衣的人"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "说明文字提到了私密时刻"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "每个环节都保留了它，但计划中没有使用"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "已被{source}标记为“永不使用”"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "与以下人员结婚"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "其前后拍摄的大多数照片都因裸露被标记"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4003,9 +4073,86 @@ msgstr "是以下人员的儿子"
 msgid "starting"
 msgstr "正在启动"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "筛选"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "重复检查"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "已编辑导出件检查"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "家庭观看检查"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "家庭观看检查将其扣留（{finding}）"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "最终剪辑"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "第一轮筛选"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "图库中没有相册"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "值得纪念的判定"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "所有者的勾选"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "所有者的勾选（在家庭观看检查之后）"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "时间段判定"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "图片审核"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "重复活动判定"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "可分享性检查"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "来源检查"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "重要性判定"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "故事权重评估"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "结构环节"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "时长修剪"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"

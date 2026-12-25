@@ -204,6 +204,16 @@
           "fate": {
             "title": "Fate",
             "type": "string"
+          },
+          "fate_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1404,6 +1414,14 @@
             ],
             "title": "Decision"
           },
+          "reason_texts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReasonText"
+            },
+            "title": "Reason Texts",
+            "type": "array"
+          },
           "reasons": {
             "items": {
               "type": "string"
@@ -2514,6 +2532,16 @@
           "fate": {
             "title": "Fate",
             "type": "string"
+          },
+          "fate_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "favourite": {
             "title": "Favourite",
@@ -7157,6 +7185,26 @@
               "title": "Run Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7869,6 +7917,26 @@
             "required": true,
             "schema": {
               "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
               "type": "string"
             }
           }

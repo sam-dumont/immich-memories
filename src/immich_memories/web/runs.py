@@ -17,7 +17,7 @@ from immich_memories.operations.storyboard import read_storyboard
 from immich_memories.processing.render_inputs import read_cut_titles
 from immich_memories.tracking import RunDatabase
 from immich_memories.tracking.models import RunMetadata
-from immich_memories.web.dependencies import current_config
+from immich_memories.web.dependencies import UiLocale, current_config
 from immich_memories.web.film_files import local_film
 from immich_memories.web.schemas import PhaseTiming, RunDetail, RunPage, RunSummary
 
@@ -109,7 +109,9 @@ def _record(config: Config, run_id: str) -> RunMetadata:
 
 
 @router.get("/{run_id}", response_model=RunDetail)
-def read_run(run_id: str, config: Annotated[Config, Depends(current_config)]) -> RunDetail:
+def read_run(
+    run_id: str, config: Annotated[Config, Depends(current_config)], locale: UiLocale
+) -> RunDetail:
     """One run as `runs show` reads it: outcome, output, delivery, warnings and phase timings."""
     record = _record(config, run_id)
     summary = _summary(config, record)
@@ -118,12 +120,14 @@ def read_run(run_id: str, config: Annotated[Config, Depends(current_config)]) ->
         completed_at=record.completed_at,
         output_path=record.output_path,
         delivery_status=record.delivery_status.value,
-        delivery_error=worded_for(config, record.delivery_error) if record.delivery_error else None,
+        delivery_error=worded_for(config, record.delivery_error, locale)
+        if record.delivery_error
+        else None,
         immich_asset_id=record.immich_asset_id,
         immich_asset_url=config.immich.asset_url(record.immich_asset_id),
         immich_album_id=record.immich_album_id,
         immich_album_url=config.immich.album_url(record.immich_album_id),
-        warnings=[worded_for(config, warning) for warning in record.warnings],
+        warnings=[worded_for(config, warning, locale) for warning in record.warnings],
         phases=[
             PhaseTiming(
                 name=phase.phase_name,

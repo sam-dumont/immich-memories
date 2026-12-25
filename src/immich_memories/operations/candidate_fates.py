@@ -8,10 +8,18 @@ from pathlib import Path
 
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.runtime.left_out import NOT_IN_PLAN
+from immich_memories.automation.reasons import Reason, because, named
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.storyboard import TRACE_FILE, Storyboard, read_storyboard
 
-_UNRECORDED = "Outcome not recorded for this cut"
+# Each wording is a reason: the English the terminal prints, and the template and values the web
+# client words in the reader's language (the templates are registered in web/src/lib/reasons.ts).
+_UNRECORDED = named("Outcome not recorded for this cut")
+_NO_REASON = "No reason recorded"
+
+
+def _stage(name: str) -> Reason:
+    return named(stage_words(name))
 
 
 def read_trace(attempt_dir: Path) -> Trace | None:
@@ -20,7 +28,7 @@ def read_trace(attempt_dir: Path) -> Trace | None:
     return Trace.from_dict(json.loads(path.read_text())) if path.is_file() else None
 
 
-def _trace_outcomes(trace: Trace) -> dict[str, str]:
+def _trace_outcomes(trace: Trace) -> dict[str, Reason]:
     """Every outcome the saved log carries, later decisions overriding earlier ones.
 
     This is a second walk over the same evidence as ``Trace.story_of``, which
@@ -34,20 +42,25 @@ def _trace_outcomes(trace: Trace) -> dict[str, str]:
     return outcomes
 
 
-def _pass_outcomes(trace: Trace, outcomes: dict[str, str]) -> None:
+def _pass_outcomes(trace: Trace, outcomes: dict[str, Reason]) -> None:
     for pass_trace in trace.editorial_passes:
         for asset_id in pass_trace.input_ids:
             outcomes.setdefault(asset_id, _UNRECORDED)
         for decision in pass_trace.rejected:
-            reason = decision.reason or "No reason recorded"
-            outcomes[decision.asset_id] = f"Left out at {stage_words(pass_trace.name)}: {reason}"
+            outcomes[decision.asset_id] = because(
+                "Left out at {stage}: {reason}",
+                stage=_stage(pass_trace.name),
+                reason=named(decision.reason or _NO_REASON),
+            )
         for decision in pass_trace.unresolved:
-            outcomes[decision.asset_id] = (
-                f"Undecided at {stage_words(pass_trace.name)}: {decision.reason}"
+            outcomes[decision.asset_id] = because(
+                "Undecided at {stage}: {reason}",
+                stage=_stage(pass_trace.name),
+                reason=named(decision.reason or _NO_REASON),
             )
 
 
-def _outside_outcomes(trace: Trace, outcomes: dict[str, str]) -> None:
+def _outside_outcomes(trace: Trace, outcomes: dict[str, Reason]) -> None:
     """Name the pictures a pass kept that the editor was never given.
 
     The editor receives only this memory's material (a spotlight's, say, holds only the pictures
@@ -59,12 +72,13 @@ def _outside_outcomes(trace: Trace, outcomes: dict[str, str]) -> None:
             last_pass[asset_id] = pass_trace.name
     for asset_id, name in last_pass.items():
         if asset_id not in trace.clips and outcomes.get(asset_id) == _UNRECORDED:
-            outcomes[asset_id] = (
-                f"Outside this memory: kept by {stage_words(name)}, never offered to the editor"
+            outcomes[asset_id] = because(
+                "Outside this memory: kept by {stage}, never offered to the editor",
+                stage=_stage(name),
             )
 
 
-def _stage_outcomes(trace: Trace, outcomes: dict[str, str]) -> None:
+def _stage_outcomes(trace: Trace, outcomes: dict[str, Reason]) -> None:
     """Name the stage that dropped a picture no editorial pass objected to.
 
     The last stage is the plan itself: everything it did not keep is out, and
@@ -77,16 +91,19 @@ def _stage_outcomes(trace: Trace, outcomes: dict[str, str]) -> None:
         for asset_id in stage.lost_ids:
             if outcomes.get(asset_id, _UNRECORDED) != _UNRECORDED:
                 continue
-            unstated = NOT_IN_PLAN if stage.name == final else "No reason recorded"
-            reason = stage.notes.get(asset_id) or unstated
-            outcomes[asset_id] = f"Left out at {stage_words(stage.name)}: {reason}"
+            unstated = NOT_IN_PLAN if stage.name == final else _NO_REASON
+            outcomes[asset_id] = because(
+                "Left out at {stage}: {reason}",
+                stage=_stage(stage.name),
+                reason=named(stage.notes.get(asset_id) or unstated),
+            )
 
 
 @dataclass(frozen=True)
 class CandidateFates:
     board: Storyboard | None
     trace: Trace | None
-    outcomes: dict[str, str]
+    outcomes: dict[str, Reason]
     fallback: str
 
     @classmethod
@@ -103,9 +120,14 @@ class CandidateFates:
         board, trace = board or read_storyboard(attempt_dir), read_trace(attempt_dir)
         outcomes = _trace_outcomes(trace) if trace else {}
         for shot in board.shots if board else ():
-            reason = f": {shot.reason}" if shot.reason else ""
-            outcomes[shot.asset_id] = f"In the cut at {shot.timecode}{reason}"
-        fallback = "Not in this cut's pool" if trace else _UNRECORDED
+            outcomes[shot.asset_id] = (
+                because(
+                    "In the cut at {time}: {reason}", time=shot.timecode, reason=named(shot.reason)
+                )
+                if shot.reason
+                else because("In the cut at {time}", time=shot.timecode)
+            )
+        fallback = named("Not in this cut's pool") if trace else _UNRECORDED
         return cls(board, trace, outcomes, fallback)
 
     def reachable(self, asset_id: str) -> bool:

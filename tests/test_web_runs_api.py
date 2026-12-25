@@ -261,3 +261,43 @@ def test_the_picker_offers_every_interface_language_in_its_own_name(client):
         < names.index("Français")
     )
     assert names.index("Svenska") < names.index("Русский") < names.index("日本語")
+
+
+def _run_with_a_warning(config: Config, film_language: str) -> str:
+    from immich_memories.operational_warnings import coded
+
+    config.title_screens.locale = film_language
+    warning = coded("selection_short", selected="59.0", requested="120.0", budget="98.5")
+    save_run(config, "20260913_080000_cccc", cut=False, warnings=[warning])
+    return "/api/v1/runs/20260913_080000_cccc"
+
+
+def _warning(client: TestClient, path: str, **headers: str) -> str:
+    return client.get(path, headers=headers).json()["warnings"][0]
+
+
+def test_a_french_page_reads_an_english_films_warning_in_french(client, config):
+    path = _run_with_a_warning(config, "en")
+
+    assert "Sélection" not in _warning(client, path, **{"accept-language": "fr"})
+    assert _warning(client, path, **{"accept-language": "fr"}).startswith("59.0 s de photos")
+
+
+def test_an_english_page_reads_a_french_films_warning_in_english(client, config):
+    path = _run_with_a_warning(config, "fr")
+
+    assert _warning(client, path, **{"accept-language": "en"}).startswith("Selected 59.0s")
+
+
+def test_the_language_the_viewer_chose_beats_the_browsers(client, config):
+    path = _run_with_a_warning(config, "en")
+
+    headers = {"accept-language": "en", "x-ui-language": "fr"}
+
+    assert _warning(client, path, **headers).startswith("59.0 s de photos")
+
+
+def test_a_caller_that_names_no_language_gets_the_films(client, config):
+    path = _run_with_a_warning(config, "fr")
+
+    assert _warning(client, path).startswith("59.0 s de photos")

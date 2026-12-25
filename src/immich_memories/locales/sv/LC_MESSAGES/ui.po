@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 14:45+0100\n"
+"POT-Creation-Date: 2026-12-25 19:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -324,7 +324,7 @@ msgstr "Automatisk"
 msgid "Automatic (as configured)"
 msgstr "Automatiskt (enligt konfigurationen)"
 
-#: web/routes/+layout.svelte:64
+#: web/routes/+layout.svelte:70
 msgid "Automatic (browser)"
 msgstr "Automatiskt (webbläsare)"
 
@@ -775,7 +775,7 @@ msgstr "Standard"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Levererad till Immich. Den lokala filen togs bort för att spara diskutrymme."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:68 web/routes/+layout.svelte:69
+#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Demoläge"
 
@@ -1438,6 +1438,16 @@ msgstr "Viktig"
 msgid "In the cut"
 msgstr "I klippningen"
 
+#: web/lib/reasons.ts:143
+#, python-brace-format
+msgid "In the cut at {time}"
+msgstr "I klippet vid {time}"
+
+#: web/lib/reasons.ts:144
+#, python-brace-format
+msgid "In the cut at {time}: {reason}"
+msgstr "I klippet vid {time}: {reason}"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:166
 msgid "In the film"
 msgstr "I filmen"
@@ -1462,7 +1472,7 @@ msgstr "Ta med delade album"
 msgid "Inference"
 msgstr "Inferens"
 
-#: web/routes/+layout.svelte:62
+#: web/routes/+layout.svelte:68
 msgid "Interface language"
 msgstr "Gränssnittets språk"
 
@@ -1544,6 +1554,11 @@ msgstr "Laya-checkpoint"
 #: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint URL"
 msgstr "URL till Laya-checkpoint"
+
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Left out at {stage}: {reason}"
+msgstr "Utesluten vid {stage}: {reason}"
 
 #: web/lib/EmptyCutNote.svelte:16
 #, python-brace-format
@@ -1640,7 +1655,7 @@ msgstr "Verkar vara länkad till"
 msgid "Low"
 msgstr "Låg"
 
-#: web/routes/+layout.svelte:86 web/routes/+layout.svelte:99
+#: web/routes/+layout.svelte:97 web/routes/+layout.svelte:110
 msgid "Main navigation"
 msgstr "Huvudnavigering"
 
@@ -1731,7 +1746,7 @@ msgstr "Medel"
 msgid "Memories from this date across {years} years ({span})"
 msgstr "Minnen från det här datumet över {years} år ({span})"
 
-#: web/lib/labels.ts:21 web/routes/+layout.svelte:35
+#: web/lib/labels.ts:21 web/routes/+layout.svelte:41
 msgid "Memory"
 msgstr "Minne"
 
@@ -2091,6 +2106,10 @@ msgstr "Inga bilder kvar för den här filmen: {found} hittade, {dropped} bortva
 msgid "No pictures match this filter."
 msgstr "Inga bilder matchar det här filtret."
 
+#: web/lib/reasons.ts:148
+msgid "No reason recorded"
+msgstr "Ingen orsak registrerad"
+
 #: web/lib/ShotInspector.svelte:104
 msgid "No reason recorded for this picture."
 msgstr "Ingen motivering sparad för den här bilden."
@@ -2219,6 +2238,10 @@ msgstr "Norr"
 msgid "Not applied to a film you asked for"
 msgstr "Gäller inte en film du bad om"
 
+#: web/lib/reasons.ts:149
+msgid "Not in this cut's pool"
+msgstr "Finns inte i det här klippets material"
+
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
 msgstr "Inte möjligt"
@@ -2345,6 +2368,10 @@ msgstr "Annan bild från det här ögonblicket"
 msgid "Other pictures of this moment"
 msgstr "Andra bilder från det här ögonblicket"
 
+#: web/lib/reasons.ts:150
+msgid "Outcome not recorded for this cut"
+msgstr "Utfallet registrerades inte för det här klippet"
+
 #: web/lib/settingLabels.ts:14
 msgid "Output"
 msgstr "Utdata"
@@ -2358,6 +2385,11 @@ msgstr "Utanför albumet, biblioteket eller platsen som filmen ber om: {n}"
 #, python-brace-format
 msgid "Outside the film’s dates: {n}"
 msgstr "Utanför filmens datum: {n}"
+
+#: web/lib/reasons.ts:147
+#, python-brace-format
+msgid "Outside this memory: kept by {stage}, never offered to the editor"
+msgstr "Utanför det här minnet: behölls vid {stage}, erbjöds aldrig redigeraren"
 
 #: web/lib/JobPanel.svelte:97 web/lib/PhaseTimeline.svelte:26
 msgid "Overall time remaining is not known yet."
@@ -2389,7 +2421,7 @@ msgstr "Lösenord"
 msgid "Pending"
 msgstr "Väntar"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
+#: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
@@ -2801,7 +2833,7 @@ msgstr "Kör kontrollen för familjevisning"
 msgid "Running the preflight checks..."
 msgstr "Förkontrollerna körs..."
 
-#: web/routes/+layout.svelte:37 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
+#: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
 #: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
 msgid "Runs"
 msgstr "Körningar"
@@ -2964,7 +2996,7 @@ msgstr "Satt av {name} (miljö)"
 msgid "Set in config.yaml as {key}"
 msgstr "Satt i config.yaml som {key}"
 
-#: web/routes/+layout.svelte:39 web/routes/settings/+page.svelte:84
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
 #: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Inställningar"
@@ -3002,7 +3034,7 @@ msgstr "Logga in automatiskt"
 msgid "Sign in through the proxy in front of this server."
 msgstr "Logga in via proxyn framför den här servern."
 
-#: web/routes/+layout.svelte:77
+#: web/routes/+layout.svelte:84 web/routes/+layout.svelte:87
 msgid "Sign out"
 msgstr "Logga ut"
 
@@ -3138,7 +3170,7 @@ msgstr "Undertitel"
 msgid "Suggested"
 msgstr "Föreslaget"
 
-#: web/routes/+layout.svelte:36 web/routes/suggestions/+page.svelte:70
+#: web/routes/+layout.svelte:42 web/routes/suggestions/+page.svelte:70
 #: web/routes/suggestions/+page.svelte:75
 msgid "Suggestions"
 msgstr "Förslag"
@@ -3533,6 +3565,11 @@ msgstr "Slå på"
 msgid "Turned on. Cut again to use them."
 msgstr "Påslaget. Klipp igen för att använda dem."
 
+#: web/lib/reasons.ts:146
+#, python-brace-format
+msgid "Undecided at {stage}: {reason}"
+msgstr "Ej avgjort vid {stage}: {reason}"
+
 #: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
 msgid "Undo"
 msgstr "Ångra"
@@ -3866,6 +3903,14 @@ msgstr "Din session har gått ut. Logga in igen för att se jobbets status."
 msgid "a guess: the longest span and the most pictures"
 msgstr "en gissning: den längsta perioden och flest bilder"
 
+#: web/lib/reasons.ts:154
+msgid "a nudity detector flagged it"
+msgstr "en nakenhetsdetektor flaggade den"
+
+#: web/lib/reasons.ts:155
+msgid "a nudity detector flagged its motion clip"
+msgstr "en nakenhetsdetektor flaggade rörelseklippet"
+
 #: web/lib/reasons.ts:42
 #, python-brace-format
 msgid "a trip waits {days} days after it ends"
@@ -3892,6 +3937,10 @@ msgstr "album sträcker sig över mer än sex månader"
 #: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "alla tillsammans"
+
+#: web/lib/reasons.ts:159
+msgid "an older reading saw someone uncovered"
+msgstr "en äldre tolkning såg någon avklädd"
 
 #: web/routes/create/+page.svelte:573
 msgid "any of them"
@@ -3996,9 +4045,30 @@ msgstr "avbrutet: processen stannade innan den var klar"
 msgid "it matches the Immich account name"
 msgstr "stämmer med namnet på Immich-kontot"
 
+#: web/lib/reasons.ts:156
+msgid "its caption describes a person wearing only underwear"
+msgstr "bildtexten beskriver en person i bara underkläder"
+
+#: web/lib/reasons.ts:158
+msgid "its caption names a private moment"
+msgstr "bildtexten nämner ett privat ögonblick"
+
+#: web/lib/reasons.ts:151
+msgid "kept by every pass, not used in the plan"
+msgstr "behölls av alla steg, men användes inte i planen"
+
+#: web/lib/reasons.ts:152
+#, python-brace-format
+msgid "marked never to be used by {source}"
+msgstr "markerad av {source} som ”använd aldrig”"
+
 #: web/lib/people/relationshipLabels.ts:8
 msgid "married to"
 msgstr "gift med"
+
+#: web/lib/reasons.ts:157
+msgid "most of the pictures taken around it are flagged for nudity"
+msgstr "de flesta bilder som tagits runt den är flaggade för nakenhet"
 
 #: web/lib/people/relationshipLabels.ts:10
 msgid "mother of"
@@ -4097,9 +4167,86 @@ msgstr "son till"
 msgid "starting"
 msgstr "startar"
 
+#: web/lib/reasons.ts:173
+msgid "the cull"
+msgstr "gallringen"
+
+#: web/lib/reasons.ts:163
+msgid "the duplicate review"
+msgstr "dubblettgranskningen"
+
+#: web/lib/reasons.ts:164
+msgid "the edited-export check"
+msgstr "kontrollen av redigerade exporter"
+
+#: web/lib/reasons.ts:161
+msgid "the family-viewing check"
+msgstr "familjevisningskontrollen"
+
+#: web/lib/reasons.ts:153
+#, python-brace-format
+msgid "the family-viewing check held it ({finding})"
+msgstr "familjevisningskontrollen höll kvar den ({finding})"
+
+#: web/lib/reasons.ts:176
+msgid "the final cut"
+msgstr "det slutliga klippet"
+
+#: web/lib/reasons.ts:174
+msgid "the first cull"
+msgstr "den första gallringen"
+
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "biblioteket har inga album"
+
+#: web/lib/reasons.ts:168
+msgid "the memory-worthy read"
+msgstr "läsningen ”värd ett minne”"
+
+#: web/lib/reasons.ts:167
+msgid "the owner's tick"
+msgstr "ägarens bock"
+
+#: web/lib/reasons.ts:166
+msgid "the owner's tick, after the family-viewing check"
+msgstr "ägarens bock, efter familjevisningskontrollen"
+
+#: web/lib/reasons.ts:170
+msgid "the period read"
+msgstr "läsningen av perioden"
+
+#: web/lib/reasons.ts:165
+msgid "the picture review"
+msgstr "bildgranskningen"
+
+#: web/lib/reasons.ts:172
+msgid "the recurring-activity question"
+msgstr "frågan om återkommande aktiviteter"
+
+#: web/lib/reasons.ts:162
+msgid "the shareability check"
+msgstr "delbarhetskontrollen"
+
+#: web/lib/reasons.ts:175
+msgid "the source check"
+msgstr "källkontrollen"
+
+#: web/lib/reasons.ts:169
+msgid "the standing read"
+msgstr "läsningen av betydelse"
+
+#: web/lib/reasons.ts:171
+msgid "the story weighing"
+msgstr "viktningen av berättelserna"
+
+#: web/lib/reasons.ts:178
+msgid "the structure pass"
+msgstr "strukturgenomgången"
+
+#: web/lib/reasons.ts:177
+msgid "the timing trim"
+msgstr "tidsbeskärningen"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"

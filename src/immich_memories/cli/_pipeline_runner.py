@@ -43,7 +43,7 @@ from immich_memories.cli.thin_film import stop_for_thin_cut
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
-from immich_memories.operations.film_storyboard import storyboard_of
+from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
 from immich_memories.operations.run_index import run_id_for_attempt
 from immich_memories.progress_text import stage_text
@@ -744,7 +744,12 @@ def run_pipeline_and_generate(
             planned=len(selected_clips),
             counters=llm_metrics.active(),
             preparation_tier=config.editorial.preparation.tier,
-            storyboard=storyboard_of(open_store(config), film_run, attempt_dir),
+            storyboard=storyboard_of(
+                open_store(config),
+                film_run,
+                attempt_dir,
+                title_extras=title_extras_of(config, attempt_dir) if attempt_dir else None,
+            ),
             run_id=film_run,
             review_before_sharing=review_count(attempt_dir),
         ),

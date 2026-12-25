@@ -139,6 +139,9 @@ _SERVER_WORDED = {
     ("routes/settings/+page.svelte", "body.detail"),
     ("routes/login/+page.svelte", "body.detail"),
     ("routes/runs/[run_id]/+page.svelte", "story.preparation"),
+    # The editor's stages, listed in reasons.ts (test_fates_every_language.py).
+    ("lib/ShotInspector.svelte", "stage"),
+    ("lib/ShotInspector.svelte", "shot.selection.kept_at"),
     # Automation's reasons, listed in reasons.ts itself (test_automation_reasons.py).
     ("lib/reasons.ts", "english"),
     ("lib/reasons.ts", "reason.template"),

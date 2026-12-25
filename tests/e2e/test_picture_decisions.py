@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Browser, Page, expect
 
 from immich_memories.config.loader import Config
 from immich_memories.db import Store, upsert
@@ -152,3 +152,52 @@ def test_never_use_and_clear_a_hold_from_the_pool(
     finally:
         for asset_id in (held, kept):
             owner_decisions.forget(store, asset_id)
+
+
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+def test_the_pool_words_its_fates_and_holds_in_french(
+    page: Page, browser: Browser, launch_app_url: str, launch_workspace, scheme: str
+) -> None:
+    """A tile's outcome and a hold's reasons come from the catalogue, not from the server's English."""
+    held = next(picture for picture in LIBRARY if picture not in CARRIERS).asset_id
+    flag_by_the_detector(store_of(launch_workspace), held)
+    run = cut_month(page, launch_app_url)
+
+    with browser.new_context(locale="fr-FR", color_scheme=scheme) as french:
+        pool = french.new_page()
+        pool.goto(f"{launch_app_url}/app/runs/{run}/pool")
+        tiles = pool.locator("main li").filter(has=pool.locator("img"))
+        expect(tiles.first).to_be_visible(timeout=60_000)
+        tile = tiles.filter(has=pool.locator(f'img[src*="/{held}/"]'))
+        expect(tile.get_by_text("Restriction", exact=False).first).to_be_visible(timeout=30_000)
+        expect(pool.get_by_text("Dans le montage à", exact=False).first).to_be_visible()
+        text = pool.locator("main").inner_text()
+        for english in ("Held:", "In the cut at", "Left out at", "a nudity detector"):
+            assert english not in text, english
+        _frame(pool.locator("main"), f"rc4-pool-french-{scheme}")
+
+
+def test_a_runs_warning_follows_the_page_language_and_changes_with_it(
+    page: Page, browser: Browser, launch_app_url: str, launch_workspace
+) -> None:
+    """The film is worded in English here; a French page reads its warning in French, and
+    picking English in the header words it in English again without a reload."""
+    from immich_memories.operational_warnings import coded
+    from immich_memories.tracking.run_database import RunDatabase
+
+    run = cut_month(page, launch_app_url)
+    database = RunDatabase(store_of(launch_workspace))
+    warning = coded("selection_short", selected="59.0", requested="120.0", budget="98.5")
+    database.update_run_status(run, database.get_run(run).status, warnings=[warning])
+
+    with browser.new_context(locale="fr-FR") as french:
+        view = french.new_page()
+        view.goto(f"{launch_app_url}/app/runs/{run}")
+        expect(view.get_by_text("59.0 s de photos et de vidéos retenues")).to_be_visible(
+            timeout=30_000
+        )
+        view.locator("header select").last.select_option("en")
+        expect(view.get_by_text("Selected 59.0s of pictures and video")).to_be_visible(
+            timeout=30_000
+        )
+        assert "de photos" not in view.locator("main").inner_text()
