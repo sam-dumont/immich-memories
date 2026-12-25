@@ -94,7 +94,8 @@ class TestOIDCFullFlow:
             data={"sub": "testuser"},
             follow_redirects=False,
         )
-        assert consent_resp.status_code == 302
+        # authlib 1.10 answers the grant with 303 See Other; 302 before. Both send the browser on.
+        assert consent_resp.status_code in (302, 303)
 
         # 5. The IdP redirects back to /auth/callback with code and state
         callback_url = consent_resp.headers["location"]

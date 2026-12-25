@@ -412,8 +412,8 @@ asgiref 3.13.0
   License: BSD-3-Clause
   URL: https://github.com/django/asgiref/
 
-authlib 1.9.12
-  License: BSD
+authlib 1.10.0
+  License: BSD-3-Clause
   URL: https://github.com/authlib/authlib
 
 babel 2.19.0

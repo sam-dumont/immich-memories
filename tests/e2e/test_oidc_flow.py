@@ -27,9 +27,9 @@ pytestmark = pytest.mark.e2e
 def oidc_mock_server() -> Iterator[int]:
     """Start oidc-provider-mock on a random port."""
     os.environ["AUTHLIB_INSECURE_TRANSPORT"] = "1"
-    from oidc_provider_mock import run_server_in_thread
+    from tests.oidc_idp import isolated_oidc_provider
 
-    with run_server_in_thread(port=0) as server:
+    with isolated_oidc_provider() as server:
         port = server.server_port
         httpx.put(
             f"http://localhost:{port}/users/testuser",

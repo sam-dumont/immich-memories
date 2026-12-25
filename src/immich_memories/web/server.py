@@ -253,7 +253,7 @@ async def oidc_authorize(request: Request) -> RedirectResponse:
 
 async def oidc_callback(request: Request) -> Response:
     """Exchange the code, check the allow-list, and start the session."""
-    from authlib.integrations.base_client import OAuthError  # type: ignore[import-untyped]
+    from authlib.integrations.base_client import OAuthError
 
     config = get_config()
     from immich_memories.web.auth_oidc import (
