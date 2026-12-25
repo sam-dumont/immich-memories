@@ -176,7 +176,7 @@ class Job:
         if self.state == "done":
             body["result"] = {
                 k: self.result[k]
-                for k in ("seconds", "bpm", "planned_bpm", "planned_caption")
+                for k in ("seconds", "bpm", "planned_bpm", "planned_caption", "abc")
                 if k in self.result
             }
         return body

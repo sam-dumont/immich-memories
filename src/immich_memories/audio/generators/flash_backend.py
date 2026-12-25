@@ -91,6 +91,19 @@ def run_worker(python: Path, payload: dict[str, Any], timeout_seconds: float) ->
         return json.loads(result_path.read_text())
 
 
+def keep_score(data: dict[str, Any], audio_path: Path) -> Path | None:
+    """Keep the take's score beside its audio; None when Flash sent none or it can't be written."""
+    if not (text := data.get("abc")):
+        return None
+    path = audio_path.with_suffix(".abc")
+    try:
+        path.write_text(str(text), encoding="utf-8")
+    except (OSError, UnicodeError):
+        logger.warning("The take's score could not be kept")
+        return None
+    return path
+
+
 def take_fields(request: GenerationRequest) -> tuple[dict[str, Any], Any]:
     """What a take is asked of Flash, as a host that runs Flash reads it, and its caption.
 
@@ -234,6 +247,7 @@ class FlashBackend(MusicGenerator):
                 "model_variant": FLASH_NAME,
                 "staged": payload["staged"],
                 "mode": "lib",
+                "score_path": keep_score(data, Path(data["audio_path"])),
             },
         )
 

@@ -19,6 +19,7 @@ class StubWorker:
         self.release.set()
         self.seen: list[Take] = []
         self.fail_with: str | None = None
+        self.abc = ""
 
     def __call__(self, take: Take, output: Path) -> dict:
         self.seen.append(take)
@@ -38,6 +39,7 @@ class StubWorker:
             "bpm": 80,
             "planned_bpm": 90.0,
             "planned_caption": "a piano",
+            "abc": self.abc,
         }
 
 
