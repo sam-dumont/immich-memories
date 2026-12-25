@@ -67,13 +67,18 @@ first: a few defaults moved.
 
 ## Automation
 
-- **One film per trip.** A trip and the album you made of it no longer both get a film.
+- **One film per trip.** A trip and the album you made of it no longer both get a film, and neither do two albums
+  of the same pictures.
   [Which one is made](../reference/automation-contract.md#closeness)
 - **The nightly run keeps preparing the library.** After its film, a scheduled run prepares the rest
   of the library, newest first, until 4 hours after it started. `advanced.automation.prepare_hours`
   sets the window, `0` stops after the film. [After the film](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)
 - **No more two-photo films nobody asked for.** When a candidate's cut comes out too thin, the nightly run
   tries its next one, up to three. [When a film comes out too thin](../make/automate.md#when-a-film-comes-out-too-thin)
+- **Bigger films first.** The nightly film used to prefer what was new that day, so On This Day came every few
+  days and an old trip hardly ever. Now On This Day comes once a week, a special day or a holiday comes while it's still that time of year, and other nights go to the fullest film still
+  waiting, however old. Short films wait for a night with nothing bigger.
+  [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
 - **On This Day is about the day.** Pictures of the date come first, the days beside it only fill what's
   missing. [On this day](../reference/film-types.mdx#on-this-day)
 - **A film you make by hand leaves the schedule alone.** `generate --source=auto` run by hand no

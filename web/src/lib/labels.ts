@@ -60,6 +60,10 @@ export const clock = (seconds: number) => {
 const RULES: Record<string, string> = {
   same_category_as_previous: N_('The previous automatic memory used this category.'),
   category_limit_two_of_six: N_('This category already appears twice in the last six memories.'),
+  on_this_day_made_this_week: N_('On This Day already had its film this week.'),
+  special_day_or_holiday_made_this_week: N_('A special day or a holiday already had its film this week.'),
+  anniversary_film_last_night: N_('Another film about this time of year was made the night before.'),
+  long_film_made_this_week: N_('A long film was already made this week.'),
   monthly_review_already_completed_this_month: N_('A monthly review already finished this month.'),
   person_in_last_two_person_runs: N_('These people appear in the last two people memories.'),
 };

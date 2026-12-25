@@ -56,7 +56,7 @@ def test_different_groupings_survive_real_prelaunch_dedup_but_exact_duplicates_d
     duplicate = candidate(expression=FIRST.to_dict())
     assert first.person_names == second.person_names
     assert first.memory_key != second.memory_key
-    ranked = score_and_rank([first, second, duplicate], set(), END, {})
+    ranked = score_and_rank([first, second, duplicate], END)
     assert {row.memory_key for row in ranked} == {first.memory_key, second.memory_key}
     assert len(ranked) == 2
     assert all(

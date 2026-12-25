@@ -56,15 +56,15 @@ def _auto_run(config: Config, category: str, when: datetime, key: str = "earlier
     )
 
 
-class TestOtherMonthFilmsKeepTheirOwnCooldown:
-    """Backfill and person months render as monthly_highlights but keep their own cooldown."""
+class TestOtherMonthFilmsLeaveTheMonthlyAlone:
+    """Backfill and person months render as monthly_highlights but never count as last month's."""
 
     def _monthly_score(self, config: Config) -> float:
         rows = suggest_json(config, fake_library({"2026-05": 80, "2026-04": 60}), TODAY)
         return next(r["score"] for r in rows if r["category"] == "monthly_review")
 
     @pytest.mark.feature("automation.scheduler-small-fixes")
-    @pytest.mark.parametrize("category", ["backfill", "person_monthly"])
+    @pytest.mark.parametrize("category", ["backfill", "person_monthly", "activity_burst"])
     def test_a_missed_or_person_month_yesterday_leaves_the_monthly_score_alone(
         self, tmp_path: Path, category: str
     ) -> None:
@@ -73,14 +73,6 @@ class TestOtherMonthFilmsKeepTheirOwnCooldown:
         _auto_run(config, category, datetime(2026, 6, 9, 9, tzinfo=UTC))
 
         assert self._monthly_score(config) == before
-
-    @pytest.mark.feature("automation.scheduler-small-fixes")
-    def test_a_busy_month_film_yesterday_still_lowers_it(self, tmp_path: Path) -> None:
-        config = _config(tmp_path)
-        before = self._monthly_score(config)
-        _auto_run(config, "activity_burst", datetime(2026, 6, 9, 9, tzinfo=UTC))
-
-        assert self._monthly_score(config) < before
 
 
 def _album(count: int) -> dict:

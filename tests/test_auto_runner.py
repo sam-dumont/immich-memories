@@ -15,10 +15,7 @@ import pytest
 from rich.console import Console
 
 from immich_memories.api.compatibility import ApiVersionPolicy
-from immich_memories.automation.candidate_discovery import (
-    _build_last_runs_by_type,
-    _trailing_year_range,
-)
+from immich_memories.automation.candidate_discovery import _trailing_year_range
 from immich_memories.automation.candidate_scorer import score_and_rank
 from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
 from immich_memories.automation.lease import AutomationAlreadyRunningError
@@ -104,6 +101,11 @@ def _save_completed_run(
             immich_asset_id=immich_asset_id,
         )
     )
+
+
+def _save_as_a_night_made_it(runner: AutoRunner, run: RunMetadata, *, forced: bool = False) -> None:
+    attempt = runner.state.start_attempt("daily wake", forced=forced)
+    runner.db.save_run(replace(run, automation_attempt_id=attempt.id))
 
 
 class TestSuggestReturnsCandidates:
@@ -210,52 +212,6 @@ class TestSuggestReturnsCandidates:
         assert [
             (candidate.date_range_start, candidate.date_range_end) for candidate in candidates
         ] == [(date(2025, 12, 29), date(2026, 1, 4))]
-
-    def test_same_type_scoring_cooldown_uses_only_auto_completions(
-        self, config: Config, candidate: MemoryCandidate
-    ) -> None:
-        """A recent manual run does not penalize; a recent auto run does."""
-        runner = AutoRunner(config)
-        recent = datetime(2026, 8, 10, 9, 0)
-        runner.db.save_run(
-            RunMetadata(
-                run_id="manual-monthly",
-                created_at=recent,
-                completed_at=recent + timedelta(minutes=10),
-                status="completed",
-                source="manual",
-                memory_type=candidate.memory_type,
-                memory_key="different-manual-key",
-            )
-        )
-        manual_candidate = replace(candidate)
-        score_and_rank(
-            [manual_candidate],
-            generated_keys=set(),
-            today=date(2026, 8, 11),
-            last_runs_by_type=_build_last_runs_by_type(runner.db),
-        )
-
-        runner.db.save_run(
-            RunMetadata(
-                run_id="auto-monthly",
-                created_at=recent,
-                completed_at=recent + timedelta(minutes=20),
-                status="completed",
-                source="auto",
-                memory_type=candidate.memory_type,
-                memory_key="different-auto-key",
-            )
-        )
-        auto_candidate = replace(candidate)
-        score_and_rank(
-            [auto_candidate],
-            generated_keys=set(),
-            today=date(2026, 8, 11),
-            last_runs_by_type=_build_last_runs_by_type(runner.db),
-        )
-
-        assert auto_candidate.score == pytest.approx(manual_candidate.score * 0.3)
 
     def test_monthly_candidates_from_time_buckets(self, config: Config) -> None:
         """Given time buckets with recent months, suggest returns monthly candidates."""
@@ -418,7 +374,7 @@ class TestSuggestReturnsCandidates:
             ),
         ]
         for run in histories:
-            runner.db.save_run(run)
+            _save_as_a_night_made_it(runner, run)
 
         mock_client = MagicMock()
         mock_client.__enter__ = MagicMock(return_value=mock_client)
@@ -426,7 +382,7 @@ class TestSuggestReturnsCandidates:
         mock_client.get_time_buckets.return_value = [_make_time_bucket(2026, 7, 150)]
         mock_client.get_all_people.return_value = []
 
-        # WHY: replaces Immich client/preflight and the clock; wraps list_runs to spy on it
+        # WHY: replaces Immich client/preflight and the clock
         with (
             # WHY: no real Immich HTTP call is made for this variety-history check
             patch(
@@ -438,7 +394,6 @@ class TestSuggestReturnsCandidates:
                 return_value=MagicMock(status=CheckStatus.OK),
             ),
             patch("immich_memories.automation.candidate_discovery.date") as mock_date,
-            patch.object(runner.db, "list_runs", wraps=runner.db.list_runs) as mock_list_runs,
         ):
             mock_date.today.return_value = date(2026, 8, 11)
             candidates = runner.suggest(limit=10)
@@ -447,21 +402,34 @@ class TestSuggestReturnsCandidates:
             CandidateCategory.MONTHLY_REVIEW
         ]
         assert runner.last_variety_decision.rejected == []
-        mock_list_runs.assert_called_once_with(
-            limit=6,
+
+    @pytest.mark.parametrize("kind", ["forced", "by hand"])
+    def test_a_film_somebody_asked_for_holds_back_no_kind_of_film(self, config: Config, kind):
+        runner = AutoRunner(config)
+        made = RunMetadata(
+            run_id="asked-for",
+            created_at=datetime(2026, 8, 10, 9, 0),
+            completed_at=datetime(2026, 8, 10, 10, 0),
             status="completed",
             source="auto",
-            order_by_completion=True,
+            memory_category=CandidateCategory.ON_THIS_DAY.value,
         )
+        if kind == "forced":
+            _save_as_a_night_made_it(runner, made, forced=True)
+        else:
+            runner.db.save_run(made)
+
+        assert runner._pacing_auto_runs() == []
+        assert [run.run_id for run in runner._recent_auto_runs()] == ["asked-for"]
 
     def test_suggest_preserves_rejections_and_does_not_fallback(self, config: Config) -> None:
         """An all-rejected day stays empty and exposes the stable rule."""
-        from immich_memories.automation.candidate_scorer import score_and_rank
         from immich_memories.preflight import CheckStatus
         from immich_memories.tracking.models import RunMetadata
 
         runner = AutoRunner(config)
-        runner.db.save_run(
+        _save_as_a_night_made_it(
+            runner,
             RunMetadata(
                 run_id="previous-monthly",
                 created_at=datetime(2026, 8, 10, 9, 0),
@@ -469,7 +437,7 @@ class TestSuggestReturnsCandidates:
                 status="completed",
                 source="auto",
                 memory_category=CandidateCategory.MONTHLY_REVIEW.value,
-            )
+            ),
         )
         mock_client = MagicMock()
         mock_client.__enter__ = MagicMock(return_value=mock_client)
@@ -539,7 +507,7 @@ class TestSuggestReturnsCandidates:
             ),
         ]
         for run in history:
-            runner.db.save_run(run)
+            _save_as_a_night_made_it(runner, run)
 
         monthly = MemoryCandidate(
             memory_type="monthly_highlights",
@@ -754,7 +722,8 @@ class TestRunOneNoCandidates:
         execute = MagicMock()
         runner = AutoRunner(config, execute=execute)
         completed = datetime(2026, 8, 10, 9, 0, tzinfo=UTC)
-        runner.db.save_run(
+        _save_as_a_night_made_it(
+            runner,
             RunMetadata(
                 run_id="previous-monthly",
                 created_at=completed - timedelta(minutes=5),
@@ -763,7 +732,7 @@ class TestRunOneNoCandidates:
                 source="auto",
                 memory_type="monthly_highlights",
                 memory_category=CandidateCategory.MONTHLY_REVIEW.value,
-            )
+            ),
         )
         client = MagicMock()
         client.__enter__.return_value = client

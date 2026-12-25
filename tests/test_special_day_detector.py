@@ -73,9 +73,7 @@ def _final_score(day: date, today: date) -> float:
     """What a 200-photo catalogued day is worth once the scorer has had it."""
     ranked = score_and_rank(
         _detect([_a_day(day, photos=200)], today),
-        generated_keys=set(),
         today=today,
-        last_runs_by_type={},
     )
     return round(ranked[0].score, 3)
 
@@ -126,73 +124,18 @@ class TestAWellKnownDayWaitsForItsDate:
 
 
 class TestRoundnessLadder:
-    """A decade outranks a half-decade outranks an ordinary year (design 2.5)."""
-
-    def test_a_decade_scores_highest_of_all_detectors(self):
-        # Above the monthly review's 0.776, which is the whole product claim.
-        assert _final_score(date(2016, 6, 12), date(2026, 6, 12)) == 0.893
-
-    def test_a_half_decade_sits_between_monthly_and_birthday(self):
-        assert _final_score(date(2011, 6, 12), date(2026, 6, 12)) == 0.759
-
-    def test_an_ordinary_anniversary_sits_between_multi_person_and_trip(self):
-        assert _final_score(date(2019, 6, 12), date(2026, 6, 12)) == 0.536
-
-
-# One candidate per existing detector, and what the scorer paid it before
-# `recency_date` existed. Recorded by running origin/main's scorer, not by
-# re-deriving its formula here: a pin that recomputes the implementation
-# agrees with any change to it, which is the opposite of a pin.
-_PINNED_TODAY = date(2026, 8, 24)
-_PINNED_SCORES = {
-    "monthly_highlights:monthly_review": 0.7717730044828872,
-    "monthly_highlights:activity_burst": 0.6420805109650133,
-    "person_spotlight:birthday": 0.5005479452054794,
-    "year_in_review:year_in_review": 0.432,
-    "on_this_day:on_this_day": 0.3897076512400188,
-    "person_spotlight:person_spotlight": 0.36,
-    "trip:trip": 0.2241019891817383,
-    "multi_person:multi_person": 0.09899999999999999,
-}
-# category value -> (memory_type, start, end, raw detector score, assets)
-_PINNED_INPUTS = {
-    "monthly_review": ("monthly_highlights", "2026-07-01", "2026-07-31", 0.70, 683),
-    "activity_burst": ("monthly_highlights", "2026-05-01", "2026-05-31", 0.70, 921),
-    "year_in_review": ("year_in_review", "2025-01-01", "2025-12-31", 0.72, 13151),
-    "person_spotlight": ("person_spotlight", "2025-01-01", "2025-12-31", 0.60, 16464),
-    "birthday": ("person_spotlight", "2026-01-01", "2026-03-15", 0.75, 4210),
-    "multi_person": ("multi_person", "2025-01-01", "2025-12-31", 0.55, 2564),
-    "on_this_day": ("on_this_day", "2026-08-24", "2026-08-24", 0.35, 190),
-    "trip": ("trip", "2025-07-26", "2025-08-10", 0.449, 960),
-}
-
-
-class TestExistingDetectorsAreUntouched:
-    def test_a_candidate_without_a_recency_date_scores_exactly_as_before(self):
-        """The eight detectors that never heard of `recency_date` must not move."""
-        candidates = [
-            MemoryCandidate(
-                memory_type=memory_type,
-                category=CandidateCategory(detector),
-                date_range_start=date.fromisoformat(start),
-                date_range_end=date.fromisoformat(end),
-                person_names=[],
-                memory_key=f"{memory_type}:{detector}",
-                score=raw,
-                reason="r",
-                asset_count=assets,
-            )
-            for detector, (memory_type, start, end, raw, assets) in _PINNED_INPUTS.items()
-        ]
-
-        ranked = score_and_rank(
-            candidates,
-            generated_keys={"trip:trip"},
-            today=_PINNED_TODAY,
-            last_runs_by_type={"multi_person": date(2026, 8, 20)},
+    def test_a_decade_outranks_a_half_decade_outranks_an_ordinary_year(self):
+        today = date(2026, 6, 12)
+        decade, half, ordinary = (
+            _final_score(date(year, 6, 12), today) for year in (2016, 2011, 2019)
         )
 
-        assert {c.memory_key: c.score for c in ranked} == _PINNED_SCORES
+        assert decade > half > ordinary
+
+    def test_the_anniversary_is_what_is_timely_not_the_age_of_the_pictures(self):
+        assert _final_score(date(2006, 6, 12), date(2026, 6, 12)) == _final_score(
+            date(2016, 6, 12), date(2026, 6, 12)
+        )
 
 
 class TestMemoryKeyFormat:
@@ -270,9 +213,7 @@ class TestOneSurprisePerRun:
 
         ranked = score_and_rank(
             _detect(catalogue, today),
-            generated_keys=set(),
             today=today,
-            last_runs_by_type={},
         )
 
         assert len(ranked) == 1

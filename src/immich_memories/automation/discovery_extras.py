@@ -144,11 +144,10 @@ def read_trip_albums(
     plan: ExtraPlan,
     into: ExtraReads,
 ) -> None:
-    """Say in ``into`` which albums are trips, so an album and a trip film are never doubles.
+    """Say in ``into`` which albums are trips or repeat a film, so no film is made twice.
 
-    Reads the albums automation would propose and the filmed ones of the last year, the only
-    ones a trip proposal could double, a few new ones a night (`album_trips.MAX_READS`).
-    Without albums or a home base it asks Immich for nothing.
+    Reads the albums automation would propose and the filmed ones they could double, a few new
+    ones a night (`album_trips.MAX_READS`). Without albums it asks Immich for nothing.
     """
     into.album_trips = guarded_detector(
         "album trip",
@@ -165,10 +164,13 @@ def _album_trips(
     reads: ExtraReads,
 ) -> AlbumTrips:
     auto_cfg = config.automation
-    if config.trips.home is None:
-        return AlbumTrips()
     albums = reads.albums
-    if not auto_cfg.detect_albums and auto_cfg.detect_trips and album_films(plan.generated_keys):
+    if (
+        config.trips.home is not None
+        and not auto_cfg.detect_albums
+        and auto_cfg.detect_trips
+        and album_films(plan.generated_keys)
+    ):
         # A film made of an album still counts while automation proposes none.
         albums = _albums_of(client)
     due = AlbumDetector().detect(

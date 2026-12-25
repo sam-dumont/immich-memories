@@ -327,30 +327,6 @@ class TestRunDatabaseAggregateStats:
         assert stats["avg_clips"] == 7.5
 
 
-class TestRunDatabaseDedup:
-    """Memory deduplication queries."""
-
-    @pytest.fixture
-    def db(self, tmp_path):
-        return RunDatabase()
-
-    def test_get_last_run_of_type(self, db):
-        """Returns the most recent completed run of a given type."""
-        r1 = _make_run(run_id="r1", status="completed", memory_type="trip")
-        r1.created_at = datetime(2026, 1, 1, 10, 0)
-        r2 = _make_run(run_id="r2", status="completed", memory_type="trip")
-        r2.created_at = datetime(2026, 1, 1, 12, 0)
-        db.save_run(r1)
-        db.save_run(r2)
-        last = db.get_last_run_of_type("trip")
-        assert last is not None
-        assert last.run_id == "r2"
-
-    def test_get_last_run_of_type_none(self, db):
-        """Returns None when no completed runs of that type exist."""
-        assert db.get_last_run_of_type("trip") is None
-
-
 class TestRunDatabaseWithSystemInfo:
     """Runs with SystemInfo round-trip through save/load."""
 

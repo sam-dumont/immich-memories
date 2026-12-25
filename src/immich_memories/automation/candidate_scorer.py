@@ -1,19 +1,32 @@
-"""Score, adjust, and rank memory candidates for generation priority."""
+"""Rank the candidates automation could film tonight, the one to make first.
+
+Five places, then the score within each: a film whose time is now, a special day or holiday that
+can't come later, On This Day when its week has come round, everything that can wait, and last the
+short ones. Within a place the fuller film
+wins. A film never made is worth as much ten years on, so age only counts for the kinds that are
+tied to a date.
+"""
 
 from __future__ import annotations
 
-import math
-from datetime import date
+from collections import Counter
+from collections.abc import Iterable
+from datetime import date, timedelta
 
-from immich_memories.automation.candidates import MemoryCandidate
+from immich_memories.automation.candidates import (
+    NOW_OR_NEVER,
+    CandidateCategory,
+    MemoryCandidate,
+)
+from immich_memories.automation.expected_length import expected_seconds, filled_share
+from immich_memories.automation.reasons import Reason, because
 
-# Maximum candidates per memory_type — prevents any single type from flooding the list
+# Candidates of one type a night offers; the rest of a backlog comes on other nights.
 _MAX_PER_TYPE = 3
 _TYPE_CAPS = {
-    "on_this_day": 1,  # At most 1 per run — can't verify day-level content quality
-    "multi_person": 2,  # At most 2 pair suggestions per run
-    "special_day": 1,  # One surprise per run — a queue of them is not a surprise
-    # One of each, so a library with years of unfilmed albums or months gets one a night.
+    "multi_person": 2,
+    "on_this_day": 1,
+    "special_day": 1,
     "season": 1,
     "holiday": 1,
     "album": 1,
@@ -21,85 +34,83 @@ _TYPE_CAPS = {
     "person_monthly": 1,
 }
 
+# Last month, a birthday and the season that just ended are wanted while they are recent.
+TIMELY = frozenset(
+    {CandidateCategory.MONTHLY_REVIEW, CandidateCategory.BIRTHDAY, CandidateCategory.SEASON}
+)
+_TIED_TO_A_DATE = TIMELY | NOW_OR_NEVER | {CandidateCategory.ON_THIS_DAY}
+# A film shorter than this is a night's film only when nothing bigger waits.
+SHORT_FILM_SECONDS = 45.0
+# From this length on, more film is no longer more to look forward to.
+_FULL_FILM_SECONDS = 120.0
+# Missed months this recent go newest first; people care less about which month an older one was.
+_RECENT = timedelta(days=365)
 
-def score_and_rank(
-    candidates: list[MemoryCandidate],
-    generated_keys: set[str],
-    today: date,
-    last_runs_by_type: dict[str, date],
-) -> list[MemoryCandidate]:
-    """Apply scoring adjustments, dedup, and return candidates sorted highest-score-first."""
+_PLACES = 5
+
+
+def score_and_rank(candidates: Iterable[MemoryCandidate], today: date) -> list[MemoryCandidate]:
+    """The candidates in the order automation tries them; the score says the order."""
+    best: dict[str, MemoryCandidate] = {}
+    for candidate in _one_missed_month(candidates, today):
+        place, why = _place(candidate)
+        candidate.score = (_PLACES - 1 - place + _quality(candidate, today)) / _PLACES
+        candidate.reason = because("{reason} · {place}", reason=_worded(candidate), place=why)
+        kept = best.get(candidate.memory_key)
+        if kept is None or kept.score < candidate.score:
+            best[candidate.memory_key] = candidate
+    return _cap_per_type(sorted(best.values(), key=lambda c: c.score, reverse=True))
+
+
+def _one_missed_month(candidates: Iterable[MemoryCandidate], today: date) -> list[MemoryCandidate]:
+    """All candidates, with only the missed month to make first: newest first within a year."""
+    kept: list[MemoryCandidate] = []
+    missed: list[MemoryCandidate] = []
     for candidate in candidates:
-        candidate.score = _adjust_score(candidate, generated_keys, today, last_runs_by_type)
+        (missed if candidate.category is CandidateCategory.BACKFILL else kept).append(candidate)
 
-    candidates = _dedup_by_key(candidates)
-    candidates.sort(key=lambda c: c.score, reverse=True)
-    return _cap_per_type(candidates)
+    def first(month: MemoryCandidate) -> tuple[bool, date, int]:
+        recent = today - month.date_range_end <= _RECENT
+        long_enough = expected_seconds(month) >= SHORT_FILM_SECONDS
+        return long_enough, month.date_range_end if recent else date.min, month.asset_count
+
+    return [*kept, max(missed, key=first)] if missed else kept
 
 
-def _adjust_score(
-    candidate: MemoryCandidate,
-    generated_keys: set[str],
-    today: date,
-    last_runs_by_type: dict[str, date],
-) -> float:
-    """Apply all scoring adjustments to a single candidate."""
-    score = candidate.score
+def _place(candidate: MemoryCandidate) -> tuple[int, Reason]:
+    seconds = expected_seconds(candidate)
+    if candidate.category in TIMELY:
+        return 0, because("first, while it is recent")
+    if candidate.category is CandidateCategory.ON_THIS_DAY:
+        return 2, because("once a week")
+    if seconds < SHORT_FILM_SECONDS:
+        return 4, because("short, for a night with nothing bigger")
+    if candidate.category in NOW_OR_NEVER:
+        return 1, because("now, it can't wait")
+    return 3, because("about {minutes} min of film", minutes=max(1, round(seconds / 60)))
 
-    # Never-generated boost
-    if candidate.memory_key not in generated_keys:
-        score *= 1.2
 
-    # Recency: linear decay from when the memory is timely, floor 0.5.
-    # For nearly every detector that is the end of what it covers. An
-    # anniversary is the exception: the content is ten years old and the
-    # arrival is today, and reading the content's age would penalise hardest
-    # exactly the memory most worth arriving. A detector that knows better
-    # says so in extra_params rather than lying about its date range.
-    timely_on = candidate.extra_params.get("recency_date") or candidate.date_range_end
-    days_ago = (today - timely_on).days
-    score *= max(0.5, 1.0 - days_ago / 365.0)
-
-    # Content richness: log-scaled, 30% weight
-    richness = min(1.0, math.log(max(1, candidate.asset_count)) / math.log(1000))
-    score = score * 0.7 + score * 0.3 * richness
-
-    # Same-type cooldown
-    last_run = last_runs_by_type.get(candidate.memory_type)
-    if last_run is not None:
-        days_since = (today - last_run).days
-        if days_since <= 7:
-            score *= 0.3
-        elif days_since <= 30:
-            score *= 0.7
-
+def _quality(candidate: MemoryCandidate, today: date) -> float:
+    """How much the detector thinks of it, by how much film there is, from 0 to 1."""
+    fuller = 0.4 + 0.6 * min(1.0, expected_seconds(candidate) / _FULL_FILM_SECONDS)
+    score = candidate.score * fuller * filled_share(candidate)
+    if candidate.category in _TIED_TO_A_DATE:
+        # An anniversary is timely today however old its pictures are, and says so itself.
+        timely_on = candidate.extra_params.get("recency_date") or candidate.date_range_end
+        score *= max(0.5, 1.0 - (today - timely_on).days / 365.0)
     return max(0.0, min(1.0, score))
 
 
-def _dedup_by_key(candidates: list[MemoryCandidate]) -> list[MemoryCandidate]:
-    """Remove duplicate memory_keys, keeping the highest-scoring entry."""
-    seen: dict[str, int] = {}
-    for i, c in enumerate(candidates):
-        if c.memory_key in seen:
-            prev_idx = seen[c.memory_key]
-            if c.score > candidates[prev_idx].score:
-                candidates[prev_idx].score = -1
-                seen[c.memory_key] = i
-            else:
-                c.score = -1
-        else:
-            seen[c.memory_key] = i
-    return [c for c in candidates if c.score >= 0]
+def _worded(candidate: MemoryCandidate) -> Reason:
+    reason = candidate.reason
+    return reason if isinstance(reason, Reason) else Reason(reason)
 
 
-def _cap_per_type(candidates: list[MemoryCandidate]) -> list[MemoryCandidate]:
-    """Keep at most _MAX_PER_TYPE candidates per memory_type, preserving score order."""
-    type_counts: dict[str, int] = {}
-    result: list[MemoryCandidate] = []
-    for c in candidates:
-        count = type_counts.get(c.memory_type, 0)
-        cap = _TYPE_CAPS.get(c.memory_type, _MAX_PER_TYPE)
-        if count < cap:
-            result.append(c)
-            type_counts[c.memory_type] = count + 1
-    return result
+def _cap_per_type(ranked: list[MemoryCandidate]) -> list[MemoryCandidate]:
+    counts: Counter[str] = Counter()
+    kept = []
+    for candidate in ranked:
+        if counts[candidate.memory_type] < _TYPE_CAPS.get(candidate.memory_type, _MAX_PER_TYPE):
+            counts[candidate.memory_type] += 1
+            kept.append(candidate)
+    return kept

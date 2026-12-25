@@ -83,12 +83,6 @@ class _Runs:
     def get_generated_memory_keys(self) -> set[str]:
         return set()
 
-    def get_last_run_of_type(self, memory_type, source=None, exclude_categories=()):
-        return None
-
-    def get_last_run_of_category(self, memory_category, source=None):
-        return None
-
 
 class _Attempts:
     def consecutive_failures_by_key(self) -> dict:

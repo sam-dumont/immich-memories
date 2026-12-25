@@ -1544,7 +1544,8 @@ src/immich_memories/
 ├── automation/                 # Smart automation (auto suggest/run)
 │   ├── __init__.py             # Public API re-exports
 │   ├── candidates.py           # Memory candidate detection
-│   ├── candidate_scorer.py     # Candidate scoring & ranking
+│   ├── candidate_scorer.py     # Tonight's order: what is timely, a day that can't wait, On This Day weekly, the fullest film, short ones last
+│   ├── expected_length.py      # Guesses a candidate's film length from its dates and picture count
 │   ├── candidate_discovery.py  # CandidateDiscovery: one library snapshot -> ranked candidates and detector notes
 │   ├── event_detectors.py      # Event-based detectors (activity bursts)
 │   ├── calendar_detectors.py   # Calendar-based detectors (monthly, yearly)
