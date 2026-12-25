@@ -42,7 +42,7 @@ def build_render_request(params: GenerationParams) -> dict:
     params, cut = planned_cut(params)
     clips, binding = cut["plan"]["clips"], cut["timing"]
     canvas = resolve_generation_canvas(params)
-    slots = _shared_slots(params)
+    slots = cut["plan"].get("shared_slots", [])
     # The worker never resolves "auto" itself, so the host's language is
     # decided here, before the plan leaves this process.
     titles = params.config.title_screens.model_dump() | {
@@ -55,9 +55,8 @@ def build_render_request(params: GenerationParams) -> dict:
         **render_access(params, clips),
         "plan": cut["plan"]
         | {"beats": list(params.beat_times), "beat_period": params.beat_period}
-        | {"song_cues": {"bars": list(params.song_cues.bars)}}
-        | slots,
-        "places": _places_request(params, cut, slots.get("shared_slots", ())),
+        | {"song_cues": _song_cues(params)},
+        "places": _places_request(params, cut, slots),
         "memory": {
             "memory_type": params.memory_type,
             "target_duration_seconds": params.target_duration_seconds,
@@ -118,9 +117,15 @@ def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
             "clips": clips,
             "transition": params.transition,
             "transition_duration": params.transition_duration,
-        },
+        }
+        | _shared_slots(params),
         "timing": binding,
     }
+
+
+def _song_cues(params: GenerationParams) -> dict:
+    cues = params.song_cues
+    return {"bars": list(cues.bars), "peak": cues.peak, "moment": cues.moment}
 
 
 def _shared_slots(params: GenerationParams) -> dict:

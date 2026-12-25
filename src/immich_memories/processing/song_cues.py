@@ -14,3 +14,6 @@ class SongCues:
     """
 
     bars: tuple[float, ...] = ()
+    # The song's peak, and the shot that opens the film's biggest moment. Both or neither.
+    peak: float | None = None
+    moment: str | None = None

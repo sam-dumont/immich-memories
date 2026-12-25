@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -453,3 +454,122 @@ def test_bar_lines_keep_every_limit_of_every_shot(seed: int) -> None:
             assert now >= min(was, FPS + edges)  # a second of its own outside its fades
         else:
             assert was <= now <= was + int(0.15 * FPS)
+
+
+# Forty photographs of 3.1 s: the join into shot 20 falls about 56 s in.
+_MOMENT = 20
+
+
+def _photos(count: int = 40, seconds: float = 3.1) -> list[AssemblyClip]:
+    return [_clip(seconds, is_photo=True, asset_id=f"a{i}") for i in range(count)]
+
+
+def _moment_join(clips: list[AssemblyClip], kinds: list[str], at: int = _MOMENT) -> float:
+    return join_frames([int(c.duration * FPS) for c in clips], kinds, FADE)[at - 1] / FPS
+
+
+def _to_peak(
+    clips: list[AssemblyClip], shift: float, at: int = _MOMENT
+) -> tuple[list[AssemblyClip], list[str], float]:
+    """The film cut with its song's peak ``shift`` seconds from the moment."""
+    kinds = ["fade"] * (len(clips) - 1)
+    beats = _beats(0.12, 400)
+    peak = min(beats, key=lambda beat: abs(beat - _moment_join(clips, kinds, at) - shift))
+    cues = SongCues(peak=peak, moment=f"a{at}")
+    return _sung(clips, kinds, cues), kinds, peak
+
+
+def _length(clips: list[AssemblyClip]) -> int:
+    return sum(int(c.duration * FPS) for c in clips)
+
+
+@pytest.mark.parametrize("shift", [-3.0, 3.0], ids=["3s-early", "3s-late"])
+def test_the_moment_lands_on_a_peak_within_reach(shift: float) -> None:
+    clips = _photos()
+    after, kinds, peak = _to_peak(clips, shift)
+    assert _moment_join(after, kinds) == pytest.approx(peak, abs=1.5 / FPS)
+    assert abs(_length(after) - _length(clips)) <= PERIOD * FPS
+    for old, new in zip(clips, after, strict=True):
+        assert abs(int(new.duration * FPS) - int(old.duration * FPS)) <= PERIOD * FPS
+
+
+def test_the_change_is_spread_over_the_photos_before_and_after() -> None:
+    clips = _photos()
+    after, _, _ = _to_peak(clips, 3.0)
+    moves = [
+        int(n.duration * FPS) - int(o.duration * FPS) for o, n in zip(clips, after, strict=True)
+    ]
+    # Six beats spread over twenty photos: no five in a row give more than three of them.
+    assert max(abs(sum(moves[i : i + 5])) for i in range(len(moves) - 4)) <= 3 * PERIOD * FPS
+
+
+def test_a_peak_eight_seconds_away_leaves_the_cuts_as_they_were() -> None:
+    clips = _photos()
+    after, kinds, _ = _to_peak(clips, 8.0)
+    assert after == _sung(clips, kinds, SongCues())
+
+
+def test_videos_that_cannot_move_enough_leave_the_cuts_as_they_were() -> None:
+    clips = [_clip(3.1, tail_reach=0.4, asset_id=f"a{i}") for i in range(40)]
+    clips[5] = _clip(3.1, is_photo=True, asset_id="a5")
+    for shift in (-3.0, 3.0):
+        after, kinds, _ = _to_peak(clips, shift)
+        assert after == _sung(clips, kinds, SongCues())
+
+
+@pytest.mark.parametrize(("at", "shift"), [(1, 3.0), (39, -3.0)], ids=["start", "end"])
+def test_a_moment_at_either_end_has_no_room_to_move_that_far(at: int, shift: float) -> None:
+    clips = _photos()
+    after, kinds, _ = _to_peak(clips, shift, at)
+    assert after == _sung(clips, kinds, SongCues())
+
+
+@pytest.mark.parametrize(("at", "shift"), [(4, 1.0), (36, -1.0)], ids=["near-start", "near-end"])
+def test_a_moment_near_an_end_moves_as_far_as_its_photos_allow(at: int, shift: float) -> None:
+    clips = _photos()
+    after, kinds, peak = _to_peak(clips, shift, at)
+    assert _moment_join(after, kinds, at) == pytest.approx(peak, abs=1.5 / FPS)
+    assert abs(_length(after) - _length(clips)) <= PERIOD * FPS
+
+
+def test_a_moment_that_shares_a_slot_takes_the_slots_join() -> None:
+    clips = _photos()
+    cells = (clips[_MOMENT], _clip(3.1, is_photo=True, asset_id="paired"))
+    clips[_MOMENT] = replace(clips[_MOMENT], cells=cells)
+    kinds = ["fade"] * 39
+    beats = _beats(0.12, 400)
+    peak = min(beats, key=lambda beat: abs(beat - _moment_join(clips, kinds) - 2.0))
+    after = _sung(clips, kinds, SongCues(peak=peak, moment="paired"))
+    assert _moment_join(after, kinds) == pytest.approx(peak, abs=1.5 / FPS)
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_reaching_a_peak_keeps_every_limit_of_every_shot(seed: int) -> None:
+    rng = random.Random(seed)
+    clips = [replace(c, asset_id=f"a{i}") for i, c in enumerate(_mixed_clips(seed))]
+    kinds = (["cut", "fade"] * len(clips))[: len(clips) - 1]
+    at = rng.randrange(1, len(clips))
+    peak = _moment_join(clips, kinds, at) + rng.uniform(-4.0, 4.0)
+    after = _sung(clips, kinds, SongCues(peak=peak, moment=f"a{at}"))
+    assert [c.asset_id for c in after] == [c.asset_id for c in clips]
+    assert abs(_length(after) - _length(clips)) <= PERIOD * FPS
+    sides = ["cut", *kinds, "cut"]
+    for index, (old, new) in enumerate(zip(clips, after, strict=True)):
+        was, now = int(old.duration * FPS), int(new.duration * FPS)
+        if old.is_title_screen or not (old.is_photo or old.tail_reach):
+            assert new.duration == old.duration
+        elif old.is_photo:
+            edges = sum(edge_frames(kind, FADE) for kind in sides[index : index + 2])
+            assert abs(now - was) <= PERIOD * FPS and now >= min(was, FPS + edges)
+        else:
+            assert was <= now <= was + int(0.15 * FPS)
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_with_no_peak_every_film_keeps_the_frames_it_had(seed: int) -> None:
+    clips = [replace(c, asset_id=f"a{i}") for i, c in enumerate(_mixed_clips(seed))]
+    kinds = (["cut", "fade"] * len(clips))[: len(clips) - 1]
+    bars = tuple(0.12 + bar for bar in _bars())
+    plain = _sung(clips, kinds, SongCues(bars=bars))
+    assert _sung(clips, kinds, SongCues(bars=bars, moment="a2")) == plain
+    assert _sung(clips, kinds, SongCues(bars=bars, peak=30.0)) == plain

@@ -55,7 +55,7 @@ The film chooses the key and a 4/4 meter, as for every generator. Flash plans th
 
 ### The score and the song map
 
-Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. When the map's downbeat is confirmed, the [cuts prefer its bar lines](../make/titles-maps-music.md#cuts-on-the-beat). The sections aren't used by the cut.
+Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. When the map's downbeat is confirmed, the [cuts prefer its bar lines](../make/titles-maps-music.md#cuts-on-the-beat). The cut also reads the song's [peak](../make/titles-maps-music.md#cuts-on-the-beat) from it.
 
 Every time in the map comes from the audio. The beats are the ones that place the cuts. Which beat opens a bar comes from the score's notes: the app listens for them, because Flash starts its audio partway into the first bar it wrote. Where a tune comes round twice a bar, the score's chords settle which half. `downbeat_confirmed` says the kick drum agrees: its loudest beat is the one the notes call first. Without it, the bar lines are the score's word alone.
 
@@ -73,7 +73,7 @@ The big moment is the story with the most screen time. In a film that is mostly 
 
 The `music` folder keeps `flash_v0.abc` (what was played), `flash_v0.own.abc` (what Flash wrote) and `flash_v0.shape.json` (the plan in bars, and why it was left alone if it was).
 
-Flash may play the quiet part early, or not quiet at all. The app listens for it in the finished song and writes the planned and the found seconds to `flash_v0.shape.json` and `song_map_v0.json`. It looks for a drop held over the planned length, in the tune and chords or in the whole song, so a quiet part that is only slightly quieter is recorded as not found. The film is cut as before either way. The music preview in the web app isn't rearranged.
+Flash may play the quiet part early, or not quiet at all. The app listens for it in the finished song and writes the planned and the found seconds to `flash_v0.shape.json` and `song_map_v0.json`. It looks for a drop held over the planned length, in the tune and chords or in the whole song, so a quiet part that is only slightly quieter is recorded as not found. Where the quiet part is found, the film's biggest moment is cut to [land where it ends](../make/titles-maps-music.md#cuts-on-the-beat). The music preview in the web app isn't rearranged.
 
 | Mood | bpm | Mood | bpm | Mood | bpm |
 |---|---|---|---|---|---|
