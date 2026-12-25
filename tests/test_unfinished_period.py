@@ -40,6 +40,12 @@ TODAY = date.today()
 THIS_YEAR = TODAY.year
 # Two years back is over whatever day the suite runs on, 1 January included.
 OVER = THIS_YEAR - 2
+REFUSED = {
+    "label": "Year 2026",
+    "ready_on": "2027-01-03",
+    "start": "2026-01-01",
+    "end": "2026-12-31",
+}
 
 
 class TestTheRule:
@@ -163,6 +169,9 @@ class TestTheCommandLine:
         assert refused == {
             "label": f"Year {THIS_YEAR}",
             "ready_on": filmable_from(date(THIS_YEAR, 12, 31)).isoformat(),
+            # The dates themselves, for a page to write in its own language.
+            "start": f"{THIS_YEAR}-01-01",
+            "end": f"{THIS_YEAR}-12-31",
         }
 
     def test_an_allowed_film_is_recorded_as_made_early(self):
@@ -263,7 +272,7 @@ def web(tmp_path):
         "else:\n    target = Path(args[args.index('--progress-file') + 1])\n"
         "target.parent.mkdir(parents=True, exist_ok=True)\n"
         "target.write_text(json.dumps({'unfinished_period': "
-        "{'label': 'Year 2026', 'ready_on': '2027-01-03'}}))\n"
+        f"{REFUSED}}}))\n"
         "sys.exit(2)\n"
     )
     fake.chmod(0o755)
@@ -291,7 +300,7 @@ class TestTheWeb:
         job = _finished(web, started.json()["id"])
 
         assert job["status"] == "failed"
-        assert job["unfinished_period"] == {"label": "Year 2026", "ready_on": "2027-01-03"}
+        assert job["unfinished_period"] == REFUSED
         assert OVERRIDE_FLAG not in json.loads(web.recorded.read_text())
 
     def test_the_box_sends_the_override_for_that_cut_only(self, web):
@@ -308,7 +317,7 @@ class TestTheWeb:
 
         job = _finished(web, started.json()["id"])
 
-        assert job["unfinished_period"] == {"label": "Year 2026", "ready_on": "2027-01-03"}
+        assert job["unfinished_period"] == REFUSED
 
     def test_nothing_turns_it_on_unasked(self):
         assert CutBrief().allow_unfinished_period is False

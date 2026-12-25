@@ -12,6 +12,7 @@ from immich_memories.automation.candidates import (
     MemoryCandidate,
     make_manual_memory_key,
 )
+from immich_memories.automation.reasons import Day, because
 from immich_memories.unfinished_period import is_finished
 
 
@@ -51,22 +52,33 @@ class PersonMonthlyDetector:
                     thin.append(person.name)
         notes = self._note(thin, today)
         if not candidates and not notes:
-            reason = (
-                "no named people are marked close in the people registry"
+            notes = (
+                because(
+                    "No person month film: no named people are marked close in the people registry"
+                )
                 if not any(p.id in close_ids and p.name for p in people)
-                else f"no unfilmed month in the last three has {self.MIN_PICTURES} pictures over {self.MIN_DAYS} days"
+                else because(
+                    "No person month film: no unfilmed month in the last three has {count} pictures over {days} days",
+                    count=self.MIN_PICTURES,
+                    days=self.MIN_DAYS,
+                ),
             )
-            notes = (f"No person month film: {reason}",)
         return Detection(candidates, notes)
 
     def _note(self, thin: list[str], today: date) -> tuple[str, ...]:
         if not thin:
             return ()
-        who = ", ".join(thin) if len(thin) <= 3 else f"{len(thin)} close people"
-        last = _previous_month(today.year, today.month)
+        last = date(*_previous_month(today.year, today.month), 1)
         return (
-            f"No {calendar.month_name[last[1]]} film for {who}: under {self.MIN_PICTURES} "
-            f"pictures over {self.MIN_DAYS} days",
+            because(
+                "No {month} film for {people}: under {count} pictures over {days} days",
+                month=Day(last, "month_name"),
+                people=", ".join(thin)
+                if len(thin) <= 3
+                else because("{count} close people", count=len(thin)),
+                count=self.MIN_PICTURES,
+                days=self.MIN_DAYS,
+            ),
         )
 
     def _month(
@@ -99,7 +111,13 @@ class PersonMonthlyDetector:
                 person_names=[person.name],
                 memory_key=key,
                 score=self.BASE_SCORE if back == 0 else self.BACKFILL_SCORE,
-                reason=f"{person.name} in {first:%B %Y}, {pictures} pictures over {len(days)} days",
+                reason=because(
+                    "{person} in {month}, {count} pictures over {days} days",
+                    person=person.name,
+                    month=Day(first, "month"),
+                    count=pictures,
+                    days=len(days),
+                ),
                 asset_count=pictures,
             ),
             False,

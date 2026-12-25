@@ -18,6 +18,7 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.closeness import group_weight
+from immich_memories.automation.reasons import because
 from immich_memories.config.loader import Config
 from immich_memories.unfinished_period import is_finished
 
@@ -48,9 +49,9 @@ class TripDetector:
         """
         trips_cfg = config.trips
         if trips_cfg.homebase_latitude == trips_cfg.homebase_longitude == 0.0:
-            return explain_empty([], notes, "No trip film: the home base is not set")
+            return explain_empty([], notes, because("No trip film: the home base is not set"))
         if assets is None:
-            return explain_empty([], notes, "No trip film: no location data was available")
+            return explain_empty([], notes, because("No trip film: no location data was available"))
 
         # Lazy import to avoid circular deps and keep module lightweight
         from immich_memories.analysis.places.trip_detection import detect_trips, geocoder_for
@@ -79,7 +80,12 @@ class TripDetector:
 
             trip_days = (trip.end_date - trip.start_date).days + 1
             score = 0.75 * min(1.0, trip_days / 14) * min(1.0, trip.asset_count / 200)
-            reason = f"{trip_days}-day trip to {trip.location_name}, {trip.asset_count} assets"
+            reason = because(
+                "{days}-day trip to {place}, {count} assets",
+                days=trip_days,
+                place=trip.location_name,
+                count=trip.asset_count,
+            )
 
             candidates.append(
                 MemoryCandidate(
@@ -99,7 +105,9 @@ class TripDetector:
         return explain_empty(
             candidates,
             notes,
-            "No trip film: no unfilmed trip meets the distance and duration rules and ended at least seven days ago",
+            because(
+                "No trip film: no unfilmed trip meets the distance and duration rules and ended at least seven days ago"
+            ),
         )
 
 
@@ -137,7 +145,12 @@ def _check_burst(
         person_names=[],
         memory_key=key,
         score=0.7 * min(1.0, ratio / threshold),
-        reason=f"{ratio:.1f}x average activity ({count} assets vs {avg:.0f} avg)",
+        reason=because(
+            "{ratio}x average activity ({count} assets vs {average} avg)",
+            ratio=f"{ratio:.1f}",
+            count=count,
+            average=f"{avg:.0f}",
+        ),
         asset_count=count,
     )
 
@@ -161,7 +174,7 @@ class ActivityBurstDetector:
         threshold = burst_threshold or self._DEFAULT_BURST_THRESHOLD
         if len(assets_by_month) < 2:
             return explain_empty(
-                [], notes, "No busy month film: at least two months of history are needed"
+                [], notes, because("No busy month film: at least two months of history are needed")
             )
 
         # WHY: only detect bursts in last 12 months — older content is for manual exploration
@@ -200,7 +213,10 @@ class ActivityBurstDetector:
         return explain_empty(
             candidates,
             notes,
-            f"No busy month film: no unfilmed month in the last year exceeds {threshold:g} times its earlier monthly average",
+            because(
+                "No busy month film: no unfilmed month in the last year exceeds {ratio} times its earlier monthly average",
+                ratio=f"{threshold:g}",
+            ),
         )
 
 
@@ -251,7 +267,9 @@ class MultiPersonDetector:
             return explain_empty(
                 [],
                 notes,
-                "No people together film: fewer than two named people have pictures in the previous year",
+                because(
+                    "No people together film: fewer than two named people have pictures in the previous year"
+                ),
             )
 
         # Top 10 named people with thumbnails, sorted by asset count
@@ -263,7 +281,9 @@ class MultiPersonDetector:
             return explain_empty(
                 [],
                 notes,
-                "No people together film: fewer than two named people have pictures in the previous year",
+                because(
+                    "No people together film: fewer than two named people have pictures in the previous year"
+                ),
             )
 
         year = today.year - 1
@@ -299,7 +319,12 @@ class MultiPersonDetector:
 
             # Display names in original case
             display_names = sorted([person_a.name, person_b.name])
-            reason = f"{display_names[0]} & {display_names[1]} together, ~{estimated_shared} shared moments"
+            reason = because(
+                "{first} & {second} together, ~{count} shared moments",
+                first=display_names[0],
+                second=display_names[1],
+                count=estimated_shared,
+            )
 
             candidates.append(
                 MemoryCandidate(
@@ -318,5 +343,7 @@ class MultiPersonDetector:
         return explain_empty(
             candidates,
             notes,
-            "No people together film: no unfilmed pair has enough shared pictures in the previous year",
+            because(
+                "No people together film: no unfilmed pair has enough shared pictures in the previous year"
+            ),
         )

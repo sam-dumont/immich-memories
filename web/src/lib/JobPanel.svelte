@@ -7,6 +7,7 @@
   import { progressCount } from './labels';
   import { stageHeading, stageLabel } from './stages';
   import { jobConnection } from './job.svelte';
+  import { unfinishedReason } from './unfinishedPeriod';
   import PhaseTimeline from './PhaseTimeline.svelte';
 
   let { job, onCancel }: { job: JobView; onCancel: () => void } = $props();
@@ -21,7 +22,11 @@
     return () => clearInterval(timer);
   });
 
-  // A failed job says why in the child's own words.
+  // Why it stopped, in plain words, when the app knows. An empty cut's own note is under the panel.
+  const reason = $derived(job.error || (job.unfinished_period ? unfinishedReason(job.unfinished_period) : ''));
+  const explained = $derived(!!reason || !!job.empty_cut);
+
+  // The child's own words: the only explanation of a failure the app has no reason for.
   $effect(() => {
     if (job.status !== 'failed' && job.status !== 'interrupted') return;
     void fetch(`/api/v1/jobs/${encodeURIComponent(job.id)}/output`)
@@ -125,12 +130,15 @@
     </details>
   {/if}
 
-  {#if job.error}
-    <p role="alert" class="text-red-700 dark:text-red-300">{job.error}</p>
+  {#if reason}
+    <p role="alert" class="text-red-700 dark:text-red-300">{reason}</p>
   {/if}
 
   {#if output}
-    <pre class="max-h-64 overflow-auto rounded-lg bg-gray-100 p-3 text-xs whitespace-pre-wrap dark:bg-gray-900">{output}</pre>
+    <details class="text-sm text-gray-600 dark:text-gray-400" open={!explained}>
+      <summary class="cursor-pointer">{t('Log')}</summary>
+      <pre class="mt-2 max-h-64 overflow-auto rounded-lg bg-gray-100 p-3 text-xs whitespace-pre-wrap text-dark dark:bg-gray-900">{output}</pre>
+    </details>
   {/if}
 
   <div class="flex flex-wrap items-center gap-2">

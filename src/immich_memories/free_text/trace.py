@@ -74,6 +74,7 @@ def trace_record(
     preview, the verdict. `preparation` is the warning a preview shows before any picture is
     prepared (#2045); it is None when the window needed nothing done."""
     blocks = trace_blocks(ask, film=film, rules=rules)
+    when = ask.translation.when
     return {
         "request": ask.request,
         "blocks": [{"head": head, "lines": said} for head, said in blocks],
@@ -83,7 +84,12 @@ def trace_record(
         "why": ask.pool.why,
         "film": {"route": film.route, "line": film.line(), "outcome": film.reason.outcome},
         "unfinished_period": (
-            {"label": film.unfinished[0], "ready_on": film.unfinished[1].isoformat()}
+            {
+                "label": film.unfinished[0],
+                "ready_on": film.unfinished[1].isoformat(),
+                "start": when.start.isoformat() if when.start else None,
+                "end": when.end.isoformat() if when.end else None,
+            }
             if film.unfinished
             else None
         ),

@@ -1537,6 +1537,8 @@ src/immich_memories/
 │   ├── extra_detectors.py      # Runs the five new detectors over one snapshot
 │   ├── special_day_material.py # How many pictures of a due special day a film may use, read by its admission rules
 │   ├── special_day_scan.py     # Scheduled scan for days with an occasion (skips trips, holidays), titled per occasion
+│   ├── reasons.py              # because(): an English reason that keeps its template and values, which
+│   │                           # web/src/lib/reasons.ts words in the interface language
 │   ├── variety.py              # Cadence and rotation rules for candidates
 │   ├── failure_backoff.py      # Failure waits and readable labels for skipped films
 │   ├── models.py               # Typed values returned/persisted by automation

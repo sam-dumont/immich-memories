@@ -19,6 +19,7 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.catalogue import hours_awake
+from immich_memories.automation.reasons import Day, Reason, because, named
 from immich_memories.automation.special_day_scan import anniversaries_due, same_day_in
 
 if TYPE_CHECKING:
@@ -51,12 +52,18 @@ class SpecialDayDue:
         return same_day_in(self.entry.day, self.entry.day.year + self.years)
 
 
-def years_ago(years: int, anniversary: date, today: date) -> str:
+def years_ago(years: int, anniversary: date, today: date) -> Reason:
     """How long ago the day was, naming its date unless today is the anniversary itself."""
-    ago = f"{years} {'year' if years == 1 else 'years'} ago"
     if anniversary == today:
-        return f"{ago} today"
-    return f"{ago} on {anniversary.day} {anniversary:%B}"
+        return (
+            because("1 year ago today")
+            if years == 1
+            else because("{years} years ago today", years=years)
+        )
+    day = Day(anniversary, "day_of_year")
+    if years == 1:
+        return because("1 year ago on {day}", day=day)
+    return because("{years} years ago on {day}", years=years, day=day)
 
 
 class SpecialDayDetector:
@@ -101,22 +108,31 @@ class SpecialDayDetector:
         """
         if not catalogue:
             return explain_empty(
-                [], notes, "No special day film: the catalogue has no days to suggest"
+                [], notes, because("No special day film: the catalogue has no days to suggest")
             )
 
         candidates: list[MemoryCandidate] = []
-        because: list[str] = []
+        left_out: list[str] = []
         for due in self.due(catalogue, today, generated_keys):
             entry, years, anniversary = due.entry, due.years, due.anniversary
             holiday = (holidays or {}).get(anniversary)
             if holiday is not None and anniversary > today:
-                because.append(f"No special day film of {entry.day} yet: it waits for {holiday}")
+                left_out.append(
+                    because(
+                        "No special day film of {day} yet: it waits for {holiday}",
+                        day=Day(entry.day),
+                        holiday=named(holiday),
+                    )
+                )
                 continue
             counted = (usable or {}).get(due.memory_key)
             photos = entry.photos if counted is None else counted
             if not photos:
-                because.append(
-                    f"No special day film of {entry.day}: a film may use none of its pictures"
+                left_out.append(
+                    because(
+                        "No special day film of {day}: a film may use none of its pictures",
+                        day=Day(entry.day),
+                    )
                 )
                 continue
             candidates.append(
@@ -131,9 +147,11 @@ class SpecialDayDetector:
                     # Evidence, never the title. This string reaches
                     # `auto suggest --json`, the attempt row, and the
                     # notification payload, and the title names real people.
-                    reason=(
-                        f"{years_ago(years, anniversary, today)} · {photos} photos "
-                        f"over {round(hours_awake(entry))} hours"
+                    reason=because(
+                        "{when} · {count} photos over {hours} hours",
+                        when=years_ago(years, anniversary, today),
+                        count=photos,
+                        hours=round(hours_awake(entry)),
                     ),
                     asset_count=photos,
                     extra_params={
@@ -147,11 +165,11 @@ class SpecialDayDetector:
                 )
             )
         if notes is not None:
-            notes.extend(because)
-        if because:
+            notes.extend(left_out)
+        if left_out:
             return candidates
         return explain_empty(
             candidates,
             notes,
-            "No special day film: no unfilmed anniversary is within three days of today",
+            because("No special day film: no unfilmed anniversary is within three days of today"),
         )

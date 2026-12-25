@@ -15,6 +15,7 @@ from immich_memories.automation.candidates import (
     make_manual_memory_key,
 )
 from immich_memories.automation.material import Window
+from immich_memories.automation.reasons import because, named
 from immich_memories.memory_types.date_builders import (
     HOLIDAY_REACH_YEARS,
     build_season,
@@ -27,6 +28,9 @@ from immich_memories.unfinished_period import SETTLE_DAYS
 
 # A film about a stretch of time waits for the pictures to sync, as `generate` itself does.
 _WAIT_DAYS = SETTLE_DAYS
+
+# The interface's own word for each season.
+_SEASON_LABELS = {"spring": "Spring", "summer": "Summer", "fall": "Autumn", "winter": "Winter"}
 
 
 @dataclass(frozen=True)
@@ -80,25 +84,32 @@ class SeasonDetector:
         if hemisphere is None:
             return Detection(
                 notes=(
-                    "No season film: the home base is not set (trips.homebase_latitude and "
-                    "trips.homebase_longitude), so the hemisphere is unknown",
+                    because(
+                        "No season film: the home base is not set (trips.homebase_latitude and trips.homebase_longitude), so the hemisphere is unknown"
+                    ),
                 )
             )
         due = self.due(today, hemisphere, generated_keys)
         if due is None:
             reason = (
-                "the season already has a film"
+                because("No season film: the season already has a film")
                 if self.due(today, hemisphere, ()) is not None
-                else "no season ended between 3 and 30 days ago"
+                else because("No season film: no season ended between 3 and 30 days ago")
             )
-            return Detection(notes=(f"No season film: {reason}",))
+            return Detection(notes=(reason,))
         counted = days.get(due.window, {})
         pictures, distinct = sum(counted.values()), len(counted)
         if pictures < self.MIN_PICTURES or distinct < self.MIN_DAYS:
             return Detection(
                 notes=(
-                    f"No {due.season} film: {pictures} pictures over {distinct} days, "
-                    f"it needs {self.MIN_PICTURES} pictures over {self.MIN_DAYS} days",
+                    because(
+                        "No {season} film: {count} pictures over {days} days, it needs {needed} pictures over {needed_days} days",
+                        season=named(due.season, _SEASON_LABELS[due.season]),
+                        count=pictures,
+                        days=distinct,
+                        needed=self.MIN_PICTURES,
+                        needed_days=self.MIN_DAYS,
+                    ),
                 )
             )
         return Detection(
@@ -111,7 +122,12 @@ class SeasonDetector:
                     person_names=[],
                     memory_key=make_manual_memory_key("season", due.start, due.end),
                     score=self.BASE_SCORE,
-                    reason=f"{due.season.capitalize()} just ended, {pictures} pictures over {distinct} days",
+                    reason=because(
+                        "{season} just ended, {count} pictures over {days} days",
+                        season=named(due.season.capitalize(), _SEASON_LABELS[due.season]),
+                        count=pictures,
+                        days=distinct,
+                    ),
                     asset_count=pictures,
                     extra_params={"season": due.season, "hemisphere": due.hemisphere},
                 )
@@ -251,9 +267,13 @@ class HolidayDetector:
                     person_names=[],
                     memory_key=make_manual_memory_key("holiday", due.start, due.end),
                     score=round(score, 3),
-                    reason=(
-                        f"{due.name}: the day stands out in {len(marked)} years "
-                        f"({_years_text(marked)}), {on_the_day} pictures on it across {years} years"
+                    reason=because(
+                        "{holiday}: the day stands out in {marked} years ({years}), {count} pictures on it across {span} years",
+                        holiday=named(due.name),
+                        marked=len(marked),
+                        years=_years_text(marked),
+                        count=on_the_day,
+                        span=years,
                     ),
                     asset_count=on_the_day,
                     extra_params={
@@ -267,15 +287,16 @@ class HolidayDetector:
         if candidates:
             return Detection(candidates)
         reason = (
-            "no unfilmed holiday is due"
+            because("No holiday film: no unfilmed holiday is due")
             if not due_holidays
-            else (
-                f"no unfilmed holiday stands out in {self.MIN_MARKED_YEARS} years: the day "
-                f"needs {self.MIN_DAY_PICTURES} pictures and {self.STANDS_OUT} times the days "
-                "around it"
+            else because(
+                "No holiday film: no unfilmed holiday stands out in {years} years: the day needs {count} pictures and {ratio} times the days around it",
+                years=self.MIN_MARKED_YEARS,
+                count=self.MIN_DAY_PICTURES,
+                ratio=self.STANDS_OUT,
             )
         )
-        return Detection(notes=(f"No holiday film: {reason}",))
+        return Detection(notes=(reason,))
 
 
 def _years_text(years: list[int]) -> str:

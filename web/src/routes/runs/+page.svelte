@@ -108,6 +108,7 @@
             <div class="flex items-start justify-between gap-2 px-1">
               <div class="min-w-0">
                 <p class="truncate font-medium">{memoryTypeLabel(run.memory_type)}</p>
+                {#if run.album_name}<p class="truncate text-sm" title={run.album_name}>{run.album_name}</p>{/if}
                 {#if run.people.length}<p class="truncate text-sm">{run.people.join(', ')}</p>{/if}
                 <p class="text-sm text-gray-600 dark:text-gray-400">{span(run) || run.run_id}</p>
               </div>

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Button, Heading } from '@immich/ui';
-  import { mdiDownload, mdiMusicNote, mdiUpload } from '@mdi/js';
+  import { mdiCheck, mdiDownload, mdiMusicNote, mdiUpload } from '@mdi/js';
   import { page } from '$app/state';
   import { onMount } from 'svelte';
   import { api, post, type JobView } from './api';
@@ -56,6 +56,16 @@
   let problem = $state('');
 
   const previewTrack = $derived((preview?.meta?.music_id as string | undefined) ?? null);
+  // What the film will play, in words: a previewed track is only heard until somebody takes it,
+  // and Automatic makes or picks a track of its own at render time.
+  const chosenMusic = $derived.by(() => {
+    if (music === 'none') return t('The film will have no music.');
+    if (music === uploaded?.id) return t('The film will play {name}.', { name: uploaded.name });
+    if (music === previewTrack) return t('The film will play the previewed track.');
+    return previewTrack
+      ? t('The film will play a new track, made when it renders, not the one you previewed.')
+      : t('The music is chosen when the film renders.');
+  });
   const field = 'rounded-lg border border-gray-300 bg-light px-3 py-2 dark:border-gray-700';
   const label = 'flex min-w-0 flex-col gap-1 text-sm font-medium';
   const orNull = (value: string) => value || null;
@@ -137,6 +147,8 @@
   }
 
   async function makePreview() {
+    // The track taken is about to be replaced by another nobody has heard yet.
+    if (music === previewTrack) music = 'auto';
     const { status, body } = await post<JobView>(`/runs/${encodeURIComponent(runId)}/music-preview`, {});
     const started = status === 202 ? body : status === 409 ? body.job : null;
     if (!started) return;
@@ -169,7 +181,7 @@
   <Heading size="tiny" tag="h2">{t('Render')}</Heading>
   {#if job}
     <JobPanel {job} onCancel={() => job && cancel(job)} />
-    {#if job.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} bind:allowed={unfinished} />{/if}
+    {#if job.unfinished_period}<UnfinishedPeriodNote period={job.unfinished_period} said bind:allowed={unfinished} />{/if}
     {#if job.status === 'succeeded' && job.result_run_id}
       <div class="flex flex-col items-start gap-3" bind:this={result}>
         <!-- svelte-ignore a11y_media_has_caption -->
@@ -288,9 +300,17 @@
         </div>
         {#if preview}
           {#if preview.status === 'running'}<JobPanel job={preview} onCancel={() => preview && cancel(preview)} />{/if}
-          {#if previewTrack}<audio controls src={`/api/v1/music/${previewTrack}`} class="w-full max-w-md"></audio>{/if}
+          {#if previewTrack}
+            <div class="flex flex-wrap items-center gap-3">
+              <audio controls src={`/api/v1/music/${previewTrack}`} class="w-full max-w-md"></audio>
+              {#if music !== previewTrack}
+                <Button size="small" leadingIcon={mdiCheck} onclick={() => (music = previewTrack)}>{t('Use this track')}</Button>
+              {/if}
+            </div>
+          {/if}
           {#if preview.status !== 'running' && !previewTrack}<JobPanel job={preview} onCancel={() => {}} />{/if}
         {/if}
+        <p class="text-sm font-medium" aria-live="polite">{chosenMusic}</p>
         {#if music !== 'none'}
           <label class="flex items-center gap-3 text-sm">{t('Music volume:')}
             <input type="range" min="0" max="1" step="0.05" bind:value={volume} class="w-48" /><span class="tabular-nums">{Math.round(volume * 100)}%</span>
