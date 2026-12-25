@@ -81,7 +81,12 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      request reads the rest from Immich on the spot, once, and keeps the answer. A picture
      whose faces still can't be read stays on its caption alone, and the trace counts it. A
      person no face detector and no caption caught can still be in frame: the trace says so
-     too. A negated name ("without Alex") drops that person's own pictures the same way. The
+     too. "No children", "no kids" and "no babies" also drop every picture with the recognised face
+     of someone who was under 18 that day, by the birth date in your people registry, whatever the
+     caption says. Without a birth date, a child's role ("son", "daughter") counts until something
+     says otherwise: a partner or a child of their own, or 18 years since their first picture. A
+     grown son stays in. The finished cut is checked the same way. A child your registry doesn't
+     know can only be left out by the caption. A negated name ("without Alex") drops that person's own pictures the same way. The
      audience words carry the case a negation puts them in: Russian "без публики", "без толпы",
      "без зрителей" and Polish "bez publiczności" match. Each
      clause of the sentence is read for its own negation, so "with the kids, no rain" keeps

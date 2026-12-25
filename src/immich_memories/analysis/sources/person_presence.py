@@ -15,6 +15,7 @@ returns. The pool the owner reviews is that answer, and the cut keeps it.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Literal
 
 from immich_memories.api.models import Asset
@@ -58,6 +59,29 @@ def present_on_assets(
             if _counts_on(asset, person.id, held):
                 assets_by_face.setdefault(person.id, set()).add(asset.id)
     return condition.evaluate(lambda face: assets_by_face.get(face, ()))
+
+
+def children_on_assets(
+    assets: Sequence[Asset],
+    days: Mapping[str, date],
+    child_until: Mapping[str, date],
+    *,
+    face_accounts: Mapping[str, str | frozenset[str]] | None = None,
+) -> frozenset[str]:
+    """Every asset showing the recognised face of someone who was a child on its day.
+
+    `days` is each asset's capture day, `child_until` the day each known face stops being a
+    child's. A face counts on the accounts `present_on_assets` counts it on.
+    """
+    held = face_accounts or {}
+    return frozenset(
+        asset.id
+        for asset in assets
+        for person in asset.people
+        if (until := child_until.get(person.id)) is not None
+        and days[asset.id] < until
+        and _counts_on(asset, person.id, held)
+    )
 
 
 def _counts_on(asset: Asset, face: str, held: Mapping[str, str | frozenset[str]]) -> bool:

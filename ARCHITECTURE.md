@@ -1407,6 +1407,7 @@ src/immich_memories/
 │   ├── account_ids.py          # A person's ids: one flat list (primary account) or one list per account
 │   ├── transfer.py             # people export/import (validated, ids kept) and import_legacy(people.yaml)
 │   ├── evidence_graph.py       # ~/.immich-memories/people-graph.json: scan measurements, a derived file
+│   ├── childhood.py            # child_until(): the day somebody stops being a child, by birth date or role
 │   ├── expression_window.py    # The earliest day a people condition can hold, from birth dates
 │   ├── kinship.py              # suggest_relationships(): what the confirmed tree implies (grandparents,
 │   │                           # aunts/uncles, cousins, in-laws, shared-parent siblings), with the chain;

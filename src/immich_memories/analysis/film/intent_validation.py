@@ -40,6 +40,8 @@ class CarrierView:
     # Immich found a face on it, anyone's (#2327): a "no people" rule is broken by a
     # stranger the caption never mentions.
     face: bool = False
+    # A recognised face on it is of someone who was a child that day.
+    child: bool = False
 
 
 @dataclass(frozen=True)
@@ -173,13 +175,15 @@ def _excluded_violations(
     """
     if not intent.excluded:
         return []
-    no_people = any(phrase.strip().lower() == "people" for phrase in intent.excluded)
+    gone = {phrase.strip().lower() for phrase in intent.excluded}
     violations = []
     for carrier in carriers:
         if carrier.caption and caption_words.shows_any(intent.excluded, carrier.caption):
             shown = f"its caption shows what the request asked left out: {carrier.caption}"
-        elif no_people and carrier.face:
+        elif "people" in gone and carrier.face:
             shown = "Immich found a face on it and the request asked for no people"
+        elif "children" in gone and carrier.child:
+            shown = "someone on it was a child that day and the request asked for no children"
         else:
             continue
         violations.append(

@@ -376,3 +376,64 @@ def test_every_way_of_saying_nobody_checks_the_faces(
 
     assert asked.translation.who.absent_company == "people"
     assert set(film.asset_ids) == {f"empty-{n}" for n in range(1, 6)}
+
+
+@pytest.mark.parametrize(
+    ("request_text", "what", "gone", "english"),
+    [
+        ("the park, no children", "the park", None, None),
+        ("the park without kids", "the park", None, None),
+        ("the park, no babies", "the park", "babies", "babies"),
+        ("der Park, keine Kinder", "der park", None, None),
+        ("le parc sans bébés", "le parc", "bébés", "babies"),
+    ],
+)
+def test_children_left_out_are_known_by_their_faces_and_their_age_that_day(
+    lexicon: Lexicon, request_text: str, what: str, gone: str | None, english: str | None
+) -> None:
+    """A caption says "a woman on a bench" and forgets the child beside her: the face knows."""
+    asked, film, _ = _asked(
+        request_text,
+        [what],
+        lexicon,
+        *(_picture(f"bo-{n}", f"2024-0{n}-04", "A bench in a park", "p-bo") for n in range(1, 5)),
+        _picture("withcy", "2024-05-04", "A bench in a park", "p-bo", "p-cy"),
+        _picture("boy", "2024-05-05", "A boy in a park"),
+        _picture("grown", "2039-05-04", "A bench in a park", "p-cy"),
+        gone=[gone] if gone else [],
+        **{
+            f'"phrase": "{gone}"': {"reason": "banked", "english": english},
+            "captions are written in English": {"reason": "banked", "english": "the park"},
+        },
+    )
+
+    assert asked.translation.who.absent_company == "children"
+    assert set(film.asset_ids) == {"bo-1", "bo-2", "bo-3", "bo-4", "grown"}
+    assert film.excluded == ("children",)
+    assert "a child that day" in explain(asked)
+
+
+def test_a_grown_man_the_household_calls_son_is_no_child(lexicon: Lexicon) -> None:
+    son = LibraryPerson("p-cy", "Cy Example", "son", date(1980, 3, 10))
+    pictures = (_picture("grown", "2024-05-04", "A bench in a park", "p-cy"),)
+    view = LibraryView(pictures, {son.person_id: son}, None)
+    # WHY: stands in for the model server answering the translation's questions.
+    asker = QuestionAsker(
+        {
+            "Split the owner's request": {"who": [], "when": [], "where": [], "what": ["park"]},
+            _LEFT_OUT: {"reason": "banked", "choices": []},
+            "one single occasion": {"reason": "banked", "choice": "many occasions"},
+            "name the main subject itself too": {"reason": "banked", "choices": []},
+        }
+    )
+
+    asked = translate(
+        "the park, no children",
+        view,
+        Household(view.people),
+        lexicon,
+        asker,
+        today=date(2026, 9, 1),
+    )
+
+    assert [picture.asset_id for picture in asked.pool.pictures] == ["grown"]
