@@ -53,6 +53,16 @@ Music steps down with the hardware, all the way to no generation. A film starts 
 
 The film chooses the key and a 4/4 meter, as for every generator. Flash plans the tempo itself, and left alone it once wrote 167 bpm for a serene solo piano. The app asks Flash for its plan first, moves a tempo that falls outside the mood's band to the nearest edge, and generates the take at that tempo. A tempo inside the band is kept as Flash wrote it. The log line of a take shows both numbers.
 
+### The score and the song map
+
+Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. The cut doesn't read the map.
+
+Every time in the map comes from the audio. The beats are the ones that place the cuts. Which beat opens a bar comes from the score's notes: the app listens for them, because Flash starts its audio partway into the first bar it wrote. Where a tune comes round twice a bar, the score's chords settle which half. `downbeat_confirmed` says the kick drum agrees: its loudest beat is the one the notes call first. Without it, the bar lines are the score's word alone.
+
+The score is used only when the song plays it: the tempo matches within 3% (or half or double it: the reader hears 80 to 160 beats a minute), and the notes keep the same place in the bar all through. Otherwise the map only lists the beats and says why. At half tempo the reader hears every other beat, so a bar line may fall between two of its beats. If the reader took the off-beats for the beat, the kick drum has to say so clearly, and then the map's beats move to the score's (`beats_from: score`). A tune that sounds the same every bar gives bar lines but no way to tell one bar from another: that map has `bars_numbered: false` and no sections. A song looped to cover a longer film gets that too, and so does a score that changes metre. Where the drums are too faint to read a beat, the beats come from the score only if its notes match the song strongly, and the map marks them `beats_from: score`. Otherwise there's no map.
+
+Flash sometimes plays a bar more or less than it wrote. A section marked `confirmed` had its notes heard where the map puts it; one that isn't may be a bar or two off. Neither says you'll hear the section change. A missing map never costs the film its music.
+
 | Mood | bpm | Mood | bpm | Mood | bpm |
 |---|---|---|---|---|---|
 | calm | 50 to 100 | nostalgic | 55 to 110 | happy | 75 to 145 |
@@ -123,6 +133,8 @@ library when the Mac does not answer (asleep, off the network, or Flash not read
 `GET /health` on the service says which: `503` when Flash is not installed there. `immich-memories
 preflight` shows the row. The ACE-Step server is not asked while `flash_api_url` is set; pin
 `model_variant: xl-turbo` to use it.
+
+Update the service along with the app: an older one sends no score, and the song map then has no bars or sections.
 
 A take is a job, not one long request, because a take runs from half a minute to several and a
 proxy cuts a request that long. The app posts the take (caption, key, meter, duration, seed and the

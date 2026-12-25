@@ -38,6 +38,7 @@ from immich_memories.audio.music_generator_models import (
     VideoTimeline,
 )
 from immich_memories.audio.song_loop import cut_track, loop_track, plays_for
+from immich_memories.audio.song_map import record_song_map
 from immich_memories.audio.style_gate import StyleGate
 from immich_memories.progress_text import Stage, coded
 
@@ -294,6 +295,7 @@ class MusicPipeline:
                 made.audio_path = master_music_track(
                     made.audio_path, output_dir / f"mastered_version_{candidate_index}.wav"
                 )
+                _record_map(made, output_dir / f"song_map_v{candidate_index}.json")
                 made.cuts_follow = gen.cuts_follow
                 return made, request
         return None
@@ -367,7 +369,20 @@ def _to_film_length(
             seconds,
         )
         loop_track(made.audio_path, total_duration, output)
+        made = replace(made, metadata=made.metadata | {"looped": True})
     return replace(made, audio_path=output, duration_seconds=total_duration)
+
+
+def _record_map(made: GenerationResult, destination: Path) -> None:
+    """Map the bars and sections of a take that could have a score (Flash's, on any route)."""
+    if "score_path" not in made.metadata:
+        return
+    record_song_map(
+        made.audio_path,
+        made.metadata["score_path"],
+        destination,
+        looped=made.metadata.get("looped", False),
+    )
 
 
 def _past_the_end(film: GenerationRequest, longest: int | None) -> GenerationRequest:
