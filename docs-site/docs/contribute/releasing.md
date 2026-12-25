@@ -56,7 +56,7 @@ ran in full, as for every release. It publishes:
 |---|---|
 | Version | a dev version after the last release, `1.0.1.devYYYYMMDD` after `1.0.0`, `1.0.0rc9.devYYYYMMDD` after `1.0.0-rc.8`, shown by `immich-memories --version` |
 | App image | `:nightly` and `:nightly-YYYYMMDD`, amd64 and arm64 |
-| Inference images | `:nightly`, `:nightly-YYYYMMDD` and their `-cuda` twins, rebuilt only when something the inference image copies in changed; otherwise the previous nightly's images get the new date tag |
+| Inference images | `:nightly`, `:nightly-YYYYMMDD` and their `-cuda` twins, rebuilt every night, so they carry the nightly's own version; the nightly fails before it publishes when an image reports another one |
 | GitHub release | one prerelease named `nightly` on the `nightly` tag, replaced each run, never "Latest". Wheel, sdist, provenance, Compose files pinned to `nightly-YYYYMMDD`, deployment bundle, `installation.json`, `SHA256SUMS` |
 | PyPI, `latest`, `v*` tags | never touched |
 | Docs site | `/dev/` |
