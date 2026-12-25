@@ -15,6 +15,7 @@ from immich_memories.cli._helpers import (
     console,
     print_error,
     print_info,
+    print_line,
     print_success,
     print_warning,
 )
@@ -186,8 +187,6 @@ def _run_preflight(config, *, verbose: bool) -> None:
     table.add_column("Status")
     # Fold, never cut: a long path in a message must stay checkable by eye (#2246).
     table.add_column("Message", overflow="fold")
-    # A fix beside a failed check is what the table is for; only OK rows stay compact.
-    table.add_column("Details", style="dim", overflow="fold")
 
     status_styles = {
         CheckStatus.OK: "[green]OK[/green]",
@@ -196,18 +195,28 @@ def _run_preflight(config, *, verbose: bool) -> None:
         CheckStatus.SKIPPED: "[dim]SKIPPED[/dim]",
     }
 
+    # A fix beside a failed check matters most; only OK rows stay compact.
+    detailed = []
     for check in checks:
-        row = [
+        table.add_row(
             check.name,
             status_styles.get(check.status, str(check.status)),
             check.message,
-        ]
-        shown = verbose or check.status in (CheckStatus.WARNING, CheckStatus.ERROR)
-        row.append((check.details or "") if shown else "")
-        table.add_row(*row)
+        )
+        if check.details and (verbose or check.status in (CheckStatus.WARNING, CheckStatus.ERROR)):
+            detailed.append(check)
 
     console.print(table)
     console.print()
+    if detailed:
+        # WHY: a table cell folds at the column width, and a command inside it came out in
+        # pieces nobody could copy; whole lines leave the wrapping to the terminal.
+        print_line("[bold]Details[/bold]")
+        for check in detailed:
+            print_line(
+                f"[dim]{escape(check.name)}: {escape(check.details or '')}[/dim]", highlight=False
+            )
+        console.print()
 
     # Summary
     ok_count = sum(1 for c in checks if c.status == CheckStatus.OK)

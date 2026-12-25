@@ -37,7 +37,7 @@ your own hardware or outside your network.
 | OIDC | The usual login flow to your provider |
 | Update check | One anonymous request for GitHub's public release list: no version, install id or setting |
 | User survey | Nothing from the app. Only if you open its link and press Send: your answers and rough setup, no IP address |
-| Model, music and font downloads | Requests for pinned files from Hugging Face and GitHub (a font from jsDelivr when GitHub is busy); no library data |
+| Model, music and font downloads | Requests for pinned files from Hugging Face and GitHub (a font or the WordNet corpus from jsDelivr when GitHub is busy); no library data |
 
 The reader is disabled by default. Enable it with `llm.enabled: true`, blank `base_url` and `openai-compatible` or `ollama` for an owned local reader;
 a remote URL or hosted provider preset sends text to that endpoint. Configuring a reader does

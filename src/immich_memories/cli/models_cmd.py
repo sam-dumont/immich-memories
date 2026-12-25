@@ -55,6 +55,7 @@ def register_models_commands(cli_group: click.Group) -> None:
                 sha256=item.artifact.sha256,
                 force=force,
                 max_bytes=item.max_bytes,
+                mirror=item.mirror,
             )
         if not detectors:
             return
@@ -76,6 +77,7 @@ def _fetch_pinned(
     force: bool,
     max_bytes: int | None = None,
     unpack: bool = False,
+    mirror: str | None = None,
 ) -> None:
     limit: dict[str, Any] = {} if max_bytes is None else {"max_bytes": max_bytes}
     try:
@@ -83,7 +85,12 @@ def _fetch_pinned(
             outcome = install_music_v5(destination, url=url, sha256=sha256, force=force, **limit)
         else:
             outcome = fetch_pinned_model(
-                url=url, destination=destination, sha256=sha256, force=force, **limit
+                url=url,
+                destination=destination,
+                sha256=sha256,
+                force=force,
+                mirror=mirror,
+                **limit,
             )
     except (OSError, ValueError, urllib.error.URLError) as exc:
         click.echo(f"{label}: {_safe_download_error(exc, url)}")
