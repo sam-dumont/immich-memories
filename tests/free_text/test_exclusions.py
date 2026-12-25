@@ -278,7 +278,7 @@ def _general(schema: Any) -> dict[str, str]:
     return {"reason": "banked", "choice": next(o for o in options if "any year" in o)}
 
 
-def test_a_season_of_every_year_keeps_its_months_and_leaves_people_out(lexicon: Lexicon) -> None:
+def test_a_season_of_every_year_keeps_its_days_and_leaves_people_out(lexicon: Lexicon) -> None:
     summer = {
         "Which season or month does": {
             "name": "summer",
@@ -291,7 +291,7 @@ def test_a_season_of_every_year_keeps_its_months_and_leaves_people_out(lexicon: 
         "the lake in summer, nobody in it", ["in summer"], lexicon, **summer
     )
 
-    assert asked.translation.when.months == (6, 7, 8)
+    assert asked.translation.when.said() == "21 June to 22 September of every year"
     assert set(film.asset_ids) == {"summer-2021", "summer-2022", "summer-2023"}
     assert film.excluded == ("people",)
 
@@ -322,7 +322,7 @@ def test_a_time_nobody_can_date_makes_no_film_whatever_is_left_out(lexicon: Lexi
     assert (film.route, film.asset_ids) == ("none", ())
 
 
-def test_a_season_left_out_is_no_time_to_look_in_and_its_months_go(lexicon: Lexicon) -> None:
+def test_a_season_left_out_is_no_time_to_look_in_and_its_days_go(lexicon: Lexicon) -> None:
     """Its words reach no question about dates: read as time, "not in winter" is only winter."""
     asked, film, questions = _by_the_lake("the lake, not in winter", ["in winter"], lexicon)
 

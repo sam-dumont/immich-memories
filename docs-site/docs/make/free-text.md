@@ -96,8 +96,9 @@ itself. With no model, or one that refuses, the title falls back to the dated te
 ## Saying when
 
 A year, a month, a season or someone's age all work. "This winter" and "last summer" are one
-season; "the lake in summer" is every summer you have, and only the summers. The exact days are in
-[Seasons and months](../reference/sentence-parser.md#seasons-and-months).
+season; "the lake in summer" is every summer you have, and only the summers. A season here follows the
+calendar (summer is 21 June to 22 September), while a season film keeps its three whole months. The
+exact days are in [Seasons, months and years](../reference/sentence-parser.md#seasons-months-and-years).
 
 If you name a time it can't date ("the day before the storm"), there is no film: the preview quotes
 the words it didn't get. Write a year, a month or a season instead.

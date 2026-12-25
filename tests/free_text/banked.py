@@ -40,6 +40,10 @@ def any_time(schema: Mapping[str, Any]) -> Answer:
     return {"reason": "", "choice": next(o for o in options if o.startswith("any time"))}
 
 
+# The reader's English for time words that name less than their year: the dates question reads them.
+LEFT_TO_DATES: Mapping[str, Any] = {"english": "a week of it"}
+
+
 class QuestionAsker:
     """Answers by what is asked: the first key found in the prompt picks the answer.
 
@@ -52,6 +56,7 @@ class QuestionAsker:
     def __init__(self, answers: Mapping[str, Answer | Callable[[Mapping[str, Any]], Answer]]):
         self._answers = {**answers}
         self._answers.setdefault("Which season or month does", NO_SEASON)
+        self._answers.setdefault("Say in English when its photos", LEFT_TO_DATES)
         self._answers.setdefault("time_words gave no dates", any_time)
         self.questions: list[str] = []
 

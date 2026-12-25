@@ -94,10 +94,10 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      for performers: a stage shot whose caption names the crowd too stays, and a shot of the
      audience alone never matched the performers in the first place.
 3. **When.** Years you write are pattern work. An age ("in our 20s") is read by the model as
-   numbers, and the calendar is arithmetic from the birth date in your people registry. A season
-   or a month works the same way: the model says which one you named and whether you meant this,
-   last, next, a year's or every one, and code computes the days
-   ([Seasons and months](#seasons-and-months)). Other dates ("on 4 July 2024", "since we moved
+   numbers, and the calendar is arithmetic from the birth date in your people registry. A season,
+   a month or a year works the same way: the model says which one you named and whether you meant
+   this, last, next, a year's or every one, and code computes the days
+   ([Seasons, months and years](#seasons-months-and-years)). Other dates ("on 4 July 2024", "since we moved
    in") are the model's own answer. Time words that give no dates are never dropped in
    silence:
    - "along the years" is any time, and the trace says so;
@@ -173,7 +173,7 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    they never count as the subject, a place or a kind of picture to look for: "Christmas without
    the dog" is a Christmas film. In "nobody in the photos", the photos themselves stay. A picture whose caption shows one is dropped, in either number,
    and so is one from a place, a kind of picture or a sharpness you asked away ("except
-   &lt;a town&gt;", "no videos", "not blurry"), or from the months of a season you
+   &lt;a town&gt;", "no videos", "not blurry"), or from the days of a season you
    asked away ("not in winter"). The trace has a LEFT OUT line. In Japanese,
    Korean and Chinese only people can be left out so far.
 6. **What the library measures.** Some words link straight to fields the library holds, no
@@ -200,35 +200,61 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
    excluded travels with it as a hard rule of the editorial brief, so the run's report can name
    a shot that still showed it, not only filter the pool by it.
 
-## Seasons and months
+## Seasons, months and years
 
-A season covers the same days as the [season film](../make/memory-types.mdx): three whole months,
-winter from 1 December to the end of February. The hemisphere comes from your home base
-(`trips.homebase_latitude`), or from the home your pictures show when it isn't set. In the south,
-summer is the one that starts in December.
+A season in a sentence is the calendar's, with the same days every year:
+
+| Season | North | South |
+|---|---|---|
+| spring | 20 March to 20 June | 23 September to 20 December |
+| summer | 21 June to 22 September | 21 December to 19 March |
+| autumn | 23 September to 20 December | 20 March to 20 June |
+| winter | 21 December to 19 March | 21 June to 22 September |
+
+A [season film](../make/memory-types.mdx) covers other days: three whole months, so its summer is June
+to August. The two differ on purpose. If you type "summer", you mean the beach in September too. The
+`WHEN` line of the preview shows the days your sentence got.
+
+The hemisphere comes from your home base (`trips.homebase_latitude`), or from the home your pictures
+show when it isn't set.
 
 | You write | It covers |
 |---|---|
 | "this winter" | the latest winter that has begun |
 | "last winter" | the latest winter that is over |
 | "next winter" | the first one that has not begun, so there is nothing to film yet |
-| "winter 2023", "winter 2023-2024" | the winter that begins in December 2023, like `--season winter --year 2023` |
+| "winter 2023", "winter 2023-2024" | 21 December 2023 to 19 March 2024 |
 | "winter two years ago" | the winter that begins in December, two calendar years back |
-| "summers 2019 to 2021" | June to August of each of those years, nothing in between |
-| "the lake in winter" | December, January and February of every year |
+| "summers 2019 to 2021" | 21 June to 22 September of each of those years, nothing in between |
+| "the lake in winter" | 21 December to 19 March of every year |
 | "since last winter" | everything from the first day of that winter |
 
-"This winter" on 25 December is the one that began that month. It isn't over, so the verdict is
-**not yet** until 3 days after it ends, unless you allow it for this one film. In March, July
-and October, "this winter" and "last winter" are the same one: the winter that ended in February.
-In October some people mean the winter ahead, but it has no photos.
+"This winter" on 25 December is the one that began on the 21st. It isn't over, so the verdict is
+**not yet** until 3 days after it ends, unless you allow it for this one film. From April to 20
+December, "this winter" and "last winter" are the same one: the winter that ended in March. In
+October some people mean the winter ahead, but it has no photos.
 
 Months follow the same rules: "the market in December" is every December, "last July" is the latest
 July that is over.
 
-Three known misses: "every summer since 2019" keeps everything since June 2019, winters included, and
+A written year is closed at both ends, in any language:
+
+| You write | It covers |
+|---|---|
+| "the lake in 2024", "der See 2024" | 1 January to 31 December 2024 |
+| "from 2022 to 2024", "2022-24" | 1 January 2022 to 31 December 2024 |
+| "since 2024" | everything from 1 January 2024 |
+| "until 2020" | everything up to 31 December 2020 |
+| "before 2020" | everything up to 31 December 2019 |
+| "last year", "this year" | that whole calendar year |
+| "Easter 2022", "the week after my move in 2019" | the model's own answer |
+
+The model puts the time words in English and code reads "since", "until" or "before" in them.
+
+Known misses: "every summer since 2019" keeps everything since that summer, winters included,
 "the winter garden in 2023" can take "winter" for the time, and "trams in the snow" can take the
-snow for winter. The `WHEN` line shows all three.
+snow for winter. The Swedish "under 2020" (during 2020) and the Czech "do roku 2021" (until 2021) are misread too. The
+`WHEN` line shows them all.
 
 ## Reading the trace
 

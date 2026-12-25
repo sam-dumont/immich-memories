@@ -125,7 +125,7 @@ def translate(
     who, gone = nobody_by_their_faces(who, gone)
     # Dated without what is left out: "not in winter" is no winter to look in.
     asked = gone.kept_request
-    when = link_when(asked, reading.when, who, household, asker, today=today)
+    when = link_when(asked, reading.when, who, household, asker, today=today, lexicon=lexicon)
     if when.start is when.end is None:
         reading = recover_undated_subject(reading, lexicon)
         when = settle_undated(when, replace(reading, request=asked), asker)
