@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import stat
 import warnings
 from dataclasses import dataclass
@@ -22,9 +23,15 @@ from nltk.corpus.reader.wordnet import ADJ, NOUN, VERB, WordNetCorpusReader
 from nltk.data import ZipFilePathPointer
 
 # The synsets whose kinds are people: a person, people as a whole, a group of people.
-_HUMAN = frozenset({"person.n.01", "people.n.01", "social_group.n.01"})
+_PERSON = "person.n.01"
+_HUMAN = frozenset({_PERSON, "people.n.01", "social_group.n.01"})
 # A young person, and someone's child: WordNet files a baby under offspring, not juvenile.
-_YOUNG = frozenset({"juvenile.n.01", "child.n.02"})
+_JUVENILE = "juvenile.n.01"
+_YOUNG = frozenset({_JUVENILE, "child.n.02"})
+_RELATIVE = "relative.n.01"
+_OFFSPRING = frozenset(
+    {"male_offspring.n.01", "female_offspring.n.01", "stepchild.n.01", "grandchild.n.01"}
+)
 _TIME_PERIOD = "time_period.n.01"
 # A word whose first sense is a group can also name the building the group uses ("church",
 # "school"), looked for in its first senses.
@@ -35,6 +42,24 @@ _EVERYDAY_SENSES = 3
 _HOURS = frozenset({"hour.n.02", "day.n.04", "night.n.01", "evening.n.01", "morning.n.01"})
 # A day or a season people keep ("Christmas", "birthday"), never a day of the week.
 _FEASTS = frozenset({"calendar_day.n.01", "season.n.03"})
+_ACTS = frozenset({"noun.act", "noun.event", "noun.communication"})
+_CONTAINER = "container.n.01"
+_VEHICLE = "wheeled_vehicle.n.01"
+# What holds or gathers other things: a vase, a bowlful, a bouquet, a pile, a herd.
+_HOLDERS = frozenset(
+    {_CONTAINER, "containerful.n.01", "arrangement.n.02", "collection.n.01",
+     "animal_group.n.01"}
+)  # fmt: skip
+# Foods, animals and plants: two kinds this near each other are two things.
+_LIVING = frozenset({"noun.food", "noun.animal", "noun.plant"})
+_KIND_LEVELS = 2
+_LAND = "tract.n.01"
+_CALENDAR = frozenset(
+    {"calendar_month.n.01", "season.n.02", "day_of_the_week.n.01", "week.n.01", "weekend.n.01",
+     "year.n.01", "decade.n.01", "time_of_life.n.01"}
+)  # fmt: skip
+_GROUND = frozenset({"location.n.01", "area.n.05"})
+_PLACES = _GROUND | {"structure.n.01", "way.n.06"}
 _WEEKDAY = "day_of_the_week.n.01"
 _TRAVEL = frozenset(
     {"travel.n.01", "journey.n.01", "trip.n.01", "tour.n.01", "excursion.n.01", "vacation.n.01"}
@@ -99,8 +124,25 @@ class Lexicon(Protocol):
         """Whether the word's first noun sense is a young person or someone's child."""
         ...
 
+    def is_relative(self, word: str) -> bool:
+        """Whether the word names someone's relative ("sister", "mum"), not just a young person."""
+        ...
+
+    def is_group(self, word: str) -> bool:
+        """Whether the word is several people at once ("family", "team")."""
+        ...
+
+    def is_adult(self, word: str) -> bool:
+        """Whether the word's first noun sense is one person, and not a young one ("neighbour")."""
+        ...
+
     def is_time_period(self, word: str) -> bool:
         """Whether the word's first noun sense is a period of time ("years", "summers")."""
+        ...
+
+    def is_calendar(self, word: str) -> bool:
+        """Whether the word is a stretch of the calendar or of a life ("March", "weekends",
+        "years"), which only dates prove; never a feast or a honeymoon."""
         ...
 
     def is_time_of_day(self, word: str) -> bool:
@@ -109,6 +151,15 @@ class Lexicon(Protocol):
 
     def is_feast(self, word: str) -> bool:
         """Whether the word is a day people keep ("Christmas", "birthday")."""
+        ...
+
+    def is_place(self, word: str) -> bool:
+        """Whether the word is ground, a room, a road or a building ("garden", "kitchen")."""
+        ...
+
+    def is_ground(self, word: str) -> bool:
+        """Whether the word is somewhere to be: land or a room ("garden", "kitchen"), not a
+        building or a road, which a caption can be about."""
         ...
 
     def is_travel(self, word: str) -> bool:
@@ -145,6 +196,22 @@ class Lexicon(Protocol):
 
         "hiking" gives hiking, hike and hiker; "partying" (no noun) gives party and partier.
         """
+        ...
+
+    def doings(self, word: str) -> frozenset[str]:
+        """The doer and the verb of an act, or of riding a thing: "hikes" gives hike and hiker,
+        "bike" gives cycle, cycling and cyclist. Empty for any other word."""
+        ...
+
+    def holds_things(self, word: str, how: str) -> bool:
+        """Whether the word only holds or gathers what the caption says next, by the word between:
+        "a field of poppies", "a vase with tulips"; "a table with tulips" is a table."""
+        ...
+
+    def is_another_kind(self, word: str, noun: str) -> bool:
+        """Whether the dictionary knows the word as another thing than the noun: a container beside
+        what it holds ("pot" for flowers), or two foods, animals or plants of one near kind (an
+        apple beside a strawberry, never a kitten beside a cat, whose definition names it)."""
         ...
 
     def derived_adjectives(self, noun: str) -> frozenset[str]:
@@ -205,8 +272,33 @@ class WordNetLexicon:
     def is_young(self, word: str) -> bool:
         return bool(self._kinds(word) & _YOUNG)
 
+    def is_relative(self, word: str) -> bool:
+        kinds = self._kinds(word)
+        if _PERSON in kinds:
+            return _RELATIVE in kinds and self.is_adult(word)
+        # A "mum" is a chrysanthemum first.
+        base = self.noun_base(word) or word.strip().lower()
+        return any(
+            kind.name() == _RELATIVE
+            for sense in self._reader.synsets(base, pos=NOUN)[:_EVERYDAY_SENSES]
+            for path in sense.hypernym_paths()
+            for kind in path
+        )
+
+    def is_group(self, word: str) -> bool:
+        return _GROUP in self._kinds(word)
+
+    def is_adult(self, word: str) -> bool:
+        kinds = self._kinds(word)
+        # A son and a daughter are somebody's; WordNet files a baby beside them.
+        young = bool(kinds & _YOUNG) and not kinds & _OFFSPRING
+        return _PERSON in kinds and not young
+
     def is_time_period(self, word: str) -> bool:
         return _TIME_PERIOD in self._kinds(word)
+
+    def is_calendar(self, word: str) -> bool:
+        return bool(self._kinds(word) & _CALENDAR)
 
     def is_time_of_day(self, word: str) -> bool:
         return bool(self._kinds(word) & _HOURS)
@@ -214,6 +306,12 @@ class WordNetLexicon:
     def is_feast(self, word: str) -> bool:
         kinds = self._kinds(word)
         return bool(kinds & _FEASTS) and _WEEKDAY not in kinds
+
+    def is_place(self, word: str) -> bool:
+        return bool(self._kinds(word) & _PLACES)
+
+    def is_ground(self, word: str) -> bool:
+        return bool(self._kinds(word) & _GROUND)
 
     def is_travel(self, word: str) -> bool:
         base = self.noun_base(word) or word.strip().lower()
@@ -313,6 +411,74 @@ class WordNetLexicon:
                 if formed.synset().pos() == NOUN
             }
         return frozenset(found)
+
+    def doings(self, word: str) -> frozenset[str]:
+        base = self.noun_base(word) or word.strip().lower()
+        thing = self.noun_file(base) == "noun.artifact"
+        if not thing and self.noun_file(base) not in _ACTS:
+            return frozenset()
+        verbs = self._verbs_of(base)
+        if thing:
+            # Riding it shows it; painting, training or parking does not.
+            motions = [verb.synset() for verb in verbs if verb.synset().lexname() == "verb.motion"]
+            verbs = [other for motion in motions for other in motion.lemmas()]
+        else:
+            verbs = [v for v in verbs if v.name().lower() in {base, self.verb_base(word)}]
+        doers = {name for verb in verbs for name in self._doers_of(verb)}
+        # "Cycle" is the riding, by its "cycling"; "wheel" and "pedal" are parts first.
+        names = {
+            name
+            for verb in verbs
+            if (name := verb.name().lower()) == base or f"{name.removesuffix('e')}ing" in doers
+        }
+        return frozenset(name for name in doers | names if "_" not in name)
+
+    def _verbs_of(self, noun: str) -> list[Any]:
+        """The verbs the noun's first sense is formed from or forms."""
+        return [
+            verb
+            for sense in self._reader.synsets(noun, pos=NOUN)[:1]
+            for lemma in sense.lemmas()
+            if lemma.name().lower() == noun
+            for verb in lemma.derivationally_related_forms()
+            if verb.synset().pos() == VERB
+        ]
+
+    def _doers_of(self, verb: Any) -> list[str]:
+        """The people doing the verb and the doing itself ("cyclist", "cycling")."""
+        nouns = [
+            formed.name().lower()
+            for formed in verb.derivationally_related_forms()
+            if formed.synset().pos() == NOUN
+        ]
+        return [n for n in nouns if self.is_human(n) or self.noun_file(n) == "noun.act"]
+
+    def holds_things(self, word: str, how: str) -> bool:
+        base = self.noun_base(word) or word.strip().lower()
+        if how == "with":
+            # A car is a container too, to WordNet.
+            return _CONTAINER in (kinds := self._kinds(base)) and _VEHICLE not in kinds
+        holders = _HOLDERS | {_LAND} if how == "of" else _HOLDERS
+        return any(
+            kind.name() in holders
+            for sense in self._reader.synsets(base, pos=NOUN)[:_EVERYDAY_SENSES]
+            for path in sense.hypernym_paths()
+            for kind in path
+        )
+
+    def is_another_kind(self, word: str, noun: str) -> bool:
+        base = self.noun_base(noun) or noun.strip().lower()
+        ones = self._reader.synsets(self.noun_base(word) or word.strip().lower(), pos=NOUN)[:1]
+        others = self._reader.synsets(base, pos=NOUN)[:1]
+        if ones and _CONTAINER in self._kinds(word) and not set(others) <= {ones[0]}:
+            return True
+        if not ones or not others or not {s.lexname() for s in (*ones, *others)} <= _LIVING:
+            return False
+        near = [self._with_kinds(sense, _KIND_LEVELS) for sense in (*ones, *others)]
+        if others[0] in near[0] or ones[0] in near[1] or not set(near[0]) & set(near[1]):
+            return False
+        said = re.findall(r"[a-z]+", str(ones[0].definition()).lower())
+        return not any(base in (one, self.noun_base(one)) for one in said)
 
     def derived_adjectives(self, noun: str) -> frozenset[str]:
         base = self.noun_base(noun) or noun.strip().lower()

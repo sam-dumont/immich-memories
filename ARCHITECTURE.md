@@ -1423,7 +1423,7 @@ src/immich_memories/
 │
 ├── free_text/                  # A film asked for in a sentence (#1436, experimental; design in
 │   │                           # docs/designs/free-text-memories.md, user page docs-site/docs/make/free-text.md). Only reading.py and the
-│   │                           # model's picks in linking.py, calendar.py, subject.py and pool_questions.py reach an LLM
+│   │                           # model's picks in people.py, linking.py, calendar.py, subject.py and pool_questions.py reach an LLM
 │   ├── __init__.py             # The package API (the pool, the reading and the CLI build on it)
 │   ├── lexicon.py              # Lexicon Protocol; load_wordnet(): the pinned WordNet 3.0 zip that
 │   │                           # `models fetch` writes (free_text.wordnet), digest-checked, read through
@@ -1466,6 +1466,7 @@ src/immich_memories/
 │   │                           # admitting stage and pick; missing words read/offered/picked/in the pool
 │   ├── printed.py              # ImmichPrintedText: the PrintedText port on Immich's /search/metadata
 │   │                           # `ocr` filter (the store banks no OCR text)
+│   ├── faceless.py             # faceless(): the pictures with no detected face, through the FaceReader port
 │   ├── face_reads.py           # ImmichFaceReader: the pool's FaceReader port on Immich's faces endpoint,
 │   │                           # for a "no people" request's pictures no preparation read faces for;
 │   │                           # banked with remember_faces, so each picture is read once (#2327)
@@ -1511,9 +1512,13 @@ src/immich_memories/
 │   │                           # radius), or trips detected per home; no GPS stays unless one place
 │   ├── preparation_scope.py    # place_filter(): the window's pictures the home scopes can keep, by the
 │   │                           # pool's own test, so --ask prepares only those (#2749)
-│   ├── linking.py              # Code links the spans: link_who (I = the owner for dates, never a face;
-│   │                           # we adds the partner; names/roles need faces; plural people = company),
-│   │                           # link_when (an age read as numbers, calendar in code; dates question only
+│   ├── people.py               # link_who(): I = the owner for dates, never a face; we adds the partner;
+│   │                           # names/roles need faces; plural people = company; a who-span in another
+│   │                           # language is put in English first. Someone nobody has is
+│   │                           # WhoLink.unplaced, and the request makes no film (pool.nobody_pool)
+│   ├── function_words.py       # The words every reader passes by ("just", "this", an article): no
+│   │                           # subject, printed word or exclusion
+│   ├── linking.py              # Code links the spans: link_when (an age read as numbers, calendar in code; dates question only
 │   │                           # with time words, years or people), link_where (one voted place per
 │   │                           # phrase beyond the subject's nouns, widest of several), time_cut; each
 │   │                           # decision keeps a Reason for the trace
@@ -1524,7 +1529,8 @@ src/immich_memories/
 │   ├── library.py              # read_library(): per picture, Immich's date/media kind/places/GPS from
 │   │                           # annotation_assets, and the configured producers' caption, doc_docling
 │   │                           # label, sharpness and people-file faces via AssetAnnotationFactRepository
-│   ├── grammar.py              # Caption grammar: is_about (the subject up to the first verb), is_thing
+│   ├── grammar.py              # Caption grammar: is_about (the subject up to the first verb, and what a
+│   │                           # vase, a pile or a field holds), is_thing
 │   │                           # (WordNet's noun file), free_tier (captions about the subject),
 │   │                           # subject_head (the caption subject's head noun)
 │   ├── facts.py                # link_facts(): request words -> places, picture kinds, the sharpness line,

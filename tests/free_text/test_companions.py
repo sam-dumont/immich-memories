@@ -31,6 +31,8 @@ CAPTIONS = {
     "birthdaycake": "A birthday cake with candles",
     "church": "An old church",
     "mountain": "Mountains above a valley",
+    "hiker": "A hiker on a mountain trail",
+    "hiking": "Two people hiking along a mountain path",
 }
 
 
@@ -161,7 +163,7 @@ def test_where_the_camera_stood_is_not_looked_for(lexicon: Lexicon) -> None:
 def test_a_trip_by_its_mountains_never_asks_a_caption_for_a_trip(lexicon: Lexicon) -> None:
     asked, _ = _ask("our mountain trip", lexicon, what=["our mountain trip"])
 
-    assert _groups(asked) == {"mountain"}
+    assert _groups(asked) == {"mountain", "hiker", "hiking"}
 
 
 def test_a_trip_dated_by_its_year_is_that_year_and_never_the_first_of_january(
@@ -235,3 +237,115 @@ def test_a_phrase_split_between_what_and_where_is_put_in_english_whole(lexicon: 
 def test_a_building_named_like_its_people_is_something_a_photo_shows(lexicon: Lexicon) -> None:
     assert not lexicon.is_human("church")
     assert lexicon.is_human("choir")
+
+
+def test_an_act_is_shown_by_its_doer_and_its_verb(lexicon: Lexicon) -> None:
+    asked, _ = _ask("mountain hikes", lexicon, what=["mountain hikes"])
+
+    assert _groups(asked) == {"hiker", "hiking"}
+
+
+def test_a_place_at_home_is_asked_of_the_homes_even_when_the_subject_took_its_words(
+    lexicon: Lexicon,
+) -> None:
+    """ "La maison" was put in English with the snow, then dropped as the subject's own word."""
+    answers = {
+        "captions are written in English": {"reason": "", "english": "the dog at home"},
+        "Which of these places does that mean": lambda schema: {
+            "reason": "",
+            "choice": next(
+                o for o in schema["properties"]["choice"]["enum"] if o.startswith("at home, wh")
+            ),
+        },
+    }
+
+    asked, asker = _ask(
+        "le chien à la maison",
+        lexicon,
+        what=["le chien"],
+        where=["la maison"],
+        answers=answers,
+    )
+
+    assert asked.translation.where.scope == "home_at_time"
+    assert _groups(asked) == {"dog", "dogsofa"}
+    assert any('"where_the_request_says": "at home"' in q for q in asker.questions)
+
+
+_WITHIN = {"name": "winter", "taken": "within that season or month, of one year or of several"}
+
+
+def _option(starts: str) -> Any:
+    return lambda schema: {
+        "reason": "",
+        "choice": next(o for o in schema["properties"]["choice"]["enum"] if o.startswith(starts)),
+    }
+
+
+@pytest.mark.parametrize(
+    ("request_text", "what", "when", "english"),
+    [
+        ("le chien cet hiver", "le chien", "cet hiver", "the dog this winter"),
+        ("le chien en août", "le chien", "en août", "the dog in august"),
+        ("der Hund im März", "der hund", "im märz", "dog in march"),
+    ],
+)
+def test_a_word_already_read_as_the_date_is_never_the_subject(
+    lexicon: Lexicon, request_text: str, what: str, when: str, english: str
+) -> None:
+    answers = {
+        "captions are written in English": {"reason": "", "english": english},
+        "Which season or month does": _WITHIN,
+        "Which winter does it": _option("winter in general"),
+    }
+
+    asked, _ = _ask(request_text, lexicon, what=[what], when=[when], answers=answers)
+
+    assert asked.translation.subject.heads == ("dog",)
+    assert asked.translation.subject.beside.unsaid == ()
+    assert _groups(asked) <= {"dog", "dogsofa"}
+
+
+def test_a_month_alone_has_no_subject_and_a_function_word_is_none(lexicon: Lexicon) -> None:
+    answers = {
+        "captions are written in English": {"reason": "", "english": "photos in march"},
+        "Which season or month does": _WITHIN,
+        "Which winter does it": _option("winter in general"),
+    }
+
+    asked, _ = _ask("Fotos im März", lexicon, what=["fotos"], when=["im märz"], answers=answers)
+
+    assert asked.translation.subject.words == ()
+    assert len(_groups(asked)) > 3
+
+
+def test_a_kind_of_food_is_no_other_name_for_another(lexicon: Lexicon) -> None:
+    assert lexicon.is_another_kind("vase", "flower")
+    assert lexicon.is_another_kind("apple", "strawberry")
+    assert not lexicon.is_another_kind("kitten", "cat")
+
+
+def test_our_garden_is_the_one_at_home_even_as_the_subject(lexicon: Lexicon) -> None:
+    answers = {
+        "Which of these places does that mean": _option("at home, wh"),
+        # No caption of this library says "garden", so the reader is asked for its English.
+        "captions are written in English": {"reason": "", "english": "our garden"},
+    }
+
+    asked, asker = _ask("our garden", lexicon, what=["our garden"], answers=answers)
+
+    assert asked.translation.where.scope == "home_at_time"
+    assert any('"where_the_request_says": "our garden"' in q for q in asker.questions)
+
+
+def test_a_function_word_is_no_subject_whatever_part_holds_it(lexicon: Lexicon) -> None:
+    asked, _ = _ask("the beach this last week", lexicon, what=["the beach this last"])
+
+    assert asked.translation.subject.heads == ("beach",)
+    assert asked.translation.subject.beside.unsaid == ()
+
+
+def test_a_word_no_part_took_is_said_in_the_trace(lexicon: Lexicon) -> None:
+    asked, _ = _ask("just a dog barking", lexicon, what=["a dog"])
+
+    assert 'your words "barking" -> nothing (no part took them)' in explain(asked)

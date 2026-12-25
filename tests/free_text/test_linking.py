@@ -17,9 +17,9 @@ from immich_memories.free_text.linking import (
     WhoLink,
     link_when,
     link_where,
-    link_who,
     time_cut,
 )
+from immich_memories.free_text.people import link_who
 from tests.free_text.banked import NO_SEASON, BankedAsker
 
 OWNER = LibraryPerson("p-owner", "Ada Example", None, date(1990, 6, 15))
@@ -83,7 +83,9 @@ def test_my_son_links_the_person_whose_role_is_child_and_dates_the_birth(
     # WHY: stands in for the model server; the age gate says no in each of the three orders of asking, no
     # season is named, then the dates question is answered from the birth date.
     asker = BankedAsker(
-        *[not_an_age] * 3, NO_SEASON, {"date_from": "2020-03-10", "date_to": "2020-03-10"}
+        *[not_an_age] * 3,
+        NO_SEASON,
+        {"date_from": "2020-03-10", "date_to": "2020-03-10"},
     )
     when = link_when(
         "the birth of my son", ("the birth of my son",), who, household, asker, today=TODAY
@@ -197,7 +199,8 @@ def test_mixed_clauses_do_not_let_one_negation_invert_another(lexicon: Lexicon) 
         ("avec les enfants", "pas de pluie"),
         STRANGERS,
         lexicon,
-        _unasked(),
+        # WHY: stands in for the model server, which puts the rain in English: nobody.
+        BankedAsker({"english": "rain"}),
     )
     kids_not_teens = link_who(
         "les enfants mais pas les ados",
@@ -514,7 +517,7 @@ def test_time_words_that_are_no_age_are_dated_by_the_model_from_the_facts() -> N
     )
 
     assert (when.start, when.end) == (date(2016, 3, 1), None)
-    dates_question = asker.questions[2][0]
+    dates_question = asker.questions[-1][0]
     assert '"today": "2026-01-01"' in dates_question
 
 
@@ -527,12 +530,12 @@ def test_nothing_said_about_time_asks_nothing_and_is_any_time() -> None:
 
 def test_years_written_in_the_request_are_found_by_pattern_and_dated() -> None:
     # WHY: stands in for the model server; a valid-shaped but impossible day is read as no bound.
-    asker = BankedAsker({"date_from": "2014-01-01", "date_to": "2024-02-30"})
+    asker = BankedAsker(NO_SEASON, {"date_from": "2014-01-01", "date_to": "2024-02-30"})
 
     when = link_when("black cat 2014-2024", (), WhoLink(), HOUSEHOLD, asker, today=TODAY)
 
     assert (when.start, when.end) == (date(2014, 1, 1), None)
-    assert '"years_in_request": ["2014", "2024"]' in asker.questions[0][0]
+    assert '"years_in_request": ["2014", "2024"]' in asker.questions[-1][0]
 
 
 def test_an_age_stands_when_both_orders_of_two_people_read_it_alike() -> None:

@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable, Sequence
 from datetime import date
 
 from immich_memories.free_text.facts import PICTURE_WORDS
+from immich_memories.free_text.function_words import is_function_word
 from immich_memories.free_text.grammar import Captioned, is_thing, subject_head
 from immich_memories.free_text.lexicon import Lexicon
-from immich_memories.free_text.linking import FIRST_PERSON, GLUE, Reason
-from immich_memories.free_text.negation import is_skip_word, request_kind_of
+from immich_memories.free_text.linking import Reason
+from immich_memories.free_text.negation import request_kind_of
 from immich_memories.free_text.reading import Asker, Reading, choose, choose_several, words_of
 from immich_memories.free_text.subject import PLACE, Subject, subject_kind
 
@@ -52,20 +53,15 @@ def other_names(
     taken |= {form for thing in subject.shown for form in thing.forms}
     heads = [words_of(phrase)[-1] for phrase in subject.main if words_of(phrase)]
     same = [name for head in heads for name in lexicon.synonyms(head) if name not in taken]
-    things = any(is_thing(phrase, lexicon) for phrase in subject.main)
+    # WordNet files a garden and a kitchen under artifacts, and each is a place.
+    things = any(
+        is_thing(phrase, lexicon) and not lexicon.is_place(words_of(phrase)[-1])
+        for phrase in subject.main
+    )
     offered = _slot_words(subject, pictures, taken | set(same), lexicon) if things else []
-    votes: Counter[str] = Counter()
-    if offered:
-        picked, votes = choose_several(
-            asker,
-            _SAME_AS,
-            {"owner_request": request, "main_subject": list(subject.main)},
-            offered,
-            most=_MOST_SAME,
-        )
-        # A wrong name brings in every picture of something else ("trees" for flowers), a
-        # missing one only the few captions that use it, so all three answers must agree.
-        same += [name for name in picked if votes[name] == _EVERY_ANSWER]
+    picked, votes = _voted_names(request, subject.main, offered, asker)
+    # Nor may the dictionary know it as something else: an apple is no strawberry.
+    same += [n for n in picked if not any(lexicon.is_another_kind(n, head) for head in heads)]
     if not same:
         return (), None
     quality = _qualities(subject.main, lexicon)
@@ -74,6 +70,18 @@ def other_names(
     if votes:
         rule += f" ({tally(votes)})"
     return names, Reason(", ".join(subject.main), rule, ", ".join(names))
+
+
+def _voted_names(
+    request: str, main: Sequence[str], offered: Sequence[str], asker: Asker
+) -> tuple[list[str], Counter[str]]:
+    if not offered:
+        return [], Counter()
+    data = {"owner_request": request, "main_subject": list(main)}
+    picked, votes = choose_several(asker, _SAME_AS, data, offered, most=_MOST_SAME)
+    # A wrong name brings in every picture of something else ("trees" for flowers), a
+    # missing one only the few captions that use it, so all three answers must agree.
+    return [name for name in picked if votes[name] == _EVERY_ANSWER], votes
 
 
 def _slot_words(
@@ -168,6 +176,7 @@ def printed_words(
     asker: Asker,
     *,
     where: tuple[str, ...] = (),
+    who: Collection[str] = (),
 ) -> tuple[tuple[str, ...], Reason]:
     """The request's words the model says are printed on things in the photos (read by OCR).
 
@@ -177,7 +186,8 @@ def printed_words(
     (#2046). A written year is dropped the same way; any other number ("ses 40 ans") is still a
     genuine candidate, a birthday banner or a jersey number. Decided in code, never asked.
     Nor is a word of the reading's `where` (GPS and place names prove a place), a word for
-    people (faces prove people) or a negation in any locale ("sans", #2138).
+    people (faces prove people, and `who` already said them) or a function word: "just the
+    view" has no sign saying "just", nor has "sans" one (#2138).
     """
     dated = {
         word
@@ -186,15 +196,15 @@ def printed_words(
         if not word.isdigit() or _YEAR.match(word)
     }
     named = {word.lower() for word in (*subject.said, *subject.words)}
-    named |= {word for phrase in where for word in words_of(phrase)}
+    named |= {word for phrase in where for word in words_of(phrase)} | set(who)
     offered = [
         word
         for word in dict.fromkeys(words_of(request))
         if len(word) >= _SHORTEST_PRINTED
-        and word not in GLUE | FIRST_PERSON | PICTURE_WORDS
+        and word not in PICTURE_WORDS
+        and not is_function_word(word)
         and word not in dated
         and word not in named
-        and not is_skip_word(word)
         and request_kind_of(word, negated=True) is None
     ]
     if not offered:

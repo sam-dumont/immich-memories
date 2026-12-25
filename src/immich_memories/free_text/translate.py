@@ -14,10 +14,12 @@ from types import MappingProxyType
 
 from immich_memories.free_text.exclusions import (
     LeftOut,
+    nobody_by_their_faces,
     read_left_out,
     with_library_facts,
     without_left_out,
 )
+from immich_memories.free_text.faceless import FaceReader
 from immich_memories.free_text.facts import LibraryFacts, TripRules, link_facts
 from immich_memories.free_text.homes import homes_over_time
 from immich_memories.free_text.lexicon import Lexicon
@@ -31,16 +33,16 @@ from immich_memories.free_text.linking import (
     WhoLink,
     link_when,
     link_where,
-    link_who,
     settle_undated,
 )
+from immich_memories.free_text.people import link_who
 from immich_memories.free_text.pool import (
     NEEDS_PREPARATION,
-    FaceReader,
     Pool,
     PrintedText,
     Translation,
     build_pool,
+    nobody_pool,
     undated_pool,
 )
 from immich_memories.free_text.pool_questions import lasts_one_day, one_occasion
@@ -112,9 +114,15 @@ def translate(
     "needs preparation", never "not possible" (#2045).
     """
     reading = read_request(request, asker)
-    who = link_who(request, reading.who, household, lexicon, asker)
+    filed = {w for span in (*reading.when, *reading.where, *reading.what) for w in words_of(span)}
+    who = link_who(request, reading.who, household, lexicon, asker, elsewhere=filed)
+    if who.nobody:
+        # Nothing further to read: the film would be of anyone.
+        unmet = Translation(reading, who, WhenLink(), WhereLink(), LibraryFacts(), Subject())
+        return Ask(unmet, nobody_pool(view, who))
     gone = read_left_out(request, who, household, lexicon, asker)
     reading = without_left_out(reading, gone)
+    who, gone = nobody_by_their_faces(who, gone)
     # Dated without what is left out: "not in winter" is no winter to look in.
     asked = gone.kept_request
     when = link_when(asked, reading.when, who, household, asker, today=today)
@@ -131,7 +139,14 @@ def translate(
         captions = [picture.caption for picture in view.pictures]
         named = {word for _, place in facts.places for word in words_of(place)}
         return build_subject(
-            reading, household, captions, lexicon, asker, dated=dates.dated, named=named
+            reading,
+            household,
+            captions,
+            lexicon,
+            asker,
+            dated=dates.dated,
+            somebody=bool(who.present),
+            named=named,
         )
 
     subject = read_subject(view, when)
@@ -236,5 +251,5 @@ def _depends_on_captions(subject: Subject, who: WhoLink, gone: LeftOut) -> bool:
     "no people") all read captions (#2068 extends this list; keep it the one predicate
     everything plugs into).
     """
-    company = who.company or who.absent_company
+    company = who.company or who.absent_company or (who.described or None)
     return bool(subject.words or subject.shown or gone.phrases) or company is not None
