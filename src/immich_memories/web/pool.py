@@ -15,12 +15,14 @@ from immich_memories.analysis.corpus.picture_copies import picture_copies
 from immich_memories.analysis.sources.snapshot import SNAPSHOT_NAME, sources_from_payload
 from immich_memories.api.models import Asset, AssetType, VideoClipInfo
 from immich_memories.config.loader import Config
-from immich_memories.db import open_store
+from immich_memories.db import Store, open_store
 from immich_memories.operations import picture_holds
 from immich_memories.operations.candidate_fates import CandidateFates
+from immich_memories.operations.film_storyboard import cut_storyboard
 from immich_memories.operations.run_index import attempt_dir_for_run
 from immich_memories.operations.storyboard import PLAN_FILE, PROJECTION_FILE, TRACE_FILE
 from immich_memories.store.owner_decisions import CLEARANCE_LEVELS, NEVER_USE
+from immich_memories.tracking.run_database import RunDatabase
 from immich_memories.web.dependencies import current_config
 from immich_memories.web.schemas import Decision, Hold, Pool, PoolItem
 
@@ -69,7 +71,7 @@ class _PoolView:
         return self.reachable
 
 
-_VIEWS: OrderedDict[tuple[Path, tuple[object, ...]], _PoolView] = OrderedDict()
+_VIEWS: OrderedDict[tuple[object, ...], _PoolView] = OrderedDict()
 _VIEWS_KEPT = 4
 _VIEWS_LOCK = threading.Lock()
 
@@ -87,9 +89,11 @@ def _stamps(attempt: Path) -> tuple[object, ...]:
     return tuple(out)
 
 
-def _pool_view(attempt: Path, snapshot: Path) -> _PoolView:
+def _pool_view(store: Store, run_id: str, attempt: Path, snapshot: Path) -> _PoolView:
     """The pool of this attempt, rebuilt only when one of its files changed since last page."""
-    key = (attempt, _stamps(attempt))
+    run = RunDatabase(store).get_run(run_id)
+    # A film finished since the last page gives the cut its real times.
+    key = (attempt, run_id, bool(run and run.shot_times), _stamps(attempt))
     with _VIEWS_LOCK:
         if (view := _VIEWS.get(key)) is not None:
             _VIEWS.move_to_end(key)
@@ -102,7 +106,7 @@ def _pool_view(attempt: Path, snapshot: Path) -> _PoolView:
         (asset for asset in every_file if asset.id not in copies),
         key=lambda asset: (asset.file_created_at, asset.id),
     )
-    fates = CandidateFates.read(attempt)
+    fates = CandidateFates.read(attempt, cut_storyboard(store, run, attempt))
     view = _PoolView(
         assets,
         len(assets),
@@ -125,11 +129,12 @@ def read_pool(
     reachable_only: bool = False,
 ) -> Pool:
     """Every picture the cut saw, in capture order, with its fate and whatever holds it."""
-    attempt = attempt_dir_for_run(run_id, store=open_store(config))
+    store = open_store(config)
+    attempt = attempt_dir_for_run(run_id, store=store)
     snapshot = Path(attempt) / SNAPSHOT_NAME if attempt else None
     if attempt is None or snapshot is None or not snapshot.is_file():
         raise HTTPException(404, "This run kept no record of its pool.")
-    view = _pool_view(Path(attempt), snapshot)
+    view = _pool_view(store, run_id, Path(attempt), snapshot)
     assets = view.pictures(reachable_only=reachable_only)
     page = assets[offset : offset + limit]
     fates, in_cut = view.fates, view.in_cut

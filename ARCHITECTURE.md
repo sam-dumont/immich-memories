@@ -1059,7 +1059,7 @@ src/immich_memories/
 │   ├── screen_fill.py          # An automatic orientation: the one in which the cut's pictures fill more of the screen, by seconds and the look's own crops
 │   ├── output_contract.py      # metadata probe, render-bounded full decode check, atomic publish
 │   ├── timeline_budget.py      # plan_timeline(): pure planning of content + title-screen timeline
-│   ├── film_timeline.py        # measure_film_timeline(): content + regular title seconds + map extra on top
+│   ├── film_timeline.py        # measure_film_timeline(): content + title + map seconds; lay_out(): each shot's start and hold, for the preview and the rendered film
 │   ├── map_move_timing.py      # MapMoveTiming: 6-8 s map moves by distance, eased flight + 2 s still hold
 │   ├── location_card_route.py  # location_card_moves(): when a trip card appears and where it flies from
 │   ├── title_inserter.py       # TitleInserter: title screen concatenation
@@ -1607,7 +1607,7 @@ src/immich_memories/
 │   ├── album_stills.py         # Photos-only album: each video as one still of its shot, stacked under it, reused
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
-│   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits it was rendered with
+│   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits and the shot times (pipeline_runs.shot_times) it was rendered with
 │   ├── story_view.py           # The stories a cut tells, heaviest first, from plan.private.json
 │   ├── picture_holds.py         # What holds a picture + the owner's decision, for the pool, storyboard and CLI
 │   ├── caption_origins.py      # One picture's caption origin, and the run's distinct-origin line

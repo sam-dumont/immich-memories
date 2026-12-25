@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from immich_memories.processing.beat_cuts import StillLengths
-    from immich_memories.processing.film_timeline import FilmTimeline
+    from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
     from immich_memories.processing.slot_timing import SlotTiming
 
@@ -168,6 +168,8 @@ class AssemblySettings:
     # included): timeline windows where a clip's own audio is music, so the
     # music phase can step the soundtrack aside (#466).
     music_mute_windows: list[tuple[float, float]] | None = None
+    # Recorded there too: when each shot starts in the film and how long it holds.
+    shot_times: ShotTimes = field(default_factory=dict)
     # The film's music, made before the film is drawn: the second of each beat and the
     # beat's length. The engine moves each join onto a beat it can reach (#2473).
     beat_times: tuple[float, ...] = ()

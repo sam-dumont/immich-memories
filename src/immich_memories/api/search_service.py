@@ -336,7 +336,7 @@ class SearchService:
         person_ids: list[str] | None = None,
     ) -> list[Asset]:
         """Get Live Photo IMAGE assets, optionally filtered by person(s)."""
-        if person_ids and len(person_ids) >= 2:
+        if person_ids:
             return await _assets_holding_every_person(
                 lambda pid: self._get_live_photos_single_person(date_range, progress_callback, pid),
                 person_ids,
@@ -363,7 +363,7 @@ class SearchService:
         Several people means the photos holding all of them, matching how
         videos answer the same question.
         """
-        if person_ids and len(person_ids) >= 2:
+        if person_ids:
             return await _assets_holding_every_person(
                 lambda pid: self._get_photos_single_person(date_range, progress_callback, pid),
                 person_ids,

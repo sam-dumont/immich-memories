@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from immich_memories.generate_film_places import FilmPlaces
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
+    from immich_memories.processing.film_timeline import ShotTimes
     from immich_memories.processing.shot_layout import ShotLayout
     from immich_memories.processing.timeline_budget import TimelinePlan
     from immich_memories.tracking import RunTracker
@@ -184,6 +185,7 @@ class PreparedGeneration:
     # transitions coexist, so a caller finishing the run later cannot work these
     # out for itself -- they have to travel with the artifact (#466, #479).
     music_mute_windows: list[tuple[float, float]] | None = None
+    shot_times: ShotTimes = field(default_factory=dict)
     duration_warning: str | None = None
     render_metrics: dict[str, object] = field(default_factory=dict)
     # Wall time this machine spent rendering the film; None when a worker did.
