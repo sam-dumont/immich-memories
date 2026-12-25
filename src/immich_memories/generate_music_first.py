@@ -43,7 +43,7 @@ class FilmMusic:
 
 
 def planned_film(params: GenerationParams, directory: Path):
-    """The clips, longest length and frame rate the cut will render to, read before drawing it."""
+    """The clips, longest length, frame rate and planned length of the cut, before drawing it."""
     from immich_memories.processing.remote_render import expected_film
     from immich_memories.processing.remote_render_plan import planned_cut
 
@@ -61,7 +61,7 @@ def make_film_music(
     from immich_memories.generate_music import resolve_music, transition_overlap_seconds
 
     try:
-        clips, longest, fps = planned_film(params, run_output_dir)
+        clips, longest, fps, planned = planned_film(params, run_output_dir)
     except Exception:  # WHY: a layout that cannot be read costs the cuts their beat, not the film
         logger.warning("The film could not be laid out before drawing it; music comes after")
         logger.debug("Planned film unreadable", exc_info=True)
@@ -82,6 +82,7 @@ def make_film_music(
         ),
         editorial_attempt_dir=params.editorial_attempt_dir,
         video_duration=longest + _BEAT_ROOM_SECONDS,
+        planned_seconds=planned,
         fps=fps,
     )
     if selection.path is None or not selection.cuts_follow:

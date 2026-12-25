@@ -63,6 +63,18 @@ The score is used only when the song plays it: the tempo matches within 3% (or h
 
 Flash sometimes plays a bar more or less than it wrote. A section marked `confirmed` had its notes heard where the map puts it; one that isn't may be a bar or two off. Neither says you'll hear the section change. A missing map never costs the film its music.
 
+### A quiet part before the big moment
+
+When one part of the film clearly outweighs the others, Flash's song is rearranged so its peak starts where that part does: intro, build, peak and outro. The app lets Flash write its score, rebuilds it from Flash's own passages, and has Flash play the result.
+
+A quiet part comes before the peak only when the film is calm there. It starts with the run of stills, without music of their own or a crowd, that ends where the big moment starts, and lasts as long, in whole bars. Under 6 seconds there is none and the build runs straight into the peak. It never passes 20 seconds or a fifth of the film. Each of its bars is one note of Flash's, half a bar long, with the chord named once; the last one carries into the peak on Flash's own pickup or a held note. With title cards on, the intro and outro are as long as the opening and ending cards (two bars at least).
+
+The big moment is the story with the most screen time. In a film that is mostly one story, such as a trip, it is the day with the most. "Clearly" means at least a quarter more screen time than the next one, and at most half the film. It also needs room: a moment that opens or closes the film leaves the song as it is. Every other film's song plays through as Flash wrote it, and so does a score the app can't rearrange safely (too short, repeat signs, a change of metre). It costs a second start of Flash's models per take.
+
+The `music` folder keeps `flash_v0.abc` (what was played), `flash_v0.own.abc` (what Flash wrote) and `flash_v0.shape.json` (the plan in bars, and why it was left alone if it was).
+
+Flash may play the quiet part early, or not quiet at all. The app listens for it in the finished song and writes the planned and the found seconds to `flash_v0.shape.json` and `song_map_v0.json`. It looks for a drop held over the planned length, in the tune and chords or in the whole song, so a quiet part that is only slightly quieter is recorded as not found. The film is cut as before either way. The music preview in the web app isn't rearranged.
+
 | Mood | bpm | Mood | bpm | Mood | bpm |
 |---|---|---|---|---|---|
 | calm | 50 to 100 | nostalgic | 55 to 110 | happy | 75 to 145 |
@@ -134,7 +146,7 @@ library when the Mac does not answer (asleep, off the network, or Flash not read
 preflight` shows the row. The ACE-Step server is not asked while `flash_api_url` is set; pin
 `model_variant: xl-turbo` to use it.
 
-Update the service along with the app: an older one sends no score, and the song map then has no bars or sections.
+Update the service along with the app: an older one sends no score and doesn't rearrange any, so the song map has no bars or sections and there's no quiet part.
 
 A take is a job, not one long request, because a take runs from half a minute to several and a
 proxy cuts a request that long. The app posts the take (caption, key, meter, duration, seed and the

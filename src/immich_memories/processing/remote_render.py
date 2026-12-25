@@ -338,8 +338,8 @@ def _assembly_clips(records: list[dict], directory: Path) -> tuple[AssemblyClip,
 
 def expected_film(
     params: GenerationParams, request: dict, directory: Path
-) -> tuple[tuple[AssemblyClip, ...], float, float]:
-    """The clips, longest length and frame rate the worker is expected to return for ``request``.
+) -> tuple[tuple[AssemblyClip, ...], float, float, float]:
+    """The clips, longest length, frame rate and planned length the worker is expected to return for ``request``.
 
     Read the way the worker reads them (clip dates, places, photo or motion, the film's
     rate from its footage) before it has drawn a frame. The film's music is made for it
@@ -355,8 +355,9 @@ def expected_film(
     }
     fps = film_frame_rate(clips, rates.get)
     # Music made for the longest film the length check accepts covers whichever arrives.
-    _, longest = film_length_bounds(_expected_duration(params, request, clips), clips)
-    return tuple(clips), longest, float(fps)
+    expected = _expected_duration(params, request, clips)
+    _, longest = film_length_bounds(expected, clips)
+    return tuple(clips), longest, float(fps), expected
 
 
 def film_length_bounds(expected: float, clips, beat: float = 0.0) -> tuple[float, float]:

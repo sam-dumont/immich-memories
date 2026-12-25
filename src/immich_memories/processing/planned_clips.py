@@ -15,6 +15,8 @@ def planned_clips(
     params: GenerationParams, rows: list[dict], directory: Path
 ) -> list[AssemblyClip]:
     """One clip per row of a render plan, with the date and place preparation would give it."""
+    from immich_memories.analysis.facts.framing_target import picture_faces
+    from immich_memories.generate_photos import memory_subjects
     from immich_memories.generate_privacy import clip_location_name
 
     sources = {clip.asset.id: clip.asset for clip in params.clips}
@@ -33,6 +35,7 @@ def planned_clips(
                 else asset.local_taken_at.strftime("%Y-%m-%d"),
                 captured_at=asset.local_taken_at.isoformat(),
                 llm_emotion=row.get("llm_emotion"),
+                known_faces=picture_faces(asset, memory_subjects(params)),
                 latitude=exif.latitude if exif else None,
                 longitude=exif.longitude if exif else None,
                 location_name=clip_location_name(exif),

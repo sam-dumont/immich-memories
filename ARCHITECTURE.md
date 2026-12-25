@@ -1109,6 +1109,10 @@ src/immich_memories/
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
+│   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time) and the calm stretch before it
+│   ├── score_shape.py          # Flash's score rearranged to the film: intro, build, quiet, peak, outro from its own passages; unsafe scores come back untouched
+│   ├── score_bars.py           # One bar of a score: timed for the quiet part, written back
+│   ├── quiet_part.py           # Where a shaped song's quiet part landed (a drop held over its planned length), recorded beside the planned place
 │   ├── score_match.py          # Where a song plays its score's notes: the bar it opens in, bars Flash added or skipped, and whether the kick agrees
 │   ├── song_map.py             # Beats, bars and sections of a song in seconds: score placed on the measured beats, else beats alone, else none; `music/song_map_v*.json`
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
@@ -1129,6 +1133,7 @@ src/immich_memories/
 │       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: one job at a time, the worker per take, bearer token, `/health`
 │       ├── flash_api_backend.py # Client of that service (`ace_step.flash_api_url`): submit, wait out busy, poll, download; failures fall to the bundled library
 │       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, score and song (imports acemusic only)
+│       ├── flash_shape.py      # A shaped take for both Flash routes: score run, rearrange, song run; any failure plays Flash's own
 │       ├── flash_environment.py # Flash's venv, weights folder, the licence's attribution text
 │       ├── flash_plan.py       # How Flash runs per host (stdlib only, run by install_flash.sh too) and the ladder of rungs a failed take steps down
 │       ├── flash_tempo.py      # Per-mood bpm bands Flash's planned tempo is held to

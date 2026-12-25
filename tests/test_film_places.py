@@ -8,7 +8,7 @@ from uuid import uuid4
 
 import pytest
 
-from immich_memories.api.models import ExifInfo
+from immich_memories.api.models import AssetFace, ExifInfo, Person
 from immich_memories.config import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_film_places import FilmPlaces, ShotPlace
@@ -95,3 +95,24 @@ def test_a_location_cards_file_name_holds_no_place():
     assert location_card_stem("Realtown").startswith("location_")
     assert "Realtown" not in location_card_stem("Realtown")
     assert location_card_stem("Realtown") != location_card_stem("Hamlet")
+
+
+def test_planned_clips_carry_the_faces_immich_holds_before_anything_is_drawn(trip, tmp_path):
+    face = {
+        "id": "f1",
+        "boundingBoxX1": 1,
+        "boundingBoxY1": 1,
+        "boundingBoxX2": 9,
+        "boundingBoxY2": 9,
+        "imageWidth": 10,
+        "imageHeight": 10,
+    }
+    trip.clips[0].asset.people = [
+        Person(id=f"p{i}", name=f"Someone {i}", faces=[AssetFace(**face | {"id": f"f{i}"})])
+        for i in range(3)
+    ]
+    rows = build_render_request(trip)["plan"]["clips"]
+
+    crowd, empty = planned_clips(trip, rows, tmp_path)
+
+    assert (len(crowd.known_faces.faces), len(empty.known_faces.faces)) == (3, 0)
