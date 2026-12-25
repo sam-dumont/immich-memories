@@ -1446,17 +1446,26 @@ notices-check:  ## Fail when THIRD_PARTY_NOTICES is stale against uv.lock
 # Diagrams are Python (docs-site/diagrams/figures), rendered to committed SVGs by a pinned image:
 # Graphviz moves boxes between releases, so local and CI must draw with the same one. It also lays
 # out large graphs differently on arm64 and amd64, so the platform is pinned to CI's (emulated on a Mac).
-DIAGRAMS_IMAGE := immich-memories-docs-diagrams
+# The tag is a hash of what the image is built from, so an image that exists is the right one and is
+# never built twice. CI keeps it between runs as DIAGRAMS_ARCHIVE, and installs nothing to draw.
+DIAGRAMS_IMAGE = immich-memories-docs-diagrams:$(shell cat docs-site/diagrams/Dockerfile docs-site/diagrams/requirements.txt | git hash-object --stdin)
 DIAGRAMS_PLATFORM := linux/amd64
-DIAGRAMS_RUN = docker build -q --platform $(DIAGRAMS_PLATFORM) -t $(DIAGRAMS_IMAGE) docs-site/diagrams >/dev/null && \
-	docker run --rm --platform $(DIAGRAMS_PLATFORM) -u "$$(id -u):$$(id -g)" -e HOME=/tmp \
+DIAGRAMS_ARCHIVE ?=
+DIAGRAMS_RUN = docker run --rm --platform $(DIAGRAMS_PLATFORM) -u "$$(id -u):$$(id -g)" -e HOME=/tmp \
 	-v "$(CURDIR)/docs-site:/site" -w /site $(DIAGRAMS_IMAGE) python diagrams/build.py
 
-.PHONY: docs-diagrams docs-diagrams-check
-docs-diagrams:  ## Render every docs diagram, light and dark, into docs-site/static/diagrams (needs Docker)
+.PHONY: docs-diagrams docs-diagrams-check docs-diagrams-image
+docs-diagrams-image:  ## Build the pinned diagram renderer, unless it is already here or in DIAGRAMS_ARCHIVE
+	@image="$(DIAGRAMS_IMAGE)"; archive="$(DIAGRAMS_ARCHIVE)"; \
+	if docker image inspect "$$image" >/dev/null 2>&1; then exit 0; fi; \
+	if [ -f "$$archive" ] && docker load -q -i "$$archive" && docker image inspect "$$image" >/dev/null 2>&1; then exit 0; fi; \
+	docker build --progress=plain --platform $(DIAGRAMS_PLATFORM) -t "$$image" docs-site/diagrams || exit 1; \
+	if [ -n "$$archive" ]; then docker save -o "$$archive" "$$image"; fi
+
+docs-diagrams: docs-diagrams-image  ## Render every docs diagram, light and dark, into docs-site/static/diagrams (needs Docker)
 	$(DIAGRAMS_RUN)
 
-docs-diagrams-check:  ## Fail when a committed diagram SVG no longer matches its figure script
+docs-diagrams-check: docs-diagrams-image  ## Fail when a committed diagram SVG no longer matches its figure script
 	$(DIAGRAMS_RUN) --check
 
 docs-install:

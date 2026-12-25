@@ -123,9 +123,15 @@ jobs:
       - name: Documentation voice
         if: '!cancelled()'
         run: make docs-voice
+      - name: Restore the diagram renderer
+        if: '!cancelled()'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: /tmp/docs-diagrams-image.tar
+          key: docs-diagrams-image-${{ hashFiles('docs-site/diagrams/Dockerfile', 'docs-site/diagrams/requirements.txt') }}
       - name: Docs diagrams drift
         if: '!cancelled()'
-        run: make docs-diagrams-check
+        run: make docs-diagrams-check DIAGRAMS_ARCHIVE=/tmp/docs-diagrams-image.tar
       - name: Third-party notices drift
         if: '!cancelled()'
         run: make notices-check
