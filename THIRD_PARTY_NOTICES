@@ -476,7 +476,7 @@ einops 0.8.2
   License: MIT
   URL: https://github.com/arogozhnikov/einops
 
-fastapi 0.168.1
+fastapi 0.168.4
   License: MIT
   URL: https://github.com/fastapi/fastapi
 
@@ -692,59 +692,59 @@ opencv-python 5.1.0.95
   License: Apache-2.0
   URL: https://github.com/opencv/opencv-python
 
-opentelemetry-api 1.46.1
+opentelemetry-api 1.46.2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-api
 
-opentelemetry-exporter-http-transport 0.67b1
+opentelemetry-exporter-http-transport 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/exporter/opentelemetry-exporter-http-transport
 
-opentelemetry-exporter-otlp-common 0.67b1
+opentelemetry-exporter-otlp-common 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/exporter/opentelemetry-exporter-otlp-common
 
-opentelemetry-exporter-otlp-proto-common 1.46.1
+opentelemetry-exporter-otlp-proto-common 1.46.2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/exporter/opentelemetry-exporter-otlp-proto-common
 
-opentelemetry-exporter-otlp-proto-http 1.46.1
+opentelemetry-exporter-otlp-proto-http 1.46.2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/exporter/opentelemetry-exporter-otlp-proto-http
 
-opentelemetry-instrumentation 0.67b1
+opentelemetry-instrumentation 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/opentelemetry-instrumentation
 
-opentelemetry-instrumentation-asgi 0.67b1
+opentelemetry-instrumentation-asgi 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/instrumentation/opentelemetry-instrumentation-asgi
 
-opentelemetry-instrumentation-fastapi 0.67b1
+opentelemetry-instrumentation-fastapi 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/instrumentation/opentelemetry-instrumentation-fastapi
 
-opentelemetry-instrumentation-httpx 0.67b1
+opentelemetry-instrumentation-httpx 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/instrumentation/opentelemetry-instrumentation-httpx
 
-opentelemetry-instrumentation-sqlalchemy 0.67b1
+opentelemetry-instrumentation-sqlalchemy 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/instrumentation/opentelemetry-instrumentation-sqlalchemy
 
-opentelemetry-proto 1.46.1
+opentelemetry-proto 1.46.2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-proto
 
-opentelemetry-sdk 1.46.1
+opentelemetry-sdk 1.46.2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-sdk
 
-opentelemetry-semantic-conventions 0.67b1
+opentelemetry-semantic-conventions 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python/tree/main/opentelemetry-semantic-conventions
 
-opentelemetry-util-http 0.67b1
+opentelemetry-util-http 0.67b2
   License: Apache-2.0
   URL: https://github.com/open-telemetry/opentelemetry-python-contrib/tree/main/util/opentelemetry-util-http
 
@@ -812,7 +812,7 @@ python-dotenv 1.2.2
   License: BSD-3-Clause
   URL: https://github.com/theskumar/python-dotenv
 
-python-multipart 0.0.35
+python-multipart 0.0.37
   License: Apache-2.0
   URL: https://github.com/Kludex/python-multipart
 
