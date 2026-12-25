@@ -45,6 +45,14 @@ on:
 permissions:
   contents: read
 
+# One mirror run at a time, in the order the pushes came. Two merges seconds apart both
+# force-pushed the mirror's main, and GitHub refused the second ("cannot lock ref").
+# `queue: max` keeps every waiting run: each commit still gets its GPU status.
+concurrency:
+  group: mirror
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   mirror:
     name: Mirror & Trigger GPU Tests
@@ -135,11 +143,20 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.status-token.outputs.token }}
           SHA: ${{ steps.target.outputs.sha }}
+        # Posting the same pending status twice changes nothing, so a reply GitHub cut short is
+        # asked for again. The dispatch below starts a run each time and is sent once.
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --method POST \
-            -f state=pending -f 'context=Integration (GPU)' \
-            -f 'description=Waiting for GPU runner...' \
-            -f target_url=https://github.com/sam-dumont/immich-memories-ci/actions
+          for attempt in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --method POST \
+              -f state=pending -f 'context=Integration (GPU)' \
+              -f 'description=Waiting for GPU runner...' \
+              -f target_url=https://github.com/sam-dumont/immich-memories-ci/actions; then
+              exit 0
+            fi
+            echo "::warning::The pending status was not confirmed (attempt $attempt of 3)"
+            sleep 5
+          done
+          exit 1
 
       - name: Trigger integration tests
         env:

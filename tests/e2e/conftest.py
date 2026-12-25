@@ -14,17 +14,18 @@ import signal
 import subprocess
 import time
 import uuid
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 import pytest
 import yaml
-from playwright.sync_api import Page
+from playwright.sync_api import Browser, Page
 
 from immich_memories.db import Store, StoreLocation, close_stores, open_store
 from immich_memories.db.bootstrap import DEFAULT_SCHEMA, normalize_url
+from tests.e2e.browser_launch import relaunching_after_one_segfault
 from tests.e2e.fake_editorial import RECORDING_ENV
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.store.backends import drop_schema
@@ -46,6 +47,12 @@ def pytest_configure(config: pytest.Config) -> None:
         "markers",
         "visual: optional screenshots or external-library browser flows",
     )
+
+
+@pytest.fixture(scope="session")
+def launch_browser(launch_browser: Callable[..., Browser]) -> Callable[..., Browser]:
+    """pytest-playwright's launch, which survives one segfault of the browser per session."""
+    return relaunching_after_one_segfault(launch_browser)
 
 
 _FAILED = pytest.StashKey[bool]()
