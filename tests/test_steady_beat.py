@@ -31,9 +31,9 @@ class Band:
             / 3,
         }
 
-    def play(self, sound: str, loud: float, *sixteenths: int) -> Band:
-        """``sound`` on those sixteenths of every bar."""
-        at = FIRST
+    def play(self, sound: str, loud: float, *sixteenths: int, late: float = 0.0) -> Band:
+        """``sound`` on those sixteenths of every bar, ``late`` seconds behind each."""
+        at = FIRST + late
         step = 0
         while (start := int((at + step * self.sixteenth) * RATE)) < self.song.size:
             if step % 16 in sixteenths:
@@ -61,6 +61,34 @@ def test_loud_hats_and_guitar_between_the_beats_do_not_move_it(bpm: float, snare
 
     assert tempo == pytest.approx(bpm, rel=0.001)
     assert off < 0.05
+
+
+# Claps on every eighth, a little louder on two of the off-beats, and a stomp on each beat that
+# lands behind its clap: the claps set the grid, and alone they pick the off-beat.
+def _stomp_and_clap(bpm: float, stomp_late: float) -> Band:
+    band = Band(bpm).play("snare", 0.3, *range(0, 16, 2)).play("snare", 0.05, 6, 14)
+    return band.play("kick", 0.6, 0, 4, 8, 12, late=stomp_late)
+
+
+@pytest.mark.parametrize("bpm", [100, 106, 107.4])
+@pytest.mark.parametrize("stomp_late", [0.04, 0.055, 0.065])
+def test_a_stomp_behind_its_clap_still_says_which_clap_is_the_beat(
+    bpm: float, stomp_late: float
+) -> None:
+    tempo, off = _stomp_and_clap(bpm, stomp_late).off_the_beat()
+
+    assert tempo == pytest.approx(bpm, rel=0.001)
+    assert off < 0.1
+
+
+def test_a_late_kick_between_the_beats_does_not_outvote_a_backbeat() -> None:
+    """Claps on two and four alone say where the beat is, whatever a late kick does."""
+    band = Band(104.0).play("snare", 0.4, 4, 12).play("hat", 0.3, *range(0, 16, 2))
+    band.play("kick", 0.6, 2, 6, 10, 14, late=0.055).play("kick", 0.1, 0, 8)
+
+    _, off = band.off_the_beat()
+
+    assert off < 0.1
 
 
 def test_a_song_as_busy_on_every_sixteenth_keeps_its_beat() -> None:
@@ -162,6 +190,37 @@ def test_a_long_song_whose_claps_contradict_its_kick_gives_no_beat() -> None:
     song = _long_song(off_beat_minutes=(4, 7), claps=OFF_BEATS).song.astype(np.float32)
 
     assert beats_in(song) == ((), 0.0)
+
+
+def _long_stomp_and_clap(off_beat_minutes: tuple[int, ...]) -> Band:
+    """Ten minutes of claps on every eighth over a stomp that lands behind them.
+
+    In ``off_beat_minutes`` the stomp takes the other eighth.
+    """
+
+    def ten_minutes(loud: float, stomps: tuple[int, ...]) -> Band:
+        band = Band(105.0, 600).play("snare", 0.3, *range(0, 16, 2))
+        band.play("snare", 0.08, 6, 14).play("snare", 0.045, *BEATS)
+        return band.play("kick", loud, *stomps, late=0.055)
+
+    band, odd = ten_minutes(0.6, BEATS), ten_minutes(1.05, OFF_BEATS)
+    for minute in off_beat_minutes:
+        span = slice(minute * 60 * RATE, (minute + 1) * 60 * RATE)
+        band.song[span] = odd.song[span]
+    return band
+
+
+def test_a_long_song_asks_its_minutes_about_a_late_stomp_too() -> None:
+    """Folded whole, the late stomp is a close call here: its stretches settle it."""
+    song = _long_stomp_and_clap(off_beat_minutes=(4, 7)).song.astype(np.float32)
+
+    beats = np.array(beats_in(song)[0])
+    turns = (beats - FIRST) / (60 / 105)  # on the clap of the eighth the stomp takes
+
+    assert beats.size > 700
+    assert np.abs(turns - np.round(turns)).max() < 0.1
+    assert not ((beats > 260) & (beats < 280)).any()
+    assert not ((beats > 440) & (beats < 460)).any()
 
 
 def test_a_piano_that_wanders_gives_no_beat() -> None:
