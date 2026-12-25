@@ -37,7 +37,8 @@ the build run side by side.
 The docs build starts immediately. The hermetic launch check and the feature tests start off the
 cache setup alone, in parallel shards. The launch check is Playwright e2e against a fake Immich in
 two shards per store backend (`make launch-check-ci E2E_SHARD=1/2` on SQLite, and
-`make launch-check-ci-postgres` too when the store changed). The feature tests on the fixture
+`make launch-check-ci-postgres` too when the store, a page, its API, the settings or an e2e
+test changed). The feature tests on the fixture
 library run in three (`make test-features FEATURE_SHARD=1/3`). The render worker's own suite runs
 as a CI job too. `immich-gate.yml` runs the real-Immich gate on v2, 3.2, v3 and v4, and the feature tests against a
 real Immich on v2 and v3 in two shards each, every job seeding its own Immich; scoped the same way. Its rc leg runs both gates on Immich's newest release candidate, on those pull requests and daily on its own, and never blocks a merge ([the rc leg](./testing.md#the-rc-leg)).
@@ -61,6 +62,7 @@ What a pull request runs:
 | A doc page the feature suites read (the upgrading page, for one) | The above plus the launch check and the Immich gate |
 | Only tests (`tests/` outside the e2e, feature and gate suites) | Quality, security, the unit suite on the full matrix. No docs build, package, launch check, gate or container job |
 | App code (`src/`, `web/`, `packages/`) | The unit suite (full matrix when Python changed, one cell for `web/` alone), package build, launch check, Immich gate; extras and the render worker when it touches what they import |
+| A page, its API or the settings (`web/`, `src/immich_memories/web/`, `config/`, `settings_*.py`), or an e2e test (`tests/e2e/`) | Plus the PostgreSQL legs of the launch check |
 | The fakes, the seeding or the gate suites (`tests/e2e/`, `tests/integration/immich_gate/`, `tests/integration/features/`, `tests/immich_fakes.py`) | The unit suite, launch check and Immich gate |
 | The render worker (`services/render-worker/`) | The unit suite, the render worker and the container jobs |
 | The store (`store/`, `db/`, `tests/store/`, `alembic.ini`) | Plus `make test-store` and the PostgreSQL legs of the launch check, container e2e and Immich gate |

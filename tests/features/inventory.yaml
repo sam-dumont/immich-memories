@@ -156,6 +156,7 @@ features:
       - tests/test_unfinished_period.py::test_a_re_render_asks_again
       - tests/e2e/test_unfinished_period.py::test_create_and_render_make_a_period_not_over_only_when_asked_each_time
       - tests/e2e/test_unfinished_period.py::test_make_it_anyway_never_reaches_another_film
+      - tests/e2e/test_unfinished_period.py::test_the_refused_form_comes_back_only_into_a_form_nobody_touched
       - tests/e2e/test_unfinished_period.py::test_the_free_text_panel_makes_a_period_not_over_only_when_asked
   - id: selection.accept-any-provenance
     promise: "--accept-any-provenance keeps forwarded and re-encoded media for one memory, while date, person and privacy boundaries still apply."

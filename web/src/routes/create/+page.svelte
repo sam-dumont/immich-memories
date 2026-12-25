@@ -125,6 +125,9 @@
   let job = $state<JobView | null>(null);
   let problem = $state('');
   let stop: (() => void) | null = null;
+  // Set by the first focus, press or input in the form, and never unset.
+  let touched = false;
+  const touch = () => { touched = true; };
 
   let savedGroups = $state<SavedGroup[]>([]);
   let groupLabel = $state<string | null>(null);
@@ -309,13 +312,13 @@
   }
 
   onMount(() => {
-    const untouched = JSON.stringify(request);
     const askAgain = (id: string) => {
       const kept = recalledRequest(id);
       if (!kept) return;
       asked = { id, request: kept.request };
-      // Not over a form somebody has started to fill in meanwhile.
-      if (JSON.stringify(request) === untouched) fillForm(kept.form);
+      // Only into a form nobody has touched yet, whether or not a value changed: one written into
+      // a field selected for typing is typed after, not over ("20252025").
+      if (!touched) fillForm(kept.form);
     };
     void api<JobView | null>('/jobs/active').then(async (running) => {
       if (running?.kind === 'cut') {
@@ -401,7 +404,7 @@
   {#if job && job.status === 'running'}
     <JobPanel {job} onCancel={cancel} />
   {:else}
-    <form class="flex flex-col gap-6" onsubmit={(event) => { event.preventDefault(); void cut(); }}>
+    <form class="flex flex-col gap-6" onfocusin={touch} onpointerdown={touch} oninput={touch} onsubmit={(event) => { event.preventDefault(); void cut(); }}>
       <fieldset class="flex flex-col gap-3">
         <legend class="mb-2 text-sm font-semibold">{t('Memory type')}</legend>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">

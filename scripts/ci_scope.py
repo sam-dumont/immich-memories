@@ -36,12 +36,13 @@ REPO = Path(__file__).resolve().parents[1]
 class Scope:
     docs_only: bool  # nothing but prose: only the tests that read it run
     docs_site: bool  # the docs build
-    store: bool  # the store suite and the PostgreSQL legs
+    store: bool  # the store suite and the container and gate PostgreSQL legs
     container: bool  # the Docker builds and container e2e
     python: bool  # Python code: the full Python/OS test matrix rather than one cell
     unit: bool  # the unit suite
     package: bool  # the wheel build
     launch: bool  # the hermetic launch check (Playwright e2e) and the fixture-library features
+    launch_postgres: bool  # the launch check's PostgreSQL legs, beside its SQLite ones
     immich: bool  # the real-Immich gate and the feature runs on real Immich
     render_worker: bool  # the render worker's own suite
     extras: bool  # the torch-family extras tests
@@ -91,6 +92,16 @@ LAUNCH = (
     # How CI splits the e2e and feature suites into shards (`make e2e`, `make test-features`).
     "scripts/shard_tests.py",
     "tests/shard_durations.json",
+)
+# What a page saves and reads back goes through the store, and PostgreSQL answers slower than
+# a SQLite file: a page, its API, the settings or an e2e test can pass on one and fail on the other.
+LAUNCH_POSTGRES = (
+    *STORE,
+    "web/*",
+    "src/immich_memories/web/*",
+    "src/immich_memories/config/*",
+    "src/immich_memories/settings_*.py",
+    "tests/e2e/*",
 )
 IMMICH = (
     *LAUNCH,
@@ -280,6 +291,7 @@ def scope(paths: list[str], *, event: str, repo: Path = REPO) -> Scope:
         unit=not docs_only and not survey_only,
         package=touched(PACKAGE),
         launch=touched(LAUNCH) or read["launch"],
+        launch_postgres=touched(LAUNCH_POSTGRES),
         immich=touched(IMMICH) or read["immich"],
         render_worker=touched(RENDER_WORKER, with_top=True),
         extras=touched(EXTRAS, with_top=True),

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from datetime import date
 from pathlib import Path
@@ -176,6 +177,50 @@ def test_make_it_anyway_never_reaches_another_film(page, launch_app_url, mid_fix
     page.get_by_text("Length and pictures").click()
     page.get_by_label("Length in minutes", exact=False).fill("3")
     expect(_note(page)).to_have_count(0)
+
+
+@pytest.mark.feature("scope.unfinished-period")
+@pytest.mark.parametrize("touch", ["none", "selected", "left"])
+def test_the_refused_form_comes_back_only_into_a_form_nobody_touched(
+    page, launch_app_url, mid_fixture_month, touch
+):
+    _monthly_brief(page, launch_app_url)
+    page.get_by_role("button", name="Cut", exact=True).click()
+    expect(_note(page)).to_be_visible(timeout=120_000)
+
+    # WHY: holds the server's answer about the refused cut until the form was touched, or not.
+    refused_job = re.compile(r"/api/v1/jobs/[0-9a-f]{32}$")
+    held = []
+    page.route(refused_job, lambda route: held.append(route))
+    with page.expect_request(refused_job):
+        page.reload(wait_until="domcontentloaded")
+    year = page.get_by_label("Year", exact=True)
+    expect(year).to_be_visible(timeout=30_000)
+    fresh = year.input_value()
+    assert fresh != str(YEAR)
+    if touch != "none":
+        year.select_text()
+    if touch == "left":
+        year.blur()
+    for route in held:
+        route.continue_()
+    expect(page.get_by_role("region", name="Progress")).to_be_visible()
+
+    if touch == "none":
+        expect(year).to_have_value(str(YEAR))
+    else:
+        expect(year).to_have_value(fresh)
+        expect(_note(page)).to_have_count(0)
+        # The same request asked again is the refused one, so it is offered again.
+        if touch == "selected":
+            page.keyboard.insert_text(str(YEAR))
+        else:
+            year.fill(str(YEAR))
+        expect(year).to_have_value(str(YEAR))
+        page.get_by_label("Month", exact=True).select_option(str(MONTH))
+        page.get_by_text("Length and pictures").click()
+        page.get_by_label("Length in minutes", exact=False).fill("2")
+    expect(_note(page).get_by_label(MAKE_IT_ANYWAY)).not_to_be_checked()
 
 
 SENTENCE = "our cat this year"

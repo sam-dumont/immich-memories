@@ -228,7 +228,11 @@ def test_a_checkbox_saved_in_settings_survives_a_reload(page: Page, launch_app_u
         box = add_date()
         box.click()
         section.get_by_role("button", name="Save", exact=True).click()
-        expect(section.get_by_role("status")).to_be_visible(timeout=30_000)
+        # The text, not the role alone: the Save button's spinner is a status too, and a reload
+        # it lets through asks for the settings before the save has answered.
+        expect(
+            section.get_by_role("status").filter(has_text="Saved to the database")
+        ).to_be_visible()
         assert add_date().is_checked() is wanted
 
     immich = page.locator("details", has=page.get_by_text("immich.accounts", exact=True))
