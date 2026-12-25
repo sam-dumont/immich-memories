@@ -102,18 +102,23 @@ class AccessBoundClient(SyncImmichClient):
         """
         missing = [name for name in dict.fromkeys(names) if name not in self._accounts]
         opened = open_accounts(self._immich, missing)
-        if self._windows is not None:
-            # A run that reads each window once does so on every account it reads.
-            for account in opened.values():
-                account.client.remember_windows()
         self._accounts.update(opened)
+        if self._windows is not None:
+            self.remember_windows()
         return {name: self._accounts[name] for name in dict.fromkeys(names)}
 
     def remember_windows(self) -> None:
-        """Read each window once on the primary and on every account this run opens."""
+        """Read each window once on the primary and on every account this run opens.
+
+        The primary opened as an account asks with this client's own key, so the two share
+        what they have read.
+        """
         super().remember_windows()
-        for account in self._accounts.values():
-            account.client.remember_windows()
+        for name, account in self._accounts.items():
+            if name == PRIMARY_ACCOUNT:
+                account.client._windows = self._windows
+            else:
+                account.client.remember_windows()
 
     @property
     def uses_native_identities(self) -> bool:

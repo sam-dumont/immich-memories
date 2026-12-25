@@ -14,9 +14,8 @@ from typing import Any
 import pytest
 from click.testing import CliRunner, Result
 
-from immich_memories.analysis.captions.contract import DESCRIPTION_SOURCE
 from immich_memories.analysis.preparation.acquire import PreparationResult
-from immich_memories.api.models import Asset, MetadataSearchResult
+from immich_memories.api.models import Asset
 from immich_memories.api.permissions import READ_PERMISSIONS, ApiKeyCapabilities
 from immich_memories.config.models.editorial import EditorialConfig
 from immich_memories.db import open_store
@@ -25,6 +24,7 @@ from immich_memories.preflight import CheckResult, CheckStatus
 from immich_memories.store.editorial_preparation import remember_assets
 from tests.annotation_rows import add_rows
 from tests.free_text.banked import QuestionAsker
+from tests.free_text.prepared_store import bank_prepared
 
 EDITORIAL = EditorialConfig()
 # A healthy preflight read for the caption service: every `ask` fixture test stubs the
@@ -49,80 +49,6 @@ ANSWERS: dict[str, Any] = {
 FIRST = datetime(2019, 1, 1, 12, tzinfo=UTC)
 SHOTS = [(f"cat-{n}", FIRST + timedelta(days=40 * n), "A black cat is sleeping") for n in range(14)]
 SHOTS += [(f"dog-{n}", FIRST + timedelta(days=n), "A dog on a beach") for n in range(5)]
-
-
-def _library() -> None:
-    store = open_store()
-    add_rows(
-        store,
-        "annotation_assets",
-        *({"asset_id": i, "taken_at": at.isoformat(), "media_kind": "photo"} for i, at, _ in SHOTS),
-    )
-    ids = [i for i, _, _ in SHOTS]
-    add_rows(
-        store,
-        "descriptions",
-        *(
-            {
-                "asset_id": i,
-                "model": EDITORIAL.description_model,
-                "text": c,
-                "source": DESCRIPTION_SOURCE,
-            }
-            for i, _, c in SHOTS
-        ),
-    )
-    # Every other fact a first pass banks, so the window reads as prepared (#3204).
-    add_rows(
-        store,
-        "description_fields",
-        *(
-            {
-                "asset_id": i,
-                "model": EDITORIAL.description_model,
-                "field": "setting",
-                "value": "a park",
-            }
-            for i in ids
-        ),
-    )
-    add_rows(
-        store,
-        "head_facts",
-        *(
-            {"asset_id": i, "head": head, "version": version, "label": label, "confidence": 0.9}
-            for i in ids
-            for head, version in EDITORIAL.head_versions.items()
-            # The document head names the picture's kind; the pool keeps photographs.
-            for label in ["photograph" if head == "doc_docling" else "no"]
-        ),
-    )
-    pixels = EDITORIAL.pixel_producer_key
-    add_rows(
-        store,
-        "pixel_facts_thresholds",
-        {"name": "sharpness_p10", "value": 10.0, "producer_key": pixels, "n": 1},
-    )
-    add_rows(
-        store,
-        "pixel_facts",
-        *(
-            {
-                "asset_id": i,
-                "producer_key": pixels,
-                "sharpness": 50.0,
-                "brightness": 120.0,
-                "contrast": 40.0,
-                "dark_fraction": 0.1,
-                "bright_fraction": 0.1,
-            }
-            for i in ids
-        ),
-    )
-    # These rows stand in for a real `prepare`, which is the only path that ever confirms
-    # this (#2044); without it a fresh store defaults to the safe, account-scoped read and
-    # every test below would need a household-capable fake client just to run `--ask`.
-    remember_assets(store, [])
 
 
 def _asset(asset_id: str, at: datetime) -> Asset:
@@ -161,27 +87,15 @@ def _camera_asset(asset_id: str, at: datetime) -> Asset:
 
 
 class _InventedImmich(_ReadableKey):
-    """WHY: replaces the Immich HTTP API; it answers for the invented library and counts calls."""
+    """WHY: replaces the Immich HTTP API; it answers for the invented library."""
 
     def __init__(self) -> None:
-        self.calls = 0
         # Pictures Immich holds that the store has never synced: discovered only by
         # the window-check's own fetch, never by a cheaper read of what is banked.
         self.unsynced_camera_shots: list[tuple[str, datetime]] = []
 
-    def search_metadata(self, *, page, size, taken_after, taken_before, **_filters):
-        self.calls += 1
-        inside = [
-            _asset(shot, taken) for shot, taken, _ in SHOTS if taken_after <= taken <= taken_before
-        ]
-        items = inside[(page - 1) * size : page * size]
-        more = page * size < len(inside)
-        return MetadataSearchResult.model_validate(
-            {"assets": {"items": items, "total": len(items), "nextPage": "2" if more else None}}
-        )
-
     def get_asset(self, asset_id: str) -> Asset:
-        raise AssertionError(f"one read per picture ({asset_id}): read the pool in pages")
+        raise AssertionError(f"one read per picture ({asset_id}): read the pool's window")
 
     # `--ask` checks the request's window is prepared before it reads it (#2045). None of
     # the invented library's own pictures carries camera EXIF, so the admission pass drops
@@ -228,7 +142,7 @@ def ask(tmp_path: Path, lexicon: WordNetLexicon, monkeypatch: pytest.MonkeyPatch
     """Run `generate --ask` through argv against an invented library."""
     from immich_memories.cli import main
 
-    _library()
+    bank_prepared(SHOTS)
     # The config directory is made under the home directory: a throwaway one here.
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     # WHY: the pinned WordNet corpus is a model download; this one holds the test's words.
@@ -365,8 +279,6 @@ def test_a_dry_run_shows_which_rules_would_drop_pool_pictures(ask, tmp_path: Pat
     held = next(line for line in result.output.splitlines() if "held for review: 1" in line)
     assert " id-" in held and "cat-3" not in result.output.split("RULES", 1)[1]
     assert "decided while cutting: who sees it" in result.output
-    # The 14-picture pool is one page of Immich's search, not 14 single reads.
-    assert ask.immich.calls == 1
     rules = json.loads(kept.read_text())["rules"]
     assert (rules["checked"], rules["passed"]) == (14, 13)
     assert [(d["rule"], d["count"], d["examples"]) for d in rules["drops"]] == [

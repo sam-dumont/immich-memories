@@ -26,6 +26,7 @@ from immich_memories.api.models import (
     UserInfo,
 )
 from immich_memories.api.permissions import ApiKeyCapabilities
+from immich_memories.api.remembered_windows import RememberedWindows
 from immich_memories.api.upload_fields import UploadWaits
 
 if TYPE_CHECKING:
@@ -43,7 +44,7 @@ class SyncImmichClient:
         self._async_client = ImmichClient(*args, **kwargs)
         self._loop: asyncio.AbstractEventLoop | None = None
         self._loop_lock = threading.Lock()
-        self._windows: dict[tuple[Any, ...], list[Asset]] | None = None
+        self._windows: dict[tuple[Any, ...], RememberedWindows] | None = None
 
     @property
     def base_url(self) -> str:
@@ -85,21 +86,25 @@ class SyncImmichClient:
             return pool.submit(self._drive, coro).result()
 
     def remember_windows(self) -> None:
-        """Read each date window's videos and photos from Immich once for this client's life.
+        """Read each stretch of Immich's timeline once for this client's life.
 
         For a client that serves one run: discovery and the editor read the same windows,
-        and nothing the run reads can change in between (#2711). A long-lived client must
-        not call this, or it would keep answering with what a window held when first read.
+        a sentence's request reads its period and then the days inside it, and nothing the
+        run reads can change in between (#2711). A long-lived client must not call this, or
+        it would keep answering with what a window held when first read.
         """
         if self._windows is None:
             self._windows = {}
 
-    def _window(self, key: tuple[Any, ...], read: Callable[[], list[Asset]]) -> list[Asset]:
+    def _window(
+        self,
+        kind: tuple[Any, ...],
+        date_range: DateRange,
+        read: Callable[[DateRange], list[Asset]],
+    ) -> list[Asset]:
         if self._windows is None:
-            return read()
-        if key not in self._windows:
-            self._windows[key] = read()
-        return self._windows[key].copy()
+            return read(date_range)
+        return self._windows.setdefault(kind, RememberedWindows()).read(date_range, read)
 
     def sibling(self) -> SyncImmichClient:
         """A client for another thread: the same server, key and API version, its own
@@ -282,14 +287,14 @@ class SyncImmichClient:
         date_range: DateRange,
         progress_callback: Callable[[int, int], None] | None = None,
     ) -> list[Asset]:
-        def read() -> list[Asset]:
+        def read(window: DateRange) -> list[Asset]:
             return self._run(
-                self._async_client.get_videos_for_date_range(date_range, progress_callback)
+                self._async_client.get_videos_for_date_range(window, progress_callback)
             )
 
         if progress_callback is not None:
-            return read()
-        return self._window(("videos", date_range), read)
+            return read(date_range)
+        return self._window(("videos",), date_range, read)
 
     def get_assets_for_date_range(
         self,
@@ -335,16 +340,16 @@ class SyncImmichClient:
         person_id: str | None = None,
         person_ids: list[str] | None = None,
     ) -> list[Asset]:
-        def read() -> list[Asset]:
+        def read(window: DateRange) -> list[Asset]:
             return self._run(
                 self._async_client.get_photos_for_date_range(
-                    date_range, progress_callback, person_id=person_id, person_ids=person_ids
+                    window, progress_callback, person_id=person_id, person_ids=person_ids
                 )
             )
 
         if progress_callback is not None:
-            return read()
-        return self._window(("photos", date_range, person_id, tuple(person_ids or ())), read)
+            return read(date_range)
+        return self._window(("photos", person_id, tuple(person_ids or ())), date_range, read)
 
     def get_assets_for_person_and_date_range(
         self,

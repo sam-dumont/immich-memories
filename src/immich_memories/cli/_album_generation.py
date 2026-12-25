@@ -5,15 +5,13 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass
 from datetime import timedelta
+from operator import attrgetter
 from typing import TYPE_CHECKING
 
 from immich_memories.cli._helpers import console, print_error, print_info, print_success
 from immich_memories.filename_builder import album_film_path
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.timed import timed
-
-# Immich's largest metadata search page.
-_PAGE = 1000
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -22,6 +20,7 @@ if TYPE_CHECKING:
     from immich_memories.analysis.places.trip_detection import DetectedTrip
     from immich_memories.analysis.sources.album import AlbumMedia
     from immich_memories.api.album_refs import AlbumRef
+    from immich_memories.api.models import Asset
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.cli._live_display import ProgressDisplay
     from immich_memories.cli.runs_album import AlbumRequest
@@ -37,8 +36,8 @@ class CuratedPool:
     # The film's identity where an album would put its Immich id.
     ref: str
     asset_ids: tuple[str, ...]
-    # The pool's first and last capture: the window its pictures are read from.
-    window: DateRange
+    # The pool's pictures as Immich lists them, read once by the request (`pool_assets`).
+    assets: tuple[Asset, ...]
     # What the request asked left out, carried into the brief as a hard rule (#2061).
     excluded: tuple[str, ...] = ()
     # A named person the request excluded, by people-file id (#2061).
@@ -171,8 +170,8 @@ def handle_album_generation(
     """Generate one memory from the assets of a single Immich album.
 
     With a written `subject`, the album is a pool curated for it: its pictures stand on that
-    subject (owner ruling 2026-09-28). A `curated` pool is read by asset id in place of an
-    Immich album. An album that is one trip (`analysis/sources/album_trip.py`) is filmed as a
+    subject (owner ruling 2026-09-28). A `curated` pool brings its own pictures in place of
+    an Immich album's. An album that is one trip (`analysis/sources/album_trip.py`) is filmed as a
     trip over the same pictures, under the album's name, file name and memory key.
     """
     from immich_memories.cli._pipeline_runner import run_pipeline_and_generate
@@ -189,8 +188,8 @@ def handle_album_generation(
             use_photos=use_photos,
         )
     else:
-        resolved, media = _read_pool(
-            client, curated, config, use_live_photos=use_live_photos, use_photos=use_photos
+        resolved, media = _media_of_pool(
+            curated, config, use_live_photos=use_live_photos, use_photos=use_photos
         )
     if media.truncated:
         print_info(
@@ -306,24 +305,14 @@ def _read_album(
     return resolved, media
 
 
-@timed("discovery")
-def _read_pool(
-    client: SyncImmichClient,
-    pool: CuratedPool,
-    config: Config,
-    *,
-    use_live_photos: bool,
-    use_photos: bool,
+def _media_of_pool(
+    pool: CuratedPool, config: Config, *, use_live_photos: bool, use_photos: bool
 ) -> tuple[AlbumRef, AlbumMedia]:
+    from immich_memories.analysis.sources.album import split_album_assets
     from immich_memories.api.album_refs import AlbumRef
 
-    media = pool_media(
-        client,
-        pool.asset_ids,
-        config,
-        window=pool.window,
-        use_live_photos=use_live_photos,
-        use_photos=use_photos,
+    media = split_album_assets(
+        list(pool.assets), config=config, use_live_photos=use_live_photos, use_photos=use_photos
     )
     count = len(pool.asset_ids)
     print_success(f"Pool: {count} pictures")
@@ -332,44 +321,22 @@ def _read_pool(
     return AlbumRef(id=pool.ref, name=pool.name, asset_count=count), media
 
 
-def pool_media(
-    client: SyncImmichClient,
-    asset_ids: Sequence[str],
-    config: Config,
-    *,
-    window: DateRange,
-    use_live_photos: bool,
-    use_photos: bool,
-) -> AlbumMedia:
-    """A curated pool's pictures read from Immich, split as an album's are.
+@timed("discovery")
+def pool_assets(
+    client: SyncImmichClient, asset_ids: Sequence[str], window: DateRange
+) -> tuple[Asset, ...]:
+    """A curated pool's pictures as Immich lists them, newest first.
 
-    The one read of a pool: the film run and the rule preview before it see the same media.
-    Immich has no read by many ids, so the pool's `window` is read in pages of 1,000 and the
-    pool's pictures kept: one call per 1,000 pictures in the window, where one read per pool
-    picture made 7,422 sequential calls for one pool. A picture Immich's timeline does not list (archived, hidden, locked, deleted) is
-    not returned, as the source pass would refuse it anyway.
+    The one read of a pool: the rule preview and the film run see the same pictures. Immich
+    has no read by many ids, so the pool's `window` (its first and last capture) is read and
+    the pool's pictures kept; a client that remembers its windows answers from the period the
+    request already read. A picture Immich's timeline does not list (archived, hidden, locked,
+    deleted) is not returned, as the source pass would refuse it anyway.
     """
-    from immich_memories.analysis.sources.album import split_album_assets
-
     wanted = set(asset_ids)
     # The store's capture time and Immich's taken filter can sit in different time zones.
     margin = timedelta(days=1)
-    assets = []
-    page = 1
-    while True:
-        result = client.search_metadata(
-            taken_after=window.start - margin,
-            taken_before=window.end + margin,
-            page=page,
-            size=_PAGE,
-        )
-        assets += [asset for asset in result.all_assets if asset.id in wanted]
-        if not result.next_page:
-            break
-        page += 1
-    return split_album_assets(
-        list({asset.id: asset for asset in assets}.values()),
-        config=config,
-        use_live_photos=use_live_photos,
-        use_photos=use_photos,
-    )
+    around = DateRange(window.start - margin, window.end + margin)
+    listed = [*client.get_videos_for_date_range(around), *client.get_photos_for_date_range(around)]
+    kept = {asset.id: asset for asset in listed if asset.id in wanted}
+    return tuple(sorted(kept.values(), key=attrgetter("file_created_at"), reverse=True))
