@@ -556,7 +556,12 @@ class RunDatabase:
         )
 
     def last_pacing_auto_run(self) -> RunMetadata | None:
-        """The last completed automatic film that paces the next one.
+        """The last completed automatic film that paces the next one."""
+        runs = self.pacing_auto_runs(limit=1)
+        return runs[0] if runs else None
+
+    def pacing_auto_runs(self, limit: int) -> list[RunMetadata]:
+        """The completed automatic films that pace the next ones, newest first.
 
         Only a film an unforced automation attempt made paces: the timer, the installed
         job, the HTTP trigger, a plain `auto run`. A forced attempt (`auto run --force`,
@@ -574,10 +579,9 @@ class RunDatabase:
                 _RUNS.automation_attempt_id.in_(unforced),
             )
             .order_by(*_COMPLETION_ORDER)
-            .limit(1)
+            .limit(limit)
         )
-        runs = self._select_runs(query, with_events=False)
-        return runs[0] if runs else None
+        return self._select_runs(query, with_events=False)
 
     def _runs_about(
         self, name: str, ordered: sa.Select, limit: int, offset: int, with_events: bool = True
@@ -643,50 +647,6 @@ class RunDatabase:
             "avg_clips": totals.clips / totals.runs if totals.runs > 0 else 0.0,
             "total_clips": totals.clips,
         }
-
-    def get_last_run_of_type(
-        self,
-        memory_type: str,
-        source: str | None = None,
-        exclude_categories: Sequence[str] = (),
-    ) -> RunMetadata | None:
-        """Get the most recent completed run of a type, optionally scoped by source.
-
-        ``exclude_categories`` leaves out runs a detector filed under those categories;
-        a run with no category is always kept.
-        """
-        query = sa.select(pipeline_runs).where(
-            _RUNS.memory_type == memory_type, _RUNS.status == "completed"
-        )
-        if source is not None:
-            query = query.where(_RUNS.source == source)
-        if exclude_categories:
-            query = query.where(
-                sa.or_(
-                    _RUNS.memory_category.is_(None),
-                    _RUNS.memory_category.not_in(list(exclude_categories)),
-                )
-            )
-        runs = self._select_runs(query.order_by(*_COMPLETION_ORDER).limit(1), with_phases=False)
-        return runs[0] if runs else None
-
-    def get_last_run_of_category(
-        self,
-        memory_category: str,
-        source: str | None = None,
-    ) -> RunMetadata | None:
-        """The most recent completed run a detector filed under this category.
-
-        Backfill and the per-person months render as `monthly_highlights`, so only the
-        category says which of them a film was.
-        """
-        query = sa.select(pipeline_runs).where(
-            _RUNS.memory_category == memory_category, _RUNS.status == "completed"
-        )
-        if source is not None:
-            query = query.where(_RUNS.source == source)
-        runs = self._select_runs(query.order_by(*_COMPLETION_ORDER).limit(1), with_phases=False)
-        return runs[0] if runs else None
 
     def get_generated_memory_keys(self) -> set[str]:
         """Get all memory_keys a finished film exists for.

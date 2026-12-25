@@ -118,7 +118,7 @@ def test_a_trip_film_stands_for_the_album_of_that_trip(reading, key):
     detection = _propose([_row()], {key}, reading([_row()], {key}))
 
     assert detection.candidates == []
-    assert "already has a film" in detection.notes[0]
+    assert "already shows the same days and pictures" in detection.notes[0]
 
 
 def test_an_album_not_read_yet_is_judged_by_its_dates():
@@ -224,3 +224,61 @@ def test_an_album_immich_cannot_read_costs_its_answer_only(tmp_path):
 def test_only_album_keys_are_album_films():
     assert album_films({_album_key(_row())})
     assert not album_films({f"trip:{START}:{END}:"})
+
+
+def _reading_two(tmp_path, *, shared=1.0, home=HOME, config=None):
+    """Album `a1` has its film; album `a2` holds `shared` of its pictures and others of its own."""
+    filmed, again = _row(), _row("a2", first=START + timedelta(days=1), count=20)
+    made = _days(START, 9, home, each=3)
+    held = round(20 * shared)
+    others = [
+        asset.model_copy(update={"id": f"other-{n}"}) for n, asset in enumerate(made[: 20 - held])
+    ]
+    pictures = {"a1": made, "a2": [*made[:held], *others]}
+    trips = read_album_trips(
+        [filmed, again],
+        {_album_key(filmed)},
+        (config or _config()).trips,
+        due={"a2"},
+        since=SINCE,
+        read=lambda row: pictures[row["id"]],
+        memo_path=tmp_path / "m.json",
+    )
+    return _propose([filmed, again], {_album_key(filmed)}, trips), trips
+
+
+@pytest.mark.parametrize("home", [HOME, AWAY], ids=["at home", "a trip"])
+def test_the_same_days_and_pictures_under_another_album_name_are_not_filmed_twice(tmp_path, home):
+    detection, _ = _reading_two(tmp_path, home=home)
+
+    assert detection.candidates == []
+    assert "already shows the same days and pictures" in detection.notes[0]
+
+
+def test_another_album_of_the_same_weekend_with_its_own_pictures_is_proposed(tmp_path):
+    detection, _ = _reading_two(tmp_path, shared=0.25)
+
+    assert [c.extra_params["album_id"] for c in detection.candidates] == ["a2"]
+
+
+def test_a_double_is_found_without_a_home_base(tmp_path):
+    _, trips = _reading_two(tmp_path, config=_config((0.0, 0.0)))
+
+    assert trips.doubles == {"a2"}
+
+
+def test_a_double_is_named_in_the_notes_when_other_albums_are_proposed():
+    trips = AlbumTrips(doubles=frozenset({"a1"}))
+
+    detection = _propose([_row(), _row("a2")], (), trips)
+
+    assert [c.extra_params["album_id"] for c in detection.candidates] == ["a2"]
+    assert detection.notes == (
+        "Left out 1 album(s): a film already shows the same days and pictures",
+    )
+
+
+def test_a_trip_found_again_a_day_longer_keeps_the_film_it_has():
+    trips = AlbumTrips(filmed_trips=((START, END - timedelta(days=1)),))
+
+    assert _trip_scan((), trips) == []

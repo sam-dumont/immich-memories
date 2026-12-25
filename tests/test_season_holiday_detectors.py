@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+import pytest
+
 from immich_memories.automation.candidates import CandidateCategory, make_manual_memory_key
 from immich_memories.automation.season_holiday_detectors import HolidayDetector, SeasonDetector
 
@@ -134,13 +136,13 @@ class TestHoliday:
 
     def test_the_date_alone_never_qualifies(self):
         # Christmas is kept by default, but no picture shows it was.
-        detection = HolidayDetector().detect(date(2026, 1, 5), None, [], set(), {})
+        detection = HolidayDetector().detect(date(2026, 1, 3), None, [], set(), {})
 
         assert detection.candidates == []
 
     def test_a_celebrated_holiday_needs_no_home_country(self):
         detection = HolidayDetector().detect(
-            date(2026, 1, 5), None, [], set(), _kept((2023, 2024, 2025), 12, 25)
+            date(2026, 1, 3), None, [], set(), _kept((2023, 2024, 2025), 12, 25)
         )
 
         (candidate,) = detection.candidates
@@ -216,10 +218,16 @@ class TestHoliday:
         names = {c.extra_params["holiday"] for c in detection.candidates}
         assert names == {"Thanksgiving Day"}
 
-    def test_a_holiday_older_than_a_year_is_not_proposed(self):
+    @pytest.mark.parametrize(
+        ("days_after", "proposed"), [(4, False), (5, True), (10, True), (11, False), (40, False)]
+    )
+    def test_a_holiday_film_comes_within_days_or_not_at_all(self, days_after, proposed):
         detection = HolidayDetector().detect(
-            date(2026, 6, 23), "US", ["06-21: Midsummer"], set(), _kept((2025, 2024, 2023))
+            date(2026, 6, 21) + timedelta(days=days_after),
+            "US",
+            ["06-21: Midsummer"],
+            set(),
+            _kept((2026, 2025, 2024)),
         )
 
-        # 2025's midsummer is a year and two days old: this year's is not yet three days past.
-        assert detection.candidates == []
+        assert bool(detection.candidates) is proposed

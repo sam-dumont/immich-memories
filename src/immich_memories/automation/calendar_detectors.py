@@ -16,6 +16,7 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.closeness import UNKNOWN_WEIGHT
+from immich_memories.automation.expected_length import SPREAD_PICTURES, spread_over_months
 from immich_memories.automation.reasons import because
 from immich_memories.config.loader import Config
 from immich_memories.memory_types.date_builders import build_birthday_windows
@@ -121,16 +122,12 @@ class YearlyDetector:
             if mem_key in generated_keys:
                 continue
 
-            total = sum(
+            per_month = [
                 count
                 for month_key, count in assets_by_month.items()
                 if month_key.startswith(f"{year}-")
-            )
-
-            # More recent years score higher
-            years_ago = today.year - year
-            recency = 1.0 - (years_ago * 0.1)
-            score = self.BASE_SCORE * max(recency, 0.3)
+            ]
+            total = sum(per_month)
 
             candidates.append(
                 MemoryCandidate(
@@ -140,9 +137,10 @@ class YearlyDetector:
                     date_range_end=end,
                     person_names=[],
                     memory_key=mem_key,
-                    score=round(score, 3),
+                    score=self.BASE_SCORE,
                     reason=because("{count} assets across the year, never generated", count=total),
                     asset_count=total,
+                    extra_params={SPREAD_PICTURES: spread_over_months(per_month)},
                 )
             )
 
@@ -265,9 +263,8 @@ class PersonSpotlightDetector:
 class OnThisDayDetector:
     """Proposes 'On This Day' memories for dates with rich content across years.
 
-    Uses month-level data as a proxy — can only fire weekly (not daily) to avoid
-    spamming since we can't distinguish good vs empty days within a month.
-    Best paired with a once-per-week schedule.
+    Uses month-level data as a proxy, which cannot tell a good day from an empty one, so the
+    variety rules let one through a week.
     """
 
     BASE_SCORE = 0.35

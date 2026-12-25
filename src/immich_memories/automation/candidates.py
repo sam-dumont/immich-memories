@@ -46,6 +46,12 @@ class CandidateCategory(StrEnum):
     PERSON_MONTHLY = "person_monthly"
 
 
+# Tied to a day that comes round once a year: a film of one that isn't made now isn't made.
+NOW_OR_NEVER = frozenset({CandidateCategory.EMERGENT_DAY, CandidateCategory.HOLIDAY})
+# Where such a candidate says the last night it can be made.
+LAST_NIGHT = "last_night"
+
+
 @dataclass
 class MemoryCandidate:
     """A proposed memory that could be generated next."""

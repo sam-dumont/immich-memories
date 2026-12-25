@@ -58,29 +58,6 @@ class TestMigrationV9:
         assert loaded.memory_key is None
 
 
-class TestGetLastRunOfType:
-    def test_returns_most_recent_completed(self, db):
-        db.save_run(_make_run(run_id="r1", memory_type="monthly_highlights"))
-        db.save_run(
-            _make_run(
-                run_id="r2",
-                memory_type="monthly_highlights",
-                memory_key="monthly_highlights:2025-02-01:2025-02-28:",
-            )
-        )
-        result = db.get_last_run_of_type("monthly_highlights")
-        assert result is not None
-        # Both have same created_at, but r2 was inserted second — ORDER BY rowid DESC
-        assert result.memory_type == "monthly_highlights"
-
-    def test_returns_none_for_no_matches(self, db):
-        assert db.get_last_run_of_type("nonexistent_type") is None
-
-    def test_ignores_failed_runs(self, db):
-        db.save_run(_make_run(status="failed", memory_type="year_in_review"))
-        assert db.get_last_run_of_type("year_in_review") is None
-
-
 class TestGetGeneratedMemoryKeys:
     def test_returns_completed_keys(self, db):
         db.save_run(_make_run(run_id="r1", memory_key="key1"))

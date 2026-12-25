@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from dataclasses import replace
+from datetime import date, datetime, timedelta
 from unittest.mock import MagicMock
 
 from immich_memories.automation.calendar_detectors import MonthlyDetector
@@ -221,3 +222,82 @@ def test_six_backfills_in_a_row_still_yield_a_backfill_but_other_categories_stay
 
     assert [c.category for c in backfill.eligible] == [CandidateCategory.BACKFILL]
     assert [r.rule for r in album.rejected] == ["category_limit_two_of_six"]
+
+
+def _made(category: CandidateCategory, days_ago: int, *, seconds: float = 60.0) -> RunMetadata:
+    run = _completed(
+        category,
+        created_at=datetime(2026, 8, 11, 3) - timedelta(days=days_ago),
+        completed_at=datetime(2026, 8, 11, 4) - timedelta(days=days_ago),
+    )
+    return replace(run, output_duration_seconds=seconds)
+
+
+def _rules(candidate: MemoryCandidate, history: list[RunMetadata]) -> list[str]:
+    return [item.rule for item in apply_variety_rules([candidate], history, TODAY).rejected]
+
+
+def test_on_this_day_comes_once_in_seven_days() -> None:
+    trip, on_this_day = CandidateCategory.TRIP, CandidateCategory.ON_THIS_DAY
+
+    assert _rules(_candidate(on_this_day), [_made(trip, 1), _made(on_this_day, 6)]) == [
+        "on_this_day_made_this_week"
+    ]
+    assert _rules(_candidate(on_this_day), [_made(trip, 1), _made(on_this_day, 7)]) == []
+
+
+def test_one_special_day_or_holiday_in_seven_days() -> None:
+    day, holiday = CandidateCategory.EMERGENT_DAY, CandidateCategory.HOLIDAY
+    trips = [_made(CandidateCategory.TRIP, 1), _made(CandidateCategory.ALBUM, 2)]
+
+    for due in (day, holiday):
+        assert _rules(_candidate(due), [*trips, _made(day, 6)]) == [
+            "special_day_or_holiday_made_this_week"
+        ]
+        assert _rules(_candidate(due), [*trips, _made(holiday, 7)]) == []
+
+
+def test_on_this_day_keeps_a_night_between_itself_and_a_special_day() -> None:
+    on_this_day, day = CandidateCategory.ON_THIS_DAY, CandidateCategory.EMERGENT_DAY
+    waits, last_chance = _candidate(day), _candidate(day)
+    waits.extra_params["last_night"] = TODAY + timedelta(days=1)
+    last_chance.extra_params["last_night"] = TODAY
+
+    assert _rules(_candidate(on_this_day), [_made(day, 1)]) == ["anniversary_film_last_night"]
+    assert _rules(_candidate(on_this_day), [_made(day, 2)]) == []
+    assert _rules(waits, [_made(on_this_day, 1)]) == ["anniversary_film_last_night"]
+    assert _rules(last_chance, [_made(on_this_day, 1)]) == []
+
+
+def test_one_long_film_in_seven_days_but_a_birthday_is_never_held_back() -> None:
+    year = replace(
+        _candidate(CandidateCategory.YEAR_IN_REVIEW),
+        memory_type="year_in_review",
+        date_range_start=date(2024, 1, 1),
+        date_range_end=date(2024, 12, 31),
+        asset_count=5000,
+    )
+    birthday = replace(year, category=CandidateCategory.BIRTHDAY, memory_type="person_spotlight")
+    long_one = [_made(CandidateCategory.TRIP, 1), _made(CandidateCategory.SEASON, 6, seconds=400)]
+
+    assert _rules(year, long_one) == ["long_film_made_this_week"]
+    assert _rules(birthday, long_one) == []
+    assert _rules(year, [_made(CandidateCategory.SEASON, 7, seconds=400)]) == []
+    assert _rules(_candidate(CandidateCategory.TRIP), long_one[1:]) == []
+
+
+def test_films_older_than_the_last_six_no_longer_count_towards_the_rotation() -> None:
+    kinds = [c for c in CandidateCategory if c is not CandidateCategory.TRIP][:6]
+    history = [_made(kind, n + 1) for n, kind in enumerate(kinds)]
+    history += [_made(CandidateCategory.TRIP, 8), _made(CandidateCategory.TRIP, 9)]
+
+    assert _rules(_candidate(CandidateCategory.TRIP), history) == []
+
+
+def test_a_birthday_is_not_given_up_for_a_month_film_of_the_same_person() -> None:
+    month = _completed(CandidateCategory.PERSON_MONTHLY, people=("ada",))
+
+    assert _rules(_candidate(CandidateCategory.BIRTHDAY, people=["Ada"]), [month]) == []
+    assert _rules(_candidate(CandidateCategory.PERSON_SPOTLIGHT, people=["Ada"]), [month]) == [
+        "person_in_last_two_person_runs"
+    ]

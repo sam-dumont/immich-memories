@@ -1,261 +1,200 @@
-"""Tests for candidate scoring and ranking."""
+"""Which film automation makes tonight: the one that has its day, then the fullest one waiting."""
 
 from __future__ import annotations
 
-import math
-from datetime import date
+from datetime import date, timedelta
+
+import pytest
 
 from immich_memories.automation.candidate_scorer import score_and_rank
 from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
+from immich_memories.automation.reasons import because
+
+TODAY = date(2026, 8, 24)
+_TYPE = {
+    CandidateCategory.MONTHLY_REVIEW: "monthly_highlights",
+    CandidateCategory.BIRTHDAY: "person_spotlight",
+    CandidateCategory.EMERGENT_DAY: "special_day",
+    CandidateCategory.BACKFILL: "monthly_backfill",
+}
 
 
-def _make_candidate(
-    memory_type: str = "monthly_highlights",
-    start: date = date(2025, 6, 1),
-    end: date = date(2025, 6, 30),
-    score: float = 0.5,
-    asset_count: int = 100,
-    memory_key: str | None = None,
+def film(
+    category: CandidateCategory,
+    *,
+    score: float = 0.55,
+    pictures: int = 200,
+    days: int = 8,
+    ago: int = 20,
+    name: str = "",
 ) -> MemoryCandidate:
-    key = memory_key or f"{memory_type}:{start.isoformat()}:{end.isoformat()}:"
+    end = TODAY - timedelta(days=ago)
     return MemoryCandidate(
-        memory_type=memory_type,
-        category=CandidateCategory.MONTHLY_REVIEW,
-        date_range_start=start,
+        memory_type=_TYPE.get(category, category.value),
+        category=category,
+        date_range_start=end - timedelta(days=days - 1),
         date_range_end=end,
         person_names=[],
-        memory_key=key,
+        memory_key=f"{category}:{name}:{end}:{pictures}",
         score=score,
-        reason="test",
-        asset_count=asset_count,
+        reason=because("{count} assets across the year, never generated", count=pictures),
+        asset_count=pictures,
     )
 
 
-class TestScoreAndRank:
-    def test_never_generated_boost(self):
-        """Candidates not in generated_keys get a 1.2x boost."""
-        c = _make_candidate(score=0.5, end=date(2025, 6, 30), asset_count=1000)
-        today = date(2025, 7, 1)
-
-        # With the key already generated — no boost
-        scored_gen = score_and_rank(
-            [c], generated_keys={c.memory_key}, today=today, last_runs_by_type={}
-        )
-        score_with_key = scored_gen[0].score
-
-        c2 = _make_candidate(score=0.5, end=date(2025, 6, 30), asset_count=1000)
-        scored_new = score_and_rank([c2], generated_keys=set(), today=today, last_runs_by_type={})
-        score_without_key = scored_new[0].score
-
-        assert score_without_key > score_with_key
-
-    def test_recency_decay(self):
-        """Older candidates score lower via linear decay, floored at 0.5."""
-        today = date(2026, 1, 1)
-
-        recent = _make_candidate(score=0.5, end=date(2025, 12, 31), asset_count=1000)
-        old = _make_candidate(
-            score=0.5,
-            end=date(2024, 1, 1),
-            asset_count=1000,
-            memory_key="old:2024-01-01:2024-01-31:",
-        )
-
-        scored = score_and_rank(
-            [recent, old],
-            generated_keys={recent.memory_key, old.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        # recent should score higher than old
-        recent_score = next(c.score for c in scored if c.memory_key == recent.memory_key)
-        old_score = next(c.score for c in scored if c.memory_key == old.memory_key)
-        assert recent_score > old_score
-
-    def test_recency_floor(self):
-        """Even very old candidates don't drop below the 0.5 floor."""
-        today = date(2026, 1, 1)
-        ancient = _make_candidate(
-            score=0.8,
-            end=date(2020, 1, 1),  # 6 years old
-            asset_count=1000,
-        )
-
-        score_and_rank(
-            [ancient],
-            generated_keys={ancient.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        # Recency = max(0.5, 1.0 - 2192/365) = 0.5
-        # The decay hit the floor
-        assert ancient.score > 0
-
-    def test_content_richness(self):
-        """More assets produce a higher score via log scaling."""
-        today = date(2025, 7, 1)
-
-        many = _make_candidate(score=0.5, end=date(2025, 6, 30), asset_count=500)
-        few = _make_candidate(
-            score=0.5,
-            end=date(2025, 6, 30),
-            asset_count=5,
-            memory_key="few:2025-06-01:2025-06-30:",
-        )
-
-        score_and_rank(
-            [many, few],
-            generated_keys={many.memory_key, few.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        assert many.score > few.score
-
-    def test_type_cooldown_7_days(self):
-        """Same type generated within 7 days gets 0.3x penalty."""
-        today = date(2025, 7, 10)
-        c = _make_candidate(score=0.8, end=date(2025, 7, 1), asset_count=1000)
-
-        last_runs = {"monthly_highlights": date(2025, 7, 5)}  # 5 days ago
-
-        score_and_rank(
-            [c],
-            generated_keys={c.memory_key},
-            today=today,
-            last_runs_by_type=last_runs,
-        )
-
-        # With 7-day cooldown, score should be significantly reduced
-        assert c.score < 0.5
-
-    def test_type_cooldown_30_days(self):
-        """Same type generated 8-30 days ago gets 0.7x penalty."""
-        today = date(2025, 7, 25)
-        c = _make_candidate(score=0.8, end=date(2025, 7, 1), asset_count=1000)
-
-        last_runs = {"monthly_highlights": date(2025, 7, 10)}  # 15 days ago
-
-        score_and_rank(
-            [c],
-            generated_keys={c.memory_key},
-            today=today,
-            last_runs_by_type=last_runs,
-        )
-
-        # 30-day cooldown applies 0.7 — still penalized but less
-        c_no_cooldown = _make_candidate(score=0.8, end=date(2025, 7, 1), asset_count=1000)
-        score_and_rank(
-            [c_no_cooldown],
-            generated_keys={c_no_cooldown.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        assert c.score < c_no_cooldown.score
-
-    def test_sorts_by_score_descending(self):
-        today = date(2025, 7, 1)
-        low = _make_candidate(score=0.3, end=date(2025, 6, 30), asset_count=100)
-        high = _make_candidate(
-            score=0.9,
-            end=date(2025, 6, 30),
-            asset_count=100,
-            memory_key="high:2025-06-01:2025-06-30:",
-        )
-
-        result = score_and_rank(
-            [low, high],
-            generated_keys={low.memory_key, high.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        assert result[0].score >= result[1].score
-
-    def test_clamps_to_zero_one(self):
-        """Final scores are clamped to [0.0, 1.0]."""
-        today = date(2025, 7, 1)
-
-        # High base score + never-generated boost could exceed 1.0
-        c = _make_candidate(score=1.0, end=date(2025, 6, 30), asset_count=10000)
-
-        score_and_rank(
-            [c],
-            generated_keys=set(),
-            today=today,
-            last_runs_by_type={},
-        )
-
-        assert 0.0 <= c.score <= 1.0
-
-    def test_zero_asset_count(self):
-        """Zero assets should not cause math errors."""
-        today = date(2025, 7, 1)
-        c = _make_candidate(score=0.5, end=date(2025, 6, 30), asset_count=0)
-
-        score_and_rank(
-            [c],
-            generated_keys=set(),
-            today=today,
-            last_runs_by_type={},
-        )
-
-        # richness = 0 -> score = score * 0.7 + score * 0.3 * 0 = score * 0.7
-        assert c.score >= 0.0
-
-    def test_content_richness_formula(self):
-        """Verify richness = log(asset_count)/log(1000), capped at 1.0, weighted 30%."""
-        today = date(2025, 7, 1)
-        asset_count = 100
-
-        c = _make_candidate(score=1.0, end=date(2025, 6, 30), asset_count=asset_count)
-
-        score_and_rank(
-            [c],
-            generated_keys={c.memory_key},
-            today=today,
-            last_runs_by_type={},
-        )
-
-        # Manual calculation: no boost (generated), recency=1.0 (1 day), no cooldown
-        expected_richness = min(1.0, math.log(100) / math.log(1000))
-        expected = 1.0 * 0.7 + 1.0 * 0.3 * expected_richness
-        assert abs(c.score - expected) < 0.01
+def order(*films: MemoryCandidate) -> list[CandidateCategory]:
+    return [c.category for c in score_and_rank(list(films), TODAY)]
 
 
-class TestNewDetectorsHaveTheirOwnCapAndCooldown:
-    def test_each_new_type_keeps_one_candidate_per_run(self):
-        today = date(2026, 10, 7)
-        candidates = [
-            _make_candidate(memory_type=t, memory_key=f"{t}:{i}", end=date(2026, 9, 1))
-            for t in ("season", "holiday", "album", "monthly_backfill", "person_monthly")
-            for i in range(3)
-        ]
+@pytest.mark.parametrize("category", [CandidateCategory.TRIP, CandidateCategory.ALBUM])
+def test_a_film_never_made_loses_nothing_by_its_age(category):
+    (new,) = score_and_rank([film(category, ago=20)], TODAY)
+    (old,) = score_and_rank([film(category, ago=4000)], TODAY)
 
-        ranked = score_and_rank(candidates, set(), today, {})
+    assert old.score == new.score
 
-        assert sorted(c.memory_type for c in ranked) == [
-            "album",
-            "holiday",
-            "monthly_backfill",
-            "person_monthly",
-            "season",
-        ]
 
-    def test_a_backfill_is_not_cooled_by_a_monthly_film_made_yesterday(self):
-        today = date(2026, 10, 7)
-        backfill = _make_candidate(memory_type="monthly_backfill", end=date(2026, 8, 31))
-        twin = _make_candidate(memory_type="monthly_backfill", end=date(2026, 8, 31))
+def test_what_is_tied_to_a_date_fades_as_the_date_passes():
+    fresh = film(CandidateCategory.HOLIDAY, ago=5, pictures=300, name="fresh")
+    late = film(CandidateCategory.HOLIDAY, ago=90, pictures=300, name="late")
+    score_and_rank([fresh], TODAY), score_and_rank([late], TODAY)
 
-        # The monthly's cooldown is filed under monthly_highlights; backfill has its own entry.
-        cooled_by_monthly = score_and_rank(
-            [backfill], set(), today, {"monthly_highlights": date(2026, 10, 6)}
-        )[0].score
-        cooled_by_itself = score_and_rank(
-            [twin], set(), today, {"monthly_backfill": date(2026, 10, 6)}
-        )[0].score
+    assert late.score < fresh.score
 
-        assert cooled_by_itself < cooled_by_monthly
+
+def test_last_month_a_birthday_and_the_season_come_before_anything_that_can_wait():
+    waiting = film(CandidateCategory.TRIP, score=0.75, days=14, pictures=900)
+
+    for category in (
+        CandidateCategory.MONTHLY_REVIEW,
+        CandidateCategory.BIRTHDAY,
+        CandidateCategory.SEASON,
+    ):
+        assert order(waiting, film(category, score=0.1, days=30))[0] is category
+
+
+def test_on_this_day_has_its_own_place_when_its_turn_has_come():
+    ranked = order(
+        film(CandidateCategory.TRIP, score=0.75, days=14, pictures=900),
+        film(CandidateCategory.ON_THIS_DAY, score=0.35, days=1, pictures=20, ago=0),
+        film(CandidateCategory.BIRTHDAY, score=0.2, days=365),
+    )
+
+    assert ranked == [
+        CandidateCategory.BIRTHDAY,
+        CandidateCategory.ON_THIS_DAY,
+        CandidateCategory.TRIP,
+    ]
+
+
+@pytest.mark.parametrize("category", [CandidateCategory.EMERGENT_DAY, CandidateCategory.HOLIDAY])
+def test_what_can_only_come_now_goes_before_what_can_wait(category):
+    ranked = order(
+        film(CandidateCategory.YEAR_IN_REVIEW, score=0.8, days=365, pictures=6000),
+        film(CandidateCategory.ON_THIS_DAY, score=0.35, days=1, pictures=20, ago=0),
+        film(category, score=0.48, days=1 if category == "emergent_day" else 9000, pictures=63),
+        film(CandidateCategory.BIRTHDAY, score=0.2, days=365),
+    )
+
+    assert ranked == [
+        CandidateCategory.BIRTHDAY,
+        category,
+        CandidateCategory.ON_THIS_DAY,
+        CandidateCategory.YEAR_IN_REVIEW,
+    ]
+
+
+def test_a_special_day_of_a_few_pictures_waits_like_any_short_film():
+    assert order(
+        film(CandidateCategory.EMERGENT_DAY, score=0.8, days=1, pictures=30, ago=0),
+        film(CandidateCategory.TRIP, score=0.1),
+    ) == [CandidateCategory.TRIP, CandidateCategory.EMERGENT_DAY]
+
+
+def test_a_missed_month_of_the_last_year_comes_newest_first_then_the_fullest():
+    months = [
+        film(CandidateCategory.BACKFILL, days=30, ago=ago, pictures=pictures)
+        for ago, pictures in ((60, 80), (200, 900), (400, 90), (430, 600))
+    ]
+
+    def made(months):
+        return score_and_rank(months, TODAY)[0].asset_count
+
+    assert made(months) == 80
+    assert made(months[2:]) == 600
+
+
+def test_a_short_film_waits_for_a_night_with_nothing_bigger():
+    ranked = order(
+        film(CandidateCategory.ALBUM, score=0.9, days=1, pictures=25),
+        film(CandidateCategory.TRIP, score=0.1, days=8, pictures=200),
+    )
+
+    assert ranked == [CandidateCategory.TRIP, CandidateCategory.ALBUM]
+
+
+def test_the_fuller_film_comes_first():
+    thin, full = (
+        film(CandidateCategory.TRIP, pictures=45, name="thin"),
+        film(CandidateCategory.TRIP, pictures=300, name="full"),
+    )
+
+    assert [c.asset_count for c in score_and_rank([thin, full], TODAY)] == [300, 45]
+
+
+def test_a_year_of_a_few_pictures_comes_after_a_full_trip():
+    assert order(
+        film(CandidateCategory.YEAR_IN_REVIEW, score=0.8, days=365, pictures=60),
+        film(CandidateCategory.TRIP, score=0.55),
+    ) == [CandidateCategory.TRIP, CandidateCategory.YEAR_IN_REVIEW]
+
+
+def test_the_score_says_the_order_and_stays_between_zero_and_one():
+    ranked = score_and_rank(
+        [film(category, score=1.0, name=str(category)) for category in CandidateCategory], TODAY
+    )
+    scores = [c.score for c in ranked]
+
+    assert scores == sorted(scores, reverse=True)
+    assert all(0.0 <= score <= 1.0 for score in scores)
+
+
+def test_a_candidate_with_no_pictures_is_ranked_without_an_error():
+    (empty,) = score_and_rank([film(CandidateCategory.ALBUM, pictures=0)], TODAY)
+
+    assert empty.score >= 0.0
+
+
+@pytest.mark.parametrize(
+    ("category", "pictures", "days", "said"),
+    [
+        (CandidateCategory.BIRTHDAY, 200, 365, "first, while it is recent"),
+        (CandidateCategory.EMERGENT_DAY, 63, 1, "now, it can't wait"),
+        (CandidateCategory.ON_THIS_DAY, 20, 1, "once a week"),
+        (CandidateCategory.TRIP, 200, 8, "about 2 min of film"),
+        (CandidateCategory.ALBUM, 25, 1, "short, for a night with nothing bigger"),
+    ],
+)
+def test_the_reason_says_why_a_film_has_its_place(category, pictures, days, said):
+    (ranked,) = score_and_rank([film(category, pictures=pictures, days=days)], TODAY)
+
+    assert ranked.reason == f"{pictures} assets across the year, never generated · {said}"
+
+
+def test_one_key_is_ranked_once_with_its_better_score():
+    twice = [film(CandidateCategory.TRIP, score=s) for s in (0.3, 0.6)]
+
+    assert len(score_and_rank(twice, TODAY)) == 1
+
+
+def test_each_kind_with_a_backlog_offers_one_a_night():
+    kinds = (
+        CandidateCategory.SEASON,
+        CandidateCategory.HOLIDAY,
+        CandidateCategory.ALBUM,
+        CandidateCategory.BACKFILL,
+        CandidateCategory.PERSON_MONTHLY,
+    )
+    ranked = order(*(film(kind, name=str(i)) for kind in kinds for i in range(3)))
+
+    assert sorted(ranked) == sorted(kinds)

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 01:04+0100\n"
+"POT-Creation-Date: 2026-12-25 14:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -46,13 +46,21 @@ msgstr ""
 msgid "A label for a people condition. Pick it on the New memory page, or with generate --group."
 msgstr "人物の絞り込み条件に名前を付けます。「新しい思い出」ページや generate --group で選べるようになります。"
 
-#: web/lib/labels.ts:63
+#: web/lib/labels.ts:66
+msgid "A long film was already made this week."
+msgstr "今週はすでに長いフィルムを作成しました。"
+
+#: web/lib/labels.ts:67
 msgid "A monthly review already finished this month."
 msgstr "今月はすでに月の振り返りムービーを作成しています。"
 
 #: web/lib/SurveyBanner.svelte:27 web/lib/SurveyBanner.svelte:29
 msgid "A small favour?"
 msgstr "ちょっとしたお願いです"
+
+#: web/lib/labels.ts:64
+msgid "A special day or a holiday already had its film this week."
+msgstr "今週は特別な日または祝日のフィルムを作成済みです。"
 
 #: web/lib/settingLabels.ts:22
 msgid "ACE Music"
@@ -104,7 +112,7 @@ msgstr "全体の約{percent}%"
 msgid "Accept all suggestions"
 msgstr "提案をすべて承認"
 
-#: web/routes/create/+page.svelte:602
+#: web/routes/create/+page.svelte:605
 msgid "Accept forwarded and downloaded media"
 msgstr "転送・ダウンロードされたメディアを許可"
 
@@ -163,11 +171,11 @@ msgstr "追加の所要時間が未推定：{phases}。"
 msgid "Advanced: type the expression"
 msgstr "詳細設定: 式を入力"
 
-#: web/routes/create/+page.svelte:440
+#: web/routes/create/+page.svelte:443
 msgid "After a period"
 msgstr "期間の後"
 
-#: web/lib/labels.ts:11 web/routes/create/+page.svelte:462 web/routes/create/+page.svelte:463
+#: web/lib/labels.ts:11 web/routes/create/+page.svelte:465 web/routes/create/+page.svelte:466
 msgid "Album"
 msgstr "アルバム"
 
@@ -243,7 +251,7 @@ msgstr "分析"
 msgid "Animated background"
 msgstr "動く背景"
 
-#: web/routes/create/+page.svelte:477
+#: web/routes/create/+page.svelte:480
 msgid ""
 "Anniversaries first, then the rest. A scheduled run only proposes a day on its anniversary; "
 "here you can pick any day the catalogue holds."
@@ -253,9 +261,13 @@ msgstr "まず記念日、それ以外はその後に表示します。スケジ
 msgid "Annotation database"
 msgstr "注釈データベース"
 
-#: web/routes/create/+page.svelte:449
+#: web/routes/create/+page.svelte:452
 msgid "Another day (MM-DD)"
 msgstr "別の日 (MM-DD)"
+
+#: web/lib/labels.ts:65
+msgid "Another film about this time of year was made the night before."
+msgstr "前の夜に、この時期の別のフィルムを作成しました。"
 
 #: web/lib/people/GroupsSection.svelte:74
 msgid "Any of them"
@@ -272,7 +284,7 @@ msgstr "誰でも。検出器の警告や私的な場面など、制限のない
 #: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
 #: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
 #: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
-#: web/routes/create/+page.svelte:594
+#: web/routes/create/+page.svelte:597
 msgid "As configured"
 msgstr "設定どおり"
 
@@ -314,7 +326,7 @@ msgstr "自動（ブラウザー）"
 msgid "Automation"
 msgstr "自動化"
 
-#: web/lib/reasons.ts:133
+#: web/lib/reasons.ts:140
 msgid "Automation is already running."
 msgstr "自動化はすでに実行中です。"
 
@@ -358,7 +370,7 @@ msgstr "バッチの最小リクエスト数"
 msgid "Batch mode"
 msgstr "バッチモード"
 
-#: web/routes/create/+page.svelte:432
+#: web/routes/create/+page.svelte:435
 msgid "Birthday (MM-DD; Immich’s birth date when empty)"
 msgstr "誕生日（MM-DD、空欄の場合は Immich に登録された生年月日）"
 
@@ -372,7 +384,7 @@ msgstr "誕生日（{age} 歳）"
 msgid "Birthday ({age} years old), {count} assets"
 msgstr "誕生日（{age} 歳）、素材 {count} 件"
 
-#: web/routes/create/+page.svelte:431
+#: web/routes/create/+page.svelte:434
 msgid "Birthday to birthday"
 msgstr "誕生日から誕生日まで"
 
@@ -448,7 +460,7 @@ msgstr "キャプションのタイムアウト（秒）"
 msgid "Captions were read; the rules chose this cut."
 msgstr "説明文を読み取り、ルールに基づいてこのカットを選びました。"
 
-#: web/routes/create/+page.svelte:473 web/routes/create/+page.svelte:478
+#: web/routes/create/+page.svelte:476 web/routes/create/+page.svelte:481
 msgid "Catalogued days"
 msgstr "記録済みの日"
 
@@ -530,7 +542,7 @@ msgstr "動画フレームが家族向けか確認中"
 msgid "Checks"
 msgstr "チェック"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:467
 msgid "Choose an album"
 msgstr "アルバムを選択"
 
@@ -538,17 +550,17 @@ msgstr "アルバムを選択"
 msgid "Choose the owner"
 msgstr "所有者を選ぶ"
 
-#: web/routes/create/+page.svelte:388
+#: web/routes/create/+page.svelte:391
 msgid ""
 "Choose what the film covers. The cut is made the way the command below makes it; you review "
 "it before anything renders."
 msgstr "ムービーに収めたい内容を選んでください。下のコマンドで編集結果を作り、レンダリングの前に確認できます。"
 
-#: web/lib/reasons.ts:121
+#: web/lib/reasons.ts:128
 msgid "Christmas"
 msgstr "クリスマス"
 
-#: web/lib/reasons.ts:120
+#: web/lib/reasons.ts:127
 msgid "Christmas Eve"
 msgstr "クリスマスイブ"
 
@@ -593,7 +605,7 @@ msgstr "コーデック"
 msgid "Codec policy"
 msgstr "コーデックポリシー"
 
-#: web/routes/create/+page.svelte:607
+#: web/routes/create/+page.svelte:610
 msgid "Command"
 msgstr "コマンド"
 
@@ -628,7 +640,7 @@ msgstr "{name} は {other} の {relationship} であることを確認"
 msgid "Confirm: {statement}"
 msgstr "確認：{statement}"
 
-#: web/routes/create/+page.svelte:393
+#: web/routes/create/+page.svelte:396
 msgid "Connect your Immich server in Settings"
 msgstr "設定で Immich サーバーに接続してください"
 
@@ -707,7 +719,7 @@ msgstr "人物情報の確認"
 msgid "Custom date range"
 msgstr "日付範囲を指定"
 
-#: web/routes/create/+page.svelte:612
+#: web/routes/create/+page.svelte:615
 msgid "Cut"
 msgstr "編集する"
 
@@ -731,11 +743,11 @@ msgstr "データベースURL"
 msgid "Database file"
 msgstr "データベースファイル"
 
-#: web/routes/create/+page.svelte:429
+#: web/routes/create/+page.svelte:432
 msgid "Day"
 msgstr "日"
 
-#: web/routes/create/+page.svelte:452
+#: web/routes/create/+page.svelte:455
 msgid "Day (MM-DD)"
 msgstr "日 (MM-DD)"
 
@@ -815,7 +827,7 @@ msgstr "旅行を検出"
 msgid "Detect years"
 msgstr "年を検出"
 
-#: web/routes/create/+page.svelte:506
+#: web/routes/create/+page.svelte:509
 msgid "Detecting trips from GPS data..."
 msgstr "GPSデータから旅行を検出しています…"
 
@@ -928,7 +940,7 @@ msgid ""
 "the other account. Nothing is matched for you: the same name only comes first in the list."
 msgstr "Immichのアカウントごとに、同じ人物でも別のIDが付きます。人物の下で、もう一方のアカウントでの該当者を選んでください。自動では対応付けません。同じ名前が一覧の先頭に出るだけです。"
 
-#: web/lib/reasons.ts:123
+#: web/lib/reasons.ts:130
 msgid "Easter"
 msgstr "イースター"
 
@@ -936,13 +948,13 @@ msgstr "イースター"
 msgid "Edit this shot"
 msgstr "このショットを編集"
 
-#: web/lib/labels.ts:83
+#: web/lib/labels.ts:87
 msgid ""
 "Edited from metadata only — picture content was neither classified nor read, so every picture"
 " is held to family viewing."
 msgstr "メタデータのみを使って編集しました。素材の内容は分類も分析もしていないため、家族向けの視聴に限定されます。"
 
-#: web/lib/labels.ts:81
+#: web/lib/labels.ts:85
 msgid "Edited without descriptions — picture content was classified, not read."
 msgstr "説明文なしで編集しました。素材の内容は分類しましたが、詳しい分析はしていません。"
 
@@ -1043,7 +1055,7 @@ msgstr "動画をエンコード中…"
 msgid "End here"
 msgstr "ここで終了"
 
-#: web/routes/create/+page.svelte:439
+#: web/routes/create/+page.svelte:442
 msgid "Ends"
 msgstr "終了"
 
@@ -1073,7 +1085,7 @@ msgid ""
 "config.yaml and the environment are never written, and they win over it."
 msgstr "各設定とその値の出所。ここで保存した内容はデータベースに書き込まれます。config.yaml と環境変数は書き換えられることはなく、常にこちらより優先されます。"
 
-#: web/routes/create/+page.svelte:522
+#: web/routes/create/+page.svelte:525
 msgid "Every trip of the year"
 msgstr "その年のすべての旅行"
 
@@ -1129,7 +1141,7 @@ msgstr "失敗"
 msgid "Fall back to this machine"
 msgstr "このマシンに切り替える"
 
-#: web/routes/create/+page.svelte:595 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:598 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Family"
 msgstr "家族"
@@ -1139,7 +1151,7 @@ msgstr "家族"
 msgid "Family tree"
 msgstr "家系図"
 
-#: web/lib/reasons.ts:126
+#: web/lib/reasons.ts:133
 msgid "Father's Day"
 msgstr "父の日"
 
@@ -1179,11 +1191,11 @@ msgstr "フィルムのタグ"
 msgid "Films that may use it"
 msgstr "この素材を使えるムービー"
 
-#: web/routes/create/+page.svelte:533 web/routes/settings/people/+page.svelte:181
+#: web/routes/create/+page.svelte:536 web/routes/settings/people/+page.svelte:181
 msgid "Find a name"
 msgstr "名前を検索"
 
-#: web/routes/create/+page.svelte:455
+#: web/routes/create/+page.svelte:458
 msgid "Find an album"
 msgstr "アルバムを検索"
 
@@ -1223,7 +1235,7 @@ msgstr "短い場合の転送コピー"
 msgid "Free text"
 msgstr "自由入力"
 
-#: web/routes/create/+page.svelte:437
+#: web/routes/create/+page.svelte:440
 msgid "From"
 msgstr "開始日"
 
@@ -1260,7 +1272,7 @@ msgstr "旅行マップを生成中…"
 msgid "Grandparents, siblings, the group chat. Private moments stay out."
 msgstr "祖父母、きょうだい、グループチャット。私的な場面は除きます。"
 
-#: web/routes/create/+page.svelte:561
+#: web/routes/create/+page.svelte:564
 msgid "Grouped condition"
 msgstr "グループ化された条件"
 
@@ -1268,7 +1280,7 @@ msgstr "グループ化された条件"
 msgid "HDR mode"
 msgstr "HDRモード"
 
-#: web/lib/reasons.ts:119
+#: web/lib/reasons.ts:126
 msgid "Halloween"
 msgstr "ハロウィン"
 
@@ -1289,7 +1301,7 @@ msgstr "ヘッドバンドル"
 msgid "Held: {reasons}."
 msgstr "制限あり：{reasons}。"
 
-#: web/routes/create/+page.svelte:427
+#: web/routes/create/+page.svelte:430
 msgid "Hemisphere"
 msgstr "半球"
 
@@ -1306,7 +1318,7 @@ msgstr "家系図を隠す"
 msgid "High"
 msgstr "高"
 
-#: web/lib/labels.ts:13 web/routes/create/+page.svelte:446
+#: web/lib/labels.ts:13 web/routes/create/+page.svelte:449
 msgid "Holiday"
 msgstr "祝日・行事"
 
@@ -1364,7 +1376,7 @@ msgstr ""
 msgid "Immich Server URL"
 msgstr "Immichサーバーの URL"
 
-#: web/routes/create/+page.svelte:575
+#: web/routes/create/+page.svelte:578
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "読み込むImmichアカウント(選択がなければプライマリのみ)"
 
@@ -1386,7 +1398,7 @@ msgstr ""
 "この人物にリンクされていた顔は Immich にもうありません。現在その名前を持つ人物は複数いるか、誰もいません。Immich "
 "でこの名前をちょうど1人に付けてください。次にこのページを開いたときに、その人物に追従します。"
 
-#: web/routes/create/+page.svelte:396
+#: web/routes/create/+page.svelte:399
 msgid "Immich unreachable"
 msgstr "Immich に接続できません"
 
@@ -1394,7 +1406,7 @@ msgstr "Immich に接続できません"
 msgid "Import from"
 msgstr "インポート元"
 
-#: web/lib/labels.ts:72
+#: web/lib/labels.ts:76
 msgid "Important"
 msgstr "重要"
 
@@ -1406,7 +1418,7 @@ msgstr "編集に使用"
 msgid "In the film"
 msgstr "ムービーに使用"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:600
+#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Live Photos を含める"
 
@@ -1414,7 +1426,7 @@ msgstr "Live Photos を含める"
 msgid "Include captions of flagged photos"
 msgstr "警告が付いた写真の説明文を含める"
 
-#: web/routes/create/+page.svelte:599
+#: web/routes/create/+page.svelte:602
 msgid "Include photos"
 msgstr "写真を含める"
 
@@ -1434,7 +1446,7 @@ msgstr "画面の言語"
 msgid "Interrupted"
 msgstr "中断"
 
-#: web/lib/labels.ts:85 web/routes/login/+page.svelte:42
+#: web/lib/labels.ts:89 web/routes/login/+page.svelte:42
 msgid "Invalid username or password"
 msgstr "ユーザー名またはパスワードが正しくありません"
 
@@ -1446,7 +1458,7 @@ msgstr "発行者URL"
 msgid "It did not finish."
 msgstr "完了しませんでした。"
 
-#: web/routes/create/+page.svelte:594 web/routes/runs/[run_id]/pool/+page.svelte:127
+#: web/routes/create/+page.svelte:597 web/routes/runs/[run_id]/pool/+page.svelte:127
 #: web/routes/runs/[run_id]/pool/+page.svelte:205
 msgid "Just us"
 msgstr "私たちだけ"
@@ -1519,11 +1531,16 @@ msgstr "その他の理由で除外: {n}"
 msgid "Left out {count} album(s) that span more than six months: a collection, not a moment"
 msgstr "6 か月を超えるため除外したアルバム（ひとつの出来事ではなくコレクション）: {count}"
 
-#: web/routes/create/+page.svelte:589
+#: web/lib/reasons.ts:41
+#, python-brace-format
+msgid "Left out {count} album(s): a film already shows the same days and pictures"
+msgstr "除外したアルバム：{count}件。同じ日付と写真のフィルムがすでにあります"
+
+#: web/routes/create/+page.svelte:592
 msgid "Length and pictures"
 msgstr "長さと素材"
 
-#: web/routes/create/+page.svelte:591
+#: web/routes/create/+page.svelte:594
 msgid "Length in minutes (fitted to the pictures when empty)"
 msgstr "長さ（分単位、空欄の場合は素材に合わせます）"
 
@@ -1601,7 +1618,7 @@ msgstr "低"
 msgid "Main navigation"
 msgstr "メインナビゲーション"
 
-#: web/lib/labels.ts:71
+#: web/lib/labels.ts:75
 msgid "Main story"
 msgstr "主要ストーリー"
 
@@ -1690,7 +1707,7 @@ msgstr "この日付の {years} 年分の思い出（{span}）"
 msgid "Memory"
 msgstr "思い出"
 
-#: web/routes/create/+page.svelte:406
+#: web/routes/create/+page.svelte:409
 msgid "Memory type"
 msgstr "思い出の種類"
 
@@ -1754,7 +1771,7 @@ msgstr "モデルのバリアント"
 msgid "Modern warm"
 msgstr "モダンで温かみのある雰囲気"
 
-#: web/routes/create/+page.svelte:419 web/routes/create/+page.svelte:420
+#: web/routes/create/+page.svelte:422 web/routes/create/+page.svelte:423
 msgid "Month"
 msgstr "月"
 
@@ -1771,11 +1788,11 @@ msgstr "月のハイライト"
 msgid "Months to backfill"
 msgstr "遡って処理する月数"
 
-#: web/routes/create/+page.svelte:458
+#: web/routes/create/+page.svelte:461
 msgid "Most pictures"
 msgstr "写真が多い順"
 
-#: web/lib/reasons.ts:125
+#: web/lib/reasons.ts:132
 msgid "Mother's Day"
 msgstr "母の日"
 
@@ -1819,7 +1836,7 @@ msgstr "元の音声をミュート中…"
 msgid "Muxing final output..."
 msgstr "最終ファイルを結合中…"
 
-#: web/routes/create/+page.svelte:459
+#: web/routes/create/+page.svelte:462
 msgid "Name"
 msgstr "名前"
 
@@ -1839,11 +1856,11 @@ msgstr "ネットワーク"
 msgid "Never use"
 msgstr "今後使わない"
 
-#: web/lib/reasons.ts:117
+#: web/lib/reasons.ts:124
 msgid "New Year's Day"
 msgstr "元日"
 
-#: web/lib/reasons.ts:122
+#: web/lib/reasons.ts:129
 msgid "New Year's Eve"
 msgstr "大晦日"
 
@@ -1857,7 +1874,7 @@ msgstr "新しいアルバム「{album}」、{days} 日間の旅行、素材 {co
 msgid "New album '{album}', {count} pictures, never filmed"
 msgstr "新しいアルバム「{album}」、素材 {count} 件、ムービー未作成"
 
-#: web/routes/create/+page.svelte:383 web/routes/create/+page.svelte:387
+#: web/routes/create/+page.svelte:386 web/routes/create/+page.svelte:390
 msgid "New memory"
 msgstr "新しい思い出"
 
@@ -1870,7 +1887,7 @@ msgstr "次に画像を選択し、編集案を保存します。選択中に追
 msgid "No album film: {reasons}"
 msgstr "アルバムのムービーなし: {reasons}"
 
-#: web/routes/create/+page.svelte:464
+#: web/routes/create/+page.svelte:467
 msgid "No album matches"
 msgstr "一致するアルバムはありません"
 
@@ -1904,7 +1921,7 @@ msgstr "にぎやかな月のムービーなし: この 1 年のムービー未�
 msgid "No camera metadata (exported, downloaded or forwarded copies): {n}"
 msgstr "カメラのメタデータなし(書き出し・ダウンロード・転送されたコピー): {n}"
 
-#: web/routes/create/+page.svelte:491
+#: web/routes/create/+page.svelte:494
 msgid ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
@@ -1962,11 +1979,11 @@ msgstr "月のムービーなし: 直近の終わった月に素材がありま�
 msgid "No music"
 msgstr "音楽なし"
 
-#: web/routes/create/+page.svelte:543
+#: web/routes/create/+page.svelte:546
 msgid "No name matches."
 msgstr "一致する名前がありません。"
 
-#: web/routes/create/+page.svelte:543
+#: web/routes/create/+page.svelte:546
 msgid "No named people in Immich yet."
 msgstr "Immich にはまだ名前付きの人物がいません。"
 
@@ -2094,7 +2111,7 @@ msgstr "旅行のムービーなし: 距離と期間の条件を満たし、7 �
 msgid "No trip film: the home base is not set"
 msgstr "旅行のムービーなし: 自宅の場所が設定されていません"
 
-#: web/routes/create/+page.svelte:524
+#: web/routes/create/+page.svelte:527
 msgid "No trips detected for this year."
 msgstr "この年に検出された旅行はありません。"
 
@@ -2137,7 +2154,7 @@ msgstr ""
 "まだ人物が登録されていません。ライブラリを初めて準備するか、再スキャンすると表示されます。「新しい思い出」の人物選択は Immich "
 "を直接参照するため、このページより先に名前が表示されることがあります。"
 
-#: web/routes/create/+page.svelte:427
+#: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "北"
 
@@ -2197,7 +2214,11 @@ msgstr "CPUにオフロード"
 msgid "On This Day"
 msgstr "この日"
 
-#: web/routes/create/+page.svelte:440
+#: web/lib/labels.ts:63
+msgid "On This Day already had its film this week."
+msgstr "この日：今週のフィルムは作成済みです。"
+
+#: web/routes/create/+page.svelte:443
 msgid "On a date"
 msgstr "特定の日"
 
@@ -2207,11 +2228,11 @@ msgid ""
 " place it can be fixed."
 msgstr "1つの名前が2件の人物レコードにあります。分割された顔のグループです。Immichでこれらを統合してください。直せるのはそこだけです。"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:438
 msgid "Only the birthdays, this many years back (empty: the whole year)"
 msgstr "誕生日だけ、この年数さかのぼる（空欄：1年分すべて）"
 
-#: web/routes/create/+page.svelte:531
+#: web/routes/create/+page.svelte:534
 msgid "Only with (optional)"
 msgstr "対象を限定（任意）"
 
@@ -2309,17 +2330,17 @@ msgstr "パスワード"
 msgid "Pending"
 msgstr "待機中"
 
-#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:531
+#: web/routes/+layout.svelte:38 web/routes/create/+page.svelte:534
 #: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "人物"
 
-#: web/routes/create/+page.svelte:562
+#: web/routes/create/+page.svelte:565
 msgid "People condition"
 msgstr "人物の絞り込み条件"
 
-#: web/routes/create/+page.svelte:444
+#: web/routes/create/+page.svelte:447
 msgid "Period (6m, 1y, 2w)"
 msgstr "期間 (6m, 1y, 2w)"
 
@@ -2344,7 +2365,7 @@ msgstr "ある人のひと月"
 msgid "Phases"
 msgstr "フェーズ"
 
-#: web/routes/create/+page.svelte:601
+#: web/routes/create/+page.svelte:604
 msgid "Photo duration (seconds)"
 msgstr "写真の表示時間（秒）"
 
@@ -2376,7 +2397,7 @@ msgstr "分析したばかりの素材"
 msgid "Pictures left after each step"
 msgstr "各ステップ後に残った素材"
 
-#: web/routes/create/+page.svelte:569
+#: web/routes/create/+page.svelte:572
 msgid "Pictures with"
 msgstr "素材の条件"
 
@@ -2399,7 +2420,7 @@ msgstr "場所検索URL"
 msgid "Playful bright"
 msgstr "明るく楽しい雰囲気"
 
-#: web/lib/labels.ts:89
+#: web/lib/labels.ts:93
 msgid "Please enter both URL and API key"
 msgstr "URLとAPIキーの両方を入力してください"
 
@@ -2574,7 +2595,7 @@ msgstr "入力した文を読み取り中"
 msgid "Recorded alternative"
 msgstr "記録された代替候補"
 
-#: web/routes/create/+page.svelte:502
+#: web/routes/create/+page.svelte:505
 msgid "Refresh"
 msgstr "更新"
 
@@ -2582,7 +2603,7 @@ msgstr "更新"
 msgid "Refresh suggestions"
 msgstr "提案を更新"
 
-#: web/routes/create/+page.svelte:502
+#: web/routes/create/+page.svelte:505
 msgid "Refreshing..."
 msgstr "更新中..."
 
@@ -2787,7 +2808,7 @@ msgid "Saved group '{group}', {count} assets"
 msgstr "保存されたグループ「{group}」、素材 {count} 件"
 
 #: web/lib/people/GroupsSection.svelte:48 web/lib/people/GroupsSection.svelte:49
-#: web/routes/create/+page.svelte:548
+#: web/routes/create/+page.svelte:551
 msgid "Saved groups"
 msgstr "保存されたグループ"
 
@@ -2833,7 +2854,7 @@ msgstr "スコープ"
 msgid "Screen time (seconds)"
 msgstr "表示時間（秒）"
 
-#: web/lib/labels.ts:6 web/routes/create/+page.svelte:424
+#: web/lib/labels.ts:6 web/routes/create/+page.svelte:427
 msgid "Season"
 msgstr "季節"
 
@@ -2887,7 +2908,7 @@ msgstr "config.yaml の {key} で設定"
 msgid "Settings"
 msgstr "設定"
 
-#: web/routes/create/+page.svelte:595
+#: web/routes/create/+page.svelte:598
 msgid "Shareable"
 msgstr "共有可能"
 
@@ -2940,7 +2961,7 @@ msgstr "カメラ情報のない静止画をスキップ"
 msgid "Skipped"
 msgstr "スキップ済み"
 
-#: web/lib/labels.ts:74
+#: web/lib/labels.ts:78
 msgid "Small moment"
 msgstr "小さな瞬間"
 
@@ -2956,11 +2977,11 @@ msgstr "柔らかくロマンチック"
 msgid "Some of its pictures"
 msgstr "該当する素材の一部"
 
-#: web/lib/labels.ts:82
+#: web/lib/labels.ts:86
 msgid "Some pictures were edited without descriptions."
 msgstr "一部の素材は説明なしで編集されました。"
 
-#: web/routes/create/+page.svelte:456 web/routes/create/+page.svelte:457
+#: web/routes/create/+page.svelte:459 web/routes/create/+page.svelte:460
 msgid "Sort albums by"
 msgstr "アルバムの並べ替え"
 
@@ -2972,7 +2993,7 @@ msgstr "動画とLive Photosに録音された音声です。オフにすると�
 msgid "Source preparation workers"
 msgstr "ソース準備ワーカー数"
 
-#: web/routes/create/+page.svelte:427
+#: web/routes/create/+page.svelte:430
 msgid "South"
 msgstr "南"
 
@@ -3065,7 +3086,7 @@ msgstr "提案を読み込めませんでした。"
 msgid "Summer"
 msgstr "夏"
 
-#: web/lib/labels.ts:73
+#: web/lib/labels.ts:77
 msgid "Supporting"
 msgstr "補助的"
 
@@ -3085,7 +3106,7 @@ msgstr "アンケートに答える"
 msgid "Test Connection"
 msgstr "接続をテスト"
 
-#: web/lib/reasons.ts:124
+#: web/lib/reasons.ts:131
 msgid "Thanksgiving"
 msgstr "感謝祭"
 
@@ -3101,7 +3122,7 @@ msgstr "その式は保存できませんでした。"
 msgid "That file is not an MP3, M4A or WAV"
 msgstr "このファイルは MP3、M4A、WAV ではありません"
 
-#: web/lib/labels.ts:91
+#: web/lib/labels.ts:95
 msgid "That file is too large for a soundtrack"
 msgstr "そのファイルはサウンドトラックには大きすぎます"
 
@@ -3139,7 +3160,7 @@ msgstr "接続を確認できませんでした。"
 msgid "The cut as chosen"
 msgstr "選択した編集結果"
 
-#: web/routes/create/+page.svelte:353
+#: web/routes/create/+page.svelte:356
 msgid "The cut could not start."
 msgstr "編集を開始できませんでした。"
 
@@ -3280,7 +3301,7 @@ msgstr "リビジョンを保存できませんでした。"
 msgid "The runs could not be loaded."
 msgstr "実行履歴を読み込めませんでした。"
 
-#: web/lib/labels.ts:88
+#: web/lib/labels.ts:92
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "サーバーのURLが変更されました。新しいサーバーのAPIキーを入力してください。"
 
@@ -3296,7 +3317,7 @@ msgstr "アップロードに失敗しました。"
 msgid "The words changed since this preview: preview again before making the film."
 msgstr "プレビュー後にリクエストが変更されています。ムービーを作る前に、もう一度プレビューしてください。"
 
-#: web/lib/labels.ts:64
+#: web/lib/labels.ts:68
 msgid "These people appear in the last two people memories."
 msgstr "これらの人物は直近2件の人物思い出に登場しています。"
 
@@ -3373,11 +3394,11 @@ msgstr "タイトルのスタイル"
 msgid "Titles written by the model"
 msgstr "モデルが書くタイトル"
 
-#: web/routes/create/+page.svelte:443
+#: web/routes/create/+page.svelte:446
 msgid "To"
 msgstr "終了日"
 
-#: web/lib/labels.ts:86
+#: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "失敗した試行が多すぎます。しばらくしてから再試行してください。"
 
@@ -3409,15 +3430,15 @@ msgstr "トリアージ"
 msgid "Trigger token"
 msgstr "トリガートークン"
 
-#: web/lib/labels.ts:12 web/routes/create/+page.svelte:498
+#: web/lib/labels.ts:12 web/routes/create/+page.svelte:501
 msgid "Trip"
 msgstr "旅行"
 
-#: web/routes/create/+page.svelte:223 web/routes/create/+page.svelte:227
+#: web/routes/create/+page.svelte:226 web/routes/create/+page.svelte:230
 msgid "Trip detection failed."
 msgstr "旅行の検出に失敗しました。"
 
-#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:510
+#: web/lib/settingLabels.ts:26 web/routes/create/+page.svelte:513
 msgid "Trips"
 msgstr "旅行"
 
@@ -3503,7 +3524,7 @@ msgstr "Immichにアップロードしました。"
 msgid "Uploading to Immich..."
 msgstr "Immich にアップロード中…"
 
-#: web/routes/create/+page.svelte:565
+#: web/routes/create/+page.svelte:568
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "ライブラリの名前を正確に入力してください。各素材が一致する必要があります。上の名前の代わりに使われます。"
 
@@ -3527,7 +3548,7 @@ msgstr "ユーザーヘッダー"
 msgid "Username"
 msgstr "ユーザー名"
 
-#: web/lib/reasons.ts:118
+#: web/lib/reasons.ts:125
 msgid "Valentine's Day"
 msgstr "バレンタインデー"
 
@@ -3652,7 +3673,7 @@ msgstr "誰"
 msgid "Who is who, their roles and relationships."
 msgstr "誰が誰か、その役割と関係です。"
 
-#: web/routes/create/+page.svelte:592
+#: web/routes/create/+page.svelte:595
 msgid "Who may see it"
 msgstr "公開範囲"
 
@@ -3706,7 +3727,7 @@ msgstr "ワーカーURL"
 msgid "Worker token"
 msgstr "ワーカートークン"
 
-#: web/routes/create/+page.svelte:417
+#: web/routes/create/+page.svelte:420
 msgid "Year"
 msgstr "年"
 
@@ -3719,11 +3740,11 @@ msgstr "年の区切り {index}/{count}"
 msgid "Year in Review"
 msgstr "一年の振り返り"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:438
 msgid "Years back (all when empty)"
 msgstr "遡る年数（空欄の場合はすべて）"
 
-#: web/routes/create/+page.svelte:435
+#: web/routes/create/+page.svelte:438
 msgid "Years to span"
 msgstr "対象とする年数"
 
@@ -3772,6 +3793,11 @@ msgstr "旅行は終わってから {days} 日待ちます"
 msgid "about {film} of film"
 msgstr "ムービーの長さは約{film}"
 
+#: web/lib/reasons.ts:121
+#, python-brace-format
+msgid "about {minutes} min of film"
+msgstr "約{minutes}分のフィルム"
+
 #: web/lib/reasons.ts:52
 msgid "albums already have hand-made films"
 msgstr "手動で作ったムービーがすでにあるアルバムがあります"
@@ -3780,11 +3806,11 @@ msgstr "手動で作ったムービーがすでにあるアルバムがありま
 msgid "albums span more than six months"
 msgstr "6 か月を超えるアルバムがあります"
 
-#: web/routes/create/+page.svelte:570
+#: web/routes/create/+page.svelte:573
 msgid "all of them together"
 msgstr "全員一緒"
 
-#: web/routes/create/+page.svelte:570
+#: web/routes/create/+page.svelte:573
 msgid "any of them"
 msgstr "いずれか"
 
@@ -3843,11 +3869,15 @@ msgstr "次の人の父"
 msgid "filmed albums need {count} more pictures and {ratio} times their previous size"
 msgstr "ムービー作成済みのアルバムには、さらに {count} 件の素材と前回の {ratio} 倍の規模が必要です"
 
+#: web/lib/reasons.ts:118
+msgid "first, while it is recent"
+msgstr "新しいうちに最優先"
+
 #: web/lib/people/relationshipLabels.ts:24
 msgid "friend of"
 msgstr "次の人の友人"
 
-#: web/lib/reasons.ts:128
+#: web/lib/reasons.ts:135
 msgid "generation completed"
 msgstr "ムービーを作成しました"
 
@@ -3875,7 +3905,7 @@ msgstr "次の人の孫"
 msgid "grandparent of"
 msgstr "次の人の祖父母"
 
-#: web/lib/reasons.ts:132
+#: web/lib/reasons.ts:139
 msgid "interrupted: the process running it stopped before it finished"
 msgstr "中断: 完了前に処理が停止しました"
 
@@ -3900,7 +3930,7 @@ msgstr "新しいアルバムには素材が {count} 件必要です"
 msgid "niece or nephew of"
 msgstr "次の人の姪または甥"
 
-#: web/lib/reasons.ts:131
+#: web/lib/reasons.ts:138
 msgid "no eligible candidates"
 msgstr "対象になる提案がありません"
 
@@ -3908,17 +3938,25 @@ msgstr "対象になる提案がありません"
 msgid "not known yet"
 msgstr "まだ不明"
 
-#: web/lib/reasons.ts:130
+#: web/lib/reasons.ts:137
 msgid "nothing worth a film"
 msgstr "ムービーにするほどの内容がありません"
 
-#: web/lib/reasons.ts:129
+#: web/lib/reasons.ts:136
 msgid "nothing worth a film in this period"
 msgstr "この期間にムービーにするほどの内容がありません"
+
+#: web/lib/reasons.ts:120
+msgid "now, it can't wait"
+msgstr "今だけ、後回しにできない"
 
 #: web/lib/people/relationshipLabels.ts:77
 msgid "often in the same pictures"
 msgstr "よく同じ写真に写っている"
+
+#: web/lib/reasons.ts:119
+msgid "once a week"
+msgstr "週に1回"
 
 #: web/lib/AskPanel.svelte:156
 msgid "our cat along the years"
@@ -3952,6 +3990,10 @@ msgstr "名前が同じ"
 msgid "shared albums are excluded"
 msgstr "共有アルバムは対象外です"
 
+#: web/lib/reasons.ts:122
+msgid "short, for a night with nothing bigger"
+msgstr "短いため、ほかに大きな候補がない夜に"
+
 #: web/lib/people/relationshipLabels.ts:15
 msgid "sibling of"
 msgstr "次の人のきょうだい"
@@ -3975,10 +4017,6 @@ msgstr "開始中"
 #: web/lib/reasons.ts:53
 msgid "the library has no albums"
 msgstr "ライブラリにアルバムがありません"
-
-#: web/lib/reasons.ts:41
-msgid "the trip an album holds already has a film"
-msgstr "アルバムの旅行にはすでにムービーがあります"
 
 #: web/lib/people/relationshipLabels.ts:18
 msgid "twin of"
@@ -4205,7 +4243,7 @@ msgstr "素材 {count} 件の準備完了"
 msgid "{date_range_start} to {date_range_end}"
 msgstr "{date_range_start} から {date_range_end}"
 
-#: web/routes/create/+page.svelte:517
+#: web/routes/create/+page.svelte:520
 #, python-brace-format
 msgid "{days} days · {count} pictures"
 msgstr "{days} 日間・素材 {count} 件"
@@ -4215,27 +4253,27 @@ msgstr "{days} 日間・素材 {count} 件"
 msgid "{days}-day trip to {place}, {count} assets"
 msgstr "{days} 日間の旅行: {place}、素材 {count} 件"
 
-#: web/lib/labels.ts:100
+#: web/lib/labels.ts:104
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done}/{total}"
 
-#: web/lib/labels.ts:97
+#: web/lib/labels.ts:101
 #, python-brace-format
 msgid "{done} of {total} bytes"
 msgstr "{total}バイト中{done}バイト"
 
-#: web/lib/labels.ts:96
+#: web/lib/labels.ts:100
 #, python-brace-format
 msgid "{done} of {total} checks"
 msgstr "{total}件中{done}件の確認"
 
-#: web/lib/labels.ts:94
+#: web/lib/labels.ts:98
 #, python-brace-format
 msgid "{done} of {total} clips"
 msgstr "{total}クリップ中{done}クリップ"
 
-#: web/lib/labels.ts:95
+#: web/lib/labels.ts:99
 #, python-brace-format
 msgid "{done} of {total} pictures"
 msgstr "{total}枚中{done}枚"
@@ -4334,6 +4372,11 @@ msgstr "{pictures}：{photos}、{videos}"
 msgid "{ratio}x average activity ({count} assets vs {average} avg)"
 msgstr "平均の {ratio} 倍の活動量（素材 {count} 件、平均 {average} 件）"
 
+#: web/lib/reasons.ts:117
+#, python-brace-format
+msgid "{reason} · {place}"
+msgstr "{reason} · {place}"
+
 #: web/lib/reasons.ts:90
 #, python-brace-format
 msgid "{reason}, retrying after 7d"
@@ -4364,7 +4407,7 @@ msgstr "{version} がリリースされました"
 msgid "{when} · {count} photos over {hours} hours"
 msgstr "{when} · {hours} 時間に写真 {count} 枚"
 
-#: web/routes/create/+page.svelte:485
+#: web/routes/create/+page.svelte:488
 #, python-brace-format
 msgid "{years} years ago"
 msgstr "{years} 年前"

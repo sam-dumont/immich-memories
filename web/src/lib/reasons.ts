@@ -38,7 +38,7 @@ export function skipReason(item: Skipped): string {
 // Everything the server can say, listed so the catalogues carry it: the templates `because()`
 // words in src/immich_memories/automation, which a test holds equal to these.
 N_("Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures");
-N_('the trip an album holds already has a film');
+N_('Left out {count} album(s): a film already shows the same days and pictures');
 N_('a trip waits {days} days after it ends');
 N_('filmed albums need {count} more pictures and {ratio} times their previous size');
 N_("Album '{album}' has grown from {before} to {count} pictures");
@@ -113,6 +113,13 @@ N_('No special day film: the catalogue has no days to suggest');
 N_('No special day film of {day} yet: it waits for {holiday}');
 N_('No special day film of {day}: a film may use none of its pictures');
 N_('{when} · {count} photos over {hours} hours');
+// Why a suggestion has its place in the order (automation/candidate_scorer.py).
+N_('{reason} · {place}');
+N_('first, while it is recent');
+N_('once a week');
+N_("now, it can't wait");
+N_('about {minutes} min of film');
+N_('short, for a night with nothing bigger');
 // The holidays the app knows by name (memory_types/date_builders.py).
 N_("New Year's Day");
 N_("Valentine's Day");

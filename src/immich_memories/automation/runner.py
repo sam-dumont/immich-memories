@@ -59,7 +59,7 @@ from immich_memories.automation.status import (
     is_within_cooldown,
     resolve_cooldown_hours,
 )
-from immich_memories.automation.variety import VarietyDecision
+from immich_memories.automation.variety import ROTATION, VarietyDecision
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.operations.auto_output import NOTHING_WORTH_A_FILM, retain_output
@@ -74,6 +74,8 @@ logger = logging.getLogger(__name__)
 _GENERATION_TIMEOUT_SECONDS = 7200
 _GENERATION_TIMEOUT_REASON = "generation timed out after 2 hours"
 _OUTPUT_TAIL_LENGTH = 2000
+# Enough films for the rules that look back a week, HTTP-triggered ones included.
+_PACING_AUTO_RUNS = 30
 # One night tries this many candidates at most. A thin one is only known once its pictures are
 # read, which can take an hour on a library nothing has prepared.
 MAX_CANDIDATES_PER_RUN = 3
@@ -277,13 +279,20 @@ class AutoRunner:
         )
 
     def _recent_auto_runs(self) -> list[RunMetadata]:
-        """The completed auto history that both status and variety rules read."""
+        """The completed automatic history status shows, asked for or not."""
         return self.db.list_runs(
-            limit=6,
+            limit=ROTATION,
             status="completed",
             source="auto",
             order_by_completion=True,
         )
+
+    def _pacing_auto_runs(self) -> list[RunMetadata]:
+        """The films automation made on its own, which the variety rules read.
+
+        A film somebody asked for, by hand or with `--force`, holds back no kind of film.
+        """
+        return self.db.pacing_auto_runs(limit=_PACING_AUTO_RUNS)
 
     def _process_details(self, stdout: Any, stderr: Any) -> _BoundedProcessDetails:
         """Format independently bounded stdout and stderr tails for persistence."""
@@ -573,7 +582,9 @@ class AutoRunner:
         self.last_recent_categories = tuple(
             run.memory_category for run in recent_auto_runs if run.memory_category is not None
         )
-        discovered = self._discovery.discover(limit=limit, recent_auto_runs=recent_auto_runs)
+        discovered = self._discovery.discover(
+            limit=limit, recent_auto_runs=self._pacing_auto_runs()
+        )
         self.last_variety_decision = discovered.variety_decision
         self.last_backoff_skips = discovered.backoff_skips
         self.last_notes = discovered.notes

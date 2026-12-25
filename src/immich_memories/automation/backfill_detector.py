@@ -16,7 +16,7 @@ from immich_memories.automation.reasons import Day, because
 
 
 class BackfillDetector:
-    """Proposes months with no film, newest first, at a score only a quiet night reaches."""
+    """Proposes months with no film, at a score only a quiet night reaches."""
 
     # Below a birthday (0.75), a trip and the regular monthly (0.7): backfill never wins a night
     # that has anything else to film.

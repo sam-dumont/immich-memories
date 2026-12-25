@@ -9,6 +9,7 @@ from datetime import date, timedelta
 from statistics import median
 
 from immich_memories.automation.candidates import (
+    LAST_NIGHT,
     CandidateCategory,
     Detection,
     MemoryCandidate,
@@ -205,7 +206,8 @@ class HolidayDetector:
     MIN_MARKED_YEARS = 3
     # Counted from the holiday itself: its window runs WINDOW_DAYS past it, then settles.
     _WAIT_DAYS = _WAIT_DAYS + WINDOW_DAYS
-    _LAST_DAYS = 365
+    # A holiday film comes while the holiday is still in the air, or not at all.
+    LAST_DAYS = 10
 
     def due(
         self,
@@ -214,7 +216,7 @@ class HolidayDetector:
         extra_holidays: Collection[str],
         generated_keys: Collection[str],
     ) -> list[HolidayDue]:
-        """Every holiday of the last year whose film is open and not yet made."""
+        """Every holiday of the last few days whose film is open and not yet made."""
         due: list[HolidayDue] = []
         filmed = _filmed_holiday_ends(generated_keys)
         for centre, argument, name in _occurrences(today, country, extra_holidays):
@@ -281,6 +283,7 @@ class HolidayDetector:
                         "year": due.year,
                         "years_with_material": years,
                         "marked_years": marked,
+                        LAST_NIGHT: due.days[0] + timedelta(days=self.LAST_DAYS),
                     },
                 )
             )
@@ -340,12 +343,12 @@ def holiday_film_days(
 def _occurrences(
     today: date, country: str | None, extra_holidays: Collection[str]
 ) -> list[tuple[date, str, str]]:
-    """(day, the argument `generate --holiday` takes, the name) for each holiday in the last year."""
+    """(day, the argument `generate --holiday` takes, the name) for each holiday whose film is open today."""
     found: dict[date, tuple[str, str]] = {}
     for year in (today.year - 1, today.year):
         found |= holiday_film_days(year, country, extra_holidays)
     return sorted(
         (day, arg, name)
         for day, (arg, name) in found.items()
-        if HolidayDetector._WAIT_DAYS <= (today - day).days <= HolidayDetector._LAST_DAYS
+        if HolidayDetector._WAIT_DAYS <= (today - day).days <= HolidayDetector.LAST_DAYS
     )

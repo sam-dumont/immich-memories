@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.automation.candidates import (
+    LAST_NIGHT,
     CandidateCategory,
     MemoryCandidate,
     explain_empty,
@@ -159,6 +160,7 @@ class SpecialDayDetector:
                         # timely is the anniversary, and the scorer is told so
                         # here instead of being handed a doctored date range.
                         "recency_date": anniversary,
+                        LAST_NIGHT: anniversary + timedelta(days=self.WINDOW_DAYS),
                         "source": "special-days catalogue",
                         **({"event_id": entry.event_id} if entry.event_id is not None else {}),
                     },

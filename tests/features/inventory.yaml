@@ -1073,7 +1073,7 @@ features:
     doc: reference/automation-contract.md#how-it-picks-one-memory
     covers: ["detector:BackfillDetector"]
     tests:
-      - tests/features/test_automation_detectors.py::test_the_newest_unfilmed_month_with_20_pictures_is_backfilled
+      - tests/features/test_automation_detectors.py::test_the_fullest_unfilmed_month_with_20_pictures_is_backfilled
       - tests/features/test_automation_detectors.py::test_last_year_is_backfilled_and_the_year_before_is_not
       - tests/features/test_automation_detectors.py::test_a_month_that_has_its_film_is_not_backfilled
   - id: detector.person-month
@@ -1739,8 +1739,7 @@ features:
       - tests/test_auto_day_run.py::TestTheTimersOwnCooldownSkip::test_the_day_is_made_once_the_cooldown_ends
       - tests/test_auto_small_fixes.py::TestNotifications::test_one_dead_url_does_not_silence_the_working_one
       - tests/test_auto_small_fixes.py::TestNotifications::test_yesterdays_failure_does_not_swallow_todays_notice
-      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsKeepTheirOwnCooldown::test_a_busy_month_film_yesterday_still_lowers_it
-      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsKeepTheirOwnCooldown::test_a_missed_or_person_month_yesterday_leaves_the_monthly_score_alone
+      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsLeaveTheMonthlyAlone::test_a_missed_or_person_month_yesterday_leaves_the_monthly_score_alone
   - id: security.health-ready-detail
     promise: "/health/ready never shows automation detail to a page reached through DNS rebinding when auth is off."
     doc: run/maintenance/health-logs-cache.md#health-endpoints
