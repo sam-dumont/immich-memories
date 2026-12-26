@@ -19,6 +19,8 @@ from immich_memories.analysis.clips.budget import RESIDUAL_MIN
 from immich_memories.analysis.clips.motion_facts import production_motion_resolver
 from immich_memories.analysis.corpus.collages import preview_collage_check
 from immich_memories.analysis.corpus.trace import Trace
+from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
     StructurePlanningInput,
@@ -216,6 +218,12 @@ class ProductionPostCardBackend:
                 effects, refine=lambda captured, draft: self._refine(captured, draft, resources)
             )
         return self._ports.structure_planner(source, effects)
+
+    def dynamic_step(self, orientation: str | None = None) -> DynamicStep | None:
+        """What plans this film's effects over its settled cut; None with effects off."""
+        run = self._context
+        film = FilmContext(run.artifact_dir, run.product, run.date_ranges, run.people, orientation)
+        return self._ports.dynamic_step(self._config, film)
 
     def _effects(self, source, resources):
         effects = (

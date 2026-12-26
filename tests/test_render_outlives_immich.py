@@ -35,6 +35,13 @@ def footage(tmp_path_factory) -> bytes:
     return path.read_bytes()
 
 
+@pytest.fixture(autouse=True)
+def _a_host_without_a_gpu(monkeypatch):
+    # WHY: a CI runner has a /dev/dri it can't open, and the first film of a test process
+    # warns about it. These tests read the run's warnings, whichever test ran before them.
+    monkeypatch.setattr("immich_memories.processing.hardware._dri_present", lambda: False)
+
+
 @pytest.fixture
 def clock() -> OutageClock:
     return OutageClock()

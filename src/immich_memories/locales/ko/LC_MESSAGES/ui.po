@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 09:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -68,16 +68,16 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "API 키"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "API URL"
 msgstr "API URL"
 
-#: web/lib/settingLabels.ts:49 web/lib/settingLabels.ts:104 web/lib/settingLabels.ts:124
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
+#: web/lib/settingLabels.ts:130
 msgid "API key"
 msgstr "API 키"
 
-#: web/lib/settingLabels.ts:50
+#: web/lib/settingLabels.ts:51
 msgid "API version"
 msgstr "API 버전"
 
@@ -118,7 +118,7 @@ msgstr "전달되거나 다운로드된 미디어 허용"
 msgid "Account owner"
 msgstr "계정 소유자"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:192
 msgid "Accounts"
 msgstr "계정"
 
@@ -130,7 +130,7 @@ msgstr "추가"
 msgid "Add a relationship"
 msgstr "관계 추가"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
 msgid "Add date overlay"
 msgstr "날짜 표시"
 
@@ -187,7 +187,7 @@ msgstr "앨범 ‘{album}’, 소재가 {before}개에서 {count}개로 늘어�
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "앨범 ‘{album}’, {days}일간의 여행, 소재가 {before}개에서 {count}개로 늘어남"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
 msgid "Album name"
 msgstr "앨범 이름"
 
@@ -208,23 +208,23 @@ msgstr "선택한 인물 모두"
 msgid "All pictures"
 msgstr "모든 소재"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:221
 msgid "Allow model downloads"
 msgstr "모델 다운로드 허용"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Allow plain HTTP"
 msgstr "일반 HTTP 허용"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:177
 msgid "Allowed domains"
 msgstr "허용된 도메인"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:176
 msgid "Allowed email addresses"
 msgstr "허용된 이메일 주소"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Allowed hosts"
 msgstr "허용된 호스트"
 
@@ -237,7 +237,7 @@ msgstr "이 추억에 포함되지 않은 소재 {count}개도 보기"
 msgid "Alternatives considered"
 msgstr "검토한 대안"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Always reasons"
 msgstr "항상 추론"
 
@@ -245,7 +245,7 @@ msgstr "항상 추론"
 msgid "Analysis"
 msgstr "분석"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Animated background"
 msgstr "움직이는 배경"
 
@@ -255,7 +255,7 @@ msgid ""
 "here you can pick any day the catalogue holds."
 msgstr "기념일을 먼저, 나머지는 그다음에 표시합니다. 예약된 작업은 기념일에만 날짜를 제안합니다. 여기서는 카탈로그에 있는 어떤 날짜든 선택할 수 있습니다."
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:224
 msgid "Annotation database"
 msgstr "주석 데이터베이스"
 
@@ -296,7 +296,7 @@ msgid ""
 "about this install goes with the request."
 msgstr "GitHub에 공개 릴리스 목록을 요청합니다. 클릭하기 전에는 아무것도 전송되지 않으며, 요청에 이 설치에 대한 정보는 담기지 않습니다."
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:205
 msgid "Attach a thumbnail"
 msgstr "썸네일 첨부"
 
@@ -320,7 +320,7 @@ msgstr "자동(설정대로)"
 msgid "Automatic (browser)"
 msgstr "자동(브라우저)"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Automation"
 msgstr "자동화"
 
@@ -348,23 +348,23 @@ msgstr "작업 내역으로 돌아가기"
 msgid "Back to the cut"
 msgstr "편집 결과로 돌아가기"
 
-#: web/lib/settingLabels.ts:94
+#: web/lib/settingLabels.ts:95
 msgid "Backend"
 msgstr "백엔드"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:123
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
 msgid "Base URL"
 msgstr "기본 URL"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch maximum wait (minutes)"
 msgstr "배치 최대 대기 시간(분)"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch minimum requests"
 msgstr "배치 최소 요청 수"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Batch mode"
 msgstr "배치 모드"
 
@@ -402,7 +402,7 @@ msgstr "후보 소재 전체 보기"
 msgid "Building editorial cards"
 msgstr "편집 카드 만드는 중"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:175
 msgid "Button text"
 msgstr "버튼 문구"
 
@@ -426,31 +426,31 @@ msgstr "취소됨"
 msgid "Candidate key"
 msgstr "후보 키"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:213
 msgid "Caption API key"
 msgstr "캡션 API 키"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:211
 msgid "Caption base URL"
 msgstr "캡션 기본 URL"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Caption clips with their place"
 msgstr "클립에 장소 표시"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:215
 msgid "Caption concurrency"
 msgstr "캡션 동시 처리 수"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:212
 msgid "Caption model"
 msgstr "캡션 모델"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:210
 msgid "Caption provider"
 msgstr "캡션 제공자"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:214
 msgid "Caption timeout (seconds)"
 msgstr "캡션 제한 시간(초)"
 
@@ -475,7 +475,7 @@ msgstr "사용 가능 여부 확인"
 msgid "Check for updates"
 msgstr "업데이트 확인"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:163
 msgid "Check for updates daily"
 msgstr "매일 업데이트 확인"
 
@@ -579,11 +579,11 @@ msgstr "이 제한을 해제할까요?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{cache}에서 {count}개 항목을 지웠습니다."
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:171
 msgid "Client ID"
 msgstr "클라이언트 ID"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:172
 msgid "Client secret"
 msgstr "클라이언트 시크릿"
 
@@ -595,11 +595,11 @@ msgstr "클립보드를 사용할 수 없습니다. 아래 보고서를 선택�
 msgid "Clips prepared"
 msgstr "클립 준비 완료"
 
-#: web/lib/settingLabels.ts:72
+#: web/lib/settingLabels.ts:73
 msgid "Codec"
 msgstr "코덱"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec policy"
 msgstr "코덱 정책"
 
@@ -651,7 +651,7 @@ msgstr "{name}(으)로 연결됨"
 msgid "Considered by the model"
 msgstr "모델이 검토함"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Constant rate factor"
 msgstr "고정 비율 계수(CRF)"
 
@@ -659,7 +659,7 @@ msgstr "고정 비율 계수(CRF)"
 msgid "Contact sheet"
 msgstr "밀착 인화"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:183 web/lib/settingLabels.ts:206
 msgid "Cooldown (hours)"
 msgstr "대기 시간(시간)"
 
@@ -725,7 +725,7 @@ msgstr "편집하기"
 msgid "Cut contact sheet"
 msgstr "편집본 한눈에 보기"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:182
 msgid "Daily at"
 msgstr "매일 실행 시각"
 
@@ -733,11 +733,11 @@ msgstr "매일 실행 시각"
 msgid "Database"
 msgstr "데이터베이스"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Database URL"
 msgstr "데이터베이스 URL"
 
-#: web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:85
 msgid "Database file"
 msgstr "데이터베이스 파일"
 
@@ -753,7 +753,7 @@ msgstr "날짜 (MM-DD)"
 msgid "Decided while cutting"
 msgstr "편집 중에 결정"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Decode on the GPU"
 msgstr "GPU로 디코딩"
 
@@ -765,7 +765,7 @@ msgstr "기본값"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich에 전달했습니다. 디스크 공간을 아끼기 위해 로컬 파일을 삭제했습니다."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "데모 모드"
 
@@ -785,43 +785,43 @@ msgstr "소재를 설명하는 중"
 msgid "Descriptions not requested"
 msgstr "설명을 요청하지 않음"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:197
 msgid "Detect a person's month"
 msgstr "인물의 달 감지"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:196
 msgid "Detect albums"
 msgstr "앨범 감지"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:190
 msgid "Detect bursts of activity"
 msgstr "활동 급증 감지"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:193
 msgid "Detect groups"
 msgstr "그룹 감지"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:195
 msgid "Detect holidays"
 msgstr "휴일 감지"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:186
 msgid "Detect months"
 msgstr "월 감지"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:189
 msgid "Detect person spotlights"
 msgstr "인물 스포트라이트 감지"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:194
 msgid "Detect seasons"
 msgstr "계절 감지"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:188
 msgid "Detect trips"
 msgstr "여행 감지"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:187
 msgid "Detect years"
 msgstr "연도 감지"
 
@@ -829,11 +829,11 @@ msgstr "연도 감지"
 msgid "Detecting trips from GPS data..."
 msgstr "GPS 데이터로 여행을 감지하는 중…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:217
 msgid "Detector Python"
 msgstr "감지기 Python"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:218
 msgid "Detector cache folder"
 msgstr "감지기 캐시 폴더"
 
@@ -882,7 +882,7 @@ msgstr "모델 다운로드"
 msgid "Download report"
 msgstr "보고서 다운로드"
 
-#: web/lib/settingLabels.ts:60
+#: web/lib/settingLabels.ts:61
 msgid "Download workers"
 msgstr "다운로드 작업자 수"
 
@@ -928,7 +928,7 @@ msgid ""
 "it. Click someone to open their card."
 msgstr "확인한 관계로 그렸습니다. 점선은 제안이며 체크 표시로 확인합니다. 사람을 클릭하면 카드가 열립니다."
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Duration per photo"
 msgstr "사진당 길이"
 
@@ -977,11 +977,11 @@ msgstr "추억 편집 중: 가족 시청 확인으로 넘어가는 소재 {pictu
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "추억 편집 중: 소재 검토로 넘어가는 소재 {pictures}개"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Editorial"
 msgstr "편집"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Editorial runs size (GB)"
 msgstr "편집 실행 데이터 크기(GB)"
 
@@ -997,6 +997,10 @@ msgstr "편집 선별 완료"
 msgid "Editorial selection failed"
 msgstr "편집 선별 실패"
 
+#: web/lib/settingLabels.ts:27
+msgid "Effects"
+msgstr "효과"
+
 #: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "우아하고 간결하게"
@@ -1009,26 +1013,26 @@ msgstr "이 장면이 선택될 때 후보였습니다. 열어서 비교하세�
 msgid "Eligible. No video was generated."
 msgstr "대상입니다. 영상은 생성되지 않았습니다."
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:179
 msgid "Email header"
 msgstr "이메일 헤더"
 
-#: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
+#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:164 web/lib/settingLabels.ts:181 web/lib/settingLabels.ts:201
 msgid "Enabled"
 msgstr "사용"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:207
 msgid "Encoder"
 msgstr "인코더"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:208
 msgid "Encoder URL"
 msgstr "인코더 URL"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Encoder preset"
 msgstr "인코더 프리셋"
 
@@ -1091,7 +1095,7 @@ msgstr "각 설정과 값이 어디서 오는지. 여기서 저장한 내용은 
 msgid "Every trip of the year"
 msgstr "그 해의 모든 여행"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Excluded file name patterns"
 msgstr "제외할 파일 이름 패턴"
 
@@ -1103,11 +1107,11 @@ msgstr "실험적"
 msgid "Expression"
 msgstr "표현식"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:199
 msgid "Extra holidays"
 msgstr "추가 휴일"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Extra parameters"
 msgstr "추가 매개변수"
 
@@ -1125,15 +1129,15 @@ msgstr ""
 "얼굴 인식은 같은 얼굴을 합치기 때문에 이 기록 중 하나에 사진이 거의 다 있고 다른 하나에는 거의 없습니다. 어느 쪽 개수도 혼자서는 의미가 없습니다. "
 "Immich에서 합치거나 따로 두세요."
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:227
 msgid "Facts base URL"
 msgstr "팩트 기본 URL"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:229
 msgid "Facts concurrency"
 msgstr "팩트 동시 처리 수"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Fade color"
 msgstr "페이드 색상"
 
@@ -1141,7 +1145,7 @@ msgstr "페이드 색상"
 msgid "Failed"
 msgstr "실패"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:231
 msgid "Fall back to this machine"
 msgstr "이 컴퓨터로 대체"
 
@@ -1175,7 +1179,7 @@ msgstr "동영상 클립 미리보기 가져오는 중"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "조건에 맞는 소재가 12개 미만이라 짧은 영상이 만들어집니다."
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film date"
 msgstr "영상 날짜"
 
@@ -1183,11 +1187,11 @@ msgstr "영상 날짜"
 msgid "Film defaults"
 msgstr "영상 기본값"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Film language"
 msgstr "영상 언어"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Film tags"
 msgstr "영상 태그"
 
@@ -1207,7 +1211,7 @@ msgstr "앨범 찾기"
 msgid "Finding faces"
 msgstr "얼굴을 찾는 중"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "First names only"
 msgstr "이름만 사용"
 
@@ -1215,27 +1219,27 @@ msgstr "이름만 사용"
 msgid "Fit with bars"
 msgstr "여백을 두고 맞춤"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Flash service URL"
 msgstr "Flash 서비스 URL"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service key"
 msgstr "Flash 서비스 키"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
 msgid "Folder"
 msgstr "폴더"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
 msgid "Format"
 msgstr "형식"
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Forwarded copies when short"
 msgstr "부족할 때 전달 사본"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/settingLabels.ts:36
 msgid "Free text"
 msgstr "자유 입력"
 
@@ -1280,7 +1284,7 @@ msgstr "조부모, 형제자매, 단체 대화방. 사적인 순간은 제외합
 msgid "Grouped condition"
 msgstr "그룹 조건"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "HDR mode"
 msgstr "HDR 모드"
 
@@ -1296,9 +1300,13 @@ msgstr "컷 전환"
 msgid "Hardware"
 msgstr "하드웨어"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:216
 msgid "Head bundle"
 msgstr "헤드 번들"
+
+#: web/lib/settingLabels.ts:159
+msgid "Heavy effects"
+msgstr "무거운 효과"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
@@ -1326,15 +1334,15 @@ msgstr "높음"
 msgid "Holiday"
 msgstr "명절·기념일"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home latitude"
 msgstr "집 위도"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home longitude"
 msgstr "집 경도"
 
-#: web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:42
 msgid "Host"
 msgstr "호스트"
 
@@ -1410,7 +1418,7 @@ msgstr "Immich가 응답하지 않습니다. 기다리는 중: {waited}분 경�
 msgid "Immich unreachable"
 msgstr "Immich에 연결할 수 없습니다"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Import from"
 msgstr "가져올 위치"
 
@@ -1436,7 +1444,7 @@ msgstr "컷의 {time} 위치에 포함: {reason}"
 msgid "In the film"
 msgstr "영상에 포함"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Live Photos 포함"
 
@@ -1448,11 +1456,11 @@ msgstr "표시된 사진의 설명 포함"
 msgid "Include photos"
 msgstr "사진 포함"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:200
 msgid "Include shared albums"
 msgstr "공유 앨범 포함"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Inference"
 msgstr "추론"
 
@@ -1468,7 +1476,7 @@ msgstr "중단됨"
 msgid "Invalid username or password"
 msgstr "사용자 이름 또는 비밀번호가 올바르지 않습니다"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:170
 msgid "Issuer URL"
 msgstr "발급자 URL"
 
@@ -1485,7 +1493,7 @@ msgstr "우리끼리"
 msgid "Keep apart"
 msgstr "따로 두기"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Keep downloaded videos"
 msgstr "다운로드한 동영상 보관"
 
@@ -1518,7 +1526,7 @@ msgstr "가로"
 msgid "Language model"
 msgstr "언어 모델"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Language model size"
 msgstr "언어 모델 크기"
 
@@ -1531,11 +1539,11 @@ msgstr "마지막으로 측정된 진행: {amount} 전."
 msgid "Later"
 msgstr "나중에"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:225
 msgid "Laya checkpoint"
 msgstr "Laya 체크포인트"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:226
 msgid "Laya checkpoint URL"
 msgstr "Laya 체크포인트 URL"
 
@@ -1596,19 +1604,19 @@ msgstr "실시간 업데이트 연결이 끊겼습니다. 저장된 작업 상�
 msgid "Loading your config warned about these keys:"
 msgstr "설정을 불러올 때 다음 키에 대한 경고가 있었습니다:"
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local context size"
 msgstr "로컬 컨텍스트 크기"
 
-#: web/lib/settingLabels.ts:121
+#: web/lib/settingLabels.ts:122
 msgid "Local music folder"
 msgstr "로컬 음악 폴더"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Local server"
 msgstr "로컬 서버"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local vision projector"
 msgstr "로컬 비전 프로젝터"
 
@@ -1621,7 +1629,7 @@ msgstr "장소 카드 {index}/{count}"
 msgid "Log"
 msgstr "로그"
 
-#: web/lib/settingLabels.ts:67
+#: web/lib/settingLabels.ts:68
 msgid "Longest source video (seconds)"
 msgstr "원본 동영상 최대 길이(초)"
 
@@ -1669,7 +1677,7 @@ msgstr "수동"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "실패한 작업을 포함한 수동·자동 작업입니다. 작업을 열어 편집 결과와 소요 시간을 확인하세요."
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:162
 msgid "Map tiles"
 msgstr "지도 타일"
 
@@ -1677,11 +1685,11 @@ msgstr "지도 타일"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "‘사용하지 않기’로 표시되었습니다. 이번 수정본에 포함하려면 선택하세요."
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:220
 msgid "Marqo ONNX URL"
 msgstr "Marqo ONNX URL"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:219
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 모델"
 
@@ -1689,15 +1697,15 @@ msgstr "Marqo ONNX 모델"
 msgid "Match the sources"
 msgstr "원본 해상도에 맞춤"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:185
 msgid "Maximum delivery attempts"
 msgstr "최대 전송 시도 횟수"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Maximum gap (days)"
 msgstr "최대 간격(일)"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Maximum tokens parameter"
 msgstr "최대 토큰 수 매개변수"
 
@@ -1734,15 +1742,15 @@ msgstr "추억"
 msgid "Memory type"
 msgstr "추억 유형"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum distance (km)"
 msgstr "최소 거리(km)"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum duration (days)"
 msgstr "최소 기간(일)"
 
-#: web/lib/settingLabels.ts:76
+#: web/lib/settingLabels.ts:77
 msgid "Minimum free space (GB)"
 msgstr "최소 여유 공간(GB)"
 
@@ -1758,11 +1766,11 @@ msgstr "오디오 믹싱 중…"
 msgid "Mixing music..."
 msgstr "음악 믹싱 중…"
 
-#: web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:128
 msgid "Mode"
 msgstr "모드"
 
-#: web/lib/settingLabels.ts:100
+#: web/lib/settingLabels.ts:101
 msgid "Model"
 msgstr "모델"
 
@@ -1786,7 +1794,7 @@ msgstr "모델 상태를 확인할 수 없습니다."
 msgid "Model suggestion"
 msgstr "모델의 제안"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Model variant"
 msgstr "모델 변형"
 
@@ -1807,7 +1815,7 @@ msgstr "월 구분 화면 {index}/{count}"
 msgid "Monthly Highlights"
 msgstr "이달의 하이라이트"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:198
 msgid "Months to backfill"
 msgstr "소급 처리할 개월 수"
 
@@ -1839,7 +1847,7 @@ msgstr "음악 준비 완료"
 msgid "Music service failed; trying the next service"
 msgstr "음악 서비스 실패. 다음 서비스를 시도하는 중"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Music upload quota (MB)"
 msgstr "음악 업로드 한도(MB)"
 
@@ -1863,7 +1871,7 @@ msgstr "최종 파일 결합 중…"
 msgid "Name"
 msgstr "이름"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "Native sharing"
 msgstr "기본 공유"
 
@@ -1871,7 +1879,7 @@ msgstr "기본 공유"
 msgid "Needs preparation"
 msgstr "준비가 필요합니다"
 
-#: web/lib/settingLabels.ts:27
+#: web/lib/settingLabels.ts:28
 msgid "Network"
 msgstr "네트워크"
 
@@ -1998,7 +2006,7 @@ msgstr "월간 영상 없음: 마지막으로 끝난 달에 이미 영상이 있
 msgid "No month film: the last completed month has no pictures"
 msgstr "월간 영상 없음: 마지막으로 끝난 달에 소재가 없습니다"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
 msgid "No music"
 msgstr "음악 없음"
 
@@ -2217,19 +2225,19 @@ msgstr "메모"
 msgid "Nothing recorded yet."
 msgstr "아직 기록이 없습니다."
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:202
 msgid "Notification URLs"
 msgstr "알림 URL"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Notifications"
 msgstr "알림"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:204
 msgid "Notify on failure"
 msgstr "실패 시 알림"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:203
 msgid "Notify on success"
 msgstr "성공 시 알림"
 
@@ -2237,7 +2245,7 @@ msgstr "성공 시 알림"
 msgid "OK"
 msgstr "정상"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Offload to the CPU"
 msgstr "CPU로 오프로드"
 
@@ -2349,11 +2357,11 @@ msgstr "전체 남은 시간은 아직 알 수 없습니다."
 msgid "Owner of {account}"
 msgstr "{account}의 소유자"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Parameters to drop"
 msgstr "제외할 매개변수"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Parameters without thinking"
 msgstr "생각 없는 매개변수"
 
@@ -2362,7 +2370,7 @@ msgstr "생각 없는 매개변수"
 msgid "Passed {stages}"
 msgstr "{stages} 통과"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "비밀번호"
 
@@ -2448,11 +2456,11 @@ msgstr "다음 인물이 있는 소재"
 msgid "Pictures: {count}"
 msgstr "소재: {count}"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:160
 msgid "Place lookup"
 msgstr "장소 조회"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup URL"
 msgstr "장소 조회 URL"
 
@@ -2469,7 +2477,7 @@ msgstr "URL과 API 키를 모두 입력하세요"
 msgid "Pool"
 msgstr "후보 소재"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Port"
 msgstr "포트"
 
@@ -2493,11 +2501,11 @@ msgstr "사진 준비"
 msgid "Prepare selected clips"
 msgstr "선택한 클립 준비"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:184
 msgid "Prepare the library after the film (hours)"
 msgstr "영상 이후 라이브러리 준비 (시간)"
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Prepared source cache size (GB)"
 msgstr "준비된 소스 캐시 크기(GB)"
 
@@ -2530,7 +2538,7 @@ msgstr "소재 후보 준비 중"
 msgid "Preparing the render"
 msgstr "렌더링 준비 중"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:39
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
 msgid "Preset"
 msgstr "프리셋"
 
@@ -2558,7 +2566,7 @@ msgstr "개인정보 보호 모드: 모든 소재를 흐리게 하고 이름을 
 msgid "Processed"
 msgstr "처리됨"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:230
 msgid "Producers"
 msgstr "프로듀서"
 
@@ -2566,11 +2574,11 @@ msgstr "프로듀서"
 msgid "Progress"
 msgstr "진행 상황"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:209
 msgid "Provider"
 msgstr "제공자"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:169 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "공개 URL"
 
@@ -2578,7 +2586,7 @@ msgstr "공개 URL"
 msgid "Put it back"
 msgstr "되돌리기"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
 msgid "Quality"
 msgstr "화질"
 
@@ -2586,7 +2594,7 @@ msgstr "화질"
 msgid "Random"
 msgstr "무작위"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Reader concurrency"
 msgstr "리더 동시 처리 수"
 
@@ -2691,7 +2699,7 @@ msgstr "영상 렌더링"
 msgid "Render worker"
 msgstr "렌더 작업자"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Repetition penalty"
 msgstr "반복 페널티"
 
@@ -2711,7 +2719,7 @@ msgstr "지금 다시 스캔"
 msgid "Rescan the library"
 msgstr "라이브러리 다시 스캔"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
 msgid "Resolution"
 msgstr "해상도"
 
@@ -2870,7 +2878,7 @@ msgstr "데이터베이스에 저장했습니다"
 msgid "Saved to: {output_path}"
 msgstr "저장 위치: {output_path}"
 
-#: web/lib/settingLabels.ts:54
+#: web/lib/settingLabels.ts:55
 msgid "Scale mode"
 msgstr "스케일 모드"
 
@@ -2882,11 +2890,11 @@ msgstr "크기 조절 방식"
 msgid "Scheduled"
 msgstr "예약됨"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Schema"
 msgstr "스키마"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:173
 msgid "Scope"
 msgstr "범위"
 
@@ -2905,7 +2913,7 @@ msgid ""
 "config.yaml."
 msgstr "{name}이(가) 설정되기 전에는 여기에 비밀 값을 저장할 수 없습니다. 설정하거나, 환경 변수나 config.yaml에 보관하세요."
 
-#: web/lib/settingLabels.ts:44
+#: web/lib/settingLabels.ts:45
 msgid "Secure cookies"
 msgstr "보안 쿠키"
 
@@ -2913,7 +2921,7 @@ msgstr "보안 쿠키"
 msgid "Select pictures"
 msgstr "사진 선택"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Send image detail"
 msgstr "이미지 상세도 전송"
 
@@ -2925,11 +2933,11 @@ msgstr "스템 분리 중"
 msgid "Server"
 msgstr "서버"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Server URL"
 msgstr "서버 URL"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:166
 msgid "Session length (hours)"
 msgstr "세션 유지 시간(시간)"
 
@@ -2952,7 +2960,7 @@ msgstr "설정"
 msgid "Shareable"
 msgstr "공유 가능"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Sharing level"
 msgstr "공유 수준"
 
@@ -2960,7 +2968,7 @@ msgstr "공유 수준"
 msgid "Show"
 msgstr "표시"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Show month dividers"
 msgstr "월 구분선 표시"
 
@@ -2973,7 +2981,7 @@ msgstr "더 보기"
 msgid "Sign in"
 msgstr "로그인"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:174
 msgid "Sign in automatically"
 msgstr "자동 로그인"
 
@@ -2985,7 +2993,7 @@ msgstr "이 서버 앞의 프록시를 통해 로그인합니다."
 msgid "Sign out"
 msgstr "로그아웃"
 
-#: web/lib/settingLabels.ts:29
+#: web/lib/settingLabels.ts:30
 msgid "Sign-in"
 msgstr "로그인"
 
@@ -2993,7 +3001,7 @@ msgstr "로그인"
 msgid "Sign-in expired. Try again."
 msgstr "로그인 시간이 만료되었습니다. 다시 시도해 주세요."
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/settingLabels.ts:65
 msgid "Skip stills without camera data"
 msgstr "카메라 정보 없는 사진 건너뛰기"
 
@@ -3029,7 +3037,7 @@ msgstr "앨범 정렬 기준"
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 재생되며, 음악 없음도 선택하면 무음이 됩니다."
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Source preparation workers"
 msgstr "소스 준비 작업자 수"
 
@@ -3037,11 +3045,15 @@ msgstr "소스 준비 작업자 수"
 msgid "South"
 msgstr "남반구"
 
+#: web/lib/settingLabels.ts:158
+msgid "Special combinations"
+msgstr "특별한 조합"
+
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "특별한 날"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:191
 msgid "Special days per year"
 msgstr "연간 특별한 날 수"
 
@@ -3093,15 +3105,15 @@ msgstr "이야기"
 msgid "Streaming video assembly..."
 msgstr "동영상을 스트리밍으로 조립하는 중…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:223
 msgid "Strict sharing"
 msgstr "엄격한 공유"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Structured output"
 msgstr "구조화된 출력"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Style mode"
 msgstr "스타일 모드"
 
@@ -3367,15 +3379,15 @@ msgstr "이 인물들은 최근 두 개의 인물 추억에 등장합니다."
 msgid "Thin"
 msgstr "쓸 수 있는 소재가 적음"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:222
 msgid "Thin model layer"
 msgstr "얇은 모델 계층"
 
-#: web/lib/settingLabels.ts:106
+#: web/lib/settingLabels.ts:107
 msgid "Thinking"
 msgstr "생각"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking parameters"
 msgstr "생각 매개변수"
 
@@ -3399,11 +3411,11 @@ msgstr ""
 msgid "Thumbnail cache"
 msgstr "썸네일 캐시"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Thumbnail cache size (MB)"
 msgstr "썸네일 캐시 크기(MB)"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
 msgid "Tier"
 msgstr "티어"
 
@@ -3411,8 +3423,8 @@ msgstr "티어"
 msgid "Time not known yet"
 msgstr "시간을 아직 알 수 없음"
 
-#: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:228
 msgid "Timeout (seconds)"
 msgstr "제한 시간(초)"
 
@@ -3432,7 +3444,7 @@ msgstr "타이틀 화면"
 msgid "Title style"
 msgstr "제목 스타일"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Titles written by the model"
 msgstr "모델이 쓰는 제목"
 
@@ -3452,7 +3464,7 @@ msgstr "검사를 통과하지 못한 소재를 대신합니다."
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "모델이 이 이야기에서 뺀 소재를 대신합니다."
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Transition"
 msgstr "전환 효과"
 
@@ -3460,15 +3472,15 @@ msgstr "전환 효과"
 msgid "Transition Style"
 msgstr "전환 스타일"
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/settingLabels.ts:57
 msgid "Transition duration"
 msgstr "전환 효과 길이"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Triage"
 msgstr "선별"
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Trigger token"
 msgstr "트리거 토큰"
 
@@ -3484,7 +3496,7 @@ msgstr "여행 감지에 실패했습니다."
 msgid "Trips"
 msgstr "여행"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:180
 msgid "Trusted proxies"
 msgstr "신뢰하는 프록시"
 
@@ -3526,7 +3538,7 @@ msgstr "다음 명령으로 업데이트:"
 msgid "Updated {when}"
 msgstr "{when} 업데이트됨"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:28
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
 msgid "Updates"
 msgstr "업데이트"
 
@@ -3575,7 +3587,7 @@ msgstr "Immich에 업로드 중…"
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "라이브러리에 등록된 이름을 정확히 쓰세요. 각 소재가 이 조건에 맞아야 합니다. 이 조건은 위에서 선택한 이름을 대체합니다."
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Use the language model"
 msgstr "언어 모델 사용"
 
@@ -3587,11 +3599,11 @@ msgstr "대신 이 소재 사용"
 msgid "Use this track"
 msgstr "이 트랙 사용"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:178
 msgid "User header"
 msgstr "사용자 헤더"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:167 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "사용자 이름"
 
@@ -3616,11 +3628,11 @@ msgstr "동영상"
 msgid "Video cache"
 msgstr "동영상 캐시"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache age (days)"
 msgstr "동영상 캐시 보관 기간(일)"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Video cache size (GB)"
 msgstr "동영상 캐시 크기(GB)"
 
@@ -3758,19 +3770,19 @@ msgstr "겨울"
 msgid "With"
 msgstr "상대"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:232
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:233
 msgid "WordNet URL"
 msgstr "WordNet URL"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Worker URL"
 msgstr "작업자 URL"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker token"
 msgstr "작업자 토큰"
 

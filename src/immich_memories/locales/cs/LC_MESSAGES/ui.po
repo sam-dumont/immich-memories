@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 09:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -72,16 +72,16 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "Klíč API"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "API URL"
 msgstr "Adresa URL API"
 
-#: web/lib/settingLabels.ts:49 web/lib/settingLabels.ts:104 web/lib/settingLabels.ts:124
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
+#: web/lib/settingLabels.ts:130
 msgid "API key"
 msgstr "Klíč API"
 
-#: web/lib/settingLabels.ts:50
+#: web/lib/settingLabels.ts:51
 msgid "API version"
 msgstr "Verze API"
 
@@ -122,7 +122,7 @@ msgstr "Přijímat přeposlaná a stažená média"
 msgid "Account owner"
 msgstr "Vlastník účtu"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:192
 msgid "Accounts"
 msgstr "Účty"
 
@@ -134,7 +134,7 @@ msgstr "Přidat"
 msgid "Add a relationship"
 msgstr "Přidat vztah"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
 msgid "Add date overlay"
 msgstr "Překrýt obraz datem"
 
@@ -191,7 +191,7 @@ msgstr "Album „{album}“ se rozrostlo z {before} na {count} snímků"
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "Album „{album}“, výlet (počet dní: {days}), se rozrostl z {before} na {count} snímků"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
 msgid "Album name"
 msgstr "Název alba"
 
@@ -212,23 +212,23 @@ msgstr "Všichni vybraní"
 msgid "All pictures"
 msgstr "Všechny snímky"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:221
 msgid "Allow model downloads"
 msgstr "Povolit stahování modelů"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Allow plain HTTP"
 msgstr "Povolit nešifrované HTTP"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:177
 msgid "Allowed domains"
 msgstr "Povolené domény"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:176
 msgid "Allowed email addresses"
 msgstr "Povolené e-mailové adresy"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Allowed hosts"
 msgstr "Povolené servery"
 
@@ -241,7 +241,7 @@ msgstr "Zobrazit také snímky mimo tuto vzpomínku ({count})"
 msgid "Alternatives considered"
 msgstr "Zvažované alternativy"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Always reasons"
 msgstr "Vždy používá uvažování"
 
@@ -249,7 +249,7 @@ msgstr "Vždy používá uvažování"
 msgid "Analysis"
 msgstr "Analýza"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Animated background"
 msgstr "Animované pozadí"
 
@@ -261,7 +261,7 @@ msgstr ""
 "Nejprve výročí, potom ostatní dny. Plánovač navrhuje den pouze při jeho výročí. Zde můžete "
 "vybrat libovolný den z katalogu."
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:224
 msgid "Annotation database"
 msgstr "Databáze anotací"
 
@@ -304,7 +304,7 @@ msgstr ""
 "Vyžádá si z GitHubu veřejný seznam vydání. Požadavek se odešle až po kliknutí a neobsahuje "
 "údaje o této instalaci."
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:205
 msgid "Attach a thumbnail"
 msgstr "Přiložit miniaturu"
 
@@ -328,7 +328,7 @@ msgstr "Automaticky podle nastavení"
 msgid "Automatic (browser)"
 msgstr "Automaticky podle prohlížeče"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Automation"
 msgstr "Automatizace"
 
@@ -356,23 +356,23 @@ msgstr "Zpět na běhy"
 msgid "Back to the cut"
 msgstr "Zpět ke střihu"
 
-#: web/lib/settingLabels.ts:94
+#: web/lib/settingLabels.ts:95
 msgid "Backend"
 msgstr "Backend"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:123
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
 msgid "Base URL"
 msgstr "Základní URL"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch maximum wait (minutes)"
 msgstr "Nejdelší čekání na dávku (minuty)"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch minimum requests"
 msgstr "Minimální počet požadavků v dávce"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Batch mode"
 msgstr "Dávkový režim"
 
@@ -410,7 +410,7 @@ msgstr "Procházet všechny dostupné záběry"
 msgid "Building editorial cards"
 msgstr "Příprava podkladů pro střih"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:175
 msgid "Button text"
 msgstr "Text tlačítka"
 
@@ -434,31 +434,31 @@ msgstr "Zrušeno"
 msgid "Candidate key"
 msgstr "Klíč kandidáta"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:213
 msgid "Caption API key"
 msgstr "Klíč API pro popisky"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:211
 msgid "Caption base URL"
 msgstr "Základní URL pro popisky"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Caption clips with their place"
 msgstr "Uvádět v popiscích klipů místo pořízení"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:215
 msgid "Caption concurrency"
 msgstr "Počet souběžných požadavků na popisky"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:212
 msgid "Caption model"
 msgstr "Model pro popisky"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:210
 msgid "Caption provider"
 msgstr "Poskytovatel popisků"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:214
 msgid "Caption timeout (seconds)"
 msgstr "Časový limit pro popisky (sekundy)"
 
@@ -483,7 +483,7 @@ msgstr "Ověřit způsobilost"
 msgid "Check for updates"
 msgstr "Zkontrolovat aktualizace"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:163
 msgid "Check for updates daily"
 msgstr "Denně kontrolovat aktualizace"
 
@@ -589,11 +589,11 @@ msgstr "Zrušit toto pozastavení?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Počet položek smazaných z mezipaměti {cache}: {count}."
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:171
 msgid "Client ID"
 msgstr "ID klienta"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:172
 msgid "Client secret"
 msgstr "Tajný klíč klienta"
 
@@ -605,11 +605,11 @@ msgstr "Schránka není dostupná. Označte zprávu níže a zkopírujte ji."
 msgid "Clips prepared"
 msgstr "Připravené klipy"
 
-#: web/lib/settingLabels.ts:72
+#: web/lib/settingLabels.ts:73
 msgid "Codec"
 msgstr "Kodek"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec policy"
 msgstr "Pravidla pro výběr kodeku"
 
@@ -661,7 +661,7 @@ msgstr "Připojeno jako {name}"
 msgid "Considered by the model"
 msgstr "Model posuzoval tento záběr"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Constant rate factor"
 msgstr "Faktor konstantní kvality"
 
@@ -669,7 +669,7 @@ msgstr "Faktor konstantní kvality"
 msgid "Contact sheet"
 msgstr "Arch náhledů"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:183 web/lib/settingLabels.ts:206
 msgid "Cooldown (hours)"
 msgstr "Odstup mezi běhy (hodiny)"
 
@@ -735,7 +735,7 @@ msgstr "Střih"
 msgid "Cut contact sheet"
 msgstr "Arch náhledů střihu"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:182
 msgid "Daily at"
 msgstr "Denně v"
 
@@ -743,11 +743,11 @@ msgstr "Denně v"
 msgid "Database"
 msgstr "Databáze"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Database URL"
 msgstr "URL databáze"
 
-#: web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:85
 msgid "Database file"
 msgstr "Soubor databáze"
 
@@ -763,7 +763,7 @@ msgstr "Den (MM-DD)"
 msgid "Decided while cutting"
 msgstr "Rozhodne se při střihu"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Decode on the GPU"
 msgstr "Dekódovat na GPU"
 
@@ -775,7 +775,7 @@ msgstr "Výchozí"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Film byl doručen do Immich. Místní soubor byl smazán kvůli úspoře místa."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Ukázkový režim"
 
@@ -795,43 +795,43 @@ msgstr "Popisování snímků"
 msgid "Descriptions not requested"
 msgstr "Popisy nebyly vyžádány"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:197
 msgid "Detect a person's month"
 msgstr "Hledat měsíční přehledy jednotlivých osob"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:196
 msgid "Detect albums"
 msgstr "Hledat alba"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:190
 msgid "Detect bursts of activity"
 msgstr "Hledat období zvýšené aktivity"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:193
 msgid "Detect groups"
 msgstr "Hledat skupiny"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:195
 msgid "Detect holidays"
 msgstr "Hledat svátky"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:186
 msgid "Detect months"
 msgstr "Hledat měsíce"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:189
 msgid "Detect person spotlights"
 msgstr "Hledat příležitosti pro portréty osob"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:194
 msgid "Detect seasons"
 msgstr "Hledat roční období"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:188
 msgid "Detect trips"
 msgstr "Hledat výlety"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:187
 msgid "Detect years"
 msgstr "Hledat roky"
 
@@ -839,11 +839,11 @@ msgstr "Hledat roky"
 msgid "Detecting trips from GPS data..."
 msgstr "Hledání výletů podle údajů GPS…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:217
 msgid "Detector Python"
 msgstr "Python pro detektory"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:218
 msgid "Detector cache folder"
 msgstr "Složka mezipaměti detektoru"
 
@@ -892,7 +892,7 @@ msgstr "Stáhnout modely"
 msgid "Download report"
 msgstr "Stáhnout zprávu"
 
-#: web/lib/settingLabels.ts:60
+#: web/lib/settingLabels.ts:61
 msgid "Download workers"
 msgstr "Počet procesů pro stahování"
 
@@ -940,7 +940,7 @@ msgstr ""
 "Vychází z potvrzených vztahů. Tečkovaná čára označuje návrh. Potvrdíte jej zaškrtnutím. "
 "Kliknutím na osobu otevřete její kartu."
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Duration per photo"
 msgstr "Doba zobrazení fotky"
 
@@ -991,11 +991,11 @@ msgstr "Střih vzpomínky: kontrola vhodnosti {pictures} snímků pro rodinu"
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Střih vzpomínky: k posouzení jde {pictures} snímků"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Editorial"
 msgstr "Střihová skladba"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Editorial runs size (GB)"
 msgstr "Velikost dat střihu (GB)"
 
@@ -1011,6 +1011,10 @@ msgstr "Výběr záběrů je dokončen"
 msgid "Editorial selection failed"
 msgstr "Výběr záběrů se nezdařil"
 
+#: web/lib/settingLabels.ts:27
+msgid "Effects"
+msgstr "Efekty"
+
 #: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "Střídmý elegantní styl"
@@ -1023,26 +1027,26 @@ msgstr "Při výběru tohoto záběru připadaly v úvahu i tyto možnosti. Otev
 msgid "Eligible. No video was generated."
 msgstr "Podmínky jsou splněny. Video nebylo vytvořeno."
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:179
 msgid "Email header"
 msgstr "Hlavička s e-mailovou adresou"
 
-#: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
+#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:164 web/lib/settingLabels.ts:181 web/lib/settingLabels.ts:201
 msgid "Enabled"
 msgstr "Zapnuto"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:207
 msgid "Encoder"
 msgstr "Kodér"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:208
 msgid "Encoder URL"
 msgstr "URL kodéru"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Encoder preset"
 msgstr "Předvolba kodéru"
 
@@ -1107,7 +1111,7 @@ msgstr ""
 msgid "Every trip of the year"
 msgstr "Každý výlet v roce"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Excluded file name patterns"
 msgstr "Vyloučené vzory názvů souborů"
 
@@ -1119,11 +1123,11 @@ msgstr "Experimentální"
 msgid "Expression"
 msgstr "Výraz"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:199
 msgid "Extra holidays"
 msgstr "Další svátky"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Extra parameters"
 msgstr "Další parametry"
 
@@ -1142,15 +1146,15 @@ msgstr ""
 "druhý je skoro prázdný. Samotné počty nic nevypovídají. Záznamy můžete v Immich sloučit nebo "
 "je ponechat oddělené."
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:227
 msgid "Facts base URL"
 msgstr "Základní URL služby pro zjišťování údajů"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:229
 msgid "Facts concurrency"
 msgstr "Počet souběžných požadavků na zjištění údajů"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Fade color"
 msgstr "Barva prolínání"
 
@@ -1158,7 +1162,7 @@ msgstr "Barva prolínání"
 msgid "Failed"
 msgstr "Selhalo"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:231
 msgid "Fall back to this machine"
 msgstr "V případě selhání použít tento počítač"
 
@@ -1192,7 +1196,7 @@ msgstr "Načítání náhledů videoklipů"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Vyhovuje méně než 12 snímků. Film bude krátký."
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film date"
 msgstr "Datum filmu"
 
@@ -1200,11 +1204,11 @@ msgstr "Datum filmu"
 msgid "Film defaults"
 msgstr "Výchozí nastavení filmu"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Film language"
 msgstr "Jazyk filmu"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Film tags"
 msgstr "Štítky filmu"
 
@@ -1224,7 +1228,7 @@ msgstr "Najít album"
 msgid "Finding faces"
 msgstr "Hledání obličejů"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "First names only"
 msgstr "Pouze křestní jména"
 
@@ -1232,27 +1236,27 @@ msgstr "Pouze křestní jména"
 msgid "Fit with bars"
 msgstr "Přizpůsobit s pruhy"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Flash service URL"
 msgstr "URL služby Flash"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service key"
 msgstr "Klíč služby Flash"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
 msgid "Folder"
 msgstr "Složka"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
 msgid "Format"
 msgstr "Formát"
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Forwarded copies when short"
 msgstr "Při nedostatku záběrů použít přeposlané kopie"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/settingLabels.ts:36
 msgid "Free text"
 msgstr "Volný text"
 
@@ -1299,7 +1303,7 @@ msgstr "Pro prarodiče, sourozence nebo rodinný chat. Soukromé okamžiky se vy
 msgid "Grouped condition"
 msgstr "Skupinová podmínka"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "HDR mode"
 msgstr "Režim HDR"
 
@@ -1315,9 +1319,13 @@ msgstr "Ostrý střih"
 msgid "Hardware"
 msgstr "Hardware"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:216
 msgid "Head bundle"
 msgstr "Sada detektorů"
+
+#: web/lib/settingLabels.ts:159
+msgid "Heavy effects"
+msgstr "Náročné efekty"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
@@ -1345,15 +1353,15 @@ msgstr "Vysoká"
 msgid "Holiday"
 msgstr "Svátek"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home latitude"
 msgstr "Zeměpisná šířka domova"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home longitude"
 msgstr "Zeměpisná délka domova"
 
-#: web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:42
 msgid "Host"
 msgstr "Hostitel"
 
@@ -1432,7 +1440,7 @@ msgstr "Immich přestal odpovídat: čekání, {waited} z nejvýše {limit} min"
 msgid "Immich unreachable"
 msgstr "Immich je nedostupný"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Import from"
 msgstr "Importovat z"
 
@@ -1458,7 +1466,7 @@ msgstr "V sestřihu v {time}: {reason}"
 msgid "In the film"
 msgstr "Ve filmu"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Zahrnout Live Photos"
 
@@ -1470,11 +1478,11 @@ msgstr "Zahrnout popisky označených fotek"
 msgid "Include photos"
 msgstr "Zahrnout fotky"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:200
 msgid "Include shared albums"
 msgstr "Zahrnout sdílená alba"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Inference"
 msgstr "Inference"
 
@@ -1490,7 +1498,7 @@ msgstr "Přerušeno"
 msgid "Invalid username or password"
 msgstr "Neplatné uživatelské jméno nebo heslo"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:170
 msgid "Issuer URL"
 msgstr "URL vydavatele"
 
@@ -1507,7 +1515,7 @@ msgstr "Jen pro nás"
 msgid "Keep apart"
 msgstr "Ponechat odděleně"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Keep downloaded videos"
 msgstr "Ponechat stažená videa"
 
@@ -1540,7 +1548,7 @@ msgstr "Na šířku"
 msgid "Language model"
 msgstr "Jazykový model"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Language model size"
 msgstr "Velikost jazykového modelu"
 
@@ -1553,11 +1561,11 @@ msgstr "Poslední naměřený pokrok před {amount}."
 msgid "Later"
 msgstr "Později"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:225
 msgid "Laya checkpoint"
 msgstr "Kontrolní bod Laya"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:226
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
 
@@ -1618,19 +1626,19 @@ msgstr "Živé aktualizace byly odpojeny. Kontroluje se uložený stav úlohy."
 msgid "Loading your config warned about these keys:"
 msgstr "Při načítání konfigurace se objevila upozornění pro tyto klíče:"
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local context size"
 msgstr "Velikost kontextu místního modelu"
 
-#: web/lib/settingLabels.ts:121
+#: web/lib/settingLabels.ts:122
 msgid "Local music folder"
 msgstr "Místní složka s hudbou"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Local server"
 msgstr "Místní server"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local vision projector"
 msgstr "Projekční modul místního obrazového modelu"
 
@@ -1643,7 +1651,7 @@ msgstr "Karta místa {index} z {count}"
 msgid "Log"
 msgstr "Protokol"
 
-#: web/lib/settingLabels.ts:67
+#: web/lib/settingLabels.ts:68
 msgid "Longest source video (seconds)"
 msgstr "Nejdelší zdrojové video (sekundy)"
 
@@ -1691,7 +1699,7 @@ msgstr "Ručně"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "Ruční a automatické běhy včetně neúspěšných. Otevřením běhu zobrazíte střih a dobu zpracování."
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:162
 msgid "Map tiles"
 msgstr "Mapové dlaždice"
 
@@ -1699,11 +1707,11 @@ msgstr "Mapové dlaždice"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Označeno jako Nikdy nepoužít. Zaškrtnutím snímek zahrnete do této verze."
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:220
 msgid "Marqo ONNX URL"
 msgstr "URL modelu Marqo ONNX"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:219
 msgid "Marqo ONNX model"
 msgstr "Model Marqo ONNX"
 
@@ -1711,15 +1719,15 @@ msgstr "Model Marqo ONNX"
 msgid "Match the sources"
 msgstr "Podle zdrojových záběrů"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:185
 msgid "Maximum delivery attempts"
 msgstr "Maximální počet pokusů o doručení"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Maximum gap (days)"
 msgstr "Největší mezera (dny)"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Maximum tokens parameter"
 msgstr "Parametr pro maximální počet tokenů"
 
@@ -1756,15 +1764,15 @@ msgstr "Vzpomínka"
 msgid "Memory type"
 msgstr "Typ vzpomínky"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum distance (km)"
 msgstr "Minimální vzdálenost (km)"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum duration (days)"
 msgstr "Minimální délka (dny)"
 
-#: web/lib/settingLabels.ts:76
+#: web/lib/settingLabels.ts:77
 msgid "Minimum free space (GB)"
 msgstr "Minimální volné místo (GB)"
 
@@ -1780,11 +1788,11 @@ msgstr "Míchání zvuku…"
 msgid "Mixing music..."
 msgstr "Míchání hudby…"
 
-#: web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:128
 msgid "Mode"
 msgstr "Režim"
 
-#: web/lib/settingLabels.ts:100
+#: web/lib/settingLabels.ts:101
 msgid "Model"
 msgstr "Model"
 
@@ -1808,7 +1816,7 @@ msgstr "Stav modelu se nepodařilo ověřit."
 msgid "Model suggestion"
 msgstr "Návrh modelu"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Model variant"
 msgstr "Varianta modelu"
 
@@ -1829,7 +1837,7 @@ msgstr "Předěl měsíce {index} z {count}"
 msgid "Monthly Highlights"
 msgstr "To nejlepší z měsíce"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:198
 msgid "Months to backfill"
 msgstr "Počet měsíců ke zpětnému doplnění"
 
@@ -1861,7 +1869,7 @@ msgstr "Hudba je připravená"
 msgid "Music service failed; trying the next service"
 msgstr "Hudební služba selhala, zkouší se další"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Music upload quota (MB)"
 msgstr "Limit pro nahrávání hudby (MB)"
 
@@ -1885,7 +1893,7 @@ msgstr "Spojování obrazu a zvuku do výsledného souboru…"
 msgid "Name"
 msgstr "Jméno"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "Native sharing"
 msgstr "Nativní sdílení"
 
@@ -1893,7 +1901,7 @@ msgstr "Nativní sdílení"
 msgid "Needs preparation"
 msgstr "Vyžaduje přípravu"
 
-#: web/lib/settingLabels.ts:27
+#: web/lib/settingLabels.ts:28
 msgid "Network"
 msgstr "Síť"
 
@@ -2032,7 +2040,7 @@ msgstr "Žádný film z měsíce: poslední ukončený měsíc už film má"
 msgid "No month film: the last completed month has no pictures"
 msgstr "Žádný film z měsíce: poslední ukončený měsíc nemá snímky"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
 msgid "No music"
 msgstr "Bez hudby"
 
@@ -2262,19 +2270,19 @@ msgstr "Poznámky"
 msgid "Nothing recorded yet."
 msgstr "Zatím nebylo nic zaznamenáno."
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:202
 msgid "Notification URLs"
 msgstr "URL pro oznámení"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Notifications"
 msgstr "Oznámení"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:204
 msgid "Notify on failure"
 msgstr "Upozornit při selhání"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:203
 msgid "Notify on success"
 msgstr "Upozornit při úspěchu"
 
@@ -2282,7 +2290,7 @@ msgstr "Upozornit při úspěchu"
 msgid "OK"
 msgstr "OK"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Offload to the CPU"
 msgstr "Přenést výpočty na CPU"
 
@@ -2396,11 +2404,11 @@ msgstr "Celkový zbývající čas zatím nelze odhadnout."
 msgid "Owner of {account}"
 msgstr "Vlastník účtu {account}"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Parameters to drop"
 msgstr "Parametry k vynechání"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Parameters without thinking"
 msgstr "Parametry bez uvažování"
 
@@ -2409,7 +2417,7 @@ msgstr "Parametry bez uvažování"
 msgid "Passed {stages}"
 msgstr "Dokončené fáze: {stages}"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Heslo"
 
@@ -2495,11 +2503,11 @@ msgstr "Snímky s osobami"
 msgid "Pictures: {count}"
 msgstr "Počet snímků: {count}"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:160
 msgid "Place lookup"
 msgstr "Vyhledávání míst"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup URL"
 msgstr "URL pro vyhledávání míst"
 
@@ -2516,7 +2524,7 @@ msgstr "Zadejte URL i klíč API"
 msgid "Pool"
 msgstr "Dostupné záběry"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Port"
 msgstr "Port"
 
@@ -2540,11 +2548,11 @@ msgstr "Připravit snímky"
 msgid "Prepare selected clips"
 msgstr "Připravit vybrané klipy"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:184
 msgid "Prepare the library after the film (hours)"
 msgstr "Příprava knihovny po filmu (hodiny)"
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Prepared source cache size (GB)"
 msgstr "Velikost mezipaměti připravených zdrojů (GB)"
 
@@ -2577,7 +2585,7 @@ msgstr "Příprava dostupných záběrů"
 msgid "Preparing the render"
 msgstr "Příprava vykreslování"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:39
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
 msgid "Preset"
 msgstr "Předvolba"
 
@@ -2605,7 +2613,7 @@ msgstr "Soukromý režim: rozostřit všechny snímky a zamaskovat jména"
 msgid "Processed"
 msgstr "Zpracováno"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:230
 msgid "Producers"
 msgstr "Zdroje údajů"
 
@@ -2613,11 +2621,11 @@ msgstr "Zdroje údajů"
 msgid "Progress"
 msgstr "Průběh"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:209
 msgid "Provider"
 msgstr "Poskytovatel"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:169 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Veřejná URL"
 
@@ -2625,7 +2633,7 @@ msgstr "Veřejná URL"
 msgid "Put it back"
 msgstr "Vrátit zpět"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
 msgid "Quality"
 msgstr "Kvalita"
 
@@ -2633,7 +2641,7 @@ msgstr "Kvalita"
 msgid "Random"
 msgstr "Náhodně"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Reader concurrency"
 msgstr "Počet souběžných požadavků na model"
 
@@ -2738,7 +2746,7 @@ msgstr "Vykreslit film"
 msgid "Render worker"
 msgstr "Vykreslovací proces"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Repetition penalty"
 msgstr "Penalizace opakování"
 
@@ -2758,7 +2766,7 @@ msgstr "Znovu prohledat"
 msgid "Rescan the library"
 msgstr "Znovu prohledat knihovnu"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
 msgid "Resolution"
 msgstr "Rozlišení"
 
@@ -2917,7 +2925,7 @@ msgstr "Uloženo do databáze"
 msgid "Saved to: {output_path}"
 msgstr "Uloženo do: {output_path}"
 
-#: web/lib/settingLabels.ts:54
+#: web/lib/settingLabels.ts:55
 msgid "Scale mode"
 msgstr "Režim změny velikosti"
 
@@ -2929,11 +2937,11 @@ msgstr "Režim změny velikosti"
 msgid "Scheduled"
 msgstr "Naplánováno"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Schema"
 msgstr "Schéma"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:173
 msgid "Scope"
 msgstr "Rozsah"
 
@@ -2954,7 +2962,7 @@ msgstr ""
 "Pro uložení tajných údajů zde nastavte {name}. Můžete je také ponechat v prostředí nebo v "
 "souboru config.yaml."
 
-#: web/lib/settingLabels.ts:44
+#: web/lib/settingLabels.ts:45
 msgid "Secure cookies"
 msgstr "Zabezpečené cookies"
 
@@ -2962,7 +2970,7 @@ msgstr "Zabezpečené cookies"
 msgid "Select pictures"
 msgstr "Vybrat snímky"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Send image detail"
 msgstr "Odesílat úroveň detailu obrázku"
 
@@ -2974,11 +2982,11 @@ msgstr "Oddělování zvukových stop"
 msgid "Server"
 msgstr "Server"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Server URL"
 msgstr "URL serveru"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:166
 msgid "Session length (hours)"
 msgstr "Délka relace (hodiny)"
 
@@ -3001,7 +3009,7 @@ msgstr "Nastavení"
 msgid "Shareable"
 msgstr "Ke sdílení"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Sharing level"
 msgstr "Úroveň sdílení"
 
@@ -3009,7 +3017,7 @@ msgstr "Úroveň sdílení"
 msgid "Show"
 msgstr "Zobrazit"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Show month dividers"
 msgstr "Zobrazit předěly měsíců"
 
@@ -3022,7 +3030,7 @@ msgstr "Zobrazit více"
 msgid "Sign in"
 msgstr "Přihlásit se"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:174
 msgid "Sign in automatically"
 msgstr "Přihlásit se automaticky"
 
@@ -3034,7 +3042,7 @@ msgstr "Přihlaste se přes proxy před tímto serverem."
 msgid "Sign out"
 msgstr "Odhlásit se"
 
-#: web/lib/settingLabels.ts:29
+#: web/lib/settingLabels.ts:30
 msgid "Sign-in"
 msgstr "Přihlášení"
 
@@ -3042,7 +3050,7 @@ msgstr "Přihlášení"
 msgid "Sign-in expired. Try again."
 msgstr "Platnost přihlášení vypršela. Zkuste to znovu."
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/settingLabels.ts:65
 msgid "Skip stills without camera data"
 msgstr "Přeskočit fotky bez údajů o fotoaparátu"
 
@@ -3080,7 +3088,7 @@ msgstr ""
 "Zvuk zaznamenaný ve videích a Live Photos. Vypnutím zůstane jen hudba. Pro úplné ticho "
 "vyberte také Bez hudby."
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Source preparation workers"
 msgstr "Počet procesů pro přípravu zdrojů"
 
@@ -3088,11 +3096,15 @@ msgstr "Počet procesů pro přípravu zdrojů"
 msgid "South"
 msgstr "Jih"
 
+#: web/lib/settingLabels.ts:158
+msgid "Special combinations"
+msgstr "Zvláštní kombinace"
+
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "Významný den"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:191
 msgid "Special days per year"
 msgstr "Počet významných dnů za rok"
 
@@ -3146,15 +3158,15 @@ msgstr "Příběhy"
 msgid "Streaming video assembly..."
 msgstr "Průběžné sestavování videa…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:223
 msgid "Strict sharing"
 msgstr "Přísná pravidla sdílení"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Structured output"
 msgstr "Strukturovaný výstup"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Style mode"
 msgstr "Režim stylu"
 
@@ -3422,15 +3434,15 @@ msgstr "Tyto osoby se objevují v posledních dvou vzpomínkách o lidech."
 msgid "Thin"
 msgstr "Omezená"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:222
 msgid "Thin model layer"
 msgstr "Omezené využití modelu"
 
-#: web/lib/settingLabels.ts:106
+#: web/lib/settingLabels.ts:107
 msgid "Thinking"
 msgstr "Uvažování"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking parameters"
 msgstr "Parametry uvažování"
 
@@ -3454,11 +3466,11 @@ msgstr ""
 msgid "Thumbnail cache"
 msgstr "Mezipaměť miniatur"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Thumbnail cache size (MB)"
 msgstr "Velikost mezipaměti miniatur (MB)"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
 msgid "Tier"
 msgstr "Úroveň"
 
@@ -3466,8 +3478,8 @@ msgstr "Úroveň"
 msgid "Time not known yet"
 msgstr "Čas zatím není znám"
 
-#: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:228
 msgid "Timeout (seconds)"
 msgstr "Časový limit (sekundy)"
 
@@ -3487,7 +3499,7 @@ msgstr "Titulní obrazovky"
 msgid "Title style"
 msgstr "Styl titulků"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Titles written by the model"
 msgstr "Názvy vytvořené modelem"
 
@@ -3507,7 +3519,7 @@ msgstr "Nahradil snímek vyřazený při kontrole."
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Nahradil snímek, který model z tohoto příběhu odebral."
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Transition"
 msgstr "Přechod"
 
@@ -3515,15 +3527,15 @@ msgstr "Přechod"
 msgid "Transition Style"
 msgstr "Styl přechodu"
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/settingLabels.ts:57
 msgid "Transition duration"
 msgstr "Délka přechodu"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Triage"
 msgstr "Třídění"
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Trigger token"
 msgstr "Token pro spuštění"
 
@@ -3539,7 +3551,7 @@ msgstr "Hledání výletů se nezdařilo."
 msgid "Trips"
 msgstr "Výlety"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:180
 msgid "Trusted proxies"
 msgstr "Důvěryhodné proxy servery"
 
@@ -3581,7 +3593,7 @@ msgstr "Aktualizujte příkazem:"
 msgid "Updated {when}"
 msgstr "Aktualizováno {when}"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:28
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
 msgid "Updates"
 msgstr "Aktualizace"
 
@@ -3632,7 +3644,7 @@ msgstr ""
 "Použijte přesná jména z knihovny. Podmínce musí odpovídat každý snímek. Výraz nahradí výše "
 "uvedená jména."
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Use the language model"
 msgstr "Použít jazykový model"
 
@@ -3644,11 +3656,11 @@ msgstr "Použít tento snímek"
 msgid "Use this track"
 msgstr "Použít tuto skladbu"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:178
 msgid "User header"
 msgstr "Hlavička se jménem uživatele"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:167 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Uživatelské jméno"
 
@@ -3673,11 +3685,11 @@ msgstr "Video"
 msgid "Video cache"
 msgstr "Mezipaměť videí"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache age (days)"
 msgstr "Stáří mezipaměti videí (dny)"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Video cache size (GB)"
 msgstr "Velikost mezipaměti videí (GB)"
 
@@ -3819,19 +3831,19 @@ msgstr "Zima"
 msgid "With"
 msgstr "S"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:232
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:233
 msgid "WordNet URL"
 msgstr "URL služby WordNet"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Worker URL"
 msgstr "URL pracovního procesu"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker token"
 msgstr "Token pracovního procesu"
 

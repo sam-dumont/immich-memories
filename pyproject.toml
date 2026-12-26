@@ -677,6 +677,7 @@ containers = ["immich_memories.analysis"]
 # Top to bottom: composition, then the film's structure down to the model transport.
 layers = [
     "runtime",
+    "dynamic",
     "structure",
     "polish",
     "selection",

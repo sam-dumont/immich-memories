@@ -24,6 +24,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
     from immich_memories.processing.slot_timing import SlotTiming
+    from immich_memories.processing.unit_moments import UnitMoments
 
 __all__ = [
     "AssemblyClip",
@@ -179,6 +180,8 @@ class AssemblySettings:
     still_lengths: StillLengths | None = None
     # The same for a shared slot (#2468): every shot in it, its motion and its sound.
     slot_lengths: StillLengths | None = None
+    # The same for a unit of the film's dynamic plan.
+    unit_lengths: StillLengths | None = None
     # Recorded by the assembly engine: clips that decoded to no frame and left the
     # film, so the run's cut and its timeline can drop them too (#2824).
     undecodable_clips: list[AssemblyClip] = field(default_factory=list)
@@ -188,6 +191,8 @@ class AssemblySettings:
     # Recorded by the assembly engine: the stills that played in a dead clip's slot,
     # by the clip's asset, so the run's cut lists them instead of the motion.
     stood_in: dict[str, AssemblyClip] = field(default_factory=dict)
+    # Recorded the same way: the shots that played because their drawn unit gave no frame.
+    undrawn: dict[str, tuple[AssemblyClip, ...]] = field(default_factory=dict)
     # If provided, these override the automatic transition decisions:
     # one `join_policy` kind ("cut", "fade", "long_fade", "dip") per boundary
     predecided_transitions: list[str] | None = None
@@ -277,6 +282,12 @@ class AssemblyClip:
     # When a shared slot's cells come in, hold and leave: its caption shows only while they
     # hold, and the beat draws it again from this at its new length.
     slot_timing: SlotTiming | None = None
+    # A drawn unit of the film's dynamic plan: when its pictures come in and leave.
+    moments: UnitMoments | None = None
+    # The prepared shots a drawn unit stands for; they play when its file turns out broken.
+    instead: tuple[AssemblyClip, ...] = ()
+    # It shows only pictures the cut doesn't have: no shot of it, no date or place to caption.
+    extra: bool = False
 
 
 def get_rotation_filter(rotation: int) -> str:

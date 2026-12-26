@@ -571,6 +571,12 @@ these helper modules:
   (companion instead of a burst merge, missing components, timestamp trims, software after a
   failed hardware encode, SDR for an unreadable gain map) says so through
   `processing/preparation_fallbacks.py` where it decides, and is never banked
+- `generate_dynamic.py`: the render's side of the dynamic plan (`analysis/dynamic/`). It replays the
+  plan the cut kept, less what the settings switched off since, on the shots that reached assembly:
+  a unit that no longer fits or can't be drawn plays its own shots, the others stay. The music is
+  made for the film the plan makes (`planned_units`), and the beat pass draws each unit again at the
+  length and moments the song gives it. It draws no effect yet, so every film is its plain shots;
+  a missing or damaged plan and a render worker give the same film
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
 - `generate_shot_layout.py`: the run's shared slots (#2468), as selection decided and recorded them on
   each shot's `EditorialSelection.slot` (decided here only for a cut without them), laid out before preparation
@@ -630,6 +636,7 @@ module outside a stage imports only the modules that stage lists in its `__all__
 | Stage | What it does | Entry modules |
 |---|---|---|
 | `runtime` | Composition: `SmartPipeline`, `build_smart_pipeline`, the production ports and backend | `smart_pipeline`, `composition`, `plan` |
+| `dynamic` | The step after selection: a settled cut becomes a plan of units; empty so far | `step`, `units`, `fit` |
 | `structure` | The structure planner and the passes a settled cut goes through | `planner`, `finishing`, `cut_invariants` |
 | `polish` | The thin model layer over a rules draft | `layer`, `block_votes` |
 | `selection` | Funded stories become admitted carriers: votes, standing, look-alikes, depth, trim | `story_planner`, `picture_admission` |
@@ -732,9 +739,20 @@ src/immich_memories/
 │   │   ├── plan.py             # Small production seam for an editorial planner to choose the finished cut.
 │   │   ├── ports.py            # Replaceable production edges for the store-backed editorial planner.
 │   │   ├── progress.py         # Elapsed time for one editorial run, as the CLI and UI displays read it.
+│   │   ├── settled_cut.py      # The projected cut as the dynamic step reads it, at the lengths the render plays
 │   │   ├── smart_pipeline.py   # SmartPipeline: run_editorial_source() is the production entry
 │   │   ├── source_route.py     # Metadata demand and exact render projection for the production editorial route.
 │   │   └── workprint.py        # Conserved chronological workprint for the production Structure pass.
+│   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run) over the settled cut. No effect exists yet.
+│   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
+│   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
+│   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
+│   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
+│   │   ├── rules.py            # Cards, dates and least times a unit must respect
+│   │   ├── saved.py            # The plan in the run folder: dynamic-plan.private.json
+│   │   ├── step.py             # DynamicStep: unit makers over a settled cut, the film's seed, the settings that switch them
+│   │   ├── timing.py           # The planned beat, and how much longer a film may run for its groups
+│   │   └── units.py            # DynamicPlan and its format, `dynamic-plan-v1`
 │   ├── structure/              # The film's structure, planned and finished: the pass that turns material into a cut.
 │   │   ├── carrier_projection.py # Whether a carrier row can render from its source media, asked before the film finalizes.
 │   │   ├── cut_invariants.py   # One check of the finished cut against every pass's promise (seat, favourite, eras, Live motion, holds, order); changes nothing
@@ -1036,6 +1054,8 @@ src/immich_memories/
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
 │   ├── beat_cuts.py            # joins moved onto the music's beat
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
+│   ├── drawn_file.py           # whether a file just drawn plays for as long as it says
+│   ├── unit_moments.py         # what happens inside a unit of the dynamic plan, on the song's beats
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── shot_layout.py          # shared slots: neighbouring shots of the canvas's other shape, two or three to a canvas, at most one page in six, and their cells
 │   ├── shot_faces.py           # where a shot's faces sit, read once per run for the shots that could share a slot
@@ -1634,7 +1654,8 @@ src/immich_memories/
 │   ├── sources.py              # describe_settings(): every leaf key's value (secrets masked), source and exact override
 │   ├── presets.py              # Named presets (`preset: fast`) that fill several knobs at once
 │   ├── tiers.py                # One resolved product tier: reader, preparation producers, Laya
-│   ├── unsupported.py          # Keys out of the documented config (tier-owned, internal, merged, moved, ignored): warned until 2.0
+│   ├── unsupported.py          # Keys out of the documented config (tier-owned, internal, merged, moved, ignored): warned until 2.0;
+│   │                           # UPCOMING: read from every source, offered on no page until something acts on them
 │   ├── compute.py              # Inference capability discovery, separate from video encoding
 │   ├── endpoint_policy.py      # Local-address policy for operator-configured service endpoints
 │   ├── load_warnings.py        # The warnings a config load gives, collected for the Settings page
@@ -1671,6 +1692,7 @@ src/immich_memories/
 ├── generate_music_first.py     # Music made before the film is drawn, and its beats
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
 ├── generate_canvas.py          # The one pixel canvas a render uses, its automatic orientation read from the cut
+├── generate_dynamic.py         # Which of a cut's planned units the render draws, and for how long
 ├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
 ├── generate_progress.py        # Adapters from pipeline progress to caller-supplied callbacks

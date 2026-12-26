@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from itertools import pairwise
 from pathlib import Path
 
 from immich_memories.ending_timing import ending_borrow
@@ -48,6 +49,20 @@ class _PreviewCards:
         frame_progress: Callable[[int, int], None] | None = None,
     ) -> GeneratedScreen:
         return GeneratedScreen(Path(), seconds, "location")
+
+
+def cards_before(clips: list[AssemblyClip], titles: TitleScreenSettings | None) -> dict[str, str]:
+    """The month, year or place card right before each clip that has one, both by asset id."""
+    if titles is None or not titles.enabled:
+        return {}
+    sequence = TitleDividerPlanner(_PreviewCards(), titles).select_divider_strategy(
+        clips.copy(), None, titles.memory_type == "trip"
+    )
+    return {
+        after.asset_id: before.asset_id
+        for before, after in pairwise(sequence)
+        if before.is_title_screen and not after.is_title_screen
+    }
 
 
 def _open_with_title(sequence: list[AssemblyClip], duration: float, deblurs: bool) -> None:

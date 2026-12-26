@@ -745,7 +745,7 @@ def _temp_clip_paths(assembly_clips: list[AssemblyClip]) -> list[Path]:
 
     scratch = private_temp_dir("clips")
     # A shared slot's own shots were cut there too (#2468).
-    shots = [shot for clip in assembly_clips for shot in (clip, *clip.cells)]
+    shots = [shot for clip in assembly_clips for shot in (clip, *clip.cells, *clip.instead)]
     return [shot.path for shot in shots if shot.path.is_relative_to(scratch) and shot.path.exists()]
 
 
@@ -799,6 +799,7 @@ def cleanup_temp_dirs(output_dir: Path) -> None:
         ".source_preparation",
         ".music-first",
         ".on-beat",
+        ".dynamic",
         "photos",
     ):
         path = output_dir / subdir

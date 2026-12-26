@@ -29,6 +29,7 @@ from immich_memories.config.models.automation import (
     UploadConfig,
 )
 from immich_memories.config.models.editorial import EditorialConfig
+from immich_memories.config.models.effects import EffectsConfig
 from immich_memories.config.models.free_text import FreeTextConfig
 from immich_memories.config.models.inference import InferenceConfig
 from immich_memories.config.models.llm import LLMConfig  # noqa: F401
@@ -361,7 +362,7 @@ class Config(BaseSettings):
 
     Config tiers (YAML layout; not the product `tier`, which picks basic, gpu or full):
       Tier 1 (top level): tier, immich, defaults, output, audio, title_screens,
-                           cache, database, upload, trips, photos
+                           cache, database, upload, trips, photos, effects
       Tier 2 (advanced:):  analysis, hardware, llm, musicgen, ace_step, server, auth,
                            automation, notifications, triage, editorial, inference, free_text
 
@@ -428,6 +429,7 @@ class Config(BaseSettings):
     upload: UploadConfig = Field(default_factory=UploadConfig)
     photos: PhotoConfig = Field(default_factory=PhotoConfig)
     trips: TripsConfig = Field(default_factory=TripsConfig)
+    effects: EffectsConfig = Field(default_factory=EffectsConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     updates: UpdatesConfig = Field(default_factory=UpdatesConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)

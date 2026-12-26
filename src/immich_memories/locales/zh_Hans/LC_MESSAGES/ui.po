@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 09:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -68,16 +68,16 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "API 密钥"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "API URL"
 msgstr "API URL"
 
-#: web/lib/settingLabels.ts:49 web/lib/settingLabels.ts:104 web/lib/settingLabels.ts:124
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
+#: web/lib/settingLabels.ts:130
 msgid "API key"
 msgstr "API 密钥"
 
-#: web/lib/settingLabels.ts:50
+#: web/lib/settingLabels.ts:51
 msgid "API version"
 msgstr "API 版本"
 
@@ -118,7 +118,7 @@ msgstr "接受转发和下载的媒体"
 msgid "Account owner"
 msgstr "账户所有者"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:192
 msgid "Accounts"
 msgstr "账户"
 
@@ -130,7 +130,7 @@ msgstr "添加"
 msgid "Add a relationship"
 msgstr "添加关系"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
 msgid "Add date overlay"
 msgstr "显示日期"
 
@@ -187,7 +187,7 @@ msgstr "相册“{album}”，素材从 {before} 个增加到 {count} 个"
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "相册“{album}”，{days} 天的旅行，素材从 {before} 个增加到 {count} 个"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
 msgid "Album name"
 msgstr "相册名称"
 
@@ -208,23 +208,23 @@ msgstr "所有选中的人物"
 msgid "All pictures"
 msgstr "全部素材"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:221
 msgid "Allow model downloads"
 msgstr "允许下载模型"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Allow plain HTTP"
 msgstr "允许明文 HTTP"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:177
 msgid "Allowed domains"
 msgstr "允许的域名"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:176
 msgid "Allowed email addresses"
 msgstr "允许的电子邮件地址"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Allowed hosts"
 msgstr "允许的主机"
 
@@ -237,7 +237,7 @@ msgstr "同时显示此回忆之外的 {count} 个素材"
 msgid "Alternatives considered"
 msgstr "已考虑的备选项"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Always reasons"
 msgstr "始终推理"
 
@@ -245,7 +245,7 @@ msgstr "始终推理"
 msgid "Analysis"
 msgstr "分析"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Animated background"
 msgstr "动态背景"
 
@@ -255,7 +255,7 @@ msgid ""
 "here you can pick any day the catalogue holds."
 msgstr "先显示纪念日，其余随后。定时任务只会在纪念日当天提议这一天；在这里你可以选择目录中的任意一天。"
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:224
 msgid "Annotation database"
 msgstr "标注数据库"
 
@@ -296,7 +296,7 @@ msgid ""
 "about this install goes with the request."
 msgstr "向 GitHub 请求公开的发布列表。点击之前不会发送任何内容，请求中也不包含关于此安装的任何信息。"
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:205
 msgid "Attach a thumbnail"
 msgstr "附上缩略图"
 
@@ -320,7 +320,7 @@ msgstr "自动（按配置）"
 msgid "Automatic (browser)"
 msgstr "自动（浏览器）"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Automation"
 msgstr "自动化"
 
@@ -348,23 +348,23 @@ msgstr "返回任务列表"
 msgid "Back to the cut"
 msgstr "返回剪辑"
 
-#: web/lib/settingLabels.ts:94
+#: web/lib/settingLabels.ts:95
 msgid "Backend"
 msgstr "后端"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:123
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
 msgid "Base URL"
 msgstr "基础 URL"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch maximum wait (minutes)"
 msgstr "批处理最长等待时间（分钟）"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch minimum requests"
 msgstr "批处理最少请求数"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Batch mode"
 msgstr "批处理模式"
 
@@ -402,7 +402,7 @@ msgstr "浏览全部候选素材"
 msgid "Building editorial cards"
 msgstr "正在建立剪辑卡片"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:175
 msgid "Button text"
 msgstr "按钮文字"
 
@@ -426,31 +426,31 @@ msgstr "已取消"
 msgid "Candidate key"
 msgstr "候选项标识"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:213
 msgid "Caption API key"
 msgstr "字幕描述 API 密钥"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:211
 msgid "Caption base URL"
 msgstr "字幕描述基础 URL"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Caption clips with their place"
 msgstr "在片段上显示地点"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:215
 msgid "Caption concurrency"
 msgstr "字幕描述并发数"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:212
 msgid "Caption model"
 msgstr "字幕描述模型"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:210
 msgid "Caption provider"
 msgstr "字幕描述提供方"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:214
 msgid "Caption timeout (seconds)"
 msgstr "字幕描述超时（秒）"
 
@@ -475,7 +475,7 @@ msgstr "检查是否符合条件"
 msgid "Check for updates"
 msgstr "检查更新"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:163
 msgid "Check for updates daily"
 msgstr "每天检查更新"
 
@@ -579,11 +579,11 @@ msgstr "解除此限制？"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "已从 {cache} 中清除 {count} 条记录。"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:171
 msgid "Client ID"
 msgstr "客户端 ID"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:172
 msgid "Client secret"
 msgstr "客户端密钥"
 
@@ -595,11 +595,11 @@ msgstr "剪贴板不可用。请选中下方报告并复制。"
 msgid "Clips prepared"
 msgstr "片段已准备好"
 
-#: web/lib/settingLabels.ts:72
+#: web/lib/settingLabels.ts:73
 msgid "Codec"
 msgstr "编解码器"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec policy"
 msgstr "编解码器策略"
 
@@ -651,7 +651,7 @@ msgstr "已以 {name} 身份连接"
 msgid "Considered by the model"
 msgstr "模型曾考虑"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Constant rate factor"
 msgstr "恒定速率因子（CRF）"
 
@@ -659,7 +659,7 @@ msgstr "恒定速率因子（CRF）"
 msgid "Contact sheet"
 msgstr "缩略图总览"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:183 web/lib/settingLabels.ts:206
 msgid "Cooldown (hours)"
 msgstr "冷却时间（小时）"
 
@@ -725,7 +725,7 @@ msgstr "剪辑"
 msgid "Cut contact sheet"
 msgstr "剪辑缩略图总览"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:182
 msgid "Daily at"
 msgstr "每天运行时间"
 
@@ -733,11 +733,11 @@ msgstr "每天运行时间"
 msgid "Database"
 msgstr "数据库"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Database URL"
 msgstr "数据库 URL"
 
-#: web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:85
 msgid "Database file"
 msgstr "数据库文件"
 
@@ -753,7 +753,7 @@ msgstr "日期 (MM-DD)"
 msgid "Decided while cutting"
 msgstr "剪辑时决定"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Decode on the GPU"
 msgstr "使用 GPU 解码"
 
@@ -765,7 +765,7 @@ msgstr "默认"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "演示模式"
 
@@ -785,43 +785,43 @@ msgstr "正在为素材生成描述"
 msgid "Descriptions not requested"
 msgstr "未请求描述"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:197
 msgid "Detect a person's month"
 msgstr "检测人物月"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:196
 msgid "Detect albums"
 msgstr "检测相册"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:190
 msgid "Detect bursts of activity"
 msgstr "检测活动高峰"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:193
 msgid "Detect groups"
 msgstr "检测群组"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:195
 msgid "Detect holidays"
 msgstr "检测节假日"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:186
 msgid "Detect months"
 msgstr "检测月份"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:189
 msgid "Detect person spotlights"
 msgstr "检测人物聚焦"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:194
 msgid "Detect seasons"
 msgstr "检测季节"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:188
 msgid "Detect trips"
 msgstr "检测旅行"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:187
 msgid "Detect years"
 msgstr "检测年份"
 
@@ -829,11 +829,11 @@ msgstr "检测年份"
 msgid "Detecting trips from GPS data..."
 msgstr "正在根据 GPS 数据检测旅行…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:217
 msgid "Detector Python"
 msgstr "检测器 Python"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:218
 msgid "Detector cache folder"
 msgstr "检测器缓存文件夹"
 
@@ -882,7 +882,7 @@ msgstr "下载模型"
 msgid "Download report"
 msgstr "下载报告"
 
-#: web/lib/settingLabels.ts:60
+#: web/lib/settingLabels.ts:61
 msgid "Download workers"
 msgstr "下载线程数"
 
@@ -928,7 +928,7 @@ msgid ""
 "it. Click someone to open their card."
 msgstr "根据你确认的关系绘制。虚线是建议：点击其勾号即可确认。点击某人可打开其卡片。"
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Duration per photo"
 msgstr "每张照片时长"
 
@@ -975,11 +975,11 @@ msgstr "正在剪辑回忆：{pictures} 个素材进入全家观看检查"
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "正在剪辑回忆：{pictures} 个素材进入素材审阅"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Editorial"
 msgstr "编辑"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Editorial runs size (GB)"
 msgstr "编辑运行数据大小（GB）"
 
@@ -995,6 +995,10 @@ msgstr "剪辑挑选已完成"
 msgid "Editorial selection failed"
 msgstr "剪辑挑选失败"
 
+#: web/lib/settingLabels.ts:27
+msgid "Effects"
+msgstr "特效"
+
 #: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "简约雅致"
@@ -1007,26 +1011,26 @@ msgstr "选择这个镜头时，这些素材也符合条件。打开一个来比
 msgid "Eligible. No video was generated."
 msgstr "符合条件。未生成视频。"
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:179
 msgid "Email header"
 msgstr "电子邮件标头"
 
-#: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
+#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:164 web/lib/settingLabels.ts:181 web/lib/settingLabels.ts:201
 msgid "Enabled"
 msgstr "已启用"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:207
 msgid "Encoder"
 msgstr "编码器"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:208
 msgid "Encoder URL"
 msgstr "编码器 URL"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Encoder preset"
 msgstr "编码器预设"
 
@@ -1087,7 +1091,7 @@ msgstr "每个设置及其取值来源。你在此保存的内容会写入数据
 msgid "Every trip of the year"
 msgstr "这一年的所有旅行"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Excluded file name patterns"
 msgstr "排除的文件名模式"
 
@@ -1099,11 +1103,11 @@ msgstr "实验性"
 msgid "Expression"
 msgstr "表达式"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:199
 msgid "Extra holidays"
 msgstr "额外节假日"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Extra parameters"
 msgstr "额外参数"
 
@@ -1119,15 +1123,15 @@ msgid ""
 "Immich or keep them apart."
 msgstr "人脸识别会合并相同的脸，所以这两条记录里一条几乎有全部照片，另一条几乎没有。单看哪个数字都没有意义。请在 Immich 中合并，或保持分开。"
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:227
 msgid "Facts base URL"
 msgstr "事实基础 URL"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:229
 msgid "Facts concurrency"
 msgstr "事实并发数"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Fade color"
 msgstr "淡入淡出颜色"
 
@@ -1135,7 +1139,7 @@ msgstr "淡入淡出颜色"
 msgid "Failed"
 msgstr "失败"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:231
 msgid "Fall back to this machine"
 msgstr "回退到本机"
 
@@ -1169,7 +1173,7 @@ msgstr "正在获取视频片段预览"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "符合条件的素材不足 12 个，影片会比较短。"
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film date"
 msgstr "影片日期"
 
@@ -1177,11 +1181,11 @@ msgstr "影片日期"
 msgid "Film defaults"
 msgstr "影片默认设置"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Film language"
 msgstr "影片语言"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Film tags"
 msgstr "影片标签"
 
@@ -1201,7 +1205,7 @@ msgstr "查找相册"
 msgid "Finding faces"
 msgstr "正在查找人脸"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "First names only"
 msgstr "仅用名字"
 
@@ -1209,27 +1213,27 @@ msgstr "仅用名字"
 msgid "Fit with bars"
 msgstr "加黑边适配"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Flash service URL"
 msgstr "Flash 服务地址"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service key"
 msgstr "Flash 服务密钥"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
 msgid "Folder"
 msgstr "文件夹"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
 msgid "Format"
 msgstr "格式"
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Forwarded copies when short"
 msgstr "素材不足时的转发副本"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/settingLabels.ts:36
 msgid "Free text"
 msgstr "自由文本"
 
@@ -1274,7 +1278,7 @@ msgstr "祖父母、兄弟姐妹、群聊。排除私密时刻。"
 msgid "Grouped condition"
 msgstr "分组条件"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "HDR mode"
 msgstr "HDR 模式"
 
@@ -1290,9 +1294,13 @@ msgstr "硬切"
 msgid "Hardware"
 msgstr "硬件"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:216
 msgid "Head bundle"
 msgstr "头部捆绑包"
+
+#: web/lib/settingLabels.ts:159
+msgid "Heavy effects"
+msgstr "高负载特效"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
@@ -1320,15 +1328,15 @@ msgstr "高"
 msgid "Holiday"
 msgstr "节日"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home latitude"
 msgstr "家的纬度"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home longitude"
 msgstr "家的经度"
 
-#: web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:42
 msgid "Host"
 msgstr "主机"
 
@@ -1402,7 +1410,7 @@ msgstr "Immich 停止响应：正在等待，已等 {waited} 分钟，最多 {li
 msgid "Immich unreachable"
 msgstr "无法连接 Immich"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Import from"
 msgstr "导入自"
 
@@ -1428,7 +1436,7 @@ msgstr "在剪辑的 {time} 处：{reason}"
 msgid "In the film"
 msgstr "在影片中"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "包含 Live Photos"
 
@@ -1440,11 +1448,11 @@ msgstr "包含已标记照片的描述"
 msgid "Include photos"
 msgstr "包含照片"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:200
 msgid "Include shared albums"
 msgstr "包含共享相册"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Inference"
 msgstr "推理"
 
@@ -1460,7 +1468,7 @@ msgstr "已中断"
 msgid "Invalid username or password"
 msgstr "用户名或密码无效"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:170
 msgid "Issuer URL"
 msgstr "签发者 URL"
 
@@ -1477,7 +1485,7 @@ msgstr "仅自己家"
 msgid "Keep apart"
 msgstr "保持分开"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Keep downloaded videos"
 msgstr "保留已下载的视频"
 
@@ -1510,7 +1518,7 @@ msgstr "横屏"
 msgid "Language model"
 msgstr "语言模型"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Language model size"
 msgstr "语言模型大小"
 
@@ -1523,11 +1531,11 @@ msgstr "上次测得进度：{amount}前。"
 msgid "Later"
 msgstr "稍后"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:225
 msgid "Laya checkpoint"
 msgstr "Laya 检查点"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:226
 msgid "Laya checkpoint URL"
 msgstr "Laya 检查点 URL"
 
@@ -1588,19 +1596,19 @@ msgstr "实时更新已断开。正在检查已保存的任务状态。"
 msgid "Loading your config warned about these keys:"
 msgstr "加载配置时，以下键出现警告："
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local context size"
 msgstr "本地上下文大小"
 
-#: web/lib/settingLabels.ts:121
+#: web/lib/settingLabels.ts:122
 msgid "Local music folder"
 msgstr "本地音乐文件夹"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Local server"
 msgstr "本地服务器"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local vision projector"
 msgstr "本地视觉投影器"
 
@@ -1613,7 +1621,7 @@ msgstr "地点卡片 {index}/{count}"
 msgid "Log"
 msgstr "日志"
 
-#: web/lib/settingLabels.ts:67
+#: web/lib/settingLabels.ts:68
 msgid "Longest source video (seconds)"
 msgstr "源视频最长时长（秒）"
 
@@ -1661,7 +1669,7 @@ msgstr "手动"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "手动和自动任务，包括失败任务。打开任务可查看剪辑和耗时。"
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:162
 msgid "Map tiles"
 msgstr "地图图块"
 
@@ -1669,11 +1677,11 @@ msgstr "地图图块"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "已标记为“永不使用”。勾选可将其加入此修订版本。"
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:220
 msgid "Marqo ONNX URL"
 msgstr "Marqo ONNX URL"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:219
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 模型"
 
@@ -1681,15 +1689,15 @@ msgstr "Marqo ONNX 模型"
 msgid "Match the sources"
 msgstr "与源一致"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:185
 msgid "Maximum delivery attempts"
 msgstr "最大投递尝试次数"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Maximum gap (days)"
 msgstr "最大间隔（天）"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Maximum tokens parameter"
 msgstr "最大 token 数参数"
 
@@ -1726,15 +1734,15 @@ msgstr "回忆"
 msgid "Memory type"
 msgstr "回忆类型"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum distance (km)"
 msgstr "最小距离（公里）"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum duration (days)"
 msgstr "最短持续时间（天）"
 
-#: web/lib/settingLabels.ts:76
+#: web/lib/settingLabels.ts:77
 msgid "Minimum free space (GB)"
 msgstr "最小可用空间（GB）"
 
@@ -1750,11 +1758,11 @@ msgstr "正在混合音频…"
 msgid "Mixing music..."
 msgstr "正在混音…"
 
-#: web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:128
 msgid "Mode"
 msgstr "模式"
 
-#: web/lib/settingLabels.ts:100
+#: web/lib/settingLabels.ts:101
 msgid "Model"
 msgstr "模型"
 
@@ -1778,7 +1786,7 @@ msgstr "无法检查模型状态。"
 msgid "Model suggestion"
 msgstr "模型建议"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Model variant"
 msgstr "模型变体"
 
@@ -1799,7 +1807,7 @@ msgstr "月份分隔 {index}/{count}"
 msgid "Monthly Highlights"
 msgstr "月度精选"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:198
 msgid "Months to backfill"
 msgstr "回填月数"
 
@@ -1831,7 +1839,7 @@ msgstr "音乐已准备好"
 msgid "Music service failed; trying the next service"
 msgstr "音乐服务失败；正在尝试下一个服务"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Music upload quota (MB)"
 msgstr "音乐上传配额（MB）"
 
@@ -1855,7 +1863,7 @@ msgstr "正在合成最终文件…"
 msgid "Name"
 msgstr "名称"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "Native sharing"
 msgstr "原生分享"
 
@@ -1863,7 +1871,7 @@ msgstr "原生分享"
 msgid "Needs preparation"
 msgstr "需要准备"
 
-#: web/lib/settingLabels.ts:27
+#: web/lib/settingLabels.ts:28
 msgid "Network"
 msgstr "网络"
 
@@ -1990,7 +1998,7 @@ msgstr "没有月度影片：最近结束的月份已有影片"
 msgid "No month film: the last completed month has no pictures"
 msgstr "没有月度影片：最近结束的月份没有素材"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
 msgid "No music"
 msgstr "无音乐"
 
@@ -2207,19 +2215,19 @@ msgstr "备注"
 msgid "Nothing recorded yet."
 msgstr "尚无记录。"
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:202
 msgid "Notification URLs"
 msgstr "通知 URL"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Notifications"
 msgstr "通知"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:204
 msgid "Notify on failure"
 msgstr "失败时通知"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:203
 msgid "Notify on success"
 msgstr "成功时通知"
 
@@ -2227,7 +2235,7 @@ msgstr "成功时通知"
 msgid "OK"
 msgstr "正常"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Offload to the CPU"
 msgstr "卸载到 CPU"
 
@@ -2339,11 +2347,11 @@ msgstr "总剩余时间尚不清楚。"
 msgid "Owner of {account}"
 msgstr "{account} 的所有者"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Parameters to drop"
 msgstr "要丢弃的参数"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Parameters without thinking"
 msgstr "不思考时的参数"
 
@@ -2352,7 +2360,7 @@ msgstr "不思考时的参数"
 msgid "Passed {stages}"
 msgstr "通过了{stages}"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "密码"
 
@@ -2438,11 +2446,11 @@ msgstr "包含以下人物的素材"
 msgid "Pictures: {count}"
 msgstr "素材：{count}"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:160
 msgid "Place lookup"
 msgstr "地点查询"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup URL"
 msgstr "地点查询 URL"
 
@@ -2459,7 +2467,7 @@ msgstr "请同时填写地址和 API 密钥"
 msgid "Pool"
 msgstr "候选素材"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Port"
 msgstr "端口"
 
@@ -2483,11 +2491,11 @@ msgstr "准备图片"
 msgid "Prepare selected clips"
 msgstr "准备选中的片段"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:184
 msgid "Prepare the library after the film (hours)"
 msgstr "影片完成后准备图库 (小时)"
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Prepared source cache size (GB)"
 msgstr "预处理素材缓存大小（GB）"
 
@@ -2520,7 +2528,7 @@ msgstr "正在准备素材池"
 msgid "Preparing the render"
 msgstr "正在准备渲染"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:39
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
 msgid "Preset"
 msgstr "预设"
 
@@ -2548,7 +2556,7 @@ msgstr "隐私模式：模糊所有素材并打乱姓名"
 msgid "Processed"
 msgstr "已处理"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:230
 msgid "Producers"
 msgstr "制作者"
 
@@ -2556,11 +2564,11 @@ msgstr "制作者"
 msgid "Progress"
 msgstr "进度"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:209
 msgid "Provider"
 msgstr "提供方"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:169 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "公开 URL"
 
@@ -2568,7 +2576,7 @@ msgstr "公开 URL"
 msgid "Put it back"
 msgstr "放回"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
 msgid "Quality"
 msgstr "画质"
 
@@ -2576,7 +2584,7 @@ msgstr "画质"
 msgid "Random"
 msgstr "随机"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Reader concurrency"
 msgstr "读取并发数"
 
@@ -2681,7 +2689,7 @@ msgstr "渲染影片"
 msgid "Render worker"
 msgstr "渲染工作进程"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Repetition penalty"
 msgstr "重复惩罚"
 
@@ -2701,7 +2709,7 @@ msgstr "立即重新扫描"
 msgid "Rescan the library"
 msgstr "重新扫描媒体库"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
 msgid "Resolution"
 msgstr "分辨率"
 
@@ -2860,7 +2868,7 @@ msgstr "已保存到数据库"
 msgid "Saved to: {output_path}"
 msgstr "已保存至：{output_path}"
 
-#: web/lib/settingLabels.ts:54
+#: web/lib/settingLabels.ts:55
 msgid "Scale mode"
 msgstr "缩放模式"
 
@@ -2872,11 +2880,11 @@ msgstr "缩放模式"
 msgid "Scheduled"
 msgstr "已计划"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Schema"
 msgstr "架构"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:173
 msgid "Scope"
 msgstr "范围"
 
@@ -2895,7 +2903,7 @@ msgid ""
 "config.yaml."
 msgstr "在设置 {name} 之前，无法在此保存密钥。请设置它，或将其保留在环境变量或 config.yaml 中。"
 
-#: web/lib/settingLabels.ts:44
+#: web/lib/settingLabels.ts:45
 msgid "Secure cookies"
 msgstr "安全 Cookie"
 
@@ -2903,7 +2911,7 @@ msgstr "安全 Cookie"
 msgid "Select pictures"
 msgstr "选择图片"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Send image detail"
 msgstr "发送图像细节级别"
 
@@ -2915,11 +2923,11 @@ msgstr "正在分离音轨"
 msgid "Server"
 msgstr "服务器"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Server URL"
 msgstr "服务器 URL"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:166
 msgid "Session length (hours)"
 msgstr "会话时长（小时）"
 
@@ -2942,7 +2950,7 @@ msgstr "设置"
 msgid "Shareable"
 msgstr "可分享"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Sharing level"
 msgstr "分享级别"
 
@@ -2950,7 +2958,7 @@ msgstr "分享级别"
 msgid "Show"
 msgstr "显示"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Show month dividers"
 msgstr "显示月份分隔"
 
@@ -2963,7 +2971,7 @@ msgstr "显示更多"
 msgid "Sign in"
 msgstr "登录"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:174
 msgid "Sign in automatically"
 msgstr "自动登录"
 
@@ -2975,7 +2983,7 @@ msgstr "通过此服务器前端的代理登录。"
 msgid "Sign out"
 msgstr "退出登录"
 
-#: web/lib/settingLabels.ts:29
+#: web/lib/settingLabels.ts:30
 msgid "Sign-in"
 msgstr "登录"
 
@@ -2983,7 +2991,7 @@ msgstr "登录"
 msgid "Sign-in expired. Try again."
 msgstr "登录已过期。请重试。"
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/settingLabels.ts:65
 msgid "Skip stills without camera data"
 msgstr "跳过没有相机数据的静态照片"
 
@@ -3019,7 +3027,7 @@ msgstr "相册排序方式"
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "视频和实况照片中录制的声音。关闭后只播放音乐，同时选择“无音乐”则生成无声影片。"
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Source preparation workers"
 msgstr "素材预处理线程数"
 
@@ -3027,11 +3035,15 @@ msgstr "素材预处理线程数"
 msgid "South"
 msgstr "南半球"
 
+#: web/lib/settingLabels.ts:158
+msgid "Special combinations"
+msgstr "特殊组合"
+
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "特别的日子"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:191
 msgid "Special days per year"
 msgstr "每年特殊日子数量"
 
@@ -3083,15 +3095,15 @@ msgstr "故事"
 msgid "Streaming video assembly..."
 msgstr "正在流式合成视频…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:223
 msgid "Strict sharing"
 msgstr "严格分享"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Structured output"
 msgstr "结构化输出"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Style mode"
 msgstr "风格模式"
 
@@ -3351,15 +3363,15 @@ msgstr "这些人物出现在最近两次人物回忆中。"
 msgid "Thin"
 msgstr "可用素材较少"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:222
 msgid "Thin model layer"
 msgstr "精简模型层"
 
-#: web/lib/settingLabels.ts:106
+#: web/lib/settingLabels.ts:107
 msgid "Thinking"
 msgstr "思考"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking parameters"
 msgstr "思考参数"
 
@@ -3383,11 +3395,11 @@ msgstr ""
 msgid "Thumbnail cache"
 msgstr "缩略图缓存"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Thumbnail cache size (MB)"
 msgstr "缩略图缓存大小（MB）"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
 msgid "Tier"
 msgstr "层级"
 
@@ -3395,8 +3407,8 @@ msgstr "层级"
 msgid "Time not known yet"
 msgstr "时间尚不清楚"
 
-#: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:228
 msgid "Timeout (seconds)"
 msgstr "超时（秒）"
 
@@ -3416,7 +3428,7 @@ msgstr "标题画面"
 msgid "Title style"
 msgstr "标题样式"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Titles written by the model"
 msgstr "由模型撰写的标题"
 
@@ -3436,7 +3448,7 @@ msgstr "替换了未通过检查的素材。"
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "替换了模型从这个故事中移除的素材。"
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Transition"
 msgstr "转场"
 
@@ -3444,15 +3456,15 @@ msgstr "转场"
 msgid "Transition Style"
 msgstr "转场样式"
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/settingLabels.ts:57
 msgid "Transition duration"
 msgstr "转场时长"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Triage"
 msgstr "初筛"
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Trigger token"
 msgstr "触发令牌"
 
@@ -3468,7 +3480,7 @@ msgstr "旅行检测失败。"
 msgid "Trips"
 msgstr "旅行"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:180
 msgid "Trusted proxies"
 msgstr "受信任的代理"
 
@@ -3510,7 +3522,7 @@ msgstr "使用以下命令更新："
 msgid "Updated {when}"
 msgstr "{when}更新"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:28
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
 msgid "Updates"
 msgstr "更新"
 
@@ -3559,7 +3571,7 @@ msgstr "正在上传到 Immich…"
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "请使用媒体库中的准确姓名，每个素材都须符合此条件。此条件将替代上方选择的姓名。"
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Use the language model"
 msgstr "使用语言模型"
 
@@ -3571,11 +3583,11 @@ msgstr "改用这个素材"
 msgid "Use this track"
 msgstr "使用这首曲目"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:178
 msgid "User header"
 msgstr "用户标头"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:167 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "用户名"
 
@@ -3600,11 +3612,11 @@ msgstr "视频"
 msgid "Video cache"
 msgstr "视频缓存"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache age (days)"
 msgstr "视频缓存保留时间（天）"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Video cache size (GB)"
 msgstr "视频缓存大小（GB）"
 
@@ -3742,19 +3754,19 @@ msgstr "冬季"
 msgid "With"
 msgstr "对象"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:232
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:233
 msgid "WordNet URL"
 msgstr "WordNet URL"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Worker URL"
 msgstr "工作进程 URL"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker token"
 msgstr "工作进程令牌"
 

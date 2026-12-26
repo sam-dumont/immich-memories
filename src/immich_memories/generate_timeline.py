@@ -316,10 +316,11 @@ def check_rendered_film(
     params: GenerationParams,
     staged_path: Path,
     plan: EncodingPlan,
-    map_extra_seconds: float = 0.0,
+    extra_seconds: float = 0.0,
 ) -> tuple[dict[str, object], str | None]:
     """Check the rendered film's container against its plan and its runtime against the budget.
 
+    `extra_seconds` go on top of the requested length: the maps' and the dynamic plan's.
     Nothing is decoded or published here: the film is decoded once, after its
     last write. The runtime is checked now rather than after the music phase:
     it is already final (music remuxes audio with `-c:v copy`), and rejecting
@@ -328,5 +329,5 @@ def check_rendered_film(
     """
     probe = check_output(staged_path, plan)
     return probe.render_metrics(plan), validate_final_duration(
-        params, probe.duration_seconds, map_extra_seconds
+        params, probe.duration_seconds, extra_seconds
     )

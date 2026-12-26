@@ -79,7 +79,7 @@ def captions_for_timeline(
     gaps are common inside one event, and repeating "Nice, France" after every
     gap would caption almost every clip.
     """
-    dates = [_parsed_date(clip) for clip in clips]
+    dates = [None if getattr(clip, "extra", False) else _parsed_date(clip) for clip in clips]
     known = [d for d in dates if d is not None]
     # The span of the CONTENT is the period the viewer already knows: a video
     # of one August needs no "Aug 2025" on every clip, only the day.
@@ -91,13 +91,8 @@ def captions_for_timeline(
     last_date: date | None = None
     for clip, taken in zip(clips, dates, strict=True):
         shown_place = ""
-        if place:
-            where = getattr(clip, "caption_location_name", None)
-            if where is None:
-                where = getattr(clip, "location_name", None)
-            # Display text can lose its country after the first caption. Compare the
-            # original place identity so "Nice, France" -> "Nice" is not a city change.
-            identity = getattr(clip, "location_name", None) or where
+        if place and not getattr(clip, "extra", False):
+            where, identity = _place_of(clip)
             if where is not None and identity != last_place:
                 shown_place = str(where)
                 last_place = identity
@@ -113,6 +108,16 @@ def captions_for_timeline(
         if taken is not None:
             last_date = taken
     return captions
+
+
+def _place_of(clip: Any) -> tuple[str | None, str | None]:
+    """The place to show for a clip, and the one that says whether it changed."""
+    where = getattr(clip, "caption_location_name", None)
+    if where is None:
+        where = getattr(clip, "location_name", None)
+    # Display text can lose its country after the first caption. Compare the
+    # original place identity so "Nice, France" -> "Nice" is not a city change.
+    return where, getattr(clip, "location_name", None) or where
 
 
 # Scripts that write a date without spaces, weekday after the day ("14日木曜日").
