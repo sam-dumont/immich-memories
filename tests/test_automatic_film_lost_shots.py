@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from click.testing import CliRunner
 
 from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
 from immich_memories.automation.failure_backoff import drop_backed_off
 from immich_memories.automation.models import AutoOutcome, ProcessResult
 from immich_memories.automation.runner import AutoRunner
+from immich_memories.cli import main
+from immich_memories.cli.auto_cmd import _auto_result_to_json, _print_auto_run_result
 from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
@@ -99,3 +103,50 @@ def test_the_command_ends_by_saying_how_many_shots_are_missing(config, tmp_path,
 
     said = " ".join(capsys.readouterr().out.split())
     assert "Warning: 3 of 16 shots are missing from this film: Immich stopped answering" in said
+
+
+@pytest.mark.parametrize("command", ["show", "story"])
+def test_reading_the_run_again_says_how_many_shots_are_missing(config, tmp_path, command):
+    attempt = tmp_path / "attempt"
+    attempt.mkdir()
+    RunDatabase(open_store(config)).save_run(_run("finished", "completed"))
+    record_run_attempt("finished", attempt, tmp_path / "film.mp4", store=open_store(config))
+
+    # WHY: replaces the config file the command reads from the home folder.
+    with patch("immich_memories.config.get_config", return_value=config):
+        result = CliRunner().invoke(main, ["runs", command, "finished"], obj={"config": config})
+
+    assert result.exit_code == 0, result.output
+    assert "3 of 16 shots are missing from this film" in " ".join(result.output.split())
+
+
+def test_auto_run_says_what_a_film_somebody_picked_is_missing(config, tmp_path, capsys):
+    runner = AutoRunner(config)
+    film = tmp_path / "film.mp4"
+    film.write_bytes(b"film")
+
+    def child(argv: list[str]) -> ProcessResult:
+        flags = dict(arg[2:].split("=", 1) for arg in argv if arg.startswith("--") and "=" in arg)
+        runner.db.save_run(
+            _run(
+                "picked",
+                "completed",
+                source="auto",
+                memory_key=CANDIDATE.memory_key,
+                automation_attempt_id=flags["automation-attempt-id"],
+                output_path=str(film),
+            )
+        )
+        return ProcessResult(0, "", "")
+
+    runner.execute = child
+    # WHY: discovery reads a live Immich.
+    with patch.object(runner, "suggest", return_value=[CANDIDATE]):
+        result = runner.run_one(force=True, candidate_key=CANDIDATE.memory_key)
+
+    assert result.outcome is AutoOutcome.COMPLETED
+    _print_auto_run_result(result)
+    said = " ".join(capsys.readouterr().out.split())
+    assert "3 of 16 shots are missing from this film" in said
+    (line,) = json.loads(_auto_result_to_json(result, {}))["lost_shots"]
+    assert line.startswith("3 of 16 shots are missing")

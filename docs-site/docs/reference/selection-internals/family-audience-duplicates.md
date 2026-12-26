@@ -270,4 +270,6 @@ the last pass the cut is read once against all of them (`structure/cut_invariant
 6. the cut is in capture order.
 
 It changes nothing and asks nothing. Each broken promise is a warning in the log, naming the pass
-that last touched the picture, and a row in the run record. `runs show` prints the count.
+that last touched the picture, and a row in the run record. `runs show` prints the count. The draft a
+model refines is checked the same way, but what only the draft broke is a line in the log, not a
+warning of the run.

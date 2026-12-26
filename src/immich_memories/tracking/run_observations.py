@@ -22,6 +22,7 @@ from immich_memories.operations.cancellation import PipelineCancelled
 from immich_memories.storage_errors import storage_failure_message
 from immich_memories.tracking import otel, timing
 from immich_memories.tracking.models import RunMetadata
+from immich_memories.tracking.report_privacy import without_addresses_and_ids
 from immich_memories.tracking.run_database import RunDatabase
 from immich_memories.tracking.run_tracker import RunTracker
 from immich_memories.tracking.span_store import SpanStore
@@ -193,7 +194,12 @@ def _save_observations(
     saved = database.get_run(run_id)
     if saved is None:
         return
-    warnings = [warning for measured in collected.spans for warning in measured.warnings]
+    warnings = [
+        without_addresses_and_ids(warning, collected.hosts)
+        for measured in collected.spans
+        for warning in measured.warnings
+        if warning not in collected.tried_again
+    ]
     database.update_run_status(
         run_id, saved.status, warnings=merged_warnings(list(saved.warnings), warnings)
     )

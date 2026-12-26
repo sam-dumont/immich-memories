@@ -548,6 +548,8 @@ def _select(
     record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
     run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    # A draft waits for the film itself, unless it has no shot: refinement would never see it.
+    is_the_film = finished or not run.carriers
     softness = (
         fill_free_time(
             run,
@@ -560,11 +562,20 @@ def _select(
             partition_of=partition_of_taken,
             limit=partition_limit,
         )
-        # A draft waits for the film itself, unless it has no shot: refinement would never see it.
-        if finished or not run.carriers
+        if is_the_film
         else {}
     )
-    check_finished_cut(source, selection, material, run, gate, banked, share_log, record_story)
+    check_finished_cut(
+        source,
+        selection,
+        material,
+        run,
+        gate,
+        banked,
+        share_log,
+        record_story,
+        finished=is_the_film,
+    )
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
     run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
