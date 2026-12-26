@@ -40,6 +40,7 @@ from immich_memories.cli.film_length import copy_checks, sized_film
 from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
+from immich_memories.cli.termination import stop_on_signals
 from immich_memories.cli.thin_film import automation_chose_this_film, stop_for_thin_cut
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
@@ -712,7 +713,8 @@ def run_pipeline_and_generate(
         memory_preset_params=resolved.preset_params,
     )
 
-    result_path = generate_memory(gen_params)
+    with stop_on_signals():
+        result_path = generate_memory(gen_params)
     phases.heartbeat.stop()
     _total_time = _time.monotonic() - _pipeline_start
     _gen_time = _total_time - _analysis_time
