@@ -1,13 +1,15 @@
-"""Let the /next/ and /dev/ docs trees use the stable tree's copy of large media.
+"""Let the /next/ and /dev/ docs trees use another tree's copy of large media.
 
 Three full docs trees would carry three copies of the same demo videos. A track
-built from a ref whose `docs-site/static/<path>` is the same git blob as the
-stable ref's (same bytes; for LFS files, the same pointer) lists that path; the
-site's media components then link the stable copy, and the assembly drops the
-track's own. A file whose bytes differ is never listed, so the track keeps it.
+built from a ref whose `docs-site/static/<path>` is the same git blob as another
+track's (same bytes; for LFS files, the same pointer) lists that path with the
+track that serves it; the site's media components then link that copy, and the
+assembly drops the track's own. Stable serves /next/ and /dev/. Media remade since
+the final is not in stable, so there /next/ serves /dev/. A file whose bytes differ
+from both is never listed, so the track keeps it.
 
 Usage:
-    python3 scripts/docs_shared_media.py select --stable-ref REF [--min-size BYTES]
+    [DOCS_NEXT_REF=REF] python3 scripts/docs_shared_media.py select --stable-ref REF [--min-size BYTES]
     python3 scripts/docs_shared_media.py assemble --tracks JSON --trees DIR --site DIR --max-mb N
 """
 
@@ -16,6 +18,7 @@ from __future__ import annotations
 import argparse
 import filecmp
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -27,14 +30,15 @@ SITE_BASE = "/immich-memories/"
 
 
 def select_shared(
-    own: dict[str, str], stable: dict[str, str], sizes: dict[str, int], min_size: int
-) -> list[str]:
-    """Static paths (relative to static/) whose blob matches stable and are at least min_size."""
-    return sorted(
-        path
-        for path, blob in own.items()
-        if stable.get(path) == blob and sizes.get(path, 0) >= min_size
-    )
+    own: dict[str, str], others: dict[str, dict[str, str]], sizes: dict[str, int], min_size: int
+) -> dict[str, str]:
+    """Static paths (relative to static/) of at least min_size, and the first track with that blob."""
+    shared = {}
+    for path, blob in sorted(own.items()):
+        holder = next((track for track, blobs in others.items() if blobs.get(path) == blob), None)
+        if holder and sizes.get(path, 0) >= min_size:
+            shared[path] = holder
+    return shared
 
 
 def _blobs(ref: str) -> dict[str, str]:
@@ -54,16 +58,18 @@ def _tree_size(root: Path) -> int:
     return sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
 
 
-def _share(tree: Path, stable: Path, base: str) -> None:
+def _share(tree: Path, trees: Path, base: str) -> None:
     listing = tree / LIST
     if not listing.exists():
         return  # built before shared media existed: keeps every file
     shared = json.loads(listing.read_text())
     listing.unlink()
-    for name in shared:
-        if not filecmp.cmp(tree / name, stable / name, shallow=False):
-            raise ValueError(f"{base}{name} differs from the stable copy")
-    # The media components link the stable copy. A page that still names the
+    if isinstance(shared, list):  # a ref that only knew how to share with stable
+        shared = dict.fromkeys(shared, "stable")
+    for name, holder in shared.items():
+        if not filecmp.cmp(tree / name, trees / f"docs-{holder}" / name, shallow=False):
+            raise ValueError(f"{base}{name} differs from the {holder} copy")
+    # The media components link the shared copy. A page that still names the
     # track's own copy (a plain link, say) keeps it, so nothing 404s.
     pages = "\n".join(
         page.read_text(encoding="utf-8", errors="replace") for page in tree.rglob("*.html")
@@ -88,12 +94,11 @@ def assemble(tracks: list[dict], trees: Path, site: Path, max_bytes: int) -> dic
     if len(tracks) == 1 and not (trees / f"docs-{tracks[0]['track']}").is_dir():
         # download-artifact extracts a lone matching artifact into its path, without the folder.
         trees = _lone_track(trees, tracks[0]["track"])
-    stable = trees / "docs-stable"
     sizes = {}
     for entry in tracks:
         tree = trees / f"docs-{entry['track']}"
         if entry["path"]:
-            _share(tree, stable, f"{SITE_BASE}{entry['path']}/")
+            _share(tree, trees, f"{SITE_BASE}{entry['path']}/")
         sizes[entry["track"]] = _tree_size(tree)
         shutil.copytree(tree, site / entry["path"], dirs_exist_ok=True)
     total = _tree_size(site)
@@ -120,7 +125,12 @@ def main() -> int:
     if args.command == "select":
         own = _blobs("HEAD")
         sizes = {path: (Path(STATIC) / path).stat().st_size for path in own}
-        print(json.dumps(select_shared(own, _blobs(args.stable_ref), sizes, args.min_size)))
+        others = {"stable": _blobs(args.stable_ref)}
+        # From the environment: an older ref's copy of this script ignores it, where it
+        # would refuse a flag it doesn't know.
+        if next_ref := os.environ.get("DOCS_NEXT_REF"):
+            others["next"] = _blobs(next_ref)
+        print(json.dumps(select_shared(own, others, sizes, args.min_size)))
         return 0
     try:
         assemble(json.loads(args.tracks), args.trees, args.site, args.max_mb * 1024 * 1024)
