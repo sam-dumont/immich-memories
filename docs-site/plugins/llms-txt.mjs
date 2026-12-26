@@ -59,7 +59,7 @@ export default function llmsTxt(context) {
     },
     async postBuild({siteConfig, routesPaths, outDir}) {
       const {siteDir} = context;
-      const {version, sharedMedia = [], stableBaseUrl} = siteConfig.customFields;
+      const {version, sharedMedia = {}} = siteConfig.customFields;
       const routes = new Set(routesPaths);
       // Docusaurus loads plugins through a CommonJS loader that can't import the ESM-only
       // diagram renderer, so the Markdown pages are written by a plain Node process.
@@ -67,7 +67,7 @@ export default function llmsTxt(context) {
       try {
         const build = join(work, 'build.json');
         writeFileSync(build, JSON.stringify({
-          outDir, siteDir, origin: siteConfig.url, baseUrl: siteConfig.baseUrl, routes: [...routes], docs, sharedMedia, stableBaseUrl, version,
+          outDir, siteDir, origin: siteConfig.url, baseUrl: siteConfig.baseUrl, routes: [...routes], docs, sharedMedia, version,
         }));
         const started = Date.now();
         execFileSync(process.execPath, ['--experimental-strip-types', '--no-warnings', join(siteDir, 'plugins/markdown-pages.mjs'), build], {stdio: 'inherit'});
