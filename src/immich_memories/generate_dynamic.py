@@ -32,6 +32,7 @@ from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.step import switched_on
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan, Unit
+from immich_memories.generate_extra_pictures import PictureFile, picture_files
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import check_plays
 from immich_memories.processing.join_policy import clip_facts
@@ -71,11 +72,12 @@ class UnitToDraw:
 @dataclass(frozen=True, slots=True)
 class Studio:
     """What a drawer may use, and the folder it writes to. `settings` has the canvas, and the
-    song's beats once known."""
+    song's beats once known. `pictures` has the file of every extra picture a unit names."""
 
     params: GenerationParams
     settings: AssemblySettings
     directory: Path
+    pictures: Mapping[str, PictureFile]
 
 
 class SourceMissing(Exception):
@@ -150,7 +152,8 @@ def _fitted(
                 moving=not shot.is_photo,
                 slot=slot if len(slot) > 1 else (),
                 overlap_after=overlap,
-                taken_at=wall_clock(shot.captured_at),
+                # As its joins read it: a rendered photo has its capture time in `date` alone.
+                taken_at=wall_clock(clip_facts(shot).taken_at),
                 card=cards.get(shot.asset_id),
             )
             for (shot, slot), overlap in zip(shots, overlaps, strict=True)
@@ -336,7 +339,11 @@ def with_dynamic_units(
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
         drawings.mkdir(parents=True, exist_ok=True)
-        lengths = UnitLengths(Studio(params, settings, drawings), _DRAWERS)
+        extras = [key for unit in plan.units for key in unit.extra]
+        pictures = picture_files(params, extras, directory)
+        gone = tuple(key for key in extras if key not in pictures)
+        params = replace(params, departed_sources=(*params.departed_sources, *gone))
+        lengths = UnitLengths(Studio(params, settings, drawings, pictures), _DRAWERS)
         film, extra, left_out = _drawn(params, plan, clips, lengths, stills)
     except Exception:  # WHY: an effect that can't be read costs the film nothing but itself
         logger.warning("The cut's effects could not be used; it renders without them")

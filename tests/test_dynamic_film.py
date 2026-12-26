@@ -308,6 +308,14 @@ def drawn_files_play(request, monkeypatch):
         monkeypatch.setattr(generate_dynamic, "check_plays", lambda _path, _seconds: None)
 
 
+@pytest.fixture(autouse=True)
+def extra_pictures_are_there(monkeypatch):
+    """WHY: these films are drawn without Immich; `test_generate_extra_pictures` asks a fake one."""
+    monkeypatch.setattr(
+        generate_dynamic, "picture_files", lambda _params, ids, _directory: dict.fromkeys(ids)
+    )
+
+
 class Stills:
     def __init__(self, can: bool = True) -> None:
         self.works = can
@@ -327,9 +335,11 @@ def drawer(monkeypatch):
 
 
 def _clips(params):
-    """The cut's prepared shots, before anything is drawn."""
+    """The cut's prepared shots, before anything is drawn, as the render makes them: a photo's
+    has no `captured_at` (`render_single_photo`)."""
     planned, request = planned_cut(params)
-    return planned_clips(planned, request["plan"]["clips"], Path("sources"))
+    clips = planned_clips(planned, request["plan"]["clips"], Path("sources"))
+    return [replace(clip, captured_at=None) if clip.is_photo else clip for clip in clips]
 
 
 def _settings():
@@ -588,9 +598,9 @@ def _moved_to_march(clips, first):
     """The shots from `first` on taken a month later."""
     later = timedelta(days=29)
     moved = [
-        replace(clip, date=str(at), captured_at=at.isoformat())
+        replace(clip, date=at.isoformat(), captured_at=clip.captured_at and at.isoformat())
         for clip in clips[first:]
-        for at in [datetime.fromisoformat(clip.captured_at) + later]
+        for at in [datetime.fromisoformat(clip.date) + later]
     ]
     return clips[:first] + moved
 
@@ -598,7 +608,7 @@ def _moved_to_march(clips, first):
 def test_a_card_the_plan_did_not_know_still_splits_no_group(cut, drawer):
     params, _ = cut
     _planned(params, Maker(wall(6, 7, 8), wall(10, 11)))
-    clips = [replace(clip, date=clip.captured_at) for clip in _moved_to_march(_clips(params), 7)]
+    clips = _moved_to_march(_clips(params), 7)
 
     _, made, _ = _shown(params, clips, titles=_cards())
 
