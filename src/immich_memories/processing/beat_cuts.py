@@ -159,6 +159,8 @@ def _shot(
         if past:
             return Shot(length, grow=_past_window(min(past), fps))
         return Shot(length, grow=beat, shrink=max(0, min(beat, length - _least(clip, fps))))
+    if clip.is_photo and clip.moments is not None:
+        return Shot(length, grow=beat, shrink=max(0, min(beat, length - _least(clip, fps))))
     if clip.is_photo:
         edges = sum(edge_frames(kind, fade_frames) for kind in sides)
         own = length - edges - round(_PHOTO_OWN_SECONDS * fps)
@@ -168,6 +170,8 @@ def _shot(
 
 def _least(slot: AssemblyClip, fps: int) -> int:
     """The fewest frames a slot of photos plays: its motion, and its longest photo's time."""
+    if slot.moments is not None:
+        return math.ceil(slot.moments.least_seconds * fps - 1e-6)
     if slot.slot_timing is None:
         return int(slot.duration * fps)
     held = max(cell.duration for cell in slot.cells)

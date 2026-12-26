@@ -424,6 +424,9 @@ def _preview_inputs(params, request, clips):
     from immich_memories.processing.editorial_timing import read_editorial_timeline
 
     timeline = read_editorial_timeline(request["timing"])
+    # What the film's groups take past the cut is on top of its budget, as in the render.
+    extra = max(0.0, request["plan"].get("extra_seconds", 0.0))
+    timeline = replace(timeline, content_budget=timeline.content_budget + extra)
     frozen = replace(params, timeline_plan=timeline)
     if frozen.privacy_mode:
         from immich_memories.generate_render import anonymized_params

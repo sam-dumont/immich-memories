@@ -1,0 +1,138 @@
+"""The step itself: a settled cut in, a plan of units over it out.
+
+The cut is chosen before this runs and stays as it is. A maker proposes units: a group or a run
+names the photos of the cut that move into it and says how many beats its layout needs. Each
+unit is checked on its own (`fit`), and one that doesn't fit is left out. There is no maker
+yet, so every plan is empty and every shot plays plainly.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Protocol
+
+from immich_memories.analysis.dynamic.cut import SettledCut
+from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
+from immich_memories.analysis.dynamic.units import DynamicPlan, Unit, stored_unit
+
+if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
+    from immich_memories.config.models.effects import EffectsConfig
+    from immich_memories.timeperiod import DateRange
+
+__all__ = [
+    "DynamicStep",
+    "FilmIdentity",
+    "UnitMaker",
+    "film_seed",
+    "production_step",
+    "switched_on",
+]
+
+logger = logging.getLogger(__name__)
+
+
+class UnitMaker(Protocol):
+    """Makes one family of units: effects on shots, groups, runs or joins.
+
+    A pure function of the cut: the same cut gives the same units. The cut is read-only all the
+    way down, and `cut.taken` holds what the makers before this one used. Starred photos should
+    stay shots; one that moves into a group is a member of it like any other.
+
+    Units come best first. A layout that may not fit is followed by the ones to fall back on,
+    with fewer of the same pictures: the first that fits takes them, and the rest are dropped.
+    """
+
+    @property
+    def switch(self) -> str | None:
+        """The `effects.<switch>` that turns this family off; None follows `effects.enabled`."""
+        ...
+
+    def units(self, cut: SettledCut) -> Iterable[Unit]:
+        """The units this family adds; none is a fine answer."""
+        ...
+
+
+class FilmIdentity(Protocol):
+    """What a film is about, which is all its seed may read."""
+
+    @property
+    def product(self) -> str: ...
+    @property
+    def date_ranges(self) -> tuple[DateRange, ...]: ...
+    @property
+    def people(self) -> tuple[str, ...]: ...
+
+
+def film_seed(film: FilmIdentity) -> int:
+    """The same number for the same kind of film, dates and people, whatever pictures it holds."""
+    about = [
+        film.product,
+        [[span.start.isoformat(), span.end.isoformat()] for span in film.date_ranges],
+        sorted(film.people),
+    ]
+    text = json.dumps(about, ensure_ascii=False, separators=(",", ":"))
+    return int.from_bytes(hashlib.sha256(text.encode()).digest()[:6])
+
+
+@dataclass(frozen=True, slots=True)
+class DynamicStep:
+    """The makers a film may use, and its seed."""
+
+    seed: int
+    makers: tuple[UnitMaker, ...] = ()
+
+    def plan(self, cut: SettledCut) -> DynamicPlan:
+        """The units that fit this cut, and what they change around them."""
+        cut = replace(cut, seed=self.seed, beat_seconds=PLANNED_BEAT_SECONDS)
+        kept: list[Unit] = []
+        film = fit_units(cut, (), PLANNED_BEAT_SECONDS)
+        failed = left_out = 0
+        for maker in self.makers:
+            taken = frozenset(row.asset_id for unit in kept for row in unit.pictures)
+            try:
+                made = [
+                    stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
+                    for unit in maker.units(replace(cut, taken=taken))
+                ]
+                film = fit_units(cut, [*kept, *made], PLANNED_BEAT_SECONDS)
+            except Exception:  # WHY: a maker with a bug costs the film its own units, no more
+                logger.debug("A maker of effects failed", exc_info=True)
+                failed += 1
+                continue
+            left_out += film.left_out
+            stand = [replace(row.unit, beats=None) for row in film.effects]
+            kept = [unit for unit in (*kept, *made) if unit in stand]
+        if left_out:
+            logger.info("%d proposed effects don't fit this film", left_out)
+        if failed:
+            logger.warning(
+                "%d kinds of effects could not be planned; the film goes without", failed
+            )
+        return DynamicPlan(
+            tuple(row.unit for row in film.effects), self.seed, PLANNED_BEAT_SECONDS, film.lengths
+        )
+
+
+# The makers of this version. A later one adds its groups, runs, joins and moves here.
+_MAKERS: tuple[UnitMaker, ...] = ()
+
+
+def switched_on(effects: EffectsConfig, switch: str | None) -> bool:
+    """Whether the settings allow a unit or maker with this switch."""
+    # A switch only a later version knows is off: this one can't tell what it would allow.
+    allowed = {None: True, "combinations": effects.combinations, "heavy": effects.heavy}
+    return effects.enabled and allowed.get(switch, False)
+
+
+def production_step(config: Config, film: FilmIdentity) -> DynamicStep | None:
+    """The step for this film with the makers its settings allow; None when effects are off."""
+    if not config.effects.enabled:
+        return None
+    makers = tuple(maker for maker in _MAKERS if switched_on(config.effects, maker.switch))
+    return DynamicStep(film_seed(film), makers)

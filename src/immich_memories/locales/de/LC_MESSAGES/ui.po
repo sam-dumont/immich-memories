@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 09:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -72,16 +72,16 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "API-Schlüssel"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "API URL"
 msgstr "API-URL"
 
-#: web/lib/settingLabels.ts:49 web/lib/settingLabels.ts:104 web/lib/settingLabels.ts:124
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
+#: web/lib/settingLabels.ts:130
 msgid "API key"
 msgstr "API-Schlüssel"
 
-#: web/lib/settingLabels.ts:50
+#: web/lib/settingLabels.ts:51
 msgid "API version"
 msgstr "API-Version"
 
@@ -122,7 +122,7 @@ msgstr "Weitergeleitete und heruntergeladene Medien akzeptieren"
 msgid "Account owner"
 msgstr "Kontoinhaber"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:192
 msgid "Accounts"
 msgstr "Konten"
 
@@ -134,7 +134,7 @@ msgstr "Hinzufügen"
 msgid "Add a relationship"
 msgstr "Eine Beziehung hinzufügen"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
 msgid "Add date overlay"
 msgstr "Datum einblenden"
 
@@ -191,7 +191,7 @@ msgstr "Album „{album}“ ist von {before} auf {count} Bilder gewachsen"
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "Album „{album}“, eine Reise von {days} Tagen, ist von {before} auf {count} Bilder gewachsen"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
 msgid "Album name"
 msgstr "Albumname"
 
@@ -212,23 +212,23 @@ msgstr "Alle diese Personen"
 msgid "All pictures"
 msgstr "Alle Bilder"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:221
 msgid "Allow model downloads"
 msgstr "Modell-Downloads erlauben"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Allow plain HTTP"
 msgstr "Unverschlüsseltes HTTP erlauben"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:177
 msgid "Allowed domains"
 msgstr "Erlaubte Domains"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:176
 msgid "Allowed email addresses"
 msgstr "Erlaubte E-Mail-Adressen"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Allowed hosts"
 msgstr "Erlaubte Hosts"
 
@@ -241,7 +241,7 @@ msgstr "Auch die {count} Bilder außerhalb dieser Erinnerung zeigen"
 msgid "Alternatives considered"
 msgstr "Berücksichtigte Alternativen"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Always reasons"
 msgstr "Denkt immer nach"
 
@@ -249,7 +249,7 @@ msgstr "Denkt immer nach"
 msgid "Analysis"
 msgstr "Analyse"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Animated background"
 msgstr "Animierter Hintergrund"
 
@@ -261,7 +261,7 @@ msgstr ""
 "Zuerst die Jubiläen, dann der Rest. Ein geplanter Lauf schlägt einen Tag nur an seinem "
 "Jahrestag vor; hier kannst du jeden Tag wählen, den der Katalog enthält."
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:224
 msgid "Annotation database"
 msgstr "Annotationsdatenbank"
 
@@ -304,7 +304,7 @@ msgstr ""
 "Fragt bei GitHub die öffentliche Liste der Versionen ab. Vor dem Klick geht nichts raus, und "
 "nichts über diese Installation wird mitgeschickt."
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:205
 msgid "Attach a thumbnail"
 msgstr "Vorschaubild anhängen"
 
@@ -328,7 +328,7 @@ msgstr "Automatisch (wie konfiguriert)"
 msgid "Automatic (browser)"
 msgstr "Automatisch (Browser)"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Automation"
 msgstr "Automatisierung"
 
@@ -356,23 +356,23 @@ msgstr "Zurück zu den Läufen"
 msgid "Back to the cut"
 msgstr "Zurück zum Schnitt"
 
-#: web/lib/settingLabels.ts:94
+#: web/lib/settingLabels.ts:95
 msgid "Backend"
 msgstr "Backend"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:123
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
 msgid "Base URL"
 msgstr "Basis-URL"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch maximum wait (minutes)"
 msgstr "Maximale Wartezeit für Batches (Minuten)"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch minimum requests"
 msgstr "Mindestanzahl Anfragen pro Batch"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Batch mode"
 msgstr "Batch-Modus"
 
@@ -410,7 +410,7 @@ msgstr "Alle verfügbaren Medien ansehen"
 msgid "Building editorial cards"
 msgstr "Schnittkarten werden erstellt"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:175
 msgid "Button text"
 msgstr "Schaltflächentext"
 
@@ -434,31 +434,31 @@ msgstr "Abgebrochen"
 msgid "Candidate key"
 msgstr "Kandidatenschlüssel"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:213
 msgid "Caption API key"
 msgstr "API-Schlüssel für Bildunterschriften"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:211
 msgid "Caption base URL"
 msgstr "Basis-URL für Bildunterschriften"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Caption clips with their place"
 msgstr "Ortsnamen bei Clips einblenden"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:215
 msgid "Caption concurrency"
 msgstr "Parallelität bei Bildunterschriften"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:212
 msgid "Caption model"
 msgstr "Modell für Bildunterschriften"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:210
 msgid "Caption provider"
 msgstr "Anbieter für Bildunterschriften"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:214
 msgid "Caption timeout (seconds)"
 msgstr "Timeout für Bildunterschriften (Sekunden)"
 
@@ -483,7 +483,7 @@ msgstr "Eignung prüfen"
 msgid "Check for updates"
 msgstr "Nach Updates suchen"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:163
 msgid "Check for updates daily"
 msgstr "Täglich nach Updates suchen"
 
@@ -589,11 +589,11 @@ msgstr "Diese Sperre aufheben?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{count} Einträge aus {cache} gelöscht."
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:171
 msgid "Client ID"
 msgstr "Client-ID"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:172
 msgid "Client secret"
 msgstr "Client-Secret"
 
@@ -605,11 +605,11 @@ msgstr "Zwischenablage nicht verfügbar. Markiere den Bericht unten und kopiere 
 msgid "Clips prepared"
 msgstr "Clips vorbereitet"
 
-#: web/lib/settingLabels.ts:72
+#: web/lib/settingLabels.ts:73
 msgid "Codec"
 msgstr "Codec"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec policy"
 msgstr "Codec-Richtlinie"
 
@@ -661,7 +661,7 @@ msgstr "Verbunden als: {name}"
 msgid "Considered by the model"
 msgstr "Vom Modell erwogen"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Constant rate factor"
 msgstr "Konstanter Ratenfaktor"
 
@@ -669,7 +669,7 @@ msgstr "Konstanter Ratenfaktor"
 msgid "Contact sheet"
 msgstr "Kontaktbogen"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:183 web/lib/settingLabels.ts:206
 msgid "Cooldown (hours)"
 msgstr "Abkühlzeit (Stunden)"
 
@@ -735,7 +735,7 @@ msgstr "Schneiden"
 msgid "Cut contact sheet"
 msgstr "Kontaktbogen des Schnitts"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:182
 msgid "Daily at"
 msgstr "Täglich um"
 
@@ -743,11 +743,11 @@ msgstr "Täglich um"
 msgid "Database"
 msgstr "Datenbank"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Database URL"
 msgstr "Datenbank-URL"
 
-#: web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:85
 msgid "Database file"
 msgstr "Datenbankdatei"
 
@@ -763,7 +763,7 @@ msgstr "Tag (MM-DD)"
 msgid "Decided while cutting"
 msgstr "Beim Schnitt entschieden"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Decode on the GPU"
 msgstr "Auf der GPU dekodieren"
 
@@ -775,7 +775,7 @@ msgstr "Standard"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "An Immich übergeben. Die lokale Datei wurde entfernt, um Speicherplatz zu sparen."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Demomodus"
 
@@ -795,43 +795,43 @@ msgstr "Bilder werden beschrieben"
 msgid "Descriptions not requested"
 msgstr "Beschreibungen nicht angefordert"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:197
 msgid "Detect a person's month"
 msgstr "Monat einer Person erkennen"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:196
 msgid "Detect albums"
 msgstr "Alben erkennen"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:190
 msgid "Detect bursts of activity"
 msgstr "Aktivitätsspitzen erkennen"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:193
 msgid "Detect groups"
 msgstr "Gruppen erkennen"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:195
 msgid "Detect holidays"
 msgstr "Feiertage erkennen"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:186
 msgid "Detect months"
 msgstr "Monate erkennen"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:189
 msgid "Detect person spotlights"
 msgstr "Personen im Rampenlicht erkennen"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:194
 msgid "Detect seasons"
 msgstr "Jahreszeiten erkennen"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:188
 msgid "Detect trips"
 msgstr "Reisen erkennen"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:187
 msgid "Detect years"
 msgstr "Jahre erkennen"
 
@@ -839,11 +839,11 @@ msgstr "Jahre erkennen"
 msgid "Detecting trips from GPS data..."
 msgstr "Reisen werden aus GPS-Daten erkannt …"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:217
 msgid "Detector Python"
 msgstr "Python des Detektors"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:218
 msgid "Detector cache folder"
 msgstr "Cache-Ordner des Detektors"
 
@@ -892,7 +892,7 @@ msgstr "Modelle herunterladen"
 msgid "Download report"
 msgstr "Bericht herunterladen"
 
-#: web/lib/settingLabels.ts:60
+#: web/lib/settingLabels.ts:61
 msgid "Download workers"
 msgstr "Download-Worker"
 
@@ -940,7 +940,7 @@ msgstr ""
 "Gezeichnet aus den Beziehungen, die du bestätigt hast. Eine gepunktete Linie ist ein "
 "Vorschlag: Ihr Häkchen bestätigt ihn. Klicke auf eine Person, um ihre Karte zu öffnen."
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Duration per photo"
 msgstr "Dauer pro Foto"
 
@@ -994,11 +994,11 @@ msgstr "Erinnerung wird geschnitten: {pictures} Bilder gehen in die Familientaug
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Erinnerung wird geschnitten: {pictures} Bilder gehen in die Bildprüfung"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Editorial"
 msgstr "Redaktionell"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Editorial runs size (GB)"
 msgstr "Größe der redaktionellen Läufe (GB)"
 
@@ -1014,6 +1014,10 @@ msgstr "Schnittauswahl abgeschlossen"
 msgid "Editorial selection failed"
 msgstr "Schnittauswahl fehlgeschlagen"
 
+#: web/lib/settingLabels.ts:27
+msgid "Effects"
+msgstr "Effekte"
+
 #: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "Elegant und schlicht"
@@ -1026,26 +1030,26 @@ msgstr "Wählbar, als diese Aufnahme gewählt wurde. Öffne eines zum Vergleiche
 msgid "Eligible. No video was generated."
 msgstr "Geeignet. Es wurde kein Video erstellt."
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:179
 msgid "Email header"
 msgstr "E-Mail-Header"
 
-#: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
+#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:164 web/lib/settingLabels.ts:181 web/lib/settingLabels.ts:201
 msgid "Enabled"
 msgstr "Aktiviert"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:207
 msgid "Encoder"
 msgstr "Encoder"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:208
 msgid "Encoder URL"
 msgstr "Encoder-URL"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Encoder preset"
 msgstr "Encoder-Voreinstellung"
 
@@ -1111,7 +1115,7 @@ msgstr ""
 msgid "Every trip of the year"
 msgstr "Jede Reise des Jahres"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Excluded file name patterns"
 msgstr "Ausgeschlossene Dateinamenmuster"
 
@@ -1123,11 +1127,11 @@ msgstr "Experimentell"
 msgid "Expression"
 msgstr "Ausdruck"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:199
 msgid "Extra holidays"
 msgstr "Zusätzliche Feiertage"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Extra parameters"
 msgstr "Zusätzliche Parameter"
 
@@ -1146,15 +1150,15 @@ msgstr ""
 "Einträge fast alle Bilder und der andere fast keine. Keine der beiden Zahlen sagt für sich "
 "allein etwas aus. Führe sie in Immich zusammen oder halte sie getrennt."
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:227
 msgid "Facts base URL"
 msgstr "Basis-URL für Fakten"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:229
 msgid "Facts concurrency"
 msgstr "Parallelität bei Fakten"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Fade color"
 msgstr "Farbe der Überblendung"
 
@@ -1162,7 +1166,7 @@ msgstr "Farbe der Überblendung"
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:231
 msgid "Fall back to this machine"
 msgstr "Auf diesen Rechner zurückfallen"
 
@@ -1196,7 +1200,7 @@ msgstr "Vorschauen der Videoclips abrufen"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Weniger als 12 Bilder passen: Der Film wird kurz."
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film date"
 msgstr "Filmdatum"
 
@@ -1204,11 +1208,11 @@ msgstr "Filmdatum"
 msgid "Film defaults"
 msgstr "Standardwerte für Filme"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Film language"
 msgstr "Filmsprache"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Film tags"
 msgstr "Film-Tags"
 
@@ -1228,7 +1232,7 @@ msgstr "Album suchen"
 msgid "Finding faces"
 msgstr "Gesichter werden gesucht"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "First names only"
 msgstr "Nur Vornamen"
 
@@ -1236,27 +1240,27 @@ msgstr "Nur Vornamen"
 msgid "Fit with bars"
 msgstr "Mit Balken einpassen"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Flash service URL"
 msgstr "URL des Flash-Dienstes"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service key"
 msgstr "Schlüssel des Flash-Dienstes"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
 msgid "Folder"
 msgstr "Ordner"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
 msgid "Format"
 msgstr "Format"
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Forwarded copies when short"
 msgstr "Weitergeleitete Kopien bei zu kurzen Clips"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/settingLabels.ts:36
 msgid "Free text"
 msgstr "Freitext"
 
@@ -1301,7 +1305,7 @@ msgstr "Großeltern, Geschwister, der Gruppenchat. Private Momente bleiben drau�
 msgid "Grouped condition"
 msgstr "Gruppierte Bedingung"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "HDR mode"
 msgstr "HDR-Modus"
 
@@ -1317,9 +1321,13 @@ msgstr "Harter Schnitt"
 msgid "Hardware"
 msgstr "Hardware"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:216
 msgid "Head bundle"
 msgstr "Head-Bundle"
+
+#: web/lib/settingLabels.ts:159
+msgid "Heavy effects"
+msgstr "Aufwendige Effekte"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
@@ -1347,15 +1355,15 @@ msgstr "Hoch"
 msgid "Holiday"
 msgstr "Feiertag"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home latitude"
 msgstr "Breitengrad des Zuhauses"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home longitude"
 msgstr "Längengrad des Zuhauses"
 
-#: web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:42
 msgid "Host"
 msgstr "Host"
 
@@ -1434,7 +1442,7 @@ msgstr "Immich antwortet nicht mehr: Warten, {waited} von höchstens {limit} Min
 msgid "Immich unreachable"
 msgstr "Immich nicht erreichbar"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Import from"
 msgstr "Importieren aus"
 
@@ -1460,7 +1468,7 @@ msgstr "Im Schnitt bei {time}: {reason}"
 msgid "In the film"
 msgstr "Im Film"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Live Photos einbeziehen"
 
@@ -1472,11 +1480,11 @@ msgstr "Beschreibungen markierter Fotos einbeziehen"
 msgid "Include photos"
 msgstr "Fotos einbeziehen"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:200
 msgid "Include shared albums"
 msgstr "Geteilte Alben einbeziehen"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Inference"
 msgstr "Inferenz"
 
@@ -1492,7 +1500,7 @@ msgstr "Unterbrochen"
 msgid "Invalid username or password"
 msgstr "Ungültiger Benutzername oder ungültiges Passwort"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:170
 msgid "Issuer URL"
 msgstr "Aussteller-URL"
 
@@ -1509,7 +1517,7 @@ msgstr "Nur wir"
 msgid "Keep apart"
 msgstr "Getrennt halten"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Keep downloaded videos"
 msgstr "Heruntergeladene Videos behalten"
 
@@ -1542,7 +1550,7 @@ msgstr "Querformat"
 msgid "Language model"
 msgstr "Sprachmodell"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Language model size"
 msgstr "Größe des Sprachmodells"
 
@@ -1555,11 +1563,11 @@ msgstr "Letzter gemessener Fortschritt: vor {amount}."
 msgid "Later"
 msgstr "Später"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:225
 msgid "Laya checkpoint"
 msgstr "Laya-Checkpoint"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:226
 msgid "Laya checkpoint URL"
 msgstr "Laya-Checkpoint-URL"
 
@@ -1620,19 +1628,19 @@ msgstr "Live-Aktualisierungen unterbrochen. Gespeicherter Auftragsstatus wird ge
 msgid "Loading your config warned about these keys:"
 msgstr "Beim Laden deiner Konfiguration gab es Warnungen zu diesen Schlüsseln:"
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local context size"
 msgstr "Lokale Kontextgröße"
 
-#: web/lib/settingLabels.ts:121
+#: web/lib/settingLabels.ts:122
 msgid "Local music folder"
 msgstr "Lokaler Musikordner"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Local server"
 msgstr "Lokaler Server"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local vision projector"
 msgstr "Lokaler Vision-Projektor"
 
@@ -1645,7 +1653,7 @@ msgstr "Ortskarte {index} von {count}"
 msgid "Log"
 msgstr "Protokoll"
 
-#: web/lib/settingLabels.ts:67
+#: web/lib/settingLabels.ts:68
 msgid "Longest source video (seconds)"
 msgstr "Längstes Quellvideo (Sekunden)"
 
@@ -1695,7 +1703,7 @@ msgstr ""
 "Manuelle und automatische Läufe, einschließlich fehlgeschlagener. Öffne einen Lauf, um "
 "Schnitt und Laufzeiten zu sehen."
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:162
 msgid "Map tiles"
 msgstr "Kartenkacheln"
 
@@ -1703,11 +1711,11 @@ msgstr "Kartenkacheln"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Als „Nie verwenden“ markiert. Ankreuzen, um das Bild in diese Revision aufzunehmen."
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:220
 msgid "Marqo ONNX URL"
 msgstr "Marqo-ONNX-URL"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:219
 msgid "Marqo ONNX model"
 msgstr "Marqo-ONNX-Modell"
 
@@ -1715,15 +1723,15 @@ msgstr "Marqo-ONNX-Modell"
 msgid "Match the sources"
 msgstr "Wie die Quellen"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:185
 msgid "Maximum delivery attempts"
 msgstr "Maximale Zustellversuche"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Maximum gap (days)"
 msgstr "Maximale Lücke (Tage)"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Maximum tokens parameter"
 msgstr "Parameter für maximale Tokens"
 
@@ -1760,15 +1768,15 @@ msgstr "Erinnerung"
 msgid "Memory type"
 msgstr "Erinnerungstyp"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum distance (km)"
 msgstr "Mindestentfernung (km)"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum duration (days)"
 msgstr "Mindestdauer (Tage)"
 
-#: web/lib/settingLabels.ts:76
+#: web/lib/settingLabels.ts:77
 msgid "Minimum free space (GB)"
 msgstr "Mindestens freier Speicher (GB)"
 
@@ -1784,11 +1792,11 @@ msgstr "Ton wird gemischt …"
 msgid "Mixing music..."
 msgstr "Musik wird gemischt …"
 
-#: web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:128
 msgid "Mode"
 msgstr "Modus"
 
-#: web/lib/settingLabels.ts:100
+#: web/lib/settingLabels.ts:101
 msgid "Model"
 msgstr "Modell"
 
@@ -1812,7 +1820,7 @@ msgstr "Der Modellstatus konnte nicht geprüft werden."
 msgid "Model suggestion"
 msgstr "Vorschlag des Modells"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Model variant"
 msgstr "Modellvariante"
 
@@ -1833,7 +1841,7 @@ msgstr "Monatstrenner {index} von {count}"
 msgid "Monthly Highlights"
 msgstr "Monatshöhepunkte"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:198
 msgid "Months to backfill"
 msgstr "Nachzuholende Monate"
 
@@ -1865,7 +1873,7 @@ msgstr "Musik fertig"
 msgid "Music service failed; trying the next service"
 msgstr "Musikdienst fehlgeschlagen; nächster Dienst wird versucht"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Music upload quota (MB)"
 msgstr "Upload-Kontingent für Musik (MB)"
 
@@ -1889,7 +1897,7 @@ msgstr "Enddatei wird zusammengeführt …"
 msgid "Name"
 msgstr "Name"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "Native sharing"
 msgstr "Native Freigabe"
 
@@ -1897,7 +1905,7 @@ msgstr "Native Freigabe"
 msgid "Needs preparation"
 msgstr "Muss vorbereitet werden"
 
-#: web/lib/settingLabels.ts:27
+#: web/lib/settingLabels.ts:28
 msgid "Network"
 msgstr "Netzwerk"
 
@@ -2040,7 +2048,7 @@ msgstr "Kein Monatsfilm: der letzte abgeschlossene Monat hat schon einen Film"
 msgid "No month film: the last completed month has no pictures"
 msgstr "Kein Monatsfilm: der letzte abgeschlossene Monat hat keine Bilder"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
 msgid "No music"
 msgstr "Keine Musik"
 
@@ -2274,19 +2282,19 @@ msgstr "Notizen"
 msgid "Nothing recorded yet."
 msgstr "Noch nichts aufgezeichnet."
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:202
 msgid "Notification URLs"
 msgstr "Benachrichtigungs-URLs"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:204
 msgid "Notify on failure"
 msgstr "Bei Fehlschlag benachrichtigen"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:203
 msgid "Notify on success"
 msgstr "Bei Erfolg benachrichtigen"
 
@@ -2294,7 +2302,7 @@ msgstr "Bei Erfolg benachrichtigen"
 msgid "OK"
 msgstr "OK"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Offload to the CPU"
 msgstr "Auf die CPU auslagern"
 
@@ -2408,11 +2416,11 @@ msgstr "Die gesamte Restzeit ist noch unbekannt."
 msgid "Owner of {account}"
 msgstr "Inhaber von {account}"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Parameters to drop"
 msgstr "Zu entfernende Parameter"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Parameters without thinking"
 msgstr "Parameter ohne Denkmodus"
 
@@ -2421,7 +2429,7 @@ msgstr "Parameter ohne Denkmodus"
 msgid "Passed {stages}"
 msgstr "Bestanden: {stages}"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Passwort"
 
@@ -2507,11 +2515,11 @@ msgstr "Bilder mit"
 msgid "Pictures: {count}"
 msgstr "Bilder: {count}"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:160
 msgid "Place lookup"
 msgstr "Ortssuche"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup URL"
 msgstr "URL der Ortssuche"
 
@@ -2528,7 +2536,7 @@ msgstr "Bitte URL und API-Schlüssel angeben"
 msgid "Pool"
 msgstr "Verfügbare Medien"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Port"
 msgstr "Port"
 
@@ -2552,11 +2560,11 @@ msgstr "Bilder vorbereiten"
 msgid "Prepare selected clips"
 msgstr "Ausgewählte Clips vorbereiten"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:184
 msgid "Prepare the library after the film (hours)"
 msgstr "Mediathek nach dem Film vorbereiten (Stunden)"
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Prepared source cache size (GB)"
 msgstr "Größe des Caches für vorbereitete Quellen (GB)"
 
@@ -2589,7 +2597,7 @@ msgstr "Bildauswahl wird vorbereitet"
 msgid "Preparing the render"
 msgstr "Rendern wird vorbereitet"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:39
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
 msgid "Preset"
 msgstr "Voreinstellung"
 
@@ -2617,7 +2625,7 @@ msgstr "Datenschutzmodus: Jedes Bild verwischen und Namen verfremden"
 msgid "Processed"
 msgstr "Verarbeitet"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:230
 msgid "Producers"
 msgstr "Produzenten"
 
@@ -2625,11 +2633,11 @@ msgstr "Produzenten"
 msgid "Progress"
 msgstr "Fortschritt"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:209
 msgid "Provider"
 msgstr "Anbieter"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:169 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Öffentliche URL"
 
@@ -2637,7 +2645,7 @@ msgstr "Öffentliche URL"
 msgid "Put it back"
 msgstr "Zurücklegen"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
 msgid "Quality"
 msgstr "Qualität"
 
@@ -2645,7 +2653,7 @@ msgstr "Qualität"
 msgid "Random"
 msgstr "Zufällig"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Reader concurrency"
 msgstr "Parallelität der Leser"
 
@@ -2750,7 +2758,7 @@ msgstr "Film rendern"
 msgid "Render worker"
 msgstr "Render-Worker"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Repetition penalty"
 msgstr "Wiederholungsstrafe"
 
@@ -2770,7 +2778,7 @@ msgstr "Jetzt neu scannen"
 msgid "Rescan the library"
 msgstr "Mediathek neu scannen"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
 msgid "Resolution"
 msgstr "Auflösung"
 
@@ -2929,7 +2937,7 @@ msgstr "In der Datenbank gespeichert"
 msgid "Saved to: {output_path}"
 msgstr "Gespeichert unter: {output_path}"
 
-#: web/lib/settingLabels.ts:54
+#: web/lib/settingLabels.ts:55
 msgid "Scale mode"
 msgstr "Skalierungsmodus"
 
@@ -2941,11 +2949,11 @@ msgstr "Skalierungsmodus"
 msgid "Scheduled"
 msgstr "Geplant"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Schema"
 msgstr "Schema"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:173
 msgid "Scope"
 msgstr "Geltungsbereich"
 
@@ -2966,7 +2974,7 @@ msgstr ""
 "Um Zugangsdaten hier zu speichern, musst du zuerst {name} setzen. Alternativ kannst du sie in"
 " den Umgebungsvariablen oder in config.yaml hinterlegen."
 
-#: web/lib/settingLabels.ts:44
+#: web/lib/settingLabels.ts:45
 msgid "Secure cookies"
 msgstr "Sichere Cookies"
 
@@ -2974,7 +2982,7 @@ msgstr "Sichere Cookies"
 msgid "Select pictures"
 msgstr "Bilder auswählen"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Send image detail"
 msgstr "Bilddetailstufe senden"
 
@@ -2986,11 +2994,11 @@ msgstr "Spuren werden getrennt"
 msgid "Server"
 msgstr "Server"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Server URL"
 msgstr "Server-URL"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:166
 msgid "Session length (hours)"
 msgstr "Sitzungsdauer (Stunden)"
 
@@ -3013,7 +3021,7 @@ msgstr "Einstellungen"
 msgid "Shareable"
 msgstr "Teilbar"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Sharing level"
 msgstr "Freigabestufe"
 
@@ -3021,7 +3029,7 @@ msgstr "Freigabestufe"
 msgid "Show"
 msgstr "Anzeigen"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Show month dividers"
 msgstr "Monatstrenner anzeigen"
 
@@ -3034,7 +3042,7 @@ msgstr "Mehr anzeigen"
 msgid "Sign in"
 msgstr "Anmelden"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:174
 msgid "Sign in automatically"
 msgstr "Automatisch anmelden"
 
@@ -3046,7 +3054,7 @@ msgstr "Über den vorgeschalteten Proxy dieses Servers anmelden."
 msgid "Sign out"
 msgstr "Abmelden"
 
-#: web/lib/settingLabels.ts:29
+#: web/lib/settingLabels.ts:30
 msgid "Sign-in"
 msgstr "Anmeldung"
 
@@ -3054,7 +3062,7 @@ msgstr "Anmeldung"
 msgid "Sign-in expired. Try again."
 msgstr "Die Anmeldung ist abgelaufen. Versuche es erneut."
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/settingLabels.ts:65
 msgid "Skip stills without camera data"
 msgstr "Fotos ohne Kameradaten überspringen"
 
@@ -3092,7 +3100,7 @@ msgstr ""
 "Ton aus Videos und Live Photos. Ausschalten für nur Musik oder einen stummen Film mit „Keine "
 "Musik“."
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Source preparation workers"
 msgstr "Worker für die Quellvorbereitung"
 
@@ -3100,11 +3108,15 @@ msgstr "Worker für die Quellvorbereitung"
 msgid "South"
 msgstr "Süd"
 
+#: web/lib/settingLabels.ts:158
+msgid "Special combinations"
+msgstr "Besondere Kombinationen"
+
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "Besonderer Tag"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:191
 msgid "Special days per year"
 msgstr "Besondere Tage pro Jahr"
 
@@ -3158,15 +3170,15 @@ msgstr "Geschichten"
 msgid "Streaming video assembly..."
 msgstr "Video wird im Datenstrom zusammengesetzt …"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:223
 msgid "Strict sharing"
 msgstr "Strenge Freigabe"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Structured output"
 msgstr "Strukturierte Ausgabe"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Style mode"
 msgstr "Stilmodus"
 
@@ -3441,15 +3453,15 @@ msgstr "Diese Personen erscheinen in den letzten zwei Personen-Erinnerungen."
 msgid "Thin"
 msgstr "Wenig passendes Material"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:222
 msgid "Thin model layer"
 msgstr "Schlanke Modellschicht"
 
-#: web/lib/settingLabels.ts:106
+#: web/lib/settingLabels.ts:107
 msgid "Thinking"
 msgstr "Denkmodus"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking parameters"
 msgstr "Parameter für den Denkmodus"
 
@@ -3476,11 +3488,11 @@ msgstr ""
 msgid "Thumbnail cache"
 msgstr "Miniaturbild-Cache"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Thumbnail cache size (MB)"
 msgstr "Größe des Vorschaubild-Caches (MB)"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
 msgid "Tier"
 msgstr "Stufe"
 
@@ -3488,8 +3500,8 @@ msgstr "Stufe"
 msgid "Time not known yet"
 msgstr "Zeit noch unbekannt"
 
-#: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:228
 msgid "Timeout (seconds)"
 msgstr "Timeout (Sekunden)"
 
@@ -3509,7 +3521,7 @@ msgstr "Titelbildschirme"
 msgid "Title style"
 msgstr "Titelstil"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Titles written by the model"
 msgstr "Vom Modell geschriebene Titel"
 
@@ -3529,7 +3541,7 @@ msgstr "Hat den Platz eines Bildes übernommen, das eine Prüfung abgelehnt hat.
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Hat den Platz eines Bildes übernommen, das das Modell aus dieser Geschichte entfernt hat."
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Transition"
 msgstr "Übergang"
 
@@ -3537,15 +3549,15 @@ msgstr "Übergang"
 msgid "Transition Style"
 msgstr "Übergangsstil"
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/settingLabels.ts:57
 msgid "Transition duration"
 msgstr "Dauer des Übergangs"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Triage"
 msgstr "Vorauswahl"
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Trigger token"
 msgstr "Auslöser-Token"
 
@@ -3561,7 +3573,7 @@ msgstr "Reiseerkennung fehlgeschlagen."
 msgid "Trips"
 msgstr "Reisen"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:180
 msgid "Trusted proxies"
 msgstr "Vertrauenswürdige Proxys"
 
@@ -3603,7 +3615,7 @@ msgstr "Aktualisieren mit:"
 msgid "Updated {when}"
 msgstr "Aktualisiert {when}"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:28
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
 msgid "Updates"
 msgstr "Updates"
 
@@ -3656,7 +3668,7 @@ msgstr ""
 "Verwende die genauen Namen aus der Mediathek; jedes Bild muss diese Bedingung erfüllen. Sie "
 "ersetzt die oben ausgewählten Namen."
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Use the language model"
 msgstr "Sprachmodell verwenden"
 
@@ -3668,11 +3680,11 @@ msgstr "Stattdessen dieses Bild verwenden"
 msgid "Use this track"
 msgstr "Dieses Musikstück verwenden"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:178
 msgid "User header"
 msgstr "Benutzer-Header"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:167 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Benutzername"
 
@@ -3697,11 +3709,11 @@ msgstr "Video"
 msgid "Video cache"
 msgstr "Video-Cache"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache age (days)"
 msgstr "Alter des Video-Caches (Tage)"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Video cache size (GB)"
 msgstr "Größe des Video-Caches (GB)"
 
@@ -3845,19 +3857,19 @@ msgstr "Winter"
 msgid "With"
 msgstr "Mit"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:232
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:233
 msgid "WordNet URL"
 msgstr "WordNet-URL"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Worker URL"
 msgstr "Worker-URL"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker token"
 msgstr "Worker-Token"
 

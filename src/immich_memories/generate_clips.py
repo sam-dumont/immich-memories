@@ -799,6 +799,7 @@ def cleanup_temp_dirs(output_dir: Path) -> None:
         ".source_preparation",
         ".music-first",
         ".on-beat",
+        ".dynamic",
         "photos",
     ):
         path = output_dir / subdir

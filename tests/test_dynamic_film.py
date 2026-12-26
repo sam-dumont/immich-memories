@@ -1,0 +1,536 @@
+"""Effects on, off or broken, a film has the shots and the timing it had before the step existed."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+
+from immich_memories import generate_dynamic
+from immich_memories.analysis.dynamic import step
+from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.saved import (
+    DYNAMIC_PLAN_FILE,
+    keep_dynamic_plan,
+    read_dynamic_plan,
+)
+from immich_memories.analysis.dynamic.step import DynamicStep
+from immich_memories.analysis.dynamic.units import Need
+from immich_memories.analysis.runtime.plan import EditorialSelection
+from immich_memories.api.models import AssetType
+from immich_memories.config.loader import Config
+from immich_memories.generate_dynamic import planned_units, with_dynamic_units
+from immich_memories.generate_music_first import make_film_music, planned_film
+from immich_memories.generate_saved_cut import CutRenderRequest
+from immich_memories.processing.assembly_config import (
+    AssemblySettings,
+    standalone_assembly_encoding_plan,
+)
+from immich_memories.processing.editorial_timing import (
+    bind_editorial_timeline,
+    build_editorial_timing_policy,
+)
+from immich_memories.processing.planned_clips import planned_clips
+from immich_memories.processing.remote_render_plan import build_render_request, planned_cut
+from immich_memories.processing.render_inputs import RENDER_INPUTS_FILE, write_render_inputs
+from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
+from tests.conftest import make_clip
+from tests.test_dynamic_fit import group, join
+from tests.test_dynamic_plan import Maker, fails
+from tests.test_editorial_owner_edits import original_params, timing_policy_for_params
+from tests.test_editorial_selected_preparation import _film
+from tests.test_editorial_source_route import photo
+from tests.test_generate_saved_cut import _render
+
+OFF = "IMMICH_MEMORIES_EFFECTS__ENABLED"
+
+
+# --- making a film -------------------------------------------------------------------------
+
+
+def _library():
+    first = datetime(2024, 2, 1, 12, tzinfo=UTC)
+    pictures = [photo(f"picture-{n:02}", at=first + timedelta(days=n)) for n in range(24)]
+    for picture in pictures:
+        picture.is_favorite = True
+    return pictures
+
+
+def _made(directory):
+    """A no-model film of the library: its attempt folder."""
+    timing = build_editorial_timing_policy(
+        config=Config(), target_seconds=60, memory_type="monthly_highlights"
+    )
+    _film(directory, _library(), tier="basic", render_timing=timing)
+    [inputs] = directory.glob(f"artifacts/**/{RENDER_INPUTS_FILE}")
+    return inputs.parent
+
+
+def _cut_of(attempt):
+    """Everything the render reads of a cut, and the plan's own shots and lengths."""
+    inputs = json.loads((attempt / RENDER_INPUTS_FILE).read_text())
+    plan = json.loads((attempt / "plan.private.json").read_text())
+    return inputs, [(row["asset_id"], row["seconds"], row["kind"]) for row in plan["carriers"]]
+
+
+@pytest.fixture(scope="module")
+def today(tmp_path_factory):
+    """The film with effects off: today's."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(OFF, "false")
+        # WHY: `_film` points the process at its own store; the module fixture puts it back.
+        patch.setenv("IMMICH_MEMORIES_DATABASE_URL", "")
+        attempt = _made(tmp_path_factory.mktemp("today"))
+    assert not (attempt / DYNAMIC_PLAN_FILE).exists()
+    return _cut_of(attempt)
+
+
+def test_the_film_these_tests_make_is_full(today):
+    inputs, shots = today
+
+    budget = inputs["binding"]["timeline"]["content_budget"]
+    assert len(shots) >= 10
+    assert sum(seconds for _, seconds, _ in shots) > 0.9 * budget
+
+
+def test_effects_on_make_the_same_film_and_an_empty_plan(tmp_path, today):
+    attempt = _made(tmp_path)
+
+    assert _cut_of(attempt) == today
+    assert today[0]["format"] == "editorial-render-inputs-v1"
+    plan = read_dynamic_plan(attempt)
+    assert (plan.units, plan.lengths) == ((), {})
+
+
+class Middle(Maker):
+    """A wall of the three shots in the middle of whatever cut it gets."""
+
+    def units(self, cut):
+        self.cuts.append(cut)
+        half = len(cut.shots) // 2
+        members = [shot.asset_id for shot in cut.shots[half - 1 : half + 2]]
+        yield group(*members, least=16, comfortable=22)
+
+
+def test_a_group_leaves_the_cut_whole_and_the_same_library_gives_the_same_plan(
+    tmp_path, monkeypatch, today
+):
+    maker = Middle()
+    monkeypatch.setattr(step, "_MAKERS", (maker,))
+
+    first, second = _made(tmp_path / "first"), _made(tmp_path / "second")
+
+    assert _cut_of(first) == _cut_of(second) == today
+    kept = [(attempt / DYNAMIC_PLAN_FILE).read_bytes() for attempt in (first, second)]
+    assert kept[0] == kept[1]
+    assert [unit.kind for unit in read_dynamic_plan(first).units] == ["group"]
+    # The maker saw the cut the render plays, with everything selection wrote about it.
+    cut = maker.cuts[0]
+    segments = today[0]["segments"]
+    assert {s.asset_id: s.seconds for s in cut.shots} == {
+        key: end - start for key, (start, end) in segments.items()
+    }
+    assert all(shot.favourite and shot.facts["asset_id"] == shot.asset_id for shot in cut.shots)
+
+
+@pytest.mark.parametrize("where", ["maker", "step", "cut"])
+def test_a_step_that_fails_costs_the_film_nothing(tmp_path, monkeypatch, today, where):
+    if where == "maker":
+        monkeypatch.setattr(step, "_MAKERS", (Maker(RuntimeError("a bug")),))
+    elif where == "step":
+        monkeypatch.setattr(
+            "immich_memories.analysis.dynamic.step.film_seed", lambda *_args: fails()
+        )
+    else:
+        monkeypatch.setattr(
+            "immich_memories.analysis.runtime.composition.settled_cut", lambda *_args: fails()
+        )
+
+    assert _cut_of(_made(tmp_path)) == today
+
+
+# --- rendering it --------------------------------------------------------------------------
+
+COUNT = 14
+
+
+@pytest.fixture
+def cut(tmp_path):
+    """A saved cut of fourteen 4 s photos, one a day, `chosen-3` a video; the 49 s asked for
+    leave no room beside them."""
+    params = original_params(tmp_path)
+    first = datetime(2024, 2, 1, 12, tzinfo=UTC)
+    clips = [
+        make_clip(f"chosen-{n}", duration=12, file_created_at=first + timedelta(days=n))
+        for n in range(COUNT)
+    ]
+    for n, clip in enumerate(clips):
+        if n != 3:
+            clip.asset.type = AssetType.IMAGE
+    params = replace(
+        params,
+        clips=clips,
+        clip_segments={clip.asset.id: (0, 4) for clip in clips},
+        editorial_selections=tuple(
+            EditorialSelection(clip.asset.id, 0, 4, "motion" if n == 3 else "still", None)
+            for n, clip in enumerate(clips)
+        ),
+        shot_layout=ShotLayout((1920, 1080)),
+        target_duration_seconds=49,
+        timeline_plan=None,
+    )
+    policy = timing_policy_for_params(params)
+    timeline = policy.resolve(
+        [{"asset_id": clip.asset.id, "seconds": 4} for clip in clips],
+        {clip.asset.id: clip.asset for clip in clips},
+    )
+    ids = [clip.asset.id for clip in clips]
+    params.editorial_render_timing = bind_editorial_timeline(policy, timeline, ids)
+    params.timeline_plan = timeline
+    attempt = tmp_path / "attempt"
+    attempt.mkdir()
+    write_render_inputs(
+        attempt,
+        params.clips,
+        params.editorial_selections,
+        params.clip_segments,
+        params.editorial_render_timing,
+    )
+    (attempt / "plan.private.json").write_text(
+        json.dumps({"carriers": [{"asset_id": key} for key in ids]})
+    )
+    return replace(params, editorial_attempt_dir=attempt), attempt
+
+
+def _planned(params, *makers):
+    """Keep a dynamic plan beside the saved cut, as making it would have."""
+    shots = tuple(
+        CutShot(key, end - start, moving=key == "chosen-3")
+        for key, (start, end) in params.clip_segments.items()
+    )
+    keep_dynamic_plan(
+        lambda: DynamicStep(7, makers), lambda: SettledCut(shots, 5.0), params.editorial_attempt_dir
+    )
+    assert read_dynamic_plan(params.editorial_attempt_dir).units
+
+
+def wall(*numbers, least=16, comfortable=22, **fields):
+    return group(*(f"chosen-{n}" for n in numbers), least=least, comfortable=comfortable, **fields)
+
+
+class Drawer:
+    """Draws any unit as one file, `late` seconds longer than asked; or fails."""
+
+    def __init__(self, late: float = 0.0, breaks_on: str | None = None) -> None:
+        self.late, self.breaks_on, self.asked = late, breaks_on, []
+
+    def __call__(self, asked, clips, studio):
+        self.asked.append(asked)
+        if self.breaks_on in asked.unit.chosen:
+            raise OSError("no such font")
+        return replace(clips[0], path=Path("wall.mp4"), duration=asked.seconds + self.late)
+
+
+class Stills:
+    def __init__(self, can: bool = True) -> None:
+        self.works = can
+
+    def can(self, clip):
+        return self.works and clip.is_photo
+
+    def __call__(self, clip):
+        return replace(clip, path=Path(f"{clip.asset_id}-again.mp4"))
+
+
+@pytest.fixture
+def drawer(monkeypatch):
+    drawing = Drawer()
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": drawing})
+    return drawing
+
+
+def _clips(params):
+    """The cut's prepared shots, before anything is drawn."""
+    planned, request = planned_cut(params)
+    return planned_clips(planned, request["plan"]["clips"], Path("sources"))
+
+
+def _settings():
+    return AssemblySettings(encoding_plan=standalone_assembly_encoding_plan(28))
+
+
+def _shown(params, clips=None, stills=None):
+    clips = _clips(params) if clips is None else clips
+    made, extra = with_dynamic_units(
+        params, clips, _settings(), params.editorial_attempt_dir / "run", stills or Stills()
+    )
+    return clips, made, extra
+
+
+def _shots(clips):
+    return [cell.asset_id for clip in clips for cell in (clip.cells or (clip,))]
+
+
+ALL = [f"chosen-{n}" for n in range(COUNT)]
+
+
+def test_a_cut_from_before_the_plan_renders_its_shots(cut, monkeypatch, caplog):
+    params, attempt = cut
+
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(llm_title=False))
+    clips, made, extra = _shown(handed)
+
+    assert made is clips
+    assert extra == 0
+    assert not [row for row in caplog.records if "effects" in row.message]
+
+
+def test_a_saved_cut_replays_the_plan_it_kept(cut, monkeypatch, drawer):
+    params, attempt = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+
+    handed = _render(params, attempt, monkeypatch, CutRenderRequest(llm_title=False))
+    clips, made, extra = _shown(handed)
+
+    assert _shots(made) == ALL
+    [one] = [clip for clip in made if clip.cells]
+    assert one.asset_id == "chosen-6"
+    assert one.duration == pytest.approx(22 * 0.6)
+    lengths = read_dynamic_plan(attempt).lengths
+    assert {c.asset_id: c.duration for c in made if c.path.name.endswith("again.mp4")} == lengths
+    overlaps = 2 * 2 * params.transition_duration  # two joins between days went with the shots
+    before, after = (sum(clip.duration for clip in film) for film in (clips, made))
+    assert extra == pytest.approx(after - before + overlaps, abs=0.01)
+
+
+def test_the_title_pass_checks_the_film_the_plan_made(cut, drawer):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+    clips, settings = _clips(params), _settings()
+    intervals = settings.certified_content_intervals
+    intervals.update({clip.asset_id: (0.0, clip.duration) for clip in clips})
+
+    made, _ = with_dynamic_units(
+        params, clips, settings, params.editorial_attempt_dir / "run", Stills()
+    )
+
+    assert intervals == {clip.asset_id: (0.0, clip.duration) for clip in made}
+
+
+def test_an_effect_this_version_cannot_draw_leaves_the_shots_as_they_are(cut):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+
+    clips, made, extra = _shown(params)
+
+    assert made is clips
+    assert extra == 0
+
+
+@pytest.mark.parametrize("setting", ["enabled", "heavy", "combinations"])
+def test_what_was_switched_off_since_the_plan_was_made_is_left_out(cut, drawer, setting):
+    params, _ = cut
+    _planned(params, Maker(wall(5, 6), switch="heavy"), Maker(wall(9, 10), switch="combinations"))
+    assert len([clip for clip in _shown(params)[1] if clip.cells]) == 2
+    setattr(params.config.effects, setting, False)
+
+    clips, made, _ = _shown(params)
+
+    left = {"enabled": [], "heavy": ["chosen-9"], "combinations": ["chosen-5"]}[setting]
+    assert [clip.asset_id for clip in made if clip.cells] == left
+    assert _shots(made) == ALL
+    if setting == "enabled":
+        assert made is clips
+
+
+@pytest.mark.parametrize("damage", ["not json", "{}", "[]", "edited"])
+def test_a_damaged_plan_renders_exactly_the_cut(cut, drawer, caplog, damage):
+    params, attempt = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+    kept = attempt / DYNAMIC_PLAN_FILE
+    kept.write_text(
+        kept.read_text().replace("chosen-6", "chosen-5") if damage == "edited" else damage
+    )
+
+    clips, made, extra = _shown(params)
+
+    assert made is clips
+    assert extra == 0
+    assert [row.levelname for row in caplog.records] == ["WARNING"]
+
+
+@pytest.mark.parametrize("fault", [{"breaks_on": "chosen-6"}, {"late": 0.5}])
+def test_a_group_that_cannot_be_drawn_falls_back_alone(cut, monkeypatch, caplog, fault):
+    params, _ = cut
+    _planned(params, Maker(wall(5, 6), wall(9, 10)))
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": Drawer(**fault)})
+
+    clips, made, _ = _shown(params)
+
+    assert _shots(made) == ALL
+    left = ["chosen-9"] if "breaks_on" in fault else []
+    assert [clip.asset_id for clip in made if clip.cells] == left
+    if not left:
+        assert made == clips
+    assert [row.levelname for row in caplog.records] == ["WARNING"]
+
+
+def test_photos_that_cannot_be_shortened_give_up_the_effects_that_need_them(cut, drawer):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7, least=26, comfortable=29)))
+
+    assert [clip for clip in _shown(params)[1] if clip.cells]
+    clips, made, extra = _shown(params, stills=Stills(can=False))
+
+    assert made is clips
+    assert extra == 0
+
+
+@pytest.mark.parametrize("change", ["removed", "replaced"])
+def test_an_owner_s_edit_drops_only_the_group_it_touches(cut, drawer, change):
+    params, _ = cut
+    _planned(params, Maker(wall(5, 6), wall(9, 10)))
+    clips = _clips(params)
+    if change == "removed":
+        del clips[6]
+    else:
+        clips[6] = replace(clips[6], asset_id="sibling")
+
+    _, made, _ = _shown(params, clips)
+
+    assert _shots(made) == [clip.asset_id for clip in clips]
+    assert [clip.asset_id for clip in made if clip.cells] == ["chosen-9"]
+
+
+@pytest.mark.parametrize("variant", [False, True])
+def test_a_missing_source_leaves_the_rest_of_the_group(cut, drawer, variant):
+    params, _ = cut
+    fewer = (Need(2, 8, 10),) if variant else ()
+    _planned(params, Maker(wall(6, 7, 8, variants=fewer)))
+    clips = _clips(params)
+    del clips[7]
+
+    _, made, _ = _shown(replace(params, departed_sources=("chosen-7",)), clips)
+
+    assert _shots(made) == [key for key in ALL if key != "chosen-7"]
+    assert [clip.duration for clip in made if clip.cells] == ([6.0] if variant else [])
+
+
+def test_a_pair_merged_at_the_group_s_border_is_never_cut_in_two(cut, drawer):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7), wall(10, 11)))
+    clips = _clips(params)
+    pair = replace(clips[7], cells=tuple(clips[7:9]))
+    clips[7:9] = [pair]
+
+    _, made, _ = _shown(params, clips)
+
+    assert pair in made
+    assert _shots(made) == ALL
+    assert [clip.asset_id for clip in made if clip.cells] == ["chosen-7", "chosen-10"]
+
+
+def test_a_group_can_take_a_whole_pair(cut, drawer):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+    clips = _clips(params)
+    clips[7:9] = [replace(clips[7], cells=tuple(clips[7:9]))]
+
+    _, made, _ = _shown(params, clips)
+
+    assert _shots(made) == ALL
+    assert [len(clip.cells) for clip in made if clip.cells] == [3]
+
+
+def test_a_join_is_played_by_the_assembler_from_the_clip_before_it(cut, drawer, monkeypatch):
+    params, _ = cut
+    monkeypatch.setattr(generate_dynamic, "_JOINS", frozenset({"swipe"}))
+    _planned(
+        params, Maker(wall(6, 7), join("chosen-7", "chosen-8"), join("chosen-10", "chosen-11"))
+    )
+
+    _, made, _ = _shown(params)
+
+    joined = {clip.asset_id for clip in made if clip.outgoing_transition == "swipe"}
+    assert joined == {"chosen-6", "chosen-10"}
+
+
+def test_a_group_s_pictures_come_in_at_their_planned_moments(cut, drawer):
+    params, _ = cut
+    unit = wall(6, 7, 8)
+    moments = [replace(row, enters=n * 4.0) for n, row in enumerate(unit.pictures)]
+    _planned(params, Maker(replace(unit, pictures=tuple(moments), leaves=20.0)))
+
+    _shown(params)
+
+    [asked] = drawer.asked
+    assert asked.enters == pytest.approx((0, 2.4, 4.8))
+    assert asked.leaves == pytest.approx(12.0)
+
+
+# --- its music and its worker --------------------------------------------------------------
+
+
+def _music_request(params, tmp_path, monkeypatch):
+    asked = {}
+
+    def resolve(**given):
+        asked.update(given)
+        raise RuntimeError("stop at the music")
+
+    # WHY: making music is the device boundary; what it is asked for is what is checked.
+    monkeypatch.setattr("immich_memories.generate_music.resolve_music", resolve)
+    with pytest.raises(RuntimeError, match="stop at the music"):
+        make_film_music(params, tmp_path)
+    return asked
+
+
+def test_the_music_is_asked_for_the_length_the_plan_gives_the_film(
+    cut, tmp_path, monkeypatch, drawer
+):
+    params, _ = cut
+    without = _music_request(params, tmp_path, monkeypatch)
+    # Three shots become 18 s: the photos around give what they can, and the film grows.
+    _planned(params, Maker(wall(6, 7, 8, least=30, comfortable=32)))
+
+    request = _music_request(params, tmp_path, monkeypatch)
+
+    _, made, extra = _shown(params)
+    assert extra > 1
+    # The room past the film is a share of its length, so it grows with it.
+    assert request["video_duration"] - without["video_duration"] == pytest.approx(extra, rel=0.05)
+    asked = {clip.asset_id: clip.duration for clip in request["assembly_clips"]}
+    assert asked == pytest.approx({clip.asset_id: clip.duration for clip in made})
+
+
+def test_a_shared_screen_that_moved_into_a_group_is_not_laid_out_twice(cut, tmp_path, drawer):
+    params, _ = cut
+    _planned(params, Maker(wall(6, 7, 8)))
+    pair, other = ("chosen-7", "chosen-8"), ("chosen-10", "chosen-11")
+    slots = tuple(SharedSlot.of((key, 4.0, False) for key in slot) for slot in (pair, other))
+    params = replace(params, shot_layout=ShotLayout((1920, 1080), slots))
+    params, request = planned_cut(params)
+    request = request | {"plan": request["plan"] | {"shared_slots": [pair, other]}}
+
+    laid_out = planned_units(params, request, tmp_path)["plan"]
+
+    assert laid_out["shared_slots"] == [other]
+    assert len(laid_out["clips"]) == COUNT - 2
+
+
+def test_a_render_worker_gets_the_cut_and_music_for_the_cut(cut, tmp_path, drawer):
+    params, _ = cut
+    without, plain = build_render_request(params), planned_film(params, tmp_path)
+    _planned(params, Maker(wall(6, 7, 8)))
+    assert planned_film(params, tmp_path) != plain
+    params.config.render.worker_base_url = "http://localhost:9999"
+
+    # Each request names its own attempt; everything else is what a worker draws.
+    request = build_render_request(params)
+    assert request | {"render_attempt": ""} == without | {"render_attempt": ""}
+    assert planned_film(params, tmp_path) == plain
+    clips, made, _ = _shown(params)
+    assert made is clips

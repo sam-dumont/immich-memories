@@ -18,6 +18,7 @@ from immich_memories.analysis.corpus.admission import (
 )
 from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.corpus.trace import Trace
+from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.judgments.text_artifacts import TextPromptArtifacts
 from immich_memories.analysis.judgments.text_gateway import (
     SyncTextPromptRequester,
@@ -44,6 +45,7 @@ from immich_memories.analysis.runtime.film_reach import film_reach
 from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
+from immich_memories.analysis.runtime.settled_cut import settled_cut
 from immich_memories.analysis.runtime.source_route import (
     EditorialSourcePlan,
     metadata_demand,
@@ -287,6 +289,12 @@ def _projected_rendering(
             indent=2,
         ),
     )
+    if projected.render_timing:
+        keep_dynamic_plan(
+            backend.dynamic_step,
+            lambda: settled_cut(result.plan["carriers"], projected, config.photos.duration),
+            backend._context.artifact_dir,
+        )
     return projected
 
 

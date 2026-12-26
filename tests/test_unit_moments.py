@@ -1,0 +1,116 @@
+"""A unit's joins and the moments inside it land on the song's real beats, whatever its tempo."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from immich_memories.processing.assembly_config import (
+    AssemblyClip,
+    AssemblySettings,
+    TransitionType,
+    standalone_assembly_encoding_plan,
+)
+from immich_memories.processing.beat_cuts import on_the_beat
+from immich_memories.processing.beat_layout import lengths_on_the_beat
+from immich_memories.processing.unit_moments import UnitMoments
+
+FPS = 30
+
+
+def beats_of(period: float, start: float = 0.2) -> tuple[float, ...]:
+    return tuple(start + n * period for n in range(int(80 / period)))
+
+
+class Redraw:
+    """Draws anything at the length asked for, and remembers what it was asked."""
+
+    def __init__(self) -> None:
+        self.asked: list[AssemblyClip] = []
+
+    def can(self, clip):
+        return True
+
+    def __call__(self, clip):
+        self.asked.append(clip)
+        return replace(clip, path=Path("redrawn.mp4"))
+
+
+@pytest.mark.parametrize("period", [0.5, 0.72])
+@pytest.mark.parametrize("transition", [TransitionType.CUT, TransitionType.CROSSFADE])
+def test_borders_and_inner_entries_land_on_the_beat_at_two_tempos(period, transition):
+    beats = beats_of(period)
+    # Ten planned beats of 0.6 s, the pictures coming in on 0, 2, 4 and 6, all leaving on 9.
+    moments = UnitMoments(10, (0, 2, 4, 6, 9), least_seconds=4.8).spread(6.0)
+    photos = [AssemblyClip(Path(f"{n}.mp4"), 4.1, asset_id=f"p{n}", is_photo=True) for n in "abcd"]
+    wall = AssemblyClip(Path("wall.mp4"), 6.0, asset_id="w", is_photo=True, moments=moments)
+    units = Redraw()
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(28),
+        transition=transition,
+        transition_duration=0.4,
+        beat_times=beats,
+        beat_period=period,
+        still_lengths=Redraw(),
+        unit_lengths=units,
+    )
+
+    timed = lengths_on_the_beat([*photos[:2], wall, *photos[2:]], settings, FPS)
+
+    [drawn] = units.asked
+    assert timed[2].path == Path("redrawn.mp4")
+    assert timed[2].moments == drawn.moments
+    assert drawn.duration >= 4.8
+    fade = 0.4 if transition is TransitionType.CROSSFADE else 0.0
+    start = sum(int(clip.duration * FPS) / FPS - fade for clip in timed[:2])
+    end = start + int(drawn.duration * FPS) / FPS
+
+    def off(time: float) -> float:
+        return min(abs(time - beat) for beat in beats)
+
+    assert off(start + fade / 2) <= 1.01 / FPS
+    assert off(end - fade / 2) <= 1.01 / FPS
+    inside = [start + at for at in drawn.moments.at]
+    assert all(off(time) < 1e-3 for time in inside[1:])
+    assert inside == sorted(set(inside))
+
+
+def test_entries_closer_than_the_beat_go_on_halves_and_quarters():
+    moments = UnitMoments(4, (0, 0.5, 1, 1.5))
+
+    on_beat = moments.on_beats(10.0, 2.0, (10.0, 12.0), beats_of(0.5, start=0.0))
+
+    assert on_beat.at == pytest.approx((0, 0.25, 0.5, 0.75))
+
+
+def test_a_burst_runs_evenly_through_its_beats():
+    offsets = tuple(n * 0.17 for n in range(20))
+
+    on_beat = UnitMoments(4, offsets).on_beats(0.0, 2.0, (0.0, 2.0), beats_of(0.5, start=0.0))
+
+    assert on_beat.at == pytest.approx([offset * 0.5 for offset in offsets])
+
+
+def test_without_a_beat_the_moments_keep_their_place_in_the_unit():
+    moments = UnitMoments(10, (0, 5, 9))
+
+    assert moments.spread(6.0).at == pytest.approx((0, 3.0, 5.4))
+    assert moments.spread(6.0).on_beats(3.0, 6.0, (3.0, 9.0), ()).at == pytest.approx((0, 3, 5.4))
+
+
+@pytest.mark.parametrize(("least", "seconds"), [(5.0, 5.8), (5.9, 6.2)])
+@pytest.mark.parametrize("members", [0, 3])
+def test_a_unit_moves_its_last_join_but_never_below_what_it_needs(least, seconds, members):
+    # Its first join is on the beat at 4 s, its last at 10 s, between beats at 9.8 and 10.2.
+    photo = AssemblyClip(Path("a.mp4"), 4.0, asset_id="a", is_photo=True)
+    wall = replace(
+        photo, duration=6.0, moments=UnitMoments(least_seconds=least), cells=(photo,) * members
+    )
+
+    timed = on_the_beat(
+        [photo, wall, photo], ["cut", "cut"], FPS, 0, (4.0, 9.8, 10.2), 0.4, lambda _clip: True
+    )
+
+    assert int(timed[1].duration * FPS) == round(seconds * FPS)

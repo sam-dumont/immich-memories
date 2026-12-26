@@ -61,6 +61,7 @@ def _film(
     playback_content=None,
     frame_reader=None,
     motion_reader=None,
+    render_timing=None,
 ):
     calls = []
     # A distinct store per `directory`, so two calls with different directories in the same
@@ -127,7 +128,13 @@ def _film(
         config=config,
         thumbnail_cache=ThumbnailCache(directory / "thumbnails"),
         context=EditorialRunContext(
-            "month", "A month", "monthly_highlights", (window,), 60, directory / "artifacts"
+            "month",
+            "A month",
+            "monthly_highlights",
+            (window,),
+            60,
+            directory / "artifacts",
+            render_timing=render_timing,
         ),
         ports=EditorialRuntimePorts(
             load_people=lambda: {},

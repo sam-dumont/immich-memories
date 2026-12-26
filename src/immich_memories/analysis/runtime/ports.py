@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.bound_sample import source_metadata_digest
+from immich_memories.analysis.dynamic.step import DynamicStep, FilmIdentity, production_step
 from immich_memories.analysis.facts.subject_framing import FaceBox, face_boxes_of
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
@@ -138,6 +139,8 @@ class EditorialRuntimePorts:
     ] = plan_structure
     structure_ports_factory: Callable[[StructurePlanningInput], StructurePlannerPorts] | None = None
     prepare_annotations: Callable[..., Any] | None = None
+    # The step after selection; None when the settings turn effects off.
+    dynamic_step: Callable[[Config, FilmIdentity], DynamicStep | None] = production_step
 
     def preview_reader(
         self, client: Any, known_edited: Mapping[str, bool] | None = None
