@@ -1072,6 +1072,7 @@ src/immich_memories/
 │   ├── title_divider_planner.py # TitleDividerPlanner: month/year/location divider cards
 │   ├── audio_mixer_service.py  # AudioMixerService: background music mixing
 │   ├── privacy_audio.py        # Privacy mode audio processing (lowpass filter)
+│   ├── privacy_blur.py         # The frosted-glass filter privacy mode puts on a picture at film size
 │   ├── clip_caption.py         # The per-clip date/place caption: text and geometry, no decoding
 │   ├── caption_image.py        # Captions drawtext cannot draw (non-Latin scripts), rendered with the title fonts
 │   ├── frame_sampling.py       # One cached still-frame sampler for title colours and previews
