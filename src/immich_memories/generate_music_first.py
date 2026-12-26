@@ -44,10 +44,12 @@ class FilmMusic:
 
 def planned_film(params: GenerationParams, directory: Path):
     """The clips, longest length and frame rate the cut will render to, read before drawing it."""
+    from immich_memories.generate_dynamic import planned_units
     from immich_memories.processing.remote_render import expected_film
     from immich_memories.processing.remote_render_plan import planned_cut
 
     params, cut = planned_cut(params)
+    cut = planned_units(params, cut, directory)
     return expected_film(params, cut, directory)
 
 

@@ -1,0 +1,119 @@
+"""The settled cut as the dynamic step reads it: its shots, their time, and what moving some frees."""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from itertools import chain, pairwise
+from types import MappingProxyType
+from typing import Any
+
+from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS, NOMINAL_STILL_SECONDS
+from immich_memories.analysis.film.material import LONGEST_STILL_SECONDS
+from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
+
+__all__ = ["CutShot", "SettledCut", "join_overlaps", "longest_photo", "read_only"]
+
+
+def longest_photo(photo_seconds: float) -> float:
+    """The longest a photo is ever held, for the configured photo duration."""
+    return photo_seconds + LONGEST_STILL_SECONDS - NOMINAL_STILL_SECONDS
+
+
+def join_overlaps(shots: Sequence[ShotFacts], mode: str, duration: float) -> list[float]:
+    """Seconds each shot's join overlaps the next one, 0 for the last."""
+    if mode == "crossfade":
+        overlaps = [duration for _ in shots[1:]]
+    elif mode == "smart":
+        overlaps = [overlap_seconds(smart_join(*pair), duration) for pair in pairwise(shots)]
+    else:
+        overlaps = [0.0 for _ in shots[1:]]
+    return [*overlaps, 0.0] if shots else []
+
+
+def read_only(value: Any) -> Any:
+    """A copy of JSON-like data that nobody can change, all the way down."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: read_only(item) for key, item in value.items()})
+    if isinstance(value, list | tuple):
+        return tuple(read_only(item) for item in value)
+    if isinstance(value, set | frozenset):
+        return frozenset(read_only(item) for item in value)
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class CutShot:
+    """One shot of the cut. `moving` is a video, or a Live Photo that plays."""
+
+    asset_id: str
+    seconds: float
+    moving: bool = False
+    favourite: bool = False
+    # The shots on screen together with this one, itself included; empty for a shot on its own.
+    slot: tuple[str, ...] = ()
+    # Seconds its join runs over the next shot, which the film gets back when the join goes.
+    overlap_after: float = 0.0
+    # When it was taken, on its own clock; None when nobody knows.
+    taken_at: datetime | None = None
+    # The month, year or place card the film shows right before it, by the card's own id.
+    card: str | None = None
+    # Everything selection wrote about it, read-only.
+    facts: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+
+
+def _on_screen(screens: Sequence[tuple[CutShot, ...]]) -> float:
+    return sum(max(s.seconds for s in screen) - screen[-1].overlap_after for screen in screens)
+
+
+@dataclass(frozen=True, slots=True)
+class SettledCut:
+    """The whole cut in the film's order: what a maker reads, and what a plan is checked against."""
+
+    shots: tuple[CutShot, ...]
+    longest_photo: float
+    shortest_photo: float = MIN_CARRIER_SECONDS
+    # Seconds one more shot overlaps its neighbours by, when every join of the film fades.
+    overlap_of_one_more: float = 0.0
+    seed: int = 0
+    beat_seconds: float = 0.0
+    # Shots and extra pictures the makers before this one already used.
+    taken: frozenset[str] = frozenset()
+
+    def screens(self) -> list[tuple[CutShot, ...]]:
+        """The shots by what is on screen: neighbours that share a slot are one screen."""
+        screens: list[tuple[CutShot, ...]] = []
+        for shot in self.shots:
+            if screens and shot.slot and screens[-1][-1].slot == shot.slot:
+                screens[-1] = (*screens[-1], shot)
+            else:
+                screens.append((shot,))
+        return screens
+
+    @property
+    def seconds(self) -> float:
+        """The film time of the cut's shots, joins between them taken off."""
+        screens = self.screens()
+        return _on_screen(screens) + (screens[-1][-1].overlap_after if screens else 0.0)
+
+    def freed_seconds(self, asset_ids: Collection[str]) -> float:
+        """The film time these shots free when they move into one unit.
+
+        A guide for a maker, not a limit: a group takes what its pictures need (`Need`).
+
+        A shared screen counts once, and the joins that go between them are taken off: a film
+        with fewer overlaps runs longer. Raises `ValueError` for shots that can't move together:
+        they have to be photos of the cut, in a row, with both halves of a shared screen.
+        """
+        wanted = set(asset_ids)
+        moved = [screen for screen in self.screens() if wanted & {s.asset_id for s in screen}]
+        shots = list(chain.from_iterable(moved))
+        if not wanted or {shot.asset_id for shot in shots} != wanted:
+            raise ValueError("A unit takes shots the cut doesn't have, or half a shared screen")
+        first = self.shots.index(shots[0])
+        if self.shots[first : first + len(shots)] != tuple(shots):
+            raise ValueError("A unit takes shots that aren't in a row")
+        if any(shot.moving for shot in shots):
+            raise ValueError("A video or a playing Live Photo stays a shot of its own")
+        return _on_screen(moved) + moved[-1][-1].overlap_after

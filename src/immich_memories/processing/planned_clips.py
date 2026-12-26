@@ -20,7 +20,8 @@ def planned_clips(
     sources = {clip.asset.id: clip.asset for clip in params.clips}
     clips = []
     for row in rows:
-        asset = sources[row["asset_id"]]
+        # A unit of extra pictures has the date and place of the shot it stands beside.
+        asset = sources[row.get("near", row["asset_id"])]
         exif, still = asset.exif_info, row["render_mode"] == "still"
         clips.append(
             AssemblyClip(
@@ -36,6 +37,8 @@ def planned_clips(
                 latitude=exif.latitude if exif else None,
                 longitude=exif.longitude if exif else None,
                 location_name=clip_location_name(exif),
+                instead=tuple(planned_clips(params, row.get("members", []), directory)),
+                extra="near" in row,
             )
         )
     return clips
