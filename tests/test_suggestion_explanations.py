@@ -48,7 +48,9 @@ def test_every_enabled_detector_explains_an_empty_library(monkeypatch, enabled):
     account = OpenAccount(
         "primary", client, UserInfo(id="owner", email="owner@example.test"), ResolvedApiVersion.V3
     )
-    monkeypatch.setattr(candidate_discovery, "open_accounts", lambda *_args: {"primary": account})
+    monkeypatch.setattr(
+        candidate_discovery, "open_accounts", lambda *_args, **_watch: {"primary": account}
+    )
     # WHY: country lookup normally calls the remote geodata service.
     monkeypatch.setattr(candidate_discovery, "known_home_country", lambda _config: None)
     store = open_store(config)

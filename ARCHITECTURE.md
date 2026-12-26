@@ -1582,6 +1582,7 @@ src/immich_memories/
 │   │                           # automation.prepare_hours; yields to a live run, resumes from the store
 │   ├── month_readings.py       # One month's readings for the fill: banked, settled, later, or the model down
 │   ├── month_omissions.py      # Pictures a month was read without because they can't be read, so it is read again after
+│   ├── start_outage.py         # The start's wait for an Immich that restarts, shared by check and choice
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry

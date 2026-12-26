@@ -683,7 +683,7 @@ def test_status_real_suggest_flow_is_read_only(tmp_path: Path) -> None:
     assert result.exit_code == 0
     assert row_counts() == before == (None, 0)
     assert json.loads(result.stdout)["suggestion"]["outcome"] == "ready"
-    preflight.assert_called_once_with(config)
+    preflight.assert_called_once_with(config, outage_watch=None)
     client.get_time_buckets.assert_called_once_with()
     execute.assert_not_called()
     inspect_scheduler.assert_called_once_with()

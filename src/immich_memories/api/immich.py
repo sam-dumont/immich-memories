@@ -505,7 +505,9 @@ class ImmichClient:
         """Read this key's rights once per client; malformed replies cannot grant access."""
         async with self._key_capabilities_lock:
             if self._key_capabilities is None:
-                data = await self._request("GET", "/api-keys/me", retry=self._has_answered)
+                watch = self.outage_watch
+                known = watch is not None and watch.worth_waiting_for(self.base_url)
+                data = await self._request("GET", "/api-keys/me", retry=self._has_answered or known)
                 permissions = data.get("permissions") if isinstance(data, dict) else None
                 if not isinstance(permissions, list) or not all(
                     isinstance(permission, str) for permission in permissions
