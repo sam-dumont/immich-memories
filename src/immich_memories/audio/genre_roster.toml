@@ -1,0 +1,121 @@
+# Flash's genre roster: one row per genre, drawn by `music_brief`. Our own wording, no artist names.
+# `play` is what the description asks for, `bpm` the band Flash keeps, `energy` the film levels the
+# genre suits, `films` the kinds of film that may draw it (`live`: a film full of its own music).
+# `gate` is what a film must earn first (`style_gate`): action, party, or lively (either).
+# `heard` is [kept, rated] from listening to samples, pooled with the other listening tests; a
+# genre that was liked a lot counts twice. `often` holds a genre, and a family left with only
+# such genres, to that share of its turns.
+# No metal, no goa or trance, no smooth jazz.
+
+[families]
+rock = "bands playing, guitars and drums"
+pop = "bright, catchy, hand claps and synths"
+folk = "acoustic, strummed and fingerpicked"
+country = "banjo, fiddle, steel guitar"
+latin = "salsa, cumbia, flamenco, samba"
+funk_disco = "dance floor grooves, parties"
+soul = "warm keys and horns, gospel, motown"
+hip_hop = "instrumental beats"
+electronic = "synths and drum machines, house"
+jazz = "swing, small combos, big band"
+film_score = "orchestra, big moments"
+piano = "piano or chamber pieces, very quiet"
+ambient = "soft pads, still moments"
+world = "brass bands, Celtic, African, Caribbean carnival"
+reggae = "reggae, ska, dub"
+
+[genres]
+indierock = { family = "rock", label = "indie rock", play = "jangly electric guitars, driving bass, live drums", bpm = [108, 148], keys = ["E major", "A minor"], energy = "medium high", films = "trip gathering live year ordinary" }
+altrock = { family = "rock", label = "alternative rock", play = "crunchy guitars, thick bass, hard-hit drums", bpm = [105, 145], keys = ["D major", "E minor"], energy = "medium high", films = "live gathering trip" }
+classicrock = { family = "rock", label = "classic rock", play = "overdriven riffs, organ, steady backbeat", bpm = [110, 146], keys = ["A major", "E minor"], energy = "medium high", films = "live trip gathering year" }
+arenarock = { family = "rock", label = "stadium rock", play = "wide overdriven guitars, big drums, driving bass, organ", bpm = [105, 145], keys = ["E major", "D minor"], energy = "high", films = "live year", gate = "action" }
+garagerock = { family = "rock", label = "garage rock", play = "fuzzy guitar, raw drums, organ stabs", bpm = [120, 165], keys = ["E major", "A minor"], energy = "high", films = "live gathering", gate = "lively" }
+punkrock = { family = "rock", label = "punk rock", play = "fast downstroke guitars, pounding drums, driving bass", bpm = [160, 190], keys = ["D major", "E minor"], energy = "high", films = "live", gate = "lively" }
+poppunk = { family = "rock", label = "pop punk", play = "bright power chords, fast tight drums, melodic lead guitar", bpm = [150, 185], keys = ["D major", "B minor"], energy = "high", films = "live birthday celebration", gate = "lively" }
+hardrock = { family = "rock", label = "bluesy riff rock", play = "dry crunchy guitar riffs, open power chords, steady mid-tempo drums, plain bass", bpm = [100, 130], keys = ["A major", "E minor"], energy = "high", films = "live", gate = "lively", heard = [1, 1] }
+bluesrock = { family = "rock", label = "blues rock", play = "gritty lead guitar, shuffle drums, walking bass", bpm = [115, 150], keys = ["A major", "E minor"], energy = "medium high", films = "live trip gathering" }
+surfrock = { family = "rock", label = "surf rock", play = "reverb-drenched lead guitar, rolling toms, bass", bpm = [140, 170], keys = ["E major", "A minor"], energy = "medium high", films = "trip live" }
+southernrock = { family = "rock", label = "southern rock", play = "slide guitar, twin leads, piano, loose drums", bpm = [96, 135], keys = ["G major", "A minor"], energy = "medium high", films = "trip live gathering" }
+psychrock = { family = "rock", label = "psychedelic rock", play = "swirling guitars, organ, hypnotic drums", bpm = [95, 135], keys = ["E minor", "D major"], energy = "medium high", films = "live trip memory" }
+shoegaze = { family = "rock", label = "shoegaze", play = "washed electric guitars, soft drums, warm bass, pads", bpm = [100, 130], keys = ["E major", "C minor"], energy = "low medium", films = "memory trip ordinary" }
+postrock = { family = "rock", label = "post-rock", play = "clean electric guitars, building drums, reverb", bpm = [100, 135], keys = ["D major", "E minor"], energy = "medium high", films = "year memory trip", gate = "action" }
+acousticrock = { family = "rock", label = "acoustic rock ballad", play = "strummed acoustic guitar, clean electric lead, soft drums", bpm = [70, 100], keys = ["G major", "A minor"], energy = "low medium", films = "memory ordinary gathering trip birthday live" }
+britpop = { family = "rock", label = "britpop", play = "chiming guitars, melodic bass, tambourine, live drums", bpm = [101, 140], keys = ["D major", "A minor"], energy = "medium high", films = "birthday gathering year live" }
+powerpop = { family = "rock", label = "power pop", play = "jangly guitars, punchy drums, handclaps", bpm = [115, 150], keys = ["A major", "F# minor"], energy = "medium high", films = "birthday celebration gathering live" }
+indiepop = { family = "pop", label = "bright indie pop", play = "ukulele, handclaps, glockenspiel, round bass, light drums", bpm = [100, 135], keys = ["C major", "A minor"], energy = "medium high", films = "birthday celebration gathering ordinary" }
+synthpop = { family = "pop", label = "synth-pop", play = "analog synth arpeggios, drum machine, synth bass", bpm = [110, 130], keys = ["A minor", "C major"], energy = "medium high", films = "birthday celebration year gathering", heard = [1, 1] }
+citypop = { family = "pop", label = "80s city pop", play = "clean electric guitar, electric piano, slap bass, tight drums", bpm = [93, 119], keys = ["F major", "D minor"], energy = "medium high", films = "trip birthday gathering" }
+electropop = { family = "pop", label = "electropop", play = "glossy synths, punchy electronic drums, synth bass", bpm = [115, 130], keys = ["G major", "E minor"], energy = "medium high", films = "birthday celebration live" }
+dreampop = { family = "pop", label = "dream pop", play = "chorused guitars, airy pads, soft drum machine", bpm = [90, 120], keys = ["C major", "A minor"], energy = "low medium", films = "memory ordinary trip birthday" }
+sunshinepop = { family = "pop", label = "sunshine pop", play = "twelve-string guitar, vibraphone, horns, light drums", bpm = [100, 126], keys = ["C major", "D minor"], energy = "medium", films = "trip birthday celebration ordinary" }
+pianopop = { family = "pop", label = "piano pop", play = "upright piano chords, handclaps, bass, drums", bpm = [95, 125], keys = ["F major", "A minor"], energy = "medium", films = "birthday celebration year gathering ordinary" }
+retropop = { family = "pop", label = "sixties beat pop", play = "chiming guitars, tambourine, bouncy bass, organ", bpm = [120, 145], keys = ["G major", "E minor"], energy = "medium high", films = "birthday celebration gathering live" }
+indiefolk = { family = "folk", label = "indie folk", play = "fingerpicked guitar, mandolin, soft kick, cello", bpm = [80, 130], keys = ["G major", "E minor"], energy = "low medium", films = "trip memory ordinary gathering" }
+folkrock = { family = "folk", label = "road-trip folk rock", play = "strummed acoustic guitar, mandolin, stomping drums, bass", bpm = [95, 140], keys = ["D major", "B minor"], energy = "medium high", films = "trip live year gathering" }
+celticfolk = { family = "folk", label = "celtic folk", play = "fiddle, tin whistle, bouzouki, frame drum", bpm = [90, 140], keys = ["D major", "E minor"], energy = "medium high", films = "trip celebration gathering live" }
+acousticguitar = { family = "folk", label = "fingerstyle acoustic guitar", play = "solo steel-string guitar, gentle percussion", bpm = [65, 100], keys = ["C major", "A minor"], energy = "low", films = "memory ordinary trip gathering" }
+stompfolk = { family = "folk", label = "stomp-clap folk", play = "foot stomps, handclaps, wordless group shouts, strummed acoustic guitar, bass drum", bpm = [100, 140], keys = ["C major", "A minor"], energy = "medium high", films = "birthday celebration gathering trip live", heard = [1, 1] }
+chamberfolk = { family = "folk", label = "chamber folk", play = "nylon guitar, clarinet, violin, double bass", bpm = [70, 110], keys = ["F major", "D minor"], energy = "low medium", films = "memory gathering ordinary year" }
+country = { family = "country", label = "country", play = "acoustic guitar, pedal steel, brushed snare, bass", bpm = [75, 125], keys = ["G major", "E minor"], energy = "low medium high", films = "trip gathering ordinary" }
+americana = { family = "country", label = "americana", play = "resonator guitar, harmonica, shuffled drums", bpm = [90, 135], keys = ["E major", "A minor"], energy = "low medium", films = "trip memory ordinary year" }
+westernswing = { family = "country", label = "western swing", play = "fiddle, steel guitar, walking bass, brushed swing drums", bpm = [100, 125], keys = ["C major", "A minor"], energy = "medium", films = "celebration gathering" }
+salsa = { family = "latin", label = "salsa", play = "piano montuno, congas, timbales, trombones, upright bass", bpm = [94, 107], keys = ["C major", "D minor"], energy = "medium high", films = "celebration birthday gathering live trip" }
+cumbia = { family = "latin", label = "cumbia", play = "accordion, guacharaca, hand drums, bouncing bass", bpm = [90, 112], keys = ["A minor", "C major"], energy = "medium high", films = "celebration birthday gathering trip" }
+bossanova = { family = "latin", label = "bossa nova", play = "nylon guitar, upright bass, brushed drums, flute", bpm = [115, 140], keys = ["F major", "D minor"], energy = "low medium", films = "trip ordinary gathering" }
+samba = { family = "latin", label = "samba", play = "surdo, tamborim, cavaquinho, agogo bells", bpm = [95, 130], keys = ["C major", "A minor"], energy = "medium high", films = "celebration live birthday trip" }
+flamenco = { family = "latin", label = "flamenco rumba", play = "nylon flamenco guitar, palmas, cajon, upright bass", bpm = [100, 130], keys = ["A minor", "E major"], energy = "medium high", films = "trip live gathering", heard = [1, 1] }
+latinrock = { family = "latin", label = "latin rock", play = "singing lead guitar, congas, timbales, organ", bpm = [100, 135], keys = ["A minor", "D major"], energy = "medium high", films = "live trip celebration gathering" }
+mambo = { family = "latin", label = "mambo", play = "brass section, piano, congas, cowbell", bpm = [105, 125], keys = ["C major", "F minor"], energy = "high", films = "celebration birthday live" }
+bolero = { family = "latin", label = "bolero", play = "nylon guitars, bongos, soft upright bass, trumpet", bpm = [70, 95], keys = ["A minor", "C major"], energy = "low", films = "memory gathering ordinary" }
+merengue = { family = "latin", label = "merengue", play = "accordion, tambora, saxophone, fast bass", bpm = [130, 155], keys = ["C major", "D minor"], energy = "high", films = "celebration birthday", gate = "lively" }
+funk = { family = "funk_disco", label = "funk", play = "tight bassline, wah guitar, horn stabs, live drums", bpm = [100, 118], keys = ["E minor", "G major"], energy = "medium high", films = "birthday celebration gathering live", gate = "party", heard = [2, 2] }
+disco = { family = "funk_disco", label = "disco", play = "four-on-the-floor drums, octave bass, string stabs, rhythm guitar", bpm = [110, 126], keys = ["A minor", "C major"], energy = "high", films = "birthday celebration live", gate = "party" }
+nudisco = { family = "funk_disco", label = "warm nu-disco", play = "filtered rhythm guitar, synth bass, claps, strings", bpm = [104, 122], keys = ["F major", "D minor"], energy = "medium high", films = "birthday celebration gathering year", gate = "party" }
+boogie = { family = "funk_disco", label = "80s boogie", play = "synth bass, electric piano, clean guitar, drum machine", bpm = [105, 118], keys = ["D minor", "F major"], energy = "medium high", films = "birthday celebration gathering", gate = "party" }
+jazzfunk = { family = "funk_disco", label = "jazz funk", play = "electric piano, slap bass, horns, crisp drums", bpm = [100, 122], keys = ["E minor", "C major"], energy = "medium high", films = "gathering live trip celebration ordinary" }
+soul = { family = "soul", label = "southern soul", play = "horn section, organ, clean guitar, deep bass", bpm = [90, 116], keys = ["G major", "A minor"], energy = "medium high", films = "birthday celebration gathering live" }
+motown = { family = "soul", label = "sixties soul", play = "tambourine, melodic bass, baritone sax, handclaps", bpm = [100, 130], keys = ["C major", "D minor"], energy = "medium high", films = "birthday celebration gathering year", heard = [1, 1] }
+neosoul = { family = "soul", label = "neo-soul", play = "electric piano chords, laid-back drums, round bass", bpm = [72, 98], keys = ["D minor", "F major"], energy = "low medium", films = "ordinary gathering memory trip" }
+gospel = { family = "soul", label = "gospel groove", play = "hammond organ, piano, handclaps, live drums", bpm = [80, 125], keys = ["C major", "A minor"], energy = "medium high", films = "year celebration gathering live" }
+rnb = { family = "soul", label = "r&b", play = "smooth synth chords, fingerpicked guitar, deep soft bass", bpm = [80, 105], keys = ["E minor", "G major"], energy = "low medium", films = "ordinary gathering memory" }
+lofi = { family = "hip_hop", label = "lo-fi hip hop", play = "warm electric piano, dusty drums, mellow bass, vinyl crackle", bpm = [70, 92], keys = ["F major", "D minor"], energy = "low medium", films = "ordinary gathering memory" }
+boombap = { family = "hip_hop", label = "boom bap", play = "chopped soul keys, hard snare, upright bass", bpm = [86, 100], keys = ["A minor", "C major"], energy = "medium", films = "gathering live ordinary" }
+jazzhop = { family = "hip_hop", label = "jazz hop", play = "muted trumpet, electric piano, swung drums, double bass", bpm = [80, 95], keys = ["C minor", "Eb major"], energy = "low medium", films = "ordinary gathering trip", heard = [2, 2] }
+triphop = { family = "hip_hop", label = "trip hop", play = "slow breakbeat, deep dub bass, vinyl samples, atmospheric pads", bpm = [70, 95], keys = ["C minor", "F major"], energy = "low medium", films = "memory year ordinary" }
+house = { family = "electronic", label = "warm house", play = "soft kick, piano chords, round bass, shakers", bpm = [116, 124], keys = ["A minor", "C major"], energy = "medium high", films = "birthday celebration gathering live" }
+deephouse = { family = "electronic", label = "deep house", play = "muted kick, electric piano stabs, warm sub bass", bpm = [114, 122], keys = ["F minor", "Ab major"], energy = "medium", films = "trip gathering ordinary" }
+frenchhouse = { family = "electronic", label = "french filter house", play = "filtered disco loops, pumping kick, synth bass", bpm = [115, 126], keys = ["G minor", "Bb major"], energy = "high", films = "birthday celebration live" }
+melodichouse = { family = "electronic", label = "melodic house", play = "rolling arpeggios, deep kick, wide pads", bpm = [118, 125], keys = ["A minor", "C major"], energy = "medium high", films = "trip year live", heard = [2, 2] }
+downtempo = { family = "electronic", label = "downtempo electronica", play = "soft beats, warm synth pads, deep bass", bpm = [80, 105], keys = ["D minor", "F major"], energy = "low medium", films = "trip memory ordinary year" }
+synthwave = { family = "electronic", label = "synthwave", play = "analog arpeggios, gated snare, pulsing synth bass", bpm = [85, 130], keys = ["A minor", "C major"], energy = "medium high", films = "trip year live" }
+dnb = { family = "electronic", label = "liquid drum and bass", play = "fast breakbeats, rolling sub bass, airy pads", bpm = [168, 176], keys = ["A minor", "C major"], energy = "high", films = "trip live", gate = "action" }
+breakbeat = { family = "electronic", label = "big beat breaks", play = "chopped breakbeats, acid bass, sampled guitar", bpm = [110, 135], keys = ["E minor", "G major"], energy = "high", films = "live", gate = "action" }
+chillwave = { family = "electronic", label = "chillwave", play = "hazy synths, soft drum machine, warm bass", bpm = [85, 115], keys = ["E major", "C minor"], energy = "low medium", films = "memory trip ordinary" }
+swing = { family = "jazz", label = "swing jazz", play = "clarinet, piano, walking bass, brushed drums, muted trumpet", bpm = [150, 190], keys = ["Bb major", "G minor"], energy = "medium high", films = "celebration gathering birthday", heard = [2, 2] }
+bigband = { family = "jazz", label = "big band swing", play = "brass and sax sections, ride cymbal, walking bass", bpm = [125, 170], keys = ["F major", "D minor"], energy = "high", films = "celebration year birthday live" }
+gypsyjazz = { family = "jazz", label = "gypsy jazz", play = "two acoustic guitars, violin, upright bass", bpm = [140, 200], keys = ["A minor", "G major"], energy = "medium high", films = "trip gathering celebration" }
+hardbop = { family = "jazz", label = "small combo hard bop", play = "tenor sax, trumpet, piano, driving ride cymbal", bpm = [120, 180], keys = ["F minor", "Bb major"], energy = "medium high", films = "gathering live" }
+latinjazz = { family = "jazz", label = "latin jazz", play = "vibraphone, congas, piano, upright bass", bpm = [95, 135], keys = ["C minor", "Eb major"], energy = "medium", films = "trip gathering ordinary" }
+filmscore = { family = "film_score", label = "cinematic orchestral film score", play = "strings, french horn, piano, timpani", bpm = [70, 110], keys = ["D major", "C minor"], energy = "low medium", films = "year trip memory celebration" }
+adventurescore = { family = "film_score", label = "adventure score", play = "soaring horns, fast strings, snare and timpani", bpm = [100, 140], keys = ["C major", "D minor"], energy = "high", films = "trip year live", gate = "action", heard = [1, 1] }
+playfulscore = { family = "film_score", label = "light comedy score", play = "pizzicato strings, clarinet, glockenspiel, bassoon", bpm = [95, 130], keys = ["F major", "D minor"], energy = "medium", films = "birthday celebration ordinary gathering" }
+westernscore = { family = "film_score", label = "spaghetti western score", play = "tremolo guitar, harmonica, whistling, galloping drums", bpm = [95, 125], keys = ["A minor", "D major"], energy = "medium high", films = "trip live" }
+stringquartet = { family = "film_score", label = "string quartet", play = "two violins, viola, cello", bpm = [66, 115], keys = ["G major", "E minor"], energy = "low medium", films = "memory gathering year birthday" }
+piano = { family = "piano", label = "solo felt piano", play = "felt piano, soft room reverb", bpm = [60, 90], keys = ["C major", "A minor"], energy = "low", films = "memory ordinary gathering birthday year" }
+neoclassical = { family = "piano", label = "neoclassical piano and strings", play = "piano, sustained strings, soft pulse", bpm = [63, 105], keys = ["D minor", "F major"], energy = "low medium", films = "year memory trip gathering", heard = [1, 1] }
+classicalguitar = { family = "piano", label = "classical guitar", play = "solo nylon-string guitar", bpm = [60, 100], keys = ["E minor", "A major"], energy = "low", films = "memory ordinary trip gathering" }
+musicbox = { family = "piano", label = "celesta and piano lullaby", play = "celesta, piano, soft strings", bpm = [60, 84], keys = ["F major", "D minor"], energy = "low", films = "birthday memory" }
+ambient = { family = "ambient", label = "ambient", play = "evolving pads, soft sub bass, field recordings", bpm = [60, 80], keys = ["D major", "A minor"], energy = "low", films = "memory ordinary trip" }
+ambientfolk = { family = "ambient", label = "ambient acoustic", play = "fingerpicked guitar, soft pads, cello", bpm = [60, 95], keys = ["G major", "E minor"], energy = "low", films = "trip memory ordinary celebration", heard = [2, 2] }
+newage = { family = "ambient", label = "airy new age", play = "bamboo flute, harp, soft pads", bpm = [65, 90], keys = ["C major", "A minor"], energy = "low", films = "trip memory ordinary" }
+balkanbrass = { family = "world", label = "balkan brass band", play = "tuba, trumpets, clarinet, fast drums", bpm = [120, 160], keys = ["D minor", "F major"], energy = "high", films = "celebration live birthday", gate = "lively" }
+klezmer = { family = "world", label = "klezmer", play = "clarinet, violin, accordion, upright bass", bpm = [114, 144], keys = ["D minor", "G major"], energy = "medium high", films = "celebration gathering" }
+afrobeat = { family = "world", label = "afrobeat", play = "interlocking guitars, horn section, shakers, deep bass", bpm = [100, 130], keys = ["E minor", "G major"], energy = "medium high", films = "live trip celebration gathering", heard = [1, 1] }
+highlife = { family = "world", label = "highlife", play = "bright clean guitar lines, horns, hand percussion", bpm = [100, 124], keys = ["G major", "A minor"], energy = "medium high", films = "trip celebration birthday gathering" }
+soca = { family = "world", label = "carnival soca", play = "steel pans, brass, driving kick, shakers", bpm = [115, 140], keys = ["C major", "A minor"], energy = "high", films = "celebration birthday live", gate = "lively" }
+polka = { family = "world", label = "polka brass", play = "accordion, tuba, clarinet, snare", bpm = [115, 130], keys = ["F major", "D minor"], energy = "medium high", films = "celebration gathering" }
+chanson = { family = "world", label = "musette waltz", play = "accordion, gypsy guitar, upright bass", bpm = [80, 118], keys = ["A minor", "C major"], energy = "low medium", films = "trip memory ordinary gathering" }
+reggae = { family = "reggae", label = "roots reggae", play = "offbeat guitar skank, organ bubble, deep bass, one-drop drums", bpm = [66, 90], keys = ["A minor", "C major"], energy = "low medium", films = "trip gathering ordinary" }
+ska = { family = "reggae", label = "ska", play = "upstroke guitar, horn section, walking bass", bpm = [110, 150], keys = ["C major", "D minor"], energy = "high", films = "celebration birthday live gathering", heard = [1, 1], often = 0.25 }
+dub = { family = "reggae", label = "dub", play = "heavy bass, echoing snare, melodica", bpm = [66, 83], keys = ["D minor", "F major"], energy = "low medium", films = "memory trip ordinary" }
+rocksteady = { family = "reggae", label = "rocksteady", play = "clean offbeat guitar, warm bass, piano, soft horns", bpm = [75, 95], keys = ["G major", "E minor"], energy = "low medium", films = "trip gathering ordinary birthday" }

@@ -390,6 +390,8 @@ captions of kept pictures) and gets back a mood, an energy, a tempo and up to fi
 lists the moods from most to least energetic and keeps calm for still, quiet films. The season only
 colours the caption ("warm, golden" in autumn); the mood sets the tempo.
 
+ACE Music V1 Flash takes its genre from the film's [music brief](../better/music.md#what-flash-is-asked-for). For ACE-Step and the bundled library, the rest of this paragraph applies.
+
 A generated track's style comes from a per-mood table of how often each style was kept in listening
 tests. Calm, tender, nostalgic, happy and energetic each have their own list over solo piano, lo-fi
 hip hop, electronic, downtempo, neo-soul, trip hop, post-rock, funk, city pop and drum and bass; the other moods use the

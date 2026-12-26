@@ -1105,6 +1105,9 @@ src/immich_memories/
 │   ├── music_sources.py        # Music source providers (local library)
 │   ├── text_mood.py            # Banked music judgment from saved cut text; private answering-route record
 │   ├── film_mood.py            # The music mood from the film's own facts when no model answers
+│   ├── music_brief.py          # Flash's brief: what fits the film, the seeded family-then-genre draw, the run's `music` record
+│   ├── genre_roster.py         # The roster Flash's genre is drawn from, and what may never be asked for
+│   ├── genre_roster.toml       # One row per genre: family, instruments, tempo, keys, energy, films, gate, listening
 │   ├── generated_audio.py      # Decode and reject silent/non-finite generator output before fallback
 │   ├── music_pipeline.py       # Multi-provider pipeline (Flash, or deprecated ACE-Step, -> MusicGen fallback)
 │   ├── song_loop.py            # One song looped onto itself, a whole number of bars, for a film that outlasts it
@@ -1127,6 +1130,7 @@ src/immich_memories/
 │       ├── ace_step_model_choice.py # `model_variant: auto`: Flash where installed and it fits (16 GB Macs / 4 GB GPUs, the run mode from `flash_plan.py`), else XL on 64 GB Macs / 16 GB GPUs, else the bundled library
 │       ├── ace_step_isolated.py # Local subprocess using the installer's separate audio environment
 │       ├── ace_step_captions.py # Dense caption templates
+│       ├── flash_brief.py      # A music brief as Flash's description of the song
 │       ├── flash_backend.py    # ACE Music V1 Flash: one worker process per take, in `.venv-flash`
 │       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: one job at a time, the worker per take, bearer token, `/health`
 │       ├── flash_api_backend.py # Client of that service (`ace_step.flash_api_url`): submit, wait out busy, poll, download; failures fall to the bundled library

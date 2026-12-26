@@ -21,7 +21,7 @@ def test_the_preview_is_generated_from_the_cut_s_own_timeline_and_mood(cut, tmp_
             (0, "Reading the cut for music", 0.0, "")
         ]
         asked["mood_ids"] = asset_ids
-        return SimpleNamespace(mood=SimpleNamespace(primary_mood="happy"))
+        return SimpleNamespace(mood=SimpleNamespace(primary_mood="happy"), source="rules_no_model")
 
     async def generate(**kwargs):
         asked.update(kwargs)
@@ -46,6 +46,7 @@ def test_the_preview_is_generated_from_the_cut_s_own_timeline_and_mood(cut, tmp_
 
     assert track == tmp_path / "preview" / "track.wav"
     assert asked["mood_ids"] == tuple(clip.asset.id for clip in params.clips)
+    assert asked["brief"].mood == "happy"
     timeline = asked["timeline"]
     assert len(timeline.clips) == len(params.clips)
     assert {clip.mood for clip in timeline.clips} == {"happy"}

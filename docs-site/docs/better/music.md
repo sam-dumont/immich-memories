@@ -8,7 +8,23 @@ Your film already gets music: a bundled track, or an audio file you choose. A ge
 
 The music reads the season in your home base's hemisphere, the same way titles do (set the home base in Settings, or `trips.homebase_latitude`). The mood follows what the film is. A birthday or a trip gets a lively mood, an ordinary month moves with how many of its shots play, and a quiet month of still photos gets calm. A text reader can choose it from the cut's text; without one, the film's own facts do. [How the music is picked](../reference/output-rendering.md#music) has the table.
 
-The generator picks a style from the film's mood, and the pick follows what was kept in listening tests on real films. Each mood has its own short list: calm leans on solo piano, lo-fi, neo-soul, downtempo and trip hop; tender on lo-fi, piano and neo-soul; nostalgic on lo-fi, neo-soul, piano, post-rock and trip hop; happy on city pop and lo-fi; energetic on funk, lo-fi, post-rock and drum and bass. A style that was kept in fewer than four takes out of ten for a mood is left out of that mood. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal exist in the caption matrix but the app never picks them by itself. A style you ask for wins over the list. A genre the reader names is followed when the mood's list allows it.
+ACE Music V1 Flash gets a brief for each film (see [below](#what-flash-is-asked-for)). The other generators pick a style from the film's mood, and the pick follows what was kept in listening tests on real films. Each mood has its own short list: calm leans on solo piano, lo-fi, neo-soul, downtempo and trip hop; tender on lo-fi, piano and neo-soul; nostalgic on lo-fi, neo-soul, piano, post-rock and trip hop; happy on city pop and lo-fi; energetic on funk, lo-fi, post-rock and drum and bass. A style that was kept in fewer than four takes out of ten for a mood is left out of that mood. Acoustic folk, jazz trio, indie rock, orchestral, ambient and metal exist in the caption matrix but the app never picks them by itself. A style you ask for wins over the list. A genre the reader names is followed when the mood's list allows it.
+
+## What Flash is asked for
+
+The brief is a genre, its instruments, a tempo range, a key, an energy curve and a one-line theme, made from the film's facts. The genre comes from a roster of 94 in 15 families: rock, pop, folk, country, latin, funk and disco, soul, hip hop beats, electronic, jazz, film score, piano, ambient, world and reggae. No metal, no goa or trance, no smooth jazz, whoever asks.
+
+The film's energy and what it has earned (below) say which genres it may have. With a [text model](../how-it-chooses/what-a-model-adds.md), it names the families that suit what happens in the film, best match first, and the kind of film is left out of it. Without a model the kind of film narrows the genres instead, and a film where at least half the shots carry music in their own sound (a concert, a dance) is offered the live genres.
+
+A family is drawn first, then a genre inside it, so a large family does not come up more for its size. Each family the model named comes up three times less often than the one before it. Without a model the families are equal, except for such a film with its own music, which leans clearly towards rock (about one time in three). A family and a genre your last 8 films played both come up less. Inside a family, genres that did well in listening tests weigh more. 15 roster genres have been listened to for this, one take each, and 14 were kept, so that nudge is small; the others are unheard. Ska is kept rare. The draw is random: two films alike can sound different, and so can a remake of the same cut. A style the model describes in its own words ("mariachi with trumpets") wins over the draw.
+
+The loudest genres have to be earned by an energetic film. Stadium rock, drum and bass, post-rock and the adventure score need it mostly in motion, funk and disco need it full of people, and punk, hard rock or carnival soca accept either.
+
+Flash reads the brief as one description of the whole song. The energy curve is kept with the run and is not part of that description, and the brief plans no order of sections.
+
+The run report has a `music` section with the genre, the shortlist, what the model allowed, the seed and the reasons, and `runs why` prints the same in one line. A style the reader described in its own words is not written to either.
+
+## Takes and length
 
 With ACE Music V1 Flash, a film gets one song for its whole length, and the [cuts follow its beat](../make/titles-maps-music.md#cuts-on-the-beat). The song is asked 8 seconds longer than the film and cut at the last frame, so its closing bars never play over the ending card. Flash itself stops at 10 minutes. A longer film, or a song that ends early, goes back to an earlier bar line and plays on, and the log says so. The song gets a key and a 4/4 meter chosen with the mood, because the models left to guess did worse in every style.
 
@@ -61,7 +77,7 @@ The film chooses the key and a 4/4 meter, as for every generator. Flash plans th
 | melancholic | 55 to 105 | romantic | 65 to 130 | exciting | 85 to 165 |
 | dramatic | 85 to 170 | playful | 70 to 140 | energetic | 90 to 170 |
 
-Each band runs from the slowest to the fastest tempo the app's caption tables give that mood across their styles. Drum and bass keeps 160 to 176 bpm and trip hop 65 to 100, whatever the mood.
+A film with a brief keeps its genre's own range instead (lo-fi stays between 70 and 92 bpm, drum and bass between 168 and 176); the table applies to a style the reader described in its own words. Each mood band runs from the slowest to the fastest tempo the app's caption tables give that mood across their styles. Drum and bass keeps 160 to 176 bpm and trip hop 65 to 100, whatever the mood.
 
 ### ACE-Step on a Mac
 

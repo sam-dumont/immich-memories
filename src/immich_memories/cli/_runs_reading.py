@@ -209,6 +209,7 @@ def register_reading_commands(runs: click.Group) -> None:
             ),
             highlight=False,
         )
+        from immich_memories.audio.music_brief import music_brief_note
         from immich_memories.audio.text_mood import music_mood_note
 
         notes = (
@@ -216,6 +217,7 @@ def register_reading_commands(runs: click.Group) -> None:
             caption_origin_note(attempt, asset_id),
             review_note(attempt, asset_id),
             music_mood_note(attempt),
+            music_brief_note(attempt),
             _review_edit_note(config, attempt, asset_id),
             _owner_note(config, asset_id),
         )
