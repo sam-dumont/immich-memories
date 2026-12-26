@@ -54,8 +54,9 @@ first: back up the store, and a few defaults moved.
   another day has several to give, and starred pictures go last.
   [Length and filler](../reference/selection-internals/length-and-filler.md)
 - **Every year keeps its shot.** In a film that gives every year a shot, like On This Day, a year's only
-  shot stays when it looks like an app's export or repeats a shot of the year before: it is only
-  swapped for a picture of the same year. A picture held back for family viewing still leaves.
+  shot stays when it repeats a shot of the year before: it is only swapped for a picture of the same
+  year. A picture held back for family viewing still leaves. So does a clip that looks like an app's
+  export: a real picture of that year takes its place, or the year is left out.
   [Duplicates](../how-it-chooses/family-audience-duplicates.md)
 - **Year cards for every year, or none.** A film from 2008 to 2025 used to name one year and skip the
   others. [Titles and cards](../reference/output-rendering.md)

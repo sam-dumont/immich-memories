@@ -88,6 +88,14 @@ class StorySelection:
     # The same leftovers of the glimpse stories, offered only to keep a promised partition's voice.
     glimpse_pool: list[str] = field(default_factory=list)
 
+    def leave_out(self, silenced: Mapping[str, Mapping[str, Any]], reason: str) -> None:
+        """Log the partitions a later pass left without a shot, as the draft logs its own."""
+        rows = [
+            {"partition": era, "stories": [shot["story_episode"]], "reason": reason}
+            for era, shot in sorted(silenced.items())
+        ]
+        self.quiet_partitions.extend(_logged_quiet(rows))
+
     def record(self) -> dict[str, Any]:
         record: dict[str, Any] = {
             "version": STORY_PLANNER_VERSION,
