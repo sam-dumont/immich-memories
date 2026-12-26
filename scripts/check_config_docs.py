@@ -19,7 +19,7 @@ from typing import NamedTuple, get_args
 from pydantic import BaseModel
 
 from immich_memories.config.loader import Config
-from immich_memories.config.unsupported import UNDOCUMENTED
+from immich_memories.config.unsupported import NOT_OFFERED
 
 PAGE = "docs-site/docs/reference/config-reference.md"
 
@@ -67,7 +67,8 @@ class SectionSchema(NamedTuple):
 
     model: str
     fields: frozenset[str]
-    # Still read but out of the documented config (`config.unsupported`): must not be shown.
+    # Read but out of the documented config, or not in it yet (`config.unsupported`): must not
+    # be shown.
     hidden: frozenset[str] = frozenset()
 
 
@@ -79,12 +80,12 @@ def _section_model(annotation: object) -> type[BaseModel] | None:
 
 
 def _undocumented(annotation: object, path: str) -> bool:
-    """A retired key, or a nested block (`editorial.people`) holding nothing but retired keys."""
-    if path in UNDOCUMENTED:
+    """A key not offered, or a nested block (`editorial.people`) holding nothing but such keys."""
+    if path in NOT_OFFERED:
         return True
     nested = _section_model(annotation)
     return nested is not None and all(
-        f"{path}.{field}" in UNDOCUMENTED for field in nested.model_fields
+        f"{path}.{field}" in NOT_OFFERED for field in nested.model_fields
     )
 
 
@@ -112,6 +113,8 @@ def _section_drift(
     section: str, entry: SectionSchema, shown: set[str] | None, shown_for_model: set[str]
 ) -> list[str]:
     if shown is None:
+        if entry.hidden and not entry.fields:
+            return []  # nothing in it is offered yet
         return [f"{section}: section is missing from the page"]
     drift = []
     if undocumented := entry.fields - shown_for_model:

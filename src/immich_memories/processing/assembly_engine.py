@@ -254,6 +254,9 @@ class AssemblyEngine:
                 if still is not None:
                     clips = [*clips[: dead.index], still, *clips[dead.index + 1 :]]
                     continue
+                if clips[dead.index].instead:
+                    clips, transitions = self._with_own_shots(clips, transitions, dead)
+                    continue
                 clips, transitions = self._without_dead_clip(clips, transitions, dead)
 
     def _still_for_dead_clip(
@@ -289,6 +292,22 @@ class AssemblyEngine:
         )
         self.settings.stood_in[clip.asset_id] = still
         return still
+
+    def _with_own_shots(
+        self, clips: list[AssemblyClip], transitions: list[str], dead: ClipGaveNoFrames
+    ) -> tuple[list[AssemblyClip], list[str]]:
+        """The sequence with the shots a dead drawn unit stood for, at their own lengths."""
+        unit = clips[dead.index]
+        logger.warning(
+            "%s decoded to no frame (%s); its shots play plainly", unit.path.name, dead.why
+        )
+        shots = list(unit.instead)
+        self.settings.undrawn[unit.asset_id] = unit.instead
+        inside = decide_transitions(
+            shots, self.settings.transition, self.settings.effective_transition_duration
+        )
+        before, after = transitions[: dead.index], transitions[dead.index :]
+        return [*clips[: dead.index], *shots, *clips[dead.index + 1 :]], [*before, *inside, *after]
 
     def _without_dead_clip(
         self, clips: list[AssemblyClip], transitions: list[str], dead: ClipGaveNoFrames

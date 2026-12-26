@@ -188,7 +188,7 @@ def save_settings(changes: Mapping[str, Any], *, path: Path | None = None) -> Co
     """
     path = path or get_config_path()
     config = get_config()
-    report = {entry.key: entry for entry in describe_settings(config, path=path)}
+    report = {entry.key: entry for entry in describe_settings(config, path=path, upcoming=True)}
     checked: dict[str, Any] = {}
     for key, value in changes.items():
         entry = report.get(key)

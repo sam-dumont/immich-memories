@@ -37,7 +37,9 @@ def _locale_catalogue(locale: str):
 
 
 def test_every_setting_the_server_sends_has_a_label_and_so_does_its_section(tmp_path):
-    keys = [entry.key for entry in describe_settings(Config(), path=tmp_path / "config.yaml")]
+    # The ones not offered yet too: their words are ready before the page shows them.
+    entries = describe_settings(Config(), path=tmp_path / "config.yaml", upcoming=True)
+    keys = [entry.key for entry in entries]
     labelled = _table("settingLabels.ts", "SETTINGS")
     sections = _table("settingLabels.ts", "SECTIONS")
 

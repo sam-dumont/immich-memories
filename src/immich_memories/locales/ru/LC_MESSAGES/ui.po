@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 09:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -73,16 +73,16 @@ msgstr "ACE Music"
 msgid "API Key"
 msgstr "Ключ API"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "API URL"
 msgstr "API URL"
 
-#: web/lib/settingLabels.ts:49 web/lib/settingLabels.ts:104 web/lib/settingLabels.ts:124
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
+#: web/lib/settingLabels.ts:130
 msgid "API key"
 msgstr "Ключ API"
 
-#: web/lib/settingLabels.ts:50
+#: web/lib/settingLabels.ts:51
 msgid "API version"
 msgstr "Версия API"
 
@@ -123,7 +123,7 @@ msgstr "Принимать пересланные и скачанные меди
 msgid "Account owner"
 msgstr "Владелец аккаунта"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:192
 msgid "Accounts"
 msgstr "Аккаунты"
 
@@ -135,7 +135,7 @@ msgstr "Добавить"
 msgid "Add a relationship"
 msgstr "Добавить связь"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:58
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
 msgid "Add date overlay"
 msgstr "Показывать дату"
 
@@ -192,7 +192,7 @@ msgstr "Альбом «{album}» вырос: было {before}, стало {coun
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "Альбом «{album}», поездка (дней: {days}), вырос: было {before}, стало {count}"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:146
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
 msgid "Album name"
 msgstr "Название альбома"
 
@@ -213,23 +213,23 @@ msgstr "Все эти люди"
 msgid "All pictures"
 msgstr "Все изображения"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:221
 msgid "Allow model downloads"
 msgstr "Разрешить загрузку моделей"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Allow plain HTTP"
 msgstr "Разрешить обычный HTTP"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:177
 msgid "Allowed domains"
 msgstr "Разрешённые домены"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:176
 msgid "Allowed email addresses"
 msgstr "Разрешённые адреса электронной почты"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Allowed hosts"
 msgstr "Разрешённые хосты"
 
@@ -242,7 +242,7 @@ msgstr "Показать также изображения вне этого в�
 msgid "Alternatives considered"
 msgstr "Рассмотренные варианты"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Always reasons"
 msgstr "Всегда рассуждает"
 
@@ -250,7 +250,7 @@ msgstr "Всегда рассуждает"
 msgid "Analysis"
 msgstr "Анализ"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Animated background"
 msgstr "Анимированный фон"
 
@@ -262,7 +262,7 @@ msgstr ""
 "Сначала годовщины, затем остальное. Запланированный запуск предлагает день только в его "
 "годовщину; здесь можно выбрать любой день из каталога."
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:224
 msgid "Annotation database"
 msgstr "База аннотаций"
 
@@ -305,7 +305,7 @@ msgstr ""
 "Запрашивает у GitHub публичный список релизов. Пока вы не нажмёте, ничего не отправляется, и "
 "ничего об этой установке в запрос не попадает."
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:205
 msgid "Attach a thumbnail"
 msgstr "Прикреплять миниатюру"
 
@@ -329,7 +329,7 @@ msgstr "Автоматически (как настроено)"
 msgid "Automatic (browser)"
 msgstr "Автоматически (браузер)"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Automation"
 msgstr "Автоматизация"
 
@@ -357,23 +357,23 @@ msgstr "Назад к запускам"
 msgid "Back to the cut"
 msgstr "Назад к монтажу"
 
-#: web/lib/settingLabels.ts:94
+#: web/lib/settingLabels.ts:95
 msgid "Backend"
 msgstr "Бэкенд"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:123
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
 msgid "Base URL"
 msgstr "Базовый URL"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch maximum wait (minutes)"
 msgstr "Максимальное ожидание пакета (минуты)"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch minimum requests"
 msgstr "Минимум запросов в пакете"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Batch mode"
 msgstr "Пакетный режим"
 
@@ -411,7 +411,7 @@ msgstr "Посмотреть все доступные медиафайлы"
 msgid "Building editorial cards"
 msgstr "Создание монтажных карточек"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:175
 msgid "Button text"
 msgstr "Текст кнопки"
 
@@ -435,31 +435,31 @@ msgstr "Отменён"
 msgid "Candidate key"
 msgstr "Ключ кандидата"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:213
 msgid "Caption API key"
 msgstr "Ключ API для подписей"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:211
 msgid "Caption base URL"
 msgstr "Базовый URL для подписей"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Caption clips with their place"
 msgstr "Показывать место на клипах"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:215
 msgid "Caption concurrency"
 msgstr "Параллельность подписей"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:212
 msgid "Caption model"
 msgstr "Модель подписей"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:210
 msgid "Caption provider"
 msgstr "Провайдер подписей"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:214
 msgid "Caption timeout (seconds)"
 msgstr "Тайм-аут подписей (секунды)"
 
@@ -484,7 +484,7 @@ msgstr "Проверить пригодность"
 msgid "Check for updates"
 msgstr "Проверить обновления"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:163
 msgid "Check for updates daily"
 msgstr "Проверять обновления ежедневно"
 
@@ -590,11 +590,11 @@ msgstr "Снять это ограничение?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Удалено {count} записей из {cache}."
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:171
 msgid "Client ID"
 msgstr "ID клиента"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:172
 msgid "Client secret"
 msgstr "Секрет клиента"
 
@@ -606,11 +606,11 @@ msgstr "Буфер обмена недоступен. Выделите отчё�
 msgid "Clips prepared"
 msgstr "Клипы подготовлены"
 
-#: web/lib/settingLabels.ts:72
+#: web/lib/settingLabels.ts:73
 msgid "Codec"
 msgstr "Кодек"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec policy"
 msgstr "Политика кодеков"
 
@@ -662,7 +662,7 @@ msgstr "Подключено как: {name}"
 msgid "Considered by the model"
 msgstr "Рассмотрено моделью"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Constant rate factor"
 msgstr "Коэффициент постоянной скорости (CRF)"
 
@@ -670,7 +670,7 @@ msgstr "Коэффициент постоянной скорости (CRF)"
 msgid "Contact sheet"
 msgstr "Контактный лист"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:183 web/lib/settingLabels.ts:206
 msgid "Cooldown (hours)"
 msgstr "Пауза (часы)"
 
@@ -736,7 +736,7 @@ msgstr "Смонтировать"
 msgid "Cut contact sheet"
 msgstr "Контактный лист монтажа"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:182
 msgid "Daily at"
 msgstr "Ежедневно в"
 
@@ -744,11 +744,11 @@ msgstr "Ежедневно в"
 msgid "Database"
 msgstr "База данных"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Database URL"
 msgstr "URL базы данных"
 
-#: web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:85
 msgid "Database file"
 msgstr "Файл базы данных"
 
@@ -764,7 +764,7 @@ msgstr "День (MM-DD)"
 msgid "Decided while cutting"
 msgstr "Решено во время монтажа"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Decode on the GPU"
 msgstr "Декодировать на GPU"
 
@@ -776,7 +776,7 @@ msgstr "По умолчанию"
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Передано в Immich. Локальный файл удалён, чтобы освободить место на диске."
 
-#: web/lib/settingLabels.ts:43 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "Деморежим"
 
@@ -796,43 +796,43 @@ msgstr "Описание изображений"
 msgid "Descriptions not requested"
 msgstr "Описания не запрошены"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:197
 msgid "Detect a person's month"
 msgstr "Находить месяц человека"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:196
 msgid "Detect albums"
 msgstr "Находить альбомы"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:190
 msgid "Detect bursts of activity"
 msgstr "Находить всплески активности"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:193
 msgid "Detect groups"
 msgstr "Находить группы"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:195
 msgid "Detect holidays"
 msgstr "Находить праздники"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:186
 msgid "Detect months"
 msgstr "Находить месяцы"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:189
 msgid "Detect person spotlights"
 msgstr "Находить моменты в центре внимания человека"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:194
 msgid "Detect seasons"
 msgstr "Находить сезоны"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:188
 msgid "Detect trips"
 msgstr "Находить поездки"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:187
 msgid "Detect years"
 msgstr "Находить годы"
 
@@ -840,11 +840,11 @@ msgstr "Находить годы"
 msgid "Detecting trips from GPS data..."
 msgstr "Определение поездок по данным GPS…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:217
 msgid "Detector Python"
 msgstr "Python для детектора"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:218
 msgid "Detector cache folder"
 msgstr "Папка кэша детектора"
 
@@ -893,7 +893,7 @@ msgstr "Скачать модели"
 msgid "Download report"
 msgstr "Скачать отчёт"
 
-#: web/lib/settingLabels.ts:60
+#: web/lib/settingLabels.ts:61
 msgid "Download workers"
 msgstr "Потоки загрузки"
 
@@ -941,7 +941,7 @@ msgstr ""
 "Нарисовано по подтверждённым вами связям. Пунктирная линия — это предложение: галочка его "
 "подтверждает. Нажмите на человека, чтобы открыть его карточку."
 
-#: web/lib/settingLabels.ts:150
+#: web/lib/settingLabels.ts:151
 msgid "Duration per photo"
 msgstr "Длительность на фото"
 
@@ -994,11 +994,11 @@ msgstr "Монтаж воспоминания: {pictures} изображений
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Монтаж воспоминания: {pictures} изображений переходят к проверке изображений"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Editorial"
 msgstr "Редакторский"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Editorial runs size (GB)"
 msgstr "Размер редакторских запусков (ГБ)"
 
@@ -1014,6 +1014,10 @@ msgstr "Монтажный отбор завершён"
 msgid "Editorial selection failed"
 msgstr "Монтажный отбор не удался"
 
+#: web/lib/settingLabels.ts:27
+msgid "Effects"
+msgstr "Эффекты"
+
 #: web/lib/RenderPanel.svelte:218
 msgid "Elegant minimal"
 msgstr "Элегантный минимализм"
@@ -1026,26 +1030,26 @@ msgstr "Подходили, когда выбирали этот кадр. От�
 msgid "Eligible. No video was generated."
 msgstr "Подходит. Видео не было создано."
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:179
 msgid "Email header"
 msgstr "Заголовок электронной почты"
 
-#: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
-#: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
+#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:164 web/lib/settingLabels.ts:181 web/lib/settingLabels.ts:201
 msgid "Enabled"
 msgstr "Включено"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:207
 msgid "Encoder"
 msgstr "Кодировщик"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:208
 msgid "Encoder URL"
 msgstr "URL кодировщика"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Encoder preset"
 msgstr "Пресет кодировщика"
 
@@ -1111,7 +1115,7 @@ msgstr ""
 msgid "Every trip of the year"
 msgstr "Все поездки за год"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Excluded file name patterns"
 msgstr "Исключённые шаблоны имён файлов"
 
@@ -1123,11 +1127,11 @@ msgstr "Экспериментально"
 msgid "Expression"
 msgstr "Выражение"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:199
 msgid "Extra holidays"
 msgstr "Дополнительные праздники"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Extra parameters"
 msgstr "Дополнительные параметры"
 
@@ -1146,15 +1150,15 @@ msgstr ""
 "изображения, а другая — почти ни одного. По отдельности эти числа не отражают реальную "
 "картину. Объедините записи в Immich или оставьте раздельно."
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:227
 msgid "Facts base URL"
 msgstr "Базовый URL для фактов"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:229
 msgid "Facts concurrency"
 msgstr "Параллельность фактов"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Fade color"
 msgstr "Цвет затемнения"
 
@@ -1162,7 +1166,7 @@ msgstr "Цвет затемнения"
 msgid "Failed"
 msgstr "Ошибка"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:231
 msgid "Fall back to this machine"
 msgstr "Переключаться на этот компьютер"
 
@@ -1196,7 +1200,7 @@ msgstr "Получение превью видеоклипов"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Подходит меньше 12 изображений: фильм будет коротким."
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film date"
 msgstr "Дата фильма"
 
@@ -1204,11 +1208,11 @@ msgstr "Дата фильма"
 msgid "Film defaults"
 msgstr "Настройки фильма по умолчанию"
 
-#: web/lib/settingLabels.ts:138
+#: web/lib/settingLabels.ts:139
 msgid "Film language"
 msgstr "Язык фильма"
 
-#: web/lib/settingLabels.ts:147
+#: web/lib/settingLabels.ts:148
 msgid "Film tags"
 msgstr "Теги фильма"
 
@@ -1228,7 +1232,7 @@ msgstr "Найти альбом"
 msgid "Finding faces"
 msgstr "Поиск лиц"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "First names only"
 msgstr "Только имена"
 
@@ -1236,27 +1240,27 @@ msgstr "Только имена"
 msgid "Fit with bars"
 msgstr "Вписать с полосами"
 
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:131
 msgid "Flash service URL"
 msgstr "URL сервиса Flash"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service key"
 msgstr "Ключ сервиса Flash"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:83
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
 msgid "Folder"
 msgstr "Папка"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
 msgid "Format"
 msgstr "Формат"
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Forwarded copies when short"
 msgstr "Пересланные копии при нехватке"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/settingLabels.ts:36
 msgid "Free text"
 msgstr "Свободный текст"
 
@@ -1301,7 +1305,7 @@ msgstr "Бабушки, дедушки, братья, сёстры, группо
 msgid "Grouped condition"
 msgstr "Групповое условие"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "HDR mode"
 msgstr "Режим HDR"
 
@@ -1317,9 +1321,13 @@ msgstr "Прямая склейка"
 msgid "Hardware"
 msgstr "Оборудование"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:216
 msgid "Head bundle"
 msgstr "Головной пакет"
+
+#: web/lib/settingLabels.ts:159
+msgid "Heavy effects"
+msgstr "Тяжёлые эффекты"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
@@ -1347,15 +1355,15 @@ msgstr "Высокое"
 msgid "Holiday"
 msgstr "Праздник"
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Home latitude"
 msgstr "Широта дома"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home longitude"
 msgstr "Долгота дома"
 
-#: web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:42
 msgid "Host"
 msgstr "Хост"
 
@@ -1434,7 +1442,7 @@ msgstr "Immich перестал отвечать: ожидание, {waited} и�
 msgid "Immich unreachable"
 msgstr "Immich недоступен"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Import from"
 msgstr "Импортировать из"
 
@@ -1460,7 +1468,7 @@ msgstr "В нарезке на {time}: {reason}"
 msgid "In the film"
 msgstr "В фильме"
 
-#: web/lib/settingLabels.ts:66 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Включить Live Photos"
 
@@ -1472,11 +1480,11 @@ msgstr "Включить описания отмеченных фотограф�
 msgid "Include photos"
 msgstr "Включить фотографии"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:200
 msgid "Include shared albums"
 msgstr "Включать общие альбомы"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Inference"
 msgstr "Инференс"
 
@@ -1492,7 +1500,7 @@ msgstr "Прерван"
 msgid "Invalid username or password"
 msgstr "Неверное имя пользователя или пароль"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:170
 msgid "Issuer URL"
 msgstr "URL издателя"
 
@@ -1509,7 +1517,7 @@ msgstr "Только мы"
 msgid "Keep apart"
 msgstr "Оставить раздельно"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Keep downloaded videos"
 msgstr "Хранить загруженные видео"
 
@@ -1542,7 +1550,7 @@ msgstr "Горизонтально"
 msgid "Language model"
 msgstr "Языковая модель"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Language model size"
 msgstr "Размер языковой модели"
 
@@ -1555,11 +1563,11 @@ msgstr "Последний измеренный прогресс: {amount} на�
 msgid "Later"
 msgstr "Позже"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:225
 msgid "Laya checkpoint"
 msgstr "Чекпойнт Laya"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:226
 msgid "Laya checkpoint URL"
 msgstr "URL чекпойнта Laya"
 
@@ -1620,19 +1628,19 @@ msgstr "Обновления в реальном времени отключен
 msgid "Loading your config warned about these keys:"
 msgstr "При загрузке конфигурации появились предупреждения об этих ключах:"
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local context size"
 msgstr "Размер локального контекста"
 
-#: web/lib/settingLabels.ts:121
+#: web/lib/settingLabels.ts:122
 msgid "Local music folder"
 msgstr "Локальная папка с музыкой"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Local server"
 msgstr "Локальный сервер"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local vision projector"
 msgstr "Локальный визуальный проектор"
 
@@ -1645,7 +1653,7 @@ msgstr "Карточка места {index} из {count}"
 msgid "Log"
 msgstr "Журнал"
 
-#: web/lib/settingLabels.ts:67
+#: web/lib/settingLabels.ts:68
 msgid "Longest source video (seconds)"
 msgstr "Самое длинное исходное видео (секунды)"
 
@@ -1695,7 +1703,7 @@ msgstr ""
 "Ручные и автоматические запуски, включая неудачные. Откройте запуск, чтобы увидеть монтаж и "
 "время этапов."
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:162
 msgid "Map tiles"
 msgstr "Тайлы карты"
 
@@ -1703,11 +1711,11 @@ msgstr "Тайлы карты"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Отмечено «Никогда не использовать». Установите флажок, чтобы включить в эту версию."
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:220
 msgid "Marqo ONNX URL"
 msgstr "URL Marqo ONNX"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:219
 msgid "Marqo ONNX model"
 msgstr "Модель Marqo ONNX"
 
@@ -1715,15 +1723,15 @@ msgstr "Модель Marqo ONNX"
 msgid "Match the sources"
 msgstr "Как у источников"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:185
 msgid "Maximum delivery attempts"
 msgstr "Максимум попыток доставки"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Maximum gap (days)"
 msgstr "Максимальный разрыв (дни)"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Maximum tokens parameter"
 msgstr "Параметр максимума токенов"
 
@@ -1760,15 +1768,15 @@ msgstr "Воспоминание"
 msgid "Memory type"
 msgstr "Тип воспоминания"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Minimum distance (km)"
 msgstr "Минимальное расстояние (км)"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum duration (days)"
 msgstr "Минимальная длительность (дни)"
 
-#: web/lib/settingLabels.ts:76
+#: web/lib/settingLabels.ts:77
 msgid "Minimum free space (GB)"
 msgstr "Минимум свободного места (ГБ)"
 
@@ -1784,11 +1792,11 @@ msgstr "Сведение звука…"
 msgid "Mixing music..."
 msgstr "Сведение музыки…"
 
-#: web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:128
 msgid "Mode"
 msgstr "Режим"
 
-#: web/lib/settingLabels.ts:100
+#: web/lib/settingLabels.ts:101
 msgid "Model"
 msgstr "Модель"
 
@@ -1812,7 +1820,7 @@ msgstr "Не удалось проверить состояние моделей
 msgid "Model suggestion"
 msgstr "Предложение модели"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Model variant"
 msgstr "Вариант модели"
 
@@ -1833,7 +1841,7 @@ msgstr "Разделитель месяца {index} из {count}"
 msgid "Monthly Highlights"
 msgstr "Главное за месяц"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:198
 msgid "Months to backfill"
 msgstr "Месяцев для обработки назад"
 
@@ -1865,7 +1873,7 @@ msgstr "Музыка готова"
 msgid "Music service failed; trying the next service"
 msgstr "Музыкальный сервис не ответил; пробуем следующий"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Music upload quota (MB)"
 msgstr "Квота загрузки музыки (МБ)"
 
@@ -1889,7 +1897,7 @@ msgstr "Сборка итогового файла…"
 msgid "Name"
 msgstr "Название"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "Native sharing"
 msgstr "Системный обмен"
 
@@ -1897,7 +1905,7 @@ msgstr "Системный обмен"
 msgid "Needs preparation"
 msgstr "Требуется подготовка"
 
-#: web/lib/settingLabels.ts:27
+#: web/lib/settingLabels.ts:28
 msgid "Network"
 msgstr "Сеть"
 
@@ -2040,7 +2048,7 @@ msgstr "Нет фильма о месяце: у последнего завер�
 msgid "No month film: the last completed month has no pictures"
 msgstr "Нет фильма о месяце: в последнем завершённом месяце нет изображений"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:120
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
 msgid "No music"
 msgstr "Без музыки"
 
@@ -2274,19 +2282,19 @@ msgstr "Заметки"
 msgid "Nothing recorded yet."
 msgstr "Пока ничего не записано."
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:202
 msgid "Notification URLs"
 msgstr "URL уведомлений"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Notifications"
 msgstr "Уведомления"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:204
 msgid "Notify on failure"
 msgstr "Уведомлять о сбое"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:203
 msgid "Notify on success"
 msgstr "Уведомлять об успехе"
 
@@ -2294,7 +2302,7 @@ msgstr "Уведомлять об успехе"
 msgid "OK"
 msgstr "OK"
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Offload to the CPU"
 msgstr "Выгружать на CPU"
 
@@ -2408,11 +2416,11 @@ msgstr "Общее оставшееся время пока неизвестно
 msgid "Owner of {account}"
 msgstr "Владелец {account}"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Parameters to drop"
 msgstr "Параметры для исключения"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Parameters without thinking"
 msgstr "Параметры без рассуждения"
 
@@ -2421,7 +2429,7 @@ msgstr "Параметры без рассуждения"
 msgid "Passed {stages}"
 msgstr "Прошло {stages}"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Пароль"
 
@@ -2507,11 +2515,11 @@ msgstr "Изображения с"
 msgid "Pictures: {count}"
 msgstr "Изображения: {count}"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:160
 msgid "Place lookup"
 msgstr "Поиск места"
 
-#: web/lib/settingLabels.ts:157
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup URL"
 msgstr "URL поиска места"
 
@@ -2528,7 +2536,7 @@ msgstr "Введите URL и ключ API"
 msgid "Pool"
 msgstr "Доступные медиафайлы"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Port"
 msgstr "Порт"
 
@@ -2552,11 +2560,11 @@ msgstr "Подготовить снимки"
 msgid "Prepare selected clips"
 msgstr "Подготовить выбранные клипы"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:184
 msgid "Prepare the library after the film (hours)"
 msgstr "Подготовка библиотеки после фильма (часы)"
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Prepared source cache size (GB)"
 msgstr "Размер кэша подготовленных исходников (ГБ)"
 
@@ -2589,7 +2597,7 @@ msgstr "Подготовка набора изображений"
 msgid "Preparing the render"
 msgstr "Подготовка рендеринга"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:39
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
 msgid "Preset"
 msgstr "Пресет"
 
@@ -2617,7 +2625,7 @@ msgstr "Режим приватности: размывает каждое из�
 msgid "Processed"
 msgstr "Обработано"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:230
 msgid "Producers"
 msgstr "Продюсеры"
 
@@ -2625,11 +2633,11 @@ msgstr "Продюсеры"
 msgid "Progress"
 msgstr "Прогресс"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:209
 msgid "Provider"
 msgstr "Провайдер"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:169 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Публичный URL"
 
@@ -2637,7 +2645,7 @@ msgstr "Публичный URL"
 msgid "Put it back"
 msgstr "Вернуть"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:75
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
 msgid "Quality"
 msgstr "Качество"
 
@@ -2645,7 +2653,7 @@ msgstr "Качество"
 msgid "Random"
 msgstr "Случайный"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Reader concurrency"
 msgstr "Параллельность чтения"
 
@@ -2750,7 +2758,7 @@ msgstr "Создать фильм"
 msgid "Render worker"
 msgstr "Воркер рендера"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Repetition penalty"
 msgstr "Штраф за повторения"
 
@@ -2770,7 +2778,7 @@ msgstr "Просканировать сейчас"
 msgid "Rescan the library"
 msgstr "Просканировать библиотеку снова"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
 msgid "Resolution"
 msgstr "Разрешение"
 
@@ -2929,7 +2937,7 @@ msgstr "Сохранено в базе данных"
 msgid "Saved to: {output_path}"
 msgstr "Сохранено в: {output_path}"
 
-#: web/lib/settingLabels.ts:54
+#: web/lib/settingLabels.ts:55
 msgid "Scale mode"
 msgstr "Режим масштабирования"
 
@@ -2941,11 +2949,11 @@ msgstr "Режим масштабирования"
 msgid "Scheduled"
 msgstr "По расписанию"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Schema"
 msgstr "Схема"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:173
 msgid "Scope"
 msgstr "Область"
 
@@ -2966,7 +2974,7 @@ msgstr ""
 "Чтобы сохранять здесь учётные данные, сначала задайте {name}. Их также можно хранить в "
 "переменных окружения или в config.yaml."
 
-#: web/lib/settingLabels.ts:44
+#: web/lib/settingLabels.ts:45
 msgid "Secure cookies"
 msgstr "Защищённые cookie"
 
@@ -2974,7 +2982,7 @@ msgstr "Защищённые cookie"
 msgid "Select pictures"
 msgstr "Выбрать снимки"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Send image detail"
 msgstr "Передавать детализацию изображения"
 
@@ -2986,11 +2994,11 @@ msgstr "Разделение дорожек"
 msgid "Server"
 msgstr "Сервер"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Server URL"
 msgstr "URL сервера"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:166
 msgid "Session length (hours)"
 msgstr "Длительность сессии (часы)"
 
@@ -3013,7 +3021,7 @@ msgstr "Настройки"
 msgid "Shareable"
 msgstr "Для публикации"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Sharing level"
 msgstr "Уровень общего доступа"
 
@@ -3021,7 +3029,7 @@ msgstr "Уровень общего доступа"
 msgid "Show"
 msgstr "Показать"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Show month dividers"
 msgstr "Показывать разделители месяцев"
 
@@ -3034,7 +3042,7 @@ msgstr "Показать ещё"
 msgid "Sign in"
 msgstr "Войти"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:174
 msgid "Sign in automatically"
 msgstr "Входить автоматически"
 
@@ -3046,7 +3054,7 @@ msgstr "Войдите через прокси перед этим сервер�
 msgid "Sign out"
 msgstr "Выйти"
 
-#: web/lib/settingLabels.ts:29
+#: web/lib/settingLabels.ts:30
 msgid "Sign-in"
 msgstr "Вход"
 
@@ -3054,7 +3062,7 @@ msgstr "Вход"
 msgid "Sign-in expired. Try again."
 msgstr "Сеанс истёк. Войдите снова."
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/settingLabels.ts:65
 msgid "Skip stills without camera data"
 msgstr "Пропускать снимки без данных камеры"
 
@@ -3092,7 +3100,7 @@ msgstr ""
 "Звук, записанный в видео и Live Photos. Отключите, чтобы оставить только музыку, или выберите"
 " также «Без музыки» для фильма без звука."
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Source preparation workers"
 msgstr "Потоки подготовки исходников"
 
@@ -3100,11 +3108,15 @@ msgstr "Потоки подготовки исходников"
 msgid "South"
 msgstr "Юг"
 
+#: web/lib/settingLabels.ts:158
+msgid "Special combinations"
+msgstr "Особые сочетания"
+
 #: web/lib/labels.ts:14
 msgid "Special day"
 msgstr "Особый день"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:191
 msgid "Special days per year"
 msgstr "Особых дней в году"
 
@@ -3158,15 +3170,15 @@ msgstr "Истории"
 msgid "Streaming video assembly..."
 msgstr "Потоковая сборка видео…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:223
 msgid "Strict sharing"
 msgstr "Строгий общий доступ"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Structured output"
 msgstr "Структурированный вывод"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Style mode"
 msgstr "Режим стиля"
 
@@ -3436,15 +3448,15 @@ msgstr "Эти люди встречаются в последних двух в
 msgid "Thin"
 msgstr "Мало подходящего материала"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:222
 msgid "Thin model layer"
 msgstr "Тонкий слой модели"
 
-#: web/lib/settingLabels.ts:106
+#: web/lib/settingLabels.ts:107
 msgid "Thinking"
 msgstr "Рассуждение"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking parameters"
 msgstr "Параметры рассуждения"
 
@@ -3470,11 +3482,11 @@ msgstr ""
 msgid "Thumbnail cache"
 msgstr "Кэш миниатюр"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Thumbnail cache size (MB)"
 msgstr "Размер кэша миниатюр (МБ)"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
 msgid "Tier"
 msgstr "Уровень"
 
@@ -3482,8 +3494,8 @@ msgstr "Уровень"
 msgid "Time not known yet"
 msgstr "Время пока неизвестно"
 
-#: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:228
 msgid "Timeout (seconds)"
 msgstr "Тайм-аут (секунды)"
 
@@ -3503,7 +3515,7 @@ msgstr "Титульные экраны"
 msgid "Title style"
 msgstr "Стиль титров"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "Titles written by the model"
 msgstr "Заголовки пишет модель"
 
@@ -3523,7 +3535,7 @@ msgstr "Заняло место изображения, отклонённого
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Заняло место изображения, которое модель убрала из этой истории."
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Transition"
 msgstr "Переход"
 
@@ -3531,15 +3543,15 @@ msgstr "Переход"
 msgid "Transition Style"
 msgstr "Стиль переходов"
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/settingLabels.ts:57
 msgid "Transition duration"
 msgstr "Длительность перехода"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Triage"
 msgstr "Сортировка"
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Trigger token"
 msgstr "Токен запуска"
 
@@ -3555,7 +3567,7 @@ msgstr "Не удалось определить поездки."
 msgid "Trips"
 msgstr "Поездки"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:180
 msgid "Trusted proxies"
 msgstr "Доверенные прокси"
 
@@ -3597,7 +3609,7 @@ msgstr "Обновить командой:"
 msgid "Updated {when}"
 msgstr "Обновлено {when}"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:28
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
 msgid "Updates"
 msgstr "Обновления"
 
@@ -3648,7 +3660,7 @@ msgstr ""
 "Используйте точные имена из библиотеки; каждое изображение должно совпасть. Заменяет имена "
 "выше."
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Use the language model"
 msgstr "Использовать языковую модель"
 
@@ -3660,11 +3672,11 @@ msgstr "Использовать это изображение"
 msgid "Use this track"
 msgstr "Использовать этот трек"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:178
 msgid "User header"
 msgstr "Заголовок пользователя"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:167 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Имя пользователя"
 
@@ -3689,11 +3701,11 @@ msgstr "Видео"
 msgid "Video cache"
 msgstr "Кэш видео"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache age (days)"
 msgstr "Срок хранения кэша видео (дни)"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Video cache size (GB)"
 msgstr "Размер кэша видео (ГБ)"
 
@@ -3835,19 +3847,19 @@ msgstr "Зима"
 msgid "With"
 msgstr "С"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:232
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:233
 msgid "WordNet URL"
 msgstr "URL WordNet"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Worker URL"
 msgstr "URL воркера"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker token"
 msgstr "Токен воркера"
 
