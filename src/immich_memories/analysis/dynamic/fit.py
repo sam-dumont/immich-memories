@@ -149,10 +149,11 @@ class _Fit:
             raise ValueError("An extra picture is already in the film")
 
     def _with_what_is_left(self, unit: Unit) -> Unit:
-        """The unit without the sources preparation lost."""
+        """The unit without the shots preparation lost and the extra pictures it can't have."""
         missing = {key for key in unit.chosen if key not in self.position}
         if not missing <= set(self.departed):
             raise ValueError("A group misses one of its shots")
+        missing |= set(unit.extra) & set(self.departed)
         left = tuple(row for row in unit.pictures if row.asset_id not in missing)
         return replace(unit, pictures=left) if missing else unit
 
@@ -263,7 +264,7 @@ def fit_units(
 ) -> FittedFilm:
     """The film these units make of the cut.
 
-    `departed` are sources lost since the cut was made. `lengths` are the photo lengths a plan
+    `departed` are shots and extra pictures lost since the cut was made. `lengths` are the photo lengths a plan
     kept: they stand as long as they still work with every unit of it.
     """
     fit = _Fit(cut, beat_seconds, departed)

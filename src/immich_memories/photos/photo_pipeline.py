@@ -86,7 +86,7 @@ def photo_rendition(asset: Asset) -> str:
     return "edited" if asset.is_edited else "original"
 
 
-def _download_photo(download_fn: Any, asset: Asset, raw_path: Path) -> None:
+def download_photo(download_fn: Any, asset: Asset, raw_path: Path) -> None:
     """Download from Immich, asking for Immich's own edited render (crop, rotate,
     mirror) when the asset carries one -- never the untouched original (#2114)."""
     if photo_rendition(asset) == "edited":
@@ -124,7 +124,7 @@ def render_single_photo(
     try:
         raw_path = source_photo_path(asset, work_dir) if source_path is None else source_path
         if source_path is None and not raw_path.exists():
-            _download_photo(download_fn, asset, raw_path)
+            download_photo(download_fn, asset, raw_path)
         framed = _framed_source(
             asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects,
             fps=fps, duration=config.duration, fills_cell=fills_cell,
