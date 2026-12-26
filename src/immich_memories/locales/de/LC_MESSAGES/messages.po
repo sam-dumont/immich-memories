@@ -248,6 +248,9 @@ msgstr "die Beschreibung des hochgeladenen Films ist nicht erhalten geblieben"
 msgid "warning.tags_not_kept"
 msgstr "die Tags des hochgeladenen Films sind nicht erhalten geblieben"
 
+msgid "warning.tag_not_removed"
+msgstr "das Tag {tag} wurde entfernt, ist aber zurückgekommen"
+
 msgid "warning.gave_up"
 msgstr "Übertragung an Immich nach {attempts} Versuchen aufgegeben: {detail}"
 

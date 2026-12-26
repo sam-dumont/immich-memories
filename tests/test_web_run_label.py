@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import nullcontext
 
 import httpx
+import pytest
 
 from immich_memories.api.film_relabel import RelabelOutcome, RelabelStatus
-from immich_memories.api.upload_fields import upload_waits
+from immich_memories.api.upload_fields import UploadWaits, upload_waits
 from immich_memories.web.run_upload import immich_opener
 from tests.immich_fakes import fake_immich_client
+from tests.test_film_relabel import ASSET, LABEL, OLD_TAGS, FakeImmich, relabeler
 from tests.web_api_fixtures import api_client, config_in, save_run
 
 RUN = "20261007_120000_aaaa"
@@ -50,6 +53,40 @@ def test_a_delivered_run_is_relabelled_and_the_answer_says_what_was_removed(tmp_
     (call,) = fake.relabel_film.call_args_list
     assert call.args[0] == "asset-42"
     assert call.kwargs["waits"] == upload_waits(3_000_000_000)
+
+
+class _TakesNothing(FakeImmich):
+    """An Immich that answers every label write and keeps none of them."""
+
+    def _wrote(self) -> None:
+        self.tags, self.description = set(OLD_TAGS), "old title"
+        super()._wrote()
+
+
+@pytest.mark.parametrize(
+    ("language", "description", "tag"),
+    [
+        ("en", "uploaded film's description did not stay", "{} did not stay removed"),
+        (
+            "fr",
+            "la description du film envoyé n'a pas été conservée",
+            "l'étiquette {} a été retirée, mais elle est revenue",
+        ),
+    ],
+)
+def test_what_did_not_stay_is_said_in_the_pages_language(
+    tmp_path, monkeypatch, language, description, tag
+):
+    monkeypatch.setattr("immich_memories.api.album_service._POLL_SECONDS", 0)
+    immich = _TakesNothing(tags=OLD_TAGS, description="old title")
+    outcome = asyncio.run(relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits()))
+    client, _ = _setup(tmp_path, outcome, immich_asset_id="asset-42")
+
+    response = client.post(f"/api/v1/runs/{RUN}/label", headers={"X-UI-Language": language})
+
+    warnings = response.json()["warnings"]
+    assert description in warnings
+    assert tag.format("immich-memories/year/2024") in warnings
 
 
 def test_a_label_that_already_matches_is_reported_unchanged(tmp_path):

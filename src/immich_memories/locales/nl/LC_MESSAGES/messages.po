@@ -248,6 +248,9 @@ msgstr "de beschrijving van de geüploade film is niet blijven staan"
 msgid "warning.tags_not_kept"
 msgstr "de tags van de geüploade film zijn niet blijven staan"
 
+msgid "warning.tag_not_removed"
+msgstr "de tag {tag} is verwijderd, maar kwam terug"
+
 msgid "warning.gave_up"
 msgstr "Levering aan Immich opgegeven na {attempts} pogingen: {detail}"
 

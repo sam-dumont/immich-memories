@@ -19,6 +19,7 @@ from immich_memories.api.film_label import FilmLabel, is_label_tag
 from immich_memories.api.generated_asset_tags import GENERATED_MEMORY_TAG
 from immich_memories.api.permissions import ApiKeyCapabilities
 from immich_memories.api.upload_fields import UploadWaits
+from immich_memories.operational_warnings import coded
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,7 @@ class RelabelStatus(StrEnum):
 @dataclass(frozen=True)
 class RelabelOutcome:
     """What a re-label did to one asset. `detail` names the missing rights; `removed` the stale
-    tags taken off; `warnings` what did not stay."""
+    tags taken off; `warnings` what did not stay, coded and worded where they are read."""
 
     status: RelabelStatus
     detail: str = ""
@@ -107,8 +108,8 @@ class FilmRelabeler:
             stale = _stale(asset, wanted)
             if not stale and not not_kept:
                 break
-        warnings = [f"the film's {name} did not stay" for name in not_kept]
-        warnings += [f"{value} did not stay removed" for _, value in stale]
+        warnings = [coded(f"{name}_not_kept") for name in not_kept]
+        warnings += [coded("tag_not_removed", tag=value) for _, value in stale]
         gone = tuple(dict.fromkeys(v for v in removed if v not in {s for _, s in stale}))
         return RelabelOutcome(RelabelStatus.WRITTEN, removed=gone, warnings=tuple(warnings))
 

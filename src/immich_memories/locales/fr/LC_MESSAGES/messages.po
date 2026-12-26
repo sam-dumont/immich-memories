@@ -249,6 +249,9 @@ msgstr "la description du film envoyé n'a pas été conservée"
 msgid "warning.tags_not_kept"
 msgstr "les étiquettes du film envoyé n'ont pas été conservées"
 
+msgid "warning.tag_not_removed"
+msgstr "l'étiquette {tag} a été retirée, mais elle est revenue"
+
 msgid "warning.gave_up"
 msgstr "Livraison à Immich abandonnée après {attempts} tentatives : {detail}"
 

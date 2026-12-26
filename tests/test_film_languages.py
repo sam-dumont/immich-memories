@@ -109,6 +109,8 @@ def test_no_template_asks_for_a_value_the_code_does_not_give(locale: str) -> Non
         # Shots an Immich outage cost: how many, of how many the cut chose.
         "count",
         "planned",
+        # The app's own label tag that Immich put back after a re-label took it off.
+        "tag",
     }
     for prefix in ("", "start_", "end_"):
         given |= {f"{prefix}month", f"{prefix}month_lc", f"{prefix}month_of", f"{prefix}month_num"}
