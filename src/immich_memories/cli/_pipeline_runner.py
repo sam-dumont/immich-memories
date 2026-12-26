@@ -41,6 +41,7 @@ from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
 from immich_memories.cli.thin_film import automation_chose_this_film, stop_for_thin_cut
+from immich_memories.cli.tracks_cmd import say_film_tracks
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
@@ -526,6 +527,16 @@ def run_pipeline_and_generate(
             ),
         ),
         include_live_photos=use_live_photos and config.analysis.include_live_photos,
+        on_settled=partial(
+            say_film_tracks,
+            config,
+            (assets, photo_assets),
+            span=date_range,
+            windows=date_ranges,
+            memory_type=memory_type,
+            subjects=named_subjects(normalize_memory_people(person_names), resolved.person_name),
+            client=client,
+        ),
     )
     _analysis_time = _time.monotonic() - _pipeline_start
     selected_clips = pipeline_result.selected_clips

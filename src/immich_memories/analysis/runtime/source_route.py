@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from math import isfinite
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from immich_memories.analysis.clips.motion_rendering import (
@@ -47,6 +48,11 @@ class EditorialSourcePlan:
     structure_plan: Mapping[str, Any] = field(default_factory=dict)
 
 
+# Told once, when the cut is final: the pictures it shows and the folder it is kept in. What it
+# writes there is ready for whatever plans the film's look next.
+CutSettled = Callable[[frozenset[str], Path], None]
+
+
 @runtime_checkable
 class EditorialSourcePlanner(Protocol):
     """An explicit production capability, separate from legacy score verification."""
@@ -59,6 +65,7 @@ class EditorialSourcePlanner(Protocol):
         include_live_photos: bool = True,
         hdr_only: bool = False,
         on_stage: Callable[[StageUpdate], None] | None = None,
+        on_settled: CutSettled | None = None,
     ) -> EditorialSourcePlan: ...
 
 

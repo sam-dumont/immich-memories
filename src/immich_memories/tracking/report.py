@@ -285,6 +285,9 @@ def build_report(
         "logs": collected.logs,
         "log_counts": diagnostics.get("log_counts", {}),
     }
+    if tracks := diagnostics.get("tracks"):
+        # Counts and reason codes; which files, when and where stay out of the report.
+        data["tracks"] = tracks
     if free_text := diagnostics.get("free_text"):
         from immich_memories.tracking.report_request import request_section
 

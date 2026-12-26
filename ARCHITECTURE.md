@@ -1297,7 +1297,18 @@ src/immich_memories/
 │   ├── reading.py              # One file to its recordings: gpxpy, tcxreader, fitdecode behind defusedxml and limits
 │   ├── sieve.py                # An XML file cut down to its route while it is parsed, within limits
 │   ├── library.py              # The folder and its index: add, refresh, duplicates, delete
-│   └── line.py                 # A recorded line and the distances along it
+│   ├── kept_lines.py           # The lines of files already read, so no film parses an original twice
+│   ├── line.py                 # A recorded line and the distances along it
+│   ├── film.py                 # find_film_tracks(): called once per cut, never fails a film, counts for the report
+│   ├── matching.py             # Which recordings belong to a film, and its role: centre, highlights, single outing, none
+│   ├── rules.py                # Every threshold of the matching, in one place
+│   ├── journey.py              # Which days of a trip are one journey from place to place
+│   ├── outings.py              # Recordings joined into outings, and one outing against the whole history
+│   ├── events.py               # Whether the pictures show an event (a race); the distance only names it
+│   ├── cameras.py              # The household's cameras, by the days the library has of each
+│   ├── clocks.py               # Pictures along a line, and the difference between two clocks
+│   ├── pictures.py             # Where on the route each picture was taken, how sure, and why
+│   └── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
 │
 ├── tracking/                   # Run history & telemetry
 │   ├── run_database.py         # RunDatabase: run history in the store (pipeline_runs, phase_stats)

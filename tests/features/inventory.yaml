@@ -1376,6 +1376,13 @@ features:
     covers: ["cli:tracks", "cli:tracks add", "cli:tracks list"]
     tests:
       - tests/tracks/test_cli.py::test_files_are_added_once_and_listed
+  - id: tracks.match
+    promise: "A film finds the recordings of its own period, says how many it uses and why others are left out, and ties its pictures to the route."
+    doc: make/track-files.md#what-a-film-does-with-them
+    tests:
+      - tests/tracks/test_film.py::test_a_run_matches_its_tracks_and_reports_counts_only
+      - tests/integration/features/test_film_tracks.py::test_a_run_reports_its_recordings_in_counts_and_an_unreadable_one_stops_nothing
+      - tests/integration/features/test_film_tracks.py::test_the_recordings_of_a_journey_lead_its_film
   - id: updates.check
     promise: "A Check for updates button in Settings and version --check ask GitHub once, anonymously, and name the newer release, its notes and the update command for how this copy was installed."
     doc: run/maintenance/upgrading.md#finding-out-a-release-is-out

@@ -8,7 +8,9 @@ A watch, a bike computer or a phone app records where you went. The app keeps th
 GPX, TCX or FIT files, in one folder on its own data volume. It reads each file once and lists its
 start, sport, distance and duration.
 
-Films don't use track files. Maps are drawn from the places of your pictures: see
+Every film looks for its own recordings by itself: you never pick a file.
+[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. The
+picture doesn't change: maps are drawn from the places of your pictures, see
 [titles, maps and music](./titles-maps-music.md).
 
 ## Add files
@@ -53,6 +55,57 @@ The same activity often exists twice, as the FIT file of the watch and the GPX e
 An upload of an activity the app already has isn't stored again. Two copies you put in the folder
 both stay there; the list marks the one it doesn't use.
 
+## What a film does with them
+
+Before a film is rendered, the app matches its period against the folder. A recording belongs to
+the film when at least one of its pictures was taken where the recording was at that moment. In a
+trip, a recording near the trip's places counts too. When a camera was on the wrong time zone, the
+places of its pictures give the difference.
+
+A break doesn't split an outing: recordings of the same sport count as one when the next starts
+within 2 hours and 500 metres of where the last one stopped. An outing over midnight belongs to both
+days.
+
+Then the app decides what the recordings are to this film:
+
+| The film | What is kept |
+|---|---|
+| A journey: a hike or a ride from place to place, on at least 3 days that follow each other (2 when that is the whole trip) | Every day of the journey |
+| A stay of up to 3 days around an event, such as a race | The event |
+| Any other trip | At most one outing per 4 days, and 3 in all: events, then the longest and most photographed ones |
+| A day, a month, a year | An event, or an outing that was exceptionally long for you: at most one in a month, three in a year, at least 60 days apart |
+
+None is a normal answer. A commute, a loop you do every week, a stroll, a drive and a long walk
+nobody photographed are left out. Two people who recorded the same outing count once.
+
+"Long for you" compares an outing with all others of its sport in the folder. A file doesn't say
+whose it is, so a household that shares the folder is measured together.
+
+**An event needs evidence.** Many training runs measure exactly 10 km, so the distance only gives a
+name to an event the pictures show: at least 10 captions about numbers, start or finish lines or
+medals, or at least 10 pictures of the outing by somebody else's camera, 6 of them tied to the route
+by time or place, with the film's person recognised. A camera is somebody else's when your library has pictures by it on fewer than 20 days.
+The person is the one the film is about, or the library's owner as set on the People page.
+
+Captions exist once the pictures were [prepared](./cli/prepare.md). Without them only the second way
+is left, and it rests on the recognised face alone. When there is no way to know, the film's
+summary line says so.
+
+**Pictures are tied to the route** by a camera's own time or by their place on it. Official event
+pictures often carry the time of an export, so those go by place. A picture with neither, such as
+one received in a chat, stays off the route. It is in the film like any other.
+
+The run prints one line, and its [report](./cli/report.md) has the same counts:
+
+```text
+Track files: 4 from this period, 1 matched to the film (left out: 2 few pictures on it, 1 short)
+```
+
+`tracks.private.json`, in the folder of the cut, remembers the files and minutes used and which
+pictures belong where, those outside the film included. It has no positions. A route is kept from
+start to finish, your front door included. For a film meant for people who shouldn't see that, use
+privacy mode: it draws no route.
+
 ## Delete a file
 
 **Delete** in the list asks for confirmation, then removes the file from the folder. Nothing else
@@ -68,8 +121,12 @@ only the app's user can open. The app reads times, positions, altitudes, the spo
 the device. It skips heart rate, power and every other sensor, and the name you gave the activity.
 
 Beside the files, `.index.json` remembers what was read: times, distance, climb, and the start, end
-and farthest point of each recording, rounded to about 100 metres. Deleting a track
-removes its lines there too. You can delete the whole file; the app writes it again.
+and farthest point of each recording, rounded to about 100 metres. The hidden folder `.lines` holds
+the routes themselves, so that a film doesn't read your files again. Deleting a track removes it
+from both. You can delete the file and the folder; the app writes them again.
+
+To tell your cameras from somebody else's, the app asks your Immich server which days a camera was
+used on. Nothing leaves your server.
 
 Logs and [diagnostic reports](./cli/report.md) contain no file names and no positions. The page and
 the `tracks` command do show file names; demo mode blurs them.

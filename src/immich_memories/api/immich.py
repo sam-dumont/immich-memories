@@ -551,6 +551,7 @@ class ImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return await self.search.search_metadata(
             person_ids=person_ids,
@@ -561,6 +562,7 @@ class ImmichClient:
             page=page,
             size=size,
             ocr=ocr,
+            camera_model=camera_model,
         )
 
     async def get_videos_for_date_range(

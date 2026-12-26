@@ -260,6 +260,7 @@ class SyncImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return self._run(
             self._async_client.search_metadata(
@@ -271,6 +272,7 @@ class SyncImmichClient:
                 page=page,
                 size=size,
                 ocr=ocr,
+                camera_model=camera_model,
             )
         )
 
