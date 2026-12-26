@@ -44,6 +44,7 @@ from immich_memories.api.person_service import PersonService
 from immich_memories.api.request_round import RequestRound
 from immich_memories.api.search_service import SearchService
 from immich_memories.api.upload_fields import UploadWaits
+from immich_memories.logging_config import TRIED_AGAIN
 from immich_memories.security import sanitize_error_message
 
 if TYPE_CHECKING:
@@ -363,7 +364,8 @@ class ImmichClient:
                 return
             logger.warning(
                 f"{method} {url} attempt {attempt} failed ({spent.error}); "
-                f"retrying ({attempt + 1}/{attempts}) in {backoff:.1f}s"
+                f"retrying ({attempt + 1}/{attempts}) in {backoff:.1f}s",
+                extra=TRIED_AGAIN,
             )
             await asyncio.sleep(backoff)
             if not spent.unsent and await spent.settled_already():

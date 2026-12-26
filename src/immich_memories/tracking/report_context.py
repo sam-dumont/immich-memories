@@ -54,6 +54,8 @@ def record_config(config, arguments: dict) -> None:
             config.cache.cache_path,
         )
     )
+    servers = (config.immich, *config.immich.accounts.values())
+    collected.hosts.update(filter(None, (urlsplit(server.url).hostname for server in servers)))
     for key in ("person", "album", "title", "subtitle", "output", "from_album", "subject"):
         value = arguments.get(key)
         if isinstance(value, (str, Path)):

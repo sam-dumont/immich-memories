@@ -382,6 +382,7 @@ class AutoRunner:
         output_path: Path | None = None,
         error: str | None = None,
         action: AutoAction = AutoAction.GENERATION,
+        lost_shots: tuple[str, ...] = (),
     ) -> AutoRunResult:
         """Persist one terminal transition and return the same public result."""
         candidate_category = None
@@ -405,6 +406,7 @@ class AutoRunner:
             run_id=run_id,
             output_path=output_path,
             error=error,
+            lost_shots=lost_shots,
             recent_categories=self.last_recent_categories,
             rejections=tuple(
                 AutoRejection(
@@ -723,6 +725,7 @@ class AutoRunner:
             run_id=matching_run.run_id,
             # A delivered film's local copy is gone; don't announce a path that isn't there.
             output_path=output_path if output_path.is_file() else None,
+            lost_shots=tuple(lost_shot_warnings(matching_run.warnings)),
         )
 
     def _run_one_under_lease(

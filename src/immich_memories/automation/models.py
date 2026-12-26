@@ -83,6 +83,8 @@ class AutoRunResult:
     passed_over: tuple[PassedOver, ...] = ()
     # What the library preparation after the film did (`automation.library_fill`), if it ran.
     library_fill: FillReport | None = None
+    # The film's coded warnings about shots an Immich outage cost it.
+    lost_shots: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
