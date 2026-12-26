@@ -41,7 +41,9 @@ Copies and bursts normally become one shot. When Immich holds the same picture m
 
 Later checks remove repeated scenes, favouring your stars and useful motion. A shorter film is preferable to the same sunset twice.
 
-A photo with no camera behind it (forwarded through a chat app, saved from a website) stays out by default. When a film has a gap with no camera picture at all, a week, a month, a year or an earlier birthday, you can let those copies fill it: set `advanced.analysis.forwarded_copies_when_short: true`. They pass the same checks as camera pictures, collages stay out, and a copy of a picture your library already holds is dropped. A copy is dated when you received it, so an old photo shared again can land in the wrong year.
+A photo with no camera in its metadata (forwarded through a chat app, saved from a website) stays out when it is small: under 1080 px on its short side. A bigger one can get a shot like any other picture, whether it's your cousin's photo or a saved poster. [Exactly which files stay out](../reference/selection-internals/pixel-evidence.md#files-without-a-camera). If you don't want one in your films, mark it **Never use**.
+
+The small ones can come back too. When a film has a gap with no camera picture at all, a week, a month, a year or an earlier birthday, you can let those copies fill it: set `advanced.analysis.forwarded_copies_when_short: true`. They pass the same checks as camera pictures, collages stay out, and a copy of a picture your library already holds is dropped. A copy is dated when you received it, so an old photo shared again can land in the wrong year.
 
 A video with no camera behind it and a file name no camera writes (an app's edited export, say a
 lap-timing video with a speedometer drawn over it) is only a suspect, because a phone clip
