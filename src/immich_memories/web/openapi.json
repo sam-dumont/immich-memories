@@ -138,6 +138,24 @@
         "title": "AccountPerson",
         "type": "object"
       },
+      "AddedTrack": {
+        "description": "`new` is False when the same activity was already kept, and nothing was written.",
+        "properties": {
+          "new": {
+            "title": "New",
+            "type": "boolean"
+          },
+          "track": {
+            "$ref": "#/components/schemas/Track"
+          }
+        },
+        "required": [
+          "track",
+          "new"
+        ],
+        "title": "AddedTrack",
+        "type": "object"
+      },
       "AlbumChoice": {
         "properties": {
           "asset_count": {
@@ -473,6 +491,21 @@
           "run_id"
         ],
         "title": "AttemptView",
+        "type": "object"
+      },
+      "Body_add_track_api_v1_tracks_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_add_track_api_v1_tracks_post",
         "type": "object"
       },
       "Body_upload_music_api_v1_music_post": {
@@ -4707,6 +4740,133 @@
         "title": "TraceBlock",
         "type": "object"
       },
+      "Track": {
+        "description": "One file. `problem` is a reason code when it gives no route; `duplicate` when another\nfile holds the same activity and is used instead.",
+        "properties": {
+          "duplicate": {
+            "default": false,
+            "title": "Duplicate",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "metres": {
+            "default": 0,
+            "title": "Metres",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrackProblem"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seconds": {
+            "default": 0,
+            "title": "Seconds",
+            "type": "number"
+          },
+          "size": {
+            "title": "Size",
+            "type": "integer"
+          },
+          "sport": {
+            "default": "",
+            "title": "Sport",
+            "type": "string"
+          },
+          "started": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "size"
+        ],
+        "title": "Track",
+        "type": "object"
+      },
+      "TrackProblem": {
+        "description": "Why a file gives no route.",
+        "enum": [
+          "not_a_track",
+          "too_large",
+          "damaged",
+          "no_route",
+          "no_access",
+          "not_outdoors"
+        ],
+        "title": "TrackProblem",
+        "type": "string"
+      },
+      "Tracks": {
+        "description": "What the folder holds. `waiting` files are not read yet: ask again. `closed` when the app\nmay not open the folder, or one inside it.",
+        "properties": {
+          "closed": {
+            "default": false,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "ignored": {
+            "title": "Ignored",
+            "type": "integer"
+          },
+          "tracks": {
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            },
+            "title": "Tracks",
+            "type": "array"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folder",
+          "tracks",
+          "waiting",
+          "ignored"
+        ],
+        "title": "Tracks",
+        "type": "object"
+      },
       "TreeChild": {
         "properties": {
           "person_id": {
@@ -8296,6 +8456,104 @@
         "summary": "Traces",
         "tags": [
           "telemetry"
+        ]
+      }
+    },
+    "/api/v1/tracks": {
+      "get": {
+        "description": "Every track file, newest activity first, then the ones that can't be used.",
+        "operationId": "list_tracks_api_v1_tracks_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tracks"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Tracks",
+        "tags": [
+          "tracks"
+        ]
+      },
+      "post": {
+        "description": "Keep one GPX, TCX or FIT file. 200 when its activity was already there, 422 with a reason code.",
+        "operationId": "add_track_api_v1_tracks_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_track_api_v1_tracks_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddedTrack"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Track",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
+    "/api/v1/tracks/{track_id}": {
+      "delete": {
+        "description": "Delete one file from the folder for good, with any copy of it.",
+        "operationId": "delete_track_api_v1_tracks__track_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "track_id",
+            "required": true,
+            "schema": {
+              "title": "Track Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Track",
+        "tags": [
+          "tracks"
         ]
       }
     },

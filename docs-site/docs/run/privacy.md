@@ -158,6 +158,11 @@ are substituted. The output filename can still contain real information: rename 
 For a screen share, enable `server.enable_demo_mode` and turn on the UI's **Demo mode** eye button.
 Each browser has its own choice. This only blurs what the UI displays.
 
+## Track files
+
+[GPX, TCX and FIT files](../make/track-files.md#privacy) stay on your server and are never sent
+anywhere. The app reads no heart rate or other health data from them.
+
 ## Diagnostic reports
 
 `immich-memories report` creates a local report, with configured credentials, known personal

@@ -44,3 +44,13 @@ export const elapsed = (value: number) => {
   const rest = unit(value % 60, 'second', 0, 'narrow');
   return minutes ? `${unit(minutes, 'minute', 0, 'narrow')} ${rest}` : rest;
 };
+
+/** A distance travelled: "42.2 km", "42,2 km". */
+export const kilometres = (metres: number) => unit(metres / 1000, 'kilometer', 1);
+
+/** How long an outing took, to the minute: "3h 5m", "3 h 5 min". */
+export const hoursAndMinutes = (value: number) => {
+  const minutes = Math.round(value / 60);
+  const rest = unit(minutes % 60, 'minute', 0, 'narrow');
+  return minutes < 60 ? rest : `${unit(Math.floor(minutes / 60), 'hour', 0, 'narrow')} ${rest}`;
+};

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -68,7 +68,7 @@ msgstr "Een speciale dag of feestdag had deze week al een film."
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "API-sleutel"
 
@@ -126,9 +126,18 @@ msgstr "Accounteigenaar"
 msgid "Accounts"
 msgstr "Accounts"
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Activiteiten die er al waren: {count}"
+
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "Toevoegen"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Map toevoegen"
 
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
@@ -141,6 +150,10 @@ msgstr "Datum in beeld"
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Iemand toevoegen die niet in Immich staat"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Trackbestanden toevoegen"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -419,11 +432,16 @@ msgstr "Knoptekst"
 msgid "Cache"
 msgstr "Cache"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "Caches"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Kan niet worden geopend: controleer de rechten"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:173
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -573,7 +591,7 @@ msgstr "Kerstmis"
 msgid "Christmas Eve"
 msgstr "Kerstavond"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "Wissen"
 
@@ -585,7 +603,7 @@ msgstr "Beperking opheffen"
 msgid "Clear this hold?"
 msgstr "Deze beperking opheffen?"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{count} items verwijderd uit {cache}."
@@ -653,7 +671,7 @@ msgstr "Bevestig: {statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "Verbind je Immich-server in Instellingen"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Verbonden als: {name}"
@@ -740,6 +758,10 @@ msgstr "Contactblad van de montage"
 msgid "Daily at"
 msgstr "Dagelijks om"
 
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Beschadigd of onvolledig"
+
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "Database"
@@ -771,6 +793,19 @@ msgstr "Decoderen op de GPU"
 #: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "Standaard"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Dit bestand definitief verwijderen?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "{name} verwijderen"
 
 #: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
@@ -1077,7 +1112,7 @@ msgstr "Hier eindigen"
 msgid "Ends"
 msgstr "Eindigt"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Items: {count}"
@@ -1100,7 +1135,7 @@ msgstr ""
 "uit en bekijk het voorbeeld: je selectie wordt precies zo in de film opgenomen. De keuzes "
 "‘Nooit gebruiken’ en ‘Beperking opheffen’ blijven ook bij volgende uitvoeringen gelden."
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1197,6 +1232,44 @@ msgstr "Voorbeelden van videoclips ophalen"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Er passen minder dan 12 beelden bij je keuze: de film wordt kort."
 
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Bestand verwijderd"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Bestand {number} van {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Toegevoegde bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Bestanden die je naar deze map kopieert, worden ook gevonden:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Verwerkte bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Bestanden boven de limiet, niet gelezen: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Overgeslagen bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Nog te lezen bestanden: {count}"
+
 #: web/lib/settingLabels.ts:148
 msgid "Film date"
 msgstr "Filmdatum"
@@ -1268,6 +1341,14 @@ msgstr "Van"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "Volledige naam"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"GPX-, TCX- en FIT-bestanden van een horloge, een fietscomputer of een telefoon. Ze blijven "
+"ongewijzigd op je server tot je ze verwijdert."
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1384,7 +1465,7 @@ msgstr "Zo werk je deze installatie bij"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Immich-verbinding"
 
@@ -1399,7 +1480,7 @@ msgstr ""
 "geen naam, je IP-adres wordt niet bewaard en je ziet precies wat er wordt verstuurd voordat "
 "je het verstuurt."
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "Immich-server-URL"
 
@@ -1476,6 +1557,10 @@ msgstr "Foto's opnemen"
 #: web/lib/settingLabels.ts:196
 msgid "Include shared albums"
 msgstr "Gedeelde albums opnemen"
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Virtuele of binnentraining: de plaatsen zijn niet echt"
 
 #: web/lib/settingLabels.ts:34
 msgid "Inference"
@@ -1605,7 +1690,7 @@ msgstr "Koppel een persoon uit {account}"
 msgid "Linked to"
 msgstr "Gekoppeld aan"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "Links naar Immich in je browser gebruiken dit adres."
 
@@ -1934,6 +2019,10 @@ msgstr ""
 "Hierna: beelden selecteren en de montage opslaan. Tijdens de selectie kunnen extra controles "
 "nodig zijn."
 
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Daar zitten geen GPX-, TCX- of FIT-bestanden in"
+
 #: web/lib/reasons.ts:49
 #, python-brace-format
 msgid "No album film: {reasons}"
@@ -2119,6 +2208,10 @@ msgstr "Geen beelden meer over voor deze film: {found} gevonden, {dropped} wegge
 msgid "No pictures match this filter."
 msgstr "Geen beelden komen overeen met dit filter."
 
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Bevat geen posities met een tijd"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "Geen reden vastgelegd"
@@ -2180,6 +2273,10 @@ msgstr "Geen film van een bijzondere dag: de catalogus heeft geen dagen om voor 
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "Op dit moment geen suggesties."
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Nog geen trackbestanden."
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2248,6 +2345,10 @@ msgstr ""
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "Noord"
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Geen GPX-, TCX- of FIT-bestand"
 
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
@@ -2437,7 +2538,7 @@ msgid "Pending"
 msgstr "In afwachting"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Personen"
@@ -2572,7 +2673,7 @@ msgstr "Grootte cache voorbereide bronnen (GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} bronnen voorbereid"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "Cache van voorbereide bronnen"
 
@@ -2636,7 +2737,7 @@ msgstr "Voortgang"
 msgid "Provider"
 msgstr "Provider"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "Openbare URL"
 
@@ -2853,6 +2954,10 @@ msgstr "Voorafcontroles worden uitgevoerd..."
 msgid "Runs"
 msgstr "Uitvoeringen"
 
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Zelfde activiteit als een ander bestand, niet gebruikt"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2870,7 +2975,7 @@ msgstr "Videoframes bemonsteren"
 msgid "Save"
 msgstr "Opslaan"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "Configuratie opslaan"
 
@@ -2894,7 +2999,7 @@ msgstr "Groep opslaan"
 msgid "Save revision"
 msgstr "Revisie opslaan"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "Opgeslagen. Typ een nieuwe sleutel om deze te vervangen"
 
@@ -2927,7 +3032,7 @@ msgstr "Hier opgeslagen"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Hier opgeslagen, maar {name} kan het niet ontsleutelen: de standaardwaarde geldt"
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "Opgeslagen in de database"
 
@@ -3011,8 +3116,8 @@ msgstr "Ingesteld door {name} (omgeving)"
 msgid "Set in config.yaml as {key}"
 msgstr "Ingesteld in config.yaml als {key}"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Instellingen"
 
@@ -3214,7 +3319,7 @@ msgstr "Verwijderen"
 msgid "Take the survey"
 msgstr "Doe de enquête"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Verbinding testen"
 
@@ -3262,11 +3367,15 @@ msgstr "Het Immich-label is bijgewerkt."
 msgid "The album could not be made."
 msgstr "Het album kon niet worden gemaakt."
 
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "De app kan deze map niet helemaal openen. Controleer de eigenaar en de rechten."
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "De controles konden niet worden uitgevoerd."
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "De verbinding kon niet worden gecontroleerd."
 
@@ -3294,6 +3403,10 @@ msgstr ""
 "De omgeving heeft voorrang, dan config.yaml, dan wat hier is opgeslagen, dan de "
 "standaardwaarde. Een instelling die door een van de eerste twee wordt bepaald, is grijs "
 "weergegeven: wijzig deze waar het label aangeeft."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Het bestand kon niet worden verwijderd"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3334,6 +3447,10 @@ msgstr "De film speelt het beluisterde nummer."
 #, python-brace-format
 msgid "The film will play {name}."
 msgstr "De film speelt {name}."
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "De map is vol"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -3431,6 +3548,14 @@ msgstr "De server-URL is gewijzigd: voer de API-sleutel voor de nieuwe server in
 msgid "The settings could not be saved."
 msgstr "De instellingen konden niet worden opgeslagen."
 
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "De trackbestanden konden niet worden weergegeven."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Het uploaden is mislukt"
+
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
 msgstr "De upload is mislukt."
@@ -3480,7 +3605,7 @@ msgstr ""
 "compose logs immich-memories). Voer immich-memories auth reset-password uit voor een nieuw "
 "wachtwoord."
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "Miniaturencache"
 
@@ -3525,6 +3650,10 @@ msgstr "Door het model geschreven titels"
 msgid "To"
 msgstr "Tot"
 
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Te groot"
+
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "Te veel mislukte pogingen. Probeer het later opnieuw."
@@ -3536,6 +3665,10 @@ msgstr "Nam de plaats in van een beeld dat een controle weigerde."
 #: web/lib/labels.ts:46
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Nam de plaats in van een beeld dat het model uit dit verhaal haalde."
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Trackbestanden"
 
 #: web/lib/settingLabels.ts:55
 msgid "Transition"
@@ -3699,7 +3832,7 @@ msgstr "Oordeel"
 msgid "Video"
 msgstr "Video"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "Videocache"
 
@@ -3805,7 +3938,7 @@ msgstr "Wit"
 msgid "Who"
 msgstr "Wie"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "Wie wie is, hun rollen en relaties."
 

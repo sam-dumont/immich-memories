@@ -1482,6 +1482,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tracks
+         * @description Every track file, newest activity first, then the ones that can't be used.
+         */
+        get: operations["list_tracks_api_v1_tracks_get"];
+        put?: never;
+        /**
+         * Add Track
+         * @description Keep one GPX, TCX or FIT file. 200 when its activity was already there, 422 with a reason code.
+         */
+        post: operations["add_track_api_v1_tracks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/{track_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Track
+         * @description Delete one file from the folder for good, with any copy of it.
+         */
+        delete: operations["delete_track_api_v1_tracks__track_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips": {
         parameters: {
             query?: never;
@@ -1592,6 +1636,15 @@ export interface components {
             pictures: number | null;
             /** Suggested */
             suggested: boolean;
+        };
+        /**
+         * AddedTrack
+         * @description `new` is False when the same activity was already kept, and nothing was written.
+         */
+        AddedTrack: {
+            /** New */
+            new: boolean;
+            track: components["schemas"]["Track"];
         };
         /** AlbumChoice */
         AlbumChoice: {
@@ -1715,6 +1768,14 @@ export interface components {
             reason: string;
             /** Run Id */
             run_id: string | null;
+        };
+        /** Body_add_track_api_v1_tracks_post */
+        Body_add_track_api_v1_tracks_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_music_api_v1_music_post */
         Body_upload_music_api_v1_music_post: {
@@ -3251,6 +3312,70 @@ export interface components {
             head: string;
             /** Lines */
             lines: string[];
+        };
+        /**
+         * Track
+         * @description One file. `problem` is a reason code when it gives no route; `duplicate` when another
+         *     file holds the same activity and is used instead.
+         */
+        Track: {
+            /**
+             * Duplicate
+             * @default false
+             */
+            duplicate: boolean;
+            /** Id */
+            id: string;
+            /** Kind */
+            kind?: string | null;
+            /**
+             * Metres
+             * @default 0
+             */
+            metres: number;
+            /** Name */
+            name: string;
+            problem?: components["schemas"]["TrackProblem"] | null;
+            /**
+             * Seconds
+             * @default 0
+             */
+            seconds: number;
+            /** Size */
+            size: number;
+            /**
+             * Sport
+             * @default
+             */
+            sport: string;
+            /** Started */
+            started?: string | null;
+        };
+        /**
+         * TrackProblem
+         * @description Why a file gives no route.
+         * @enum {string}
+         */
+        TrackProblem: "not_a_track" | "too_large" | "damaged" | "no_route" | "no_access" | "not_outdoors";
+        /**
+         * Tracks
+         * @description What the folder holds. `waiting` files are not read yet: ask again. `closed` when the app
+         *     may not open the folder, or one inside it.
+         */
+        Tracks: {
+            /**
+             * Closed
+             * @default false
+             */
+            closed: boolean;
+            /** Folder */
+            folder: string;
+            /** Ignored */
+            ignored: number;
+            /** Tracks */
+            tracks: components["schemas"]["Track"][];
+            /** Waiting */
+            waiting: number;
         };
         /** TreeChild */
         TreeChild: {
@@ -5695,6 +5820,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    list_tracks_api_v1_tracks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tracks"];
+                };
+            };
+        };
+    };
+    add_track_api_v1_tracks_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_track_api_v1_tracks_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedTrack"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_track_api_v1_tracks__track_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                track_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
