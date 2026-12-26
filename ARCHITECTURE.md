@@ -1696,6 +1696,7 @@ src/immich_memories/
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
 ├── generate_canvas.py          # The one pixel canvas a render uses, its automatic orientation read from the cut
 ├── generate_dynamic.py         # Which of a cut's planned units the render draws, and for how long
+├── generate_extra_pictures.py  # The files of the extra pictures a film shows, checked again: ruled out, gone or hidden since means none
 ├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
 ├── generate_progress.py        # Adapters from pipeline progress to caller-supplied callbacks
