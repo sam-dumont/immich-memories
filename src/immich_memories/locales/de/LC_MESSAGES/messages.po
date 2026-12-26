@@ -272,6 +272,12 @@ msgstr "Der fertige Film läuft {actual} s bei einem Budget von {budget} s ({ove
 msgid "warning.worker_length_off"
 msgstr "Der Film des Render-Workers läuft {actual} s statt der geplanten {expected} s ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "In diesem Film fehlen {count} von {planned} Aufnahmen: Immich hat beim Herunterladen nicht mehr geantwortet und war nicht rechtzeitig zurück"
+
+msgid "warning.shots_lessened"
+msgstr "{count} von {planned} Aufnahmen laufen als Standbild oder ohne einen Teil: Immich hat beim Herunterladen nicht mehr geantwortet und war nicht rechtzeitig zurück"
+
 msgid "warning.optional_music_failed"
 msgstr "Optionale Musik fehlgeschlagen: {detail}"
 

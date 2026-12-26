@@ -21,12 +21,14 @@ def prepare_sources(
     client: Callable[[], AbstractContextManager[_Client]],
     prepare: Callable[[_Client, _Item], _Result],
     workers: int,
+    stopping: Callable[[], None] = lambda: None,
 ) -> Iterator[tuple[int, _Result]]:
     """Yield completed sources with their original positions, never a download barrier.
 
     Each worker owns one client for its lifetime. At most ``workers`` completed
     results wait while at most ``workers`` sources are being prepared. Closing the
     iterator cancels admission, drains workers and closes their clients in-thread.
+    ``stopping`` runs before the drain, to end whatever a worker is waiting for.
     """
     if workers < 1:
         raise ValueError("source preparation needs at least one worker")
@@ -49,6 +51,7 @@ def prepare_sources(
             yield result
     finally:
         pool.stopped.set()
+        stopping()
         for thread in threads:
             thread.join()
 

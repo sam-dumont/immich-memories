@@ -25,6 +25,7 @@ from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.cli._album_generation import CuratedPool
 from immich_memories.cli._helpers import print_info, refuse_blocked_host
 from immich_memories.cli.progress_file import worded, write_progress
+from immich_memories.cli.run_people import serve_one_run
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.free_text.account_scope import (
     AccountScope,
@@ -246,7 +247,7 @@ def translate_ask(
             else ()
         )
         with _ask_client(config, scope_accounts) as client:
-            client.remember_windows()
+            serve_one_run(client)
             scope = resolve_account_scope(client, scope_accounts, view.pictures, store)
             view = LibraryView(
                 pictures=visible_pictures(view.pictures, scope),

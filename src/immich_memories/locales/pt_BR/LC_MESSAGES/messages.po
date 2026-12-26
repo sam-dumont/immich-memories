@@ -272,6 +272,12 @@ msgstr "O filme final tem {actual} s para um orçamento de {budget} s ({over} s 
 msgid "warning.worker_length_off"
 msgstr "O filme do worker de renderização tem {actual} s em vez dos {expected} s previstos ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "Faltam {count} de {planned} cenas neste filme: o Immich parou de responder durante o download e não voltou a tempo"
+
+msgid "warning.shots_lessened"
+msgstr "{count} de {planned} cenas aparecem como foto parada ou sem uma parte: o Immich parou de responder durante o download e não voltou a tempo"
+
 msgid "warning.optional_music_failed"
 msgstr "A música opcional falhou: {detail}"
 

@@ -41,7 +41,8 @@ decline_thin_option = click.option(
 )
 
 
-def _automation_chose_this_film() -> bool:
+def automation_chose_this_film() -> bool:
+    """Whether the runner picked this film, rather than somebody asking for it."""
     ctx = click.get_current_context(silent=True)
     return ctx is not None and bool(ctx.meta.get(_CHOSEN_BY_AUTOMATION))
 
@@ -55,7 +56,7 @@ def stop_for_thin_cut(
     date_range: DateRange,
 ) -> None:
     """End the run as a declined film when automation chose it and its cut is too thin."""
-    if not _automation_chose_this_film():
+    if not automation_chose_this_film():
         return
     from immich_memories.planning.auto_duration import automatic_film_floor
 

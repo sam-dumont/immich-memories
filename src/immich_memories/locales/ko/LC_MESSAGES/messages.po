@@ -267,6 +267,12 @@ msgstr "완성된 영상은 {actual}초로, 예산 {budget}초보다 {over}초 �
 msgid "warning.worker_length_off"
 msgstr "렌더 작업자의 영상은 {actual}초로, 계획한 {expected}초와 {delta}초 차이가 납니다"
 
+msgid "warning.shots_missing"
+msgstr "이 영상에서 {planned}개 중 {count}개 장면이 빠졌습니다. 다운로드하는 동안 Immich가 응답을 멈췄고 제시간에 돌아오지 않았습니다"
+
+msgid "warning.shots_lessened"
+msgstr "{planned}개 중 {count}개 장면이 정지 사진으로 나오거나 일부가 빠졌습니다. 다운로드하는 동안 Immich가 응답을 멈췄고 제시간에 돌아오지 않았습니다"
+
 msgid "warning.optional_music_failed"
 msgstr "선택 음악 실패: {detail}"
 

@@ -37,9 +37,10 @@ from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
+from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
-from immich_memories.cli.thin_film import stop_for_thin_cut
+from immich_memories.cli.thin_film import automation_chose_this_film, stop_for_thin_cut
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
@@ -697,6 +698,7 @@ def run_pipeline_and_generate(
         memory_category=memory_category,
         memory_people=normalize_memory_people(person_names),
         automation_attempt_id=automation_attempt_id,
+        chosen_by_automation=automation_chose_this_film(),
         include_photos=False,
         photo_assets=None,
         target_duration_seconds=duration,
@@ -756,6 +758,7 @@ def run_pipeline_and_generate(
         highlight=False,
     )
     _album_after_film(config, client, attempt_dir, cut_album)
+    warn_of_lost_shots(config, attempt_dir)
 
     _send_notification(
         config,

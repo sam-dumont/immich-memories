@@ -1,0 +1,101 @@
+"""A night whose Immich stayed away makes no film, says why, and tries that film again."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from pathlib import Path
+from unittest.mock import patch
+
+import pytest
+
+from immich_memories.automation.candidates import CandidateCategory, MemoryCandidate
+from immich_memories.automation.failure_backoff import drop_backed_off
+from immich_memories.automation.models import AutoOutcome, ProcessResult
+from immich_memories.automation.runner import AutoRunner
+from immich_memories.cli.lost_shots import warn_of_lost_shots
+from immich_memories.config.loader import Config
+from immich_memories.db import open_store
+from immich_memories.operations.run_index import record_run_attempt
+from immich_memories.tracking.models import RunMetadata
+from immich_memories.tracking.run_database import RunDatabase
+
+LOST = "warn.shots_missing?count=3&planned=16"
+
+
+@pytest.fixture
+def config(tmp_path: Path) -> Config:
+    return Config(
+        immich={"url": "http://immich.test:2283", "api_key": "test-key"},
+        cache={"database": str(tmp_path / "test.db"), "directory": str(tmp_path / "cache")},
+        notifications={"enabled": True, "urls": ["json://notify.test"]},
+        title_screens={"locale": "fr"},
+    )
+
+
+CANDIDATE = MemoryCandidate(
+    memory_type="monthly_highlights",
+    category=CandidateCategory.MONTHLY_REVIEW,
+    date_range_start=date(2024, 6, 1),
+    date_range_end=date(2024, 6, 30),
+    person_names=[],
+    memory_key="monthly_highlights:2024-06-01:2024-06-30:",
+    score=1.0,
+    reason="last month",
+    asset_count=120,
+)
+
+
+def _run(run_id: str, status: str, **extra: object) -> RunMetadata:
+    now = datetime.now(tz=UTC)
+    return RunMetadata(
+        run_id=run_id, created_at=now, completed_at=now, status=status, warnings=[LOST], **extra
+    )
+
+
+@pytest.mark.feature("render.outlives-immich-restart")
+def test_the_night_fails_by_name_and_the_next_one_may_try_the_same_film(config):
+    runner = AutoRunner(config)
+
+    def child(argv: list[str]) -> ProcessResult:
+        flags = dict(arg[2:].split("=", 1) for arg in argv if arg.startswith("--") and "=" in arg)
+        runner.db.save_run(
+            _run(
+                "given-up",
+                "failed",
+                source="auto",
+                memory_key=CANDIDATE.memory_key,
+                automation_attempt_id=flags["automation-attempt-id"],
+            )
+        )
+        return ProcessResult(1, "", "a long transcript")
+
+    runner.execute = child
+    # WHY: discovery reads a live Immich, and sending is the network boundary.
+    with (
+        patch.object(runner, "suggest", return_value=[CANDIDATE]),
+        patch("immich_memories.automation.notifications._deliver_each") as deliver,
+    ):
+        deliver.return_value = (1, None)
+        result = runner.run_one(force=True, upload=True)
+
+    assert result.outcome is AutoOutcome.FAILED
+    assert result.reason.startswith("3 of 16 shots are missing from this film: Immich stopped")
+    assert deliver.call_count == 1
+    assert "3 plans sur 16 manquent" in deliver.call_args.args[2]["body"]
+    assert runner.db.get_generated_memory_keys() == set()
+    kept, _skipped = drop_backed_off(
+        [CANDIDATE], runner.state.consecutive_failures_by_key(), datetime.now(tz=UTC)
+    )
+    assert kept == [CANDIDATE]
+
+
+def test_the_command_ends_by_saying_how_many_shots_are_missing(config, tmp_path, capsys):
+    attempt = tmp_path / "attempt"
+    attempt.mkdir()
+    RunDatabase(open_store(config)).save_run(_run("finished", "completed"))
+    record_run_attempt("finished", attempt, tmp_path / "film.mp4", store=open_store(config))
+
+    warn_of_lost_shots(config, attempt)
+
+    said = " ".join(capsys.readouterr().out.split())
+    assert "Warning: 3 of 16 shots are missing from this film: Immich stopped answering" in said

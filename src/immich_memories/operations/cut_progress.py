@@ -413,10 +413,13 @@ _STAGE_SINK: ContextVar[Callable[[StageUpdate], None] | None] = ContextVar(
 @contextmanager
 def announcing_stages(on_stage: Callable[[StageUpdate], None] | None) -> Iterator[None]:
     """Route every `announce_stage` inside the block to `on_stage`."""
+    global _run_sink
     token = _STAGE_SINK.set(on_stage)
+    before, _run_sink = _run_sink, on_stage
     try:
         yield
     finally:
+        _run_sink = before
         _STAGE_SINK.reset(token)
 
 
@@ -431,6 +434,18 @@ def last_announced_stage() -> StageUpdate | None:
     boundary that has to print something.
     """
     return _last_stage
+
+
+# The same sink for the threads that read from Immich, which a context variable does not
+# follow. One cut runs per process.
+_run_sink: Callable[[StageUpdate], None] | None = None
+
+
+def announce_from_any_thread(update: StageUpdate) -> None:
+    """`announce_stage` for a thread the run started without its context; never raises."""
+    if _run_sink is not None:
+        with contextlib.suppress(Exception):
+            _run_sink(update)
 
 
 def announce_stage(update: StageUpdate) -> None:

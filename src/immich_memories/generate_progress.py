@@ -161,6 +161,11 @@ class OperationalProgress:
         """Keep live observers current between persisted phase events."""
         _notify_phase(self._params, PhaseEvent(phase, current, total, stage_text(message), 0.0))
 
+    def waiting(self, message: str) -> None:
+        """Say the phase under way is waiting, and keep that on the run's record."""
+        if self._last_phase is not None:
+            self.emit(self._last_phase, 0, 0, message)
+
     def emit_unperformed_prerequisites(self, through: OperationalPhase) -> None:
         """Mark only prerequisites not owned by this generation call as complete."""
         completed = self._params.completed_operational_phase
@@ -290,6 +295,10 @@ class PipelineProgress:
             }
         if self._params.progress_callback:
             self._params.progress_callback(phase, self._last, msg)
+
+    def shown_fraction(self) -> float:
+        """How far the bar is, for a message that is no progress of its own."""
+        return self._last
 
     def assembly_callback(self) -> Callable[[float, str], None] | None:
         """Create a 2-arg callback for assemble_with_titles."""

@@ -101,6 +101,9 @@ class _Immich:
     def __init__(self, videos) -> None:
         self.videos = videos
 
+    def ride_out_outages(self, _watch) -> None:
+        """The run sets its one client to wait for an Immich that restarts."""
+
     def remember_windows(self) -> None:
         """A run's client reads each window once; this fake answers every read the same."""
 

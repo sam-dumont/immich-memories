@@ -170,6 +170,19 @@ immich:
 This also sets the app's **Open in Immich** links. `auth.public_url` is a separate setting for the
 Immich Memories app itself.
 
+## When Immich restarts during a film
+
+A film that is being made waits for an Immich that stops answering, up to 15 minutes, and goes on where it was when it comes back. The progress line, the job panel and `auto status` show the wait. A node reboot takes 6 to 7 minutes here, so a nightly restart costs time and no shots.
+
+If Immich is still away after 15 minutes:
+
+- while the pictures are being chosen, the run stops. What it prepared is kept.
+- during the render of a film automation chose, a film with shots missing is not kept and not uploaded. The attempt ends `failed`, the notification says how many shots were missing, and the next night can try that film again.
+- during the render of a film you asked for, the film is finished without them. The end of the command, the run's page and the notification say how many shots are missing. Render the cut again once Immich is back to get them all.
+- during the upload, the film stays on disk and the next run uploads it.
+
+One file Immich can't serve is not an outage: that shot leaves the film, and the film is made.
+
 ## Trigger it over HTTP
 
 [The trigger API](../reference/automation-contract.md#trigger-it-over-http) is for Home Assistant, shortcuts or another scheduler. It asks automation to choose a memory; it does not film whichever album caused the trigger. Add `?force=true` when you're asking for a film by hand: it skips the cooldown and doesn't push back the next scheduled film.

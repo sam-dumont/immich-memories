@@ -267,6 +267,12 @@ msgstr "最终影片时长 {actual} 秒，预算为 {budget} 秒（超出 {over}
 msgid "warning.worker_length_off"
 msgstr "渲染工作进程生成的影片时长 {actual} 秒，计划为 {expected} 秒（{delta} 秒）"
 
+msgid "warning.shots_missing"
+msgstr "本片缺少 {planned} 个镜头中的 {count} 个：下载时 Immich 停止响应，且未能及时恢复"
+
+msgid "warning.shots_lessened"
+msgstr "{planned} 个镜头中有 {count} 个以静态照片播放或缺少一部分：下载时 Immich 停止响应，且未能及时恢复"
+
 msgid "warning.optional_music_failed"
 msgstr "可选音乐失败：{detail}"
 

@@ -616,6 +616,8 @@ these helper modules:
 - `processing/dated_values.py`: JSON tagging that brings preset dates and instants back as such,
   for the saved cut's titles and the worker request
 - `generate_timeline.py`: final-duration validation and content budget guards
+- `generate_lost_shots.py`: the render's wait for an Immich that goes away (`api/outage.py`), and
+  the count of the shots it cost; a film automation chose is refused with any missing
 - `generate_delivery.py`: Immich upload of a finished artifact + delivered/pending/failed run state
 - `ending_timing.py`: all of the ending's timing: its length, what it plays on from the last clip, its blur and fade curves, and when the clips stop ducking the music
 - `delivery_timestamp.py`: the instant a film is filed under (`upload.film_date`: what it is about, or when it was made), and the container tag and movie header carrying it
@@ -668,6 +670,9 @@ src/immich_memories/
 │   ├── remembered_windows.py   # RememberedWindows: a run's client reads each stretch of the timeline once;
 │   │                           # a window inside one already read asks nothing, one sticking out its edges
 │   ├── all_assets_service.py   # AllAssetsService: type-agnostic queries
+│   ├── error_response.py       # What an unsuccessful Immich response says
+│   ├── outage.py               # OutageWatch: one shared wait per run for an Immich that is away
+│   ├── request_round.py        # RequestRound: one round of a request's attempts
 │   ├── asset_service.py        # AssetService: asset/video download
 │   ├── person_service.py       # PersonService: person/face operations
 │   ├── album_service.py        # AlbumService: album operations

@@ -291,6 +291,10 @@ else.
 <Diagram name="state-scheduled-attempt" headline="Every attempt ends one of four ways, and the lock always comes back." />
 The outcomes are `skipped`, `dry_run`, `completed` and `failed`. The first three exit 0, `failed` exits 1.
 
+A film that lost shots because Immich [stayed away for more than 15 minutes](../make/automate.md#when-immich-restarts-during-a-film)
+ends `failed`. The reason starts with the count ("3 of 16 shots are missing from this film"), nothing is
+uploaded, and it neither counts as made nor starts the cooldown.
+
 Quiet output is a stable JSON object with `runtime` as its first key: `auto run --quiet` turns
 logging off and prints it as one line. Key a wrapper on `outcome`; `action` is `generation` or
 `delivery_retry`.

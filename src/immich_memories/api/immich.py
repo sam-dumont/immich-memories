@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from collections.abc import Awaitable, Callable, Sequence
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -23,6 +23,7 @@ from immich_memories.api.compatibility import (
     ResolvedApiVersion,
     resolve_api_version,
 )
+from immich_memories.api.error_response import parse_error_response
 from immich_memories.api.film_label import FilmLabel
 from immich_memories.api.film_relabel import FilmRelabeler, RelabelOutcome
 from immich_memories.api.local_network import local_network_hint
@@ -37,8 +38,10 @@ from immich_memories.api.models import (
     TimeBucket,
     UserInfo,
 )
+from immich_memories.api.outage import OutageRequest, OutageWatch, server_answers
 from immich_memories.api.permissions import ApiKeyCapabilities
 from immich_memories.api.person_service import PersonService
+from immich_memories.api.request_round import RequestRound
 from immich_memories.api.search_service import SearchService
 from immich_memories.api.upload_fields import UploadWaits
 from immich_memories.security import sanitize_error_message
@@ -63,49 +66,16 @@ _FIRST_CONTACT_CONNECT_SECONDS = 5.0
 UNREACHABLE_AFTER_REQUESTS = 3
 
 
+# The endpoints that serve a file from disk, which can fail while the rest of Immich answers.
+_READS_A_FILE = re.compile(r"/assets/[^/]+/(?:thumbnail|original|video/playback)")
+
+
 def _request_retry_delays(method: str, endpoint: str, *, retry: bool = True) -> tuple[float, ...]:
     if not retry:
         return ()
     if method in {"GET", "HEAD"} or (method == "POST" and endpoint in _SEARCH_READS):
         return READ_RETRY_DELAYS
     return _WRITE_RETRY_DELAYS
-
-
-@dataclass(frozen=True)
-class ApiErrorDetails:
-    """Normalized diagnostics from an unsuccessful Immich response."""
-
-    message: str
-    status_code: int
-    correlation_id: str | None
-    body: dict[str, Any] | list[Any] | str | None
-
-
-def _message_from_body(body: Any) -> str | None:
-    if isinstance(body, str):
-        return body.strip() or None
-    if isinstance(body, list):
-        parts = [part for item in body if (part := _message_from_body(item))]
-        return "; ".join(parts) or None
-    if isinstance(body, dict):
-        for key in ("message", "error"):
-            if key in body and (message := _message_from_body(body[key])):
-                return message
-    return None
-
-
-def parse_error_response(response: httpx.Response) -> ApiErrorDetails:
-    """Normalize supported Immich error bodies without copying request metadata."""
-    try:
-        body: dict[str, Any] | list[Any] | str | None = response.json()
-    except (ValueError, TypeError):
-        body = response.text.strip() or None
-    return ApiErrorDetails(
-        message=sanitize_error_message(_message_from_body(body) or f"HTTP {response.status_code}"),
-        status_code=response.status_code,
-        correlation_id=response.headers.get("X-Correlation-ID"),
-        body=body,
-    )
 
 
 class ImmichAPIError(Exception):
@@ -186,13 +156,17 @@ class ImmichClient:
         self._api_version_lock = asyncio.Lock()
         self._unreachable_requests = 0
         self._has_answered = False
+        # Set while this client serves a run: its requests then wait out an Immich that is away.
+        self.outage_watch: OutageWatch | None = None
         self._key_capabilities: ApiKeyCapabilities | None = None
         self._key_capabilities_lock = asyncio.Lock()
 
         # Wire composed services
         self.search = SearchService(self._request)
         self.all_assets = AllAssetsService(self.search)
-        self.assets = AssetService(self._request, self.base_url, lambda: self.client)
+        self.assets = AssetService(
+            self._request, self.base_url, lambda: self.client, self._outage_request
+        )
         self.people = PersonService(self._request)
         self.albums = AlbumService(self._request, self.get_api_version, self.get_key_capabilities)
         self.film_relabeler = FilmRelabeler(self.albums, self._request, self.get_key_capabilities)
@@ -333,51 +307,107 @@ class ImmichClient:
         if self._unreachable_requests >= UNREACHABLE_AFTER_REQUESTS:
             raise self._stopped_answering()
 
-        last_exception: Exception | None = None
-
         delays = _request_retry_delays(method, endpoint, retry=retry)
-        attempts = len(delays) + 1
-        for attempt in range(attempts):
-            unsent = False
-            try:
-                response = await self.client.request(method, url, **self._first_contact(kwargs))
-                self._has_answered = True
-                result = self._check_response(response)
-                self._unreachable_requests = 0
-                return result
-            # A restarting Immich or proxy closes a pooled keep-alive connection without an
-            # answer; httpx names that a protocol error, but it is as transient (#2350).
-            except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as e:
-                last_exception = self._request_error(e)
-                unsent = isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout))
-            except ImmichAPIError as e:
-                if not self._is_retryable(e):
-                    raise
-                last_exception = e
-            except httpx.RequestError as e:
-                last_exception = self._request_error(e)
-                break
+        reads_file = method == "GET" and _READS_A_FILE.fullmatch(endpoint) is not None
+        outage = self._outage_request(url, endpoint if reads_file else "") if retry else None
+        spent = await self._until_answered(method, url, kwargs, (delays, before_retry), outage)
+        if spent.answered:
+            return spent.answer
 
-            if attempt < len(delays):
-                backoff = delays[attempt]
-                logger.warning(
-                    f"{method} {url} attempt {attempt + 1} failed ({last_exception}); "
-                    f"retrying ({attempt + 2}/{attempts}) in {backoff:.1f}s"
-                )
-                await asyncio.sleep(backoff)
-                if (
-                    before_retry is not None
-                    and not unsent
-                    and (settled := await before_retry()) is not None
-                ):
-                    return settled
-
-        self._note_unreachable(last_exception)
-        final = self._final_error(last_exception)
-        if final is last_exception:
+        self._note_unreachable(spent.error, outage)
+        final = self._final_error(spent.error)
+        if final is spent.error:
             raise final
         # The hint wraps an already-redacted message; chaining the original would carry it twice.
         raise final from None
+
+    async def _until_answered(
+        self,
+        method: str,
+        url: str,
+        kwargs: dict[str, Any],
+        policy: tuple[tuple[float, ...], Callable[[], Awaitable[Any]] | None],
+        outage: OutageRequest | None,
+    ) -> RequestRound:
+        """Rounds of attempts, waiting for an Immich that is away between two of them."""
+        delays, before_retry = policy
+        while True:
+            spent = RequestRound(delays if outage is None else outage.delays(delays), before_retry)
+            await self._attempt(method, url, kwargs, spent, outage)
+            if outage is None or not spent.transient:
+                return spent
+            if spent.answered:
+                outage.answered()
+                return spent
+            if not await outage.again(refused=spent.refused):
+                return spent
+            # The wait hides which attempt landed, so a write always looks first.
+            if await spent.settled_already():
+                return spent
+
+    async def _attempt(
+        self,
+        method: str,
+        url: str,
+        kwargs: dict[str, Any],
+        spent: RequestRound,
+        outage: OutageRequest | None,
+    ) -> None:
+        """Send the request through one round of its own backoff."""
+        attempts = len(spent.delays) + 1
+        for attempt, backoff in enumerate((*spent.delays, None), 1):
+            await self._send(method, url, kwargs, spent)
+            if spent.answered or not spent.transient or backoff is None:
+                return
+            if outage is not None and outage.joins_the_wait():
+                return
+            logger.warning(
+                f"{method} {url} attempt {attempt} failed ({spent.error}); "
+                f"retrying ({attempt + 1}/{attempts}) in {backoff:.1f}s"
+            )
+            await asyncio.sleep(backoff)
+            if not spent.unsent and await spent.settled_already():
+                return
+
+    async def _send(
+        self, method: str, url: str, kwargs: dict[str, Any], spent: RequestRound
+    ) -> None:
+        spent.unsent = False
+        try:
+            response = await self.client.request(method, url, **self._first_contact(kwargs))
+            self._has_answered = True
+            spent.answer = self._check_response(response)
+            spent.answered = True
+            self._unreachable_requests = 0
+        # A restarting Immich or proxy closes a pooled keep-alive connection without an
+        # answer; httpx names that a protocol error, but it is as transient (#2350).
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError) as e:
+            spent.error = self._request_error(e)
+            spent.unsent = isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout))
+        except ImmichAPIError as e:
+            if not self._is_retryable(e):
+                raise
+            spent.error = e
+        except httpx.RequestError as e:
+            spent.error, spent.transient = self._request_error(e), False
+
+    def ride_out_outages(self, watch: OutageWatch | None) -> None:
+        """Wait on ``watch`` when Immich goes away; None goes back to failing at once."""
+        self.outage_watch = watch
+        if watch is not None and self._has_answered:
+            watch.heard_from(self.base_url)
+
+    def _outage_request(self, url: str, file: str) -> OutageRequest | None:
+        """This request's way through an outage, while a run's watch is on this client."""
+        if self.outage_watch is None:
+            return None
+        # `/users/me` reads the database, which a server still starting up may not have yet.
+        return self.outage_watch.request(
+            self.base_url,
+            asks_server=lambda: server_answers(self.client, "/api/users/me"),
+            asks_file=(lambda: server_answers(self.client, url)) if file else None,
+            file=file,
+        )
 
     def _final_error(self, last_exception: Exception | None) -> Exception:
         if (
@@ -398,7 +428,13 @@ class ImmichClient:
             "timeout": httpx.Timeout(self.timeout, connect=_FIRST_CONTACT_CONNECT_SECONDS)
         }
 
-    def _note_unreachable(self, error: Exception | None) -> None:
+    def _note_unreachable(self, error: Exception | None, outage: OutageRequest | None) -> None:
+        if outage is not None:
+            # The run waited already. A render goes on with what it has; anything else stops.
+            watch = outage.watch
+            if watch.stops_the_run and watch.server_is_gone(self.base_url):
+                raise self._stopped_answering() from error
+            return
         if not isinstance(error, ImmichAPIError) or error.status_code is not None:
             return
         self._unreachable_requests += 1
@@ -745,11 +781,9 @@ class ImmichClient:
 from immich_memories.api.sync_client import SyncImmichClient  # noqa: E402
 
 __all__ = [
-    "ApiErrorDetails",
     "ImmichAPIError",
     "ImmichAuthError",
     "ImmichClient",
     "ImmichNotFoundError",
     "SyncImmichClient",
-    "parse_error_response",
 ]

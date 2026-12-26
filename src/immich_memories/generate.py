@@ -21,6 +21,12 @@ from immich_memories.generate_delivery import (
     deliver_with_operational_progress,
     safe_delivery_message,
 )
+from immich_memories.generate_lost_shots import (
+    LostShots,
+    announce_waiting,
+    refuse_lost_shots,
+    riding_out_outages,
+)
 from immich_memories.generate_music_first import FilmMusic, make_film_music
 from immich_memories.generate_settings import run_music_phase
 from immich_memories.operational_warnings import render_warning
@@ -43,6 +49,7 @@ if TYPE_CHECKING:
     from immich_memories.analysis.runtime.plan import EditorialSelection
     from immich_memories.api.immich import SyncImmichClient
     from immich_memories.api.models import VideoClipInfo
+    from immich_memories.api.outage import OutageWatch
     from immich_memories.config.loader import Config
     from immich_memories.generate_film_places import FilmPlaces
     from immich_memories.processing.assembly_config import AssemblyClip
@@ -157,6 +164,11 @@ class GenerationParams:
     # Explicit review changes; the original editorial plan remains unchanged.
     editorial_owner_edits: dict | None = None
 
+    # Automation chose this film itself, so it is not kept with shots an outage took.
+    chosen_by_automation: bool = False
+    # The render's wait for an Immich that goes away, shared by its clients and threads.
+    outage_watch: OutageWatch | None = None
+
     # Progress callback: (phase, progress_fraction, status_message)
     progress_callback: Callable[[str, float, str], None] | None = None
 
@@ -187,6 +199,8 @@ class PreparedGeneration:
     music_mute_windows: list[tuple[float, float]] | None = None
     shot_times: ShotTimes = field(default_factory=dict)
     duration_warning: str | None = None
+    # The shots an Immich that did not come back cost the film.
+    lost_shots: LostShots = field(default_factory=LostShots)
     render_metrics: dict[str, object] = field(default_factory=dict)
     # Wall time this machine spent rendering the film; None when a worker did.
     # The decode check of the same film is bounded by it.
@@ -244,6 +258,14 @@ def _with_decode_kept(prepared: PreparedGeneration, video_digest: str | None) ->
 
 class GenerationError(Exception):
     """Raised when video generation fails."""
+
+
+class ShotsLostError(GenerationError):
+    """Raised when automation's film lost shots to an Immich that did not come back."""
+
+    def __init__(self, message: str, lost: LostShots) -> None:
+        super().__init__(message)
+        self.lost = lost
 
 
 class DeliveryError(GenerationError):
@@ -364,7 +386,11 @@ def generate_memory(
     limit_opencv_threads()
     # Single-instance lock: prevent concurrent pipeline runs from corrupting state
     lock_path = params.config.cache.database_path.parent / ".lock"
-    with PipelineLock(lock_path, open_store(params.config)), observe_render(params.config):
+    with (
+        PipelineLock(lock_path, open_store(params.config)),
+        observe_render(params.config),
+        riding_out_outages(params),
+    ):
         record_assets(params.clips)
         save_picks(clip.asset.id for clip in params.clips)
         if run_tracker is None and not defer_finalization:
@@ -504,6 +530,14 @@ def _fail_run_if_running(run_tracker: RunTracker, message: str) -> None:
         run_tracker.fail_run(message)
     except Exception:  # WHY: preserve the primary safe generation failure
         logger.error("Could not persist generation failure state")
+
+
+def _keep_run_warnings(run_tracker: RunTracker, warnings: list[str]) -> None:
+    """Put the reason on the failed run's own record, where its page and automation read it."""
+    try:
+        run_tracker.db.update_run_status(run_tracker.run_id, "running", warnings=warnings)
+    except Exception:  # WHY: the failure itself must reach the caller whatever the store says
+        logger.error("Could not persist why the run failed")
 
 
 def _cancel_run_on_stop(stop: BaseException, run_tracker: RunTracker) -> None:
@@ -685,6 +719,7 @@ def _generate_memory_inner(
         _phase_times: dict[str, float] = {}
         _phase_start = timing.clock()
         pp = PipelineProgress(params, len(params.clips))
+        announce_waiting(params, operational, pp.shown_fraction)
         params = replace(params, progress_callback=pp.report)
 
         from immich_memories.analysis.llm.async_bridge import run_sync
@@ -708,6 +743,7 @@ def _generate_memory_inner(
             _phase_times,
         )
         assembly_clips = list(prepared.assembly_clips)
+        refuse_lost_shots(params, prepared.lost_shots)
         result_path = prepared.path
         plan = prepared.encoding_plan
         duration_warning = prepared.duration_warning
@@ -739,7 +775,7 @@ def _generate_memory_inner(
         prepared = _with_decode_kept(prepared, worker_video)
 
         final_probe = prepared.publish(decode_check)
-        artifact_warnings = _artifact_warnings(
+        artifact_warnings = prepared.lost_shots.warnings() + _artifact_warnings(
             params, duration_warning, music_result.warning, disk_warnings
         )
         run_tracker.complete_artifact(
@@ -777,6 +813,11 @@ def _generate_memory_inner(
     except (DeliveryError, KeyboardInterrupt, PipelineCancelled) as stop:
         _cancel_run_on_stop(stop, run_tracker)
         raise
+    except ShotsLostError as e:
+        message = render_warning(str(e))
+        _keep_run_warnings(run_tracker, e.lost.warnings())
+        _fail_run_if_running(run_tracker, message)
+        pending_error = ShotsLostError(message, e.lost)
     except GenerationError as e:
         safe_msg = safe_delivery_message(e, params.config)
         _fail_run_if_running(run_tracker, safe_msg)

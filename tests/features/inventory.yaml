@@ -1826,3 +1826,12 @@ features:
       - tests/test_first_run_wording.py::test_preflight_help_lists_each_check_on_its_own_line
       - tests/test_first_run_wording.py::test_ui_help_says_dash_h_is_host
       - tests/test_read_only_commands_leave_no_scratch.py::test_reading_runs_creates_no_scratch_in_the_home
+  - id: render.outlives-immich-restart
+    promise: "A film waits up to 15 minutes for an Immich that restarts; past that, an asked film says how many shots are missing and an automatic one is not kept."
+    doc: make/automate.md#when-immich-restarts-during-a-film
+    tests:
+      - tests/test_render_outlives_immich.py::test_a_restart_costs_the_film_nothing_and_the_wait_shows
+      - tests/test_render_outlives_immich.py::test_a_film_somebody_asked_for_is_finished_and_says_what_is_missing
+      - tests/test_render_outlives_immich.py::test_a_film_automation_chose_is_not_made_with_shots_missing
+      - tests/test_render_outlives_immich.py::test_one_bad_file_drops_its_shot_and_never_the_film
+      - tests/test_automatic_film_lost_shots.py::test_the_night_fails_by_name_and_the_next_one_may_try_the_same_film

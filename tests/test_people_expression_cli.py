@@ -64,6 +64,9 @@ class Client:
     def require_read_permissions(self) -> None:
         self.get_key_capabilities().require_read()
 
+    def ride_out_outages(self, _watch) -> None:
+        """The run sets its one client to wait for an Immich that restarts."""
+
     def remember_windows(self) -> None:
         """A run's client reads each window once; this fake records every read."""
 

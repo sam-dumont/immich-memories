@@ -62,6 +62,8 @@ from immich_memories.automation.status import (
 from immich_memories.automation.variety import ROTATION, VarietyDecision
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
+from immich_memories.generate_lost_shots import lost_shot_warnings
+from immich_memories.operational_warnings import JOINER, render_warning
 from immich_memories.operations.auto_output import NOTHING_WORTH_A_FILM, retain_output
 from immich_memories.operations.bounded_process import run_bounded_process
 from immich_memories.security import configured_secret_values, sanitize_error_message
@@ -343,6 +345,12 @@ class AutoRunner:
             return "generated output file is missing"
         return matching_run, output_path
 
+    def _shots_lost(self, attempt_id: str) -> str | None:
+        """What an Immich outage cost the film this attempt gave up, as its run recorded it."""
+        run = self.db.get_run_by_automation_attempt(attempt_id)
+        lost = lost_shot_warnings(run.warnings) if run is not None else []
+        return JOINER.join(lost) or None
+
     def _withdraw_filmless_run(self, run: RunMetadata) -> None:
         """A run with no film must not read as a completed film or burn the cooldown."""
         self.db.update_run_status(
@@ -443,8 +451,12 @@ class AutoRunner:
         *,
         candidate: MemoryCandidate | None,
         error: object | _BoundedProcessDetails | None = None,
+        notice: str | None = None,
     ) -> AutoRunResult:
-        """Persist one safe parent failure, then notify exactly once best-effort."""
+        """Persist one safe parent failure, then notify exactly once best-effort.
+
+        ``notice`` is a coded warning the notification words in the film's language.
+        """
         if isinstance(error, _BoundedProcessDetails):
             safe_error = error.text
         else:
@@ -459,7 +471,7 @@ class AutoRunner:
         )
         if candidate is not None:
             try:
-                self._notify_generation_failure(candidate, safe_error)
+                self._notify_generation_failure(candidate, notice or safe_error)
             except Exception as exc:
                 logger.warning(
                     "Failure notification could not be delivered: %s",
@@ -672,6 +684,12 @@ class AutoRunner:
         if process.returncode != 0:
             reason = f"generation subprocess exited with code {process.returncode}"
             process_error = self._process_details(process.stdout, process.stderr)
+            lost = self._shots_lost(attempt.id)
+            if lost is not None:
+                logger.error("Not kept: %s", render_warning(lost))
+                return self._fail_candidate(
+                    attempt, render_warning(lost), candidate=candidate, notice=lost
+                )
             logger.error("%s: %s", reason, process_error.text)
             return self._fail_candidate(
                 attempt,
