@@ -5,13 +5,13 @@ import signal
 
 import pytest
 
-from immich_memories.cli.termination import stop_on_sigterm
+from immich_memories.cli.termination import stop_on_signals
 
 
 def test_sigterm_stops_the_render_as_an_interrupt_so_its_cleanup_runs():
     before = signal.getsignal(signal.SIGTERM)
 
-    with pytest.raises(KeyboardInterrupt), stop_on_sigterm():
+    with pytest.raises(KeyboardInterrupt), stop_on_signals():
         os.kill(os.getpid(), signal.SIGTERM)
 
     assert signal.getsignal(signal.SIGTERM) is before
