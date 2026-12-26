@@ -149,7 +149,6 @@ def locality_place_names(params: GenerationParams, clips: list[AssemblyClip]) ->
             (clip.latitude, clip.longitude, (clip.location_name or "").rpartition(", ")[2])
             for clip in pending
         ),
-        days=(clip.date for clip in pending),
     )
     pending_names = iter(localities)
     names = [

@@ -304,6 +304,11 @@ features:
     doc: reference/film-types.mdx#trip
     tests:
       - tests/integration/features/test_trip_names_and_sources.py::test_a_trip_is_named_at_the_smallest_place_holding_its_pictures_offline
+  - id: trip.town-names
+    promise: "With geocoding on, a film away from home names the town in its title and captions, never the village or suburb inside it."
+    doc: reference/output-rendering.md#date-and-place-captions
+    tests:
+      - tests/integration/features/test_town_names.py::test_a_trip_film_is_titled_and_captioned_after_its_town
   - id: memory-type.album
     promise: "An album film takes its pool from one Immich album, by name or id, and is titled after the album."
     doc: reference/film-types.mdx#album

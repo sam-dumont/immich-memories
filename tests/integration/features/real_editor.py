@@ -29,23 +29,30 @@ from tests.e2e.fake_library import ALL_PICTURES, HELD_PICTURES, Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, basic_config, films_under
 from tests.integration.features.cuts import Shot, story_of
 
-_REAL_EDITOR = """
+# The real editor, asking whatever Nominatim the home's config names (a test's own server).
+ASKING_FOR_PLACES = """
 import sys
 
-import immich_memories.analysis.places.geocoder as place_geocoder
 import immich_memories.config.tiers as config_tiers
 
 # WHY: Basic's classifiers run on the pinned DINOv2 export `models fetch` downloads; a
 # hermetic run has none, so it prepares the period at metadata_only (no ONNX at all).
 config_tiers.TIERS["basic"][config_tiers._PREPARATION] = "metadata_only"
-# WHY: the fixture places are public and named by the fake Immich; nothing asks the internet.
-place_geocoder.nominatim_fetch = lambda *_args, **_kwargs: lambda *_point: None
-
 from immich_memories.cli import main
 
 sys.argv = ["immich-memories", *sys.argv[1:]]
 main()
 """
+
+# WHY: the fixture places are public and named by the fake Immich; nothing asks the internet.
+_REAL_EDITOR = (
+    """
+import immich_memories.analysis.places.geocoder as place_geocoder
+
+place_geocoder.nominatim_fetch = lambda *_args, **_kwargs: lambda *_point: None
+"""
+    + ASKING_FOR_PLACES
+)
 
 # Every picture the test's own fake Immich serves, by id.
 SERVED: dict[str, Picture] = {p.asset_id: p for p in (*ALL_PICTURES, *HELD_PICTURES)}

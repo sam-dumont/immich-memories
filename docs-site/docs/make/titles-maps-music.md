@@ -170,10 +170,9 @@ alphabet ("Medina" in a Spanish film), or the first part when none matches. A lo
 shrinks to fit the frame, portrait included, and only gets cut short with "…" when it still
 doesn't fit at the smaller size.
 
-Near the configured home base, captions can name the district, such as Montmartre in Paris; further
-out, a district needs most of a stay's pictures behind it to keep its name, and excursions keep
-their own labels. Visits spread across districts use their shared locality, and towns separated
-by more than `trips.max_gap_days` do not rename one another. Streets and points of interest stay
+Near the configured home base, captions can name the district, such as Montmartre in Paris. Further
+out they name the city or town, not the suburb or village inside it: a week in one district of
+London is a week in London. A village that belongs to no town keeps its own name. Streets and points of interest stay
 out of captions. A country disagreement keeps the source label; failed lookups are retried on a
 later run. A few distant excursions do not turn a local stay into a regional trip, and a town
 already named by its own pictures is not replaced by a broader label from the trip's centre

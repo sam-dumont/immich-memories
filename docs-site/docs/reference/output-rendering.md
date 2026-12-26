@@ -209,10 +209,13 @@ on entry unless the opening title already names it, then stays quiet until the c
 Country names use the film's language.
 
 Near the configured home base (within 10 km), captions can name the district, such as Montmartre in Paris.
-Away from home, a district covering at least 85 % of a stay's pictures keeps its name; excursions keep
-their own labels. When all known districts agree, missing district data does not erase those local labels.
-Visits spread across districts use their shared locality. Different towns and visits separated by more
-than `trips.max_gap_days` do not rename one another. The selected clips retain the names resolved from the
+Away from home a caption names the city, then the town, then the village: a week in the Trastevere district
+is a week in Rome, and a village that merged into a town reads as the town. So does a village whose
+municipality, on the map, has the name Immich gives the picture. A suburb or district never
+names a place away from home, with one exception: when OpenStreetMap has the town only in an alphabet your
+film doesn't use and the district in one it does, the district stands in. Two names are put right by hand: Greater London
+reads London, and the Las Vegas Strip, which lies in towns of its own, reads Las Vegas. Without a home base set, every
+place counts as away. The selected clips retain the names resolved from the
 full source window. Streets and points of interest stay out of captions. A country disagreement keeps the
 source label; failed lookups are retried on a later run. A Latvian, Lithuanian or Finnish municipality
 label (`novads`, `pagasts`, `savivaldybė`, `seniūnija`, `kunta`, `kaupunki`) puts the town's name in
