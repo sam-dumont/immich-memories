@@ -13,10 +13,12 @@ import json
 import logging
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
+from functools import cache
 from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.cost import allowance, is_heavy, runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
@@ -24,6 +26,7 @@ from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stor
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.dynamic.cost import Machine
     from immich_memories.config.loader import Config
     from immich_memories.config.models.effects import EffectsConfig
 
@@ -31,6 +34,7 @@ __all__ = [
     "DynamicStep",
     "MakerBuilder",
     "UnitMaker",
+    "allowed",
     "film_seed",
     "production_step",
     "switched_on",
@@ -84,11 +88,13 @@ def film_seed(film: FilmContext) -> int:
 
 @dataclass(frozen=True, slots=True)
 class DynamicStep:
-    """The makers a film may use, its seed, and what its groups can be made of."""
+    """The makers a film may use, its seed, what its groups can be made of, and the machine its
+    effects are chosen for: a unit that is too heavy there is not planned."""
 
     seed: int
     makers: tuple[UnitMaker, ...] = ()
     material: GroupMaterial = GroupMaterial()
+    machine: Callable[[], Machine] | None = None
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
@@ -111,7 +117,7 @@ class DynamicStep:
                     for unit in maker.units(
                         replace(cut, taken=taken, material=self.material.without(taken))
                     )
-                    if _may_show(unit, self.material)
+                    if self._runs(unit) and _may_show(unit, self.material)
                 ]
                 film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
             except Exception:  # WHY: a maker with a bug costs the film its own units, no more
@@ -131,8 +137,15 @@ class DynamicStep:
                 "%d kinds of effects could not be planned; the film goes without", failed
             )
         return DynamicPlan(
-            tuple(row.unit for row in film.effects), self.seed, PLANNED_BEAT_SECONDS, film.lengths
+            tuple(row.unit for row in film.effects),
+            self.seed,
+            PLANNED_BEAT_SECONDS,
+            film.lengths,
+            self.machine() if self.machine and film.effects else None,
         )
+
+    def _runs(self, unit: Unit) -> bool:
+        return self.machine is None or runs_on(unit.effect, self.machine())
 
 
 def _in_mind(maker: UnitMaker) -> Collection[str] | None:
@@ -166,13 +179,28 @@ def switched_on(effects: EffectsConfig, switch: str | None) -> bool:
     return effects.enabled and allowed.get(switch, False)
 
 
+def allowed(effects: EffectsConfig, unit: Unit) -> bool:
+    """Whether the settings still allow a planned unit. The tier doesn't matter any more: a saved
+    film keeps its effects."""
+    if not effects.heavy and is_heavy(unit.effect):
+        return False
+    return switched_on(effects, unit.switch)
+
+
 def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
-    """The step for this film with the makers its settings allow; None when effects are off."""
+    """The step for this film with the makers its settings allow; None when effects are off, or
+    when a render worker makes the film."""
     if not config.effects.enabled:
         return None
+    if config.render.enabled:
+        logger.info("A render worker draws no effects yet: the film shows its shots plainly")
+        return None
+    # Asked once, and only for a film that has an effect to choose.
+    machine = cache(lambda: allowance(config))
+    film = replace(film, machine=machine)
     built = (_built(build, film) for build in _MAKERS)
     makers = tuple(m for m in built if m is not None and switched_on(config.effects, m.switch))
-    return DynamicStep(film_seed(film), makers)
+    return DynamicStep(film_seed(film), makers, machine=machine)
 
 
 def _built(build: MakerBuilder, film: FilmContext) -> UnitMaker | None:

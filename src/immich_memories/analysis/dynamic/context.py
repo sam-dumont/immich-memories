@@ -7,6 +7,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from immich_memories.analysis.dynamic.cost import Machine
     from immich_memories.timeperiod import DateRange
 
 __all__ = ["FilmContext"]
@@ -17,8 +20,10 @@ class FilmContext:
     """One film, read-only.
 
     `artifact_dir` holds the private results of the steps before this one; a maker reads there and
-    writes nothing. `orientation` is None for a cut that didn't record one. A new field takes a
-    default, so the makers there are keep working.
+    writes nothing. `orientation` is None for a cut that didn't record one. `machine()` is
+    what the film's effects are chosen for (`cost.runs_on`): looking for a graphics chip starts
+    programs, so only a maker with something heavy to propose asks. A new field takes a default,
+    so the makers there are keep working.
     """
 
     artifact_dir: Path
@@ -26,3 +31,4 @@ class FilmContext:
     date_ranges: tuple[DateRange, ...]
     people: tuple[str, ...] = ()
     orientation: str | None = None
+    machine: Callable[[], Machine] | None = None

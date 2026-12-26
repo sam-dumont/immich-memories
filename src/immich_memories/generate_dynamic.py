@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
+from immich_memories.analysis.dynamic.cost import draws_slowly
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -29,7 +30,7 @@ from immich_memories.analysis.dynamic.cut import (
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, fit_units
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
-from immich_memories.analysis.dynamic.step import switched_on
+from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan, Unit
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
@@ -113,7 +114,7 @@ def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
     plan = read_dynamic_plan(params.editorial_attempt_dir)
     if plan is None:
         return None
-    wanted = [unit for unit in plan.units if switched_on(effects, unit.switch)]
+    wanted = [unit for unit in plan.units if allowed(effects, unit)]
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if len(units) < len(wanted):
         logger.info(
@@ -339,6 +340,10 @@ def with_dynamic_units(
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
         drawings.mkdir(parents=True, exist_ok=True)
+        if draws_slowly(params.config, {unit.effect for unit in plan.units}):
+            logger.warning(
+                "This film has heavy effects and no graphics chip to draw them: it takes long"
+            )
         extras = [key for unit in plan.units for key in unit.extra]
         pictures = picture_files(params, extras, directory)
         gone = tuple(key for key in extras if key not in pictures)

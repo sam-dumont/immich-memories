@@ -1,0 +1,108 @@
+"""Which effects a film may use for what they cost, asked before it is planned.
+
+The `tier` setting decides when the user chose one: `basic` keeps to cheap effects on any
+machine, `gpu` and `full` allow all of them on any machine. With `auto`, the machine that renders
+decides. That is not what `auto` resolves to: it says gpu because an inference service answers,
+and the film may still be drawn by the processor of a small NAS.
+
+A film's beats, its photos' lengths and its song are fitted to the planned effects, so an effect
+that is too much for the machine is never planned: dropping it at the render would leave a song
+made for another film. `COSTS` is the one place where an effect says what it costs, and
+`make effects-bench` measures whether that is true.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping
+from enum import StrEnum
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
+
+__all__ = [
+    "CHEAP_MEMORY_MB",
+    "COSTS",
+    "Cost",
+    "Machine",
+    "allowance",
+    "draws_slowly",
+    "is_heavy",
+    "rendering_machine",
+    "runs_on",
+]
+
+# The most memory a cheap effect may take at full HD, FFmpeg's included: the app holds some of a
+# small NAS's 4 GB itself.
+CHEAP_MEMORY_MB = 1500
+
+
+class Cost(StrEnum):
+    """What drawing an effect asks of a machine."""
+
+    # On processors alone, a second of it takes no more of them than a second of a plain photo of
+    # the film does, whatever the machine; and no more memory than above.
+    CHEAP = "cheap"
+    # Meant for a graphics chip that works on the frames themselves. It still draws without one,
+    # slowly: `tier: gpu` may ask for it anywhere.
+    HEAVY = "heavy"
+
+
+class Machine(StrEnum):
+    """Where a film is rendered, or what its effects are to be chosen for."""
+
+    GPU = "gpu"
+    # Also one with Intel's or AMD's built-in graphics: they encode, and may draw titles, but the
+    # film's frames are worked on by the processor (`gpu_backend`).
+    CPU = "cpu"
+    # A render worker. It doesn't read plans yet, so a film rendered there has no effects.
+    WORKER = "worker"
+
+
+# Every effect this version can draw or play, by name.
+COSTS: Mapping[str, Cost] = {}
+
+
+def is_heavy(effect: str | None) -> bool:
+    """Whether an effect is declared heavy. Every effect the app ships declares its cost
+    (`tests/test_effects_bench.py`)."""
+    return COSTS.get(effect or "", Cost.CHEAP) is Cost.HEAVY
+
+
+def runs_on(effect: str | None, machine: Machine) -> bool:
+    """Whether a film made for this machine may use this effect, or a shot at another length
+    (None)."""
+    if machine is Machine.WORKER:
+        return False
+    return machine is Machine.GPU or not is_heavy(effect)
+
+
+def rendering_machine(config: Config) -> Machine:
+    """The machine these settings render on, read from what the render itself goes by."""
+    from immich_memories.processing.gpu_frame_graph import gpu_backend
+    from immich_memories.processing.hardware import detect_hardware_acceleration
+
+    if config.render.enabled:
+        return Machine.WORKER
+    if not config.hardware.enabled:
+        return Machine.CPU
+    found = detect_hardware_acceleration(config.hardware.backend)
+    return Machine.CPU if gpu_backend(found) is None else Machine.GPU
+
+
+def allowance(config: Config) -> Machine:
+    """The machine this film's effects are chosen for: the chosen tier's, else the one that
+    renders. `effects.heavy: false` leaves the cheap ones anywhere, and adds none."""
+    machine = rendering_machine(config)
+    if machine is Machine.WORKER:
+        return machine
+    if config.chosen_tier is not None:
+        machine = Machine.CPU if config.chosen_tier == "basic" else Machine.GPU
+    return machine if config.effects.heavy else Machine.CPU
+
+
+def draws_slowly(config: Config, effects: Collection[str | None] | None = None) -> bool:
+    """Whether one of these effects (any the app has, without them) is heavy and this machine has
+    only its processor for it."""
+    heavy = any(map(is_heavy, COSTS if effects is None else effects))
+    return heavy and rendering_machine(config) is Machine.CPU

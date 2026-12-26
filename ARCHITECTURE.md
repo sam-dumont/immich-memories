@@ -747,6 +747,7 @@ src/immich_memories/
 │   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run) over the settled cut. No effect exists yet.
 │   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
+│   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
 │   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
 │   │   ├── rules.py            # Cards, dates and least times a unit must respect
@@ -1730,6 +1731,7 @@ src/immich_memories/
 ├── setup_capabilities.py       # ACE-Step profile memory advice and synthetic audio validation
 ├── preflight_compute.py        # Inference GPU health/device evidence, without changing requested tier
 ├── preflight_network.py        # One row per outside host the config allows; silent when none
+├── preflight_effects.py        # Which effects the settings, the tier and the rendering machine leave a film
 ├── preflight_render.py         # Authenticated worker version and render capability check
 ├── preflight_output.py         # Output directory source (env vs config.yaml) + container-mount warnings
 ├── preflight_run.py            # Pinned models + writable output dir; `generate`/`prepare` and the web

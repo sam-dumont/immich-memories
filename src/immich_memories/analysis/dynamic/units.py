@@ -139,13 +139,15 @@ class Unit:
 
 @dataclass(frozen=True, slots=True)
 class DynamicPlan:
-    """A cut's units, the seconds of the photos around them that changed, its seed, and the beat
-    everything was counted with before any music existed."""
+    """A cut's units, the seconds of the photos around them that changed, its seed, the beat
+    everything was counted with before any music existed, and the machine its effects were
+    chosen for (`cost.Machine`). Another one still draws all of it."""
 
     units: tuple[Unit, ...]
     seed: int
     beat_seconds: float
     lengths: Mapping[str, float] = field(default_factory=dict)
+    machine: str | None = None
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -163,6 +165,7 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
         "beat_seconds": plan.beat_seconds,
         "units": [_unit_record(unit) for unit in plan.units],
         "lengths": dict(plan.lengths),
+        "machine": plan.machine,
     }
     return record | {"sha256": _digest(record)}
 
@@ -211,6 +214,7 @@ def plan_from(record: Any) -> DynamicPlan:
             seed=int(record["seed"]),
             beat_seconds=float(record["beat_seconds"]),
             lengths={key: float(value) for key, value in record.get("lengths", {}).items()},
+            machine=record.get("machine"),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error
