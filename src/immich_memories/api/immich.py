@@ -44,6 +44,7 @@ from immich_memories.api.person_service import PersonService
 from immich_memories.api.request_round import RequestRound
 from immich_memories.api.search_service import SearchService
 from immich_memories.api.upload_fields import UploadWaits
+from immich_memories.logging_config import TRIED_AGAIN
 from immich_memories.security import sanitize_error_message
 
 if TYPE_CHECKING:
@@ -363,7 +364,8 @@ class ImmichClient:
                 return
             logger.warning(
                 f"{method} {url} attempt {attempt} failed ({spent.error}); "
-                f"retrying ({attempt + 1}/{attempts}) in {backoff:.1f}s"
+                f"retrying ({attempt + 1}/{attempts}) in {backoff:.1f}s",
+                extra=TRIED_AGAIN,
             )
             await asyncio.sleep(backoff)
             if not spent.unsent and await spent.settled_already():
@@ -505,7 +507,9 @@ class ImmichClient:
         """Read this key's rights once per client; malformed replies cannot grant access."""
         async with self._key_capabilities_lock:
             if self._key_capabilities is None:
-                data = await self._request("GET", "/api-keys/me", retry=self._has_answered)
+                watch = self.outage_watch
+                known = watch is not None and watch.worth_waiting_for(self.base_url)
+                data = await self._request("GET", "/api-keys/me", retry=self._has_answered or known)
                 permissions = data.get("permissions") if isinstance(data, dict) else None
                 if not isinstance(permissions, list) or not all(
                     isinstance(permission, str) for permission in permissions

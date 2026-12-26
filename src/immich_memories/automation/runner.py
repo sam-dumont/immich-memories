@@ -11,6 +11,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from immich_memories.api.outage import OutageWatch
 from immich_memories.automation.candidate_discovery import (
     CandidateDiscovery,
     ImmichDiscoveryError,
@@ -50,6 +51,7 @@ from immich_memories.automation.notifications import (
     send_configured_notification as _send_notification,
 )
 from immich_memories.automation.phase_log import log_phase_progress
+from immich_memories.automation.start_outage import remember_immich_answered, watch_for_start
 from immich_memories.automation.state_store import AutomationStateStore
 from immich_memories.automation.status import (
     AutomationStatus,
@@ -222,6 +224,8 @@ class AutoRunner:
         self._discovery = CandidateDiscovery(config, self.db, self.state)
         self._prepared_immich_preflight: Any | None = None
         self._prepared_pending_delivery: RunMetadata | None = None
+        # Set while a decision runs, so its checks and its choice wait for Immich together.
+        self._outage_watch: OutageWatch | None = None
 
     def _secrets(self) -> tuple[str, ...]:
         """Return configured credential values that must never enter attempt history."""
@@ -378,6 +382,7 @@ class AutoRunner:
         output_path: Path | None = None,
         error: str | None = None,
         action: AutoAction = AutoAction.GENERATION,
+        lost_shots: tuple[str, ...] = (),
     ) -> AutoRunResult:
         """Persist one terminal transition and return the same public result."""
         candidate_category = None
@@ -401,6 +406,7 @@ class AutoRunner:
             run_id=run_id,
             output_path=output_path,
             error=error,
+            lost_shots=lost_shots,
             recent_categories=self.last_recent_categories,
             rejections=tuple(
                 AutoRejection(
@@ -433,7 +439,7 @@ class AutoRunner:
         """Run the one connection check shared by a retry and later discovery."""
         from immich_memories.preflight_immich import check_immich
 
-        return check_immich(self.config)
+        return check_immich(self.config, outage_watch=self._outage_watch)
 
     def _notify_generation_failure(self, candidate: MemoryCandidate, error: str) -> None:
         """Keep the parent responsible only when the child did not complete."""
@@ -497,6 +503,8 @@ class AutoRunner:
                 error=self.last_suggest_status.error or reason,
             )
             return [], result
+        # Here and not in `suggest`, which `auto status` and the web page call read-only.
+        remember_immich_answered(self.config)
         if not candidates and candidate_key is not None:
             reason = f"{STALE_CANDIDATE_REASON}: {candidate_key}. Run auto suggest again."
             return [], self._finish(attempt, AutoOutcome.FAILED, reason, error=reason)
@@ -595,7 +603,9 @@ class AutoRunner:
             run.memory_category for run in recent_auto_runs if run.memory_category is not None
         )
         discovered = self._discovery.discover(
-            limit=limit, recent_auto_runs=self._pacing_auto_runs()
+            limit=limit,
+            recent_auto_runs=self._pacing_auto_runs(),
+            outage_watch=self._outage_watch,
         )
         self.last_variety_decision = discovered.variety_decision
         self.last_backoff_skips = discovered.backoff_skips
@@ -715,6 +725,7 @@ class AutoRunner:
             run_id=matching_run.run_id,
             # A delivered film's local copy is gone; don't announce a path that isn't there.
             output_path=output_path if output_path.is_file() else None,
+            lost_shots=tuple(lost_shot_warnings(matching_run.warnings)),
         )
 
     def _run_one_under_lease(
@@ -732,6 +743,8 @@ class AutoRunner:
 
         try:
             self.state.record_discovery(attempt.id)
+            if not dry_run:
+                self._outage_watch = watch_for_start(self.config, self.state, attempt)
             delivery_result = self._pending_delivery_leg(
                 attempt, dry_run=dry_run, candidate_key=candidate_key
             )
@@ -764,6 +777,7 @@ class AutoRunner:
         finally:
             self._prepared_immich_preflight = None
             self._prepared_pending_delivery = None
+            self._outage_watch = None
         return self._film_the_first_with_enough(attempt, candidates, command)
 
     def _command(

@@ -300,13 +300,13 @@ logging off and prints it as one line. Key a wrapper on `outcome`; `action` is `
 `delivery_retry`.
 
 `passed_over` lists the candidates this run tried and left (`category`, `memory_key`, `reason`). In
-`auto status --json` it lists every one still sitting out, with `at` for when.
+`auto status --json` it lists every one still sitting out, with `at` for when. `lost_shots` says what an Immich outage cost a film you picked with `--candidate`.
 
 An attempt killed mid-run reads `failed`, reason `interrupted: …`, as described
 [above](#docker-switch-on-the-built-in-timer).
 
 ```json
-{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": [], "passed_over": [], "library_fill": null}
+{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": [], "passed_over": [], "library_fill": null, "lost_shots": []}
 ```
 
 ### Library preparation after the film
@@ -458,6 +458,10 @@ A caller that sends no `Origin` header (curl, a CronJob, Home Assistant) needs n
 until it ends `completed`, `failed`, `skipped` or `dry_run`. `run` is null until the attempt has a run,
 then holds `run_id`, `status`, `created_at`, `completed_at`, `last_phase`, `output_duration_seconds`,
 `delivery_status` and `immich_asset_id`. An unknown id gets **404**.
+
+The `202` never waits for Immich. When Immich is restarting, the accepted run
+[waits up to 15 minutes](../make/automate.md#when-immich-restarts-during-a-film): `state` stays `running`,
+`phase` stays `discovery`, and a second call gets **409**.
 
 Add `?force=true` for a film you're asking for by hand:
 

@@ -56,6 +56,10 @@ class Collector:
     forecast: PhaseForecast | None = None
     private_terms: set[str] = field(default_factory=set)
     private_ids: set[str] = field(default_factory=set)
+    # The configured Immich servers' host names, which a run's own warnings leave out.
+    hosts: set[str] = field(default_factory=set)
+    # Warning lines about a try that was made again: no news once the run is over.
+    tried_again: set[str] = field(default_factory=set)
     _ids: Any = field(default_factory=lambda: count(1), repr=False)
 
     def interval(
@@ -101,6 +105,8 @@ class _RunLogHandler(logging.Handler):
         current = _parent.get()
         if record.levelno >= logging.WARNING and current is not None:
             current.warnings.append(message)
+            if getattr(record, "tried_again", False):
+                self.collector.tried_again.add(message)
             if len(current.warnings) <= otel.EVENTS_PER_SPAN:
                 # A log line quotes what it is about, a name included: its words are content.
                 shown = message if otel.capturing_content() else otel.HIDDEN

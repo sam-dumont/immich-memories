@@ -205,6 +205,7 @@ still missing after that, a film you asked for is finished, exits 0 and says how
 automation chose is not kept or uploaded: `generate` exits 1, the attempt ends `failed`, and the
 next night can try it again. See
 [When Immich restarts during a film](../../make/automate.md#when-immich-restarts-during-a-film).
+An automatic run that begins while Immich is away waits for it the same way before it picks its film.
 
 ### Portrait shots share the screen
 

@@ -7452,6 +7452,26 @@
               "title": "Run Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
+              "type": "string"
+            }
           }
         ],
         "responses": {

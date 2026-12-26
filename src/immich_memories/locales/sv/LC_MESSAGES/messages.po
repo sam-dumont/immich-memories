@@ -248,6 +248,9 @@ msgstr "den uppladdade filmens beskrivning blev inte kvar"
 msgid "warning.tags_not_kept"
 msgstr "den uppladdade filmens taggar blev inte kvar"
 
+msgid "warning.tag_not_removed"
+msgstr "taggen {tag} togs bort men kom tillbaka"
+
 msgid "warning.gave_up"
 msgstr "Gav upp leveransen till Immich efter {attempts} försök: {detail}"
 

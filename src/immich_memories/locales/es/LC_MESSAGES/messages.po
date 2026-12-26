@@ -248,6 +248,9 @@ msgstr "la descripción de la película subida no se mantuvo"
 msgid "warning.tags_not_kept"
 msgstr "las etiquetas de la película subida no se mantuvieron"
 
+msgid "warning.tag_not_removed"
+msgstr "la etiqueta {tag} se quitó, pero volvió a aparecer"
+
 msgid "warning.gave_up"
 msgstr "Se dejó de intentar entregar a Immich tras {attempts} intentos: {detail}"
 

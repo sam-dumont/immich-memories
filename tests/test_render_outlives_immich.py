@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 import subprocess
 from pathlib import Path
 
+import httpx
 import pytest
 
+from immich_memories.api.immich import ImmichAPIError
 from immich_memories.api.models import AssetType
 from immich_memories.api.sync_client import SyncImmichClient
 from immich_memories.config.loader import Config
@@ -14,7 +17,9 @@ from immich_memories.db import open_store
 from immich_memories.generate import GenerationError, GenerationParams, generate_memory
 from immich_memories.generate_lost_shots import shots_lost_to_outage
 from immich_memories.tracking.models import RunMetadata
+from immich_memories.tracking.report_context import record_config
 from immich_memories.tracking.run_database import RunDatabase
+from immich_memories.tracking.run_observations import observe_run
 from tests.conftest import make_clip
 from tests.immich_outage import MINUTE, OutageClock, RestartingImmich, use
 
@@ -197,3 +202,42 @@ def test_a_burst_that_lost_its_motion_counts_as_lessened(monkeypatch, tmp_path, 
     lost = shots_lost_to_outage([burst], [still], watch)
 
     assert lost.warnings() == ["warn.shots_lessened?count=1&planned=1"]
+
+
+@pytest.mark.parametrize("url", ["http://immich.test:2283", "https://immich.test"])
+@pytest.mark.parametrize("photo", [False, True], ids=["video", "photo"])
+def test_the_runs_warnings_name_no_server_and_no_picture(
+    monkeypatch, tmp_path, clock, footage, photo, url
+):
+    """What an outage logs is kept on the run, which the page and the notice then show."""
+    monkeypatch.setattr(
+        "immich_memories.processing.memory_budget.source_prepare_workers",
+        lambda _asked: (1, "one at a time"),
+    )
+    use(monkeypatch, _one_shot_then_gone(clock, footage))
+    with SyncImmichClient(url, "test-key") as client:
+        params = _params(tmp_path, client)
+        if photo:
+            params.clips[1].asset.type = AssetType.IMAGE
+        store = open_store(params.config)
+        with observe_run(store, source="manual", capture_system=False) as tracker:
+            record_config(params.config, {})
+            generate_memory(params, run_tracker=tracker)
+            # A read outside the film names the server in its error, a bare host included.
+            with pytest.raises(ImmichAPIError) as refused:
+                client.get_current_user()
+            logger = logging.getLogger("immich_memories.test")
+            logger.warning("No profile: %s", refused.value)
+            with pytest.raises(httpx.ConnectError):
+                client.download_asset(SHOTS[0], tmp_path / "again.mov")
+            logger.warning("Skipped %s", SHOTS[0])
+
+    run = RunDatabase(store).get_run(tracker.run_id)
+    assert run is not None
+    assert run.warnings[0] == "warn.shots_missing?count=2&planned=3"
+    said = "\n".join(run.warnings)
+    assert "Skipped [id]" in said
+    assert "No profile: Request failed: cannot reach [address]" in said
+    assert "immich.test" not in said
+    assert "00000000-" not in said
+    assert "retrying" not in said

@@ -294,12 +294,18 @@ def _out_of_order(cut: FinishedCut) -> list[Violation]:
     ]
 
 
-def report_violations(violations: Sequence[Violation], record) -> None:
-    """One log line per broken promise, and the run's private record of all of them."""
+def report_violations(violations: Sequence[Violation], record, *, finished: bool = True) -> None:
+    """One log line per broken promise, and the private record of all of them.
+
+    A warning is kept on the run's own record, so only the finished film's are warnings: a
+    later pass may mend what the draft before it broke.
+    """
     # A person's subject is their relation; their name stays in the private record.
     for v in violations:
-        logger.warning(
-            "Cut invariant %s broken: %s: %s (last pass: %s)",
+        logger.log(
+            logging.WARNING if finished else logging.INFO,
+            "%s %s broken: %s: %s (last pass: %s)",
+            "Cut invariant" if finished else "Draft cut invariant",
             v.invariant,
             v.subject,
             v.detail,
@@ -322,19 +328,24 @@ def broken_promises(attempt_dir: Path | None) -> int | None:
         return None
 
 
-def check_finished_cut(source, selection, material, run, gate, banked, share_log, record):
+def check_finished_cut(
+    source, selection, material, run, gate, banked, share_log, record, *, finished: bool = True
+):
     """Check the finished cut against every promise and report what it breaks.
 
     Called once, after the last pass. It reads what the passes recorded and asks nothing: the
     audience gate's verdicts are the ones it already gave. A partition the film has no shot for
     by choice breaks no promise, and the record still names it with the reason (`left_out`).
+    ``finished`` is False for a draft another plan goes on from.
     """
     cut = _finished_cut(source, selection, material, run, gate, banked, share_log)
     violations = cut_violations(cut)
     shown = {cut.era_of(str(c["taken"])) for c in cut.carriers} if cut.era_of else set()
     left_out = [row for row in selection.quiet_partitions if row["partition"] not in shown]
     report_violations(
-        violations, lambda name, payload: record(name, payload | {"left_out": left_out})
+        violations,
+        lambda name, payload: record(name, payload | {"left_out": left_out}),
+        finished=finished,
     )
     return violations
 

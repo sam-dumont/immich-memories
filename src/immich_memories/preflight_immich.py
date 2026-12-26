@@ -1,5 +1,9 @@
 """Connection and least-privilege diagnostics for the primary Immich API key."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import httpx
 
 from immich_memories.api.compatibility import UnsupportedImmichVersion
@@ -12,12 +16,16 @@ from immich_memories.config.loader import Config
 from immich_memories.preflight import CheckResult, CheckStatus
 from immich_memories.security import sanitize_error_message
 
+if TYPE_CHECKING:
+    from immich_memories.api.outage import OutageWatch
 
-def check_immich(config: Config) -> CheckResult:
+
+def check_immich(config: Config, *, outage_watch: OutageWatch | None = None) -> CheckResult:
     """Check Immich server connection and API key validity.
 
     Args:
         config: Configuration to use.
+        outage_watch: Waits for an Immich that is away; only automation's start passes one.
 
     Returns:
         CheckResult with status and details.
@@ -38,7 +46,12 @@ def check_immich(config: Config) -> CheckResult:
             details="Set immich.api_key in config or IMMICH_MEMORIES_IMMICH__API_KEY env var",
         )
 
-    from immich_memories.api.immich import ImmichAPIError, SyncImmichClient
+    from immich_memories.api.immich import (
+        ImmichAPIError,
+        ImmichStoppedAnswering,
+        SyncImmichClient,
+    )
+    from immich_memories.api.outage import OUTAGE_LIMIT_SECONDS
 
     try:
         with SyncImmichClient(
@@ -46,13 +59,24 @@ def check_immich(config: Config) -> CheckResult:
             api_key=config.immich.api_key,
             api_version=config.immich.api_version,
         ) as client:
-            resolved_version = client.get_api_version(retry=False)
+            client.ride_out_outages(outage_watch)
+            resolved_version = client.get_api_version(retry=outage_watch is not None)
             capabilities = client.get_key_capabilities()
             capabilities.require_read()
             user = client.get_current_user()
             return _connected_result(
                 config, user.name or user.email, resolved_version.value, capabilities
             )
+    except ImmichStoppedAnswering:
+        return CheckResult(
+            name="Immich",
+            status=CheckStatus.ERROR,
+            message="Connection failed",
+            details=(
+                "Immich stopped answering and did not come back within "
+                f"{round(OUTAGE_LIMIT_SECONDS / 60)} minutes"
+            ),
+        )
     except MissingReadPermissions as error:
         return CheckResult(
             "Immich",
