@@ -30,6 +30,7 @@ from immich_memories.db.tables.banks import (
     owner_edits,
     vote_bank_entries,
 )
+from immich_memories.db.tables.findings import finding_pictures, findings, search_limits
 from immich_memories.db.tables.model_answers import (
     editorial_episode_readings,
     editorial_episode_refusals,
@@ -79,6 +80,8 @@ __all__ = [
     "editorial_episode_readings",
     "editorial_episode_refusals",
     "editorial_verdicts",
+    "finding_pictures",
+    "findings",
     "face_boxes",
     "face_reads",
     "geocoded_places",
@@ -103,6 +106,7 @@ __all__ = [
     "pixel_facts_thresholds",
     "run_attempts",
     "run_phase_events",
+    "search_limits",
     "run_diagnostics",
     "run_spans",
     "session_generations",

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 16:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -120,7 +120,7 @@ msgstr "転送・ダウンロードされたメディアを許可"
 msgid "Account owner"
 msgstr "アカウントの所有者"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:189
 msgid "Accounts"
 msgstr "アカウント"
 
@@ -145,7 +145,7 @@ msgstr "Immich にいない人物を追加"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "追加：{include}・除外：{exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:288
 msgid "Added"
 msgstr "追加"
 
@@ -206,11 +206,11 @@ msgstr "すべて"
 msgid "All of them"
 msgstr "選んだ全員"
 
-#: web/routes/runs/[run_id]/+page.svelte:150
+#: web/routes/runs/[run_id]/+page.svelte:151
 msgid "All pictures"
 msgstr "すべての素材"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:218
 msgid "Allow model downloads"
 msgstr "モデルのダウンロードを許可"
 
@@ -218,11 +218,11 @@ msgstr "モデルのダウンロードを許可"
 msgid "Allow plain HTTP"
 msgstr "平文HTTPを許可"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:174
 msgid "Allowed domains"
 msgstr "許可するドメイン"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:173
 msgid "Allowed email addresses"
 msgstr "許可するメールアドレス"
 
@@ -257,7 +257,7 @@ msgid ""
 "here you can pick any day the catalogue holds."
 msgstr "まず記念日、それ以外はその後に表示します。スケジュール実行はその記念日にしか日を提案しません。ここではカタログにあるどの日でも選べます。"
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:221
 msgid "Annotation database"
 msgstr "注釈データベース"
 
@@ -298,7 +298,7 @@ msgid ""
 "about this install goes with the request."
 msgstr "GitHub に公開リリースの一覧を問い合わせます。クリックするまで何も送信されず、リクエストにこのインストールの情報は含まれません。"
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:202
 msgid "Attach a thumbnail"
 msgstr "サムネイルを添付"
 
@@ -338,11 +338,11 @@ msgstr "自動化はすでに実行中です。実行履歴を開いて確認し
 msgid "Autumn"
 msgstr "秋"
 
-#: web/routes/runs/[run_id]/+page.svelte:312
+#: web/routes/runs/[run_id]/+page.svelte:314
 msgid "Back to pictures"
 msgstr "素材一覧に戻る"
 
-#: web/routes/runs/[run_id]/+page.svelte:162
+#: web/routes/runs/[run_id]/+page.svelte:163
 msgid "Back to runs"
 msgstr "実行履歴に戻る"
 
@@ -404,7 +404,7 @@ msgstr "候補の素材をすべて見る"
 msgid "Building editorial cards"
 msgstr "編集カードを作成中"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:172
 msgid "Button text"
 msgstr "ボタンの文言"
 
@@ -428,11 +428,11 @@ msgstr "キャンセル"
 msgid "Candidate key"
 msgstr "候補キー"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:210
 msgid "Caption API key"
 msgstr "キャプションのAPIキー"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:208
 msgid "Caption base URL"
 msgstr "キャプションのベースURL"
 
@@ -440,19 +440,19 @@ msgstr "キャプションのベースURL"
 msgid "Caption clips with their place"
 msgstr "クリップに場所を表示"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:212
 msgid "Caption concurrency"
 msgstr "キャプションの同時実行数"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:209
 msgid "Caption model"
 msgstr "キャプションモデル"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:207
 msgid "Caption provider"
 msgstr "キャプションのプロバイダー"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:211
 msgid "Caption timeout (seconds)"
 msgstr "キャプションのタイムアウト（秒）"
 
@@ -464,7 +464,7 @@ msgstr "説明文を読み取り、ルールに基づいてこのカットを選
 msgid "Catalogued days"
 msgstr "記録済みの日"
 
-#: web/routes/runs/[run_id]/+page.svelte:321
+#: web/routes/runs/[run_id]/+page.svelte:323
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "変更: {count}"
@@ -477,7 +477,7 @@ msgstr "対象になるか確認"
 msgid "Check for updates"
 msgstr "アップデートを確認"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:160
 msgid "Check for updates daily"
 msgstr "毎日アップデートを確認"
 
@@ -581,11 +581,11 @@ msgstr "この制限を解除しますか？"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{cache} から {count} 件のエントリを消去しました。"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:168
 msgid "Client ID"
 msgstr "クライアントID"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:169
 msgid "Client secret"
 msgstr "クライアントシークレット"
 
@@ -657,11 +657,11 @@ msgstr "モデルが検討"
 msgid "Constant rate factor"
 msgstr "固定レート係数（CRF）"
 
-#: web/routes/runs/[run_id]/+page.svelte:145
+#: web/routes/runs/[run_id]/+page.svelte:146
 msgid "Contact sheet"
 msgstr "コンタクトシート"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:180 web/lib/settingLabels.ts:203
 msgid "Cooldown (hours)"
 msgstr "クールダウン（時間）"
 
@@ -723,11 +723,11 @@ msgstr "日付範囲を指定"
 msgid "Cut"
 msgstr "編集する"
 
-#: web/routes/runs/[run_id]/+page.svelte:271
+#: web/routes/runs/[run_id]/+page.svelte:273
 msgid "Cut contact sheet"
 msgstr "編集結果のコンタクトシート"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:179
 msgid "Daily at"
 msgstr "毎日の実行時刻"
 
@@ -763,7 +763,7 @@ msgstr "GPUでデコード"
 msgid "Default"
 msgstr "既定値"
 
-#: web/routes/runs/[run_id]/+page.svelte:185
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich に送信しました。ディスク容量を節約するため、ローカルファイルを削除しました。"
 
@@ -787,43 +787,43 @@ msgstr "素材の説明を作成しています"
 msgid "Descriptions not requested"
 msgstr "説明は要求されていません"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:194
 msgid "Detect a person's month"
 msgstr "人物の月を検出"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:193
 msgid "Detect albums"
 msgstr "アルバムを検出"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:187
 msgid "Detect bursts of activity"
 msgstr "活動の急増を検出"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:190
 msgid "Detect groups"
 msgstr "グループを検出"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:192
 msgid "Detect holidays"
 msgstr "祝日を検出"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:183
 msgid "Detect months"
 msgstr "月を検出"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:186
 msgid "Detect person spotlights"
 msgstr "人物スポットライトを検出"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:191
 msgid "Detect seasons"
 msgstr "季節を検出"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:185
 msgid "Detect trips"
 msgstr "旅行を検出"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:184
 msgid "Detect years"
 msgstr "年を検出"
 
@@ -831,11 +831,11 @@ msgstr "年を検出"
 msgid "Detecting trips from GPS data..."
 msgstr "GPSデータから旅行を検出しています…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:214
 msgid "Detector Python"
 msgstr "検出用Python"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:215
 msgid "Detector cache folder"
 msgstr "検出キャッシュフォルダー"
 
@@ -843,7 +843,7 @@ msgstr "検出キャッシュフォルダー"
 msgid "Dip to the fade colour"
 msgstr "フェード色へのディップ"
 
-#: web/routes/runs/[run_id]/+page.svelte:330
+#: web/routes/runs/[run_id]/+page.svelte:332
 msgid "Discard changes"
 msgstr "変更を破棄"
 
@@ -864,11 +864,11 @@ msgstr "今後は表示しない"
 msgid "Done."
 msgstr "完了しました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:378
+#: web/routes/runs/[run_id]/+page.svelte:380
 msgid "Download child output"
 msgstr "処理ログをダウンロード"
 
-#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:199
+#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:200
 msgid "Download film"
 msgstr "ムービーをダウンロード"
 
@@ -1009,22 +1009,22 @@ msgstr "このショットが選ばれた時点で候補でした。開いて比
 msgid "Eligible. No video was generated."
 msgstr "対象です。動画は作成されていません。"
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:176
 msgid "Email header"
 msgstr "メールヘッダー"
 
 #: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
 #: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:161
+#: web/lib/settingLabels.ts:178 web/lib/settingLabels.ts:198
 msgid "Enabled"
 msgstr "有効"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:204
 msgid "Encoder"
 msgstr "エンコーダー"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:205
 msgid "Encoder URL"
 msgstr "エンコーダーURL"
 
@@ -1072,6 +1072,14 @@ msgstr "エラー"
 msgid "Estimate based on available measurements. It can change as work progresses."
 msgstr "利用可能な計測値に基づく推定です。処理の進行に伴い変わることがあります。"
 
+#: web/lib/FilmEvent.svelte:50
+msgid "Event"
+msgstr "イベント"
+
+#: web/lib/settingLabels.ts:159
+msgid "Event lookup"
+msgstr "イベント検索"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:148
 msgid ""
 "Every picture this cut saw, in the order they were taken. Tick or untick, then preview: your "
@@ -1101,7 +1109,7 @@ msgstr "実験的"
 msgid "Expression"
 msgstr "式"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:196
 msgid "Extra holidays"
 msgstr "追加の祝日"
 
@@ -1121,11 +1129,11 @@ msgid ""
 "Immich or keep them apart."
 msgstr "顔認識は同じ顔をまとめるため、この2件のうち片方にほぼ全ての写真があり、もう片方にはほとんどありません。どちらの数も単独では意味を持ちません。Immichで統合するか、別々のままにしてください。"
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:224
 msgid "Facts base URL"
 msgstr "ファクトのベースURL"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:226
 msgid "Facts concurrency"
 msgstr "ファクトの同時実行数"
 
@@ -1137,7 +1145,7 @@ msgstr "フェードの色"
 msgid "Failed"
 msgstr "失敗"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:228
 msgid "Fall back to this machine"
 msgstr "このマシンに切り替える"
 
@@ -1223,6 +1231,10 @@ msgstr "Flashサービスのキー"
 msgid "Folder"
 msgstr "フォルダー"
 
+#: web/lib/FilmEvent.svelte:62
+msgid "Forgotten. The next film of this day looks again."
+msgstr "消去しました。この日の次の動画で再検索します。"
+
 #: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
 msgid "Format"
 msgstr "形式"
@@ -1292,7 +1304,7 @@ msgstr "カット"
 msgid "Hardware"
 msgstr "ハードウェア"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:213
 msgid "Head bundle"
 msgstr "ヘッドバンドル"
 
@@ -1384,7 +1396,7 @@ msgstr "読み込むImmichアカウント(選択がなければプライマリ�
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich への送信が完了していません。ローカルのムービーは残しています"
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:370
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Immich への送信：{value}"
@@ -1445,7 +1457,7 @@ msgstr "警告が付いた写真の説明文を含める"
 msgid "Include photos"
 msgstr "写真を含める"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:197
 msgid "Include shared albums"
 msgstr "共有アルバムを含める"
 
@@ -1465,7 +1477,7 @@ msgstr "中断"
 msgid "Invalid username or password"
 msgstr "ユーザー名またはパスワードが正しくありません"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:167
 msgid "Issuer URL"
 msgstr "発行者URL"
 
@@ -1528,11 +1540,11 @@ msgstr "最後に進捗を計測したのは{amount}前です。"
 msgid "Later"
 msgstr "あとで"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint"
 msgstr "Layaチェックポイント"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:223
 msgid "Laya checkpoint URL"
 msgstr "LayaチェックポイントURL"
 
@@ -1622,6 +1634,10 @@ msgstr "ログ"
 msgid "Longest source video (seconds)"
 msgstr "元動画の最大長（秒）"
 
+#: web/lib/FilmEvent.svelte:62
+msgid "Look again"
+msgstr "再検索"
+
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "提案できる思い出をライブラリから探しています..."
@@ -1674,11 +1690,11 @@ msgstr "地図タイル"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "「今後使わない」が設定されています。このリビジョンに含めるにはチェックしてください。"
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:217
 msgid "Marqo ONNX URL"
 msgstr "Marqo ONNX URL"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:216
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNXモデル"
 
@@ -1686,7 +1702,7 @@ msgstr "Marqo ONNXモデル"
 msgid "Match the sources"
 msgstr "元の解像度に合わせる"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:182
 msgid "Maximum delivery attempts"
 msgstr "最大配信試行回数"
 
@@ -1804,7 +1820,7 @@ msgstr "月の区切り {index}/{count}"
 msgid "Monthly Highlights"
 msgstr "月のハイライト"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:195
 msgid "Months to backfill"
 msgstr "遡って処理する月数"
 
@@ -1947,9 +1963,13 @@ msgid ""
 "its date."
 msgstr "まだ記録済みの日がありません。immich-memories discover-days で探すか、日付を指定してムービーを作れます。"
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:382
 msgid "No child output was retained for this run."
 msgstr "この実行の処理ログは保存されていません。"
+
+#: web/lib/FilmEvent.svelte:61
+msgid "No event"
+msgstr "イベントなし"
 
 #: web/lib/people/FamilyTree.svelte:81
 msgid ""
@@ -2057,7 +2077,7 @@ msgstr "人物のムービーなし: 対象の人物には前年のムービー�
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "この映画に使える素材が残っていません: {found} 件見つかり、{dropped} 件除外されました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:303
+#: web/routes/runs/[run_id]/+page.svelte:305
 msgid "No pictures match this filter."
 msgstr "このフィルターに一致する素材はありません。"
 
@@ -2077,7 +2097,7 @@ msgstr "プレビューで確認したルールでは、除外される素材は
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "この表示に一致する実行はありません。「思い出」か「提案」から作成してください。"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
 msgid "No saved cut is available for this run."
 msgstr "この実行に保存された編集結果はありません。"
 
@@ -2178,6 +2198,10 @@ msgstr ""
 "まだ人物が登録されていません。ライブラリを初めて準備するか、再スキャンすると表示されます。「新しい思い出」の人物選択は Immich "
 "を直接参照するため、このページより先に名前が表示されることがあります。"
 
+#: web/lib/FilmEvent.svelte:51
+msgid "None"
+msgstr "なし"
+
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "北"
@@ -2189,6 +2213,10 @@ msgstr "リクエストして作るムービーには適用されません"
 #: web/lib/reasons.ts:149
 msgid "Not in this cut's pool"
 msgstr "このカットの素材にありません"
+
+#: web/lib/FilmEvent.svelte:71
+msgid "Not part of it"
+msgstr "含めない"
 
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
@@ -2214,7 +2242,7 @@ msgstr "メモ"
 msgid "Nothing recorded yet."
 msgstr "まだ記録がありません。"
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:199
 msgid "Notification URLs"
 msgstr "通知URL"
 
@@ -2222,11 +2250,11 @@ msgstr "通知URL"
 msgid "Notifications"
 msgstr "通知"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:201
 msgid "Notify on failure"
 msgstr "失敗時に通知"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:200
 msgid "Notify on success"
 msgstr "成功時に通知"
 
@@ -2264,7 +2292,7 @@ msgstr "誕生日だけ、この年数さかのぼる（空欄：1年分すべ�
 msgid "Only with (optional)"
 msgstr "対象を限定（任意）"
 
-#: web/routes/runs/[run_id]/+page.svelte:348
+#: web/routes/runs/[run_id]/+page.svelte:350
 msgid "Open"
 msgstr "開く"
 
@@ -2293,7 +2321,7 @@ msgstr "{name}をImmichで開く"
 msgid "Opening and closing fade"
 msgstr "開始と終了のフェード"
 
-#: web/routes/runs/[run_id]/+page.svelte:236
+#: web/routes/runs/[run_id]/+page.svelte:238
 msgid "Order and timecodes from the saved cut."
 msgstr "保存済みの編集内容の順序とタイムコードです。"
 
@@ -2359,7 +2387,7 @@ msgstr "思考なしのパラメーター"
 msgid "Passed {stages}"
 msgstr "{stages}を通過"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:165 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "パスワード"
 
@@ -2434,12 +2462,16 @@ msgstr "分析したばかりの素材"
 msgid "Pictures left after each step"
 msgstr "各ステップ後に残った素材"
 
+#: web/lib/FilmEvent.svelte:66
+msgid "Pictures of this event"
+msgstr "このイベントの写真"
+
 #: web/routes/create/+page.svelte:572
 msgid "Pictures with"
 msgstr "素材の条件"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:173 web/routes/runs/[run_id]/+page.svelte:250
+#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2461,7 +2493,7 @@ msgstr "明るく楽しい雰囲気"
 msgid "Please enter both URL and API key"
 msgstr "URLとAPIキーの両方を入力してください"
 
-#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "候補の素材"
@@ -2490,7 +2522,7 @@ msgstr "画像を準備"
 msgid "Prepare selected clips"
 msgstr "選択したクリップを準備"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:181
 msgid "Prepare the library after the film (hours)"
 msgstr "動画の後にライブラリを準備 (時間)"
 
@@ -2555,7 +2587,7 @@ msgstr "プライバシーモード: すべての素材をぼかし、名前を�
 msgid "Processed"
 msgstr "処理済み"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:227
 msgid "Producers"
 msgstr "プロデューサー"
 
@@ -2563,11 +2595,11 @@ msgstr "プロデューサー"
 msgid "Progress"
 msgstr "進行状況"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:162 web/lib/settingLabels.ts:206
 msgid "Provider"
 msgstr "プロバイダー"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:166 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "公開URL"
 
@@ -2672,7 +2704,7 @@ msgstr "この編集から外す"
 msgid "Remove this relationship"
 msgstr "この関係を削除"
 
-#: web/routes/runs/[run_id]/+page.svelte:284
+#: web/routes/runs/[run_id]/+page.svelte:286
 msgid "Removed"
 msgstr "外しました"
 
@@ -2724,12 +2756,12 @@ msgstr "保存済みの画像確認結果を再利用中"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "レポートを確認してからコピーしてください。自動で送信されるものはありません。"
 
-#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:345
+#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:347
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "リビジョン {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:341
+#: web/routes/runs/[run_id]/+page.svelte:343
 msgid "Revisions"
 msgstr "リビジョン"
 
@@ -2742,7 +2774,7 @@ msgstr "役割（候補から選ぶか自由入力）"
 msgid "Ruled out: {statement}"
 msgstr "除外：{statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:366
+#: web/routes/runs/[run_id]/+page.svelte:368
 msgid "Run details"
 msgstr "実行の詳細"
 
@@ -2780,7 +2812,7 @@ msgid "Running the preflight checks..."
 msgstr "事前チェックを実行中..."
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
 msgid "Runs"
 msgstr "実行履歴"
 
@@ -2817,11 +2849,15 @@ msgstr "PNG で保存"
 msgid "Save as SVG"
 msgstr "SVG で保存"
 
+#: web/lib/FilmEvent.svelte:60
+msgid "Save event"
+msgstr "イベントを保存"
+
 #: web/lib/people/GroupsSection.svelte:80
 msgid "Save group"
 msgstr "グループを保存"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:334
 msgid "Save revision"
 msgstr "リビジョンを保存"
 
@@ -2829,7 +2865,7 @@ msgstr "リビジョンを保存"
 msgid "Saved - type a new key to replace it"
 msgstr "保存済み。置き換えるには新しいキーを入力してください"
 
-#: web/routes/runs/[run_id]/+page.svelte:335
+#: web/routes/runs/[run_id]/+page.svelte:337
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "リビジョン {number} として保存しました。"
@@ -2862,10 +2898,14 @@ msgstr "ここに保存されていますが、{name} で復号できません�
 msgid "Saved to the database"
 msgstr "データベースに保存しました"
 
-#: web/routes/runs/[run_id]/+page.svelte:367
+#: web/routes/runs/[run_id]/+page.svelte:369
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "保存先：{output_path}"
+
+#: web/lib/FilmEvent.svelte:30
+msgid "Saved. Render the film again to use it."
+msgstr "保存しました。反映するには動画を再レンダリングしてください。"
 
 #: web/lib/settingLabels.ts:54
 msgid "Scale mode"
@@ -2883,7 +2923,7 @@ msgstr "スケジュール"
 msgid "Schema"
 msgstr "スキーマ"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:170
 msgid "Scope"
 msgstr "スコープ"
 
@@ -2926,7 +2966,7 @@ msgstr "サーバー"
 msgid "Server URL"
 msgstr "サーバーURL"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:163
 msgid "Session length (hours)"
 msgstr "セッションの長さ（時間）"
 
@@ -2953,7 +2993,7 @@ msgstr "共有可能"
 msgid "Sharing level"
 msgstr "共有レベル"
 
-#: web/routes/runs/[run_id]/+page.svelte:226
+#: web/routes/runs/[run_id]/+page.svelte:228
 msgid "Show"
 msgstr "表示"
 
@@ -2970,7 +3010,7 @@ msgstr "もっと見る"
 msgid "Sign in"
 msgstr "サインイン"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:171
 msgid "Sign in automatically"
 msgstr "自動でサインイン"
 
@@ -3038,7 +3078,7 @@ msgstr "南"
 msgid "Special day"
 msgstr "特別な日"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:188
 msgid "Special days per year"
 msgstr "年間の特別な日の数"
 
@@ -3070,11 +3110,11 @@ msgstr "状態"
 msgid "Still"
 msgstr "静止画"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:153
 msgid "Stills"
 msgstr "静止画"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:355
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "ムービーを保存する前に停止しました。元の編集結果は「実行履歴」の、その編集を行った実行に保存されています。"
 
@@ -3082,7 +3122,7 @@ msgstr "ムービーを保存する前に停止しました。元の編集結果
 msgid "Stopped."
 msgstr "停止しました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:243
+#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
 msgid "Stories"
 msgstr "ストーリー"
 
@@ -3090,7 +3130,7 @@ msgstr "ストーリー"
 msgid "Streaming video assembly..."
 msgstr "動画をストリーミングで組み立て中…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:220
 msgid "Strict sharing"
 msgstr "厳格な共有"
 
@@ -3127,7 +3167,7 @@ msgstr "夏"
 msgid "Supporting"
 msgstr "補助的"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:290
 msgid "Swapped"
 msgstr "差し替え"
 
@@ -3217,12 +3257,16 @@ msgstr ""
 "環境変数が最優先され、次に "
 "config.yaml、次にここでの保存内容、最後に既定値が使われます。先の2つのいずれかで設定されている項目はグレー表示になります。ラベルに示された場所で変更してください。"
 
+#: web/lib/FilmEvent.svelte:38
+msgid "The event could not be saved."
+msgstr "イベントを保存できませんでした。"
+
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "ファイルはこのブラウザ内で作成されます。何もアップロードされません。"
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:188
-#: web/routes/runs/[run_id]/+page.svelte:181
+#: web/routes/runs/[run_id]/+page.svelte:182
 msgid "The film"
 msgstr "ムービー"
 
@@ -3329,7 +3373,7 @@ msgstr "レンダリングを開始できませんでした。"
 msgid "The report could not be loaded."
 msgstr "レポートを読み込めませんでした。"
 
-#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:98
+#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:99
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "リビジョンを保存できませんでした。"
@@ -3362,7 +3406,7 @@ msgstr "これらの人物は直近2件の人物思い出に登場していま�
 msgid "Thin"
 msgstr "使える素材が少なめ"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:219
 msgid "Thin model layer"
 msgstr "薄いモデルレイヤー"
 
@@ -3407,7 +3451,7 @@ msgid "Time not known yet"
 msgstr "時間はまだ不明"
 
 #: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:225
 msgid "Timeout (seconds)"
 msgstr "タイムアウト（秒）"
 
@@ -3479,7 +3523,7 @@ msgstr "旅行の検出に失敗しました。"
 msgid "Trips"
 msgstr "旅行"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:177
 msgid "Trusted proxies"
 msgstr "信頼するプロキシ"
 
@@ -3500,7 +3544,7 @@ msgstr "オンにしました。もう一度編集すると使われます。"
 msgid "Undecided at {stage}: {reason}"
 msgstr "{stage}で未決定: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -3582,11 +3626,11 @@ msgstr "代わりにこの素材を使う"
 msgid "Use this track"
 msgstr "この曲を使う"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:175
 msgid "User header"
 msgstr "ユーザーヘッダー"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "ユーザー名"
 
@@ -3602,8 +3646,8 @@ msgstr "選んだ素材のタイミングを検証中"
 msgid "Verdict"
 msgstr "判定"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:260
-#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
+#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "動画"
 
@@ -3619,7 +3663,7 @@ msgstr "動画キャッシュの保持期間（日）"
 msgid "Video cache size (GB)"
 msgstr "動画キャッシュのサイズ（GB）"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:152
 msgid "Videos"
 msgstr "動画"
 
@@ -3628,17 +3672,17 @@ msgstr "動画"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "取得するには長すぎる、または長さのない動画: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:174
+#: web/routes/runs/[run_id]/+page.svelte:175
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "動画: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:218
+#: web/routes/runs/[run_id]/+page.svelte:220
 msgid "View"
 msgstr "表示"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:187
+#: web/routes/runs/[run_id]/+page.svelte:188
 msgid "View in Immich"
 msgstr "Immich で見る"
 
@@ -3663,6 +3707,11 @@ msgstr "{provider} のバッチを待機中：プロンプト {count} 件、{tim
 #: web/lib/SettingsChecks.svelte:20
 msgid "Warning"
 msgstr "警告"
+
+#: web/lib/FilmEvent.svelte:54
+#, python-brace-format
+msgid "Was this {name}?"
+msgstr "これは{name}でしたか?"
 
 #: web/routes/login/+page.svelte:53
 msgid "Watch your memories again, in films you can make your own."
@@ -3702,6 +3751,10 @@ msgstr "いつ"
 #: web/lib/AskPanel.svelte:27
 msgid "Where"
 msgstr "どこ"
+
+#: web/lib/FilmEvent.svelte:58
+msgid "Where it was found"
+msgstr "見つかった場所"
 
 #: web/lib/RenderPanel.svelte:226
 msgid "White"
@@ -3753,11 +3806,11 @@ msgstr "冬"
 msgid "With"
 msgstr "相手"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:229
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:230
 msgid "WordNet URL"
 msgstr "WordNet URL"
 
@@ -3789,6 +3842,10 @@ msgstr "遡る年数（空欄の場合はすべて）"
 #: web/routes/create/+page.svelte:438
 msgid "Years to span"
 msgstr "対象とする年数"
+
+#: web/lib/FilmEvent.svelte:55
+msgid "Yes"
+msgstr "はい"
 
 #: web/lib/ShotInspector.svelte:105
 msgid "You added it from the pool."
@@ -3838,7 +3895,7 @@ msgstr "ヌード検出器がそのモーションクリップに反応しまし
 msgid "a trip waits {days} days after it ends"
 msgstr "旅行は終わってから {days} 日待ちます"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:177
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "ムービーの長さは約{film}"
@@ -4343,12 +4400,12 @@ msgstr "{a}は{b}の双子です"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}は{b}のおじです"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:176
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "素材と動画で{content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:324
+#: web/routes/runs/[run_id]/+page.svelte:326
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}：すべて収めるため、ムービーが予定の{budget}より長くなります"

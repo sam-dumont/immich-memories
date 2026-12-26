@@ -10,6 +10,7 @@ from immich_memories.api.models import (
     Asset,
     AssetType,
     MetadataSearchResult,
+    Place,
     TimeBucket,
 )
 from immich_memories.timeperiod import within
@@ -89,6 +90,7 @@ class SearchService:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         """Search assets by metadata; `ocr` keeps those whose recognised text holds it."""
         payload: dict = {
@@ -114,8 +116,7 @@ class SearchService:
             payload["takenBefore"] = _api_datetime(padded or taken_before, inclusive_end=True)
         if updated_after:
             payload["updatedAfter"] = _api_datetime(updated_after)
-        if ocr:
-            payload["ocr"] = ocr
+        payload |= {name: said for name, said in (("ocr", ocr), ("model", camera_model)) if said}
 
         data = await self._request("POST", "/search/metadata", json=payload)
         result = MetadataSearchResult(**data)
@@ -127,6 +128,12 @@ class SearchService:
                 if within(asset.local_taken_at, after_clock, before_clock)
             ]
         return result
+
+    async def search_places(self, name: str) -> list[Place]:
+        """Places whose name looks like this one, from Immich's own list: nothing is asked of
+        the internet."""
+        rows = await self._request("GET", "/search/places", params={"name": name})
+        return [Place(**row) for row in rows] if isinstance(rows, list) else []
 
     async def count_assets_with_people(
         self,

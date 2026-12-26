@@ -583,6 +583,7 @@ def run_pipeline_and_generate(
     album_name = album or config.upload.album_name
     person_name = resolved.person_name
 
+    from immich_memories.analysis.events.film import event_reader
     from immich_memories.titles.film_stories import read_film_stories
     from immich_memories.titles.film_subtitle import subtitle_reader
     from immich_memories.titles.film_title import resolve_film_title
@@ -609,6 +610,7 @@ def run_pipeline_and_generate(
         album_lookup=album_of_the_cut,
         stories=read_film_stories(_attempt_dir_of(pipeline_result)),
         subtitle_reader=subtitle_reader(config, _attempt_dir_of(pipeline_result)),
+        event=event_reader(selected_clips, photo_assets, config, client, privacy_mode),
     )
     _keep_cut_titles(
         pipeline_result, resolved_title, resolved_subtitle, title_source, resolved.preset_params

@@ -20,6 +20,7 @@ from immich_memories.api.models import (
     MetadataSearchResult,
     PeopleAccess,
     Person,
+    Place,
     ServerInfo,
     Stack,
     TimeBucket,
@@ -185,6 +186,9 @@ class SyncImmichClient:
     def get_person_by_name(self, name: str) -> Person | None:
         return self._run(self._async_client.get_person_by_name(name))
 
+    def search_places(self, name: str) -> list[Place]:
+        return self._run(self._async_client.search_places(name))
+
     def search_people_by_name(self, name: str) -> list[Person]:
         """People whose name Immich's person search matches (`PersonService`)."""
         return self._run(self._async_client.search_people_by_name(name))
@@ -260,6 +264,7 @@ class SyncImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return self._run(
             self._async_client.search_metadata(
@@ -271,6 +276,7 @@ class SyncImmichClient:
                 page=page,
                 size=size,
                 ocr=ocr,
+                camera_model=camera_model,
             )
         )
 

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.config import Config
 from immich_memories.config.models.automation import TripsConfig
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.clip_caption import captions_for_timeline
@@ -43,16 +44,16 @@ class TestPlaceShowsOnChange:
         library = Library()
         # The home-country lookup is an Immich reverse-geocode request, not a history scan.
         monkeypatch.setattr("immich_memories.generate_captions.known_home_country", lambda _: "BE")
+        config = Config()
+        config.database.url = f"sqlite:///{tmp_path / 'store.db'}"
+        config.trips = TripsConfig(homebase_latitude=50.843, homebase_longitude=4.362)
+        config.title_screens.locale = "en"
         params = SimpleNamespace(
             add_place_overlay=True,
             privacy_mode=False,
             film_places=None,
             client=library,
-            config=SimpleNamespace(
-                cache=SimpleNamespace(cache_path=tmp_path),
-                trips=TripsConfig(homebase_latitude=50.843, homebase_longitude=4.362),
-                title_screens=SimpleNamespace(locale="en"),
-            ),
+            config=config,
         )
         clips = [_clip("2025-08-01", "Brussels, Belgium")] * 2
         clips[0].latitude, clips[0].longitude = 50.843, 4.362

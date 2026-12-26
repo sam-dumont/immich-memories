@@ -24,6 +24,7 @@ gets the prompts.
 | `inference.facts_base_url` | preparation, when set; generated music with stem separation; config load | picture previews and up to eight sampled frames per video or Live Photo companion; the generated WAV mix to `/audio/stems`; a GET `/health` at config load | unset: the app runs these locally |
 | `render.worker_base_url` | rendering on another box | Immich URL, primary API key and every partner key needed by the cut; account routes, asset IDs, selected intervals and Live Photo material; person names, title/subtitle, dates, preset and timing metadata, audio categories/emotions, home coordinates, output/title options, the place name and caption of each shot, the names and coordinates of the stops on a trip's opening map, and the `network.map_tiles` switch. In privacy mode the place names and stops are the invented ones | unset: renders here; the worker fetches map tiles itself when they are on, and never geocodes |
 | `nominatim.openstreetmap.org`, or your `network.geocoding_url` | `network.geocoding: true` | each trip's centre, and the coordinates of the pictures in the film's own window, home included, rounded to about a kilometre, once per place ever | off |
+| `html.duckduckgo.com`, then up to four public pages it finds | `network.event_search: duckduckgo` | the date, up to three places away from home, the sport the pictures show, and up to three event words or distances read on signs; the pages get an ordinary request. Up to three questions per outing, once, answers kept in the store ([details](../privacy.md#event-search)) | off |
 | `api.github.com` | **Check for updates** in Settings, `immich-memories version --check`, or `updates.check_daily: true` (at most once a day) | one anonymous `GET` of the public release list. No account, no install id, no version and no setting go with it, and the user agent is just `immich-memories`. The running version is compared locally | off: nothing goes out until you ask |
 | `survey.dropbars.be` | you open the [survey](../survey.md) link in your browser and press **Send**; the app itself makes no request | the page load carries your version, interface and setup ranges in its address, which the server does not log; **Send** adds the answers you chose. The server stores them with the day, and no IP address, headers or cookies | off: the app only prints or shows the link, and `DO_NOT_TRACK=1`, `IMMICH_MEMORIES_NO_SURVEY=1` or `immich-memories survey --never` stop the invitations |
 | `server.arcgisonline.com` | `network.map_tiles: true` | tile requests over the trip area and your home base | off |
@@ -41,8 +42,8 @@ gets the prompts.
 The trip prompt also has room for a country and up to 20 object labels; the film-title caller
 leaves both empty.
 
-`preflight`'s **Outside call** rows cover geocoding and map tiles only, naming their configured
-destinations. No rows means those two switches are off; it is not a complete egress audit.
+`preflight`'s **Outside call** rows cover geocoding, map tiles and event search only, naming their
+destinations. No rows means those three switches are off; it is not a complete egress audit.
 The service probes above can still contact remote endpoints.
 
 The app and inference service disable Hugging Face Hub telemetry before imports, including its

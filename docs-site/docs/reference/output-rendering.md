@@ -329,6 +329,7 @@ as **Title From**:
 | `override` | what you typed: `--title`, or your edit in the web UI |
 | `album` | the album's name, for an album film or a trip made from an album |
 | `occasion` | a holiday's name, or the special-day catalogue's title in a film of the same language |
+| `event` | the race, festival or fair the film shows, read from [its signs](../make/titles-maps-music.md#races-festivals-and-other-events) or named by you |
 | `model` | what the title reader wrote |
 | `place` | a trip title, built from where it went |
 | `fallback` | the app's own: the period, the people, the birthday, the day across the years |

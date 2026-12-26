@@ -180,6 +180,28 @@ already named by its own pictures is not replaced by a broader label from the tr
 point. The [output reference](../reference/output-rendering.md) has the exact distances and
 shares.
 
+## Races, festivals and other events
+
+A film of one outing is titled after its event when the pictures say which one it was: "Ålesund
+Night Trail · 2025". The app reads the text Immich found on signs (Immich 2.2 or later). One clear
+sign is enough to ask you "Was this ...?", and so is a start or finish sign that names two places. The
+name goes in a film without asking when at least three of your own pictures carry it, over more than ten
+minutes, or when a [search](../run/privacy.md#event-search) proves it. A banner alone never names an
+event, and a friend's forwarded picture is no proof you were there. The name goes in
+the title. In a longer film it takes the town's place in the caption of the event's pictures.
+Trips, albums, people and calendar periods keep their own titles.
+
+A name counts for the whole outing: pictures close in time and place belong to it,
+the dinner afterwards doesn't. The name is kept in the store, so later films read it from there.
+
+The finished film's page has an **Event** field. Correct the name there, clear it, or take out a
+picture that isn't part of it. When the app isn't sure, it asks "Was this ...?" and leaves the
+name out of every film until you say yes. Your answer is never overwritten. Render the film again
+to use it.
+
+When the signs don't settle it, the app can [look it up](../run/privacy.md#event-search). That is
+off by default.
+
 ## The map fly-over
 
 Trip maps are off by default. Enable them when you want an animated route and are comfortable requesting satellite tiles from an outside provider:

@@ -23,6 +23,7 @@ from immich_memories.web import (
     render_capabilities,
     roster,
     run_album,
+    run_event,
     run_label,
     run_upload,
     runs,
@@ -78,6 +79,7 @@ def mount_web(app: FastAPI, *, client_dir: Path = BUILT_CLIENT) -> None:
     app.include_router(run_upload.router)
     app.include_router(run_label.router)
     app.include_router(run_album.router)
+    app.include_router(run_event.router)
     # The same builder `immich-memories report` prints from, typed for the client (#1428).
     app.include_router(report_api.router)
     app.include_router(cut.router)

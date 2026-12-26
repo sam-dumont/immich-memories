@@ -4,12 +4,13 @@ scheduled job may still reach the local one."""
 from pathlib import Path
 
 from immich_memories.config import Config
-from immich_memories.config.models.network import GEOCODING_HOST, MAP_TILE_HOST
+from immich_memories.config.models.network import EVENT_SEARCH_HOST, GEOCODING_HOST, MAP_TILE_HOST
 from immich_memories.preflight import CheckResult, CheckStatus
 
 _OUTSIDE_CALLS = (
     ("geocoding", GEOCODING_HOST, "district, trip and place names in the film's language"),
     ("map_tiles", MAP_TILE_HOST, "the trip fly-over, the static map and location cards"),
+    ("event_search", EVENT_SEARCH_HOST, "a race's or festival's name, and the pages it finds"),
 )
 
 
@@ -25,10 +26,10 @@ def outside_call_checks(config: Config) -> list[CheckResult]:
             name=f"Outside call: {switch}",
             status=CheckStatus.WARNING,
             message=f"{hosts.get(switch) or host} will be contacted for {bought}",
-            details=f"Set network.{switch}: false to keep this run on your own network",
+            details=f"Set network.{switch}: {'off' if switch == 'event_search' else 'false'} to keep this run on your own network",
         )
         for switch, host, bought in _OUTSIDE_CALLS
-        if getattr(config.network, switch)
+        if getattr(config.network, switch) not in (False, "off")
     ]
 
 
