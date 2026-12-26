@@ -459,6 +459,10 @@ until it ends `completed`, `failed`, `skipped` or `dry_run`. `run` is null until
 then holds `run_id`, `status`, `created_at`, `completed_at`, `last_phase`, `output_duration_seconds`,
 `delivery_status` and `immich_asset_id`. An unknown id gets **404**.
 
+The `202` never waits for Immich. When Immich is restarting, the accepted run
+[waits up to 15 minutes](../make/automate.md#when-immich-restarts-during-a-film): `state` stays `running`,
+`phase` stays `discovery`, and a second call gets **409**.
+
 Add `?force=true` for a film you're asking for by hand:
 
 ```bash

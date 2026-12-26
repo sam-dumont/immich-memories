@@ -97,7 +97,7 @@ def _open_account(name: str, client: _FakeClient) -> OpenAccount:
 def _patch_open_accounts(monkeypatch, opened: dict[str, OpenAccount]):
     # WHY: the Immich client boundary; two synthetic accounts stand in for the real HTTP
     # opener already tested end to end in test_immich_accounts.py.
-    monkeypatch.setattr(discovery_module, "open_accounts", lambda _immich, _names: opened)
+    monkeypatch.setattr(discovery_module, "open_accounts", lambda _immich, _names, **_watch: opened)
 
 
 def test_asset_counts_and_buckets_are_summed_across_selected_accounts(monkeypatch):
@@ -149,7 +149,7 @@ def test_a_read_failure_on_any_selected_account_fails_discovery(monkeypatch):
 
 
 def test_an_unconfigured_selected_account_fails_before_any_account_is_read(monkeypatch):
-    def _raise(_immich, _names):
+    def _raise(_immich, _names, **_watch):
         raise AccountUnavailable("Immich account 'partner' is not configured")
 
     monkeypatch.setattr(discovery_module, "open_accounts", _raise)
@@ -169,7 +169,7 @@ def test_default_accounts_reads_the_primary_alone(monkeypatch):
     )
     seen_names = {}
 
-    def _open(_immich, names):
+    def _open(_immich, names, **_watch):
         seen_names["names"] = tuple(names)
         return {"primary": _open_account("primary", primary)}
 

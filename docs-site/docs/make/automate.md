@@ -183,6 +183,8 @@ If Immich is still away after 15 minutes:
 
 One file Immich can't serve is not an outage: that shot leaves the film, and the film is made.
 
+The start of an automatic run waits the same way. If Immich is restarting when the nightly begins, the run waits up to 15 minutes, then checks the connection and picks its film. If Immich isn't back by then, the attempt ends `failed`, nothing counts as made and the next night tries again. Only an address that has answered automation before is waited for: a mistyped one, or a refused key, still fails at once. So do `preflight`, `auto suggest` and `auto run --dry-run`.
+
 ## Trigger it over HTTP
 
 [The trigger API](../reference/automation-contract.md#trigger-it-over-http) is for Home Assistant, shortcuts or another scheduler. It asks automation to choose a memory; it does not film whichever album caused the trigger. Add `?force=true` when you're asking for a film by hand: it skips the cooldown and doesn't push back the next scheduled film.

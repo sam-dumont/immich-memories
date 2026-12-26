@@ -6,8 +6,9 @@ Immich tells the two apart: Immich answers it, and the file is the problem; it d
 every thread of the run waits on the same check until Immich is back or the limit is reached.
 A 404 or a damaged file never gets here: Immich answered about that file.
 
-Clients carry a watch only while they serve a run (`SyncImmichClient.ride_out_outages`), so a
-settings page or a preflight still fails at once.
+Clients carry a watch only while they serve a run (`SyncImmichClient.ride_out_outages`) or the
+start of an automatic one (`automation/start_outage.py`), so a settings page or a preflight still
+fails at once.
 """
 
 from __future__ import annotations
@@ -105,7 +106,7 @@ class OutageWatch:
         with self._lock:
             self._heard.add(server)
 
-    def _worth_waiting_for(self, server: str) -> bool:
+    def worth_waiting_for(self, server: str) -> bool:
         """A cut's Immich that never answered is a wrong address as likely as a restart, and
         nothing is lost by saying so at once. A render has a finished cut to lose."""
         with self._lock:
@@ -255,7 +256,7 @@ class OutageRequest:
 
     async def again(self, *, refused: bool) -> bool:
         """Whether to send the request again, after waiting for Immich when it is away."""
-        if not self.watch._worth_waiting_for(self.server):  # noqa: SLF001
+        if not self.watch.worth_waiting_for(self.server):
             return False
         back = await self.watch._comes_back(self, refused=refused)  # noqa: SLF001
         if back is None:
