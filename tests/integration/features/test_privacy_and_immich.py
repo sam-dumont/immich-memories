@@ -18,6 +18,7 @@ import pytest
 
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap, UserHome, basic_config, film_facts
+from tests.integration.features.cuts import picture_of, story_of
 from tests.integration.features.immich_server import LibraryServer
 from tests.integration.features.library import (
     DEPARTURE_DAY,
@@ -27,6 +28,7 @@ from tests.integration.features.library import (
     render,
     shipped_on,
 )
+from tests.integration.privacy_waves import left_of_waves, waves
 
 # Low enough to survive the privacy murmur, and well into the band consonants live in.
 _VOICE_LOW_HZ, _VOICE_HIGH_HZ = 150, 1500
@@ -90,7 +92,9 @@ def _level_db(film: Path, band: str) -> float:
     return float(re.findall(r"RMS level dB: (-?[\d.]+|-inf)", printed)[-1])
 
 
-def _picture(film: Path, at_seconds: float, *, blur_sigma: float = 0) -> np.ndarray:
+def _picture(
+    film: Path, at_seconds: float, *, blur_sigma: float = 0, crop: str = "iw:ih*0.7:0:ih*0.15"
+) -> np.ndarray:
     """The picture area (caption bands cropped off) of one frame, as grey levels."""
     blur = f"gblur=sigma={blur_sigma}," if blur_sigma else ""
     raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
@@ -105,7 +109,7 @@ def _picture(film: Path, at_seconds: float, *, blur_sigma: float = 0) -> np.ndar
             "-frames:v",
             "1",
             "-vf",
-            f"{blur}crop=iw:ih*0.7:0:ih*0.15,format=gray",
+            f"{blur}crop={crop},format=gray",
             "-f",
             "rawvideo",
             "-",
@@ -189,6 +193,60 @@ def test_privacy_mode_blurs_every_picture_in_the_encoded_film(private_film: Priv
         to_blurred = float(((private - blurred) ** 2).mean())
         # Every shot reads as a heavy blur of its picture, not as the picture.
         assert to_blurred * 4 < to_original, (at, to_blurred, to_original)
+
+
+def _wave_original(asset_id: str, size: tuple[int, int], seconds: float | None, root: Path) -> Path:
+    """A still, or a clip of `seconds`, of waves as long in the 1280x720 film at any size."""
+    luma = waves(size, 1280 / size[0]).round().astype(np.uint8)
+    target = root / f"{asset_id}.{'jpg' if seconds is None else 'mp4'}"
+    into = (
+        ["-frames:v", "1", "-pix_fmt", "yuvj420p", "-q:v", "2"]
+        if seconds is None
+        else ["-t", str(seconds), "-pix_fmt", "yuv420p", "-c:v", "libx264", "-preset", "ultrafast"]
+    )
+    subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
+        [
+            "ffmpeg", "-v", "error", "-y",
+            "-f", "rawvideo", "-pix_fmt", "gray", "-s", f"{size[0]}x{size[1]}", "-r", "25",
+            "-i", "pipe:0", *(["-vf", "loop=-1:1"] if seconds else []), *into, str(target),
+        ],
+        input=luma.tobytes(), check=True, capture_output=True,
+    )  # fmt: skip
+    return target
+
+
+@pytest.mark.feature("privacy.privacy-mode")
+@_PRIVATE_FILM_IS_FAKE_ONLY
+def test_a_4k_video_is_blurred_as_much_as_the_photos_around_it(
+    fake_immich: FakeImmichServer, outbound_trap: OutboundTrap, tmp_path: Path
+):
+    shipped = shipped_on(DEPARTURE_DAY)
+    originals = {
+        p.asset_id: _wave_original(
+            p.asset_id, (3840, 2160), p.seconds if p.is_video else None, tmp_path
+        )
+        for p in shipped
+    }
+    # Its own home: another one's cache already holds the library's originals.
+    home = UserHome(tmp_path / "home", extra_env=tuple(outbound_trap.env().items()))
+    home.write_config(basic_config(fake_immich.base_url, fake_immich.api_key, home))
+    with fake_immich.serving(originals):
+        run = render(
+            home, *day_args(DEPARTURE_DAY), "--privacy-mode", "--no-add-date", "--no-add-place"
+        )
+
+    facts = film_facts(run.film)
+    assert (facts.width, facts.height) == (1280, 720)
+    shots = story_of(home, run.run_id)
+    left: dict[bool, list[float]] = {True: [], False: []}
+    for shot in shots:
+        frame = _picture(run.film, shot.middle, crop="iw:ih").reshape(720, 1280)
+        left[picture_of(shot).is_video].append(left_of_waves(frame))
+    assert left[True] and left[False], shots
+    # A photo moves a little closer while it shows, which leaves it slightly more.
+    photos = sum(left[False]) / len(left[False])
+    assert 0.3 < photos < 0.75, left
+    assert left[True] == pytest.approx([photos] * len(left[True]), rel=0.25), left
 
 
 @pytest.mark.feature("privacy.privacy-mode")

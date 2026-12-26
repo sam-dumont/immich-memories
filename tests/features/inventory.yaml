@@ -720,6 +720,7 @@ features:
     covers: ["cli:generate --privacy-mode"]
     tests:
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_blurs_every_picture_in_the_encoded_film
+      - tests/integration/features/test_privacy_and_immich.py::test_a_4k_video_is_blurred_as_much_as_the_photos_around_it
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_scrambles_speech_into_a_low_murmur
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_moves_the_places_the_film_names
   # Split from privacy.privacy-mode: the fixture library's scripted editor titles films by date,
