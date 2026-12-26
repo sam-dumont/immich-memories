@@ -15,6 +15,10 @@ two things are left to settle:
   Where claps sound on both eighths the snare band can't tell them apart, and a stomp that
   lands behind its clap is read further after it (`_ask_a_late_kick`).
 
+The beats are the drums' alone. Which of them opens the bar may move by half a bar when the
+song's chords and bass agree that it does (`bar_start`). They are only asked where the song has a
+clear beat.
+
 A song without a steady beat, or whose drums fit two places as well, is told apart, and the
 film's cuts leave it alone (`beat_grid.beats_in`).
 """
@@ -26,6 +30,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from immich_memories.audio.audio_hops import HOPS_PER_SECOND, RATE, hop_spectra
+from immich_memories.audio.bar_start import bar_by_harmony
 
 # Where a cut feels the beat: one octave, so a song has one answer.
 _SLOWEST, _FASTEST = 80.0, 160.0
@@ -92,7 +97,12 @@ def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
     if stands_out and np.median(clarity) >= _CLEAR_SONG:
         stretch = np.minimum((beats * clarity.size / attacks.size).astype(int), clarity.size - 1)
         clear = (clarity[stretch] >= _CLEAR_PASSAGE) & ~elsewhere[opening % 4 :: 4]
-    return BeatGrid(beats, float(np.median(np.diff(beats))), opening // 4 % 4, clear)
+    beat = float(np.median(np.diff(beats)))
+    downbeat = opening // 4 % 4
+    if clear.any():
+        # Chords are weighed beat by beat, so only where the beat is heard.
+        downbeat = bar_by_harmony(mono, beats, beat, downbeat)
+    return BeatGrid(beats, beat, downbeat, clear)
 
 
 def _clarity(attacks: np.ndarray, turns: np.ndarray) -> np.ndarray:
