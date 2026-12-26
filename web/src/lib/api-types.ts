@@ -5073,7 +5073,10 @@ export interface operations {
     relabel_run_film_api_v1_runs__run_id__label_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };

@@ -9,6 +9,7 @@ import click
 from immich_memories.api.film_relabel import RelabelStatus
 from immich_memories.cli._helpers import print_error, print_info, print_success, print_warning
 from immich_memories.cli.runs_upload import immich_client
+from immich_memories.operational_warnings import render_warning
 
 _WORDS = {
     RelabelStatus.WRITTEN: "written",
@@ -33,7 +34,7 @@ def _report(result) -> None:
     else:
         print_warning(line)
     for warning in outcome.warnings:
-        print_warning(f"  {warning}")
+        print_warning(f"  {render_warning(warning)}")
 
 
 def _failed(results, every_run: bool) -> bool:
