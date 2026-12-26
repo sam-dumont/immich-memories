@@ -12,6 +12,7 @@ import httpx
 
 from immich_memories.api.models import Asset, AssetFace, Stack
 from immich_memories.api.outage import OutageRequest
+from immich_memories.logging_config import TRIED_AGAIN
 from immich_memories.tracking.timed import timed
 from immich_memories.transient_http import TRANSIENT_STATUS
 
@@ -63,7 +64,13 @@ async def _backing_off(
         except httpx.HTTPError as exc:
             if not _is_transient(exc) or (outage is not None and outage.joins_the_wait()):
                 raise
-            logger.warning("%s failed (%s), retrying in %.0fs", label, type(exc).__name__, backoff)
+            logger.warning(
+                "%s failed (%s), retrying in %.0fs",
+                label,
+                type(exc).__name__,
+                backoff,
+                extra=TRIED_AGAIN,
+            )
             await asyncio.sleep(backoff)
     return await attempt()
 
