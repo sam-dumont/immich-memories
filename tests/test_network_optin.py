@@ -208,10 +208,12 @@ class TestTitleFontsComeFromTheWheel:
     def test_the_map_renderer_finds_the_bundled_montserrat(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        # Loaded first: the module makes its tile client, which contacts nobody by itself.
+        from immich_memories.titles.map_renderer import _get_font
+
         # WHY: same transport, same reason: the map's labels used to download it.
         monkeypatch.setattr("httpx.Client", _refuse)
         monkeypatch.setenv("HOME", str(tmp_path))
-        from immich_memories.titles.map_renderer import _get_font
 
         font = _get_font(24, bold=True)
 
@@ -336,8 +338,8 @@ class TestFontFallbacksWithoutTheCdn:
     def test_the_static_map_greys_out_when_the_tiles_refuse(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # WHY: server.arcgisonline.com again, through staticmap's own client.
-        monkeypatch.setattr("immich_memories.titles.map_renderer.StaticMap.render", _offline)
+        # WHY: server.arcgisonline.com again, through the shared tile client.
+        monkeypatch.setattr("immich_memories.titles.map_renderer.CachedStaticMap.render", _offline)
         from immich_memories.titles.map_renderer import _render_base_map
 
         image, sm = _render_base_map([(41.89, 12.49)], 64, 48)

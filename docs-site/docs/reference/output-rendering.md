@@ -242,7 +242,8 @@ destination, with the same framing at 1080p and 4K.
 
 Tiles come from ArcGIS World Imagery at `server.arcgisonline.com`, no key. One map can need more than 1000
 tiles, depending on the route and the resolution. A box that can't reach the server renders grey frames
-and the run carries on.
+and the run carries on. The same goes for a server that stops answering: a card waits 10 seconds for each silent
+request, and gives up on the map after 12 of them.
 
 ### Map moves
 

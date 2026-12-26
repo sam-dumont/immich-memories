@@ -21,6 +21,13 @@ _OPAQUE_MODES = frozenset({"RGB", "L", "CMYK", "YCbCr"})
 # StaticMap's request policy, kept for every fetch: four at a time, three attempts each.
 _FETCH_THREADS = 4
 _FETCH_ATTEMPTS = 3
+# How long one request may go without hearing from the tile host. This limits silence, not the
+# download: a slow connection keeps its request as long as bytes keep coming. Connecting gets
+# less, because it is counted again for every address the host name has.
+_TILE_TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+# How many requests of a card may time out: three attempts on all four threads. Without it a
+# silent host is waited for once per tile, and a 4K view has hundreds.
+_CARD_TIMEOUTS = _FETCH_ATTEMPTS * _FETCH_THREADS
 # A decoded RGBA tile: what a tile fetched ahead may cost once it is drawn.
 _TILE_PIXEL_BYTES = 256 * 256 * 4
 
@@ -37,7 +44,7 @@ _tile_client = httpx.Client(
 )
 
 
-def _download(url: str, timeout: float | None, headers: dict[str, str]) -> TileResponse:
+def _download(url: str, timeout: httpx.Timeout, headers: dict[str, str]) -> TileResponse:
     response = _tile_client.get(url, timeout=timeout, headers=headers)
     return response.status_code, response.content
 
@@ -67,6 +74,7 @@ class TileCache:
         # Set once the tile host refuses, or a tile fails every attempt: the card stops
         # asking and its frames take the grey fallback instead of hammering the host.
         self.unreachable = False
+        self._timeouts = 0
         self.size = 0
         budget = memory_budget()
         self.limit = min(128 * 2**20, budget.size // 32) if budget else 32 * 2**20
@@ -104,10 +112,7 @@ class TileCache:
         except BaseException as error:
             with self._lock:
                 del self._fetching[url]
-                # A refused connection answers the same a moment later; a reset or a
-                # DNS hiccup may not, so those get the usual attempts.
-                if _refused(error):
-                    self.unreachable = True
+                self._count_failure(error)
             future.set_exception(error)
             raise
         with self._lock:
@@ -119,6 +124,17 @@ class TileCache:
             del self._fetching[url]
         future.set_result(response)
         return response
+
+    def _count_failure(self, error: BaseException) -> None:
+        """Stop asking a host that refuses, or that has let a card's worth of requests time out.
+
+        A refused connection answers the same a moment later; a reset or a DNS hiccup may
+        not, so those get the usual attempts.
+        """
+        if isinstance(error, httpx.TimeoutException):
+            self._timeouts += 1
+        if _refused(error) or self._timeouts >= _CARD_TIMEOUTS:
+            self.unreachable = True
 
     def reserve_ahead(self, url: str) -> bool:
         """Claim room to fetch ``url`` for a coming frame, within the decoded-tile budget."""
@@ -194,7 +210,12 @@ tile_cache = TileCache()
 
 
 class CachedStaticMap(StaticMap):
-    """StaticMap with shared downloaded bytes and decoded tiles across frames."""
+    """StaticMap with shared downloaded bytes, decoded tiles across frames and a time limit."""
+
+    def __init__(self, width: int, height: int, *, url_template: str) -> None:
+        super().__init__(width, height, url_template=url_template)
+        # StaticMap's own default waits forever for a host that accepts and says nothing.
+        self.request_timeout = _TILE_TIMEOUT
 
     def _draw_features(self, image):
         # Pins and labels are drawn after fractional-zoom resizing. Empty features
@@ -203,9 +224,9 @@ class CachedStaticMap(StaticMap):
             super()._draw_features(image)
 
     def get(self, url: str, **kwargs):
-        """Fetch through the download cache on a kept-alive connection, same request options."""
+        """Fetch through the download cache on a kept-alive connection, under the time limit."""
         return tile_cache.fetch(
-            url, lambda: _download(url, kwargs.get("timeout"), kwargs.get("headers") or {})
+            url, lambda: _download(url, self.request_timeout, kwargs.get("headers") or {})
         )
 
     def tile_urls(self, lon: float, lat: float, zoom: int) -> list[str]:
@@ -272,10 +293,7 @@ class CachedStaticMap(StaticMap):
         raise RuntimeError(f"could not download {len(missing)} tiles")
 
     def _fetch_tiles(self, pool, image, missing):
-        futures = [
-            pool.submit(self.get, tile[2], timeout=self.request_timeout, headers=self.headers)
-            for tile in missing
-        ]
+        futures = [pool.submit(self.get, tile[2], headers=self.headers) for tile in missing]
         failed = []
         for tile, future in zip(missing, futures, strict=True):
             try:
@@ -325,9 +343,7 @@ class TilePrefetcher:
             if attempt and renderer.delay_between_retries:
                 time.sleep(renderer.delay_between_retries)
             try:
-                status, _ = renderer.get(
-                    url, timeout=renderer.request_timeout, headers=renderer.headers
-                )
+                status, _ = renderer.get(url, headers=renderer.headers)
             except Exception:  # noqa: BLE001
                 # A failed request is retried, like a frame's own fetch.
                 status = None
