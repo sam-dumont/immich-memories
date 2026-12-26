@@ -1627,6 +1627,8 @@ src/immich_memories/
 ├── planning/                   # Media-aware duration planning
 │   ├── auto_duration.py        # decide_memory_duration(): Auto length fitted to discovered media, CLI and UI;
 │   │                           # a day's capacity is its distinct shots (`distinct_shots.py`), no flat per-day cap
+│   ├── event_shots.py          # How many shots one event holds: close pictures count when their thumbhash differs
+│   ├── one_event.py            # is_one_event(): a special day, or an album of one day or two in a row
 │   ├── distinct_shots.py       # is_new_shot()/distinct_shots(): the one rule for a further frame counting as
 │   │                           # its own shot, shared by auto_duration's capacity and the depth fill's admission
 │   └── memory_length.py        # default_duration_for_type(): the length a memory type asks for, one resolver for every surface

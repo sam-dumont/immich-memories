@@ -150,6 +150,8 @@ class GenerationParams:
 
     # Duration budget for unified photo+video selection
     target_duration_seconds: float | None = None
+    # The maps' own time on top of that (`planning.auto_duration.map_seconds`).
+    map_seconds: float = 0.0
     timeline_plan: TimelinePlan | None = None
     editorial_render_timing: dict | None = None
     # Selected sources preparation could not render, which left the film (#2679).

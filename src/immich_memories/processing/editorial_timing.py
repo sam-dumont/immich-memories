@@ -6,7 +6,7 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -64,9 +64,10 @@ class EditorialTimingPolicy:
     title_settings_json: str
     transition: str
     transition_duration: float
+    map_seconds: float = 0.0
 
     def __post_init__(self) -> None:
-        for value in (self.target_seconds, self.transition_duration):
+        for value in (self.target_seconds, self.transition_duration, self.map_seconds):
             if isinstance(value, bool) or not math.isfinite(value) or value < 0:
                 raise ValueError("Editorial timing must be finite and nonnegative")
         if self.target_seconds == 0 or self.transition not in {
@@ -80,7 +81,7 @@ class EditorialTimingPolicy:
         _validate_title_options(json.loads(self.title_settings_json))
 
     def as_dict(self) -> dict:
-        return {**asdict(self), "version": _VERSION}
+        return _without_empty_maps({**asdict(self), "version": _VERSION})
 
     def selection_budget(self, assets: Mapping, *, expected_clip_duration: float = 4.0) -> float:
         """Fund story slots before picking; selected dates refine the divider reserve later."""
@@ -118,7 +119,7 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         )
-        return finalize_selected_timeline(
+        timeline = finalize_selected_timeline(
             preliminary,
             selected,
             selected_duration=(
@@ -131,12 +132,17 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         )
+        return replace(timeline, map_seconds=self.map_seconds)
+
+
+def _without_empty_maps(value: dict) -> dict:
+    """A film with no map time saves the timing it did before the field existed: cuts already
+    saved still match it, and a render worker of an older version still reads it."""
+    return {key: item for key, item in value.items() if key != "map_seconds" or item}
 
 
 def timing_policy_for_params(params: GenerationParams) -> EditorialTimingPolicy:
     """Build from actual per-run title inputs, without reusing a previously frozen plan."""
-    from dataclasses import replace
-
     from immich_memories.generate_settings import build_title_settings
 
     raw = replace(params, timeline_plan=None)
@@ -152,6 +158,7 @@ def timing_policy_for_params(params: GenerationParams) -> EditorialTimingPolicy:
         ),
         transition=params.transition,
         transition_duration=params.transition_duration,
+        map_seconds=params.map_seconds,
     )
 
 
@@ -166,6 +173,7 @@ def build_editorial_timing_policy(
     memory_preset_params=None,
     transition=None,
     transition_duration=None,
+    map_seconds=0.0,
 ) -> EditorialTimingPolicy:
     """Shared CLI, UI and matrix adapter for the ordinary production title policy."""
     from immich_memories.generate import GenerationParams
@@ -181,6 +189,7 @@ def build_editorial_timing_policy(
             person_name=person_name,
             memory_preset_params=memory_preset_params or {},
             target_duration_seconds=target_seconds,
+            map_seconds=map_seconds,
             transition=config.defaults.transition if transition is None else transition,
             transition_duration=(
                 config.defaults.transition_duration
@@ -194,7 +203,7 @@ def build_editorial_timing_policy(
 def bind_editorial_timeline(
     policy: EditorialTimingPolicy, timeline: TimelinePlan, source_ids: list[str]
 ) -> dict:
-    timeline_dict = asdict(timeline)
+    timeline_dict = _without_empty_maps(asdict(timeline))
     # WHY: this dict round-trips through JSON on disk (render inputs), which has no
     # tuple type. Normalize divider_month_keys to lists here too, so an in-memory
     # binding compares equal to one just read back from a saved cut (#2075).
@@ -233,6 +242,8 @@ def read_editorial_timeline(binding: dict) -> TimelinePlan:
     if (
         not math.isfinite(timeline.transition_budget)
         or timeline.transition_budget < 0
+        or not math.isfinite(timeline.map_seconds)
+        or timeline.map_seconds < 0
         or not math.isclose(
             timeline.content_budget,
             max(0, timeline.target_duration - timeline.title_budget) + timeline.transition_budget,
