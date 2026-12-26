@@ -491,6 +491,10 @@ EXPORT_REPLACED = (
     "a suspected edited export (no camera make, a name no camera writes): "
     "footage of its moment took its place"
 )
+EXPORT_NO_VOICE = (
+    "a suspected edited export, the only shot its year had: no other picture of the year could "
+    "take its place, and a saved clip never speaks for a year"
+)
 EXPORT_WOULD_OPEN = "a suspected edited export, and the film would open on it"
 EDITED_EXPORTS_STAGE = "edited-exports"
 
@@ -502,7 +506,9 @@ def demote_edited_exports(
     replacements_for: Callable[[Mapping[str, Any]], Sequence[tuple[str, Mapping[str, Any]]]],
     admits: Admits,
     era_of: Callable[[str], str | None] | None = None,
-) -> None:
+    pictures_of_era: Callable[[Mapping[str, Any]], Sequence[Mapping[str, Any]]] = lambda _c: (),
+    owner_required: Collection[str] = (),
+) -> dict[str, dict]:
     """A suspected edited export keeps its slot only when nothing else can fill it (#2783).
 
     Its metadata says an app made it (`corpus.name_filter.edited_export_suspect`), which is a
@@ -512,32 +518,75 @@ def demote_edited_exports(
     never opens on one. A starred shot is the owner's answer and stays.
 
     `era_of` is the partition the film promises a voice to (`film.intent.voiced_era_of`), None
-    when it promises none. A saved clip beats a missing year: a partition's only shot stays,
-    even at the opening, and comes back when the film can't hold what replaced it.
+    when it promises none. A suspect is never a partition's voice: nothing the app reads tells a
+    recorded video game from a clip a relative sent. Any admitted picture of the partition
+    (`pictures_of_era`) comes before it, and with none the partition is left out. Those
+    partitions are returned with the suspect each one lost. A shot the owner required stays.
     """
     replaced: dict[str, dict | None] = {}
-    for carrier in [c for c in run.carriers if c.get("edited_export") and not c.get("favourite")]:
-        shown = {c["asset_id"] for c in run.carriers}
+    voices: dict[str, dict] = {}
+    for carrier in [c for c in run.carriers if _suspect(c)]:
         rest = [c for c in run.carriers if c is not carrier]
-        for _rung, unit in replacements_for(carrier):
-            if unit.get("asset_id") in shown or unit.get("edited_export"):
-                continue
-            row = (
-                {key: carrier[key] for key in _share.STORY_CONTEXT_KEYS if key in carrier}
-                | dict(unit)
-                | {"replaces_edited_export": carrier["asset_id"]}
-            )
-            if not admits(row, rest):
-                continue
+        era = _voiced_by_a_suspect(carrier, rest, era_of)
+        offers = [unit for _rung, unit in replacements_for(carrier)]
+        if era is not None:
+            offers.extend(pictures_of_era(carrier))
+        row = _footage_for(carrier, offers, rest, admits)
+        if row is not None:
             run.carriers[run.carriers.index(carrier)] = row
-            run.cut_carriers.append(
-                carrier | {"reason": EXPORT_REPLACED, "review_stage": EDITED_EXPORTS_STAGE}
-            )
             replaced[row["asset_id"]] = carrier
-            break
+        elif era is None or carrier["asset_id"] in owner_required:
+            continue
+        else:
+            run.carriers.remove(carrier)
+        if era is not None:
+            voices[era] = carrier
+        reason = EXPORT_REPLACED if row is not None else EXPORT_NO_VOICE
+        run.cut_carriers.append(carrier | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE})
     run.carriers.sort(key=itemgetter("taken"))
     _drop_suspects_at_the_opening(run, era_of)
-    _settle_replacements(run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=era_of)
+    # No partition here: a suspect does not come back when the film can't hold its replacement.
+    _settle_replacements(run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=None)
+    shown = {era_of(str(c["taken"])) for c in run.carriers} if era_of else set()
+    return {era: carrier for era, carrier in voices.items() if era not in shown}
+
+
+def _suspect(carrier: Mapping[str, Any]) -> bool:
+    return bool(carrier.get("edited_export")) and not carrier.get("favourite")
+
+
+def _voiced_by_a_suspect(
+    carrier: Mapping[str, Any],
+    rest: Sequence[Mapping[str, Any]],
+    era_of: Callable[[str], str | None] | None,
+) -> str | None:
+    """The promised partition that has nothing but suspects in the cut, this one among them."""
+    if era_of is None or (era := era_of(str(carrier["taken"]))) is None:
+        return None
+    real = any(not _suspect(c) and era_of(str(c["taken"])) == era for c in rest)
+    return None if real else era
+
+
+def _footage_for(
+    carrier: Mapping[str, Any],
+    offers: Sequence[Mapping[str, Any]],
+    rest: Sequence[Mapping[str, Any]],
+    admits: Admits,
+) -> dict[str, Any] | None:
+    """The first offer that is no suspect and that the film admits in this suspect's place."""
+    seen = {c["asset_id"] for c in (*rest, carrier)}
+    for unit in offers:
+        if unit.get("asset_id") in seen or unit.get("edited_export"):
+            continue
+        seen.add(unit["asset_id"])
+        row = (
+            {key: carrier[key] for key in _share.STORY_CONTEXT_KEYS if key in carrier}
+            | dict(unit)
+            | {"replaces_edited_export": carrier["asset_id"]}
+        )
+        if admits(row, rest):
+            return row
+    return None
 
 
 def _drop_suspects_at_the_opening(run: PlanRun, era_of: Callable[[str], str | None] | None) -> None:

@@ -26,6 +26,7 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
 )
 from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still_floor
+from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
 from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
     RulesDraft,
@@ -52,7 +53,11 @@ from immich_memories.analysis.selection.final_hash_review import (
 )
 from immich_memories.analysis.selection.lookalike import hash_pair_relation
 from immich_memories.analysis.selection.picture_admission import picture_admission, shows_life
-from immich_memories.analysis.selection.replacement_pool import alternatives_pool, period_rows
+from immich_memories.analysis.selection.replacement_pool import (
+    alternatives_pool,
+    partition_pictures,
+    period_rows,
+)
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_planner import select_story_first
@@ -70,6 +75,7 @@ from immich_memories.analysis.structure.cut_invariants import check_finished_cut
 from immich_memories.analysis.structure.family_seat import FilmSeatSource, seat_in_film
 from immich_memories.analysis.structure.film_summary import summarise_the_film
 from immich_memories.analysis.structure.finishing import (
+    EXPORT_NO_VOICE,
     PlanRun,
     admit_retained_originals,
     announce_count,
@@ -522,13 +528,7 @@ def _select(
     )
     run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
     announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)
-    demote_edited_exports(
-        run,
-        ports,
-        replacements_for=refills(era_of),
-        admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
-        era_of=era_of,
-    )
+    _demote_saved_clips(run, source, ports, selection, material, wall, gates, refills(era_of))
     if ports.rules is not None:
         # The last removal pass, so no replacement pass can bring a removed filler's like back in.
         # A polished film runs it too: the polish refines the no-model film, and must not keep
@@ -587,6 +587,32 @@ def _select(
         carriers_at_selection=carriers_at_selection,
         softness=softness,
     )
+
+
+def _demote_saved_clips(run: PlanRun, source, ports, selection, material, wall, gates, offers):
+    """Suspected edited exports give way to real footage, and never speak for a promised year:
+    the years left without a shot are logged on the selection, as the draft logs its own."""
+    era_of = voiced_era_of(source.intent)
+    of_the_era = {}
+    if era_of is not None:
+        of_the_era["pictures_of_era"] = partition_pictures(
+            selection,
+            material.units,
+            wall.anchor_label,
+            era_of=era_of,
+            every_story=source.intent.occurrence_is_subject or source.intent.pool_is_subject,
+            marked=lambda asset: disqualifies_as_lone_carrier(selection.lines.get(asset, "")),
+        )
+    silenced = demote_edited_exports(
+        run,
+        ports,
+        replacements_for=offers,
+        admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+        era_of=era_of,
+        owner_required=source.owner_required_asset_ids,
+        **of_the_era,
+    )
+    selection.leave_out(silenced, EXPORT_NO_VOICE)
 
 
 def _refills_for_the_cut(

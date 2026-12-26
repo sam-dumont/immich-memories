@@ -326,12 +326,16 @@ def check_finished_cut(source, selection, material, run, gate, banked, share_log
     """Check the finished cut against every promise and report what it breaks.
 
     Called once, after the last pass. It reads what the passes recorded and asks nothing: the
-    audience gate's verdicts are the ones it already gave.
+    audience gate's verdicts are the ones it already gave. A partition the film has no shot for
+    by choice breaks no promise, and the record still names it with the reason (`left_out`).
     """
-    violations = cut_violations(
-        _finished_cut(source, selection, material, run, gate, banked, share_log)
+    cut = _finished_cut(source, selection, material, run, gate, banked, share_log)
+    violations = cut_violations(cut)
+    shown = {cut.era_of(str(c["taken"])) for c in cut.carriers} if cut.era_of else set()
+    left_out = [row for row in selection.quiet_partitions if row["partition"] not in shown]
+    report_violations(
+        violations, lambda name, payload: record(name, payload | {"left_out": left_out})
     )
-    report_violations(violations, record)
     return violations
 
 

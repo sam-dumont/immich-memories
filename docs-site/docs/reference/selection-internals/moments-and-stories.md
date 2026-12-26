@@ -201,7 +201,8 @@ stays quiet, and the run record names the year and the stories that were tried
 readmission, the timing trim, the filler drop, the duplicate review, the family seat, and the model
 polish's vote and standing gate (see
 [Length, quiet weeks and filler](./length-and-filler.md)). The family-viewing gate still removes a
-shot it holds back, whatever year it carries. The finished-cut check reports a year left without
+shot it holds back, whatever year it carries, and a
+[suspected edited export](./picking-shots.md) never stands for a year. The finished-cut check reports a year left without
 one. A year-in-review film is one year, so this does not apply to it.
 
 On this day is split into calendar years the same way, and goes one step further: the date coming
