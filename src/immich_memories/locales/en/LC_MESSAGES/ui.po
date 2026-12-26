@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -66,7 +66,7 @@ msgstr "A special day or a holiday already had its film this week."
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "API Key"
 
@@ -124,9 +124,18 @@ msgstr "Account owner"
 msgid "Accounts"
 msgstr "Accounts"
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Activities already there: {count}"
+
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "Add"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Add a folder"
 
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
@@ -139,6 +148,10 @@ msgstr "Add date overlay"
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Add someone not in Immich"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Add track files"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -416,11 +429,16 @@ msgstr "Button text"
 msgid "Cache"
 msgstr "Cache"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "Caches"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Can't be opened: check its permissions"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:173
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -570,7 +588,7 @@ msgstr "Christmas"
 msgid "Christmas Eve"
 msgstr "Christmas Eve"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "Clear"
 
@@ -582,7 +600,7 @@ msgstr "Clear hold"
 msgid "Clear this hold?"
 msgstr "Clear this hold?"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Cleared {count} entries from the {cache}."
@@ -650,7 +668,7 @@ msgstr "Confirm: {statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "Connect your Immich server in Settings"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Connected as: {name}"
@@ -737,6 +755,10 @@ msgstr "Cut contact sheet"
 msgid "Daily at"
 msgstr "Daily at"
 
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Damaged or incomplete"
+
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "Database"
@@ -768,6 +790,19 @@ msgstr "Decode on the GPU"
 #: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "Default"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Delete"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Delete this file for good?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Delete {name}"
 
 #: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
@@ -1071,7 +1106,7 @@ msgstr "End here"
 msgid "Ends"
 msgstr "Ends"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Entries: {count}"
@@ -1094,7 +1129,7 @@ msgstr ""
 "ticks go into the film as they are, with nothing chosen again. Never use and Clear hold last "
 "across every run."
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1191,6 +1226,44 @@ msgstr "Fetching video clip previews"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Fewer than 12 pictures fit: the film will be short."
 
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "File deleted"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "File {number} of {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Files added: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Files copied into this folder are found too:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Files done: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Files past the limit, not read: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Files skipped: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Files still to be read: {count}"
+
 #: web/lib/settingLabels.ts:148
 msgid "Film date"
 msgstr "Film date"
@@ -1262,6 +1335,14 @@ msgstr "From"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "Full name"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1378,7 +1459,7 @@ msgstr "How to update this install"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Immich Connection"
 
@@ -1392,7 +1473,7 @@ msgstr ""
 "in your way. If you have three minutes, this anonymous survey would help a lot: no email, no "
 "name, your IP isn't stored, and you see exactly what gets sent before you send it."
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "Immich Server URL"
 
@@ -1469,6 +1550,10 @@ msgstr "Include photos"
 #: web/lib/settingLabels.ts:196
 msgid "Include shared albums"
 msgstr "Include shared albums"
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Indoor or virtual ride: its places are not real"
 
 #: web/lib/settingLabels.ts:34
 msgid "Inference"
@@ -1598,7 +1683,7 @@ msgstr "Link a person from {account}"
 msgid "Linked to"
 msgstr "Linked to"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "Links to Immich in your browser use this address."
 
@@ -1923,6 +2008,10 @@ msgstr "New memory"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Next: select pictures and save the cut. More checks may be needed during selection."
 
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "No GPX, TCX or FIT files in there"
+
 #: web/lib/reasons.ts:49
 #, python-brace-format
 msgid "No album film: {reasons}"
@@ -2094,6 +2183,10 @@ msgstr "No pictures left for this film: {found} found, {dropped} dropped."
 msgid "No pictures match this filter."
 msgstr "No pictures match this filter."
 
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "No positions with a time in it"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "No reason recorded"
@@ -2155,6 +2248,10 @@ msgstr "No special day film: the catalogue has no days to suggest"
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "No suggestions right now."
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "No track files yet."
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2221,6 +2318,10 @@ msgstr ""
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "North"
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Not a GPX, TCX or FIT file"
 
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
@@ -2410,7 +2511,7 @@ msgid "Pending"
 msgstr "Pending"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "People"
@@ -2545,7 +2646,7 @@ msgstr "Prepared source cache size (GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "Prepared {done}/{total} sources"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "Prepared-source cache"
 
@@ -2609,7 +2710,7 @@ msgstr "Progress"
 msgid "Provider"
 msgstr "Provider"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "Public URL"
 
@@ -2826,6 +2927,10 @@ msgstr "Running the preflight checks..."
 msgid "Runs"
 msgstr "Runs"
 
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Same activity as another file, not used"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2843,7 +2948,7 @@ msgstr "Sampling video frames"
 msgid "Save"
 msgstr "Save"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "Save Config"
 
@@ -2867,7 +2972,7 @@ msgstr "Save group"
 msgid "Save revision"
 msgstr "Save revision"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "Saved - type a new key to replace it"
 
@@ -2900,7 +3005,7 @@ msgstr "Saved here"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Saved here, but {name} cannot decrypt it: the default is in use"
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "Saved to the database"
 
@@ -2984,8 +3089,8 @@ msgstr "Set by {name} (environment)"
 msgid "Set in config.yaml as {key}"
 msgstr "Set in config.yaml as {key}"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Settings"
 
@@ -3183,7 +3288,7 @@ msgstr "Take out"
 msgid "Take the survey"
 msgstr "Take the survey"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Test Connection"
 
@@ -3231,11 +3336,15 @@ msgstr "The Immich label was updated."
 msgid "The album could not be made."
 msgstr "The album could not be made."
 
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "The app can't open all of this folder. Check who owns it and its permissions."
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "The checks could not be run."
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "The connection could not be checked."
 
@@ -3262,6 +3371,10 @@ msgid ""
 msgstr ""
 "The environment wins, then config.yaml, then what is saved here, then the default. A setting "
 "either of the first two sets is greyed out: change it where its label says."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "The file could not be deleted"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3300,6 +3413,10 @@ msgstr "The film will play the previewed track."
 #, python-brace-format
 msgid "The film will play {name}."
 msgstr "The film will play {name}."
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "The folder is full"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -3394,6 +3511,14 @@ msgstr "The server URL changed: enter the API key for the new server."
 msgid "The settings could not be saved."
 msgstr "The settings could not be saved."
 
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "The track files could not be listed."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "The upload failed"
+
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
 msgstr "The upload failed."
@@ -3438,7 +3563,7 @@ msgstr ""
 "This server made its own password and printed it once in its log (docker compose logs immich-"
 "memories). Run immich-memories auth reset-password to make a new one."
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "Thumbnail cache"
 
@@ -3483,6 +3608,10 @@ msgstr "Titles written by the model"
 msgid "To"
 msgstr "To"
 
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Too large"
+
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "Too many failed attempts. Try again later."
@@ -3494,6 +3623,10 @@ msgstr "Took the seat of a picture a check refused."
 #: web/lib/labels.ts:46
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Took the seat of a picture the model removed from this story."
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Track files"
 
 #: web/lib/settingLabels.ts:55
 msgid "Transition"
@@ -3655,7 +3788,7 @@ msgstr "Verdict"
 msgid "Video"
 msgstr "Video"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "Video cache"
 
@@ -3761,7 +3894,7 @@ msgstr "White"
 msgid "Who"
 msgstr "Who"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "Who is who, their roles and relationships."
 

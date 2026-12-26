@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -69,7 +69,7 @@ msgstr "У особого дня или праздника на этой нед�
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "Ключ API"
 
@@ -127,9 +127,18 @@ msgstr "Владелец аккаунта"
 msgid "Accounts"
 msgstr "Аккаунты"
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Уже добавленные тренировки: {count}"
+
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "Добавить"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Добавить папку"
 
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
@@ -142,6 +151,10 @@ msgstr "Показывать дату"
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Добавить человека, которого нет в Immich"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Добавить файлы треков"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -419,11 +432,16 @@ msgstr "Текст кнопки"
 msgid "Cache"
 msgstr "Кэш"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "Кэши"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Не открывается: проверьте права доступа"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:173
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -573,7 +591,7 @@ msgstr "Рождество"
 msgid "Christmas Eve"
 msgstr "Сочельник"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "Очистить"
 
@@ -585,7 +603,7 @@ msgstr "Снять ограничение"
 msgid "Clear this hold?"
 msgstr "Снять это ограничение?"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Удалено {count} записей из {cache}."
@@ -653,7 +671,7 @@ msgstr "Подтвердить: {statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "Подключите сервер Immich в настройках"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Подключено как: {name}"
@@ -740,6 +758,10 @@ msgstr "Контактный лист монтажа"
 msgid "Daily at"
 msgstr "Ежедневно в"
 
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Повреждён или неполный"
+
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "База данных"
@@ -771,6 +793,19 @@ msgstr "Декодировать на GPU"
 #: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "По умолчанию"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Удалить"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Удалить этот файл навсегда?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Удалить {name}"
 
 #: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
@@ -1076,7 +1111,7 @@ msgstr "Закончить здесь"
 msgid "Ends"
 msgstr "Заканчивается"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Записи: {count}"
@@ -1099,7 +1134,7 @@ msgstr ""
 "предпросмотр: фильм сохранит ваш выбор без повторного отбора. Настройки «Никогда не "
 "использовать» и «Снять ограничение» действуют и в следующих запусках."
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1196,6 +1231,44 @@ msgstr "Получение превью видеоклипов"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Подходит меньше 12 изображений: фильм будет коротким."
 
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Файл удалён"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Файл {number} из {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Добавлено файлов: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Файлы, скопированные в эту папку, тоже находятся:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Обработано файлов: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Файлы сверх лимита, не прочитаны: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Пропущено файлов: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Осталось прочитать файлов: {count}"
+
 #: web/lib/settingLabels.ts:148
 msgid "Film date"
 msgstr "Дата фильма"
@@ -1267,6 +1340,14 @@ msgstr "С"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "Полное имя"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"Файлы GPX, TCX и FIT с часов, велокомпьютера или телефона. Они остаются на вашем сервере без "
+"изменений, пока вы их не удалите."
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1383,7 +1464,7 @@ msgstr "Как обновить эту установку"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Подключение к Immich"
 
@@ -1398,7 +1479,7 @@ msgstr ""
 "почты, без имени, ваш IP-адрес не сохраняется, а перед отправкой вы видите, что именно будет "
 "отправлено."
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "URL сервера Immich"
 
@@ -1475,6 +1556,10 @@ msgstr "Включить фотографии"
 #: web/lib/settingLabels.ts:196
 msgid "Include shared albums"
 msgstr "Включать общие альбомы"
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Виртуальная тренировка или тренировка в помещении: места ненастоящие"
 
 #: web/lib/settingLabels.ts:34
 msgid "Inference"
@@ -1604,7 +1689,7 @@ msgstr "Связать человека из {account}"
 msgid "Linked to"
 msgstr "Связан с"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "Ссылки на Immich в браузере используют этот адрес."
 
@@ -1933,6 +2018,10 @@ msgstr ""
 "Далее: выбрать снимки и сохранить монтаж. При выборе могут потребоваться дополнительные "
 "проверки."
 
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Там нет файлов GPX, TCX или FIT"
+
 #: web/lib/reasons.ts:49
 #, python-brace-format
 msgid "No album film: {reasons}"
@@ -2110,6 +2199,10 @@ msgstr "Для этого фильма не осталось изображен�
 msgid "No pictures match this filter."
 msgstr "Нет изображений, соответствующих этому фильтру."
 
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Нет координат со временем"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "Причина не записана"
@@ -2173,6 +2266,10 @@ msgstr "Нет фильма об особом дне: в каталоге нет
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "Сейчас нет предложений."
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Файлов треков пока нет."
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2241,6 +2338,10 @@ msgstr ""
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "Север"
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Это не файл GPX, TCX или FIT"
 
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
@@ -2430,7 +2531,7 @@ msgid "Pending"
 msgstr "Ожидание"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Люди"
@@ -2565,7 +2666,7 @@ msgstr "Размер кэша подготовленных исходников 
 msgid "Prepared {done}/{total} sources"
 msgstr "Подготовлено источников: {done}/{total}"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "Кэш подготовленных источников"
 
@@ -2629,7 +2730,7 @@ msgstr "Прогресс"
 msgid "Provider"
 msgstr "Провайдер"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "Публичный URL"
 
@@ -2846,6 +2947,10 @@ msgstr "Выполняются предварительные проверки..
 msgid "Runs"
 msgstr "Запуски"
 
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Та же тренировка, что в другом файле, не используется"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2863,7 +2968,7 @@ msgstr "Выборка видеокадров"
 msgid "Save"
 msgstr "Сохранить"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "Сохранить конфигурацию"
 
@@ -2887,7 +2992,7 @@ msgstr "Сохранить группу"
 msgid "Save revision"
 msgstr "Сохранить версию"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "Сохранено. Введите новый ключ, чтобы заменить его"
 
@@ -2920,7 +3025,7 @@ msgstr "Сохранено здесь"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Сохранено здесь, но {name} не может это расшифровать: используется значение по умолчанию"
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "Сохранено в базе данных"
 
@@ -3004,8 +3109,8 @@ msgstr "Задано через {name} (окружение)"
 msgid "Set in config.yaml as {key}"
 msgstr "Задано в config.yaml как {key}"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Настройки"
 
@@ -3207,7 +3312,7 @@ msgstr "Убрать"
 msgid "Take the survey"
 msgstr "Пройти опрос"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Проверить подключение"
 
@@ -3255,11 +3360,15 @@ msgstr "Метка в Immich обновлена."
 msgid "The album could not be made."
 msgstr "Не удалось создать альбом."
 
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "Приложение не может открыть всю эту папку. Проверьте её владельца и права доступа."
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "Не удалось выполнить проверки."
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "Не удалось проверить подключение."
 
@@ -3287,6 +3396,10 @@ msgstr ""
 "Окружение имеет приоритет, затем config.yaml, затем сохранённое здесь, затем значение по "
 "умолчанию. Настройка, заданная любым из первых двух, показана серым: измените её там, где "
 "указано в подписи."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Не удалось удалить файл"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3325,6 +3438,10 @@ msgstr "В фильме прозвучит прослушанный трек."
 #, python-brace-format
 msgid "The film will play {name}."
 msgstr "В фильме прозвучит {name}."
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "Папка заполнена"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -3420,6 +3537,14 @@ msgstr "URL сервера изменился: введите ключ API дл�
 msgid "The settings could not be saved."
 msgstr "Не удалось сохранить настройки."
 
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "Не удалось получить список файлов треков."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Не удалось загрузить"
+
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
 msgstr "Не удалось загрузить."
@@ -3466,7 +3591,7 @@ msgstr ""
 "Этот сервер создал собственный пароль и один раз записал его в журнал (docker compose logs "
 "immich-memories). Чтобы создать новый, выполните immich-memories auth reset-password."
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "Кэш миниатюр"
 
@@ -3511,6 +3636,10 @@ msgstr "Заголовки пишет модель"
 msgid "To"
 msgstr "По"
 
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Слишком большой"
+
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "Слишком много неудачных попыток. Попробуйте позже."
@@ -3522,6 +3651,10 @@ msgstr "Заняло место изображения, отклонённого
 #: web/lib/labels.ts:46
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Заняло место изображения, которое модель убрала из этой истории."
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Файлы треков"
 
 #: web/lib/settingLabels.ts:55
 msgid "Transition"
@@ -3685,7 +3818,7 @@ msgstr "Вердикт"
 msgid "Video"
 msgstr "Видео"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "Кэш видео"
 
@@ -3791,7 +3924,7 @@ msgstr "Белый"
 msgid "Who"
 msgstr "Кто"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "Кто есть кто, их роли и связи."
 

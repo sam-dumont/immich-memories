@@ -1364,6 +1364,18 @@ features:
       - tests/e2e/test_web_features.py::test_settings_names_each_source_locks_file_and_environment_values_and_masks_keys
       - tests/e2e/test_settings_and_people_in_french.py::test_settings_sections_and_fields_are_worded_in_french
       - tests/e2e/test_settings_and_people_in_french.py::test_settings_sections_and_fields_are_worded_in_french
+  - id: tracks.keep
+    promise: "Settings, Track files adds GPX, TCX and FIT files, finds the ones copied into the folder, keeps an activity once, says why a file can't be used, and deletes after a confirmation."
+    doc: make/track-files.md#add-files
+    tests:
+      - tests/tracks/test_web.py::test_a_file_is_added_listed_and_deleted
+      - tests/e2e/test_track_files.py::test_track_files_are_added_found_in_the_folder_and_deleted
+  - id: tracks.cli
+    promise: "tracks add copies files into the app's folder, once an activity, and tracks list shows them."
+    doc: make/cli/tracks.md#add-files
+    covers: ["cli:tracks", "cli:tracks add", "cli:tracks list"]
+    tests:
+      - tests/tracks/test_cli.py::test_files_are_added_once_and_listed
   - id: updates.check
     promise: "A Check for updates button in Settings and version --check ask GitHub once, anonymously, and name the newer release, its notes and the update command for how this copy was installed."
     doc: run/maintenance/upgrading.md#finding-out-a-release-is-out

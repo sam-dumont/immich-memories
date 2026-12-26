@@ -1293,6 +1293,12 @@ src/immich_memories/
 │   ├── static/fonts/           # The title fonts the client previews with
 │   └── client/                 # Generated SvelteKit build (make web-build), gitignored: the wheel and image build it
 │
+├── tracks/                     # GPX, TCX and FIT files kept in `tracks/` on the data volume
+│   ├── reading.py              # One file to its recordings: gpxpy, tcxreader, fitdecode behind defusedxml and limits
+│   ├── sieve.py                # An XML file cut down to its route while it is parsed, within limits
+│   ├── library.py              # The folder and its index: add, refresh, duplicates, delete
+│   └── line.py                 # A recorded line and the distances along it
+│
 ├── tracking/                   # Run history & telemetry
 │   ├── run_database.py         # RunDatabase: run history in the store (pipeline_runs, phase_stats)
 │   ├── run_database_rows.py    # Store row <-> RunMetadata/PhaseStats conversion

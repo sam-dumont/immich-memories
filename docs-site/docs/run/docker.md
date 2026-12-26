@@ -275,7 +275,8 @@ The image probes `/health/live`; monitoring should use `/health/ready`.
 
 Keep the named config volume and `./output`. The expensive data is `store.db`: prepared facts,
 people, settings, review decisions and run history. [Back up the store](./database.md#managing-the-store)
-and keep any `IMMICH_MEMORIES_SECRET_KEY` you use for saved credentials.
+and keep any `IMMICH_MEMORIES_SECRET_KEY` you use for saved credentials. [Track files](../make/track-files.md)
+are on the same volume, and need [a copy of their own](./maintenance/storage-backups.md#track-files).
 
 ## The store: SQLite or PostgreSQL
 

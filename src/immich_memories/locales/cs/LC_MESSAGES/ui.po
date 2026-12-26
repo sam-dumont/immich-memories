@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -68,7 +68,7 @@ msgstr "Zvláštní den nebo svátek už tento týden svůj film měl."
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "Klíč API"
 
@@ -126,9 +126,18 @@ msgstr "Vlastník účtu"
 msgid "Accounts"
 msgstr "Účty"
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Aktivity, které už tu jsou: {count}"
+
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "Přidat"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Přidat složku"
 
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
@@ -141,6 +150,10 @@ msgstr "Překrýt obraz datem"
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Přidat někoho, kdo není v Immich"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Přidat soubory tras"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -418,11 +431,16 @@ msgstr "Text tlačítka"
 msgid "Cache"
 msgstr "Mezipaměť"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "Mezipaměti"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Nelze otevřít: zkontrolujte oprávnění"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:173
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -572,7 +590,7 @@ msgstr "Vánoce"
 msgid "Christmas Eve"
 msgstr "Štědrý den"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "Vymazat"
 
@@ -584,7 +602,7 @@ msgstr "Zrušit pozastavení"
 msgid "Clear this hold?"
 msgstr "Zrušit toto pozastavení?"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Počet položek smazaných z mezipaměti {cache}: {count}."
@@ -652,7 +670,7 @@ msgstr "Potvrdit: {statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "Připojte svůj server Immich v Nastavení"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "Připojeno jako {name}"
@@ -739,6 +757,10 @@ msgstr "Arch náhledů střihu"
 msgid "Daily at"
 msgstr "Denně v"
 
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Poškozený nebo neúplný"
+
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "Databáze"
@@ -770,6 +792,19 @@ msgstr "Dekódovat na GPU"
 #: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "Výchozí"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Smazat"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Smazat tento soubor natrvalo?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Smazat {name}"
 
 #: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
@@ -1073,7 +1108,7 @@ msgstr "Ukončit zde"
 msgid "Ends"
 msgstr "Konec"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "Počet položek: {count}"
@@ -1095,7 +1130,7 @@ msgstr ""
 "Všechny posuzované snímky v pořadí pořízení. Zaškrtněte snímky a otevřete náhled. Film "
 "použije přesně tento výběr. Volby Nikdy nepoužít a Zrušit pozastavení platí i pro další běhy."
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1192,6 +1227,44 @@ msgstr "Načítání náhledů videoklipů"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Vyhovuje méně než 12 snímků. Film bude krátký."
 
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Soubor smazán"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Soubor {number} z {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Přidané soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Najdou se i soubory zkopírované do této složky:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Zpracované soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Soubory nad limit, nepřečtené: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Přeskočené soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Soubory, které zbývá přečíst: {count}"
+
 #: web/lib/settingLabels.ts:148
 msgid "Film date"
 msgstr "Datum filmu"
@@ -1263,6 +1336,14 @@ msgstr "Od"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "Celé jméno"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"Soubory GPX, TCX a FIT z hodinek, cyklopočítače nebo telefonu. Zůstávají beze změny na vašem "
+"serveru, dokud je nesmažete."
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1381,7 +1462,7 @@ msgstr "Jak aktualizovat tuto instalaci"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Připojení k Immich"
 
@@ -1396,7 +1477,7 @@ msgstr ""
 "e-mail, žádné jméno, vaše IP adresa se neukládá a před odesláním přesně uvidíte, co se "
 "odešle."
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "URL serveru Immich"
 
@@ -1473,6 +1554,10 @@ msgstr "Zahrnout fotky"
 #: web/lib/settingLabels.ts:196
 msgid "Include shared albums"
 msgstr "Zahrnout sdílená alba"
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Virtuální jízda nebo jízda uvnitř: místa nejsou skutečná"
 
 #: web/lib/settingLabels.ts:34
 msgid "Inference"
@@ -1602,7 +1687,7 @@ msgstr "Propojit osobu z účtu {account}"
 msgid "Linked to"
 msgstr "Propojeno s"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "Odkazy na Immich ve vašem prohlížeči používají tuto adresu."
 
@@ -1927,6 +2012,10 @@ msgstr "Nová vzpomínka"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Dále vyberte snímky a uložte střih. Výběr může vyžadovat další kontroly."
 
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Nejsou tam žádné soubory GPX, TCX ani FIT"
+
 #: web/lib/reasons.ts:49
 #, python-brace-format
 msgid "No album film: {reasons}"
@@ -2102,6 +2191,10 @@ msgstr "Pro tento film nezbyly žádné snímky: nalezeno {found}, vyřazeno {dr
 msgid "No pictures match this filter."
 msgstr "Tomuto filtru neodpovídá žádný snímek."
 
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Neobsahuje polohy s časem"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "Důvod nebyl zaznamenán"
@@ -2163,6 +2256,10 @@ msgstr "Žádný film z významného dne: katalog nemá žádné dny k navržen�
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "Nyní nejsou k dispozici žádné návrhy."
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Zatím žádné soubory tras."
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2229,6 +2326,10 @@ msgstr ""
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "Sever"
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Není to soubor GPX, TCX ani FIT"
 
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
@@ -2418,7 +2519,7 @@ msgid "Pending"
 msgstr "Čeká"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "Osoby"
@@ -2553,7 +2654,7 @@ msgstr "Velikost mezipaměti připravených zdrojů (GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "Připravené zdroje: {done}/{total}"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "Mezipaměť připravených zdrojů"
 
@@ -2617,7 +2718,7 @@ msgstr "Průběh"
 msgid "Provider"
 msgstr "Poskytovatel"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "Veřejná URL"
 
@@ -2834,6 +2935,10 @@ msgstr "Probíhají kontroly před spuštěním…"
 msgid "Runs"
 msgstr "Běhy"
 
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Stejná aktivita jako v jiném souboru, nepoužívá se"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2851,7 +2956,7 @@ msgstr "Výběr ukázkových snímků z videa"
 msgid "Save"
 msgstr "Uložit"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "Uložit konfiguraci"
 
@@ -2875,7 +2980,7 @@ msgstr "Uložit skupinu"
 msgid "Save revision"
 msgstr "Uložit verzi"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "Klíč je uložený. Přepsat jej můžete zadáním nového."
 
@@ -2908,7 +3013,7 @@ msgstr "Uloženo zde"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "Uloženo zde, ale {name} nemůže hodnotu dešifrovat. Používá se výchozí hodnota."
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "Uloženo do databáze"
 
@@ -2992,8 +3097,8 @@ msgstr "Nastaveno proměnnou prostředí {name}"
 msgid "Set in config.yaml as {key}"
 msgstr "Nastaveno v config.yaml jako {key}"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "Nastavení"
 
@@ -3195,7 +3300,7 @@ msgstr "Vyřadit"
 msgid "Take the survey"
 msgstr "Vyplnit dotazník"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Otestovat připojení"
 
@@ -3243,11 +3348,15 @@ msgstr "Označení v Immich bylo aktualizováno."
 msgid "The album could not be made."
 msgstr "Album se nepodařilo vytvořit."
 
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "Aplikace nemůže otevřít celou tuto složku. Zkontrolujte vlastníka a oprávnění."
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "Kontroly se nepodařilo spustit."
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "Připojení se nepodařilo ověřit."
 
@@ -3274,6 +3383,10 @@ msgid ""
 msgstr ""
 "Přednost mají proměnné prostředí, poté config.yaml, zde uložené hodnoty a nakonec výchozí "
 "hodnoty. Zašedlé nastavení změňte ve zdroji uvedeném na jeho štítku."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Soubor se nepodařilo smazat"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3312,6 +3425,10 @@ msgstr "Ve filmu zazní skladba z náhledu."
 #, python-brace-format
 msgid "The film will play {name}."
 msgstr "Ve filmu zazní {name}."
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "Složka je plná"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -3406,6 +3523,14 @@ msgstr "URL serveru se změnila. Zadejte klíč API pro nový server."
 msgid "The settings could not be saved."
 msgstr "Nastavení se nepodařilo uložit."
 
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "Seznam souborů tras se nepodařilo načíst."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Nahrávání se nezdařilo"
+
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
 msgstr "Nahrávání se nezdařilo."
@@ -3450,7 +3575,7 @@ msgstr ""
 "Server si vytvořil heslo a jednou je vypsal do protokolu (docker compose logs immich-"
 "memories). Nové heslo vytvoříte příkazem immich-memories auth reset-password."
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "Mezipaměť miniatur"
 
@@ -3495,6 +3620,10 @@ msgstr "Názvy vytvořené modelem"
 msgid "To"
 msgstr "Do"
 
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Příliš velký"
+
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "Příliš mnoho neúspěšných pokusů. Zkuste to později."
@@ -3506,6 +3635,10 @@ msgstr "Nahradil snímek vyřazený při kontrole."
 #: web/lib/labels.ts:46
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Nahradil snímek, který model z tohoto příběhu odebral."
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Soubory tras"
 
 #: web/lib/settingLabels.ts:55
 msgid "Transition"
@@ -3669,7 +3802,7 @@ msgstr "Výsledek"
 msgid "Video"
 msgstr "Video"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "Mezipaměť videí"
 
@@ -3775,7 +3908,7 @@ msgstr "Bílá"
 msgid "Who"
 msgstr "Kdo"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "Kdo je kdo a jaké mají role a vztahy."
 

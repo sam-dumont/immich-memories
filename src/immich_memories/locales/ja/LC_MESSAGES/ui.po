@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 12:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -66,7 +66,7 @@ msgstr "今週は特別な日または祝日のフィルムを作成済みです
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "APIキー"
 
@@ -124,9 +124,18 @@ msgstr "アカウントの所有者"
 msgid "Accounts"
 msgstr "アカウント"
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "すでにあるアクティビティ：{count}"
+
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "追加"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "フォルダーを追加"
 
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
@@ -139,6 +148,10 @@ msgstr "日付を表示"
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Immich にいない人物を追加"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "トラックファイルを追加"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -412,11 +425,16 @@ msgstr "ボタンの文言"
 msgid "Cache"
 msgstr "キャッシュ"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "キャッシュ"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "開けません：アクセス権を確認してください"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:173
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "キャンセル"
 
@@ -564,7 +582,7 @@ msgstr "クリスマス"
 msgid "Christmas Eve"
 msgstr "クリスマスイブ"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "消去"
 
@@ -576,7 +594,7 @@ msgstr "制限を解除"
 msgid "Clear this hold?"
 msgstr "この制限を解除しますか？"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{cache} から {count} 件のエントリを消去しました。"
@@ -644,7 +662,7 @@ msgstr "確認：{statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "設定で Immich サーバーに接続してください"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "{name} として接続中"
@@ -731,6 +749,10 @@ msgstr "編集結果のコンタクトシート"
 msgid "Daily at"
 msgstr "毎日の実行時刻"
 
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "破損しているか不完全です"
+
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "データベース"
@@ -762,6 +784,19 @@ msgstr "GPUでデコード"
 #: web/lib/SettingsEditor.svelte:46
 msgid "Default"
 msgstr "既定値"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "削除"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "このファイルを完全に削除しますか？"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "{name}を削除"
 
 #: web/routes/runs/[run_id]/+page.svelte:185
 msgid "Delivered to Immich. The local file was removed to save disk space."
@@ -1059,7 +1094,7 @@ msgstr "ここで終了"
 msgid "Ends"
 msgstr "終了"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "件数：{count}"
@@ -1079,7 +1114,7 @@ msgid ""
 "across every run."
 msgstr "この編集で候補になった素材を撮影順に表示します。チェックを入れるか外してプレビューすると、その選択がそのままムービーに反映されます。「今後使わない」と「制限を解除」は次回以降の実行でも有効です。"
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
@@ -1171,6 +1206,44 @@ msgstr "動画クリップのプレビューを取得中"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "条件に合う素材が12件未満のため、短いムービーになります。"
 
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "ファイルを削除しました"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "ファイル {number} / {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "追加したファイル：{count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "このフォルダーにコピーしたファイルも見つかります："
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "処理したファイル: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "上限を超えたため読み込まないファイル：{count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "スキップしたファイル: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "未読み込みのファイル：{count}"
+
 #: web/lib/settingLabels.ts:148
 msgid "Film date"
 msgstr "フィルムの日付"
@@ -1242,6 +1315,12 @@ msgstr "開始日"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "氏名"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr "時計、サイクルコンピューター、スマートフォンの GPX、TCX、FIT ファイルです。削除するまで、変更されずにサーバーに残ります。"
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1358,7 +1437,7 @@ msgstr "このインストールの更新方法"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Immich接続"
 
@@ -1372,7 +1451,7 @@ msgstr ""
 "には、意図的にテレメトリがありません。そのため、どのように使われているか、どこで困っているかが私には見えません。3分ほど時間があれば、この匿名アンケートがとても助かります。メールアドレスも名前も不要で、IP"
 " アドレスは保存されず、送信前に送られる内容をそのまま確認できます。"
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "Immichサーバーの URL"
 
@@ -1448,6 +1527,10 @@ msgstr "写真を含める"
 #: web/lib/settingLabels.ts:196
 msgid "Include shared albums"
 msgstr "共有アルバムを含める"
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "屋内またはバーチャルのライド：場所は実在しません"
 
 #: web/lib/settingLabels.ts:34
 msgid "Inference"
@@ -1577,7 +1660,7 @@ msgstr "{account}の人物をリンク"
 msgid "Linked to"
 msgstr "リンク先"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "ブラウザで開く Immich へのリンクはこのアドレスを使います。"
 
@@ -1902,6 +1985,10 @@ msgstr "新しい思い出"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "次に画像を選択し、編集案を保存します。選択中に追加の確認が必要になる場合があります。"
 
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "そこに GPX、TCX、FIT ファイルはありません"
+
 #: web/lib/reasons.ts:49
 #, python-brace-format
 msgid "No album film: {reasons}"
@@ -2061,6 +2148,10 @@ msgstr "この映画に使える素材が残っていません: {found} 件見�
 msgid "No pictures match this filter."
 msgstr "このフィルターに一致する素材はありません。"
 
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "時刻付きの位置情報がありません"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "理由は記録されていません"
@@ -2120,6 +2211,10 @@ msgstr "特別な日のムービーなし: 提案できる記録済みの日が�
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "現在、提案はありません。"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "トラックファイルはまだありません。"
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2181,6 +2276,10 @@ msgstr ""
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "北"
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "GPX、TCX、FIT ファイルではありません"
 
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
@@ -2368,7 +2467,7 @@ msgid "Pending"
 msgstr "待機中"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "人物"
@@ -2503,7 +2602,7 @@ msgstr "準備済みソースのキャッシュサイズ（GB）"
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} 件のソースを準備済み"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "準備済みソースのキャッシュ"
 
@@ -2567,7 +2666,7 @@ msgstr "進行状況"
 msgid "Provider"
 msgstr "プロバイダー"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "公開URL"
 
@@ -2784,6 +2883,10 @@ msgstr "事前チェックを実行中..."
 msgid "Runs"
 msgstr "実行履歴"
 
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "別のファイルと同じアクティビティのため使用しません"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2801,7 +2904,7 @@ msgstr "動画フレームを抽出中"
 msgid "Save"
 msgstr "保存"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "設定を保存"
 
@@ -2825,7 +2928,7 @@ msgstr "グループを保存"
 msgid "Save revision"
 msgstr "リビジョンを保存"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "保存済み。置き換えるには新しいキーを入力してください"
 
@@ -2858,7 +2961,7 @@ msgstr "ここで保存"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "ここに保存されていますが、{name} で復号できません。既定値を使用中です"
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "データベースに保存しました"
 
@@ -2940,8 +3043,8 @@ msgstr "{name} で設定（環境変数）"
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml の {key} で設定"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "設定"
 
@@ -3139,7 +3242,7 @@ msgstr "外す"
 msgid "Take the survey"
 msgstr "アンケートに答える"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "接続をテスト"
 
@@ -3185,11 +3288,15 @@ msgstr "Immich のラベルを更新しました。"
 msgid "The album could not be made."
 msgstr "アルバムを作成できませんでした。"
 
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "このフォルダーの一部を開けません。所有者とアクセス権を確認してください。"
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "チェックを実行できませんでした。"
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "接続を確認できませんでした。"
 
@@ -3216,6 +3323,10 @@ msgid ""
 msgstr ""
 "環境変数が最優先され、次に "
 "config.yaml、次にここでの保存内容、最後に既定値が使われます。先の2つのいずれかで設定されている項目はグレー表示になります。ラベルに示された場所で変更してください。"
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "ファイルを削除できませんでした"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3254,6 +3365,10 @@ msgstr "ムービーでは試聴した曲が流れます。"
 #, python-brace-format
 msgid "The film will play {name}."
 msgstr "ムービーでは {name} が流れます。"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "フォルダーがいっぱいです"
 
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
@@ -3346,6 +3461,14 @@ msgstr "サーバーのURLが変更されました。新しいサーバーのAPI
 msgid "The settings could not be saved."
 msgstr "設定を保存できませんでした。"
 
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "トラックファイルの一覧を表示できませんでした。"
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "アップロードに失敗しました"
+
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
 msgstr "アップロードに失敗しました。"
@@ -3390,7 +3513,7 @@ msgstr ""
 "このサーバーはパスワードを自動作成し、ログに一度だけ出力しました (docker compose logs immich-memories)。新しいパスワードは immich-"
 "memories auth reset-password で作成できます。"
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "サムネイルキャッシュ"
 
@@ -3435,6 +3558,10 @@ msgstr "モデルが書くタイトル"
 msgid "To"
 msgstr "終了日"
 
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "大きすぎます"
+
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
 msgstr "失敗した試行が多すぎます。しばらくしてから再試行してください。"
@@ -3446,6 +3573,10 @@ msgstr "チェックで除外された素材の枠に入りました。"
 #: web/lib/labels.ts:46
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "モデルがこのストーリーから外した素材の枠に入りました。"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "トラックファイル"
 
 #: web/lib/settingLabels.ts:55
 msgid "Transition"
@@ -3607,7 +3738,7 @@ msgstr "判定"
 msgid "Video"
 msgstr "動画"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "動画キャッシュ"
 
@@ -3711,7 +3842,7 @@ msgstr "白"
 msgid "Who"
 msgstr "誰"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "誰が誰か、その役割と関係です。"
 

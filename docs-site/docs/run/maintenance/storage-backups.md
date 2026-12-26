@@ -15,11 +15,12 @@ and run history. Losing a preview is a download; losing your decisions is a diff
 | Config | `~/.immich-memories/config.yaml` and deployment `.env`/Secrets | Yes |
 | Saved-credential encryption key | `IMMICH_MEMORIES_SECRET_KEY` | Yes, with the store backup |
 | Session signing key | `IMMICH_MEMORIES_STORAGE_SECRET` or `.storage_secret` | Keep to preserve logins |
+| [Track files](../../make/track-files.md) | `~/.immich-memories/tracks` | Yes, `store backup` does not include them |
 | Local films and run artifacts | `output.directory` | Keep films you have not delivered elsewhere |
 | Model weights | Config/models volume | Keep to avoid downloading again |
 | Thumbnails and downloaded clips | `cache.directory` | Disposable |
 
-In Docker, the named config volume contains the store and config; `./output` contains films.
+In Docker, the named config volume contains the store, config and track files; `./output` contains films.
 In Kubernetes, those are the cache and output PVCs. Keep SQLite on local disk, with one writer
 host. [Database options](../database.md) cover PostgreSQL and shared installations.
 
@@ -48,6 +49,22 @@ kubectl cp -n immich-memories <pod>:/home/immich/.immich-memories/backups ./back
 Backups can run while the app is up. Copy them off the host. Keep each `.db` or `.dump` together
 with its `.manifest.json`; restore requires both. Save the encryption key separately and securely.
 PostgreSQL needs `pg_dump` on `PATH`, at least as new as the server; the image includes it.
+
+### Track files
+
+`store backup` covers the store only. If you keep [track files](../../make/track-files.md), copy their
+folder too, with SQLite or PostgreSQL:
+
+```bash
+# Python
+cp -R ~/.immich-memories/tracks ./tracks-backup
+# Docker
+docker compose cp immich-memories:/home/immich/.immich-memories/tracks ./tracks-backup
+# Kubernetes
+kubectl cp -n immich-memories <pod>:/home/immich/.immich-memories/tracks ./tracks-backup -c immich-memories
+```
+
+To restore, copy the files back into the same folder. They must belong to the app's user.
 
 ## Restore
 
@@ -233,6 +250,6 @@ inputs; removing the whole cache loses those artifacts even though banked facts 
 
 ## Moving an install
 
-Copy the config, encryption key and any films you need. Use `store backup`/`store restore` for
+Copy the config, encryption key, `tracks` folder and any films you need. Use `store backup`/`store restore` for
 the store, then run `config test` and `preflight` on the new host.
 [Source settings](../config-file.md#where-a-setting-comes-from) may need new paths or addresses.

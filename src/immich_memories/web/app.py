@@ -31,6 +31,7 @@ from immich_memories.web import (
     suggestions,
     survey_banner,
     telemetry,
+    track_routes,
     updates,
 )
 from immich_memories.web.request_validation import validate_json_request
@@ -86,6 +87,7 @@ def mount_web(app: FastAPI, *, client_dir: Path = BUILT_CLIENT) -> None:
     app.include_router(model_routes.router)
     app.include_router(job_routes.router)
     app.include_router(render_capabilities.router)
+    app.include_router(track_routes.router)
     app.include_router(library.router)
     app.include_router(pool.router)
     app.include_router(suggestions.router)
