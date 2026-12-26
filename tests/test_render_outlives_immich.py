@@ -15,7 +15,7 @@ from immich_memories.api.sync_client import SyncImmichClient
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.generate import GenerationError, GenerationParams, generate_memory
-from immich_memories.generate_lost_shots import shots_lost_to_outage
+from immich_memories.generate_lost_shots import lost_shot_warnings, shots_lost_to_outage
 from immich_memories.tracking.models import RunMetadata
 from immich_memories.tracking.report_context import record_config
 from immich_memories.tracking.run_database import RunDatabase
@@ -94,7 +94,7 @@ def test_a_restart_costs_the_film_nothing_and_the_wait_shows(monkeypatch, tmp_pa
     assert run.status == "completed"
     assert run.output_duration_seconds == pytest.approx(5, abs=0.6)
     assert run.clips_selected == 3
-    assert run.warnings == []
+    assert lost_shot_warnings(run.warnings) == []
     assert any(message.startswith("stage.immich.waiting?waited=") for message in said)
     waits = [event["message"] for event in run.phase_events if "Immich" in event["message"]]
     assert "Immich stopped answering: waiting for it, 0 of at most 15 minutes" in waits
@@ -132,7 +132,7 @@ def test_a_film_somebody_asked_for_is_finished_and_says_what_is_missing(
     assert run.status == "completed"
     assert run.output_path is not None
     assert Path(run.output_path).is_file()
-    assert run.warnings == ["warn.shots_missing?count=2&planned=3"]
+    assert lost_shot_warnings(run.warnings) == ["warn.shots_missing?count=2&planned=3"]
 
 
 @pytest.mark.feature("render.outlives-immich-restart")
@@ -153,7 +153,7 @@ def test_a_film_automation_chose_is_not_made_with_shots_missing(
 
     run = _last_run(params)
     assert run.status == "failed"
-    assert run.warnings[0] == "warn.shots_missing?count=2&planned=3"
+    assert lost_shot_warnings(run.warnings) == ["warn.shots_missing?count=2&planned=3"]
     assert run.delivery_status.value == "not_requested"
     assert not list(tmp_path.glob("film_*"))
 
@@ -169,7 +169,7 @@ def test_one_bad_file_drops_its_shot_and_never_the_film(
 
     assert run.status == "completed"
     assert run.clips_selected == 2
-    assert run.warnings == []
+    assert lost_shot_warnings(run.warnings) == []
     assert clock.now < MINUTE
 
 
@@ -234,7 +234,7 @@ def test_the_runs_warnings_name_no_server_and_no_picture(
 
     run = RunDatabase(store).get_run(tracker.run_id)
     assert run is not None
-    assert run.warnings[0] == "warn.shots_missing?count=2&planned=3"
+    assert lost_shot_warnings(run.warnings) == ["warn.shots_missing?count=2&planned=3"]
     said = "\n".join(run.warnings)
     assert "Skipped [id]" in said
     assert "No profile: Request failed: cannot reach [address]" in said
