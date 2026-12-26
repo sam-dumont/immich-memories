@@ -1,0 +1,106 @@
+"""Reads `tracks.private.json` back into routes: proof that the file and the originals are enough.
+
+No product code reads it yet. The part that draws a saved cut again needs exactly this.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Sequence
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+from immich_memories.tracks.events import Event, EventDistance, EventEvidence, EventShot
+from immich_memories.tracks.library import Listing, TrackFile, TrackLibrary
+from immich_memories.tracks.line import Line
+from immich_memories.tracks.outings import Special
+from immich_memories.tracks.pictures import Confidence, PlacedBy, RoutePicture, When
+from immich_memories.tracks.reading import TrackUnreadable
+from immich_memories.tracks.routes import (
+    ROUTES_FILE,
+    FilmRoutes,
+    Role,
+    RouteDay,
+    RoutePiece,
+    TrackPart,
+)
+from immich_memories.tracks.rules import SportFamily
+
+
+def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
+    """The routes saved beside a cut, read again from the files that are still there."""
+    try:
+        saved = json.loads((folder / ROUTES_FILE).read_text())
+        role = Role(saved["role"])
+        days = [(day, [TrackPart(**part) for part in day["pieces"]]) for day in saved["days"]]
+        lines = _lines_of(library, {part.track_id for _, parts in days for part in parts})
+        rebuilt = [
+            _day_from_json(day, kept) for day, parts in days if (kept := _rebuilt(parts, lines))
+        ]
+    # WHY: a film without its routes is the film it was before there were any.
+    except (OSError, ValueError, KeyError, TypeError):
+        return FilmRoutes()
+    return FilmRoutes(role, tuple(rebuilt)) if rebuilt else FilmRoutes()
+
+
+def _day_from_json(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]) -> RouteDay:
+    when = date.fromisoformat(day["day"])
+    event = day["event"]
+    return RouteDay(
+        day=when,
+        pieces=tuple(RoutePiece(when, line, part) for line, part in lines),
+        sport=SportFamily(day["sport"]),
+        metres=day["metres"],
+        climb=day["climb"],
+        days=tuple(date.fromisoformat(each) for each in day["days"]),
+        special=tuple(Special(name) for name in day["special"]),
+        event=_event_from_json(event) if event else None,
+        event_checked=day["event_checked"],
+        pictures_taken=day["pictures_taken"],
+        pictures=tuple(_picture_from_json(picture) for picture in day["pictures"]),
+        others=tuple(_picture_from_json(picture) for picture in day["others"]),
+    )
+
+
+def _event_from_json(saved: dict[str, Any]) -> Event:
+    distance = saved["distance"]
+    return Event(EventDistance(distance) if distance else None, EventEvidence(saved["evidence"]))
+
+
+def _picture_from_json(saved: dict[str, Any]) -> RoutePicture:
+    typed: dict[str, Any] = {
+        "when": When(saved["when"]),
+        "confidence": Confidence(saved["confidence"]),
+        "placed_by": PlacedBy(saved["placed_by"]),
+        "shows": EventShot(saved["shows"]) if saved["shows"] else None,
+    }
+    return RoutePicture(**(saved | typed))
+
+
+def _lines_of(library: TrackLibrary, wanted: set[str]) -> dict[str, list[Line]]:
+    listing = library.refresh() if wanted else Listing()
+    files = {t.id: t for t in (*listing.duplicates, *listing.tracks) if t.id in wanted}
+    return {track_id: _lines_in(library, file) for track_id, file in files.items()}
+
+
+def _lines_in(library: TrackLibrary, file: TrackFile) -> list[Line]:
+    try:
+        return [recording.line for recording in library.recordings(file)]
+    except TrackUnreadable:
+        return []
+
+
+def _rebuilt(
+    parts: Iterable[TrackPart], lines: dict[str, list[Line]]
+) -> list[tuple[Line, TrackPart]]:
+    """The pieces whose file is still there, each from the one recording it was cut from."""
+    rebuilt = []
+    for part in parts:
+        cut = (
+            line.shifted(part.clock_difference).between(part.start, part.end)
+            for line in lines.get(part.track_id, ())
+        )
+        if (line := next((line for line in cut if len(line) > 1), None)) is not None:
+            rebuilt.append((line, part))
+    return rebuilt

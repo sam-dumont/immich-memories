@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 
 import numpy as np
@@ -60,6 +60,10 @@ class Line:
             self.latitudes[:-1], self.longitudes[:-1], self.latitudes[1:], self.longitudes[1:]
         )
 
+    def along(self) -> Floats:
+        """Metres travelled at each point."""
+        return np.concatenate(([0.0], np.cumsum(self.steps())))
+
     @property
     def metres(self) -> float:
         return float(self.steps().sum())
@@ -87,10 +91,30 @@ class Line:
             self.times[keep], self.latitudes[keep], self.longitudes[keep], self.altitudes[keep]
         )
 
+    def between(self, start: float, end: float) -> Line:
+        """The points recorded from `start` to `end`, both included."""
+        first = int(np.searchsorted(self.times, start, side="left"))
+        last = int(np.searchsorted(self.times, end, side="right"))
+        return self.part(slice(first, last))
+
+    @classmethod
+    def joined(cls, lines: Sequence[Line]) -> Line:
+        """Several lines as one; what a later one says of a time already covered is dropped."""
+        kept = [lines[0]]
+        for line in lines[1:]:
+            if len(after := line.part(line.times > kept[-1].end)):
+                kept.append(after)
+        names = ("times", "latitudes", "longitudes", "altitudes")
+        return cls(*(np.concatenate([getattr(line, name) for line in kept]) for name in names))
+
     def split(self, breaks: NDArray[np.bool_]) -> list[Line]:
         """Cut after every point `breaks` marks; `breaks` is one shorter than the line."""
         edges = [0, *(np.flatnonzero(breaks) + 1).tolist(), len(self)]
         return [self.part(slice(a, b)) for a, b in zip(edges, edges[1:], strict=False) if b > a]
+
+    def shifted(self, seconds: float) -> Line:
+        """The same line told on another clock."""
+        return replace(self, times=self.times + seconds)
 
 
 def metres_between(

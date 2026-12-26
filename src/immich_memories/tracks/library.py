@@ -8,6 +8,7 @@ in any cache cleanup changes or removes one, except a deletion the owner asked f
 the files of its own period, and three rounded places a recording, so an outing can be compared
 with the others without opening them all. It is as private as the originals beside it, belongs to
 no store (so SQLite and PostgreSQL installs behave the same), and is rebuilt when it is missing.
+`.lines/` keeps the lines themselves (`kept_lines.py`), so a film never parses a file again.
 """
 
 from __future__ import annotations
@@ -27,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from immich_memories.security import create_private_directory, write_secret_file
+from immich_memories.tracks.kept_lines import KeptLines
 from immich_memories.tracks.reading import (
     MAX_TRACK_BYTES,
     Recording,
@@ -174,6 +176,7 @@ class TrackLibrary:
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
+        self._lines = KeptLines(folder)
 
     def ensure_folder(self) -> None:
         """Make the folder, so there is somewhere to copy files to."""
@@ -206,7 +209,7 @@ class TrackLibrary:
                 if deadline is not None and read and time.monotonic() >= deadline:
                     waiting += 1
                     continue
-                entry = _describe(path, name)
+                entry = _describe(path, name, self._lines)
                 read += 1
                 on_read(read, unread)
                 if time.monotonic() - saved >= _SAVE_EVERY_S:
@@ -217,9 +220,14 @@ class TrackLibrary:
         by_name = {entry.name: entry for entry in entries}
         if by_name != saved_entries:
             self._write_index(entries)
+            self._lines.forget_all_but({entry.id for entry in entries})
         ignored = max(0, len(paths) - MAX_TRACK_FILES)
         _RECENT[self.folder] = _Recent(by_name, waiting + ignored)
         return replace(_listing(entries), waiting=waiting, ignored=ignored, closed=bool(closed))
+
+    def has_files(self) -> bool:
+        """Whether there is anything in the folder to look at."""
+        return next(self._files(), None) is not None
 
     def add(self, payload: bytes, filename: str) -> Added:
         """Keep one file, unchanged. TrackUnreadable when it gives no route."""
@@ -239,6 +247,7 @@ class TrackLibrary:
         self._keep(payload, self.folder / name)
         found = (self.folder / name).stat()
         entry = TrackFile(name, found.st_size, found.st_mtime_ns, digest, kind, spans)
+        self._lines.keep(digest, recordings)
         recent.entries[name] = entry
         if time.monotonic() - recent.saved >= _SAVE_EVERY_S:
             self._write_index(list(recent.entries.values()))
@@ -262,7 +271,7 @@ class TrackLibrary:
         removed: list[str] = []
         try:
             for path, name in list(self._files()):
-                entry = _still_true(known.get(name), path) or _describe(path, name)
+                entry = _still_true(known.get(name), path) or _describe(path, name, self._lines)
                 if entry.id == track_id:
                     path.unlink(missing_ok=True)
                     removed.append(name)
@@ -271,16 +280,18 @@ class TrackLibrary:
         finally:
             if removed:
                 # What the index says of the file goes with it, and so does the room it took.
-                self._write_index(e for name, e in known.items() if name not in removed)
+                left = [entry for name, entry in known.items() if name not in removed]
+                self._write_index(left)
+                self._lines.forget_all_but({entry.id for entry in left})
                 _RECENT.pop(self.folder, None)
         return len(removed)
 
     def recordings(self, track: TrackFile) -> tuple[Recording, ...]:
-        """Read one listed file. TrackUnreadable when it changed or went away since."""
+        """The recordings of one listed file. TrackUnreadable when it changed or went away."""
         payload = _payload(self.folder / track.name)
         if hashlib.sha256(payload).hexdigest() != track.id:
             raise TrackUnreadable(TrackProblem.NO_ACCESS)
-        return read_track(payload)[1]
+        return self._lines.get(track.id) or self._lines.keep(track.id, read_track(payload)[1])
 
     def _files(
         self, on_closed: Callable[[OSError], object] | None = None
@@ -375,7 +386,7 @@ def _payload(path: Path) -> bytes:
         raise TrackUnreadable(TrackProblem.NO_ACCESS) from None
 
 
-def _describe(path: Path, name: str) -> TrackFile:
+def _describe(path: Path, name: str, lines: KeptLines) -> TrackFile:
     size = modified = 0
     with suppress(OSError):
         found = path.stat()
@@ -387,6 +398,7 @@ def _describe(path: Path, name: str) -> TrackFile:
         kind, recordings = read_track(payload)
     except TrackUnreadable as refused:
         return replace(entry, problem=refused.problem)
+    lines.keep(entry.id, recordings)
     return replace(entry, kind=kind, spans=_spans(recordings))
 
 

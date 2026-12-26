@@ -1,0 +1,321 @@
+"""Which recordings a film finds: by time, confirmed by place, on the right clock, once."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+
+import numpy as np
+import pytest
+
+from immich_memories.timeperiod import DateRange
+from immich_memories.tracks.clocks import PictureFix
+from immich_memories.tracks.library import TrackLibrary
+from immich_memories.tracks.matching import match_tracks
+from immich_memories.tracks.outings import Special, outings_in
+from tests.tracks.outings import PHONE, days, film, keep, loop, out, photos
+from tests.tracks.saved_routes import load_film_routes
+from tests.tracks.synthetic import LAT, LON, START, Fix, fit, north, ride
+
+
+@pytest.fixture
+def tracks(tmp_path) -> TrackLibrary:
+    library = TrackLibrary(tmp_path / "tracks")
+    library.ensure_folder()
+    return library
+
+
+def test_a_photographed_day_out_is_matched_by_itself(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+
+    routes, tally = match_tracks(tracks, film(photos(walk, 30)))
+
+    assert (tally.found, tally.used, tally.not_used) == (1, 1, {})
+    (day,) = routes.days
+    assert day.day == date(2024, 6, 1)
+    assert day.metres == pytest.approx(25_000, rel=0.01)
+    assert day.pieces[0].line.metres == pytest.approx(25_000, rel=0.01)
+
+
+def test_somebody_elses_ride_during_my_pictures_is_not_mine(tracks):
+    keep(tracks, "ride", out(25))
+    noon = (START + timedelta(hours=1)).timestamp()
+    elsewhere = PictureFix("a", noon, 0, (north(-90_000), LON), PHONE)
+    unplaced = PictureFix("b", noon, camera=PHONE)
+
+    assert match_tracks(tracks, film([elsewhere], trip=True))[1].not_used == {
+        "pictures_taken_elsewhere": 1
+    }
+    assert match_tracks(tracks, film([unplaced]))[1].not_used == {"pictures_without_location": 1}
+
+
+def test_a_run_from_home_is_not_part_of_somebody_elses_trip(tracks):
+    keep(tracks, "run", out(8, kmh=10), "running")
+    away = PictureFix("a", (START + timedelta(days=1)).timestamp(), 0, (north(30_000), LON), PHONE)
+
+    _, tally = match_tracks(tracks, film([away], window=days(6), trip=True, home=(LAT, LON)))
+
+    assert tally.not_used == {"no_pictures_during_it": 1}
+
+
+def test_a_recording_outside_the_period_is_not_counted(tracks):
+    keep(tracks, "last-year", ride(start=START - timedelta(days=365), hours=5))
+
+    _, tally = match_tracks(tracks, film(photos(out(25), 30)))
+
+    assert (tally.files, tally.found) == (1, 0)
+
+
+def test_a_drive_is_no_route_whatever_it_is_called(tracks):
+    keep(tracks, "car", out(60, kmh=50), "driving")
+    keep(tracks, "motorway", out(200, kmh=110, hour=4), "cycling")
+
+    _, tally = match_tracks(tracks, film(photos(out(60, kmh=50), 40), trip=True))
+
+    assert tally.not_used == {"motorised": 2}
+
+
+@pytest.mark.parametrize("late", [2 * 3600.0, -5.5 * 3600, 47 * 60.0])
+def test_a_camera_on_another_clock_is_found_out(tracks, late):
+    walk = out(25)
+    keep(tracks, "day", walk)
+
+    routes, tally = match_tracks(tracks, film(photos(walk, 30, late=late), window=days(6)))
+
+    assert (tally.used, tally.clock_corrected) == (1, 1)
+    assert routes.pieces[0].part.clock_difference == pytest.approx(late, abs=60)
+    assert len(routes.days[0].pictures) == 30
+
+
+def test_pictures_of_one_spot_never_move_a_clock(tracks):
+    """The café the walk came past: its pictures agree with each other and prove nothing."""
+    walk = out(25)
+    keep(tracks, "day", walk)
+    cafe = walk[200]
+    taken = [
+        PictureFix(
+            str(i), cafe.time.timestamp() + 7 * 3600 + 30 * i, 0, (cafe.lat, cafe.lon), PHONE
+        )
+        for i in range(30)
+    ]
+
+    assert match_tracks(tracks, film(taken, window=days(6)))[1].used == 0
+
+
+def test_two_people_on_the_same_outing_give_one_route(tracks):
+    """The companion started a little later, twenty metres to the side."""
+    mine = out(25)
+    theirs = [Fix(f.time, f.lat, f.lon + 2e-4) for f in mine[10:]]
+    keep(tracks, "mine", mine)
+    keep(tracks, "theirs", theirs)
+
+    routes, tally = match_tracks(tracks, film(photos(mine, 30)))
+
+    assert (tally.found, tally.used) == (2, 1)
+    assert tally.not_used == {"same_outing_recorded_twice": 1}
+    assert len(routes.pieces) == 1
+
+
+def test_every_file_of_a_day_is_a_piece_of_its_own(tracks):
+    """The watch was off between the two files: no line may say how that stretch went."""
+    morning, afternoon = out(12), out(12, at_km=12.9, hour=4)
+    second = out(20, day=2, at_km=25)
+    keep(tracks, "morning", morning)
+    (tracks.folder / "afternoon.fit").write_bytes(fit(afternoon, sport=17))
+    keep(tracks, "second", second)
+    taken = photos(morning, 5) + photos(afternoon, 5) + photos(second, 5)
+
+    routes, tally = match_tracks(tracks, film(taken, window=days(2), trip=True))
+
+    assert tally.used == 3
+    assert [piece.day.day for piece in routes.pieces] == [1, 1, 2]
+    assert len({piece.part.track_id for piece in routes.pieces}) == 3
+    assert max(float(piece.line.steps().max()) for piece in routes.pieces) < 200
+    assert [round(piece.line.metres, -2) for piece in routes.pieces] == [12_000, 12_000, 20_000]
+    shares = [picture.share for picture in routes.days[0].pictures]
+    assert shares == sorted(shares) and shares[4] < 0.5 < shares[5]
+
+
+def lunch_between(*, minutes: float, metres: float = 0, sport: str = "cycling"):
+    """A ride of 30 and one of 25 kilometres, with a break of that long, that far apart."""
+    morning = out(30, kmh=20)
+    pause = 1.5 + minutes / 60
+    return morning, out(25, kmh=20, hour=pause, at_km=30 + metres / 1000)
+
+
+def test_an_outing_recorded_in_pieces_is_judged_as_one(tracks):
+    """Each piece is an ordinary ride; together they are the longest of the year."""
+    for number in range(15):
+        keep(tracks, f"usual-{number}", out(32, day=-number - 2, kmh=20), "cycling")
+    morning, afternoon = lunch_between(minutes=60)
+    keep(tracks, "morning", morning, "cycling")
+    keep(tracks, "afternoon", afternoon, "cycling")
+    taken = photos(morning, 14, name="am") + photos(afternoon, 14, name="pm")
+
+    routes, tally = match_tracks(tracks, film(taken))
+
+    (day,) = routes.days
+    assert (tally.found, tally.used) == (1, 1)
+    assert Special.LONG_FOR_THEM in day.special
+    assert day.metres == pytest.approx(55_000, rel=0.01)
+    # Drawn as two lines: nobody recorded the way to lunch.
+    assert [round(piece.line.metres, -3) for piece in day.pieces] == [30_000, 25_000]
+    shares = [picture.share for picture in sorted(day.pictures, key=lambda p: p.at)]
+    assert shares[13] < 30 / 55 < shares[14]
+
+
+@pytest.mark.parametrize(
+    ("minutes", "metres", "second_sport"),
+    [(125, 0, "cycling"), (60, 900, "cycling"), (60, 0, "hiking")],
+)
+def test_another_outing_is_another_outing(tracks, minutes, metres, second_sport):
+    morning, afternoon = lunch_between(minutes=minutes, metres=metres)
+    keep(tracks, "morning", morning, "cycling")
+    keep(tracks, "afternoon", afternoon, second_sport)
+
+    assert len(outings_in(tracks.refresh().tracks)) == 2
+
+
+def test_two_people_who_both_stopped_for_lunch_are_two_outings(tracks):
+    morning, afternoon = lunch_between(minutes=60)
+    for name, later in (("one", 0), ("two", 90)):
+        for part, fixes in (("am", morning), ("pm", afternoon)):
+            moved = [Fix(f.time + timedelta(seconds=later), f.lat, f.lon) for f in fixes]
+            keep(tracks, f"{name}-{part}", moved, "cycling")
+
+    found = outings_in(tracks.refresh().tracks)
+
+    assert [round(outing.span.metres, -3) for outing in found] == [55_000, 55_000]
+
+
+def test_a_hole_in_the_recording_is_not_drawn_across(tracks):
+    whole = out(25)
+    keep(tracks, "tunnel", whole[:200] + whole[300:])
+
+    routes, _ = match_tracks(tracks, film(photos(whole, 40)))
+
+    assert len(routes.pieces) == 2
+    assert max(float(p.line.steps().max()) for p in routes.pieces) < 1000
+
+
+def test_a_route_is_drawn_from_the_door_to_the_door(tracks):
+    laps = loop(20)
+    keep(tracks, "loop", laps)
+
+    routes, _ = match_tracks(tracks, film(photos(laps, 40), home=(LAT, LON)))
+
+    (piece,) = routes.pieces
+    assert len(piece.line) == len(laps)
+    first = min(routes.days[0].pictures, key=lambda picture: picture.at)
+    assert routes.days[0].place_of(first) is not None
+
+
+@pytest.mark.parametrize("wanted", [1, 2])
+def test_a_night_out_belongs_to_both_days_it_touches(tracks, wanted):
+    """Out at nine in the evening, back at three."""
+    night = out(25, hour=13)
+    keep(tracks, "night", night)
+    before, after = photos(night[:300], 25, name="before"), photos(night[400:], 25, name="after")
+    window = DateRange(datetime(2024, 6, wanted), datetime(2024, 6, wanted, 23, 59, 59))
+
+    routes, _ = match_tracks(tracks, film(before if wanted == 1 else after, window=window))
+    assert [day.day.day for day in routes.days] == [wanted]
+
+    routes, _ = match_tracks(tracks, film(before + after, window=days(3)))
+    (day,) = routes.days
+    assert [each.day for each in day.days] == [1, 2]
+    assert [each.day for each in routes.special_days] == [1, 2]
+
+
+def test_a_day_is_the_one_on_the_pictures_clock(tracks):
+    """23:00 UTC on 31 May, eight hours further east, is the morning of 1 June."""
+    early = ride(start=datetime(2024, 5, 31, 23, 0, tzinfo=UTC), hours=5, kmh=5)
+    keep(tracks, "early", early)
+
+    routes, tally = match_tracks(tracks, film(photos(early, 30, zone=8 * 3600.0)))
+
+    assert tally.used == 1
+    assert [day.day for day in routes.days] == [date(2024, 6, 1)]
+
+
+def test_a_move_between_two_pictures_is_cut_from_the_line(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    routes, _ = match_tracks(tracks, film(photos(walk, 30)))
+
+    (move,) = routes.between(START + timedelta(hours=1), START + timedelta(hours=2))
+
+    assert move.metres == pytest.approx(5_000, rel=0.02)
+    assert routes.between(START - timedelta(hours=2), START - timedelta(hours=1)) == ()
+
+
+def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    taken = photos(walk, 30)
+    captions = {fix.asset_id: "A runner crossing the finish line" for fix in taken}
+    routes, _ = match_tracks(tracks, film(taken, captions=captions))
+    cut = tmp_path / "cut"
+    routes.save(cut)
+
+    (saved,) = cut.iterdir()
+    assert "-30." not in saved.read_text() and "-29." not in saved.read_text()
+    again = load_film_routes(cut, tracks)
+    assert again.role == routes.role
+    assert np.array_equal(again.pieces[0].line.latitudes, routes.pieces[0].line.latitudes)
+    for name in (
+        "day",
+        "days",
+        "sport",
+        "special",
+        "event",
+        "event_checked",
+        "pictures",
+        "pictures_taken",
+        "metres",
+        "climb",
+    ):
+        assert getattr(again.days[0], name) == getattr(routes.days[0], name)
+
+    tracks.delete(routes.pieces[0].part.track_id)
+    assert load_film_routes(cut, tracks).days == ()
+    assert load_film_routes(tmp_path / "older-cut", tracks).days == ()
+
+
+def test_the_same_files_and_pictures_give_the_same_routes(tracks):
+    for number in range(4):
+        keep(tracks, str(number), ride(hours=5, lon=LON + number * 1e-4, kmh=5 + number / 100))
+    pictures = photos(ride(hours=5, kmh=5), 30)
+
+    first, _ = match_tracks(tracks, film(pictures))
+    (tracks.folder / ".index.json").unlink()
+    second, _ = match_tracks(tracks, film(list(reversed(pictures))))
+
+    assert first.pieces and [p.part for p in first.pieces] == [p.part for p in second.pieces]
+
+
+def test_a_route_prints_no_position(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    routes, tally = match_tracks(tracks, film(photos(walk, 30), home=(north(-9000), LON)))
+
+    assert routes.days
+    said = repr((routes, tally, film(photos(walk, 3), home=(LAT, LON))))
+    assert "-29." not in said and "-30." not in said
+
+
+def test_pictures_the_film_does_not_show_are_kept_apart(tracks):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    taken = photos(walk, 30)
+
+    routes, _ = match_tracks(tracks, replace(film(taken), shown=frozenset({taken[3].asset_id})))
+
+    assert [picture.asset_id for picture in routes.days[0].pictures] == [taken[3].asset_id]
+    assert routes.days[0].pictures_taken == 30
+    others = routes.days[0].others
+    assert {picture.asset_id for picture in others} == {p.asset_id for p in taken} - {
+        taken[3].asset_id
+    }
+    assert all(0 < picture.share < 1 and picture.confidence for picture in others)

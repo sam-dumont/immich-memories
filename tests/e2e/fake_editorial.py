@@ -547,6 +547,7 @@ class _FakeEditorialPipeline:
         progress_callback: Any = None,
         *,
         include_live_photos: bool = True,
+        on_settled: Any = None,
     ) -> tuple[list[Any], Any]:
         """Keep a real attempt, announce the real stages, return the real result shape.
 
@@ -636,6 +637,9 @@ class _FakeEditorialPipeline:
                     write_recorded_plan(
                         attempt.directory, recorded, result.stats.get("editorial_render_timing")
                     )
+                if on_settled is not None and result.selected_clips:
+                    shown = frozenset(clip.asset.id for clip in result.selected_clips)
+                    on_settled(shown, attempt.directory)
                 if binding := result.stats.get("editorial_render_timing"):
                     from immich_memories.processing.render_inputs import write_render_inputs
 

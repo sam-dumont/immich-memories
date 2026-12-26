@@ -34,6 +34,7 @@ if TYPE_CHECKING:
         EditorialPlanner,
         EditorialSelection,
     )
+    from immich_memories.analysis.runtime.source_route import CutSettled
     from immich_memories.api.models import Asset, VideoClipInfo
 
 logger = logging.getLogger(__name__)
@@ -98,6 +99,7 @@ class SmartPipeline:
         progress_callback: Callable[[dict], None] | None = None,
         *,
         include_live_photos: bool = True,
+        on_settled: CutSettled | None = None,
     ) -> tuple[list[ClipWithSegment], PipelineResult]:
         """Plan from full requested metadata, with no legacy analysis or fallback."""
         from immich_memories.analysis.runtime.source_route import EditorialSourcePlanner
@@ -113,7 +115,10 @@ class SmartPipeline:
                 trace.tracing(trace.path_from_env()),
             ):
                 candidates, result = self._planned_editorial_source(
-                    sources, report_stage, include_live_photos=include_live_photos
+                    sources,
+                    report_stage,
+                    include_live_photos=include_live_photos,
+                    on_settled=on_settled,
                 )
                 report_stage(Stage.CUT_COMPLETE, status="complete")
                 # Only a successful cut completes the tracker. Its display
@@ -138,6 +143,7 @@ class SmartPipeline:
         report_stage: EditorialStageReporter,
         *,
         include_live_photos: bool,
+        on_settled: CutSettled | None = None,
     ) -> tuple[list[ClipWithSegment], PipelineResult]:
         """Ask the planner for the cut, then put its provenance on the result."""
         active_trace = trace.active()
@@ -149,6 +155,7 @@ class SmartPipeline:
             include_live_photos=include_live_photos,
             hdr_only=self.config.hdr_only,
             on_stage=report_stage,
+            on_settled=on_settled,
         )
         if planned.plan.unavailable_reason is not None:
             raise RuntimeError("editorial source route returned unavailable evidence")
