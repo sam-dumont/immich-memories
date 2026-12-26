@@ -12,17 +12,24 @@ from immich_memories.analysis.dynamic.cut import (
     longest_photo,
     read_only,
 )
+from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
+from immich_memories.tracking.timing import active
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.dynamic.units import DynamicPlan
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
     from immich_memories.api.models import Asset
 
 
 def settled_cut(
-    carriers: Sequence[Mapping[str, Any]], projected: EditorialSourcePlan, photo_seconds: float
+    carriers: Sequence[Mapping[str, Any]],
+    projected: EditorialSourcePlan,
+    photo_seconds: float,
+    found: Mapping[str, Any] | None = None,
 ) -> SettledCut:
-    """The cut selection settled, with everything it wrote about each shot."""
+    """The cut selection settled, with everything it wrote about each shot and what it `found`
+    for groups, when it was asked to look."""
     if projected.render_timing is None:
         raise ValueError("The cut has no settled lengths")
     policy = projected.render_timing["policy"]
@@ -47,7 +54,21 @@ def settled_cut(
             for row, shot, overlap in zip(carriers, shots, overlaps, strict=True)
         ),
         longest_photo(photo_seconds),
+        material=GroupMaterial() if found is None else GroupMaterial.from_record(found),
     )
+
+
+def count_extra_pictures(found: Mapping[str, Any] | None, plan: DynamicPlan | None) -> None:
+    """How many extra pictures there were, were used and stayed out, for the run's report."""
+    collected = active()
+    if collected is None or found is None:
+        return
+    collected.diagnostics["extra_pictures"] = {
+        "usable": len(found["extras"]),
+        "used": sum(len(unit.extra) for unit in plan.units) if plan is not None else 0,
+        "refused": {reason: len(ids) for reason, ids in found["refused"].items()},
+        "not_looked_at": len(found["not_looked_at"]),
+    }
 
 
 def _facts(asset: Asset) -> ShotFacts:

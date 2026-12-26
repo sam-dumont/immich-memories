@@ -1,0 +1,103 @@
+"""What a group may take from the film, and the extra pictures offered around it."""
+
+from __future__ import annotations
+
+import json
+from datetime import UTC, datetime, timedelta
+
+import pytest
+
+from immich_memories.analysis.structure.group_material import (
+    ExtraPicture,
+    GroupMaterial,
+    movable_photos,
+)
+from tests.test_editorial_source_route import photo
+
+START = datetime(2030, 5, 1, 9, tzinfo=UTC)
+
+
+def cut_of(*kinds):
+    """A film of one shot a day, each with a moment of its own."""
+    assets = {f"shot-{n}": photo(f"shot-{n}", at=START + timedelta(n)) for n in range(len(kinds))}
+    rows = [
+        {"asset_id": asset_id, "seconds": 4.0, "kind": kind}
+        for asset_id, kind in zip(assets, kinds, strict=True)
+    ]
+    return rows, assets, {asset_id: f"moment-{asset_id}" for asset_id in assets}
+
+
+def ids(pictures):
+    return [picture.asset_id for picture in pictures]
+
+
+def extra(name, day, moment="", **fields):
+    values = {
+        "after": 1, "beside": "shot-1", "purpose": "period", "who": "", "starred": False,
+        "quality": 1.0, "shape": "portrait",
+    }  # fmt: skip
+    return ExtraPicture(name, START + timedelta(day), moment, **(values | fields))
+
+
+def test_only_a_photo_that_stands_still_on_its_own_screen_may_move():
+    kinds = ("still", "video", "live-motion", "live-still", "still", "still", "still")
+    cut, assets, moments = cut_of(*kinds)
+    cut[4]["slot"] = ["shot-4", "shot-5"]
+    cut[5]["slot"] = ["shot-4", "shot-5"]
+
+    # The film's first and last shots stay as well: its title and ending are made with them.
+    assert ids(movable_photos(cut, assets, moments)) == ["shot-3"]
+
+
+def test_a_starred_photo_is_offered_after_every_other():
+    cut, assets, moments = cut_of(*["still"] * 5)
+    assets["shot-1"].is_favorite = True
+
+    offered = movable_photos(cut, assets, moments)
+
+    assert ids(offered) == ["shot-2", "shot-3", "shot-1"]
+    assert [photo.position for photo in offered] == [2, 3, 1]
+    assert [photo.starred for photo in offered] == [False, False, True]
+
+
+@pytest.mark.parametrize(
+    ("size", "shape"),
+    [((30, 40), "portrait"), ((40, 30), "landscape"), ((9, 9), "square"), ((0, 0), "unknown")],
+)
+def test_a_photo_says_which_way_it_stands(size, shape):
+    cut, assets, moments = cut_of(*["still"] * 3)
+    assets["shot-1"].width, assets["shot-1"].height = size
+
+    assert [photo.shape for photo in movable_photos(cut, assets, moments)] == [shape]
+
+
+@pytest.fixture
+def offer():
+    cut, assets, moments = cut_of(*["still"] * 6)
+    extras = (extra("best", 2, "moment-shot-2"), extra("other", 4), extra("late", 30))
+    return GroupMaterial(
+        movable_photos(cut, assets, moments), extras, {"repeat": ("copy",)}, ("unread",)
+    )
+
+
+def test_only_a_picture_that_passed_the_checks_may_be_shown(offer):
+    answers = {key: offer.why_not(key) for key in ("best", "copy", "unread", "nowhere", "shot-2")}
+
+    assert answers == {
+        "best": None,
+        "copy": "repeat",
+        "unread": "not looked at",
+        "nowhere": "unknown",
+        "shot-2": "unknown",
+    }
+
+
+def test_what_a_unit_took_is_no_longer_on_offer(offer):
+    left = offer.without({"shot-2", "best"})
+
+    assert ids(left.photos) == ["shot-1", "shot-3", "shot-4"]
+    assert ids(left.extras) == ["other", "late"]
+
+
+def test_the_offer_comes_back_whole_from_the_run_s_record(offer):
+    assert GroupMaterial.from_record(json.loads(json.dumps(offer.as_record()))) == offer

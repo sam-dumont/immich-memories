@@ -222,6 +222,15 @@ class ProductionPostCardBackend:
         """What plans this film's effects over its settled cut; None with effects off."""
         return self._ports.dynamic_step(self._config, self._context)
 
+    def _extra_pictures(self) -> tuple[str, ...] | None:
+        """What this film's effects ask of the pictures it leaves out; None for nothing."""
+        try:
+            step = self.dynamic_step()
+            return None if step is None else step.extra_pictures
+        except Exception:  # WHY: `keep_dynamic_plan` meets the same step again, and says so
+            logger.debug("The film's effects could not be asked", exc_info=True)
+            return None
+
     def _effects(self, source, resources):
         effects = (
             self._ports.structure_ports_factory(source)
@@ -295,7 +304,10 @@ class ProductionPostCardBackend:
 
     def _apply_runtime_policy(self, source: StructurePlanningInput) -> StructurePlanningInput:
         source = replace(
-            source, audience=self._context.audience, film_screen=self._context.film_screen
+            source,
+            audience=self._context.audience,
+            film_screen=self._context.film_screen,
+            extra_pictures=self._extra_pictures(),
         )
         if self._context.render_timing is not None:
             if (
@@ -323,7 +335,7 @@ class ProductionPostCardBackend:
         resolve_windows, resolve_speech = production_cut_resolvers(source, resources=resources)
         demanded_previews = (
             DemandedPreviewReader(
-                self._thumbnail_cache, self._fetch_preview, allowed_ids=_moment_members(source)
+                self._thumbnail_cache, self._fetch_preview, allowed_ids=_previewed(source)
             )
             if self.allow_live_motion is not None and self._fetch_preview is not None
             else None
@@ -660,6 +672,13 @@ def _unread_facts(
 
 def _moment_members(source: StructurePlanningInput) -> set[str]:
     return set(chain.from_iterable(source.moment_asset_ids.values()))
+
+
+def _previewed(source: StructurePlanningInput) -> set[str]:
+    """The pictures whose preview this edit may read: those it can choose, and where groups ask
+    for extra pictures, every picture whose facts it holds."""
+    beside = source.annotations if source.extra_pictures is not None else ()
+    return _moment_members(source).union(beside)
 
 
 def _write_visual_requests(artifact_dir: Path, trace: Trace, request_start: int) -> None:

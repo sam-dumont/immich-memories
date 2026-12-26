@@ -1,0 +1,84 @@
+"""Whether a picture repeats one already shown, asked against a whole film at once.
+
+The readings and their limits are the duplicate review's (`selection.final_hash_review`). A
+shared slot compares its two neighbours; an extra picture is compared with every shot of the
+film and every extra picture taken before it, so each picture is read once and kept as a number.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import Any, NamedTuple
+
+import numpy as np
+
+from immich_memories.analysis.corpus.duplicate_hashing import STANDALONE_REPEAT_DISTANCE
+from immich_memories.analysis.selection.final_hash_review import SAME_SCENE_SIMILARITY
+
+
+class _Reading(NamedTuple):
+    bits: int | None
+    print: np.ndarray | None
+
+
+class PicturesShown:
+    """The pictures a viewer sees, and whether another one repeats any of them."""
+
+    def __init__(
+        self,
+        thumbnail_hash: Callable[[str], str | None],
+        scene_print: Callable[[str], Any] | None,
+    ) -> None:
+        self._hash, self._print = thumbnail_hash, scene_print or (lambda _asset_id: None)
+        self._readings: dict[str, _Reading] = {}
+        self._bits: list[int] = []
+        # One row per scene print, doubled when full, so comparing never copies them.
+        self._prints: np.ndarray | None = None
+        self._printed = 0
+
+    def _read(self, asset_id: str) -> _Reading:
+        if asset_id not in self._readings:
+            digest = self._hash(asset_id)
+            vector = self._print(asset_id) if digest else None
+            norm = float(np.linalg.norm(vector)) if vector is not None else 0.0
+            self._readings[asset_id] = _Reading(
+                int(digest, 16) if digest else None,
+                np.asarray(vector, dtype=np.float64) / norm if norm else None,
+            )
+        return self._readings[asset_id]
+
+    def readable(self, asset_id: str) -> bool:
+        """Whether its preview could be read; one that can't is never known to be new."""
+        try:
+            return self._read(asset_id).bits is not None
+        except Exception:  # WHY: an extra picture whose preview fails is left out, nothing more
+            return False
+
+    def add(self, asset_id: str) -> None:
+        if not self.readable(asset_id):
+            return
+        bits, vector = self._read(asset_id)
+        if bits is not None:
+            self._bits.append(bits)
+        if vector is not None:
+            self._add_print(vector)
+
+    def _add_print(self, vector: np.ndarray) -> None:
+        if self._prints is None:
+            self._prints = np.zeros((64, vector.size))
+        elif self._printed == len(self._prints):
+            self._prints = np.vstack([self._prints, np.zeros_like(self._prints)])
+        self._prints[self._printed] = vector
+        self._printed += 1
+
+    def repeats(self, asset_id: str) -> bool:
+        """Whether it is a copy, a near copy or another view of the scene of a picture shown."""
+        bits, vector = self._read(asset_id)
+        if bits is not None and any(
+            (bits ^ shown).bit_count() <= STANDALONE_REPEAT_DISTANCE for shown in self._bits
+        ):
+            return True
+        if vector is None or self._prints is None:
+            return False
+        alike = self._prints[: self._printed] @ vector
+        return bool(alike.max() >= SAME_SCENE_SIMILARITY)
