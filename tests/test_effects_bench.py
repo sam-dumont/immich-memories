@@ -1,0 +1,126 @@
+"""The bench that says what an effect costs, and the one place an effect declares it."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from scripts import effects_bench
+from scripts.effects_bench import Bench, measured, table, too_much
+
+from immich_memories import generate_dynamic
+from immich_memories.analysis.dynamic import cost
+from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, COSTS, Cost
+
+REPOSITORY = Path(effects_bench.__file__).resolve().parents[1]
+
+
+def test_every_effect_says_what_it_costs_and_can_be_measured():
+    effects = set(generate_dynamic._DRAWERS) | generate_dynamic._JOINS
+
+    assert set(COSTS) == effects
+    assert set(effects_bench.SAMPLES) == effects
+
+
+def _row(**changes):
+    row = {"effect": "wall", "pictures": 6, "size": "1080p", "hdr": False, "codec": "h264"}
+    within = {"cpu_per_second": 2.0, "clock_per_second": 1.0}
+    return row | within | {"memory_mb": CHEAP_MEMORY_MB} | changes
+
+
+@pytest.mark.parametrize(
+    ("declared", "changes", "marked"),
+    [
+        (Cost.CHEAP, {}, False),
+        (Cost.CHEAP, {"cpu_per_second": 2.1}, True),
+        (Cost.CHEAP, {"memory_mb": CHEAP_MEMORY_MB + 1, "hdr": True}, True),
+        # The memory is for full HD, and a heavy effect promises nothing.
+        (Cost.CHEAP, {"memory_mb": 3000, "size": "4k"}, False),
+        (Cost.CHEAP, {"cpu_per_second": 2.1, "size": "4k"}, True),
+        (Cost.HEAVY, {"cpu_per_second": 99.0}, False),
+    ],
+)
+def test_a_cheap_effect_that_takes_more_than_a_plain_photo_is_marked(
+    monkeypatch, declared, changes, marked
+):
+    monkeypatch.setattr(cost, "COSTS", {"wall": declared})
+    row, photo = _row(**changes), _row(effect=effects_bench.PLAIN)
+
+    assert too_much(row, photo) is marked
+    assert ("TOO MUCH" in table([row | {"too_much": too_much(row, photo)}])) is marked
+
+
+def test_a_drawing_is_measured_by_the_film_it_makes(tmp_path, monkeypatch):
+    def grey(bench: Bench):
+        film = bench.folder / "film.mp4"
+        source = "color=gray:s={}x{}:r=25:d=2".format(*bench.canvas)
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, film], check=True)
+        return film
+
+    monkeypatch.setitem(effects_bench.SAMPLES, "grey", grey)
+
+    row = measured("grey", Bench({}, (320, 180), False, False, tmp_path))
+
+    assert row["film_seconds"] == 2.0
+    assert row["cpu_per_second"] > 0
+    assert str(row["codec"]).startswith("h264")
+
+
+def test_memory_is_what_a_process_and_its_children_hold_now_not_what_their_parent_once_did():
+    # On Linux a process starts with its parent's peak: counted that way, each drawing had the
+    # bench's own test pictures on top.
+    hold = (
+        "import sys, time; kept = bytearray(b'x' * {} * 2**20); print(flush=True); time.sleep(60)"
+    )
+    parent = (
+        "import subprocess, sys; "
+        f"child = subprocess.Popen([sys.executable, '-c', {hold.format(60)!r}]); " + hold.format(40)
+    )
+    once = bytearray(b"x" * 300 * 2**20)
+    del once
+    with subprocess.Popen([sys.executable, "-c", parent], stdout=subprocess.PIPE) as process:
+        process.stdout.readline()
+        process.stdout.readline()
+        held = effects_bench._memory(process.pid)
+        subprocess.run(["pkill", "-P", str(process.pid)], check=True)
+        process.kill()
+
+    assert 100 < held < 250
+
+
+def test_the_table_says_what_an_effect_costs_a_film_that_draws_it_twice():
+    rows = [_row(effect=effects_bench.PLAIN), _row(cpu_per_second=1.3)]
+
+    photo, wall = table([row | {"too_much": False} for row in rows]).splitlines()[1:]
+
+    assert photo.split()[-5:-3] == ["2.00", "2.00"]
+    assert wall.split()[-5:-3] == ["1.30", "2.60"]
+
+
+def test_the_bench_never_touches_the_accounts_home(tmp_path):
+    (account := tmp_path / "account").mkdir()
+    inside = (
+        "import json, os; from scripts.effects_bench import sealed, _machine\n"
+        "with sealed():\n"
+        "    _machine(True)\n"
+        "    from pathlib import Path\n"
+        "    from immich_memories.config.loader import Config\n"
+        "    print(json.dumps([str(Path.home()), Config().chosen_tier]))\n"
+        "print(json.dumps([os.environ['HOME'], os.environ['IMMICH_MEMORIES_TIER']]))"
+    )
+    env = os.environ | {"HOME": str(account), "IMMICH_MEMORIES_TIER": "basic"}
+
+    done = subprocess.run(
+        [sys.executable, "-c", inside], env=env, cwd=REPOSITORY, capture_output=True, text=True
+    )
+
+    assert done.returncode == 0, done.stderr
+    (home, tier), after = map(json.loads, done.stdout.splitlines()[-2:])
+    assert home != str(account) and not Path(home).exists()
+    assert tier is None
+    assert after == [str(account), "basic"]
+    assert not list(account.iterdir())

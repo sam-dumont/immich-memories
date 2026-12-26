@@ -23,6 +23,7 @@ from immich_memories.generate_clips import (
     keep_temp_clips,
     new_run_scratch,
 )
+from immich_memories.generate_dynamic import with_dynamic_units
 from immich_memories.generate_lost_shots import count_lost_shots
 from immich_memories.generate_privacy import (
     anonymize_clips_for_privacy,
@@ -460,6 +461,13 @@ def render_local(
             assembly_clips = _with_shared_slots(
                 params, assembly_clips, settings, probe_cache, run_scratch
             )
+            assembly_clips, dynamic_seconds = with_dynamic_units(
+                params,
+                assembly_clips,
+                settings,
+                run_output_dir,
+                BeatStills(params, assembly_clips, run_output_dir, settings, probe_cache),
+            )
             assembly_clips = prepare_location_captions(
                 params, assembly_clips, title_settings=settings.title_screens
             )
@@ -508,7 +516,8 @@ def render_local(
                 params,
                 staged_result_path,
                 plan,
-                film_timeline.map_extra_seconds if film_timeline is not None else 0.0,
+                (film_timeline.map_extra_seconds if film_timeline is not None else 0.0)
+                + max(0.0, dynamic_seconds),
             )
             run_tracker.complete_phase(items_processed=len(assembly_clips), extra_metrics=metrics)
             _announce_render_hardware(
@@ -636,8 +645,20 @@ def live_still_stand_in(
 
 
 def with_stand_ins(assembly_clips: list, settings: AssemblySettings) -> list:
-    """The cut with each still that played in a dead clip's slot in place of it (#2827)."""
-    return [settings.stood_in.get(clip.asset_id, clip) for clip in assembly_clips]
+    """The cut with what played in a dead clip's slot in place of it: a still (#2827), or the
+    shots of a unit that was drawn."""
+    played = [
+        shot
+        for clip in assembly_clips
+        for shot in (settings.undrawn.get(clip.asset_id, (clip,)) if clip.instead else (clip,))
+    ]
+    if settings.film_timeline is not None:
+        longer = sum(clip.duration for clip in played) - sum(c.duration for c in assembly_clips)
+        settings.film_timeline = replace(
+            settings.film_timeline,
+            content_seconds=settings.film_timeline.content_seconds + longer,
+        )
+    return [settings.stood_in.get(clip.asset_id, clip) for clip in played]
 
 
 def without_undecodable_clips(assembly_clips: list, settings: AssemblySettings) -> list:

@@ -139,6 +139,22 @@ def _free_text_trace(data: dict[str, Any]) -> str:
     return _details("Free-text trace", trace) + "\n" if trace else ""
 
 
+_PREPARE_AGAIN = (
+    "Some pictures are missing facts, so they could not support a group. Prepare their period "
+    "again: immich-memories prepare --year YYYY [--month M]"
+)
+
+
+def _extra_pictures(record: dict[str, Any]) -> dict[str, Any]:
+    """Counts of the pictures looked at to support a group, and what to do about missing facts."""
+    refused = record.get("refused") or {}
+    return (
+        _numbers(record, ("usable", "used", "not_looked_at"))
+        | {"refused": _numbers(refused, tuple(sorted(refused)))}
+        | ({"advice": _PREPARE_AGAIN} if refused.get("facts") else {})
+    )
+
+
 @dataclass(frozen=True)
 class RunReport:
     data: dict[str, Any]
@@ -194,6 +210,25 @@ class RunReport:
         if output.tell() > 25_000_000:
             raise ValueError("Report bundle exceeds 25 MB")
         return output.getvalue()
+
+
+def _sections_there(
+    diagnostics: dict[str, Any], privacy: ReportPrivacy, include_flagged_captions: bool
+) -> dict[str, Any]:
+    """The sections that only some runs have; a run without them has no empty ones."""
+    sections: dict[str, Any] = {}
+    if tracks := diagnostics.get("tracks"):
+        # Counts and reason codes; which files, when and where stay out of the report.
+        sections["tracks"] = tracks
+    if extra := diagnostics.get("extra_pictures"):
+        sections["extra_pictures"] = _extra_pictures(extra)
+    if free_text := diagnostics.get("free_text"):
+        from immich_memories.tracking.report_request import request_section
+
+        sections["free_text"] = request_section(
+            free_text, privacy, include_captions=include_flagged_captions
+        )
+    return sections
 
 
 def build_report(
@@ -285,13 +320,5 @@ def build_report(
         "logs": collected.logs,
         "log_counts": diagnostics.get("log_counts", {}),
     }
-    if tracks := diagnostics.get("tracks"):
-        # Counts and reason codes; which files, when and where stay out of the report.
-        data["tracks"] = tracks
-    if free_text := diagnostics.get("free_text"):
-        from immich_memories.tracking.report_request import request_section
-
-        data["free_text"] = request_section(
-            free_text, privacy, include_captions=include_flagged_captions
-        )
+    data |= _sections_there(diagnostics, privacy, include_flagged_captions)
     return RunReport(privacy.clean(data))

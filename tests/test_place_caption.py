@@ -54,6 +54,17 @@ class TestPlaceInTheCaption:
 
         assert caption.place == "" and caption.date != ""
 
+    def test_a_clip_with_none_of_the_cut_s_shots_has_no_caption_and_takes_none_away(self):
+        faces = _clip(date="2026-01-05", place="Paris, France")
+        faces.extra = True
+
+        first, second = captions_for_timeline(
+            [faces, _clip(date="2026-01-05", place="Paris, France")], place=True
+        )
+
+        assert (first.date, first.place) == ("", "")
+        assert second.place == "Paris, France" and second.date != ""
+
     def test_place_alone_when_the_clip_has_no_date(self):
         (caption,) = captions_for_timeline([_clip(date=None, place="Paris, France")], place=True)
 

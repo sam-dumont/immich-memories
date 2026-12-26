@@ -17,6 +17,7 @@ Every expectation is derived from the fixture library's own pictures (`fake_libr
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 from pathlib import Path
@@ -356,6 +357,10 @@ def test_on_this_day_one_year_back_renders_the_cut_the_editor_made(home):
     ]
     assert "Nothing worth a film" not in day.output
     assert_capture_order(day)
+    # The dynamic plan lies over the cut and changes nothing in it: no effect exists yet.
+    kept_plan = Path(day.plan["__attempt_dir__"]) / "dynamic-plan.private.json"
+    plan = json.loads(kept_plan.read_text())
+    assert (plan["format"], plan["units"], plan["lengths"]) == ("dynamic-plan-v1", [], {})
 
 
 @pytest.mark.feature("memory-type.on-this-day")

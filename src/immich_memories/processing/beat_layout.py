@@ -15,6 +15,8 @@ from typing import TYPE_CHECKING
 from immich_memories.processing.assembly_config import AssemblyClip, AssemblySettings
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from immich_memories.processing.beat_cuts import StillLengths
 
 logger = logging.getLogger(__name__)
@@ -44,6 +46,8 @@ def lengths_on_the_beat(
     )
 
     def drawer(clip: AssemblyClip) -> StillLengths | None:
+        if clip.moments is not None:
+            return settings.unit_lengths
         return settings.slot_lengths if clip.cells else settings.still_lengths
 
     def can(clip: AssemblyClip) -> bool:
@@ -59,23 +63,74 @@ def lengths_on_the_beat(
         settings.beat_period,
         redrawn=can,
     )
+    head = _played_by_the_title(sequence, clips[0])
+    moved = _with_moments(moved, transitions, fps, int(fade * fps), settings.beat_times, head)
     timed = []
     for clip, slot in zip(clips, slots, strict=True):
         grown = moved[slot].duration - sequence[slot].duration
         new = clip if grown == 0 else replace(clip, duration=clip.duration + grown)
+        if moved[slot].moments != clip.moments:
+            new = replace(new, moments=moved[slot].moments)
         draws = drawer(clip)
-        timed.append(new if draws is None else _redrawn(draws, clip, new))
+        timed.append(new if draws is None else drawn_at_length(draws, clip, new))
     return timed
 
 
-def _redrawn(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> AssemblyClip:
-    """A still or a shared slot whose length the beat changed, drawn again at it; the old one
-    if it can't be."""
-    if new is old or not (new.is_photo or new.cells):
+def _with_moments(
+    sequence: list[AssemblyClip],
+    transitions: list[str],
+    fps: int,
+    fade_frames: int,
+    beats: Sequence[float],
+    head: float,
+) -> list[AssemblyClip]:
+    """The film's units with the moments inside them on the beat, now that their joins are.
+
+    ``head`` is what the title plays of the first clip.
+    """
+    if all(clip.moments is None for clip in sequence):
+        return sequence
+    from immich_memories.processing.beat_cuts import join_frames
+    from immich_memories.processing.join_policy import overlap_frames
+
+    joins = join_frames([int(clip.duration * fps) for clip in sequence], transitions, fade_frames)
+    first = next(index for index, clip in enumerate(sequence) if not clip.is_title_screen)
+    timed = sequence.copy()
+    for index, clip in enumerate(sequence):
+        if clip.moments is None:
+            continue
+        into = joins[index - 1] if index else 0.0
+        start = into - (overlap_frames(transitions[index - 1], fade_frames) / 2 if index else 0.0)
+        out = joins[index] if index < len(joins) else start + int(clip.duration * fps)
+        moments = clip.moments.on_beats(
+            start / fps,
+            clip.duration,
+            (into / fps, out / fps),
+            beats,
+            opens=index == first,
+            head=head if index == first else 0.0,
+        )
+        timed[index] = replace(clip, moments=moments)
+    return timed
+
+
+def _played_by_the_title(sequence: list[AssemblyClip], first: AssemblyClip) -> float:
+    """Seconds of the film's ``first`` clip that a title deblurring into it plays before it."""
+    from immich_memories.processing.title_inserter import title_borrow
+
+    title = sequence[0]
+    deblurs = title.asset_id == "title_screen" and title.outgoing_transition == "cut"
+    return title_borrow(first.duration) if deblurs else 0.0
+
+
+def drawn_at_length(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> AssemblyClip:
+    """A still, a shared slot or a unit whose length changed, drawn again at it; the old one if
+    it can't be."""
+    if new is old or not (new.is_photo or new.cells or new.moments is not None):
         return new
     drawn = stills(new)
     if drawn is None:
-        logger.warning("%s could not be drawn at its beat length; it keeps its own", old.path.name)
+        logger.warning("%s could not be drawn at its new length; it keeps its own", old.path.name)
         return old
     return replace(
         new,
@@ -85,4 +140,5 @@ def _redrawn(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> Asse
         input_seek=0.0,
         cells=drawn.cells,
         slot_timing=drawn.slot_timing,
+        duration=new.duration if new.moments is None else drawn.duration,
     )

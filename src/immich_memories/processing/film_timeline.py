@@ -76,7 +76,7 @@ def lay_out(
     fade_frames = int(fade_seconds * fps) if fps else 0
     for index, clip in enumerate(clips):
         held = int(clip.duration * fps) / fps if fps else clip.duration
-        if not clip.is_title_screen:
+        if not (clip.is_title_screen or clip.extra):
             for shot in clip.cells or (clip,):
                 times[shot.asset_id] = (start, held)
         start += held
@@ -92,7 +92,7 @@ def lay_out(
 
 def shots_shown(clips: Iterable[AssemblyClip]) -> int:
     """How many of the cut's shots the film shows: a shared slot counts each of its shots."""
-    return sum(len(clip.cells) or 1 for clip in clips if not clip.is_title_screen)
+    return sum(len(clip.cells) or 1 for clip in clips if not (clip.is_title_screen or clip.extra))
 
 
 def measure_film_timeline(final_clips: list[AssemblyClip], title_settings: Any) -> FilmTimeline:
