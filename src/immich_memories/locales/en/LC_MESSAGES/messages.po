@@ -267,6 +267,12 @@ msgstr "Final artifact ran {actual}s against a {budget}s budget ({over}s over)"
 msgid "warning.worker_length_off"
 msgstr "The render worker's film runs {actual}s against the {expected}s planned ({delta}s)"
 
+msgid "warning.shots_missing"
+msgstr "{count} of {planned} shots are missing from this film: Immich stopped answering while they were being downloaded and did not come back in time"
+
+msgid "warning.shots_lessened"
+msgstr "{count} of {planned} shots play as a still or without a part: Immich stopped answering while they were being downloaded and did not come back in time"
+
 msgid "warning.optional_music_failed"
 msgstr "Optional music failed: {detail}"
 

@@ -277,6 +277,12 @@ msgstr "Gotowy film trwa {actual} s przy budżecie {budget} s ({over} s za dużo
 msgid "warning.worker_length_off"
 msgstr "Film z procesu renderowania trwa {actual} s zamiast planowanych {expected} s ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "W tym filmie brakuje ujęć: {count} z {planned}. Immich przestał odpowiadać podczas ich pobierania i nie wrócił na czas"
+
+msgid "warning.shots_lessened"
+msgstr "Ujęcia pokazane jako zdjęcie lub bez części: {count} z {planned}. Immich przestał odpowiadać podczas ich pobierania i nie wrócił na czas"
+
 msgid "warning.optional_music_failed"
 msgstr "Opcjonalna muzyka nie powiodła się: {detail}"
 

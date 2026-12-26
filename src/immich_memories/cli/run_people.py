@@ -33,10 +33,12 @@ from immich_memories.api import immich as immich_api
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.accounts import AccountUnavailable, check_account_names
 from immich_memories.api.native_sharing import NativePeople
+from immich_memories.api.outage import OutageWatch
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.cli._helpers import print_error, print_success, print_warning
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT, ImmichConfig
 from immich_memories.db import open_store
+from immich_memories.operations.cut_progress import StageUpdate, announce_from_any_thread
 from immich_memories.people.companion import load_document
 from immich_memories.people.vanished_faces import (
     faces_found_by_name,
@@ -44,6 +46,7 @@ from immich_memories.people.vanished_faces import (
     name_search,
     picture_counter,
 )
+from immich_memories.progress_text import Stage
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Person
@@ -96,6 +99,21 @@ def run_client(immich: ImmichConfig, accounts: Sequence[str]) -> SyncImmichClien
         client.close()
         raise
     return client
+
+
+def serve_one_run(client: SyncImmichClient) -> None:
+    """Set this client up for the one run it serves: each window read once, outages waited out.
+
+    An Immich that never answered at all still fails at once: that is a wrong address.
+    """
+    client.remember_windows()
+    client.ride_out_outages(OutageWatch(stops_the_run=True, announce=_announce_wait))
+
+
+def _announce_wait(waited: int, limit: int) -> None:
+    announce_from_any_thread(
+        StageUpdate(Stage.IMMICH_WAITING, params={"waited": waited, "limit": limit})
+    )
 
 
 def run_windows(client: SyncImmichClient, accounts: Sequence[str]) -> WindowSource:

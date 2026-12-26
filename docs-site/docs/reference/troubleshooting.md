@@ -152,12 +152,20 @@ Then `docker compose down && docker compose up -d`.
 At startup, the first permission check tries once and waits five seconds for a connection. If Immich
 doesn't answer, fix the connection and rerun the command.
 
-After that, library reads and downloads try up to seven times on connection failures, timeouts, rate
+After that, reads and downloads try up to seven times on connection failures, timeouts, rate
 limits and temporary server errors, waiting 1, 2, 4, 8, 15 and 15 seconds in between: 45 seconds, which
 covers a quick Immich restart. Writes retry twice. Authentication failures and missing assets aren't
 retried.
 
-If Immich stays down, the run stops with the connection error. Fix Immich and rerun: finished
+A film being cut or rendered then asks Immich one short question. If Immich answers, the file is the
+problem and its shot leaves the film. If it doesn't, or if three files in a row come back with a server
+error, the whole run waits up to 15 minutes with one check every 10 seconds, and shows
+`Immich stopped answering: waiting for it, 3 of at most 15 minutes`. The upload waits the same way. The
+limit isn't a setting: it is twice what a node reboot takes, and shorter than the 20 silent minutes after
+which a render worker is given up on. [What happens after it](../make/automate.md#when-immich-restarts-during-a-film)
+depends on who asked for the film.
+
+Every other command stops with the connection error. Fix Immich and rerun: finished
 preparation stays in the cache.
 
 ## The first cut is slow

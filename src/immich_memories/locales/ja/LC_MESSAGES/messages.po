@@ -267,6 +267,12 @@ msgstr "完成したフィルムは {actual} 秒で、予定の {budget} 秒を 
 msgid "warning.worker_length_off"
 msgstr "レンダーワーカーのフィルムは {actual} 秒で、予定の {expected} 秒との差は {delta} 秒です"
 
+msgid "warning.shots_missing"
+msgstr "この映像には{planned}ショット中{count}ショットが含まれていません。ダウンロード中にImmichが応答しなくなり、時間内に復帰しませんでした"
+
+msgid "warning.shots_lessened"
+msgstr "{planned}ショット中{count}ショットが静止画または一部欠けた状態で再生されます。ダウンロード中にImmichが応答しなくなり、時間内に復帰しませんでした"
+
 msgid "warning.optional_music_failed"
 msgstr "任意の音楽に失敗しました：{detail}"
 

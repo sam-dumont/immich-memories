@@ -273,6 +273,12 @@ msgstr "Le film final dure {actual} s pour un budget de {budget} s ({over} s de 
 msgid "warning.worker_length_off"
 msgstr "Le film du worker de rendu dure {actual} s pour {expected} s prévues ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "{count} plans sur {planned} manquent dans ce film : Immich a cessé de répondre pendant leur téléchargement et n'est pas revenu à temps"
+
+msgid "warning.shots_lessened"
+msgstr "{count} plans sur {planned} passent en photo fixe ou sans une partie : Immich a cessé de répondre pendant leur téléchargement et n'est pas revenu à temps"
+
 msgid "warning.optional_music_failed"
 msgstr "Échec de la musique facultative : {detail}"
 

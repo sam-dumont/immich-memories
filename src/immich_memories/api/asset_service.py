@@ -11,6 +11,7 @@ from typing import Any, TypeVar
 import httpx
 
 from immich_memories.api.models import Asset, AssetFace, Stack
+from immich_memories.api.outage import OutageRequest
 from immich_memories.tracking.timed import timed
 from immich_memories.transient_http import TRANSIENT_STATUS
 
@@ -29,17 +30,38 @@ def _is_transient(exc: Exception) -> bool:
     return isinstance(exc, (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError))
 
 
-async def _retrying(label: str, attempt: Callable[[], Awaitable[_T]]) -> _T:
+async def _retrying(
+    label: str, attempt: Callable[[], Awaitable[_T]], outage: OutageRequest | None = None
+) -> _T:
     """Retry an idempotent GET across a brief outage, with 45 seconds of backoff.
 
     A timeout, a dropped connection, 429 or a 5xx is worth another try; a 404
-    or a size mismatch answers the same every time, so it raises at once.
+    or a size mismatch answers the same every time, so it raises at once. With an
+    ``outage``, a run whose Immich is away waits for it and starts over.
     """
-    for backoff in READ_RETRY_DELAYS:
+    while True:
+        try:
+            answer = await _backing_off(label, attempt, outage)
+        except httpx.HTTPError as exc:
+            if outage is None or not _is_transient(exc):
+                raise
+            if not await outage.again(refused=isinstance(exc, httpx.HTTPStatusError)):
+                raise
+        else:
+            if outage is not None:
+                outage.answered()
+            return answer
+
+
+async def _backing_off(
+    label: str, attempt: Callable[[], Awaitable[_T]], outage: OutageRequest | None
+) -> _T:
+    delays = READ_RETRY_DELAYS if outage is None else outage.delays(READ_RETRY_DELAYS)
+    for backoff in delays:
         try:
             return await attempt()
         except httpx.HTTPError as exc:
-            if not _is_transient(exc):
+            if not _is_transient(exc) or (outage is not None and outage.joins_the_wait()):
                 raise
             logger.warning("%s failed (%s), retrying in %.0fs", label, type(exc).__name__, backoff)
             await asyncio.sleep(backoff)
@@ -80,10 +102,12 @@ class AssetService:
         request_fn: RequestFn,
         base_url: str,
         get_client: Callable[[], httpx.AsyncClient],
+        outage_of: Callable[[str, str], OutageRequest | None] = lambda _url, _file: None,
     ) -> None:
         self._request = request_fn
         self._base_url = base_url
         self._get_client = get_client
+        self._outage_of = outage_of
 
     async def get_asset(self, asset_id: str) -> Asset:
         """Get a specific asset by ID."""
@@ -197,16 +221,19 @@ class AssetService:
         from it, so the caller sees the same answer either way. A refusal raises
         ``httpx.HTTPStatusError`` with the server's status.
         """
+        url = f"/api/assets/{asset_id}/video/playback"
 
         async def attempt() -> httpx.Response:
             answer = await self._get_client().get(
-                f"/api/assets/{asset_id}/video/playback",
+                url,
                 headers={"Range": f"bytes={start}-{start + length - 1}"},
             )
             answer.raise_for_status()
             return answer
 
-        response = await _retrying(f"Playback range of {asset_id}", attempt)
+        response = await _retrying(
+            f"Playback range of {asset_id}", attempt, self._outage_of(url, asset_id)
+        )
         if response.status_code != 206:
             return response.content[start : start + length], len(response.content)
         return response.content, int(response.headers["content-range"].rpartition("/")[2])
@@ -290,7 +317,7 @@ class AssetService:
                         output_path.unlink(missing_ok=True)
             return output_path
 
-        return await _retrying(f"Download of {asset_id}", attempt)
+        return await _retrying(f"Download of {asset_id}", attempt, self._outage_of(url, asset_id))
 
 
 def _download_bound(max_size_bytes: int, expected_size_bytes: int | None) -> int:

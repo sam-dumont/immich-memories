@@ -85,6 +85,7 @@ class NativeRenderer:
         """Fetch the selected sources directly and render without selecting or uploading."""
         from immich_memories.db import open_store
         from immich_memories.generate import generate_memory
+        from immich_memories.operational_warnings import render_warnings
         from immich_memories.processing.output_contract import DecodeCheck
         from immich_memories.tracking import RunTracker
         from immich_memories_render_worker.access import render_client
@@ -99,6 +100,7 @@ class NativeRenderer:
         wanted = _wanted_encoder(request, capabilities)
         degradations = _capability_degradations(capabilities, wanted)
         with render_client(request) as client:
+            client.ride_out_outages(_outage_watch(progress))
             params = generation_params(
                 request,
                 directory,
@@ -125,6 +127,8 @@ class NativeRenderer:
             # A source that could not be prepared leaves a local film shorter (#2679); the
             # worker returns only the cut it was asked for, and the client renders locally.
             left = [asset_id for asset_id in requested_ids if asset_id not in actual_ids]
+            if result.lost_shots.missing:
+                raise RuntimeError(render_warnings(result.lost_shots.warnings())[0])
             raise RuntimeError(f"Renderer changed the selected cut (left: {left}); output withheld")
         plan = result.encoding_plan
         if wanted is not None and plan.encoder != wanted:
@@ -166,7 +170,23 @@ class NativeRenderer:
             ),
             degradations=tuple(degradations),
             backend=capabilities.get("backend"),
+            shots_lessened=result.lost_shots.lessened,
         )
+
+
+def _outage_watch(progress):
+    """The wait for an Immich that is away while the cut's pictures are looked up.
+
+    The render sets its own once it starts (`generate_lost_shots.riding_out_outages`).
+    """
+    from immich_memories.api.outage import OutageWatch
+    from immich_memories.processing.render_control import check_render_stopped
+    from immich_memories.progress_text import Stage, coded
+
+    def announce(waited: int, limit: int) -> None:
+        progress("download", 0.0, coded(Stage.IMMICH_WAITING, waited=waited, limit=limit))
+
+    return OutageWatch(check_stopped=check_render_stopped, announce=announce)
 
 
 def _capability_degradations(capabilities: dict, wanted: str | None) -> list[str]:

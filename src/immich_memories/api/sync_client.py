@@ -32,6 +32,7 @@ from immich_memories.api.upload_fields import UploadWaits
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from immich_memories.api.outage import OutageWatch
     from immich_memories.timeperiod import DateRange
 
 
@@ -106,15 +107,29 @@ class SyncImmichClient:
             return read(date_range)
         return self._windows.setdefault(kind, RememberedWindows()).read(date_range, read)
 
+    @property
+    def outage_watch(self) -> OutageWatch | None:
+        return self._async_client.outage_watch
+
+    def ride_out_outages(self, watch: OutageWatch | None) -> None:
+        """Wait on ``watch`` when Immich goes away, on this client and its later siblings.
+
+        For a client that serves one run. None goes back to failing after a request's own
+        retries, which is what a page or a check wants.
+        """
+        self._async_client.ride_out_outages(watch)
+
     def sibling(self) -> SyncImmichClient:
         """A client for another thread: the same server, key and API version, its own
         connections and loop, so the two never queue behind each other."""
-        return SyncImmichClient(
+        sibling = SyncImmichClient(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=self.timeout,
             api_version=self._async_client.api_version_policy,
         )
+        sibling.ride_out_outages(self.outage_watch)
+        return sibling
 
     def close(self) -> None:
         """Close the client and its event loop."""

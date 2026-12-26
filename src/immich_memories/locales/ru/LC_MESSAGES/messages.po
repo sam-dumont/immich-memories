@@ -277,6 +277,12 @@ msgstr "Готовый фильм длится {actual} с при бюджете
 msgid "warning.worker_length_off"
 msgstr "Фильм воркера рендера длится {actual} с вместо запланированных {expected} с ({delta} с)"
 
+msgid "warning.shots_missing"
+msgstr "В этом фильме не хватает кадров: {count} из {planned}. Immich перестал отвечать во время их загрузки и не вернулся вовремя"
+
+msgid "warning.shots_lessened"
+msgstr "Кадры, показанные как фото или без части: {count} из {planned}. Immich перестал отвечать во время их загрузки и не вернулся вовремя"
+
 msgid "warning.optional_music_failed"
 msgstr "Не удалось создать необязательную музыку: {detail}"
 

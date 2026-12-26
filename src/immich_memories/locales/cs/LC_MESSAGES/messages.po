@@ -279,6 +279,12 @@ msgstr "Hotový film trvá {actual} s. Plánovanou délku {budget} s překročil
 msgid "warning.worker_length_off"
 msgstr "Film z vykreslovacího procesu trvá {actual} s. Plán byl {expected} s, rozdíl činí {delta} s."
 
+msgid "warning.shots_missing"
+msgstr "V tomto filmu chybí záběry: {count} z {planned}. Immich při jejich stahování přestal odpovídat a nevrátil se včas"
+
+msgid "warning.shots_lessened"
+msgstr "Záběry zobrazené jako fotka nebo bez části: {count} z {planned}. Immich při jejich stahování přestal odpovídat a nevrátil se včas"
+
 msgid "warning.optional_music_failed"
 msgstr "Volitelnou hudbu se nepodařilo přidat: {detail}"
 

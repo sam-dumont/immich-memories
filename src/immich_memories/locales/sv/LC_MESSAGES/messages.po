@@ -272,6 +272,12 @@ msgstr "Den färdiga filmen är {actual} s mot en budget på {budget} s ({over} 
 msgid "warning.worker_length_off"
 msgstr "Renderingsarbetarens film är {actual} s mot de planerade {expected} s ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "{count} av {planned} tagningar saknas i den här filmen: Immich slutade svara medan de hämtades och kom inte tillbaka i tid"
+
+msgid "warning.shots_lessened"
+msgstr "{count} av {planned} tagningar visas som stillbild eller utan en del: Immich slutade svara medan de hämtades och kom inte tillbaka i tid"
+
 msgid "warning.optional_music_failed"
 msgstr "Valfri musik misslyckades: {detail}"
 

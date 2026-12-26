@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-25 19:53+0100\n"
+"POT-Creation-Date: 2026-12-26 04:42+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: sv\n"
@@ -142,7 +142,7 @@ msgstr "Visa datum"
 msgid "Add someone not in Immich"
 msgstr "Lägg till någon som inte finns i Immich"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:189
+#: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "Lägg till: {include} · Ta bort: {exclude}"
@@ -155,7 +155,7 @@ msgstr "Tillagd"
 msgid "Added for a moment the catalogue records as notable."
 msgstr "Tillagd för ett ögonblick som katalogen noterar som anmärkningsvärt."
 
-#: web/lib/ShotInspector.svelte:99
+#: web/lib/ShotInspector.svelte:100
 msgid "Added from the pool"
 msgstr "Tillagd från tillgängliga medier"
 
@@ -232,12 +232,12 @@ msgstr "Tillåtna e-postadresser"
 msgid "Allowed hosts"
 msgstr "Tillåtna värdar"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:153
+#: web/routes/runs/[run_id]/pool/+page.svelte:154
 #, python-brace-format
 msgid "Also show the {count} pictures outside this memory"
 msgstr "Visa även de {count} bilderna utanför det här minnet"
 
-#: web/lib/ShotInspector.svelte:183
+#: web/lib/ShotInspector.svelte:184
 msgid "Alternatives considered"
 msgstr "Övervägda alternativ"
 
@@ -277,7 +277,7 @@ msgstr "En annan film om den här tiden på året gjordes natten innan."
 msgid "Any of them"
 msgstr "Minst en av dessa personer"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:127 web/routes/runs/[run_id]/pool/+page.svelte:205
+#: web/routes/runs/[run_id]/pool/+page.svelte:128 web/routes/runs/[run_id]/pool/+page.svelte:206
 msgid "Anyone"
 msgstr "Alla"
 
@@ -352,7 +352,7 @@ msgstr "Tillbaka till bilderna"
 msgid "Back to runs"
 msgstr "Tillbaka till körningar"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:144
+#: web/routes/runs/[run_id]/pool/+page.svelte:145
 msgid "Back to the cut"
 msgstr "Tillbaka till klippningen"
 
@@ -402,7 +402,7 @@ msgstr "Svart"
 msgid "Blurred background"
 msgstr "Suddig bakgrund"
 
-#: web/lib/ShotInspector.svelte:155
+#: web/lib/ShotInspector.svelte:156
 msgid "Browse the whole pool"
 msgstr "Bläddra bland alla tillgängliga medier"
 
@@ -422,7 +422,7 @@ msgstr "Cache"
 msgid "Caches"
 msgstr "Cachar"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:211
+#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -462,7 +462,7 @@ msgstr "Bildtextleverantör"
 msgid "Caption timeout (seconds)"
 msgstr "Tidsgräns för bildtexter (sekunder)"
 
-#: web/lib/ShotInspector.svelte:162
+#: web/lib/ShotInspector.svelte:163
 msgid "Captions were read; the rules chose this cut."
 msgstr "Beskrivningarna lästes; reglerna valde den här klippningen."
 
@@ -491,31 +491,31 @@ msgstr "Sök efter uppdateringar varje dag"
 msgid "Check playback"
 msgstr "Kontrollera uppspelning"
 
-#: web/lib/stages.ts:102 web/lib/stages.ts:107
+#: web/lib/stages.ts:103 web/lib/stages.ts:108
 msgid "Checking Live Photo clips"
 msgstr "Kontrollerar Live Photo-klipp"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Kontrollerar Live Photo-klipp för täckt objektiv"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Kontrollerar Live Photo-bildrutor för familjepublik"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Checking for a covered lens"
 msgstr "Kontrollerar om objektivet är täckt"
 
-#: web/lib/stages.ts:75
+#: web/lib/stages.ts:76
 msgid "Checking music service"
 msgstr "Kontrollerar musiktjänsten"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Checking pictures for the family audience"
 msgstr "Kontrollerar om bilderna passar att visa för familjen"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 msgid "Checking the downloaded film"
 msgstr "Kontrollerar den hämtade filmen"
 
@@ -528,19 +528,19 @@ msgstr "Kontrollerar den färdiga filmen"
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "Kontrollerar den färdiga filmen: {done} av {total} avkodat"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Checking the render worker"
 msgstr "Kontrollerar renderingsservern"
 
-#: web/lib/stages.ts:95 web/lib/stages.ts:106
+#: web/lib/stages.ts:96 web/lib/stages.ts:107
 msgid "Checking video clips"
 msgstr "Kontrollerar videoklipp"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Checking video clips for a covered lens"
 msgstr "Kontrollerar videoklipp för täckt objektiv"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Checking video frames for the family audience"
 msgstr "Kontrollerar videobildrutor för familjepublik"
 
@@ -576,11 +576,11 @@ msgstr "Julafton"
 msgid "Clear"
 msgstr "Rensa"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:179 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/routes/runs/[run_id]/pool/+page.svelte:180 web/routes/runs/[run_id]/pool/+page.svelte:213
 msgid "Clear hold"
 msgstr "Ta bort spärr"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:198
+#: web/routes/runs/[run_id]/pool/+page.svelte:199
 msgid "Clear this hold?"
 msgstr "Ta bort den här spärren?"
 
@@ -617,7 +617,7 @@ msgstr "Codec-policy"
 msgid "Command"
 msgstr "Kommando"
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Complete!"
 msgstr "Klart!"
 
@@ -657,7 +657,7 @@ msgstr "Anslut din Immich-server i Inställningar"
 msgid "Connected as: {name}"
 msgstr "Ansluten som: {name}"
 
-#: web/lib/ShotInspector.svelte:178
+#: web/lib/ShotInspector.svelte:179
 msgid "Considered by the model"
 msgstr "Övervägd av modellen"
 
@@ -787,11 +787,11 @@ msgstr "Beskriv filmen med egna ord"
 msgid "Describe the film you want"
 msgstr "Beskriv filmen du vill ha"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Describing the pictures"
 msgstr "Beskriver bilderna"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Descriptions not requested"
 msgstr "Beskrivningar inte begärda"
 
@@ -904,16 +904,16 @@ msgstr "Hämtar fastlåsta modeller"
 msgid "Downloading the detector snapshots"
 msgstr "Hämtar detektorernas ögonblicksbilder"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Downloading the finished film"
 msgstr "Hämtar den färdiga filmen"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "Hämtar den färdiga filmen: {done} byte mottagna"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "Hämtar den färdiga filmen: {done}/{total} byte"
@@ -956,7 +956,7 @@ msgstr ""
 msgid "Easter"
 msgstr "Påsk"
 
-#: web/lib/ShotInspector.svelte:67
+#: web/lib/ShotInspector.svelte:68
 msgid "Edit this shot"
 msgstr "Redigera den här bilden"
 
@@ -1015,7 +1015,7 @@ msgstr "Redigeringsurvalet misslyckades"
 msgid "Elegant minimal"
 msgstr "Elegant och avskalat"
 
-#: web/lib/ShotInspector.svelte:128
+#: web/lib/ShotInspector.svelte:129
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "Möjliga när den här bilden valdes. Öppna en för att jämföra."
 
@@ -1065,7 +1065,7 @@ msgstr "Kodar ({time}) i {speed}x"
 msgid "Encoding video..."
 msgstr "Kodar videon …"
 
-#: web/lib/ShotInspector.svelte:78
+#: web/lib/ShotInspector.svelte:79
 msgid "End here"
 msgstr "Sluta här"
 
@@ -1086,7 +1086,7 @@ msgstr "Fel"
 msgid "Estimate based on available measurements. It can change as work progresses."
 msgstr "Uppskattning baserad på tillgängliga mätningar. Den kan ändras under arbetets gång."
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:147
+#: web/routes/runs/[run_id]/pool/+page.svelte:148
 msgid ""
 "Every picture this cut saw, in the order they were taken. Tick or untick, then preview: your "
 "ticks go into the film as they are, with nothing chosen again. Never use and Clear hold last "
@@ -1163,8 +1163,8 @@ msgstr "Misslyckad"
 msgid "Fall back to this machine"
 msgstr "Falla tillbaka på den här datorn"
 
-#: web/routes/create/+page.svelte:598 web/routes/runs/[run_id]/pool/+page.svelte:127
-#: web/routes/runs/[run_id]/pool/+page.svelte:205
+#: web/routes/create/+page.svelte:598 web/routes/runs/[run_id]/pool/+page.svelte:128
+#: web/routes/runs/[run_id]/pool/+page.svelte:206
 msgid "Family"
 msgstr "Familj"
 
@@ -1177,15 +1177,15 @@ msgstr "Släktträd"
 msgid "Father's Day"
 msgstr "Fars dag"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Fetching Live Photo clip previews"
 msgstr "Hämtar förhandsvisningar av Live Photo-klipp"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Fetching picture previews"
 msgstr "Hämtar bildförhandsvisningar"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Fetching video clip previews"
 msgstr "Hämtar förhandsvisningar av videoklipp"
 
@@ -1209,7 +1209,7 @@ msgstr "Filmspråk"
 msgid "Film tags"
 msgstr "Filmtaggar"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:203
+#: web/routes/runs/[run_id]/pool/+page.svelte:204
 msgid "Films that may use it"
 msgstr "Filmer som får använda den"
 
@@ -1221,7 +1221,7 @@ msgstr "Sök ett namn"
 msgid "Find an album"
 msgstr "Hitta ett album"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Finding faces"
 msgstr "Söker efter ansikten"
 
@@ -1274,7 +1274,7 @@ msgstr "Gav upp läsaren efter {retries} tappade anslutningar: kontrollera serve
 msgid "Generating ending screen..."
 msgstr "Skapar slutskärmen …"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Generating music"
 msgstr "Skapar musik"
 
@@ -1318,7 +1318,7 @@ msgstr "Hårdvara"
 msgid "Head bundle"
 msgstr "Head-paket"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:135
+#: web/routes/runs/[run_id]/pool/+page.svelte:136
 #, python-brace-format
 msgid "Held: {reasons}."
 msgstr "Spärrad: {reasons}."
@@ -1360,7 +1360,7 @@ msgstr "Värd"
 msgid "How it read your words"
 msgstr "Hur din beskrivning tolkades"
 
-#: web/lib/ShotInspector.svelte:116
+#: web/lib/ShotInspector.svelte:117
 msgid "How the rules got here"
 msgstr "Hur reglerna ledde till det här urvalet"
 
@@ -1403,7 +1403,7 @@ msgstr "Immich-serverns URL"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Immich-konton att läsa (endast primärt om inget är valt)"
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Leveransen till Immich ofullständig; den lokala filmen sparas"
 
@@ -1422,6 +1422,11 @@ msgstr ""
 "personer, eller ingen, det namnet där. Ge exakt en person det här namnet i Immich: den här "
 "sidan följer efter nästa gång du öppnar den."
 
+#: web/lib/stages.ts:64
+#, python-brace-format
+msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
+msgstr "Immich har slutat svara: väntar, {waited} av högst {limit} minuter"
+
 #: web/routes/create/+page.svelte:399
 msgid "Immich unreachable"
 msgstr "Immich går inte att nå"
@@ -1434,7 +1439,7 @@ msgstr "Importera från"
 msgid "Important"
 msgstr "Viktig"
 
-#: web/lib/ShotInspector.svelte:144
+#: web/lib/ShotInspector.svelte:145
 msgid "In the cut"
 msgstr "I klippningen"
 
@@ -1448,7 +1453,7 @@ msgstr "I klippet vid {time}"
 msgid "In the cut at {time}: {reason}"
 msgstr "I klippet vid {time}: {reason}"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:166
+#: web/routes/runs/[run_id]/pool/+page.svelte:167
 msgid "In the film"
 msgstr "I filmen"
 
@@ -1492,8 +1497,8 @@ msgstr "Utfärdar-URL"
 msgid "It did not finish."
 msgstr "Blev inte klar."
 
-#: web/routes/create/+page.svelte:597 web/routes/runs/[run_id]/pool/+page.svelte:127
-#: web/routes/runs/[run_id]/pool/+page.svelte:205
+#: web/routes/create/+page.svelte:597 web/routes/runs/[run_id]/pool/+page.svelte:128
+#: web/routes/runs/[run_id]/pool/+page.svelte:206
 msgid "Just us"
 msgstr "Bara vi"
 
@@ -1509,16 +1514,16 @@ msgstr "Behåll nedladdade videor"
 msgid "Keep original audio"
 msgstr "Behåll originalljud"
 
-#: web/lib/ShotInspector.svelte:72
+#: web/lib/ShotInspector.svelte:73
 msgid "Keep the original"
 msgstr "Behåll originalet"
 
-#: web/lib/ShotInspector.svelte:119
+#: web/lib/ShotInspector.svelte:120
 #, python-brace-format
 msgid "Kept at {stage}"
 msgstr "Behölls vid {stage}"
 
-#: web/lib/ShotInspector.svelte:174
+#: web/lib/ShotInspector.svelte:175
 msgid "Kept because"
 msgstr "Behölls eftersom"
 
@@ -1602,7 +1607,7 @@ msgstr "Länkad till"
 msgid "Links to Immich in your browser use this address."
 msgstr "Länkar till Immich i din webbläsare använder den här adressen."
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:167
+#: web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Live"
 msgstr "Live"
 
@@ -1693,7 +1698,7 @@ msgstr ""
 msgid "Map tiles"
 msgstr "Kartrutor"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:131
+#: web/routes/runs/[run_id]/pool/+page.svelte:132
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Markerad som ”Använd aldrig”. Kryssa i för att ta med bilden i den här versionen."
 
@@ -1721,19 +1726,19 @@ msgstr "Största glapp (dagar)"
 msgid "Maximum tokens parameter"
 msgstr "Parameter för max antal tokens"
 
-#: web/lib/stages.ts:104
+#: web/lib/stages.ts:105
 msgid "Measuring motion in Live Photo clips"
 msgstr "Mäter rörelse i Live Photo-klipp"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Measuring motion in the videos"
 msgstr "Mäter rörelse i videorna"
 
-#: web/lib/stages.ts:97
+#: web/lib/stages.ts:98
 msgid "Measuring motion in video clips"
 msgstr "Mäter rörelse i videoklipp"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Measuring the pictures"
 msgstr "Mäter bildernas egenskaper"
 
@@ -1786,7 +1791,7 @@ msgstr "Läge"
 msgid "Model"
 msgstr "Modell"
 
-#: web/lib/stages.ts:81
+#: web/lib/stages.ts:82
 msgid "Model checks not requested"
 msgstr "Modellkontroller inte begärda"
 
@@ -1794,7 +1799,7 @@ msgstr "Modellkontroller inte begärda"
 msgid "Model downloads failed to start."
 msgstr "Nedladdningen av modellerna kunde inte startas."
 
-#: web/lib/ShotInspector.svelte:160
+#: web/lib/ShotInspector.svelte:161
 msgid "Model polish"
 msgstr "Modellens finputsning"
 
@@ -1802,7 +1807,7 @@ msgstr "Modellens finputsning"
 msgid "Model status could not be checked."
 msgstr "Modellernas status kunde inte kontrolleras."
 
-#: web/lib/ShotInspector.svelte:171
+#: web/lib/ShotInspector.svelte:172
 msgid "Model suggestion"
 msgstr "Modellens förslag"
 
@@ -1855,7 +1860,7 @@ msgstr "Musiken klar med en varning"
 msgid "Music ready"
 msgstr "Musiken är klar"
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Music service failed; trying the next service"
 msgstr "Musiktjänsten misslyckades; provar nästa tjänst"
 
@@ -1895,7 +1900,7 @@ msgstr "Behöver förberedas"
 msgid "Network"
 msgstr "Nätverk"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:178
+#: web/routes/runs/[run_id]/pool/+page.svelte:179
 msgid "Never use"
 msgstr "Använd aldrig"
 
@@ -2020,7 +2025,7 @@ msgstr ""
 "Ingen film av en missad månad: ingen äldre månad utan film från i år eller i fjol har {count}"
 " bilder"
 
-#: web/lib/ShotInspector.svelte:162
+#: web/lib/ShotInspector.svelte:163
 msgid "No model read this cut: the rules chose every picture."
 msgstr "Den här klippningen bygger helt på urvalsregler, utan analys av en modell."
 
@@ -2060,7 +2065,7 @@ msgstr ""
 msgid "No on this day film: today's film already exists"
 msgstr "Ingen film ”Den här dagen”: dagens film finns redan"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "No outcome recorded."
 msgstr "Inget resultat sparat."
 
@@ -2110,7 +2115,7 @@ msgstr "Inga bilder matchar det här filtret."
 msgid "No reason recorded"
 msgstr "Ingen orsak registrerad"
 
-#: web/lib/ShotInspector.svelte:104
+#: web/lib/ShotInspector.svelte:105
 msgid "No reason recorded for this picture."
 msgstr "Ingen motivering sparad för den här bilden."
 
@@ -2360,11 +2365,11 @@ msgstr "Orientering"
 msgid "Other files of pictures already in the pool: {n}"
 msgstr "Andra filer av bilder som redan finns i urvalet: {n}"
 
-#: web/lib/ShotInspector.svelte:135 web/lib/ShotInspector.svelte:147
+#: web/lib/ShotInspector.svelte:136 web/lib/ShotInspector.svelte:148
 msgid "Other picture of this moment"
 msgstr "Annan bild från det här ögonblicket"
 
-#: web/lib/ShotInspector.svelte:127 web/lib/ShotInspector.svelte:129
+#: web/lib/ShotInspector.svelte:128 web/lib/ShotInspector.svelte:130
 msgid "Other pictures of this moment"
 msgstr "Andra bilder från det här ögonblicket"
 
@@ -2408,7 +2413,7 @@ msgstr "Parametrar att utelämna"
 msgid "Parameters without thinking"
 msgstr "Parametrar utan tänkande"
 
-#: web/lib/ShotInspector.svelte:118
+#: web/lib/ShotInspector.svelte:119
 #, python-brace-format
 msgid "Passed {stages}"
 msgstr "Klarade {stages}"
@@ -2472,11 +2477,11 @@ msgstr "Bara foton"
 msgid "Pick the people"
 msgstr "Välj personerna"
 
-#: web/lib/ShotInspector.svelte:109
+#: web/lib/ShotInspector.svelte:110
 msgid "Picture description"
 msgstr "Bildbeskrivning"
 
-#: web/lib/ShotInspector.svelte:53
+#: web/lib/ShotInspector.svelte:54
 msgid "Picture review"
 msgstr "Bildgranskning"
 
@@ -2515,8 +2520,8 @@ msgstr "Lekfullt och ljust"
 msgid "Please enter both URL and API key"
 msgstr "Ange både URL och API-nyckel"
 
-#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:139
-#: web/routes/runs/[run_id]/pool/+page.svelte:146 web/routes/runs/[run_id]/pool/+page.svelte:160
+#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "Tillgängliga medier"
 
@@ -2569,7 +2574,7 @@ msgstr "Förbereder klipp …"
 msgid "Preparing editorial evidence"
 msgstr "Förbereder underlaget för redigeringen"
 
-#: web/lib/stages.ts:108
+#: web/lib/stages.ts:109
 msgid "Preparing the pictures"
 msgstr "Förbereder bilderna"
 
@@ -2593,7 +2598,7 @@ msgstr "Förhandsvisning"
 msgid "Preview a track"
 msgstr "Förhandslyssna på ett spår"
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:190
+#: web/routes/runs/[run_id]/pool/+page.svelte:191
 msgid "Preview with these choices"
 msgstr "Förhandsvisning med de här valen"
 
@@ -2625,7 +2630,7 @@ msgstr "Leverantör"
 msgid "Public URL"
 msgstr "Offentlig URL"
 
-#: web/lib/ShotInspector.svelte:70
+#: web/lib/ShotInspector.svelte:71
 msgid "Put it back"
 msgstr "Lägg tillbaka"
 
@@ -2649,11 +2654,11 @@ msgstr "Läser datum, platser och personer"
 msgid "Reading event evidence"
 msgstr "Läser underlaget om händelserna"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Reading picture facts"
 msgstr "Läser bildfakta"
 
-#: web/lib/stages.ts:74
+#: web/lib/stages.ts:75
 msgid "Reading the cut for music"
 msgstr "Läser klippet för musiken"
 
@@ -2666,15 +2671,15 @@ msgstr "Läser biblioteket"
 msgid "Reading the period account: {month}"
 msgstr "Läser berättelsen om perioden: {month}"
 
-#: web/lib/stages.ts:103
+#: web/lib/stages.ts:104
 msgid "Reading what each Live Photo clip shows"
 msgstr "Analyserar vad varje Live Photo-klipp visar"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Reading what each picture shows"
 msgstr "Analyserar bildernas innehåll"
 
-#: web/lib/stages.ts:96
+#: web/lib/stages.ts:97
 msgid "Reading what each video shows"
 msgstr "Analyserar vad varje video visar"
 
@@ -2682,7 +2687,7 @@ msgstr "Analyserar vad varje video visar"
 msgid "Reading your sentence"
 msgstr "Läser din mening"
 
-#: web/lib/ShotInspector.svelte:178
+#: web/lib/ShotInspector.svelte:179
 msgid "Recorded alternative"
 msgstr "Sparat alternativ"
 
@@ -2718,7 +2723,7 @@ msgstr "Läs om från disk"
 msgid "Remove"
 msgstr "Ta bort"
 
-#: web/lib/ShotInspector.svelte:70
+#: web/lib/ShotInspector.svelte:71
 msgid "Remove from this cut"
 msgstr "Ta bort ur den här klippningen"
 
@@ -2770,7 +2775,7 @@ msgstr "Upplösning"
 msgid "Reused"
 msgstr "Återanvänt"
 
-#: web/lib/stages.ts:80
+#: web/lib/stages.ts:81
 msgid "Reusing saved picture checks"
 msgstr "Återanvänder sparade bildkontroller"
 
@@ -2843,11 +2848,11 @@ msgstr "Körningar"
 msgid "Same person as {name}?"
 msgstr "Samma person som {name}?"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Sampling Live Photo frames"
 msgstr "Samplar Live Photo-bildrutor"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Sampling video frames"
 msgstr "Samplar videobildrutor"
 
@@ -2941,7 +2946,7 @@ msgstr "Schema"
 msgid "Scope"
 msgstr "Omfång"
 
-#: web/lib/ShotInspector.svelte:82
+#: web/lib/ShotInspector.svelte:83
 msgid "Screen time (seconds)"
 msgstr "Tid i bild (sekunder)"
 
@@ -2970,7 +2975,7 @@ msgstr "Välj bilder"
 msgid "Send image detail"
 msgstr "Skicka bilddetalj"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Separating stems"
 msgstr "Separerar stammar"
 
@@ -3112,7 +3117,7 @@ msgstr "Vår"
 msgid "Square"
 msgstr "Kvadrat"
 
-#: web/lib/ShotInspector.svelte:77
+#: web/lib/ShotInspector.svelte:78
 msgid "Start here"
 msgstr "Börja här"
 
@@ -3124,7 +3129,7 @@ msgstr "Startar"
 msgid "Status"
 msgstr "Status"
 
-#: web/lib/ShotInspector.svelte:96
+#: web/lib/ShotInspector.svelte:97
 msgid "Still"
 msgstr "Stillbild"
 
@@ -3191,7 +3196,7 @@ msgstr "Sekundär"
 msgid "Swapped"
 msgstr "Utbytt"
 
-#: web/lib/ShotInspector.svelte:70
+#: web/lib/ShotInspector.svelte:71
 msgid "Take out"
 msgstr "Ta bort"
 
@@ -3332,7 +3337,7 @@ msgstr "Det gick inte att uppdatera etiketten."
 msgid "The local film was removed: Immich holds it now."
 msgstr "Den lokala filmen togs bort: Immich har den nu."
 
-#: web/lib/ShotInspector.svelte:164
+#: web/lib/ShotInspector.svelte:165
 msgid "The model had nothing to say about this picture."
 msgstr "Modellen hade inget att säga om den här bilden."
 
@@ -3357,7 +3362,7 @@ msgstr "Musiken väljs när filmen renderas."
 msgid "The people registry: who is close, their roles, and how they relate."
 msgstr "Personregistret: vem som står nära, deras roller och hur de hänger ihop."
 
-#: web/lib/ShotInspector.svelte:168
+#: web/lib/ShotInspector.svelte:169
 msgid "The picture it replaced"
 msgstr "Bilden den ersatte"
 
@@ -3398,7 +3403,7 @@ msgid "The report could not be loaded."
 msgstr "Rapporten kunde inte läsas in."
 
 #: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:98
-#: web/routes/runs/[run_id]/pool/+page.svelte:121
+#: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "Versionen kunde inte sparas."
 
@@ -3446,7 +3451,7 @@ msgstr "Tänkandeparametrar"
 msgid "This category already appears twice in the last six memories."
 msgstr "Den här kategorin förekommer redan två gånger i de senaste sex minnena."
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:158
+#: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
 msgstr ""
 "Den här körningen sparade ingen lista över tillgängliga medier. Skapa klippningen igen för "
@@ -3570,7 +3575,7 @@ msgstr "Påslaget. Klipp igen för att använda dem."
 msgid "Undecided at {stage}: {reason}"
 msgstr "Ej avgjort vid {stage}: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "Ångra"
 
@@ -3634,7 +3639,7 @@ msgstr "Uppladdad till Immich, album {album}."
 msgid "Uploaded to Immich."
 msgstr "Uppladdad till Immich."
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 msgid "Uploading to Immich..."
 msgstr "Laddar upp till Immich …"
 
@@ -3646,7 +3651,7 @@ msgstr "Använd exakta namn från biblioteket; varje bild måste matcha. Ersätt
 msgid "Use the language model"
 msgstr "Använd språkmodellen"
 
-#: web/lib/ShotInspector.svelte:152
+#: web/lib/ShotInspector.svelte:153
 msgid "Use this picture instead"
 msgstr "Använd den här bilden i stället"
 
@@ -3674,8 +3679,8 @@ msgstr "Kontrollerar tidsangivelserna för valda källor"
 msgid "Verdict"
 msgstr "Utlåtande"
 
-#: web/lib/ShotInspector.svelte:96 web/routes/runs/[run_id]/+page.svelte:260
-#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:167
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:260
+#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "Video"
 
@@ -3723,7 +3728,7 @@ msgstr "Nostalgisk charm"
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "Väntar på läsaren: anslutningen bröts, försök {attempt} av {retries}"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Waiting for the render worker"
 msgstr "Väntar på renderingsservern"
 
@@ -3813,11 +3818,11 @@ msgstr "Varför andra förslag hoppades över"
 msgid "Why the cut is empty"
 msgstr "Varför klippet är tomt"
 
-#: web/lib/ShotInspector.svelte:171
+#: web/lib/ShotInspector.svelte:172
 msgid "Why the model replaced the other picture"
 msgstr "Varför modellen ersatte den andra bilden"
 
-#: web/lib/ShotInspector.svelte:103
+#: web/lib/ShotInspector.svelte:104
 msgid "Why this picture"
 msgstr "Varför den här bilden"
 
@@ -3866,11 +3871,11 @@ msgstr "År tillbaka (alla om tomt)"
 msgid "Years to span"
 msgstr "Antal år att spänna över"
 
-#: web/lib/ShotInspector.svelte:104
+#: web/lib/ShotInspector.svelte:105
 msgid "You added it from the pool."
 msgstr "Du lade till den från tillgängliga medier."
 
-#: web/routes/runs/[run_id]/pool/+page.svelte:133
+#: web/routes/runs/[run_id]/pool/+page.svelte:134
 #, python-brace-format
 msgid "You cleared its hold for {level}."
 msgstr "Du tog bort spärren för {level}."
@@ -4628,12 +4633,12 @@ msgstr "{reason}, nytt försök efter 7 d"
 msgid "{season} just ended, {count} pictures over {days} days"
 msgstr "{season}: årstiden är precis slut, {count} bilder på {days} dagar"
 
-#: web/lib/ShotInspector.svelte:95
+#: web/lib/ShotInspector.svelte:96
 #, python-brace-format
 msgid "{seconds} on screen"
 msgstr "{seconds} i bild"
 
-#: web/lib/stages.ts:117
+#: web/lib/stages.ts:118
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage} (bildruta {frame}/{frames})"

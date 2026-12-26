@@ -272,6 +272,12 @@ msgstr "De uiteindelijke film duurt {actual} s tegenover een budget van {budget}
 msgid "warning.worker_length_off"
 msgstr "De film van de renderworker duurt {actual} s tegenover de geplande {expected} s ({delta} s)"
 
+msgid "warning.shots_missing"
+msgstr "In deze film ontbreken {count} van de {planned} shots: Immich reageerde niet meer tijdens het downloaden en kwam niet op tijd terug"
+
+msgid "warning.shots_lessened"
+msgstr "{count} van de {planned} shots spelen als foto of zonder een deel: Immich reageerde niet meer tijdens het downloaden en kwam niet op tijd terug"
+
 msgid "warning.optional_music_failed"
 msgstr "Optionele muziek mislukt: {detail}"
 

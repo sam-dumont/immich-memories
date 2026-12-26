@@ -197,6 +197,15 @@ stop the whole run. It now leaves the film with its reason, the way a missing pr
 and the film is made without it. The run's warnings and the output of `prepare` say how many and
 why. Immich, a caption service or a model that can't be reached still stops the run.
 
+### A film waits for an Immich that restarts
+
+A run used to skip each download that failed for 45 seconds, so an Immich restart in the middle of a
+render gave a shorter film and exit code 0. It now waits up to 15 minutes for Immich. If shots are
+still missing after that, a film you asked for is finished, exits 0 and says how many. A film
+automation chose is not kept or uploaded: `generate` exits 1, the attempt ends `failed`, and the
+next night can try it again. See
+[When Immich restarts during a film](../../make/automate.md#when-immich-restarts-during-a-film).
+
 ### Portrait shots share the screen
 
 In a landscape film, two or three neighbouring portrait shots from one occasion now play side by
