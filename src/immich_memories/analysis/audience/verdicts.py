@@ -116,6 +116,30 @@ class AudienceBank:
         )
 
 
+class BankWithoutHolds(AudienceBank):
+    """A bank to ask about pictures the film doesn't need: it reads every answer and hold, and
+    keeps the answers a model gave, but no refusal, so asking changes no later film."""
+
+    def __init__(self, bank: AudienceBank) -> None:
+        super().__init__(None, answerer="")
+        self._bank = bank
+
+    def answer(self, key: str) -> dict[str, Any] | None:
+        return self._bank.answer(key)
+
+    def keep(self, key: str, record: dict[str, Any]) -> None:
+        self._bank.keep(key, record)
+
+    def refusals(self, audience: str) -> frozenset[str]:
+        return self._bank.refusals(audience)
+
+    def held(self, asset_id: str) -> dict[str, Any] | None:
+        return self._bank.held(asset_id)
+
+    def hold(self, asset_id: str, record: dict[str, Any]) -> None:
+        """Nothing is held: the refusal counts for this one question."""
+
+
 # Pictures whose refusals wait for one write; a crash costs at most this many.
 HOLD_BATCH = 500
 

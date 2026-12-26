@@ -4,7 +4,10 @@
 __all__ = [
     "carrier_projection",
     "cut_invariants",
+    "extra_picture_rules",
+    "extra_pictures",
     "film_summary",
+    "group_material",
     "people_condition",
     "planner",
     "planning_input",

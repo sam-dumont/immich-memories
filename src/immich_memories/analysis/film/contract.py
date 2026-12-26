@@ -191,6 +191,9 @@ class StructurePlanningInput:
     # moment emptied of every violating candidate pass with nothing selectable, while a
     # freshly captured source still demands every moment hold something.
     allow_empty_moments: bool = False
+    # Look, once the film is finished, for the pictures groups could be made of. The ids are
+    # pictures another part has in mind, checked before the others; None looks for nothing.
+    extra_pictures: tuple[str, ...] | None = None
 
     @property
     def bank_store(self) -> Store:

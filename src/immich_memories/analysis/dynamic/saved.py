@@ -24,7 +24,7 @@ DYNAMIC_PLAN_FILE = "dynamic-plan.private.json"
 
 def keep_dynamic_plan(
     step: Callable[[], DynamicStep | None], cut: Callable[[], SettledCut], attempt_dir: Path
-) -> None:
+) -> DynamicPlan | None:
     """Plan the settled cut's effects and keep them for its render; a failure leaves no plan.
 
     Both come as calls, so that nothing on the way to a plan can fail the film.
@@ -32,12 +32,15 @@ def keep_dynamic_plan(
     try:
         made = step()
         if made is None:
-            return
-        record = plan_record(made.plan(cut()))
-        write_secret_file(Path(attempt_dir) / DYNAMIC_PLAN_FILE, json.dumps(record, indent=2))
+            return None
+        plan = made.plan(cut())
+        record = json.dumps(plan_record(plan), indent=2)
+        write_secret_file(Path(attempt_dir) / DYNAMIC_PLAN_FILE, record)
+        return plan
     except Exception:  # WHY: a cut without a dynamic plan renders its shots plainly
         logger.warning("The film's effects could not be planned; it is made without them")
         logger.debug("Dynamic plan not kept", exc_info=True)
+        return None
 
 
 def read_dynamic_plan(attempt_dir: Path) -> DynamicPlan | None:

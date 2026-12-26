@@ -353,6 +353,18 @@ _SUPPORT: dict[str, Callable[[Mapping[str, Any]], bool]] = {
     "bathing": _bathing,
 }
 
+# Bare skin is left to the audience check, which knows the film's level.
+_PRIVATE_WORDING = tuple(name for name in _SUPPORT if name != "nudity_shirtless_or_underwear")
+
+
+def private_finding(evidence: Mapping[str, Any]) -> str | None:
+    """The first private matter a caption or the document head states, read with no model.
+
+    The words here back up a model's finding. On their own they refuse more than they should, so
+    they decide only about a picture the film doesn't need.
+    """
+    return next((name for name in _PRIVATE_WORDING if _finding_supported(name, evidence)), None)
+
 
 PERSON_COVERAGE_PROMPT = """Extract the humans mentioned in each caption and record the clothing or body covering described for each human separately. Use one row per person or plural group. A person referred to through a hand or arm is still a human mention.
 

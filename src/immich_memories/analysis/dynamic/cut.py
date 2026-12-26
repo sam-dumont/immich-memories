@@ -10,6 +10,7 @@ from typing import Any
 
 from immich_memories.analysis.clips.budget import NOMINAL_STILL_SECONDS
 from immich_memories.analysis.film.material import LONGEST_STILL_SECONDS
+from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
 
 __all__ = ["CutShot", "SettledCut", "join_overlaps", "longest_photo", "read_only"]
@@ -72,6 +73,8 @@ class SettledCut:
     beat_seconds: float = 0.0
     # Shots and extra pictures the makers before this one already used.
     taken: frozenset[str] = frozenset()
+    # The photos that may move into a group and the extra pictures around them, still free.
+    material: GroupMaterial = GroupMaterial()
 
     def screens(self) -> list[tuple[CutShot, ...]]:
         """The shots by what is on screen: neighbours that share a slot are one screen."""

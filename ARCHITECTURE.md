@@ -754,12 +754,17 @@ src/immich_memories/
 │   ├── structure/              # The film's structure, planned and finished: the pass that turns material into a cut.
 │   │   ├── carrier_projection.py # Whether a carrier row can render from its source media, asked before the film finalizes.
 │   │   ├── cut_invariants.py   # One check of the finished cut against every pass's promise (seat, favourite, eras, Live motion, holds, order); changes nothing
+│   │   ├── extra_pictures.py   # Once the film is finished and if asked: every left-out picture that may stand beside its shots. No film asks yet
+│   │   ├── extra_picture_rules.py # Why a picture may not: the app's own checks, private rooms, plates, who is on it in a film about a person; a missing fact refuses
 │   │   ├── family_seat.py      # A close family member with no shot gets one seat, after the draft, on every tier
+│   │   ├── film_gate.py        # The audience gate at the film's level, for its shots and for extra pictures
+│   │   ├── group_material.py   # GroupMaterial: the film's photos that may move into a group and the extra pictures around them, by moment or period
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
 │   │   ├── finishing.py        # The passes a settled cut goes through, and the run they mutate.
 │   │   ├── framing.py          # Decisions the structure planner makes about what the film is of, before and around selection.
 │   │   ├── owner_required.py   # Admit the pictures the owner ticked after seeing a cut.
 │   │   ├── people_condition.py # Apply the fetch's own people-condition rule once, to the whole pool, before planning.
+│   │   ├── pictures_shown.py   # Whether a picture repeats any of those shown, by the duplicate review's two readings
 │   │   ├── picture_ladders.py  # How much picture depth a playable duration can carry.
 │   │   ├── planner.py          # Shared production structure planning over conserved factual inputs.
 │   │   ├── planning_input.py   # Adapt the conserved product workprint into structure-planning evidence.
@@ -1632,6 +1637,7 @@ src/immich_memories/
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
 │   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits and the shot times (pipeline_runs.shot_times) it was rendered with
+│   ├── extra_picture_note.py   # What `runs why` says of a picture looked at to support a group
 │   ├── story_view.py           # The stories a cut tells, heaviest first, from plan.private.json
 │   ├── picture_holds.py         # What holds a picture + the owner's decision, for the pool, storyboard and CLI
 │   ├── caption_origins.py      # One picture's caption origin, and the run's distinct-origin line
