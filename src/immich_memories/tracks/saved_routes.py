@@ -1,7 +1,4 @@
-"""Reads `tracks.private.json` back into routes: proof that the file and the originals are enough.
-
-No product code reads it yet. The part that draws a saved cut again needs exactly this.
-"""
+"""Reads `tracks.private.json` back into routes, the geometry from the track files themselves."""
 
 from __future__ import annotations
 

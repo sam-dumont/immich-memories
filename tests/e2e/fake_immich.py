@@ -133,6 +133,10 @@ def _file_size(picture: Picture) -> int:
         return 20_000
 
 
+def _camera(picture: Picture) -> dict[str, str]:
+    return _CAMERA_EXIF | ({"model": picture.camera} if picture.camera else {})
+
+
 def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]:
     is_video = picture.is_video
     width, height = _video_size(picture) if is_video else _photo_size(picture)
@@ -160,7 +164,7 @@ def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]
         "height": height,
         "exifInfo": {
             # A forwarded copy carries no camera make or model.
-            **({} if picture.forwarded else _CAMERA_EXIF),
+            **({} if picture.forwarded else _camera(picture)),
             "dateTimeOriginal": picture.taken_at,
             "fileSizeInByte": _file_size(picture),
             # A file without GPS has no place in Immich either.
@@ -388,6 +392,7 @@ def _assets_for_search(
         and wanted_people <= {person["id"] for person in asset["people"]}
         and (not wanted_albums or (ALBUM_ID in wanted_albums and asset["id"] in ALBUM_ASSETS))
         and _reads((by_id or _BY_ID).get(asset["id"]), payload.get("ocr"))
+        and payload.get("model") in (None, asset["exifInfo"].get("model"))
     ]
 
 

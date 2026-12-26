@@ -320,6 +320,8 @@ class Picture:
     ocr: str = ""
     # A copy somebody sent rather than shot: no camera EXIF, a messaging app's file name and frame.
     forwarded: bool = False
+    # The camera model in its EXIF, when it is not the household's own.
+    camera: str = ""
 
     @property
     def is_video(self) -> bool:

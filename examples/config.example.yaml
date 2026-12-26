@@ -43,7 +43,7 @@ network:
   geocoding: false                 # nominatim.openstreetmap.org: trip names, and
                                    # place names in the film's language
   map_tiles: false                 # server.arcgisonline.com: the trip fly-over,
-                                   # the static map, location card backgrounds
+                                   # the static map, location card backgrounds, routes
 
 advanced:
   # The reader: writes the prose (episodes, the period's account, the title,

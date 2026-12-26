@@ -74,6 +74,9 @@ msgid "trip.days"
 msgid_plural "trip.days"
 msgstr[0] "{n}天"
 
+msgid "route.day"
+msgstr "第{n}天"
+
 msgid "holiday.new_year"
 msgstr "元旦"
 

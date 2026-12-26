@@ -28,12 +28,14 @@ from immich_memories.analysis.dynamic.cut import (
     longest_photo,
 )
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, fit_units
+from immich_memories.analysis.dynamic.route_maps import ROUTE_MAP, ROUTE_MAP_TILTED
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan, Unit
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
+from immich_memories.generate_route_map import draw_route_map
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import check_plays
 from immich_memories.processing.join_policy import clip_facts
@@ -95,9 +97,12 @@ class SourceMissing(Exception):
 # changes the unit's length.
 Drawer = Callable[[UnitToDraw, "Sequence[AssemblyClip]", Studio], "AssemblyClip"]
 
-# What this version can draw, by effect name, and the joins it can play: nothing yet. A join's
+# What this version can draw, by effect name, and the joins it can play: none yet. A join's
 # effect is a `join_policy` kind, which the assembler plays from the clip before it.
-_DRAWERS: Mapping[str, Drawer] = {}
+_DRAWERS: Mapping[str, Drawer] = {
+    ROUTE_MAP: draw_route_map,
+    ROUTE_MAP_TILTED: draw_route_map,
+}
 _JOINS: frozenset[str] = frozenset()
 
 

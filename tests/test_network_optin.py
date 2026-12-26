@@ -168,7 +168,7 @@ class TestPreflightNamesTheHosts:
         ) in messages
         assert (
             "server.arcgisonline.com will be contacted for the trip fly-over, "
-            "the static map and location cards"
+            "the static map, location cards and routes"
         ) in messages
 
     def test_a_self_hosted_geocoder_is_the_host_named(

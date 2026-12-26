@@ -76,6 +76,9 @@ msgstr[0] "{n} день"
 msgstr[1] "{n} дня"
 msgstr[2] "{n} дней"
 
+msgid "route.day"
+msgstr "День {n}"
+
 msgid "holiday.new_year"
 msgstr "Новый год"
 

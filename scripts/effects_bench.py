@@ -3,8 +3,8 @@
 For every effect it draws one unit for each number of pictures, film size and colour, each in a
 process of its own, and gives the processor and clock seconds one second of film takes, the peak
 memory of everything that runs at once, and the encoder. "In a film" counts that a film mostly
-draws a unit twice. A plain photo of the film is measured
-beside them. No Immich, library or network, and a home of its own: it never sees your config or
+draws a unit twice. What an effect works out once for a unit, before its first frame, stands apart
+as "once CPU s". A plain photo of the film is measured beside them. No Immich, library or network, and a home of its own: it never sees your config or
 store.
 
     make effects-bench                                   # this machine as the settings find it
@@ -12,7 +12,7 @@ store.
     make effects-bench-container                         # the image, 4 processors and 4 GB
     make effects-bench BENCH_ARGS="--json bench.json"
 
-An effect joins by its name in `SAMPLES`. A cheap one (`cost.COSTS`) that takes more than a plain
+An effect joins by its name in `SAMPLES`, and one with several looks as `effect:look` for each. A cheap one (`cost.COSTS`) that takes more than a plain
 photo does is marked and the run fails, but only with `--cpu`: the promise is for processors alone.
 """
 
@@ -28,9 +28,13 @@ import tempfile
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import product, zip_longest
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from immich_memories.processing.encoding_plan import EncodingPlan
 
 PICTURES = Path(__file__).resolve().parents[1] / "tests/e2e/fixtures/library"
 SIZES = {"1080p": (1920, 1080), "1080p-portrait": (1080, 1920), "4k": (3840, 2160)}
@@ -47,10 +51,137 @@ class Bench:
     hdr: bool
     hardware: bool
     folder: Path
+    # The processor and clock seconds of every `once`.
+    prepared: list[tuple[float, float]] = field(default_factory=list)
+
+    @contextmanager
+    def once(self) -> Iterator[None]:
+        """What a unit works out one time: measured apart from its frames."""
+        cpu, clock = _cpu_seconds(), time.perf_counter()
+        yield
+        self.prepared.append((_cpu_seconds() - cpu, time.perf_counter() - clock))
 
 
-# By effect name: draws one unit with every picture of the bench, and returns the clip it made.
-SAMPLES: dict[str, Callable[[Bench], Path]] = {}
+def _route_map(look: str) -> Callable[[Bench], Path]:
+    """A sample of the route map in one look: an invented walk. Without a picture it is the map
+    alone, moving as it does for one."""
+
+    def draw(bench: Bench) -> Path:
+        import numpy as np
+
+        from immich_memories.photos.animator import upright_srgb
+        from immich_memories.route_map import ink, render
+        from immich_memories.route_map.motion import Moments
+        from immich_memories.route_map.scene import Look, Scene, Stop, Words
+        from immich_memories.tracks.figures import figures_of
+        from immich_memories.tracks.line import Line
+        from immich_memories.tracks.rules import SportFamily
+
+        _tiles_from_pictures()
+        shown = [np.asarray(upright_srgb(path, 1600)) for path in bench.pictures.values()]
+        if not shown:
+            shown = [np.zeros((3, 4, 3), np.uint8)]
+            setattr(ink.Card, "draw", lambda *_, **__: None)  # noqa: B010 -- mypy: on purpose
+        paint = render.paint
+
+        def painted(*args, **options):
+            with bench.once():
+                painter = paint(*args, **options)
+            if painter.scene.look is not Look(look):
+                raise RuntimeError(f"The {look} look was drawn as {painter.scene.look}")
+            return painter
+
+        setattr(render, "paint", painted)  # noqa: B010 -- mypy: on purpose
+        along = np.arange(0.0, 18_001, 20)
+        line = Line(
+            along / 1.4,
+            46 + along * 0.8 / 111_195,
+            8 + 1500 * np.sin(along / 2000) / 77_000,
+            500 + 250 * np.sin(along / 1700),
+        )
+        beat, count = 0.6, len(shown)
+        leaves = (4 + 6 * count) * beat
+        scene = Scene.of(
+            [line],
+            [Stop(row, line.metres * at / (count + 1)) for at, row in enumerate(shown, 1)],
+            Moments.of([(4 + 6 * n) * beat for n in range(count)], leaves, leaves + 5 * beat),
+            look=Look(look),
+            colour=(38, 168, 255),
+            words=Words("4 May", "18 km"),
+            figures=figures_of([line], SportFamily.FOOT),
+        )
+        width, height = bench.canvas
+        return render.render_route_map(
+            scene,
+            bench.folder / "route.mp4",
+            width=width,
+            height=height,
+            fps=30,
+            plan=_plan(bench),
+            tiles=True,
+        )
+
+    return draw
+
+
+def _tiles_from_pictures() -> None:
+    """Satellite tiles cut from the repository's pictures: a bench asks no server for any."""
+    import io
+
+    from PIL import Image
+
+    from immich_memories.titles import map_tiles
+
+    tiles = []
+    for path in sorted(PICTURES.glob("*.jpg")):
+        with Image.open(path) as picture:
+            tile = picture.convert("RGB").resize((256, 256))
+        tile.save(kept := io.BytesIO(), "JPEG", quality=85)
+        tiles.append(kept.getvalue())
+
+    def download(url: str, *_: object) -> tuple[int, bytes]:
+        return 200, tiles[sum(url.encode()) % len(tiles)]
+
+    setattr(map_tiles, "_download", download)  # noqa: B010 -- mypy: on purpose
+
+
+def _plan(bench: Bench) -> EncodingPlan:
+    """How the film encodes a clip it decodes again."""
+    from immich_memories.processing.encoding_plan import (
+        EncodingRequest,
+        HdrTransfer,
+        intermediate_encoding_plan,
+        resolve_encoding_plan,
+    )
+    from immich_memories.processing.hardware import (
+        HWAccelCapabilities,
+        detect_hardware_acceleration,
+    )
+
+    found = detect_hardware_acceleration("auto") if bench.hardware else HWAccelCapabilities()
+    asked = EncodingRequest("h265", "auto", bench.hardware, "balanced", 23, "mp4")
+    transfer = HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE
+    return intermediate_encoding_plan(resolve_encoding_plan(asked, found, input_transfer=transfer))
+
+
+# By effect name, or `effect:look`: draws one unit with every picture of the bench, and returns the clip it made.
+SAMPLES: dict[str, Callable[[Bench], Path]] = {
+    "route-map:map": _route_map("map"),
+    "route-map:paper": _route_map("paper"),
+    "route-map:profile": _route_map("profile"),
+    "route-map-tilted": _route_map("follow"),
+}
+# How many pictures a unit is drawn with, where the usual numbers aren't its own.
+USUAL_PICTURES = (6, 10, 15)
+PICTURES_OF = {"route-map": (0, 1, 3, 5), "route-map-tilted": (0, 1, 3, 5)}
+# Looks a film made by processors alone draws at full HD in SDR only: elsewhere it takes a
+# lighter one, and what these take there breaks no promise.
+_FULL_HD_SDR_ALONE = {"route-map:map", "route-map:profile"}
+
+
+def effect_of(name: str) -> str:
+    """The effect a sample belongs to."""
+    return name.partition(":")[0]
 
 
 def _photo(bench: Bench) -> Path:
@@ -108,10 +239,12 @@ def measured(effect: str, bench: Bench) -> dict[str, float | str]:
     if (stream["width"], stream["height"]) != bench.canvas:
         raise RuntimeError(f"{effect} drew another size than asked")
     seconds = float(stream["duration"])
+    cpu_once, clock_once = (sum(column) for column in zip((0.0, 0.0), *bench.prepared, strict=True))
     return {
+        "once_cpu": round(cpu_once, 2),
         "film_seconds": round(seconds, 2),
-        "cpu_per_second": round(cpu / seconds, 2),
-        "clock_per_second": round(clock / seconds, 2),
+        "cpu_per_second": round((cpu - cpu_once) / seconds, 2),
+        "clock_per_second": round((clock - clock_once) / seconds, 2),
         "codec": f"{stream['codec_name']} {stream.get('color_transfer', '')}".strip(),
     }
 
@@ -151,7 +284,9 @@ def too_much(row: Mapping[str, object], photo: Mapping[str, object]) -> bool:
     memory than it may at full HD."""
     from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, is_heavy
 
-    if is_heavy(str(row["effect"])):
+    if is_heavy(effect_of(str(row["effect"]))):
+        return False
+    if row["effect"] in _FULL_HD_SDR_ALONE and (row["hdr"] or row["size"] == "4k"):
         return False
     heavier = row["cpu_per_second"] > photo["cpu_per_second"]  # type: ignore[operator]
     return heavier or (row["size"] != "4k" and row["memory_mb"] > CHEAP_MEMORY_MB)  # type: ignore[operator]
@@ -224,7 +359,7 @@ def _machine(cpu: bool) -> str:
 # the film is drawn once.
 _HEAD = (
     "effect", "pictures", "size", "colour",
-    "CPU s/s", "in a film", "clock s/s", "memory MB", "codec", "",
+    "once CPU s", "CPU s/s", "in a film", "clock s/s", "memory MB", "codec", "",
 )  # fmt: skip
 
 
@@ -235,6 +370,7 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
             str(row["pictures"]),
             str(row["size"]),
             "HDR" if row["hdr"] else "SDR",
+            f"{row['once_cpu']:.2f}",
             f"{row['cpu_per_second']:.2f}",
             f"{row['cpu_per_second'] * (1 if row['effect'] == PLAIN else 2):.2f}",
             f"{row['clock_per_second']:.2f}",
@@ -271,7 +407,7 @@ def sealed() -> Iterator[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--effects", nargs="*", default=sorted(SAMPLES), choices=sorted(SAMPLES))
-    parser.add_argument("--pictures", nargs="*", type=int, default=[6, 10, 15])
+    parser.add_argument("--pictures", nargs="*", type=int, help="instead of each effect's own")
     parser.add_argument("--sizes", nargs="*", default=list(SIZES), choices=list(SIZES))
     parser.add_argument("--colours", nargs="*", default=["sdr", "hdr"], choices=["sdr", "hdr"])
     parser.add_argument("--cpu", action="store_true", help="processors alone")
@@ -291,8 +427,11 @@ def main() -> int:
         print(f"Machine: {machine}")
         photos = home / "photos"
         photos.mkdir()
-        phone_pictures(max(args.pictures), photos)
-        asked = [(PLAIN, 1), *product(args.effects, args.pictures)]
+        asked = [(PLAIN, 1)]
+        for name in args.effects:
+            counts = args.pictures or PICTURES_OF.get(effect_of(name), USUAL_PICTURES)
+            asked += product([name], counts)
+        phone_pictures(max(count for _, count in asked), photos)
         for (effect, count), size, colour in product(asked, args.sizes, args.colours):
             hdr = colour == "hdr"
             row = {"effect": effect, "pictures": count, "size": size, "hdr": hdr}

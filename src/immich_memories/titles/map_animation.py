@@ -40,7 +40,7 @@ _CITY_ZOOM = 14  # Reference framing at 1080p; more pixels need a higher tile zo
 _MAX_TILE_ZOOM = 19
 _MIN_ZOOM_FLOOR = 3  # Never zoom out past this
 _RHO = math.sqrt(2)  # Zoom/pan trade-off (d3 default)
-_SAT_URL = (
+SATELLITE_URL = (
     "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
 )
 
@@ -211,7 +211,7 @@ def _satellite_map(zoom: float, w: int, h: int) -> tuple[CachedStaticMap, int]:
     oversample = 2.0 ** (z_int - zoom)
     rw = int(math.ceil(w * oversample))
     rh = int(math.ceil(h * oversample))
-    return CachedStaticMap(rw, rh, url_template=_SAT_URL), z_int
+    return CachedStaticMap(rw, rh, url_template=SATELLITE_URL), z_int
 
 
 def _resize_satellite_frame(image: Image.Image, width: int, height: int) -> Image.Image:
@@ -621,7 +621,7 @@ def _pipe_frames(
     stderr_drain = StderrDrain(proc).start()
 
     frames = _CardFrames(cfg)
-    prefetch = TilePrefetcher(CachedStaticMap(1, 1, url_template=_SAT_URL))
+    prefetch = TilePrefetcher(CachedStaticMap(1, 1, url_template=SATELLITE_URL))
     with prefetch, contextlib.suppress(BrokenPipeError):
         for i, (t, alpha) in enumerate(zip(progress, overlay_alphas, strict=True)):
             _fetch_coming_views(prefetch, cfg, progress, i)

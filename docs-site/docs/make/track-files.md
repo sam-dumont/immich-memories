@@ -9,9 +9,9 @@ GPX, TCX or FIT files, in one folder on its own data volume. It reads each file 
 start, sport, distance and duration.
 
 Every film looks for its own recordings by itself: you never pick a file.
-[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. The
-picture doesn't change: maps are drawn from the places of your pictures, see
-[titles, maps and music](./titles-maps-music.md).
+[What a film does with them](#what-a-film-does-with-them) says how, and [the route on a
+map](#the-route-on-a-map) what you see. The maps between the towns of a trip are something else and
+need no files: see [titles, maps and music](./titles-maps-music.md#the-map-fly-over).
 
 ## Add files
 
@@ -106,10 +106,44 @@ pictures belong where, those outside the film included. It has no positions. A r
 start to finish, your front door included. For a film meant for people who shouldn't see that, use
 privacy mode: it draws no route.
 
+## The route on a map
+
+A route goes on a short map, in place of photos of the film that were taken on it. The route draws
+itself from place to place. At each one a photo comes in beside it and stands still for at least 2
+seconds, and at the end the whole route is there with all its photos.
+
+The marker moves the way you did: slower uphill, faster downhill, always at the same fraction of
+real time. Long stops are shortened. Where the next photo is close by, the marker waits for it.
+
+- **A journey** is told day by day: "Day 3", its kilometres and metres climbed, the other days
+  quietly around it. The first day, the last one and the most special ones in between get their map
+  first. The last map ends on the whole journey.
+- **An event** shows up to 5 pictures: its start, its way and its finish before a second picture of
+  any of them, and the film's person before anybody else.
+- **A holiday** gets one map, of the outing that stood out. A film of one outing gets the map of it.
+- Photos stay in the film's order. Starred photos and videos stay shots of their own. A map can add
+  pictures the film left out when they pass
+  [the same checks as every picture](../how-it-chooses/overview.md).
+- A day without a photo on its route gets no map. Neither does one the film has no time for: all
+  its effects together make it at most 8% longer.
+
+There are four looks, and the film picks among them, never the same twice in a row: from above,
+tilted behind the marker, with the climbs under the map, or drawn on paper with contour lines. The
+first three use satellite pictures, which are off until you allow
+[`network.map_tiles`](./titles-maps-music.md#the-map-fly-over). Without them everything is drawn on
+paper, and nothing about the route leaves your server.
+
+The tilted map is for a machine with a graphics chip, or for `tier: gpu`. A film in 4K or HDR
+made by processors alone gets its maps on paper.
+
+Separate recordings are drawn as separate lines, never joined across a gap. A film in privacy mode
+draws no route. `effects.enabled: false` turns the maps off with all other effects.
+
 ## Delete a file
 
 **Delete** in the list asks for confirmation, then removes the file from the folder. Nothing else
-removes one: clearing caches, cleaning up runs and changing the store leave the folder alone.
+removes one: clearing caches, cleaning up runs and changing the store leave the folder alone. A
+route whose file is gone is on no later render, one of an older cut included.
 
 If the page says that it can't open all of the folder, the files in it belong to another user of the
 server: give them to the user the app runs as.

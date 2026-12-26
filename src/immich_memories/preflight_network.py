@@ -9,7 +9,7 @@ from immich_memories.preflight import CheckResult, CheckStatus
 
 _OUTSIDE_CALLS = (
     ("geocoding", GEOCODING_HOST, "district, trip and place names in the film's language"),
-    ("map_tiles", MAP_TILE_HOST, "the trip fly-over, the static map and location cards"),
+    ("map_tiles", MAP_TILE_HOST, "the trip fly-over, the static map, location cards and routes"),
 )
 
 

@@ -60,7 +60,11 @@ class Machine(StrEnum):
 
 
 # Every effect this version can draw or play, by name.
-COSTS: Mapping[str, Cost] = {}
+COSTS: Mapping[str, Cost] = {
+    "route-map": Cost.CHEAP,
+    # The map seen from above and behind: every row of a frame has a scale of its own.
+    "route-map-tilted": Cost.HEAVY,
+}
 
 
 def is_heavy(effect: str | None) -> bool:

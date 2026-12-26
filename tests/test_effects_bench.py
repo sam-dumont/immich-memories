@@ -23,12 +23,12 @@ def test_every_effect_says_what_it_costs_and_can_be_measured():
     effects = set(generate_dynamic._DRAWERS) | generate_dynamic._JOINS
 
     assert set(COSTS) == effects
-    assert set(effects_bench.SAMPLES) == effects
+    assert set(map(effects_bench.effect_of, effects_bench.SAMPLES)) == effects
 
 
 def _row(**changes):
     row = {"effect": "wall", "pictures": 6, "size": "1080p", "hdr": False, "codec": "h264"}
-    within = {"cpu_per_second": 2.0, "clock_per_second": 1.0}
+    within = {"once_cpu": 0.5, "cpu_per_second": 2.0, "clock_per_second": 1.0}
     return row | within | {"memory_mb": CHEAP_MEMORY_MB} | changes
 
 
@@ -68,6 +68,32 @@ def test_a_drawing_is_measured_by_the_film_it_makes(tmp_path, monkeypatch):
     assert row["film_seconds"] == 2.0
     assert row["cpu_per_second"] > 0
     assert str(row["codec"]).startswith("h264")
+
+
+def test_what_a_unit_works_out_once_is_not_counted_as_drawing(tmp_path, monkeypatch):
+    def drawn(bench: Bench):
+        with bench.once():
+            sum(number * number for number in range(3_000_000))
+        film = bench.folder / "film.mp4"
+        source = "color=gray:s=320x180:r=25:d=2"
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", source, film], check=True)
+        return film
+
+    monkeypatch.setitem(effects_bench.SAMPLES, "drawn", drawn)
+    bench = Bench({}, (320, 180), False, False, tmp_path)
+
+    row = measured("drawn", bench)
+
+    [(once, _)] = bench.prepared
+    assert row["once_cpu"] == pytest.approx(once, abs=0.01) and once > 0
+
+
+def test_every_look_of_the_route_map_is_measured_with_and_without_photos():
+    looks = {name for name in effects_bench.SAMPLES if name.startswith("route-map")}
+
+    assert looks == {"route-map:map", "route-map:paper", "route-map:profile", "route-map-tilted"}
+    for name in looks:
+        assert effects_bench.PICTURES_OF[effects_bench.effect_of(name)] == (0, 1, 3, 5)
 
 
 def test_memory_is_what_a_process_and_its_children_hold_now_not_what_their_parent_once_did():

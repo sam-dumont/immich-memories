@@ -119,7 +119,7 @@ def card(monkeypatch, tmp_path):
 
     def render(server: _SlowTileServer, lookahead: int) -> list[str]:
         # WHY: point the card at the local slow tile server instead of the satellite host.
-        monkeypatch.setattr(map_animation, "_SAT_URL", server.url)
+        monkeypatch.setattr(map_animation, "SATELLITE_URL", server.url)
         monkeypatch.setattr(map_animation, "_LOOKAHEAD_VIEWS", lookahead)
         _TimedEncoder.frames = []
         _TimedEncoder.ahead_seen = []

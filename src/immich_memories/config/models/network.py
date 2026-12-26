@@ -40,8 +40,8 @@ class NetworkConfig(BaseModel):
         default=False,
         description=(
             f"Fetch satellite tiles from {MAP_TILE_HOST}: the trip fly-over, the static "
-            "trip map and the map behind location cards. Sends tile coordinates covering "
-            "the trip area and the home base"
+            "trip map, the map behind location cards and the routes of track files. Sends "
+            "tile coordinates covering the trip area, the home base and those routes"
         ),
     )
 

@@ -55,7 +55,7 @@ def tile_server(monkeypatch, request, tile_requests):
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: use real HTTP and image decoding against a local deterministic tile server.
-    monkeypatch.setattr(map_animation, "_SAT_URL", url)
+    monkeypatch.setattr(map_animation, "SATELLITE_URL", url)
     map_animation.tile_cache.clear()
     try:
         yield url
@@ -530,7 +530,7 @@ def keepalive_tile_server(monkeypatch):
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: real HTTP against a local host, so the connections a card opens can be counted.
-    monkeypatch.setattr(map_animation, "_SAT_URL", url)
+    monkeypatch.setattr(map_animation, "SATELLITE_URL", url)
     map_animation.tile_cache.clear()
     try:
         yield url, stats

@@ -577,6 +577,29 @@ def _convert_p3_to_srgb(img: PILImage.Image, icc_profile: bytes) -> PILImage.Ima
         return img
 
 
+def upright_srgb(path: Path, longest: int) -> PILImage.Image:
+    """A photo as any screen shows it: upright, in sRGB, no side longer than `longest`.
+
+    An HDR photo gives the picture its gain map brightens, which was made for such a screen.
+    """
+    from PIL import Image, ImageOps
+
+    try:
+        import pi_heif
+    except ImportError:
+        pass
+    else:
+        pi_heif.register_heif_opener()
+    with Image.open(path) as opened:
+        opened.draft("RGB", (longest, longest))
+        profile = opened.info.get("icc_profile")
+        picture = ImageOps.exif_transpose(opened).convert("RGB")
+    picture.thumbnail((longest, longest), Image.Resampling.LANCZOS)
+    if profile and _is_display_p3(profile):
+        picture = _convert_p3_to_srgb(picture, profile)
+    return picture
+
+
 def detect_photo_hdr_type(photo_path: Path) -> str | None:
     """Detect HDR type of a photo file via ffprobe.
 

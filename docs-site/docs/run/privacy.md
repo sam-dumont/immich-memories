@@ -93,8 +93,10 @@ include home. Answers stay in the store. Set `geocoding_url` for your own Nomina
 Place names are requested in the film's language; a place without a name in that language keeps
 its local name instead of an English fallback.
 
-Map tiles come from ArcGIS World Imagery for trip maps and location-card backgrounds. Requests
-reveal the area, including home base. With tiles off, ordinary title/location cards still work.
+Map tiles come from ArcGIS World Imagery for trip maps, location-card backgrounds and the
+[routes of your track files](../make/track-files.md#the-route-on-a-map). Requests reveal the area,
+including home base and the surroundings of each route. With tiles off, ordinary title/location
+cards still work and routes are drawn on paper.
 [Maps and titles](../make/titles-maps-music.md) explains the result.
 
 ## Update check

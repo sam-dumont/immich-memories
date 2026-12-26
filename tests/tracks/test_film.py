@@ -24,8 +24,8 @@ from immich_memories.tracks import library as library_module
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import TrackTally
 from immich_memories.tracks.routes import ROUTES_FILE, Role
+from immich_memories.tracks.saved_routes import load_film_routes
 from tests.tracks.outings import DAY, OFFICIAL, days, keep, out, photos
-from tests.tracks.saved_routes import load_film_routes
 
 READS_CAPTIONS = film_module._captions
 

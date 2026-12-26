@@ -1383,6 +1383,15 @@ features:
       - tests/tracks/test_film.py::test_a_run_matches_its_tracks_and_reports_counts_only
       - tests/integration/features/test_film_tracks.py::test_a_run_reports_its_recordings_in_counts_and_an_unreadable_one_stops_nothing
       - tests/integration/features/test_film_tracks.py::test_the_recordings_of_a_journey_lead_its_film
+  - id: tracks.route-map
+    promise: "A film shows the route of an outing it kept on a map, with the photos taken along it standing still at their place, and asks nobody for satellite pictures unless network.map_tiles is on."
+    doc: make/track-files.md#the-route-on-a-map
+    tests:
+      - tests/integration/features/test_route_map_films.py::test_a_journey_is_told_on_its_maps_and_keeps_its_shots_and_its_length
+      - tests/integration/features/test_route_map_films.py::test_a_holiday_gets_a_map_of_an_outing_and_no_more
+      - tests/integration/features/test_route_map_films.py::test_an_event_is_told_by_the_pictures_along_its_course
+      - tests/route_map/test_painter.py::test_no_satellite_picture_is_asked_for_when_the_owner_did_not_allow_it
+      - tests/route_map/test_drawn_route.py::test_a_film_in_privacy_mode_draws_no_route
   - id: updates.check
     promise: "A Check for updates button in Settings and version --check ask GitHub once, anonymously, and name the newer release, its notes and the update command for how this copy was installed."
     doc: run/maintenance/upgrading.md#finding-out-a-release-is-out

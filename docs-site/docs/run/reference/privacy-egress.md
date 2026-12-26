@@ -134,9 +134,11 @@ What it buys:
 A nightly `auto run` that finds a trip geocodes it the same way. Set `geocoding_url` to your own
 Nominatim and the requests go there instead; the switch still has to be on.
 
-**`map_tiles`** fetches ArcGIS World Imagery for the trip fly-over, the static trip map and the
-background of location cards: hundreds of tiles for a fly-over, a handful for a card. Off, a trip
-opens on the ordinary title card and location cards keep their text on the style's background.
+**`map_tiles`** fetches ArcGIS World Imagery for the trip fly-over, the static trip map, the
+background of location cards and the routes of track files: hundreds of tiles for a fly-over or a
+route, a handful for a card. The tiles of a route show where it went, front door included. Off, a
+trip opens on the ordinary title card, location cards keep their text on the style's background and
+routes are drawn on paper.
 
 Privacy mode stops the cut's places from being asked about, but not the trip names: with
 `geocoding: true` a trip's real centre has been asked about before the fake city is picked.

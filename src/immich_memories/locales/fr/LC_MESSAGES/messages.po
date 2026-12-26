@@ -76,6 +76,9 @@ msgid_plural "trip.days"
 msgstr[0] "{n} jour"
 msgstr[1] "{n} jours"
 
+msgid "route.day"
+msgstr "Jour {n}"
+
 msgid "holiday.new_year"
 msgstr "Nouvel An"
 

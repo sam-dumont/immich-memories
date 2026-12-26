@@ -1335,7 +1335,22 @@ src/immich_memories/
 │   ├── cameras.py              # The household's cameras, by the days the library has of each
 │   ├── clocks.py               # Pictures along a line, and the difference between two clocks
 │   ├── pictures.py             # Where on the route each picture was taken, how sure, and why
-│   └── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
+│   ├── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
+│   └── saved_routes.py         # The saved routes read back, with the lines from the track files that are still there
+│
+├── route_map/                  # A day's route drawn as a clip, on the CPU, with the pictures taken along it
+│   ├── scene.py                # Everything one map shows, and its look: map, follow, profile, paper
+│   ├── course.py               # Recorded lines on flat ground, in metres; pieces stay apart
+│   ├── motion.py               # When everything moves, from the moments the film gives: a picture stands still 2 s or more
+│   ├── camera.py               # Where the map is looked at from, frame by frame
+│   ├── layout.py               # Where the route, the pictures and the words go on a wide, tall or square canvas
+│   ├── views.py                # The paths of the camera for each look
+│   ├── ground.py               # Satellite tiles seen from any side, or drawn paper with contours
+│   ├── ink.py, colours.py      # Lines, cards and words on a frame; the route colours
+│   ├── painter.py              # One frame of a scene
+│   ├── render.py               # render_route_map(): the frames into FFmpeg
+│   ├── chooser.py              # Which pictures stand on a route, and the look of each day
+│   └── wording.py              # "Day 3", the date, kilometres and climb in the film's language
 │
 ├── tracking/                   # Run history & telemetry
 │   ├── run_database.py         # RunDatabase: run history in the store (pipeline_runs, phase_stats)
@@ -1716,6 +1731,7 @@ src/immich_memories/
 ├── generate_music.py           # Music resolution, AI generation, audio mixing
 ├── generate_music_first.py     # Music made before the film is drawn, and its beats
 ├── generate_photos.py          # Photo rendering, budget allocation, clip merging
+├── generate_route_map.py       # The drawer of route maps: the day's lines and pictures into a scene
 ├── generate_canvas.py          # The one pixel canvas a render uses, its automatic orientation read from the cut
 ├── generate_dynamic.py         # Which of a cut's planned units the render draws, and for how long
 ├── generate_extra_pictures.py  # The files of the extra pictures a film shows, checked again: ruled out, gone or hidden since means none

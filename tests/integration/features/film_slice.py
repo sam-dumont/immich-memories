@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import subprocess
 import wave
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from itertools import product
@@ -40,8 +40,16 @@ from PIL import Image
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.units import DynamicPlan, Unit
 from tests.e2e.fake_immich import FakeImmichServer
+from tests.e2e.fake_library import Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, films_under
-from tests.integration.features.real_editor import SERVED, home_on, library_with_held, plan_of, run
+from tests.integration.features.real_editor import (
+    HELD_PICTURES,
+    SERVED,
+    home_on,
+    library_with_held,
+    plan_of,
+    run,
+)
 from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
 
 # WHY: a drawing is scratch the run clears. The film can only be compared with it if a copy
@@ -92,20 +100,35 @@ _SEEN = 0.03
 # Colours that stay apart once encoded. Pictures that share one are far from each other in time.
 _PALETTE = [c for c in product((20, 128, 236), repeat=3) if len(set(c)) > 1]
 _STILLS = sorted((p for p in SERVED.values() if not p.is_video), key=lambda p: p.taken_at)
-COLOURS = {p.asset_id: _PALETTE[n * 7 % len(_PALETTE)] for n, p in enumerate(_STILLS)}
+COLOURS: dict[str, tuple[int, int, int]] = {}
+
+
+def _give_colours(stills: Sequence[Picture]) -> None:
+    for number, picture in enumerate(stills):
+        COLOURS[picture.asset_id] = _PALETTE[number * 7 % len(_PALETTE)]
+
+
+_give_colours(_STILLS)
 
 
 @contextmanager
-def slice_library(root: Path, library: FakeImmichServer) -> Iterator[FakeImmichServer]:
-    """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`."""
+def slice_library(
+    root: Path, library: FakeImmichServer, more: tuple[Picture, ...] = ()
+) -> Iterator[FakeImmichServer]:
+    """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
+
+    `more` are stills only this test's library has, one after the other in time.
+    """
+    _give_colours(more)
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
-    for picture in _STILLS:
+    for picture in (*_STILLS, *more):
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
         Image.new("RGB", size, COLOURS[picture.asset_id]).save(originals[picture.asset_id])
-    with library_with_held(root / "immich", library) as server, server.serving(originals):
+    held = (*HELD_PICTURES, *more)
+    with library_with_held(root / "immich", library, held) as server, server.serving(originals):
         yield server
 
 
@@ -156,6 +179,12 @@ class FilmSlice:
         """The seconds of the film the unit's pictures come in at, for those that have a moment."""
         starts = self.starts_at(unit)
         return [starts + at for at in self._drawing(unit)["enters"] if at is not None]
+
+    def seconds_of(self, unit: Unit) -> float:
+        """How long a unit's drawing plays."""
+        drawing = self._drawing(unit)
+        assert drawing is not None, f"{unit.key} was never drawn"
+        return float(drawing["seconds"])
 
     def around_cut(self, before: str, after: str, seconds: float = 1.0) -> np.ndarray:
         """The film's frames (`_FPS` a second, small, in colour) around the change from one of
@@ -220,11 +249,14 @@ def make_film(
     effects: str = "",
     music: Path | None = None,
     env: dict[str, str] | None = None,
+    prepare: Callable[[UserHome], None] | None = None,
 ) -> FilmSlice:
     """`generate <args>` on this server's library, in a home of its own under `root`, with this
-    song under it or none."""
+    song under it or none. `prepare` puts into that home what the film needs first."""
     sound = ("--no-music",) if music is None else ("--music", str(music))
     home = home_on(root / "home", server, env or {})
+    if prepare is not None:
+        prepare(home)
     folder = root / "drawings"
     result, film = _film(home, ("generate", *args, *sound, "--quiet"), effects, folder)
     found = RUN_ID.search(film.parent.name)
