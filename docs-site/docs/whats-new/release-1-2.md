@@ -84,6 +84,10 @@ first: back up the store, and a few defaults moved.
   [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
 - **On This Day is about the day.** Pictures of the date come first, the days beside it only fill what's
   missing. [On this day](../reference/film-types.mdx#on-this-day)
+- **An Immich restart costs time, not shots.** A film waits up to 15 minutes for an Immich that stops
+  answering, and so does the start of the nightly run. If shots are still missing after that, an automatic film isn't
+  kept or uploaded, and one you asked for says how many.
+  [When Immich restarts during a film](../make/automate.md#when-immich-restarts-during-a-film)
 - **A film you make by hand leaves the schedule alone.** `generate --source=auto` run by hand no
   longer starts the daily cooldown, so that night's scheduled film still comes.
   [How it picks one memory](../make/automate.md#how-it-picks-one-memory)
@@ -106,6 +110,8 @@ A film from a sentence can still get your request wrong: preview it first.
   there is no film and the preview says what it found. [Saying what](../make/free-text.md#saying-what)
 - **What you leave out stays out.** "Without Alex" or "no cars" holds for every kind of film a sentence can
   become. [Leaving things out](../make/free-text.md#leaving-things-out)
+- **"No children" checks the faces.** It leaves out everyone in your people who was under 18 on the day of the
+  picture, also when the caption doesn't mention them. [Leaving things out](../make/free-text.md#leaving-things-out)
 - **Less work on a big library.** A request reads Immich's timeline once, and no longer keeps the preview
   of every picture in memory.
 
@@ -144,12 +150,20 @@ A film from a sentence can still get your request wrong: preview it first.
   just previewed.
 - **Reasons in your language.** A refused cut says why, with the log folded under it, and so does every
   suggestion.
-- **The render form fits a phone** in every language.
+- **Warnings in your language.** A run's warnings and the reason a picture was left out follow the page's
+  language.
+- **A trip's length counts its maps.** The length shown before you render a trip includes the map flights.
+- **The header and the render form fit a phone** in every language.
 - **A short survey, once per version.** The CLI and the web UI show a link to an anonymous survey;
   the app sends nothing. `immich-memories survey --never` stops it. [The user survey](../run/survey.md)
 
 ## Fixes worth knowing
 
+- **Privacy mode blurs large videos as much as photos.** A 4K video in a 1080p film was blurred too little.
+  [Upgrading](../run/maintenance/upgrading.md#privacy-mode-blurs-large-videos-properly)
+- **A silent map server** no longer holds a film forever: the map card gives up and plays on a plain background.
+- **A render stopped during its music step** ends as cancelled. It could upload a film without music.
+- **A film's warnings are its own.** The checks its first draft failed no longer show on the finished film.
 - **HDR films open as bright without a GPU as with one.** The title of an HDR film rendered on a CPU
   used to be far too dark.
 - **A slow machine finishes its film.** FFmpeg is stopped when it stalls, not after a fixed time.
