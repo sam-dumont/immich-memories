@@ -50,6 +50,7 @@ from tests.test_editorial_owner_edits import original_params, timing_policy_for_
 from tests.test_editorial_selected_preparation import _film
 from tests.test_editorial_source_route import photo
 from tests.test_generate_saved_cut import _render
+from tests.test_group_material import vetted
 
 OFF = "IMMICH_MEMORIES_EFFECTS__ENABLED"
 
@@ -273,8 +274,11 @@ def _planned(params, *makers, **card):
         )
         for n, (key, (start, end)) in enumerate(params.clip_segments.items())
     )
+    extras = {key for maker in makers for unit in maker.proposed for key in unit.extra}
     keep_dynamic_plan(
-        lambda: DynamicStep(7, makers), lambda: SettledCut(shots, 5.0), params.editorial_attempt_dir
+        lambda: DynamicStep(7, makers, vetted(*extras)),
+        lambda: SettledCut(shots, 5.0),
+        params.editorial_attempt_dir,
     )
     assert read_dynamic_plan(params.editorial_attempt_dir).units
 

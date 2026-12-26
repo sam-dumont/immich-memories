@@ -32,6 +32,8 @@ from tests.test_dynamic_fit import cut_of, group, join
 class Maker:
     """Proposes the units it was given; an exception among them is raised when reached."""
 
+    extra_pictures = None
+
     def __init__(self, *units, switch: str | None = None) -> None:
         self.proposed, self.switch, self.cuts = units, switch, []
 

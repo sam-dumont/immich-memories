@@ -21,6 +21,7 @@ from immich_memories.db import open_store
 from immich_memories.operations.candidate_fates import read_trace
 from immich_memories.operations.caption_origins import caption_origin_note
 from immich_memories.operations.editorial_attempt import window_origin_note
+from immich_memories.operations.extra_picture_note import extra_picture_note
 from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run, sharing_line
@@ -215,6 +216,7 @@ def register_reading_commands(runs: click.Group) -> None:
             window_origin_note(attempt),
             caption_origin_note(attempt, asset_id),
             review_note(attempt, asset_id),
+            extra_picture_note(attempt, asset_id),
             music_mood_note(attempt),
             _review_edit_note(config, attempt, asset_id),
             _owner_note(config, asset_id),

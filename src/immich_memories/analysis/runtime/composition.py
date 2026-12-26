@@ -42,6 +42,7 @@ from immich_memories.analysis.runtime.evidence import (
 )
 from immich_memories.analysis.runtime.film_preparation import FilmPreparation
 from immich_memories.analysis.runtime.film_reach import film_reach
+from immich_memories.analysis.runtime.group_counts import count_extra_pictures
 from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
@@ -73,6 +74,7 @@ from immich_memories.analysis.stories.rule_episodes import (
     EpisodeReader,
     RuleEpisodeReader,
 )
+from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.api.person_expression import PersonExpression
@@ -290,11 +292,13 @@ def _projected_rendering(
         ),
     )
     if projected.render_timing:
-        keep_dynamic_plan(
-            lambda: backend.dynamic_step(result.plan.get("orientation")),
+        # The cut is settled. What a maker reads of it is made before this line.
+        dynamic = keep_dynamic_plan(
+            lambda: backend.dynamic_step(result),
             lambda: settled_cut(result.plan["carriers"], projected, config.photos.duration),
             backend._context.artifact_dir,
         )
+        count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
 
 

@@ -11,8 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
+from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.context import FilmContext
@@ -20,6 +21,7 @@ from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stored_unit
+from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -53,6 +55,13 @@ class UnitMaker(Protocol):
         """The `effects.<switch>` that turns this family off; None follows `effects.enabled`."""
         ...
 
+    @property
+    def extra_pictures(self) -> Collection[str] | None:
+        """None when this family shows pictures of the cut only. Otherwise the film looks for
+        extra ones (`cut.material`), these ids first: pictures the family has in mind itself,
+        often none. Only those the film's checks let through may be in a unit."""
+        ...
+
     def units(self, cut: SettledCut) -> Iterable[Unit]:
         """The units this family adds; none is a fine answer."""
         ...
@@ -75,10 +84,18 @@ def film_seed(film: FilmContext) -> int:
 
 @dataclass(frozen=True, slots=True)
 class DynamicStep:
-    """The makers a film may use, and its seed."""
+    """The makers a film may use, its seed, and what its groups can be made of."""
 
     seed: int
     makers: tuple[UnitMaker, ...] = ()
+    material: GroupMaterial = GroupMaterial()
+
+    @property
+    def extra_pictures(self) -> tuple[str, ...] | None:
+        """The extra pictures the makers have in mind; None when none of them uses any."""
+        asked = map(_in_mind, self.makers)
+        named = [ids for ids in asked if ids is not None]
+        return tuple(sorted(set(chain.from_iterable(named)))) if named else None
 
     def plan(self, cut: SettledCut) -> DynamicPlan:
         """The units that fit this cut, and what they change around them."""
@@ -91,7 +108,10 @@ class DynamicStep:
             try:
                 made = [
                     stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
-                    for unit in maker.units(replace(cut, taken=taken))
+                    for unit in maker.units(
+                        replace(cut, taken=taken, material=self.material.without(taken))
+                    )
+                    if _may_show(unit, self.material)
                 ]
                 film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
             except Exception:  # WHY: a maker with a bug costs the film its own units, no more
@@ -113,6 +133,26 @@ class DynamicStep:
         return DynamicPlan(
             tuple(row.unit for row in film.effects), self.seed, PLANNED_BEAT_SECONDS, film.lengths
         )
+
+
+def _in_mind(maker: UnitMaker) -> Collection[str] | None:
+    try:
+        return maker.extra_pictures
+    except Exception:  # WHY: a maker that can't say shows the cut's own pictures, no more
+        logger.warning("A kind of effect could not say which pictures it needs")
+        logger.debug("A maker of effects failed when asked for its pictures", exc_info=True)
+        return None
+
+
+def _may_show(unit: Unit, material: GroupMaterial) -> bool:
+    """Whether every extra picture of a unit passed the film's checks, with one picture of
+    empty scenery at most in a film about a person."""
+    refused = [why for key in unit.extra if (why := material.why_not(key))]
+    who = {extra.asset_id: extra.who for extra in material.extras}
+    if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
+        return True
+    logger.debug("A unit has extra pictures it may not show: %s", refused or SCENERY)
+    return False
 
 
 # The makers of this version. A later one adds what builds its groups, runs, joins and moves.
