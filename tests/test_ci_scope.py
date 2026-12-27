@@ -314,8 +314,8 @@ def test_the_script_writes_github_outputs_for_a_push(tmp_path):
     matrix = json.loads(written.pop("unit_matrix"))
     assert written.pop("integration_suites") == "[]"  # main checks the floor, not a diff
     assert written == EVERYTHING
-    # Every Python/OS cell: Ubuntu in two shards each, macOS whole (its 5-job cap).
-    assert len(matrix["include"]) == 3 * 2 + 3
+    # Every Python/OS cell, three Ubuntu and three macOS, in two shards each.
+    assert len(matrix["include"]) == 6 * 2
     assert result.stdout.splitlines() == sink.read_text().splitlines()
 
 
@@ -528,20 +528,12 @@ def test_every_unit_cell_runs_each_of_its_shards_once(ci_scope, paths, event, ce
         assert sorted(leg["shard"] for leg in legs) == list(range(1, total + 1))
 
 
-@pytest.mark.parametrize(
-    ("event", "macos", "ubuntu"),
-    [("pull_request", 2, 2), ("push", 1, 2), ("workflow_call", 1, 2), ("schedule", 1, 2)],
-)
-def test_macos_cells_run_whole_outside_a_pull_request(ci_scope, event, macos, ubuntu):
-    # Main and the release run three macOS cells; sharded, six jobs against a cap of five.
+@pytest.mark.parametrize("event", ["pull_request", "push", "workflow_call", "schedule"])
+def test_every_unit_cell_runs_in_two_shards_whatever_started_the_run(ci_scope, event):
+    # A whole suite on one macOS runner ran past the job's 40 minutes on main (2026-12-27).
     python = ci_scope.scope(["src/immich_memories/cli/__init__.py"], event=event)
-    shards = {
-        cell: legs[0]["shards"]
-        for cell, legs in _cells(ci_scope.unit_matrix(python, event)).items()
-    }
 
-    assert {n for (os_name, _), n in shards.items() if os_name.startswith("macos")} == {macos}
-    assert {n for (os_name, _), n in shards.items() if os_name.startswith("ubuntu")} == {ubuntu}
+    assert {len(legs) for legs in _cells(ci_scope.unit_matrix(python, event)).values()} == {2}
 
 
 @pytest.mark.parametrize("event", ["pull_request", "push"])
