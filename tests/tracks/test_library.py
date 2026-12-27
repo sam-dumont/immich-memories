@@ -3,16 +3,14 @@
 from __future__ import annotations
 
 import gzip
-import json
 import os
 from datetime import timedelta
-from pathlib import Path
 
 import pytest
 
-from immich_memories.tracks import library as library_module
+from immich_memories.tracks import scanning
+from immich_memories.tracks.files import FolderState
 from immich_memories.tracks.library import (
-    INDEX_FILE,
     TrackFolderClosed,
     TrackLibrary,
     TrackLibraryFull,
@@ -30,15 +28,15 @@ def tracks(tmp_path) -> TrackLibrary:
 
 @pytest.fixture
 def reads(monkeypatch) -> list[int]:
-    """How many files were parsed: the index exists to keep this low."""
+    """How many files were parsed: the store exists to keep this low."""
     counted: list[int] = []
-    real = library_module.read_track
+    real = scanning.read_track
 
     def counting(payload):
         counted.append(len(payload))
         return real(payload)
 
-    monkeypatch.setattr(library_module, "read_track", counting)
+    monkeypatch.setattr(scanning, "read_track", counting)
     return counted
 
 
@@ -71,16 +69,7 @@ def test_a_file_is_read_once_until_it_changes(tracks, reads):
     assert tracks.refresh().files == 0
 
 
-@pytest.mark.parametrize("index", ["", "{", '{"version": 99}', '{"version": 1, "files": [{}]}'])
-def test_a_broken_index_is_rebuilt(tracks, index):
-    (tracks.folder / "ride.gpx").write_bytes(gpx(ride(hours=1)))
-    (tracks.folder / INDEX_FILE).write_text(index)
-
-    assert len(tracks.refresh().tracks) == 1
-    assert json.loads((tracks.folder / INDEX_FILE).read_text())["files"]
-
-
-def test_the_index_knows_an_outing_by_three_rounded_places(tracks):
+def test_an_outing_is_known_by_rounded_places(tracks):
     out = ride(hours=1)
     back = [
         Fix(out[-1].time + timedelta(seconds=30 * i), f.lat, f.lon) for i, f in enumerate(out[::-1])
@@ -91,11 +80,11 @@ def test_the_index_knows_an_outing_by_three_rounded_places(tracks):
     span = TrackLibrary(tracks.folder).refresh().tracks[0].spans[0]
     assert span.origin == span.finish == (LAT, LON)
     assert span.farthest == (round(north(20_000), 3), LON)
-    assert (tracks.folder / INDEX_FILE).stat().st_mode & 0o077 == 0
+    assert span.box == ((LAT, LON), (round(north(20_000), 3), LON))
     assert "-29." not in repr(span) and "-30." not in repr(span)
 
 
-def test_the_index_keeps_what_was_climbed_or_that_nobody_knows(tracks, reads):
+def test_the_store_keeps_what_was_climbed_or_that_nobody_knows(tracks, reads):
     flat = [Fix(f.time, f.lat, f.lon, 120.0) for f in ride(hours=1)]
     lost = [
         Fix(f.time, f.lat, f.lon, 9.0 * (i * i % 11)) for i, f in enumerate(ride(hours=3, every=10))
@@ -120,18 +109,17 @@ def test_the_index_keeps_what_was_climbed_or_that_nobody_knows(tracks, reads):
 def test_a_first_read_that_is_stopped_goes_on_where_it_was(tracks, reads, monkeypatch):
     for number in range(4):
         (tracks.folder / f"{number}.gpx").write_bytes(gpx(ride(hours=1, lon=LON + number)))
-    monkeypatch.setattr(library_module, "_SAVE_EVERY_S", 0.0)
-    counting = library_module.read_track
+    counting = scanning.read_track
 
     def stopped_at_the_third(payload):
         if len(reads) == 2:
             raise KeyboardInterrupt
         return counting(payload)
 
-    monkeypatch.setattr(library_module, "read_track", stopped_at_the_third)
+    monkeypatch.setattr(scanning, "read_track", stopped_at_the_third)
     with pytest.raises(KeyboardInterrupt):
         tracks.refresh()
-    monkeypatch.setattr(library_module, "read_track", counting)
+    monkeypatch.setattr(scanning, "read_track", counting)
 
     assert len(tracks.refresh().tracks) == 4
     assert len(reads) == 4
@@ -219,6 +207,7 @@ def test_delete_removes_every_copy_and_only_by_id(tracks):
     kept = tracks.add(gpx(ride(hours=2)), "kept.gpx").track
     gone = tracks.add(gpx(ride(hours=1)), "gone.gpx").track
     (tracks.folder / "copy.gpx").write_bytes(gpx(ride(hours=1)))
+    tracks.refresh()
 
     assert tracks.delete("../kept.gpx") == 0
     assert tracks.delete("0" * 64) == 0
@@ -226,15 +215,12 @@ def test_delete_removes_every_copy_and_only_by_id(tracks):
     assert [t.id for t in tracks.refresh().tracks] == [kept.id]
 
 
-def test_a_deleted_file_leaves_no_place_behind_and_makes_room_at_once(tracks, monkeypatch):
-    monkeypatch.setattr(library_module, "MAX_TRACK_FILES", 1)
+def test_a_deleted_file_makes_room_at_once(tracks, monkeypatch):
+    monkeypatch.setattr(scanning, "MAX_TRACK_FILES", 1)
     gone = tracks.add(gpx(ride(hours=1)), "gone.gpx").track
-    tracks.refresh()
-    assert str(LAT) in (tracks.folder / INDEX_FILE).read_text()
 
     tracks.delete(gone.id)
 
-    assert json.loads((tracks.folder / INDEX_FILE).read_text())["files"] == []
     assert tracks.add(gpx(ride(hours=2)), "next.gpx").new
 
 
@@ -246,7 +232,7 @@ def test_a_folder_without_permission_is_said_and_stops_nothing(tracks):
     try:
         inner.chmod(0)
         listing = tracks.refresh()
-        assert listing.closed and len(listing.tracks) == 1
+        assert tracks.folders()[0].state is FolderState.PARTLY and len(listing.tracks) == 1
 
         tracks.folder.chmod(0o500)
         with pytest.raises(TrackFolderClosed):
@@ -255,11 +241,13 @@ def test_a_folder_without_permission_is_said_and_stops_nothing(tracks):
             tracks.delete(listing.tracks[0].id)
 
         tracks.folder.chmod(0)
-        assert tracks.refresh().closed
+        tracks.refresh()
+        assert tracks.folders()[0].state is FolderState.CLOSED
     finally:
         tracks.folder.chmod(0o700)
         inner.chmod(0o700)
-    assert not tracks.refresh().closed
+    assert len(tracks.refresh().tracks) == 1
+    assert tracks.folders()[0].state is FolderState.OPEN
 
 
 def test_the_first_read_says_how_far_it_is(tracks):
@@ -268,24 +256,14 @@ def test_the_first_read_says_how_far_it_is(tracks):
         (tracks.folder / f"{day}.gpx").write_bytes(gpx(fixes))
     said: list[tuple[int, int]] = []
 
-    tracks.refresh(on_read=lambda *numbers: said.append(numbers))
-    tracks.refresh(on_read=lambda *numbers: said.append(numbers))
+    tracks.scan(on_read=lambda *numbers: said.append(numbers))
+    tracks.scan(on_read=lambda *numbers: said.append(numbers))
 
     assert said == [(1, 3), (2, 3), (3, 3)]
 
 
-def test_a_budget_leaves_the_rest_for_the_next_refresh(tracks):
-    for day in range(3):
-        fixes = ride(start=START + timedelta(days=day), hours=0.1)
-        (tracks.folder / f"{day}.gpx").write_bytes(gpx(fixes))
-
-    first = tracks.refresh(budget_seconds=0)
-    assert (len(first.tracks), first.waiting, first.files) == (1, 2, 3)
-    assert len(tracks.refresh().tracks) == 3
-
-
 def test_the_folder_has_a_limit(tracks, monkeypatch):
-    monkeypatch.setattr(library_module, "MAX_TRACK_FILES", 1)
+    monkeypatch.setattr(scanning, "MAX_TRACK_FILES", 1)
     tracks.add(gpx(ride(hours=1)), "one.gpx")
     with pytest.raises(TrackLibraryFull):
         tracks.add(gpx(ride(hours=2)), "two.gpx")
@@ -301,13 +279,11 @@ def test_a_missing_folder_is_an_empty_library(tmp_path):
     assert not (tmp_path / "nowhere").exists()
 
 
-def test_a_file_that_changed_since_the_listing_is_not_read_as_the_old_one(tracks):
+def test_a_film_keeps_the_line_it_was_given_when_the_file_changes_meanwhile(tracks):
     track = tracks.add(gpx(ride(hours=1)), "ride.gpx").track
-    assert len(tracks.recordings(track)) == 1
+    (tracks.folder / track.name).write_bytes(gpx(ride(hours=2)))
 
-    Path(tracks.folder / track.name).write_bytes(gpx(ride(hours=2)))
-    with pytest.raises(TrackUnreadable):
-        tracks.recordings(track)
+    assert tracks.recordings(track)[0].line.seconds == 3600
 
 
 def test_a_file_removed_by_hand_can_be_added_again_at_once(tracks):
@@ -319,17 +295,11 @@ def test_a_file_removed_by_hand_can_be_added_again_at_once(tracks):
     assert tracks.refresh().files == 1
 
 
-def test_a_long_upload_is_written_down_as_it_goes(tracks, monkeypatch):
-    monkeypatch.setattr(library_module, "_SAVE_EVERY_S", 0.0)
+def test_an_upload_is_not_read_a_second_time(tracks, reads):
     tracks.add(gpx(ride(hours=1)), "one.gpx")
-    # Another process, or the app after a restart, starts from the index alone.
-    monkeypatch.setattr(library_module, "_RECENT", {})
 
-    def read_again(*_):
-        raise AssertionError("the file was read a second time")
-
-    monkeypatch.setattr(library_module, "_describe", read_again)
-    assert len(tracks.refresh().tracks) == 1
+    assert len(TrackLibrary(tracks.folder).refresh().tracks) == 1
+    assert len(reads) == 1
 
 
 def test_a_packed_file_is_kept_as_it_came_and_known_as_the_same_activity(tracks):

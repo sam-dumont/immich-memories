@@ -164,6 +164,11 @@ spec:
               mountPath: /home/immich/.cache
             - name: output
               mountPath: /app/output
+            # A folder of GPX, TCX or FIT files you already have. The setting beside it is
+            # IMMICH_MEMORIES_TRACKS__FOLDERS: '["/tracks"]', here and in the CronJob.
+            # - name: tracks
+            #   mountPath: /tracks
+            #   readOnly: true
             - name: models
               mountPath: /models
             - name: tmp
@@ -196,6 +201,11 @@ spec:
         - name: output
           persistentVolumeClaim:
             claimName: immich-memories-output
+        # - name: tracks
+        #   nfs:
+        #     server: nas.example.com
+        #     path: /volume1/tracks
+        #     readOnly: true
         - name: models
           persistentVolumeClaim:
             claimName: immich-memories-models

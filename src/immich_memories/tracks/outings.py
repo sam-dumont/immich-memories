@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from immich_memories.tracks import rules
-from immich_memories.tracks.library import Place, Span, TrackFile
+from immich_memories.tracks.files import Place, Span, TrackFile
 from immich_memories.tracks.line import metres_between
 from immich_memories.tracks.measuring import ON_FOOT, together
 from immich_memories.tracks.rules import SportFamily

@@ -21,7 +21,7 @@ from enum import StrEnum
 
 from immich_memories.tracks import rules
 from immich_memories.tracks.clocks import NEAR_M, PictureFix
-from immich_memories.tracks.library import Span
+from immich_memories.tracks.files import Span
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.outings import family_of
 from immich_memories.tracks.rules import SportFamily

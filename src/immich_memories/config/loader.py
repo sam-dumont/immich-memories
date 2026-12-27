@@ -51,6 +51,7 @@ from immich_memories.config.models.resources import (
 )
 from immich_memories.config.models.server import WILDCARD_HOST, ServerConfig
 from immich_memories.config.models.soundtrack import ACEStepConfig, AudioConfig, MusicGenConfig
+from immich_memories.config.models.tracks import TracksConfig
 from immich_memories.config.models.triage import TriageConfig
 from immich_memories.config.models.updates import UpdatesConfig
 from immich_memories.config.presets import PresetName, apply_preset
@@ -438,6 +439,7 @@ class Config(BaseSettings):
     trips: TripsConfig = Field(default_factory=TripsConfig)
     effects: EffectsConfig = Field(default_factory=EffectsConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
+    tracks: TracksConfig = Field(default_factory=TracksConfig)
     updates: UpdatesConfig = Field(default_factory=UpdatesConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
     automation: AutomationConfig = Field(default_factory=AutomationConfig)

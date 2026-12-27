@@ -6,10 +6,14 @@
   import type { components } from './api-types';
   import { hoursAndMinutes, kilometres } from './format';
   import { locale, N_, t } from './i18n.svelte';
+  import TrackFolders from './TrackFolders.svelte';
   import { isTrack, isZip, uploadsIn } from './track-uploads';
 
   type Tracks = components['schemas']['Tracks'];
+  type Status = components['schemas']['TrackStatus'];
   type Track = components['schemas']['Track'];
+
+  let { reloads = 0, onSaved }: { reloads?: number; onSaved?: () => void } = $props();
 
   const PROBLEMS: Record<string, string> = {
     not_a_track: N_('Not a GPX, TCX or FIT file'),
@@ -19,15 +23,22 @@
     not_outdoors: N_('Indoor or virtual ride: its places are not real'),
     no_access: N_("Can't be opened: check its permissions"),
     full: N_('The folder is full'),
-    closed: N_("The app can't open all of this folder. Check who owns it and its permissions."),
+    closed: N_("The app can't write in its own folder. Check who owns it and its permissions."),
   };
 
+  const PAGE = 50;
+  const WHILE_SCANNING_MS = 1000;
+  const OTHERWISE_MS = 15_000;
+
+  let status = $state<Status | null>(null);
   let found = $state<Tracks | null>(null);
+  let year = $state('');
+  let sport = $state('');
   let failed = $state(false);
   let sending = $state(false);
   let progress = $state('');
   let deleting = $state(false);
-  // The file whose deletion is being confirmed.
+  // The file whose deletion is being confirmed, by `rowOf`.
   let asked = $state<string | null>(null);
   let result = $state('');
   // What was skipped, by reason: a history of years can hold hundreds of indoor rides.
@@ -41,16 +52,58 @@
     return () => clearTimeout(timer);
   });
 
+  const read = (folders: Status) => folders.folders.reduce((sum, folder) => sum + folder.files, 0) - folders.waiting;
+
+  // The status is cheap to ask; the list is asked again only when it can have changed.
   async function load() {
     clearTimeout(timer);
     try {
-      found = await api<Tracks>('/tracks');
+      const before = status;
+      status = await api<Status>('/tracks/status');
+      if (!found || !before || read(before) !== read(status) || (before.scanning && !status.scanning)) await list();
       failed = false;
-      // A folder that was just filled by hand is read a few seconds at a time.
-      if (found.waiting) timer = setTimeout(load, 1000);
     } catch {
       failed = true;
     }
+    clearTimeout(timer);
+    timer = setTimeout(load, status?.scanning ? WHILE_SCANNING_MS : OTHERWISE_MS);
+  }
+
+  const pageOf = (offset: number, limit: number) => {
+    const query = new URLSearchParams({ offset: String(offset), limit: String(limit) });
+    if (year) query.set('year', year);
+    if (sport) query.set('sport', sport);
+    return api<Tracks>(`/tracks?${query}`);
+  };
+
+  // As many as are shown already, so a scan in the background never folds the list up.
+  async function list() {
+    const [forYear, forSport] = [year, sport];
+    const page = await pageOf(0, Math.min(Math.max(found?.tracks.length ?? 0, PAGE), 200));
+    if (forYear !== year || forSport !== sport) return;
+    // The last file of the chosen year or sport is gone: back to all of them.
+    const [yearGone, sportGone] = [year && !page.years.includes(Number(year)), sport && !page.sports.includes(sport)];
+    if (yearGone) year = '';
+    if (sportGone) sport = '';
+    if (yearGone || sportGone) await list();
+    else found = page;
+  }
+
+  async function more() {
+    if (!found?.next_offset) return;
+    const shown = found;
+    const page = await pageOf(shown.next_offset ?? 0, PAGE);
+    if (found === shown) found = { ...page, tracks: [...shown.tracks, ...page.tracks] };
+  }
+
+  async function choose() {
+    found = found && { ...found, tracks: [] };
+    await list().catch(() => (failed = true));
+  }
+
+  async function scan() {
+    await fetch('/api/v1/tracks/scan', { method: 'POST' }).catch(() => null);
+    await load();
   }
 
   const reasonFor = (code: unknown) => t(PROBLEMS[String(code)] ?? N_('The upload failed'));
@@ -103,6 +156,11 @@
       skipped.size ? t('Files skipped: {count}', { count: done - added - known }) : '',
       done ? '' : t('No GPX, TCX or FIT files in there'),
     ].filter(Boolean).join(' · ');
+    await reload();
+  }
+
+  async function reload() {
+    await list().catch(() => (failed = true));
     await load();
   }
 
@@ -115,18 +173,21 @@
     asked = null;
     if (response?.ok) result = t('File deleted');
     else refusals = [{ reason: t('The file could not be deleted'), names: [track.name] }];
-    await load();
+    await reload();
   }
 
+  // The same file can be in two folders, under one name.
+  const rowOf = (track: Track) => `${track.folder}/${track.name}`;
   const started = (track: Track) =>
     track.started ? new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(track.started)) : '';
-  const facts = (track: Track) => [started(track), kilometres(track.metres), hoursAndMinutes(track.seconds)].join(' · ');
+  const facts = (track: Track) => [started(track), track.sport.replaceAll('_', ' '), kilometres(track.metres), hoursAndMinutes(track.seconds)].filter(Boolean).join(' · ');
+
+  const choice = 'rounded-lg border border-gray-300 bg-light px-3 py-1.5 dark:border-gray-700';
 </script>
 
 <section class="flex max-w-3xl flex-col gap-3" aria-label={t('Track files')}>
   <Heading size="small" tag="h2">{t('Track files')}</Heading>
   <Text color="muted">{t('GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, unchanged, until you delete them.')}</Text>
-  {#if found}<Text size="small" color="muted">{t('Files copied into this folder are found too:')} <code class="break-all">{found.folder}</code></Text>{/if}
   <div class="flex flex-wrap items-center gap-3">
     <input class="hidden" type="file" multiple accept=".gpx,.tcx,.fit,.gz,.zip" aria-label={t('Add track files')} bind:this={picker} onchange={send} />
     <input class="hidden" type="file" webkitdirectory aria-label={t('Add a folder')} bind:this={folderPicker} onchange={send} />
@@ -147,15 +208,25 @@
       {/each}
     </ul>
   {/if}
-  {#if failed}
-    <p class="text-sm text-danger">{t('The track files could not be listed.')}</p>
-  {:else if found}
-    {#if found.closed}<p class="text-sm text-danger" role="alert">{t(PROBLEMS['closed'])}</p>{/if}
-    {#if found.waiting}<p class="text-sm" role="status">{t('Files still to be read: {count}', { count: found.waiting })}</p>{/if}
-    {#if found.ignored}<p class="text-sm text-danger">{t('Files past the limit, not read: {count}', { count: found.ignored })}</p>{/if}
+  {#if status}<TrackFolders {status} {reloads} {onSaved} onScan={scan} />{/if}
+  {#if failed}<p class="text-sm text-danger">{t('The track files could not be listed.')}</p>{/if}
+  {#if found}
+    {#if found.years.length > 1 || found.sports.length > 1}
+      <div class="flex flex-wrap items-center gap-3 text-sm">
+        <select class={choice} aria-label={t('Year')} bind:value={year} onchange={choose}>
+          <option value="">{t('Every year')}</option>
+          {#each found.years as one (one)}<option value={String(one)}>{one}</option>{/each}
+        </select>
+        <select class={choice} aria-label={t('Sport')} bind:value={sport} onchange={choose}>
+          <option value="">{t('Every sport')}</option>
+          {#each found.sports as one (one)}<option value={one}>{one.replaceAll('_', ' ')}</option>{/each}
+        </select>
+        <span class="text-gray-600 tabular-nums dark:text-gray-400">{t('Files: {count}', { count: found.total })}</span>
+      </div>
+    {/if}
     {#if found.tracks.length}
       <ul class="flex max-h-96 flex-col divide-y divide-gray-200 overflow-y-auto rounded-xl border border-gray-200 dark:divide-gray-800 dark:border-gray-800" data-testid="track-list">
-        {#each found.tracks as track (track.name)}
+        {#each found.tracks as track (rowOf(track))}
           <li class="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <span class="min-w-0 flex-1">
               <span class="private-name block font-medium break-all">{track.name}</span>
@@ -165,20 +236,24 @@
                 <span class="text-sm text-gray-600 tabular-nums dark:text-gray-400">{facts(track)}</span>
                 {#if track.duplicate}<span class="block text-sm text-gray-600 dark:text-gray-400">{t('Same activity as another file, not used')}</span>{/if}
               {/if}
+              {#if !track.own}<span class="block text-sm text-gray-600 dark:text-gray-400" title={track.folder}>{t('In a folder the app only reads')}</span>{/if}
             </span>
-            {#if asked === track.name}
+            {#if asked === rowOf(track)}
               <span class="flex flex-wrap items-center gap-2 text-sm">
                 {t('Delete this file for good?')}
                 <Button size="small" color="danger" loading={deleting} onclick={() => remove(track)}>{t('Delete')}</Button>
                 <Button size="small" variant="ghost" disabled={deleting} onclick={() => (asked = null)}>{t('Cancel')}</Button>
               </span>
-            {:else if track.id}
-              <Button size="small" variant="ghost" color="danger" leadingIcon={mdiDeleteOutline} aria-label={t('Delete {name}', { name: track.name })} onclick={() => (asked = track.name)}>{t('Delete')}</Button>
+            {:else if track.own && track.id}
+              <Button size="small" variant="ghost" color="danger" leadingIcon={mdiDeleteOutline} aria-label={t('Delete {name}', { name: track.name })} onclick={() => (asked = rowOf(track))}>{t('Delete')}</Button>
             {/if}
           </li>
         {/each}
+        {#if found.next_offset}
+          <li class="px-4 py-2"><Button size="small" variant="ghost" onclick={more}>{t('Show more')}</Button></li>
+        {/if}
       </ul>
-    {:else if !found.waiting}
+    {:else if !status?.waiting}
       <Text size="small" color="muted">{t('No track files yet.')}</Text>
     {/if}
   {/if}

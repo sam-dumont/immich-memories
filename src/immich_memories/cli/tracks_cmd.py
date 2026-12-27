@@ -28,9 +28,16 @@ if TYPE_CHECKING:
     from immich_memories.tracks.reading import TrackProblem
 
 _SAY_EVERY = 100
-_CLOSED = "The app can't open all of its tracks folder. Check who owns it and its permissions."
-# From this many new files on, a film says why it waits: a file takes about 0.2 s, once.
-_WORTH_SAYING = 50
+_CLOSED = "The app can't write in its tracks folder. Check who owns it and its permissions."
+
+# Why the files of a folder are not used, by `FolderState`.
+_TROUBLE = {
+    "partly": "The app can't open a folder inside it. Check its permissions.",
+    "closed": "The app can't open it. Check who owns it and its permissions.",
+    "missing": "It is not there now.",
+    "empty": "It is empty. If that is meant, take it out of `tracks.folders`.",
+    "silent": "It doesn't answer.",
+}
 
 
 def register_tracks_commands(main: click.Group) -> None:
@@ -40,19 +47,44 @@ def register_tracks_commands(main: click.Group) -> None:
     def tracks() -> None:
         """Recorded tracks (GPX, TCX, FIT) from a watch, a bike computer or a phone.
 
-        Files stay in the `tracks` folder beside your config, unchanged. Copying them there by hand does the same as `tracks add`.
+        Files stay in the `tracks` folder beside your config, unchanged. Copying them there by hand does the same as `tracks add`. The setting `tracks.folders` names more folders, which the app only reads.
         """
 
     @tracks.command("list")
     def list_tracks() -> None:
-        """List the track files the app keeps, and the ones it can't read."""
+        """List the track files of every folder, and the ones that can't be read.
+
+        New files are read first, for a few seconds at most.
+        """
         from immich_memories.tracks.library import TrackFolderClosed, track_library
 
         library = track_library()
         # Its listing says what is wrong with a folder that can't be made or opened.
         with suppress(TrackFolderClosed):
             library.ensure_folder()
-        _print_listing(library, library.refresh(on_read=_say_progress))
+        listing = library.refresh()
+        _print_folders(library)
+        _print_listing(library, listing)
+
+    @tracks.command("scan")
+    def scan() -> None:
+        """Look for new, changed and deleted track files now, and read them all.
+
+        The web app does this by itself every few minutes. Run it by hand, or on a schedule, where no web app runs. Exits 75 when another scan is running.
+        """
+        from immich_memories.tracks.library import SCAN_RUNNING_EXIT, ScanRunning, track_library
+
+        library = track_library()
+        try:
+            library.scan(on_read=_say_progress)
+        except ScanRunning:
+            print_error("Another scan is running. Its result shows in `tracks list`.")
+            raise SystemExit(SCAN_RUNNING_EXIT) from None
+        _print_folders(library)
+        listing = library.kept.listing()
+        read = len(listing.tracks) + len(listing.duplicates)
+        print_success(f"{read} track files, {len(listing.unreadable)} can't be used")
+        _print_unread(listing)
 
     @tracks.command("add")
     @click.argument(
@@ -106,8 +138,6 @@ def _add_all(library: TrackLibrary, sources: Sequence[Path]) -> int:
             added, known = added + is_new, known + (not is_new)
         if not number % _SAY_EVERY:
             print_info(f"{number} files done")
-    # Writes down what the last files hold, so the next film doesn't read them again.
-    library.refresh()
     print_success(f"{added} added, {known} already there, {refused.total()} skipped")
     for problem, count in refused.most_common():
         print_info(f"Skipped, {problem_words(problem)}: {count}")
@@ -131,14 +161,28 @@ def problem_words(problem: TrackProblem) -> str:
     }[problem]
 
 
+def _print_folders(library: TrackLibrary) -> None:
+    from rich.markup import escape
+
+    for folder in library.folders():
+        print_line(f"Folder: {escape(folder.path)}{'' if folder.own else ' (only read)'}")
+        if folder.state in _TROUBLE:
+            kept = f" {folder.away} files are remembered and not used." if folder.away else ""
+            print_error(f"{_TROUBLE[folder.state]}{kept}")
+
+
+def _print_unread(listing: Listing) -> None:
+    if listing.waiting:
+        print_info(f"{listing.waiting} files not read yet: `tracks scan` reads them all")
+    if listing.ignored:
+        print_error(f"{listing.ignored} more files are past the limit and not read")
+
+
 def _print_listing(library: TrackLibrary, listing: Listing) -> None:
     from rich.markup import escape
     from rich.table import Table
 
-    print_line(f"Folder: {escape(str(library.folder))}")
-    if listing.closed or not library.folder.is_dir():
-        print_error(_CLOSED)
-    if not listing.files:
+    if not listing.files and not listing.away:
         print_info("No track files yet. Copy GPX, TCX or FIT files there, or use `tracks add`.")
         return
     if listing.tracks:
@@ -153,8 +197,7 @@ def _print_listing(library: TrackLibrary, listing: Listing) -> None:
     for track in listing.unreadable:
         if track.problem is not None:
             print_error(f"{escape(track.name)}: {problem_words(track.problem)}")
-    if listing.ignored:
-        print_error(f"{listing.ignored} more files are past the limit and not read")
+    _print_unread(listing)
 
 
 def _row(track: TrackFile) -> Iterable[str]:
@@ -168,13 +211,6 @@ def _row(track: TrackFile) -> Iterable[str]:
         f"{minutes // 60}:{minutes % 60:02d}",
         track.name,
     )
-
-
-def _say_first_read(read: int, of: int) -> None:
-    if read == 1 and of >= _WORTH_SAYING:
-        print_info(f"Reading {of} new track files. This happens once and can take minutes.")
-    if read % _SAY_EVERY == 0:
-        print_info(f"{read} of {of} new files read")
 
 
 def say_film_tracks(
@@ -201,7 +237,6 @@ def say_film_tracks(
         shown=shown,
         client=client,
         attempt_dir=attempt_dir,
-        on_read=_say_first_read,
     )
-    if tally is not None and tally.found:
+    if tally is not None and (tally.found or tally.waiting or tally.away):
         print_info(tally_sentence(tally))

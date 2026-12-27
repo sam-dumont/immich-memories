@@ -4,7 +4,7 @@ title: tracks
 
 # tracks
 
-List and add the GPX, TCX and FIT files the app keeps. [Track files](../track-files.md) explains
+List, add and scan the GPX, TCX and FIT files the app reads. [Track files](../track-files.md) explains
 what is accepted and where they live.
 
 In Docker, run these commands from the installation folder with
@@ -38,6 +38,21 @@ again with the same files and nothing is added twice.
 immich-memories tracks list
 ```
 
-The folder comes first, then each recording with its start, sport, distance and duration, then the
+The folders come first, with what is wrong with one if anything is, then each recording with its start, sport, distance and duration, then the
 files that can't be used and why. Start times are in the time zone of the machine that runs the
 command. To delete a file, use **Settings > Track files** or remove it from the folder.
+
+The command takes a few seconds for new files. When more are waiting it says how many.
+
+## Scan the folders
+
+```bash
+immich-memories tracks scan
+```
+
+Looks at the app's own folder and every folder in `tracks.folders`, reads all new and changed files,
+and forgets deleted ones. You can stop it and run it again: it goes on where it was.
+
+The web app does this [by itself](../track-files.md#when-new-files-are-found). Where no web app runs,
+put the command on a schedule or run it after adding many files. It exits with 75 when another scan
+is running, which is harmless: that scan reads the same files.

@@ -1332,6 +1332,8 @@ src/immich_memories/
 │   ├── roster.py               # /roster: the store's people registry (roles, relationships, alias link/unlink) for People;
 │   │                           #   /roster/tree, the family tree the page draws in the browser
 │   ├── people_accounts.py      # /roster/owners (who owns each account) and /accounts/{name}/people (pick a person to link)
+│   ├── track_routes.py         # /tracks: pages, folder status, upload, delete, scan now
+│   ├── track_scans.py          # The timed look at the track folders; reading goes to a low-priority `tracks scan` child
 │   ├── settings.py             # /settings: every setting + its source, saved to the database; /caches
 │   ├── setting_inputs.py       # What each setting accepts (choices, bounds, secret) read from the config schema
 │   ├── schemas.py              # Pydantic response models = the contract (openapi.json)
@@ -1340,11 +1342,16 @@ src/immich_memories/
 │   ├── static/fonts/           # The title fonts the client previews with
 │   └── client/                 # Generated SvelteKit build (make web-build), gitignored: the wheel and image build it
 │
-├── tracks/                     # GPX, TCX and FIT files kept in `tracks/` on the data volume
+├── tracks/                     # GPX, TCX and FIT files: the app's own `tracks/` folder and the read-only ones of `tracks.folders`
 │   ├── reading.py              # One file to its recordings: gpxpy, tcxreader, fitdecode behind defusedxml and limits
 │   ├── sieve.py                # An XML file cut down to its route while it is parsed, within limits
-│   ├── library.py              # The folder and its index: add, refresh, duplicates, delete
-│   ├── kept_lines.py           # The lines of files already read, so no film parses an original twice
+│   ├── library.py              # The front door: add, delete, scan, and refresh() for a film (10 s at most)
+│   ├── scanning.py             # One scan: look at every folder, read what is new, write each file down at once
+│   ├── looking.py              # A folder's names, sizes and times, and one file, without waiting for a share that hangs
+│   ├── index.py                # The writing side of the store's tables, safe beside an upload
+│   ├── kept_files.py           # The reading side: a film's listing, the page, years and sports
+│   ├── files.py                # TrackFile, Span, Listing, folder states; two files with one activity
+│   ├── kept_lines.py           # A recording's exact line as a compressed blob for the store
 │   ├── line.py                 # A recorded line and the distances along it
 │   ├── film.py                 # find_film_tracks(): called once per cut, never fails a film, counts for the report
 │   ├── matching.py             # Which recordings belong to a film, and its role: centre, highlights, single outing, none
@@ -1400,7 +1407,8 @@ src/immich_memories/
 │   │                           # 0007_timing). Both 0007s grew from 0006_banks; the empty
 │   │                           # 0008_merge_timing_geocoded joins them into one head; findings.py (findings,
 │   │                           # finding_pictures, search_limits: recognised events with their
-│   │                           # pictures, and search pauses; 0021_findings)
+│   │                           # pictures, and search pauses; 0021_findings); tracks.py (track
+│   │                           # folders and files, their recordings and exact lines; 0022_tracks)
 │   ├── legacy_import.py        # ImportOutcome: what one domain's import_legacy(store, home) did; the
 │   │                           # `legacy_import` records in store_meta (read_/write_import_record)
 │   ├── inventory.py            # row_counts, present_counts, recorded_revisions, digests: order-free,

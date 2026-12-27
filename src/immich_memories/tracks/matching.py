@@ -28,8 +28,9 @@ from immich_memories.tracks.clocks import (
     pictures_along,
 )
 from immich_memories.tracks.events import Around, Event, event_of, is_long_enough
+from immich_memories.tracks.files import Listing, Span
 from immich_memories.tracks.journey import DayTravel, journey_days
-from immich_memories.tracks.library import Listing, OnRead, Span, TrackLibrary
+from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import together
 from immich_memories.tracks.outings import (
@@ -83,7 +84,10 @@ class TrackTally:
 
     files: int = 0
     unreadable: int = 0
+    # Past the limit, not reached yet, and in a folder that is not there now.
     not_read: int = 0
+    waiting: int = 0
+    away: int = 0
     found: int = 0
     used: int = 0
     role: Role = Role.NONE
@@ -187,10 +191,13 @@ class _Outing:
 
 
 def match_tracks(
-    library: TrackLibrary, film: Film, *, on_read: OnRead = lambda *_: None
+    library: TrackLibrary, film: Film, listing: Listing | None = None
 ) -> tuple[FilmRoutes, TrackTally]:
-    """The film's routes and the count of what was found, used and left out."""
-    listing = library.refresh(on_read=on_read)
+    """The film's routes and the count of what was found, used and left out.
+
+    `listing` is what the folders hold, if somebody just looked.
+    """
+    listing = listing or library.refresh()
     recorded = outings_in(listing.tracks)
     history = History(outing.span for outing in recorded)
     left_out: Counter[NotUsed] = Counter()
@@ -209,6 +216,8 @@ def _tally(
         files=listing.files,
         unreadable=len(listing.unreadable),
         not_read=listing.ignored,
+        waiting=listing.waiting,
+        away=listing.away,
         found=len(kept) + left_out.total(),
         used=len(kept),
         role=routes.role,

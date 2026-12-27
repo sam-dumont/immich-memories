@@ -14,7 +14,7 @@ from immich_memories.analysis.places.home_radius import home_of
 from immich_memories.tracking.timed import timed
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.clocks import PictureFix, Pictures
-from immich_memories.tracks.library import OnRead, TrackLibrary, track_library
+from immich_memories.tracks.library import TrackLibrary, track_library
 from immich_memories.tracks.line import epoch
 from immich_memories.tracks.matching import Film, TrackTally, match_tracks
 
@@ -41,7 +41,6 @@ def find_film_tracks(
     client: SyncImmichClient | None,
     attempt_dir: Path | None,
     library: TrackLibrary | None = None,
-    on_read: OnRead = lambda *_: None,
 ) -> TrackTally | None:
     """Match the kept track files to this film, save its routes beside the cut, and count.
 
@@ -52,7 +51,8 @@ def find_film_tracks(
     """
     try:
         library = library or track_library()
-        if not library.has_files():
+        listing = library.refresh()
+        if not (listing.files or listing.away):
             return None
         is_subject = _subject_check(subjects)
         film = Film(
@@ -64,7 +64,7 @@ def find_film_tracks(
             cameras=HouseholdCameras(partial(_days_used, client) if client else None),
             shown=frozenset(shown),
         )
-        routes, tally = match_tracks(library, film, on_read=on_read)
+        routes, tally = match_tracks(library, film, listing)
         if attempt_dir is not None and routes.days:
             routes.save(attempt_dir)
     # WHY: a track is an extra. Whatever is wrong with one, the film is made without it, and
@@ -88,7 +88,11 @@ def tally_sentence(tally: TrackTally) -> str:
     if tally.event_unknown:
         sentence += f". {tally.event_unknown} may be an event: the photos are not prepared"
     if tally.not_read:
-        sentence += f". {tally.not_read} not read: too many files in the folder"
+        sentence += f". {tally.not_read} not read: too many files in the folders"
+    if tally.waiting:
+        sentence += f". {tally.waiting} not read yet: `tracks scan` reads them all"
+    if tally.away:
+        sentence += f". {tally.away} not used: their folder is not there now"
     return sentence
 
 

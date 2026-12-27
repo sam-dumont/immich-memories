@@ -1516,7 +1516,7 @@ export interface paths {
         };
         /**
          * List Tracks
-         * @description Every track file, newest activity first, then the ones that can't be used.
+         * @description The files that were read, a page at a time, of one year or one sport if asked.
          */
         get: operations["list_tracks_api_v1_tracks_get"];
         put?: never;
@@ -1525,6 +1525,46 @@ export interface paths {
          * @description Keep one GPX, TCX or FIT file. 200 when its activity was already there, 422 with a reason code.
          */
         post: operations["add_track_api_v1_tracks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Scan Now
+         * @description Look at the folders now and read what is new, in the background: `/status` says how far.
+         */
+        post: operations["scan_now_api_v1_tracks_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracks/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Track Status
+         * @description The folders as the last look found them, and whether files are being read.
+         */
+        get: operations["track_status_api_v1_tracks_status_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1543,7 +1583,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Track
-         * @description Delete one file from the folder for good, with any copy of it.
+         * @description Delete one file from the app's own folder for good, with any copy of it there.
          */
         delete: operations["delete_track_api_v1_tracks__track_id__delete"];
         options?: never;
@@ -2125,6 +2165,30 @@ export interface components {
                 string
             ];
         };
+        /**
+         * Folder
+         * @description One folder the app reads. `away` files are remembered but not used, because the last look
+         *     didn't find the folder, or the one inside it that held them. No `state` before the first.
+         */
+        Folder: {
+            /** Away */
+            away: number;
+            /** Files */
+            files: number;
+            /** Looked At */
+            looked_at: string | null;
+            /** Own */
+            own: boolean;
+            /** Path */
+            path: string;
+            state: components["schemas"]["FolderState"] | null;
+        };
+        /**
+         * FolderState
+         * @description What the last look at a folder found. Only the files of an open folder are used.
+         * @enum {string}
+         */
+        FolderState: "open" | "partly" | "missing" | "closed" | "empty" | "silent";
         /** Greeting */
         Greeting: {
             /** User */
@@ -3386,7 +3450,8 @@ export interface components {
         /**
          * Track
          * @description One file. `problem` is a reason code when it gives no route; `duplicate` when another
-         *     file holds the same activity and is used instead.
+         *     file holds the same activity and is used instead. `own` when it is in the app's own folder,
+         *     the only one files are deleted from.
          */
         Track: {
             /**
@@ -3394,6 +3459,8 @@ export interface components {
              * @default false
              */
             duplicate: boolean;
+            /** Folder */
+            folder: string;
             /** Id */
             id: string;
             /** Kind */
@@ -3405,6 +3472,8 @@ export interface components {
             metres: number;
             /** Name */
             name: string;
+            /** Own */
+            own: boolean;
             problem?: components["schemas"]["TrackProblem"] | null;
             /**
              * Seconds
@@ -3428,24 +3497,39 @@ export interface components {
          */
         TrackProblem: "not_a_track" | "too_large" | "damaged" | "no_route" | "no_access" | "not_outdoors";
         /**
-         * Tracks
-         * @description What the folder holds. `waiting` files are not read yet: ask again. `closed` when the app
-         *     may not open the folder, or one inside it.
+         * TrackStatus
+         * @description The folders and how far the reading is. `waiting` files are found and not read yet,
+         *     `ignored` ones are past the limit. `failed` when the last scan ended with an error.
          */
-        Tracks: {
-            /**
-             * Closed
-             * @default false
-             */
-            closed: boolean;
-            /** Folder */
-            folder: string;
+        TrackStatus: {
+            /** Failed */
+            failed: boolean;
+            /** Folders */
+            folders: components["schemas"]["Folder"][];
             /** Ignored */
             ignored: number;
-            /** Tracks */
-            tracks: components["schemas"]["Track"][];
+            /** Limit */
+            limit: number;
+            /** Scanning */
+            scanning: boolean;
             /** Waiting */
             waiting: number;
+        };
+        /**
+         * Tracks
+         * @description A page of the files, newest activity first, then the ones that can't be used.
+         */
+        Tracks: {
+            /** Next Offset */
+            next_offset: number | null;
+            /** Sports */
+            sports: string[];
+            /** Total */
+            total: number;
+            /** Tracks */
+            tracks: components["schemas"]["Track"][];
+            /** Years */
+            years: number[];
         };
         /** TreeChild */
         TreeChild: {
@@ -5965,7 +6049,12 @@ export interface operations {
     };
     list_tracks_api_v1_tracks_get: {
         parameters: {
-            query?: never;
+            query?: {
+                offset?: number;
+                limit?: number;
+                year?: number | null;
+                sport?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5979,6 +6068,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Tracks"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -6012,6 +6110,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_now_api_v1_tracks_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    track_status_api_v1_tracks_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackStatus"];
                 };
             };
         };

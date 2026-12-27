@@ -206,7 +206,8 @@ Each browser has its own choice. This only blurs what the UI displays.
 ## Track files
 
 [GPX, TCX and FIT files](../make/track-files.md#privacy) stay on your server and are never sent
-anywhere. The app reads no heart rate or other health data from them.
+anywhere. The app reads no heart rate or other health data from them. The store keeps the exact route of
+each recording, so your store backups contain where you live.
 
 ## Diagnostic reports
 

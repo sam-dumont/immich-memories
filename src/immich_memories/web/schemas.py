@@ -47,9 +47,14 @@ class RunSummary(BaseModel):
         return value.astimezone(UTC).isoformat().replace("+00:00", "Z")
 
 
-class RunPage(BaseModel):
-    runs: list[RunSummary]
+class Paged(BaseModel):
+    """One page of a list; `next_offset` asks for the next, None on the last."""
+
     next_offset: int | None
+
+
+class RunPage(Paged):
+    runs: list[RunSummary]
 
 
 class SelectionPath(BaseModel):

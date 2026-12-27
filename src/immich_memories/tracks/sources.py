@@ -11,10 +11,11 @@ from collections.abc import Callable, Iterable, Iterator
 from functools import partial
 from pathlib import Path, PurePosixPath
 
-from immich_memories.tracks.library import MAX_TRACK_FILES, is_track_name
+from immich_memories.tracks.files import is_track_name
 from immich_memories.tracks.reading import MAX_TRACK_BYTES, TrackProblem, TrackUnreadable
 
 Payload = tuple[str, Callable[[], bytes]]
+MAX_ZIP_MEMBERS = 10_000
 
 
 def payloads_in(sources: Iterable[Path]) -> Iterator[Payload]:
@@ -50,7 +51,7 @@ def _in_zip(source: Path) -> Iterator[Payload]:
         tracks = [
             (name, info) for name, info in members if is_track_name(name) and not info.is_dir()
         ]
-        for name, info in tracks[:MAX_TRACK_FILES]:
+        for name, info in tracks[:MAX_ZIP_MEMBERS]:
             yield name, partial(_read_member, archive, info)
 
 

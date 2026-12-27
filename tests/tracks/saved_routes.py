@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Any
 
 from immich_memories.tracks.events import Event, EventDistance, EventEvidence, EventShot
-from immich_memories.tracks.library import Listing, TrackFile, TrackLibrary
+from immich_memories.tracks.files import Listing, TrackFile
+from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.outings import Special

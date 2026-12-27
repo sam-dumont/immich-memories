@@ -1439,6 +1439,72 @@
         "title": "FlagAnswer",
         "type": "object"
       },
+      "Folder": {
+        "description": "One folder the app reads. `away` files are remembered but not used, because the last look\ndidn't find the folder, or the one inside it that held them. No `state` before the first.",
+        "properties": {
+          "away": {
+            "title": "Away",
+            "type": "integer"
+          },
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "looked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Looked At"
+          },
+          "own": {
+            "title": "Own",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FolderState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path",
+          "own",
+          "state",
+          "files",
+          "away",
+          "looked_at"
+        ],
+        "title": "Folder",
+        "type": "object"
+      },
+      "FolderState": {
+        "description": "What the last look at a folder found. Only the files of an open folder are used.",
+        "enum": [
+          "open",
+          "partly",
+          "missing",
+          "closed",
+          "empty",
+          "silent"
+        ],
+        "title": "FolderState",
+        "type": "string"
+      },
       "Greeting": {
         "properties": {
           "user": {
@@ -3893,8 +3959,8 @@
           }
         },
         "required": [
-          "runs",
-          "next_offset"
+          "next_offset",
+          "runs"
         ],
         "title": "RunPage",
         "type": "object"
@@ -4855,12 +4921,16 @@
         "type": "object"
       },
       "Track": {
-        "description": "One file. `problem` is a reason code when it gives no route; `duplicate` when another\nfile holds the same activity and is used instead.",
+        "description": "One file. `problem` is a reason code when it gives no route; `duplicate` when another\nfile holds the same activity and is used instead. `own` when it is in the app's own folder,\nthe only one files are deleted from.",
         "properties": {
           "duplicate": {
             "default": false,
             "title": "Duplicate",
             "type": "boolean"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
           },
           "id": {
             "title": "Id",
@@ -4885,6 +4955,10 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "own": {
+            "title": "Own",
+            "type": "boolean"
           },
           "problem": {
             "anyOf": [
@@ -4926,6 +5000,8 @@
         "required": [
           "id",
           "name",
+          "folder",
+          "own",
           "size"
         ],
         "title": "Track",
@@ -4944,20 +5020,71 @@
         "title": "TrackProblem",
         "type": "string"
       },
-      "Tracks": {
-        "description": "What the folder holds. `waiting` files are not read yet: ask again. `closed` when the app\nmay not open the folder, or one inside it.",
+      "TrackStatus": {
+        "description": "The folders and how far the reading is. `waiting` files are found and not read yet,\n`ignored` ones are past the limit. `failed` when the last scan ended with an error.",
         "properties": {
-          "closed": {
-            "default": false,
-            "title": "Closed",
+          "failed": {
+            "title": "Failed",
             "type": "boolean"
           },
-          "folder": {
-            "title": "Folder",
-            "type": "string"
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/Folder"
+            },
+            "title": "Folders",
+            "type": "array"
           },
           "ignored": {
             "title": "Ignored",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "scanning": {
+            "title": "Scanning",
+            "type": "boolean"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "folders",
+          "waiting",
+          "ignored",
+          "limit",
+          "scanning",
+          "failed"
+        ],
+        "title": "TrackStatus",
+        "type": "object"
+      },
+      "Tracks": {
+        "description": "A page of the files, newest activity first, then the ones that can't be used.",
+        "properties": {
+          "next_offset": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Offset"
+          },
+          "sports": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sports",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
             "type": "integer"
           },
           "tracks": {
@@ -4967,16 +5094,20 @@
             "title": "Tracks",
             "type": "array"
           },
-          "waiting": {
-            "title": "Waiting",
-            "type": "integer"
+          "years": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Years",
+            "type": "array"
           }
         },
         "required": [
-          "folder",
+          "next_offset",
           "tracks",
-          "waiting",
-          "ignored"
+          "total",
+          "years",
+          "sports"
         ],
         "title": "Tracks",
         "type": "object"
@@ -8689,8 +8820,67 @@
     },
     "/api/v1/tracks": {
       "get": {
-        "description": "Every track file, newest activity first, then the ones that can't be used.",
+        "description": "The files that were read, a page at a time, of one year or one sport if asked.",
         "operationId": "list_tracks_api_v1_tracks_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2200,
+                  "minimum": 1970,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sport",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sport"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8701,6 +8891,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "List Tracks",
@@ -8749,9 +8949,51 @@
         ]
       }
     },
+    "/api/v1/tracks/scan": {
+      "post": {
+        "description": "Look at the folders now and read what is new, in the background: `/status` says how far.",
+        "operationId": "scan_now_api_v1_tracks_scan_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scan Now",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
+    "/api/v1/tracks/status": {
+      "get": {
+        "description": "The folders as the last look found them, and whether files are being read.",
+        "operationId": "track_status_api_v1_tracks_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Track Status",
+        "tags": [
+          "tracks"
+        ]
+      }
+    },
     "/api/v1/tracks/{track_id}": {
       "delete": {
-        "description": "Delete one file from the folder for good, with any copy of it.",
+        "description": "Delete one file from the app's own folder for good, with any copy of it there.",
         "operationId": "delete_track_api_v1_tracks__track_id__delete",
         "parameters": [
           {

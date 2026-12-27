@@ -8,6 +8,7 @@ from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
@@ -66,18 +67,22 @@ def _joined_up(stops: list[Fix]) -> list[Fix]:
     return fixes
 
 
-@pytest.fixture
-def recorded_home(library_home: UserHome) -> Iterator[UserHome]:
-    """The shared home with one ride past a filmed picture, and one file that is no track."""
+def _ride_past_a_picture() -> list[Fix]:
     pictured = next(p for p in shipped_on(DEPARTURE_DAY) if p.place is not None)
     taken = datetime.fromisoformat(pictured.taken_at.replace("Z", "+00:00"))
-    fixes = ride(
+    return ride(
         start=taken - timedelta(minutes=30),
         hours=2,
         lat=pictured.place.latitude,
         lon=pictured.place.longitude,
     )
-    yield from _put(library_home, {"private-loop.fit": fit(fixes), "private-notes.gpx": b"hello"})
+
+
+@pytest.fixture
+def recorded_home(library_home: UserHome) -> Iterator[UserHome]:
+    """The shared home with one ride past a filmed picture, and one file that is no track."""
+    files = {"private-loop.fit": fit(_ride_past_a_picture()), "private-notes.gpx": b"hello"}
+    yield from _put(library_home, files)
 
 
 @pytest.mark.feature("tracks.match")
@@ -114,3 +119,29 @@ def test_the_recordings_of_a_journey_lead_its_film(journey_home: UserHome):
     saved = list(journey_home.root.rglob("tracks.private.json"))
     assert len(saved) == 1 and "latitude" not in saved[0].read_text()
     assert "private-" not in report.stdout
+
+
+@pytest.mark.feature("tracks.folders")
+def test_a_film_uses_a_recording_from_a_mounted_folder(library_home: UserHome, tmp_path: Path):
+    """Named in the environment only, read by the film's own look, and left out once it is gone."""
+    mount = tmp_path / "mount"
+    (mount / "2025").mkdir(parents=True)
+    (mount / "2025" / "private-loop.fit").write_bytes(fit(_ride_past_a_picture()))
+    env = {"IMMICH_MEMORIES_TRACKS__FOLDERS": json.dumps([str(mount)])}
+
+    def counts() -> dict[str, int]:
+        cut = library_home.run(
+            *day_args(DEPARTURE_DAY), "--no-render", scripted_selection=True, env=env
+        )
+        assert cut.returncode == 0, cut.explain()
+        run_id = re.findall(r"runs render (\d{8}_\d{6}_[0-9a-f]{4})", cut.output)[0]
+        report = library_home.run("report", run_id, "--json", env=env)
+        assert "private-" not in report.stdout and str(mount) not in report.stdout
+        return json.loads(report.stdout)["tracks"]
+
+    there = counts()
+    assert (there["files"], there["found"], there["away"]) == (1, 1, 0)
+
+    mount.rename(tmp_path / "unplugged")
+    gone = counts()
+    assert (gone["files"], gone["found"], gone["away"]) == (0, 0, 1)

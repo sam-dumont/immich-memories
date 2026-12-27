@@ -52,7 +52,11 @@ PostgreSQL needs `pg_dump` on `PATH`, at least as new as the server; the image i
 
 ### Track files
 
-`store backup` covers the store only. If you keep [track files](../../make/track-files.md), copy their
+The store holds the exact route of every recording the app read, so a backup contains them, your front
+door included. Count on about 25 KB for a two-hour recording: 3,000 of them add some 80 MB
+to the store and to each backup.
+
+The files themselves are not in it. If you keep [track files](../../make/track-files.md), copy their
 folder too, with SQLite or PostgreSQL:
 
 ```bash
@@ -65,6 +69,7 @@ kubectl cp -n immich-memories <pod>:/home/immich/.immich-memories/tracks ./track
 ```
 
 To restore, copy the files back into the same folder. They must belong to the app's user.
+Folders the app only reads, from `tracks.folders`, are yours to back up where they are.
 
 ## Restore
 

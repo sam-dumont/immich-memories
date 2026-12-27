@@ -1384,6 +1384,15 @@ features:
     tests:
       - tests/tracks/test_web.py::test_a_file_is_added_listed_and_deleted
       - tests/e2e/test_track_files.py::test_track_files_are_added_found_in_the_folder_and_deleted
+  - id: tracks.folders
+    promise: "Folders named in tracks.folders are read where they are and never written to; new, changed and deleted files are found by a timed scan, and a folder that is gone keeps its files remembered but unused."
+    doc: make/track-files.md#use-a-folder-you-already-have
+    covers: ["cli:tracks scan"]
+    tests:
+      - tests/store/test_track_folders.py::test_a_read_only_folder_is_read_with_its_subfolders_and_never_written
+      - tests/tracks/test_scans.py::test_files_copied_by_hand_are_read_without_anybody_opening_the_page
+      - tests/e2e/test_track_files.py::test_a_mounted_folder_is_added_read_unplugged_and_taken_out
+      - tests/integration/features/test_film_tracks.py::test_a_film_uses_a_recording_from_a_mounted_folder
   - id: tracks.cli
     promise: "tracks add copies files into the app's folder, once an activity, and tracks list shows them."
     doc: make/cli/tracks.md#add-files

@@ -106,3 +106,27 @@ coverage; the generated files do not imply every cluster or tier has been exerci
 <span id="resource-requests-qos-and-scratch" />
 <span id="reproducible-gitops-inputs" />
 <span id="stop-or-remove-this-installation" />
+
+## Track files
+
+To let the app read a folder of GPX, TCX or FIT files that already exists, mount it read-only and name it.
+The Deployment and the CronJob both need it:
+
+```yaml
+          env:
+            - name: IMMICH_MEMORIES_TRACKS__FOLDERS
+              value: '["/tracks"]'
+          volumeMounts:
+            - name: tracks
+              mountPath: /tracks
+              readOnly: true
+      volumes:
+        - name: tracks
+          nfs:
+            server: nas.example.com
+            path: /volume1/tracks
+            readOnly: true
+```
+
+Any volume works: an existing claim, NFS or a `hostPath`. The files have to be readable for UID 1000, the
+user the pod runs as. [Track files](../make/track-files.md#use-a-folder-you-already-have) explains the rest.

@@ -1258,7 +1258,7 @@ immich-memories titles test [OPTIONS]
 
 Recorded tracks (GPX, TCX, FIT) from a watch, a bike computer or a phone.
 
-Files stay in the `tracks` folder beside your config, unchanged. Copying them there by hand does the same as `tracks add`.
+Files stay in the `tracks` folder beside your config, unchanged. Copying them there by hand does the same as `tracks add`. The setting `tracks.folders` names more folders, which the app only reads.
 
 ```bash
 immich-memories tracks [OPTIONS] COMMAND [ARGS]...
@@ -1279,10 +1279,22 @@ immich-memories tracks add [OPTIONS] FILES...
 
 ### `tracks list`
 
-List the track files the app keeps, and the ones it can't read.
+List the track files of every folder, and the ones that can't be read.
+
+New files are read first, for a few seconds at most.
 
 ```bash
 immich-memories tracks list [OPTIONS]
+```
+
+### `tracks scan`
+
+Look for new, changed and deleted track files now, and read them all.
+
+The web app does this by itself every few minutes. Run it by hand, or on a schedule, where no web app runs. Exits 75 when another scan is running.
+
+```bash
+immich-memories tracks scan [OPTIONS]
 ```
 
 ## `ui`

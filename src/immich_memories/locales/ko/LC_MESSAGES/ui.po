@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 07:41+0100\n"
+"POT-Creation-Date: 2026-12-27 11:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -64,20 +64,20 @@ msgstr "이번 주에 특별한 날이나 기념일 영상이 이미 만들어�
 msgid "ACE Music"
 msgstr "ACE Music"
 
-#: web/routes/settings/+page.svelte:98
+#: web/routes/settings/+page.svelte:99
 msgid "API Key"
 msgstr "API 키"
 
-#: web/lib/settingLabels.ts:129
+#: web/lib/settingLabels.ts:130
 msgid "API URL"
 msgstr "API URL"
 
-#: web/lib/settingLabels.ts:50 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:130
+#: web/lib/settingLabels.ts:51 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
+#: web/lib/settingLabels.ts:131
 msgid "API key"
 msgstr "API 키"
 
-#: web/lib/settingLabels.ts:51
+#: web/lib/settingLabels.ts:52
 msgid "API version"
 msgstr "API 버전"
 
@@ -118,25 +118,38 @@ msgstr "전달되거나 다운로드된 미디어 허용"
 msgid "Account owner"
 msgstr "계정 소유자"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:193
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:196
 msgid "Accounts"
 msgstr "계정"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "이미 있는 활동: {count}"
 
 #: web/lib/people/RelationshipRows.svelte:92
 msgid "Add"
 msgstr "추가"
 
+#: web/lib/TrackFiles.svelte:193 web/lib/TrackFiles.svelte:195
+msgid "Add a folder"
+msgstr "폴더 추가"
+
 #: web/lib/people/RelationshipRows.svelte:85
 msgid "Add a relationship"
 msgstr "관계 추가"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:59
+#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:60
 msgid "Add date overlay"
 msgstr "날짜 표시"
 
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Immich에 없는 인물 추가"
+
+#: web/lib/TrackFiles.svelte:192 web/lib/TrackFiles.svelte:194
+msgid "Add track files"
+msgstr "트랙 파일 추가"
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:190
 #, python-brace-format
@@ -187,7 +200,7 @@ msgstr "앨범 ‘{album}’, 소재가 {before}개에서 {count}개로 늘어�
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "앨범 ‘{album}’, {days}일간의 여행, 소재가 {before}개에서 {count}개로 늘어남"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:147
+#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
 msgid "Album name"
 msgstr "앨범 이름"
 
@@ -208,23 +221,23 @@ msgstr "선택한 인물 모두"
 msgid "All pictures"
 msgstr "모든 소재"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:225
 msgid "Allow model downloads"
 msgstr "모델 다운로드 허용"
 
-#: web/lib/settingLabels.ts:81
+#: web/lib/settingLabels.ts:82
 msgid "Allow plain HTTP"
 msgstr "일반 HTTP 허용"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:181
 msgid "Allowed domains"
 msgstr "허용된 도메인"
 
-#: web/lib/settingLabels.ts:177
+#: web/lib/settingLabels.ts:180
 msgid "Allowed email addresses"
 msgstr "허용된 이메일 주소"
 
-#: web/lib/settingLabels.ts:47
+#: web/lib/settingLabels.ts:48
 msgid "Allowed hosts"
 msgstr "허용된 호스트"
 
@@ -237,7 +250,7 @@ msgstr "이 추억에 포함되지 않은 소재 {count}개도 보기"
 msgid "Alternatives considered"
 msgstr "검토한 대안"
 
-#: web/lib/settingLabels.ts:115
+#: web/lib/settingLabels.ts:116
 msgid "Always reasons"
 msgstr "항상 추론"
 
@@ -245,7 +258,7 @@ msgstr "항상 추론"
 msgid "Analysis"
 msgstr "분석"
 
-#: web/lib/settingLabels.ts:142
+#: web/lib/settingLabels.ts:143
 msgid "Animated background"
 msgstr "움직이는 배경"
 
@@ -255,7 +268,7 @@ msgid ""
 "here you can pick any day the catalogue holds."
 msgstr "기념일을 먼저, 나머지는 그다음에 표시합니다. 예약된 작업은 기념일에만 날짜를 제안합니다. 여기서는 카탈로그에 있는 어떤 날짜든 선택할 수 있습니다."
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:228
 msgid "Annotation database"
 msgstr "주석 데이터베이스"
 
@@ -266,6 +279,10 @@ msgstr "다른 날 (MM-DD)"
 #: web/lib/labels.ts:65
 msgid "Another film about this time of year was made the night before."
 msgstr "전날 밤에 이맘때를 다룬 다른 영상이 만들어졌습니다."
+
+#: web/lib/TrackFolders.svelte:96
+msgid "Another folder on the server"
+msgstr "서버의 다른 폴더"
 
 #: web/lib/people/GroupsSection.svelte:74
 msgid "Any of them"
@@ -296,7 +313,7 @@ msgid ""
 "about this install goes with the request."
 msgstr "GitHub에 공개 릴리스 목록을 요청합니다. 클릭하기 전에는 아무것도 전송되지 않으며, 요청에 이 설치에 대한 정보는 담기지 않습니다."
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:209
 msgid "Attach a thumbnail"
 msgstr "썸네일 첨부"
 
@@ -320,7 +337,7 @@ msgstr "자동(설정대로)"
 msgid "Automatic (browser)"
 msgstr "자동(브라우저)"
 
-#: web/lib/settingLabels.ts:31
+#: web/lib/settingLabels.ts:32
 msgid "Automation"
 msgstr "자동화"
 
@@ -348,23 +365,23 @@ msgstr "작업 내역으로 돌아가기"
 msgid "Back to the cut"
 msgstr "편집 결과로 돌아가기"
 
-#: web/lib/settingLabels.ts:95
+#: web/lib/settingLabels.ts:96
 msgid "Backend"
 msgstr "백엔드"
 
-#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:124
+#: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:125
 msgid "Base URL"
 msgstr "기본 URL"
 
-#: web/lib/settingLabels.ts:120
+#: web/lib/settingLabels.ts:121
 msgid "Batch maximum wait (minutes)"
 msgstr "배치 최대 대기 시간(분)"
 
-#: web/lib/settingLabels.ts:119
+#: web/lib/settingLabels.ts:120
 msgid "Batch minimum requests"
 msgstr "배치 최소 요청 수"
 
-#: web/lib/settingLabels.ts:118
+#: web/lib/settingLabels.ts:119
 msgid "Batch mode"
 msgstr "배치 모드"
 
@@ -402,7 +419,7 @@ msgstr "후보 소재 전체 보기"
 msgid "Building editorial cards"
 msgstr "편집 카드 만드는 중"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:179
 msgid "Button text"
 msgstr "버튼 문구"
 
@@ -410,11 +427,16 @@ msgstr "버튼 문구"
 msgid "Cache"
 msgstr "캐시"
 
-#: web/routes/settings/+page.svelte:128 web/routes/settings/+page.svelte:129
+#: web/routes/settings/+page.svelte:131 web/routes/settings/+page.svelte:132
 msgid "Caches"
 msgstr "캐시"
 
-#: web/lib/JobPanel.svelte:148 web/routes/runs/[run_id]/pool/+page.svelte:212
+#: web/lib/TrackFiles.svelte:24
+msgid "Can't be opened: check its permissions"
+msgstr "열 수 없음: 권한을 확인하세요"
+
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:245
+#: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "취소"
 
@@ -426,31 +448,31 @@ msgstr "취소됨"
 msgid "Candidate key"
 msgstr "후보 키"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:217
 msgid "Caption API key"
 msgstr "캡션 API 키"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:215
 msgid "Caption base URL"
 msgstr "캡션 기본 URL"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:61
 msgid "Caption clips with their place"
 msgstr "클립에 장소 표시"
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:219
 msgid "Caption concurrency"
 msgstr "캡션 동시 처리 수"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:216
 msgid "Caption model"
 msgstr "캡션 모델"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:214
 msgid "Caption provider"
 msgstr "캡션 제공자"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:218
 msgid "Caption timeout (seconds)"
 msgstr "캡션 제한 시간(초)"
 
@@ -475,7 +497,7 @@ msgstr "사용 가능 여부 확인"
 msgid "Check for updates"
 msgstr "업데이트 확인"
 
-#: web/lib/settingLabels.ts:164
+#: web/lib/settingLabels.ts:167
 msgid "Check for updates daily"
 msgstr "매일 업데이트 확인"
 
@@ -562,7 +584,7 @@ msgstr "크리스마스"
 msgid "Christmas Eve"
 msgstr "크리스마스이브"
 
-#: web/routes/settings/+page.svelte:134
+#: web/routes/settings/+page.svelte:137
 msgid "Clear"
 msgstr "지우기"
 
@@ -574,16 +596,16 @@ msgstr "제한 해제"
 msgid "Clear this hold?"
 msgstr "이 제한을 해제할까요?"
 
-#: web/routes/settings/+page.svelte:78
+#: web/routes/settings/+page.svelte:79
 #, python-brace-format
 msgid "Cleared {count} entries from the {cache}."
 msgstr "{cache}에서 {count}개 항목을 지웠습니다."
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:175
 msgid "Client ID"
 msgstr "클라이언트 ID"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:176
 msgid "Client secret"
 msgstr "클라이언트 시크릿"
 
@@ -595,11 +617,11 @@ msgstr "클립보드를 사용할 수 없습니다. 아래 보고서를 선택�
 msgid "Clips prepared"
 msgstr "클립 준비 완료"
 
-#: web/lib/settingLabels.ts:73
+#: web/lib/settingLabels.ts:74
 msgid "Codec"
 msgstr "코덱"
 
-#: web/lib/settingLabels.ts:74
+#: web/lib/settingLabels.ts:75
 msgid "Codec policy"
 msgstr "코덱 정책"
 
@@ -642,7 +664,7 @@ msgstr "확인: {statement}"
 msgid "Connect your Immich server in Settings"
 msgstr "설정에서 Immich 서버를 연결하세요"
 
-#: web/routes/settings/+page.svelte:67
+#: web/routes/settings/+page.svelte:68
 #, python-brace-format
 msgid "Connected as: {name}"
 msgstr "{name}(으)로 연결됨"
@@ -651,7 +673,7 @@ msgstr "{name}(으)로 연결됨"
 msgid "Considered by the model"
 msgstr "모델이 검토함"
 
-#: web/lib/settingLabels.ts:78
+#: web/lib/settingLabels.ts:79
 msgid "Constant rate factor"
 msgstr "고정 비율 계수(CRF)"
 
@@ -659,7 +681,7 @@ msgstr "고정 비율 계수(CRF)"
 msgid "Contact sheet"
 msgstr "밀착 인화"
 
-#: web/lib/settingLabels.ts:184 web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:187 web/lib/settingLabels.ts:210
 msgid "Cooldown (hours)"
 msgstr "대기 시간(시간)"
 
@@ -725,19 +747,23 @@ msgstr "편집하기"
 msgid "Cut contact sheet"
 msgstr "편집본 한눈에 보기"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:186
 msgid "Daily at"
 msgstr "매일 실행 시각"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "Damaged or incomplete"
+msgstr "손상되었거나 불완전함"
 
 #: web/lib/settingLabels.ts:17
 msgid "Database"
 msgstr "데이터베이스"
 
-#: web/lib/settingLabels.ts:91
+#: web/lib/settingLabels.ts:92
 msgid "Database URL"
 msgstr "데이터베이스 URL"
 
-#: web/lib/settingLabels.ts:85
+#: web/lib/settingLabels.ts:86
 msgid "Database file"
 msgstr "데이터베이스 파일"
 
@@ -753,7 +779,7 @@ msgstr "날짜 (MM-DD)"
 msgid "Decided while cutting"
 msgstr "편집 중에 결정"
 
-#: web/lib/settingLabels.ts:97
+#: web/lib/settingLabels.ts:98
 msgid "Decode on the GPU"
 msgstr "GPU로 디코딩"
 
@@ -761,11 +787,24 @@ msgstr "GPU로 디코딩"
 msgid "Default"
 msgstr "기본값"
 
+#: web/lib/TrackFiles.svelte:244 web/lib/TrackFiles.svelte:248
+msgid "Delete"
+msgstr "삭제"
+
+#: web/lib/TrackFiles.svelte:243
+msgid "Delete this file for good?"
+msgstr "이 파일을 완전히 삭제할까요?"
+
+#: web/lib/TrackFiles.svelte:248
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "{name} 삭제"
+
 #: web/routes/runs/[run_id]/+page.svelte:186
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich에 전달했습니다. 디스크 공간을 아끼기 위해 로컬 파일을 삭제했습니다."
 
-#: web/lib/settingLabels.ts:44 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
+#: web/lib/settingLabels.ts:45 web/routes/+layout.svelte:74 web/routes/+layout.svelte:75
 msgid "Demo mode"
 msgstr "데모 모드"
 
@@ -785,43 +824,43 @@ msgstr "소재를 설명하는 중"
 msgid "Descriptions not requested"
 msgstr "설명을 요청하지 않음"
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:201
 msgid "Detect a person's month"
 msgstr "인물의 달 감지"
 
-#: web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:200
 msgid "Detect albums"
 msgstr "앨범 감지"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:194
 msgid "Detect bursts of activity"
 msgstr "활동 급증 감지"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:197
 msgid "Detect groups"
 msgstr "그룹 감지"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:199
 msgid "Detect holidays"
 msgstr "휴일 감지"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:190
 msgid "Detect months"
 msgstr "월 감지"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:193
 msgid "Detect person spotlights"
 msgstr "인물 스포트라이트 감지"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:198
 msgid "Detect seasons"
 msgstr "계절 감지"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:192
 msgid "Detect trips"
 msgstr "여행 감지"
 
-#: web/lib/settingLabels.ts:188
+#: web/lib/settingLabels.ts:191
 msgid "Detect years"
 msgstr "연도 감지"
 
@@ -829,11 +868,11 @@ msgstr "연도 감지"
 msgid "Detecting trips from GPS data..."
 msgstr "GPS 데이터로 여행을 감지하는 중…"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:221
 msgid "Detector Python"
 msgstr "감지기 Python"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:222
 msgid "Detector cache folder"
 msgstr "감지기 캐시 폴더"
 
@@ -882,7 +921,7 @@ msgstr "모델 다운로드"
 msgid "Download report"
 msgstr "보고서 다운로드"
 
-#: web/lib/settingLabels.ts:61
+#: web/lib/settingLabels.ts:62
 msgid "Download workers"
 msgstr "다운로드 작업자 수"
 
@@ -928,7 +967,7 @@ msgid ""
 "it. Click someone to open their card."
 msgstr "확인한 관계로 그렸습니다. 점선은 제안이며 체크 표시로 확인합니다. 사람을 클릭하면 카드가 열립니다."
 
-#: web/lib/settingLabels.ts:151
+#: web/lib/settingLabels.ts:152
 msgid "Duration per photo"
 msgstr "사진당 길이"
 
@@ -977,11 +1016,11 @@ msgstr "추억 편집 중: 가족 시청 확인으로 넘어가는 소재 {pictu
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "추억 편집 중: 소재 검토로 넘어가는 소재 {pictures}개"
 
-#: web/lib/settingLabels.ts:34
+#: web/lib/settingLabels.ts:35
 msgid "Editorial"
 msgstr "편집"
 
-#: web/lib/settingLabels.ts:90
+#: web/lib/settingLabels.ts:91
 msgid "Editorial runs size (GB)"
 msgstr "편집 실행 데이터 크기(GB)"
 
@@ -1013,26 +1052,26 @@ msgstr "이 장면이 선택될 때 후보였습니다. 열어서 비교하세�
 msgid "Eligible. No video was generated."
 msgstr "대상입니다. 영상은 생성되지 않았습니다."
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:183
 msgid "Email header"
 msgstr "이메일 헤더"
 
-#: web/lib/settingLabels.ts:69 web/lib/settingLabels.ts:94 web/lib/settingLabels.ts:98
-#: web/lib/settingLabels.ts:123 web/lib/settingLabels.ts:127 web/lib/settingLabels.ts:138
-#: web/lib/settingLabels.ts:146 web/lib/settingLabels.ts:150 web/lib/settingLabels.ts:157
-#: web/lib/settingLabels.ts:165 web/lib/settingLabels.ts:182 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:95 web/lib/settingLabels.ts:99
+#: web/lib/settingLabels.ts:124 web/lib/settingLabels.ts:128 web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:147 web/lib/settingLabels.ts:151 web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:168 web/lib/settingLabels.ts:185 web/lib/settingLabels.ts:205
 msgid "Enabled"
 msgstr "사용"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:211
 msgid "Encoder"
 msgstr "인코더"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:212
 msgid "Encoder URL"
 msgstr "인코더 URL"
 
-#: web/lib/settingLabels.ts:96
+#: web/lib/settingLabels.ts:97
 msgid "Encoder preset"
 msgstr "인코더 프리셋"
 
@@ -1063,7 +1102,7 @@ msgstr "여기서 끝"
 msgid "Ends"
 msgstr "종료"
 
-#: web/routes/settings/+page.svelte:133
+#: web/routes/settings/+page.svelte:136
 #, python-brace-format
 msgid "Entries: {count}"
 msgstr "항목: {count}"
@@ -1080,7 +1119,7 @@ msgstr "사용 가능한 측정값을 기준으로 추정합니다. 작업이 �
 msgid "Event"
 msgstr "이벤트"
 
-#: web/lib/settingLabels.ts:163
+#: web/lib/settingLabels.ts:164
 msgid "Event lookup"
 msgstr "이벤트 검색"
 
@@ -1093,17 +1132,25 @@ msgstr ""
 "이번 편집에 사용할 수 있었던 소재를 촬영 순서대로 보여줍니다. 항목을 선택하거나 해제한 뒤 미리 보세요. 다시 선별하지 않고 선택한 그대로 영상에 담습니다. "
 "‘사용하지 않기’와 ‘제한 해제’는 이후 작업에도 적용됩니다."
 
-#: web/routes/settings/+page.svelte:89
+#: web/routes/settings/+page.svelte:90
 msgid ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
 msgstr "각 설정과 값이 어디서 오는지. 여기서 저장한 내용은 데이터베이스로 이동합니다. config.yaml과 환경 변수는 절대 기록되지 않으며, 이 값보다 우선합니다."
 
+#: web/lib/TrackFiles.svelte:221
+msgid "Every sport"
+msgstr "모든 운동"
+
 #: web/routes/create/+page.svelte:525
 msgid "Every trip of the year"
 msgstr "그 해의 모든 여행"
 
-#: web/lib/settingLabels.ts:64
+#: web/lib/TrackFiles.svelte:217
+msgid "Every year"
+msgstr "모든 연도"
+
+#: web/lib/settingLabels.ts:65
 msgid "Excluded file name patterns"
 msgstr "제외할 파일 이름 패턴"
 
@@ -1115,11 +1162,11 @@ msgstr "실험적"
 msgid "Expression"
 msgstr "표현식"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:203
 msgid "Extra holidays"
 msgstr "추가 휴일"
 
-#: web/lib/settingLabels.ts:112
+#: web/lib/settingLabels.ts:113
 msgid "Extra parameters"
 msgstr "추가 매개변수"
 
@@ -1137,15 +1184,15 @@ msgstr ""
 "얼굴 인식은 같은 얼굴을 합치기 때문에 이 기록 중 하나에 사진이 거의 다 있고 다른 하나에는 거의 없습니다. 어느 쪽 개수도 혼자서는 의미가 없습니다. "
 "Immich에서 합치거나 따로 두세요."
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:231
 msgid "Facts base URL"
 msgstr "팩트 기본 URL"
 
-#: web/lib/settingLabels.ts:230
+#: web/lib/settingLabels.ts:233
 msgid "Facts concurrency"
 msgstr "팩트 동시 처리 수"
 
-#: web/lib/settingLabels.ts:140
+#: web/lib/settingLabels.ts:141
 msgid "Fade color"
 msgstr "페이드 색상"
 
@@ -1153,7 +1200,7 @@ msgstr "페이드 색상"
 msgid "Failed"
 msgstr "실패"
 
-#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:232
+#: web/lib/settingLabels.ts:84 web/lib/settingLabels.ts:235
 msgid "Fall back to this machine"
 msgstr "이 컴퓨터로 대체"
 
@@ -1187,7 +1234,46 @@ msgstr "동영상 클립 미리보기 가져오는 중"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "조건에 맞는 소재가 12개 미만이라 짧은 영상이 만들어집니다."
 
-#: web/lib/settingLabels.ts:149
+#: web/lib/TrackFiles.svelte:174
+msgid "File deleted"
+msgstr "파일을 삭제했습니다"
+
+#: web/lib/TrackFiles.svelte:131
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "파일 {number} / {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "추가한 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:131
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "처리한 파일: {count}"
+
+#: web/lib/TrackFolders.svelte:82
+#, python-brace-format
+msgid "Files remembered but not used: {count}"
+msgstr "기억하지만 사용하지 않는 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:156
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "건너뛴 파일: {count}"
+
+#: web/lib/TrackFolders.svelte:112
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "아직 읽지 않은 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:224 web/lib/TrackFolders.svelte:76
+#, python-brace-format
+msgid "Files: {count}"
+msgstr "파일: {count}"
+
+#: web/lib/settingLabels.ts:150
 msgid "Film date"
 msgstr "영상 날짜"
 
@@ -1195,11 +1281,11 @@ msgstr "영상 날짜"
 msgid "Film defaults"
 msgstr "영상 기본값"
 
-#: web/lib/settingLabels.ts:139
+#: web/lib/settingLabels.ts:140
 msgid "Film language"
 msgstr "영상 언어"
 
-#: web/lib/settingLabels.ts:148
+#: web/lib/settingLabels.ts:149
 msgid "Film tags"
 msgstr "영상 태그"
 
@@ -1219,7 +1305,7 @@ msgstr "앨범 찾기"
 msgid "Finding faces"
 msgstr "얼굴을 찾는 중"
 
-#: web/lib/settingLabels.ts:144
+#: web/lib/settingLabels.ts:145
 msgid "First names only"
 msgstr "이름만 사용"
 
@@ -1227,15 +1313,15 @@ msgstr "이름만 사용"
 msgid "Fit with bars"
 msgstr "여백을 두고 맞춤"
 
-#: web/lib/settingLabels.ts:131
+#: web/lib/settingLabels.ts:132
 msgid "Flash service URL"
 msgstr "Flash 서비스 URL"
 
-#: web/lib/settingLabels.ts:132
+#: web/lib/settingLabels.ts:133
 msgid "Flash service key"
 msgstr "Flash 서비스 키"
 
-#: web/lib/settingLabels.ts:70 web/lib/settingLabels.ts:84
+#: web/lib/settingLabels.ts:71 web/lib/settingLabels.ts:85
 msgid "Folder"
 msgstr "폴더"
 
@@ -1243,15 +1329,15 @@ msgstr "폴더"
 msgid "Forgotten. The next film of this day looks again."
 msgstr "지웠습니다. 이날의 다음 영상에서 다시 검색합니다."
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:71
+#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:72
 msgid "Format"
 msgstr "형식"
 
-#: web/lib/settingLabels.ts:66
+#: web/lib/settingLabels.ts:67
 msgid "Forwarded copies when short"
 msgstr "부족할 때 전달 사본"
 
-#: web/lib/settingLabels.ts:36
+#: web/lib/settingLabels.ts:37
 msgid "Free text"
 msgstr "자유 입력"
 
@@ -1262,6 +1348,12 @@ msgstr "시작"
 #: web/routes/settings/people/+page.svelte:183
 msgid "Full name"
 msgstr "전체 이름"
+
+#: web/lib/TrackFiles.svelte:190
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr "시계, 자전거 컴퓨터 또는 휴대전화의 GPX, TCX, FIT 파일입니다. 삭제할 때까지 변경 없이 서버에 남습니다."
 
 #: web/lib/stages.ts:25
 #, python-brace-format
@@ -1296,7 +1388,7 @@ msgstr "조부모, 형제자매, 단체 대화방. 사적인 순간은 제외합
 msgid "Grouped condition"
 msgstr "그룹 조건"
 
-#: web/lib/settingLabels.ts:75
+#: web/lib/settingLabels.ts:76
 msgid "HDR mode"
 msgstr "HDR 모드"
 
@@ -1312,11 +1404,11 @@ msgstr "컷 전환"
 msgid "Hardware"
 msgstr "하드웨어"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:220
 msgid "Head bundle"
 msgstr "헤드 번들"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:160
 msgid "Heavy effects"
 msgstr "무거운 효과"
 
@@ -1346,15 +1438,15 @@ msgstr "높음"
 msgid "Holiday"
 msgstr "명절·기념일"
 
-#: web/lib/settingLabels.ts:152
+#: web/lib/settingLabels.ts:153
 msgid "Home latitude"
 msgstr "집 위도"
 
-#: web/lib/settingLabels.ts:153
+#: web/lib/settingLabels.ts:154
 msgid "Home longitude"
 msgstr "집 경도"
 
-#: web/lib/settingLabels.ts:42
+#: web/lib/settingLabels.ts:43
 msgid "Host"
 msgstr "호스트"
 
@@ -1382,7 +1474,7 @@ msgstr "이 설치를 업데이트하는 방법"
 msgid "Immich"
 msgstr "Immich"
 
-#: web/routes/settings/+page.svelte:92 web/routes/settings/+page.svelte:93
+#: web/routes/settings/+page.svelte:93 web/routes/settings/+page.svelte:94
 msgid "Immich Connection"
 msgstr "Immich 연결"
 
@@ -1395,7 +1487,7 @@ msgstr ""
 "Immich Memories에는 의도적으로 텔레메트리가 없습니다. 그래서 어떻게 쓰시는지, 어디서 불편하신지 제가 볼 수 없습니다. 3분 정도 시간이 되신다면 이 익명"
 " 설문이 큰 도움이 됩니다. 이메일도 이름도 필요 없고, IP 주소는 저장되지 않으며, 보내기 전에 전송될 내용을 그대로 확인할 수 있습니다."
 
-#: web/routes/settings/+page.svelte:95
+#: web/routes/settings/+page.svelte:96
 msgid "Immich Server URL"
 msgstr "Immich 서버 URL"
 
@@ -1430,13 +1522,17 @@ msgstr "Immich가 응답하지 않습니다. 기다리는 중: {waited}분 경�
 msgid "Immich unreachable"
 msgstr "Immich에 연결할 수 없습니다"
 
-#: web/lib/settingLabels.ts:93
+#: web/lib/settingLabels.ts:94
 msgid "Import from"
 msgstr "가져올 위치"
 
 #: web/lib/labels.ts:76
 msgid "Important"
 msgstr "중요"
+
+#: web/lib/TrackFiles.svelte:239
+msgid "In a folder the app only reads"
+msgstr "앱이 읽기만 하는 폴더에 있음"
 
 #: web/lib/ShotInspector.svelte:145
 msgid "In the cut"
@@ -1456,7 +1552,7 @@ msgstr "컷의 {time} 위치에 포함: {reason}"
 msgid "In the film"
 msgstr "영상에 포함"
 
-#: web/lib/settingLabels.ts:67 web/routes/create/+page.svelte:603
+#: web/lib/settingLabels.ts:68 web/routes/create/+page.svelte:603
 msgid "Include Live Photos"
 msgstr "Live Photos 포함"
 
@@ -1468,11 +1564,15 @@ msgstr "표시된 사진의 설명 포함"
 msgid "Include photos"
 msgstr "사진 포함"
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:204
 msgid "Include shared albums"
 msgstr "공유 앨범 포함"
 
-#: web/lib/settingLabels.ts:35
+#: web/lib/TrackFiles.svelte:23
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "실내 또는 가상 라이딩: 실제 장소가 아님"
+
+#: web/lib/settingLabels.ts:36
 msgid "Inference"
 msgstr "추론"
 
@@ -1488,7 +1588,7 @@ msgstr "중단됨"
 msgid "Invalid username or password"
 msgstr "사용자 이름 또는 비밀번호가 올바르지 않습니다"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:174
 msgid "Issuer URL"
 msgstr "발급자 URL"
 
@@ -1505,7 +1605,7 @@ msgstr "우리끼리"
 msgid "Keep apart"
 msgstr "따로 두기"
 
-#: web/lib/settingLabels.ts:86
+#: web/lib/settingLabels.ts:87
 msgid "Keep downloaded videos"
 msgstr "다운로드한 동영상 보관"
 
@@ -1538,9 +1638,14 @@ msgstr "가로"
 msgid "Language model"
 msgstr "언어 모델"
 
-#: web/lib/settingLabels.ts:134
+#: web/lib/settingLabels.ts:135
 msgid "Language model size"
 msgstr "언어 모델 크기"
+
+#: web/lib/TrackFolders.svelte:76
+#, python-brace-format
+msgid "Last look: {when}"
+msgstr "마지막 확인: {when}"
 
 #: web/lib/JobPanel.svelte:107
 #, python-brace-format
@@ -1551,11 +1656,11 @@ msgstr "마지막으로 측정된 진행: {amount} 전."
 msgid "Later"
 msgstr "나중에"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:229
 msgid "Laya checkpoint"
 msgstr "Laya 체크포인트"
 
-#: web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:230
 msgid "Laya checkpoint URL"
 msgstr "Laya 체크포인트 URL"
 
@@ -1600,7 +1705,7 @@ msgstr "{account}의 사람 연결"
 msgid "Linked to"
 msgstr "연결된 상대"
 
-#: web/routes/settings/+page.svelte:105
+#: web/routes/settings/+page.svelte:106
 msgid "Links to Immich in your browser use this address."
 msgstr "브라우저에서 여는 Immich 링크는 이 주소를 사용합니다."
 
@@ -1616,19 +1721,19 @@ msgstr "실시간 업데이트 연결이 끊겼습니다. 저장된 작업 상�
 msgid "Loading your config warned about these keys:"
 msgstr "설정을 불러올 때 다음 키에 대한 경고가 있었습니다:"
 
-#: web/lib/settingLabels.ts:104
+#: web/lib/settingLabels.ts:105
 msgid "Local context size"
 msgstr "로컬 컨텍스트 크기"
 
-#: web/lib/settingLabels.ts:122
+#: web/lib/settingLabels.ts:123
 msgid "Local music folder"
 msgstr "로컬 음악 폴더"
 
-#: web/lib/settingLabels.ts:102
+#: web/lib/settingLabels.ts:103
 msgid "Local server"
 msgstr "로컬 서버"
 
-#: web/lib/settingLabels.ts:103
+#: web/lib/settingLabels.ts:104
 msgid "Local vision projector"
 msgstr "로컬 비전 프로젝터"
 
@@ -1641,13 +1746,17 @@ msgstr "장소 카드 {index}/{count}"
 msgid "Log"
 msgstr "로그"
 
-#: web/lib/settingLabels.ts:68
+#: web/lib/settingLabels.ts:69
 msgid "Longest source video (seconds)"
 msgstr "원본 동영상 최대 길이(초)"
 
 #: web/lib/FilmEvent.svelte:62
 msgid "Look again"
 msgstr "다시 검색"
+
+#: web/lib/TrackFolders.svelte:111
+msgid "Look for new files now"
+msgstr "지금 새 파일 찾기"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
@@ -1693,7 +1802,7 @@ msgstr "수동"
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "실패한 작업을 포함한 수동·자동 작업입니다. 작업을 열어 편집 결과와 소요 시간을 확인하세요."
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:163
 msgid "Map tiles"
 msgstr "지도 타일"
 
@@ -1701,11 +1810,11 @@ msgstr "지도 타일"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "‘사용하지 않기’로 표시되었습니다. 이번 수정본에 포함하려면 선택하세요."
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:224
 msgid "Marqo ONNX URL"
 msgstr "Marqo ONNX URL"
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:223
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 모델"
 
@@ -1713,15 +1822,15 @@ msgstr "Marqo ONNX 모델"
 msgid "Match the sources"
 msgstr "원본 해상도에 맞춤"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:189
 msgid "Maximum delivery attempts"
 msgstr "최대 전송 시도 횟수"
 
-#: web/lib/settingLabels.ts:156
+#: web/lib/settingLabels.ts:157
 msgid "Maximum gap (days)"
 msgstr "최대 간격(일)"
 
-#: web/lib/settingLabels.ts:110
+#: web/lib/settingLabels.ts:111
 msgid "Maximum tokens parameter"
 msgstr "최대 토큰 수 매개변수"
 
@@ -1758,17 +1867,21 @@ msgstr "추억"
 msgid "Memory type"
 msgstr "추억 유형"
 
-#: web/lib/settingLabels.ts:154
+#: web/lib/settingLabels.ts:155
 msgid "Minimum distance (km)"
 msgstr "최소 거리(km)"
 
-#: web/lib/settingLabels.ts:155
+#: web/lib/settingLabels.ts:156
 msgid "Minimum duration (days)"
 msgstr "최소 기간(일)"
 
-#: web/lib/settingLabels.ts:77
+#: web/lib/settingLabels.ts:78
 msgid "Minimum free space (GB)"
 msgstr "최소 여유 공간(GB)"
+
+#: web/lib/settingLabels.ts:166
+msgid "Minutes between two looks at the folders"
+msgstr "폴더 확인 간격(분)"
 
 #: web/lib/labels.ts:17
 msgid "Missed month"
@@ -1782,11 +1895,11 @@ msgstr "오디오 믹싱 중…"
 msgid "Mixing music..."
 msgstr "음악 믹싱 중…"
 
-#: web/lib/settingLabels.ts:128
+#: web/lib/settingLabels.ts:129
 msgid "Mode"
 msgstr "모드"
 
-#: web/lib/settingLabels.ts:101
+#: web/lib/settingLabels.ts:102
 msgid "Model"
 msgstr "모델"
 
@@ -1810,7 +1923,7 @@ msgstr "모델 상태를 확인할 수 없습니다."
 msgid "Model suggestion"
 msgstr "모델의 제안"
 
-#: web/lib/settingLabels.ts:133
+#: web/lib/settingLabels.ts:134
 msgid "Model variant"
 msgstr "모델 변형"
 
@@ -1831,9 +1944,13 @@ msgstr "월 구분 화면 {index}/{count}"
 msgid "Monthly Highlights"
 msgstr "이달의 하이라이트"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:202
 msgid "Months to backfill"
 msgstr "소급 처리할 개월 수"
+
+#: web/lib/settingLabels.ts:165
+msgid "More folders"
+msgstr "추가 폴더"
 
 #: web/routes/create/+page.svelte:461
 msgid "Most pictures"
@@ -1863,7 +1980,7 @@ msgstr "음악 준비 완료"
 msgid "Music service failed; trying the next service"
 msgstr "음악 서비스 실패. 다음 서비스를 시도하는 중"
 
-#: web/lib/settingLabels.ts:48
+#: web/lib/settingLabels.ts:49
 msgid "Music upload quota (MB)"
 msgstr "음악 업로드 한도(MB)"
 
@@ -1887,7 +2004,7 @@ msgstr "최종 파일 결합 중…"
 msgid "Name"
 msgstr "이름"
 
-#: web/lib/settingLabels.ts:52
+#: web/lib/settingLabels.ts:53
 msgid "Native sharing"
 msgstr "기본 공유"
 
@@ -1928,6 +2045,10 @@ msgstr "새 추억"
 #: web/lib/JobPanel.svelte:92
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "다음: 사진을 선택하고 편집안을 저장합니다. 선택 중에 추가 검사가 필요할 수 있습니다."
+
+#: web/lib/TrackFiles.svelte:157
+msgid "No GPX, TCX or FIT files in there"
+msgstr "거기에는 GPX, TCX, FIT 파일이 없습니다"
 
 #: web/lib/reasons.ts:49
 #, python-brace-format
@@ -2026,7 +2147,7 @@ msgstr "월간 영상 없음: 마지막으로 끝난 달에 이미 영상이 있
 msgid "No month film: the last completed month has no pictures"
 msgstr "월간 영상 없음: 마지막으로 끝난 달에 소재가 없습니다"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:121
+#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:122
 msgid "No music"
 msgstr "음악 없음"
 
@@ -2092,6 +2213,10 @@ msgstr "이 영화에 남은 소재가 없습니다: {found}개 찾음, {dropped
 msgid "No pictures match this filter."
 msgstr "이 필터에 맞는 소재가 없습니다."
 
+#: web/lib/TrackFiles.svelte:22
+msgid "No positions with a time in it"
+msgstr "시간이 있는 위치가 없음"
+
 #: web/lib/reasons.ts:148
 msgid "No reason recorded"
 msgstr "기록된 이유 없음"
@@ -2151,6 +2276,10 @@ msgstr "특별한 날 영상 없음: 목록에 제안할 날이 없습니다"
 #: web/routes/suggestions/+page.svelte:116
 msgid "No suggestions right now."
 msgstr "현재 제안이 없습니다."
+
+#: web/lib/TrackFiles.svelte:257
+msgid "No track files yet."
+msgstr "아직 트랙 파일이 없습니다."
 
 #: web/lib/reasons.ts:83
 msgid "No trip film: no location data was available"
@@ -2217,6 +2346,10 @@ msgstr "없음"
 msgid "North"
 msgstr "북반구"
 
+#: web/lib/TrackFiles.svelte:19
+msgid "Not a GPX, TCX or FIT file"
+msgstr "GPX, TCX 또는 FIT 파일이 아님"
+
 #: web/lib/AskPanel.svelte:230
 msgid "Not applied to a film you asked for"
 msgstr "직접 요청한 영상에는 적용되지 않음"
@@ -2224,6 +2357,10 @@ msgstr "직접 요청한 영상에는 적용되지 않음"
 #: web/lib/reasons.ts:149
 msgid "Not in this cut's pool"
 msgstr "이 컷의 소재에 없음"
+
+#: web/lib/TrackFolders.svelte:77
+msgid "Not looked at yet"
+msgstr "아직 확인하지 않음"
 
 #: web/lib/FilmEvent.svelte:71
 msgid "Not part of it"
@@ -2253,19 +2390,19 @@ msgstr "메모"
 msgid "Nothing recorded yet."
 msgstr "아직 기록이 없습니다."
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:206
 msgid "Notification URLs"
 msgstr "알림 URL"
 
-#: web/lib/settingLabels.ts:32
+#: web/lib/settingLabels.ts:33
 msgid "Notifications"
 msgstr "알림"
 
-#: web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:208
 msgid "Notify on failure"
 msgstr "실패 시 알림"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:207
 msgid "Notify on success"
 msgstr "성공 시 알림"
 
@@ -2273,7 +2410,7 @@ msgstr "성공 시 알림"
 msgid "OK"
 msgstr "정상"
 
-#: web/lib/settingLabels.ts:136
+#: web/lib/settingLabels.ts:137
 msgid "Offload to the CPU"
 msgstr "CPU로 오프로드"
 
@@ -2294,6 +2431,10 @@ msgid ""
 "One name on two person records: a split face cluster. Merge these records in Immich, the only"
 " place it can be fixed."
 msgstr "한 이름이 두 인물 기록에 있습니다. 나뉜 얼굴 묶음입니다. Immich에서 이 기록들을 합치세요. 고칠 수 있는 곳은 거기뿐입니다."
+
+#: web/lib/TrackFolders.svelte:72
+msgid "Only read: the app changes nothing in it."
+msgstr "읽기만 함: 앱은 이 폴더의 어떤 것도 바꾸지 않습니다."
 
 #: web/routes/create/+page.svelte:438
 msgid "Only the birthdays, this many years back (empty: the whole year)"
@@ -2385,11 +2526,11 @@ msgstr "전체 남은 시간은 아직 알 수 없습니다."
 msgid "Owner of {account}"
 msgstr "{account}의 소유자"
 
-#: web/lib/settingLabels.ts:111
+#: web/lib/settingLabels.ts:112
 msgid "Parameters to drop"
 msgstr "제외할 매개변수"
 
-#: web/lib/settingLabels.ts:109
+#: web/lib/settingLabels.ts:110
 msgid "Parameters without thinking"
 msgstr "생각 없는 매개변수"
 
@@ -2398,7 +2539,7 @@ msgstr "생각 없는 매개변수"
 msgid "Passed {stages}"
 msgstr "{stages} 통과"
 
-#: web/lib/settingLabels.ts:169 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:172 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "비밀번호"
 
@@ -2407,7 +2548,7 @@ msgid "Pending"
 msgstr "대기 중"
 
 #: web/routes/+layout.svelte:44 web/routes/create/+page.svelte:534
-#: web/routes/settings/+page.svelte:119 web/routes/settings/people/+page.svelte:130
+#: web/routes/settings/+page.svelte:120 web/routes/settings/people/+page.svelte:130
 #: web/routes/settings/people/+page.svelte:136
 msgid "People"
 msgstr "인물"
@@ -2488,11 +2629,11 @@ msgstr "다음 인물이 있는 소재"
 msgid "Pictures: {count}"
 msgstr "소재: {count}"
 
-#: web/lib/settingLabels.ts:160
+#: web/lib/settingLabels.ts:161
 msgid "Place lookup"
 msgstr "장소 조회"
 
-#: web/lib/settingLabels.ts:161
+#: web/lib/settingLabels.ts:162
 msgid "Place lookup URL"
 msgstr "장소 조회 URL"
 
@@ -2509,7 +2650,7 @@ msgstr "URL과 API 키를 모두 입력하세요"
 msgid "Pool"
 msgstr "후보 소재"
 
-#: web/lib/settingLabels.ts:43
+#: web/lib/settingLabels.ts:44
 msgid "Port"
 msgstr "포트"
 
@@ -2533,11 +2674,11 @@ msgstr "사진 준비"
 msgid "Prepare selected clips"
 msgstr "선택한 클립 준비"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:188
 msgid "Prepare the library after the film (hours)"
 msgstr "영상 이후 라이브러리 준비 (시간)"
 
-#: web/lib/settingLabels.ts:63
+#: web/lib/settingLabels.ts:64
 msgid "Prepared source cache size (GB)"
 msgstr "준비된 소스 캐시 크기(GB)"
 
@@ -2546,7 +2687,7 @@ msgstr "준비된 소스 캐시 크기(GB)"
 msgid "Prepared {done}/{total} sources"
 msgstr "소스 {done}/{total}개 준비됨"
 
-#: web/routes/settings/+page.svelte:37
+#: web/routes/settings/+page.svelte:38
 msgid "Prepared-source cache"
 msgstr "준비된 소스 캐시"
 
@@ -2570,7 +2711,7 @@ msgstr "소재 후보 준비 중"
 msgid "Preparing the render"
 msgstr "렌더링 준비 중"
 
-#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:40
+#: web/lib/settingLabels.ts:7 web/lib/settingLabels.ts:41
 msgid "Preset"
 msgstr "프리셋"
 
@@ -2598,7 +2739,7 @@ msgstr "개인정보 보호 모드: 모든 소재를 흐리게 하고 이름을 
 msgid "Processed"
 msgstr "처리됨"
 
-#: web/lib/settingLabels.ts:231
+#: web/lib/settingLabels.ts:234
 msgid "Producers"
 msgstr "프로듀서"
 
@@ -2606,11 +2747,11 @@ msgstr "프로듀서"
 msgid "Progress"
 msgstr "진행 상황"
 
-#: web/lib/settingLabels.ts:99 web/lib/settingLabels.ts:166 web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:100 web/lib/settingLabels.ts:169 web/lib/settingLabels.ts:213
 msgid "Provider"
 msgstr "제공자"
 
-#: web/lib/settingLabels.ts:54 web/lib/settingLabels.ts:170 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:55 web/lib/settingLabels.ts:173 web/routes/settings/+page.svelte:104
 msgid "Public URL"
 msgstr "공개 URL"
 
@@ -2618,7 +2759,7 @@ msgstr "공개 URL"
 msgid "Put it back"
 msgstr "되돌리기"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:76
+#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:77
 msgid "Quality"
 msgstr "화질"
 
@@ -2626,7 +2767,7 @@ msgstr "화질"
 msgid "Random"
 msgstr "무작위"
 
-#: web/lib/settingLabels.ts:117
+#: web/lib/settingLabels.ts:118
 msgid "Reader concurrency"
 msgstr "리더 동시 처리 수"
 
@@ -2703,7 +2844,7 @@ msgstr "릴리스 노트"
 msgid "Reload from Disk"
 msgstr "디스크에서 다시 불러오기"
 
-#: web/lib/people/GroupsSection.svelte:57
+#: web/lib/TrackFolders.svelte:88 web/lib/people/GroupsSection.svelte:57
 msgid "Remove"
 msgstr "제거"
 
@@ -2714,6 +2855,11 @@ msgstr "이 편집본에서 빼기"
 #: web/lib/people/RelationshipRows.svelte:49
 msgid "Remove this relationship"
 msgstr "이 관계 삭제"
+
+#: web/lib/TrackFolders.svelte:87
+#, python-brace-format
+msgid "Remove {name}"
+msgstr "{name} 제거"
 
 #: web/routes/runs/[run_id]/+page.svelte:286
 msgid "Removed"
@@ -2731,7 +2877,7 @@ msgstr "영상 렌더링"
 msgid "Render worker"
 msgstr "렌더 작업자"
 
-#: web/lib/settingLabels.ts:114
+#: web/lib/settingLabels.ts:115
 msgid "Repetition penalty"
 msgstr "반복 페널티"
 
@@ -2751,7 +2897,7 @@ msgstr "지금 다시 스캔"
 msgid "Rescan the library"
 msgstr "라이브러리 다시 스캔"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:72
+#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:73
 msgid "Resolution"
 msgstr "해상도"
 
@@ -2827,6 +2973,10 @@ msgstr "사전 점검 중..."
 msgid "Runs"
 msgstr "작업 내역"
 
+#: web/lib/TrackFiles.svelte:237
+msgid "Same activity as another file, not used"
+msgstr "다른 파일과 같은 활동이라 사용하지 않음"
+
 #: web/lib/people/AccountLinks.svelte:63
 #, python-brace-format
 msgid "Same person as {name}?"
@@ -2844,7 +2994,7 @@ msgstr "동영상 프레임 샘플링 중"
 msgid "Save"
 msgstr "저장"
 
-#: web/routes/settings/+page.svelte:110
+#: web/routes/settings/+page.svelte:111
 msgid "Save Config"
 msgstr "설정 저장"
 
@@ -2872,7 +3022,7 @@ msgstr "그룹 저장"
 msgid "Save revision"
 msgstr "수정본 저장"
 
-#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:100
+#: web/lib/SettingsEditor.svelte:116 web/routes/settings/+page.svelte:101
 msgid "Saved - type a new key to replace it"
 msgstr "저장됨. 교체하려면 새 키를 입력하세요"
 
@@ -2905,7 +3055,7 @@ msgstr "여기에 저장됨"
 msgid "Saved here, but {name} cannot decrypt it: the default is in use"
 msgstr "여기에 저장되어 있지만 {name}(으)로 복호화할 수 없어 기본값을 사용 중입니다"
 
-#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:72
+#: web/lib/SettingsEditor.svelte:62 web/routes/settings/+page.svelte:73
 msgid "Saved to the database"
 msgstr "데이터베이스에 저장했습니다"
 
@@ -2918,7 +3068,7 @@ msgstr "저장 위치: {output_path}"
 msgid "Saved. Render the film again to use it."
 msgstr "저장했습니다. 사용하려면 영상을 다시 렌더링하세요."
 
-#: web/lib/settingLabels.ts:55
+#: web/lib/settingLabels.ts:56
 msgid "Scale mode"
 msgstr "스케일 모드"
 
@@ -2930,11 +3080,11 @@ msgstr "크기 조절 방식"
 msgid "Scheduled"
 msgstr "예약됨"
 
-#: web/lib/settingLabels.ts:92
+#: web/lib/settingLabels.ts:93
 msgid "Schema"
 msgstr "스키마"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:177
 msgid "Scope"
 msgstr "범위"
 
@@ -2953,7 +3103,7 @@ msgid ""
 "config.yaml."
 msgstr "{name}이(가) 설정되기 전에는 여기에 비밀 값을 저장할 수 없습니다. 설정하거나, 환경 변수나 config.yaml에 보관하세요."
 
-#: web/lib/settingLabels.ts:45
+#: web/lib/settingLabels.ts:46
 msgid "Secure cookies"
 msgstr "보안 쿠키"
 
@@ -2961,7 +3111,7 @@ msgstr "보안 쿠키"
 msgid "Select pictures"
 msgstr "사진 선택"
 
-#: web/lib/settingLabels.ts:116
+#: web/lib/settingLabels.ts:117
 msgid "Send image detail"
 msgstr "이미지 상세도 전송"
 
@@ -2973,26 +3123,26 @@ msgstr "스템 분리 중"
 msgid "Server"
 msgstr "서버"
 
-#: web/lib/settingLabels.ts:49
+#: web/lib/settingLabels.ts:50
 msgid "Server URL"
 msgstr "서버 URL"
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:170
 msgid "Session length (hours)"
 msgstr "세션 유지 시간(시간)"
 
-#: web/lib/SettingsEditor.svelte:42
+#: web/lib/SettingsEditor.svelte:42 web/lib/TrackFolders.svelte:104
 #, python-brace-format
 msgid "Set by {name} (environment)"
 msgstr "{name}(환경 변수)로 설정됨"
 
-#: web/lib/SettingsEditor.svelte:43
+#: web/lib/SettingsEditor.svelte:43 web/lib/TrackFolders.svelte:105
 #, python-brace-format
 msgid "Set in config.yaml as {key}"
 msgstr "config.yaml의 {key}로 설정됨"
 
-#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:84
-#: web/routes/settings/+page.svelte:88 web/routes/settings/people/+page.svelte:135
+#: web/routes/+layout.svelte:45 web/routes/settings/+page.svelte:85
+#: web/routes/settings/+page.svelte:89 web/routes/settings/people/+page.svelte:135
 msgid "Settings"
 msgstr "설정"
 
@@ -3000,7 +3150,7 @@ msgstr "설정"
 msgid "Shareable"
 msgstr "공유 가능"
 
-#: web/lib/settingLabels.ts:58
+#: web/lib/settingLabels.ts:59
 msgid "Sharing level"
 msgstr "공유 수준"
 
@@ -3008,11 +3158,11 @@ msgstr "공유 수준"
 msgid "Show"
 msgstr "표시"
 
-#: web/lib/settingLabels.ts:143
+#: web/lib/settingLabels.ts:144
 msgid "Show month dividers"
 msgstr "월 구분선 표시"
 
-#: web/routes/settings/people/+page.svelte:200
+#: web/lib/TrackFiles.svelte:253 web/routes/settings/people/+page.svelte:200
 msgid "Show more"
 msgstr "더 보기"
 
@@ -3021,7 +3171,7 @@ msgstr "더 보기"
 msgid "Sign in"
 msgstr "로그인"
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:178
 msgid "Sign in automatically"
 msgstr "자동 로그인"
 
@@ -3033,7 +3183,7 @@ msgstr "이 서버 앞의 프록시를 통해 로그인합니다."
 msgid "Sign out"
 msgstr "로그아웃"
 
-#: web/lib/settingLabels.ts:30
+#: web/lib/settingLabels.ts:31
 msgid "Sign-in"
 msgstr "로그인"
 
@@ -3041,7 +3191,7 @@ msgstr "로그인"
 msgid "Sign-in expired. Try again."
 msgstr "로그인 시간이 만료되었습니다. 다시 시도해 주세요."
 
-#: web/lib/settingLabels.ts:65
+#: web/lib/settingLabels.ts:66
 msgid "Skip stills without camera data"
 msgstr "카메라 정보 없는 사진 건너뛰기"
 
@@ -3077,7 +3227,7 @@ msgstr "앨범 정렬 기준"
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 재생되며, 음악 없음도 선택하면 무음이 됩니다."
 
-#: web/lib/settingLabels.ts:62
+#: web/lib/settingLabels.ts:63
 msgid "Source preparation workers"
 msgstr "소스 준비 작업자 수"
 
@@ -3085,7 +3235,7 @@ msgstr "소스 준비 작업자 수"
 msgid "South"
 msgstr "남반구"
 
-#: web/lib/settingLabels.ts:158
+#: web/lib/settingLabels.ts:159
 msgid "Special combinations"
 msgstr "특별한 조합"
 
@@ -3093,13 +3243,17 @@ msgstr "특별한 조합"
 msgid "Special day"
 msgstr "특별한 날"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:195
 msgid "Special days per year"
 msgstr "연간 특별한 날 수"
 
 #: web/lib/settingLabels.ts:13
 msgid "Speech"
 msgstr "음성"
+
+#: web/lib/TrackFiles.svelte:220
+msgid "Sport"
+msgstr "운동"
 
 #: web/routes/create/+page.svelte:45
 msgid "Spring"
@@ -3145,15 +3299,15 @@ msgstr "이야기"
 msgid "Streaming video assembly..."
 msgstr "동영상을 스트리밍으로 조립하는 중…"
 
-#: web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:227
 msgid "Strict sharing"
 msgstr "엄격한 공유"
 
-#: web/lib/settingLabels.ts:113
+#: web/lib/settingLabels.ts:114
 msgid "Structured output"
 msgstr "구조화된 출력"
 
-#: web/lib/settingLabels.ts:141
+#: web/lib/settingLabels.ts:142
 msgid "Style mode"
 msgstr "스타일 모드"
 
@@ -3194,7 +3348,7 @@ msgstr "빼기"
 msgid "Take the survey"
 msgstr "설문 참여하기"
 
-#: web/routes/settings/+page.svelte:109
+#: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "연결 테스트"
 
@@ -3240,11 +3394,28 @@ msgstr "Immich 라벨을 업데이트했습니다."
 msgid "The album could not be made."
 msgstr "앨범을 만들 수 없습니다."
 
+#: web/lib/TrackFolders.svelte:23
+msgid "The app can't open a folder inside this one. Check its permissions."
+msgstr "앱이 이 안의 폴더를 열 수 없습니다. 권한을 확인하세요."
+
+#: web/lib/TrackFolders.svelte:24
+msgid "The app can't open this folder. Check who owns it and its permissions."
+msgstr "앱이 이 폴더를 열 수 없습니다. 소유자와 권한을 확인하세요."
+
+#: web/lib/TrackFiles.svelte:26
+msgid "The app can't write in its own folder. Check who owns it and its permissions."
+msgstr "앱이 자체 폴더에 쓸 수 없습니다. 소유자와 권한을 확인하세요."
+
+#: web/lib/TrackFolders.svelte:116
+#, python-brace-format
+msgid "The app reads {limit} files at most. Not read: {count}"
+msgstr "앱은 파일을 최대 {limit}개까지 읽습니다. 읽지 않음: {count}"
+
 #: web/lib/SettingsChecks.svelte:70
 msgid "The checks could not be run."
 msgstr "점검을 실행할 수 없습니다."
 
-#: web/routes/settings/+page.svelte:63
+#: web/routes/settings/+page.svelte:64
 msgid "The connection could not be checked."
 msgstr "연결을 확인할 수 없습니다."
 
@@ -3275,6 +3446,10 @@ msgstr ""
 #: web/lib/FilmEvent.svelte:38
 msgid "The event could not be saved."
 msgstr "이벤트를 저장할 수 없습니다."
+
+#: web/lib/TrackFiles.svelte:175
+msgid "The file could not be deleted"
+msgstr "파일을 삭제하지 못했습니다"
 
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
@@ -3314,6 +3489,10 @@ msgstr "영상에 미리 들은 트랙이 재생됩니다."
 msgid "The film will play {name}."
 msgstr "영상에 {name}이(가) 재생됩니다."
 
+#: web/lib/TrackFiles.svelte:25
+msgid "The folder is full"
+msgstr "폴더가 가득 찼습니다"
+
 #: web/routes/create/+page.svelte:38
 msgid "The household. Private moments a caption names, like a bath, play too."
 msgstr "집안 식구. 설명에 언급된 목욕 같은 사적인 순간도 포함합니다."
@@ -3321,6 +3500,10 @@ msgstr "집안 식구. 설명에 언급된 목욕 같은 사적인 순간도 포
 #: web/lib/RelabelFilm.svelte:22
 msgid "The label could not be updated."
 msgstr "라벨을 업데이트하지 못했습니다."
+
+#: web/lib/TrackFolders.svelte:113
+msgid "The last look ended with an error. The server log says which."
+msgstr "마지막 확인이 오류로 끝났습니다. 자세한 내용은 서버 로그에 있습니다."
 
 #: web/lib/UploadFilm.svelte:58
 msgid "The local film was removed: Immich holds it now."
@@ -3403,9 +3586,17 @@ msgstr "작업 내역을 불러오지 못했습니다."
 msgid "The server URL changed: enter the API key for the new server."
 msgstr "서버 URL이 변경되었습니다. 새 서버의 API 키를 입력하세요."
 
-#: web/lib/SettingsEditor.svelte:57
+#: web/lib/SettingsEditor.svelte:57 web/lib/TrackFolders.svelte:52
 msgid "The settings could not be saved."
 msgstr "설정을 저장하지 못했습니다."
+
+#: web/lib/TrackFiles.svelte:212
+msgid "The track files could not be listed."
+msgstr "트랙 파일 목록을 표시하지 못했습니다."
+
+#: web/lib/TrackFiles.svelte:109
+msgid "The upload failed"
+msgstr "업로드하지 못했습니다"
 
 #: web/lib/UploadFilm.svelte:37
 msgid "The upload failed."
@@ -3423,21 +3614,33 @@ msgstr "이 인물들은 최근 두 개의 인물 추억에 등장합니다."
 msgid "Thin"
 msgstr "쓸 수 있는 소재가 적음"
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:226
 msgid "Thin model layer"
 msgstr "얇은 모델 계층"
 
-#: web/lib/settingLabels.ts:107
+#: web/lib/settingLabels.ts:108
 msgid "Thinking"
 msgstr "생각"
 
-#: web/lib/settingLabels.ts:108
+#: web/lib/settingLabels.ts:109
 msgid "Thinking parameters"
 msgstr "생각 매개변수"
 
 #: web/lib/labels.ts:62
 msgid "This category already appears twice in the last six memories."
 msgstr "이 카테고리는 최근 여섯 개의 추억에 이미 두 번 등장했습니다."
+
+#: web/lib/TrackFolders.svelte:27
+msgid "This folder doesn't answer."
+msgstr "이 폴더가 응답하지 않습니다."
+
+#: web/lib/TrackFolders.svelte:26
+msgid "This folder is empty. If that is meant, take it out of the list."
+msgstr "이 폴더는 비어 있습니다. 의도한 것이라면 목록에서 빼세요."
+
+#: web/lib/TrackFolders.svelte:25
+msgid "This folder is not there now."
+msgstr "이 폴더가 지금 없습니다."
 
 #: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
@@ -3451,15 +3654,15 @@ msgstr ""
 "이 서버가 비밀번호를 직접 만들어 로그에 한 번 기록했습니다 (docker compose logs immich-memories). 새 비밀번호는 immich-"
 "memories auth reset-password로 만드세요."
 
-#: web/routes/settings/+page.svelte:36
+#: web/routes/settings/+page.svelte:37
 msgid "Thumbnail cache"
 msgstr "썸네일 캐시"
 
-#: web/lib/settingLabels.ts:89
+#: web/lib/settingLabels.ts:90
 msgid "Thumbnail cache size (MB)"
 msgstr "썸네일 캐시 크기(MB)"
 
-#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:41
+#: web/lib/settingLabels.ts:8 web/lib/settingLabels.ts:42
 msgid "Tier"
 msgstr "티어"
 
@@ -3467,8 +3670,8 @@ msgstr "티어"
 msgid "Time not known yet"
 msgstr "시간을 아직 알 수 없음"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:106 web/lib/settingLabels.ts:126
-#: web/lib/settingLabels.ts:137 web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:83 web/lib/settingLabels.ts:107 web/lib/settingLabels.ts:127
+#: web/lib/settingLabels.ts:138 web/lib/settingLabels.ts:232
 msgid "Timeout (seconds)"
 msgstr "제한 시간(초)"
 
@@ -3488,13 +3691,17 @@ msgstr "타이틀 화면"
 msgid "Title style"
 msgstr "제목 스타일"
 
-#: web/lib/settingLabels.ts:145
+#: web/lib/settingLabels.ts:146
 msgid "Titles written by the model"
 msgstr "모델이 쓰는 제목"
 
 #: web/routes/create/+page.svelte:446
 msgid "To"
 msgstr "종료"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Too large"
+msgstr "너무 큼"
 
 #: web/lib/labels.ts:90
 msgid "Too many failed attempts. Try again later."
@@ -3508,7 +3715,11 @@ msgstr "검사를 통과하지 못한 소재를 대신합니다."
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "모델이 이 이야기에서 뺀 소재를 대신합니다."
 
-#: web/lib/settingLabels.ts:56
+#: web/lib/TrackFiles.svelte:188 web/lib/TrackFiles.svelte:189 web/lib/settingLabels.ts:29
+msgid "Track files"
+msgstr "트랙 파일"
+
+#: web/lib/settingLabels.ts:57
 msgid "Transition"
 msgstr "전환 효과"
 
@@ -3516,15 +3727,15 @@ msgstr "전환 효과"
 msgid "Transition Style"
 msgstr "전환 스타일"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/settingLabels.ts:58
 msgid "Transition duration"
 msgstr "전환 효과 길이"
 
-#: web/lib/settingLabels.ts:33
+#: web/lib/settingLabels.ts:34
 msgid "Triage"
 msgstr "선별"
 
-#: web/lib/settingLabels.ts:46
+#: web/lib/settingLabels.ts:47
 msgid "Trigger token"
 msgstr "트리거 토큰"
 
@@ -3540,7 +3751,7 @@ msgstr "여행 감지에 실패했습니다."
 msgid "Trips"
 msgstr "여행"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:184
 msgid "Trusted proxies"
 msgstr "신뢰하는 프록시"
 
@@ -3577,12 +3788,12 @@ msgstr "Immich 라벨 업데이트"
 msgid "Update with:"
 msgstr "다음 명령으로 업데이트:"
 
-#: web/lib/ago.ts:13
+#: web/lib/ago.ts:15
 #, python-brace-format
 msgid "Updated {when}"
 msgstr "{when} 업데이트됨"
 
-#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:29
+#: web/lib/UpdateCheck.svelte:25 web/lib/UpdateCheck.svelte:26 web/lib/settingLabels.ts:30
 msgid "Updates"
 msgstr "업데이트"
 
@@ -3627,13 +3838,21 @@ msgstr "Immich에 업로드했습니다."
 msgid "Uploading to Immich..."
 msgstr "Immich에 업로드 중…"
 
+#: web/lib/TrackFolders.svelte:72
+msgid "Uploads go here. Files copied into it are found too."
+msgstr "업로드한 파일이 여기에 저장됩니다. 복사해 넣은 파일도 찾습니다."
+
 #: web/routes/create/+page.svelte:568
 msgid "Use exact library names; each picture must match. It replaces the names above."
 msgstr "라이브러리에 등록된 이름을 정확히 쓰세요. 각 소재가 이 조건에 맞아야 합니다. 이 조건은 위에서 선택한 이름을 대체합니다."
 
-#: web/lib/settingLabels.ts:135
+#: web/lib/settingLabels.ts:136
 msgid "Use the language model"
 msgstr "언어 모델 사용"
+
+#: web/lib/TrackFolders.svelte:99
+msgid "Use this folder"
+msgstr "이 폴더 사용"
 
 #: web/lib/ShotInspector.svelte:153
 msgid "Use this picture instead"
@@ -3643,11 +3862,11 @@ msgstr "대신 이 소재 사용"
 msgid "Use this track"
 msgstr "이 트랙 사용"
 
-#: web/lib/settingLabels.ts:179
+#: web/lib/settingLabels.ts:182
 msgid "User header"
 msgstr "사용자 헤더"
 
-#: web/lib/settingLabels.ts:168 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:171 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "사용자 이름"
 
@@ -3668,15 +3887,15 @@ msgstr "판정"
 msgid "Video"
 msgstr "동영상"
 
-#: web/routes/settings/+page.svelte:35
+#: web/routes/settings/+page.svelte:36
 msgid "Video cache"
 msgstr "동영상 캐시"
 
-#: web/lib/settingLabels.ts:88
+#: web/lib/settingLabels.ts:89
 msgid "Video cache age (days)"
 msgstr "동영상 캐시 보관 기간(일)"
 
-#: web/lib/settingLabels.ts:87
+#: web/lib/settingLabels.ts:88
 msgid "Video cache size (GB)"
 msgstr "동영상 캐시 크기(GB)"
 
@@ -3781,7 +4000,7 @@ msgstr "흰색"
 msgid "Who"
 msgstr "누구"
 
-#: web/routes/settings/+page.svelte:119
+#: web/routes/settings/+page.svelte:120
 msgid "Who is who, their roles and relationships."
 msgstr "누가 누구인지, 역할과 관계입니다."
 
@@ -3823,23 +4042,23 @@ msgstr "겨울"
 msgid "With"
 msgstr "상대"
 
-#: web/lib/settingLabels.ts:233
+#: web/lib/settingLabels.ts:236
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:234
+#: web/lib/settingLabels.ts:237
 msgid "WordNet URL"
 msgstr "WordNet URL"
 
-#: web/lib/settingLabels.ts:79
+#: web/lib/settingLabels.ts:80
 msgid "Worker URL"
 msgstr "작업자 URL"
 
-#: web/lib/settingLabels.ts:80
+#: web/lib/settingLabels.ts:81
 msgid "Worker token"
 msgstr "작업자 토큰"
 
-#: web/routes/create/+page.svelte:420
+#: web/lib/TrackFiles.svelte:216 web/routes/create/+page.svelte:420
 msgid "Year"
 msgstr "연도"
 
@@ -4666,133 +4885,3 @@ msgstr "이 단계에 약 {amount} 남음"
 #: web/lib/EmptyCutNote.svelte:32
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "'길이와 소재'의 '전달되거나 다운로드된 미디어 허용'을 켜면 남습니다."
-
-#: web/lib/TrackFiles.svelte:102
-#, python-brace-format
-msgid "Activities already there: {count}"
-msgstr "이미 있는 활동: {count}"
-
-#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
-msgid "Add a folder"
-msgstr "폴더 추가"
-
-#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
-msgid "Add track files"
-msgstr "트랙 파일 추가"
-
-#: web/lib/TrackFiles.svelte:20
-msgid "Can't be opened: check its permissions"
-msgstr "열 수 없음: 권한을 확인하세요"
-
-#: web/lib/TrackFiles.svelte:17
-msgid "Damaged or incomplete"
-msgstr "손상되었거나 불완전함"
-
-#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
-msgid "Delete"
-msgstr "삭제"
-
-#: web/lib/TrackFiles.svelte:171
-msgid "Delete this file for good?"
-msgstr "이 파일을 완전히 삭제할까요?"
-
-#: web/lib/TrackFiles.svelte:176
-#, python-brace-format
-msgid "Delete {name}"
-msgstr "{name} 삭제"
-
-#: web/lib/TrackFiles.svelte:116
-msgid "File deleted"
-msgstr "파일을 삭제했습니다"
-
-#: web/lib/TrackFiles.svelte:78
-#, python-brace-format
-msgid "File {number} of {count}"
-msgstr "파일 {number} / {count}"
-
-#: web/lib/TrackFiles.svelte:101
-#, python-brace-format
-msgid "Files added: {count}"
-msgstr "추가한 파일: {count}"
-
-#: web/lib/TrackFiles.svelte:129
-msgid "Files copied into this folder are found too:"
-msgstr "이 폴더에 복사한 파일도 찾습니다:"
-
-#: web/lib/TrackFiles.svelte:78
-#, python-brace-format
-msgid "Files done: {count}"
-msgstr "처리한 파일: {count}"
-
-#: web/lib/TrackFiles.svelte:155
-#, python-brace-format
-msgid "Files past the limit, not read: {count}"
-msgstr "한도를 넘어 읽지 않은 파일: {count}"
-
-#: web/lib/TrackFiles.svelte:103
-#, python-brace-format
-msgid "Files skipped: {count}"
-msgstr "건너뛴 파일: {count}"
-
-#: web/lib/TrackFiles.svelte:154
-#, python-brace-format
-msgid "Files still to be read: {count}"
-msgstr "아직 읽지 않은 파일: {count}"
-
-#: web/lib/TrackFiles.svelte:128
-msgid ""
-"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
-"unchanged, until you delete them."
-msgstr "시계, 자전거 컴퓨터 또는 휴대전화의 GPX, TCX, FIT 파일입니다. 삭제할 때까지 변경 없이 서버에 남습니다."
-
-#: web/lib/TrackFiles.svelte:19
-msgid "Indoor or virtual ride: its places are not real"
-msgstr "실내 또는 가상 라이딩: 실제 장소가 아님"
-
-#: web/lib/TrackFiles.svelte:104
-msgid "No GPX, TCX or FIT files in there"
-msgstr "거기에는 GPX, TCX, FIT 파일이 없습니다"
-
-#: web/lib/TrackFiles.svelte:18
-msgid "No positions with a time in it"
-msgstr "시간이 있는 위치가 없음"
-
-#: web/lib/TrackFiles.svelte:182
-msgid "No track files yet."
-msgstr "아직 트랙 파일이 없습니다."
-
-#: web/lib/TrackFiles.svelte:15
-msgid "Not a GPX, TCX or FIT file"
-msgstr "GPX, TCX 또는 FIT 파일이 아님"
-
-#: web/lib/TrackFiles.svelte:166
-msgid "Same activity as another file, not used"
-msgstr "다른 파일과 같은 활동이라 사용하지 않음"
-
-#: web/lib/TrackFiles.svelte:22
-msgid "The app can't open all of this folder. Check who owns it and its permissions."
-msgstr "이 폴더의 일부를 열 수 없습니다. 소유자와 권한을 확인하세요."
-
-#: web/lib/TrackFiles.svelte:117
-msgid "The file could not be deleted"
-msgstr "파일을 삭제하지 못했습니다"
-
-#: web/lib/TrackFiles.svelte:21
-msgid "The folder is full"
-msgstr "폴더가 가득 찼습니다"
-
-#: web/lib/TrackFiles.svelte:151
-msgid "The track files could not be listed."
-msgstr "트랙 파일 목록을 표시하지 못했습니다."
-
-#: web/lib/TrackFiles.svelte:56
-msgid "The upload failed"
-msgstr "업로드하지 못했습니다"
-
-#: web/lib/TrackFiles.svelte:16
-msgid "Too large"
-msgstr "너무 큼"
-
-#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
-msgid "Track files"
-msgstr "트랙 파일"
