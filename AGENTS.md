@@ -117,10 +117,10 @@ These rules protect the maintainer's data and the public repository. For Claude 
 - The maintainer's own data changes only with their explicit approval for that action:
   `~/.immich-memories/` (config, store, people graph), their Immich server (reads are fine; uploads,
   albums and stacks need approval) and their cluster repository.
-- Tests run sealed from the real home. The suite seals `HOME` and the store only when `-m` excludes
-  integration tests, which `make test` and the default addopts do. Run pytest with the default
-  addopts or through a `make` target; a test that writes under `Path.home()` asserts it is sealed
-  first.
+- Tests run sealed from the real home: unit and integration runs get a throwaway one. The exceptions
+  are the files named in `tests/home_seal.py`, which need something of the account's; add one there
+  with its reason. Run pytest with the default addopts or through a `make` target; a test that writes
+  under `Path.home()` asserts it is sealed first.
 - Public text (code, tests, commits, PRs, issues, docs) carries no family names, places, asset ids,
   album names, dates that identify people, private hostnames or paths. `make privacy-gate` checks a
   denylist kept outside the repo.
