@@ -116,6 +116,8 @@ def test_explicit_migrate_upgrades_the_old_store(tmp_path, monkeypatch):
 def test_writing_entrypoints_upgrade_before_their_command_body(tmp_path, monkeypatch, command):
     from immich_memories.db.migrate import heads
 
+    # WHY: a checkout has an unreleased version, and that leaves an older store alone.
+    monkeypatch.setattr("immich_memories.db.automatic_upgrade.__version__", "1.3.0")
     location = StoreLocation(url=f"sqlite:///{tmp_path / 'store.db'}")
     monkeypatch.setenv("IMMICH_MEMORIES_DATABASE_URL", location.url)
     store = open_store(location=location)

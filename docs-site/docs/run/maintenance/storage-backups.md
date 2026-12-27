@@ -47,7 +47,8 @@ kubectl cp -n immich-memories <pod>:/home/immich/.immich-memories/backups ./back
 ```
 
 Backups can run while the app is up. Copy them off the host. Keep each `.db` or `.dump` together
-with its `.manifest.json`; restore requires both. Save the encryption key separately and securely.
+with its `.manifest.json`; restore requires both. Before an upgrade the app also copies a SQLite store
+into the same folder by itself (`before-upgrade-<UTC time>.db`, the last two are kept). Save the encryption key separately and securely.
 PostgreSQL needs `pg_dump` on `PATH`, at least as new as the server; the image includes it.
 
 ### Track files

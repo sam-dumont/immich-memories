@@ -68,7 +68,8 @@ Linux, demucs pulls torch and NVIDIA wheels even though ONNX stays on the CPU va
 `make help` lists the common targets; the Makefile has them all. CI runs the make targets, so
 use those for the checks. While changing a feature, run its tests directly:
 `uv run pytest tests/test_example.py`. Keep pytest's default options for unit tests: they seal the
-test home and store away from your own data. Commit messages follow
+test home and store away from your own data. A checkout refuses to upgrade an existing store on its
+own; `immich-memories store migrate` does it when you mean it. Commit messages follow
 [conventional commits](https://www.conventionalcommits.org/).
 
 The test tiers, what each needs, and what to do when diff-cover fails on your PR are in the

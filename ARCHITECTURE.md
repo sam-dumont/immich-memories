@@ -1412,6 +1412,8 @@ src/immich_memories/
 │   ├── store.py                # Store (.begin/.connect/.schema), open_store: one engine per location, upgraded on open;
 │   │                           # on_first_open hooks (run once per store per process, outside every lock);
 │   │                           # unmigrated_store for status/backup
+│   ├── automatic_upgrade.py    # Before a store with a revision is upgraded: an unreleased build stops
+│   │                           # (StoreUpgradeHeld), a release copies the SQLite file (last two kept)
 │   ├── migrate.py              # Alembic driven in code: upgrade/downgrade under pg_advisory_lock or
 │   │                           # fcntl + BEGIN IMMEDIATE; pending_changes, migration_schema
 │   ├── migrations/             # env.py, script.py.mako, versions/ (shipped in the wheel; alembic.ini is dev only)

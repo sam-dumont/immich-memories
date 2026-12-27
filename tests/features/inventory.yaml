@@ -1595,6 +1595,7 @@ features:
     doc: run/maintenance/upgrading.md#upgrading
     tests:
       - tests/integration/features/test_store_and_runs.py::test_the_first_command_after_an_upgrade_migrates_the_store_and_keeps_everything
+      - tests/integration/features/test_store_and_runs.py::test_an_unreleased_build_leaves_an_older_store_alone_and_names_the_command
       - tests/integration/features/test_store_and_runs.py::test_the_upgrade_page_documents_the_rollback
 
   # ── Bugs being fixed now (#2344..#2379): flip to tests when each fix lands ───────────────────
