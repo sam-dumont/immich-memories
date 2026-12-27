@@ -107,6 +107,8 @@ class VideoTimeline:
     # The assembled film's real length, when the caller has it. Clip durations
     # overlap at every crossfade, so their sum overstates the film.
     film_duration: float | None = None
+    # Where the film is planned to end, when ``film_duration`` leaves room for a longer one.
+    planned_duration: float | None = None
 
     @property
     def content_duration(self) -> float:
@@ -129,6 +131,11 @@ class VideoTimeline:
         if self.film_duration:
             return self.film_duration + MUSIC_TAIL_SECONDS
         return self.total_duration
+
+    @property
+    def must_play_for(self) -> float:
+        """How long a song has to play before it may end: the planned film, not the room past it."""
+        return self.planned_duration or self.music_duration - MUSIC_TAIL_SECONDS
 
     def build_scenes(self, hemisphere: str = "north") -> list[dict]:
         """One scene per chapter of the film, summing to ``music_duration``.

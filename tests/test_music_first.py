@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import json
 import subprocess
 from contextlib import ExitStack
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 import pytest
 
+from immich_memories.audio.song_map import Bar, Section, SongMap, song_peak
 from immich_memories.generate import GenerationError, generate_memory
 from immich_memories.generate_music import MusicSelection
 from immich_memories.generate_music_first import FilmMusic, make_film_music
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.song_cues import SongCues
+from immich_memories.processing.timeline_preview import PlannedLayout
 from tests.test_generate_coverage import TestGenerateMemoryRun as _GenerationHarness
 
 
@@ -53,11 +59,17 @@ def _run(tmp_path: Path, monkeypatch, music: FilmMusic | None, *, deferred: bool
 def test_the_music_is_made_before_the_film_is_drawn_and_its_beats_reach_the_render(
     tmp_path, monkeypatch
 ):
-    music = FilmMusic(MusicSelection(tmp_path / "track.wav"), beats=(0.5, 1.0, 1.5), period=0.5)
+    music = FilmMusic(
+        MusicSelection(tmp_path / "track.wav"),
+        beats=(0.5, 1.0, 1.5),
+        period=0.5,
+        cues=SongCues(bars=(0.5, 2.5)),
+    )
     events, rendered = _run(tmp_path, monkeypatch, music)
     assert events == ["music", "render"]
     assert rendered.beat_times == (0.5, 1.0, 1.5)
     assert rendered.beat_period == 0.5
+    assert rendered.song_cues == SongCues(bars=(0.5, 2.5))
 
 
 def test_music_without_a_beat_leaves_the_cuts_where_they_are(tmp_path, monkeypatch):
@@ -95,7 +107,7 @@ def test_a_chosen_track_is_read_for_its_beats(tmp_path, monkeypatch):
     params.music_path = track
     # WHY: laying out the film needs a whole frozen run; the track is what is read here.
     monkeypatch.setattr(
-        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0)
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0, None)
     )
 
     music = make_film_music(params, tmp_path)
@@ -116,3 +128,135 @@ def test_a_film_that_cannot_be_laid_out_gets_its_music_after_the_render(tmp_path
     # WHY: a layout that fails is the case under test.
     monkeypatch.setattr("immich_memories.generate_music_first.planned_film", unreadable)
     assert make_film_music(params, tmp_path) is None
+
+
+def test_the_song_is_shaped_to_the_films_own_length_not_the_room_left_for_its_beat(
+    tmp_path, monkeypatch
+):
+    params = _GenerationHarness()._make_params(tmp_path, no_music=False)
+    asked: dict[str, float] = {}
+
+    def resolve(**kwargs):
+        asked.update(kwargs)
+        return MusicSelection(None)
+
+    # WHY: laying out the film needs a whole frozen run; the lengths handed on are under test.
+    monkeypatch.setattr(
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 61.8, 30.0, 60.0, None)
+    )
+    monkeypatch.setattr("immich_memories.generate_music.resolve_music", resolve)
+
+    make_film_music(params, tmp_path)
+
+    assert (asked["video_duration"], asked["planned_seconds"]) == (pytest.approx(63.8), 60.0)
+
+
+def _map_beside(track: Path, *, confirmed: bool, bars: tuple[float, ...], audio: str = "") -> None:
+    """The record the music pipeline leaves beside a generated song."""
+    mapped = SongMap(
+        "score",
+        120.0,
+        "4/4",
+        (0.25, 0.75),
+        tuple(Bar(n + 1, at, "4/4") for n, at in enumerate(bars)),
+        downbeat_confirmed=confirmed,
+    )
+    record = {"audio": audio or track.name, "map": asdict(mapped)}
+    (track.parent / "song_map_v0.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+def _cues_of(tmp_path: Path, monkeypatch, track: Path) -> SongCues:
+    params = _GenerationHarness()._make_params(tmp_path, no_music=False)
+    params.music_path = track
+    # WHY: laying out the film needs a whole frozen run; the track and its map are read here.
+    monkeypatch.setattr(
+        "immich_memories.generate_music_first.planned_film", lambda *_: ((), 20.0, 30.0, 19.0, None)
+    )
+    music = make_film_music(params, tmp_path)
+    assert music is not None
+    return music.cues
+
+
+def test_a_song_with_a_confirmed_downbeat_gives_the_film_its_bar_lines(tmp_path, monkeypatch):
+    track = _click_track(tmp_path / "song.wav")
+    # The score's first bar opens before the file does: the map holds it at 0.
+    _map_beside(track, confirmed=True, bars=(0.0, 1.75, 3.75))
+    assert _cues_of(tmp_path, monkeypatch, track) == SongCues(bars=(1.75, 3.75))
+
+
+@pytest.mark.parametrize(
+    "written",
+    [
+        {"confirmed": False, "bars": (1.75, 3.75)},
+        {"confirmed": True, "bars": ()},
+        {"confirmed": True, "bars": (1.75,), "audio": "another_take.wav"},
+        None,
+    ],
+    ids=["downbeat-unconfirmed", "no-bars", "map-of-another-song", "no-map"],
+)
+def test_a_song_without_a_trustworthy_bar_map_gives_no_bar_lines(tmp_path, monkeypatch, written):
+    track = _click_track(tmp_path / "song.wav")
+    if written is not None:
+        _map_beside(track, **written)
+    assert _cues_of(tmp_path, monkeypatch, track) == SongCues()
+
+
+@pytest.mark.parametrize("content", ["not json", '{"audio": "song.wav", "map": null}', "[]"])
+def test_an_unreadable_map_costs_only_the_bar_lines(tmp_path, monkeypatch, content):
+    track = _click_track(tmp_path / "song.wav")
+    (tmp_path / "song_map_v0.json").write_text(content, encoding="utf-8")
+    assert _cues_of(tmp_path, monkeypatch, track) == SongCues()
+
+
+def _record(track: Path, *, sure: bool = True) -> None:
+    mapped = SongMap(
+        "score",
+        120.0,
+        "4/4",
+        (0.25, 0.75),
+        sections=(
+            Section("chorus", 14.0, 20.0, confirmed=False),
+            Section("Chorus", 22.0, 30.0, confirmed=sure),
+            Section("chorus", 90.0, 99.0, confirmed=True),
+        ),
+    )
+    body = {"audio": track.name, "map": asdict(mapped)}
+    (track.parent / "song_map_v0.json").write_text(json.dumps(body), encoding="utf-8")
+
+
+def test_the_confirmed_chorus_near_the_plan_is_the_peak(tmp_path):
+    track = tmp_path / "song.wav"
+    _record(track)
+    assert song_peak(track, 25.0) == 22.0
+    # The chorus at 14 s is nearer, but the song was not heard playing it there.
+    assert song_peak(track, 17.0) == 22.0
+    assert song_peak(track, 50.0) is None
+    assert song_peak(tmp_path / "other.wav", 25.0) is None
+
+
+@pytest.mark.parametrize(
+    ("sure", "cues"),
+    [(True, SongCues(peak=22.0, moment="a5")), (False, SongCues())],
+    ids=["chorus found", "chorus not found for sure"],
+)
+def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
+    tmp_path, monkeypatch, sure, cues
+):
+    track = _click_track(tmp_path / "song.wav")
+    _record(track, sure=sure)
+    clips = tuple(AssemblyClip(Path(), 4.0, asset_id=f"a{i}", is_photo=True) for i in range(10))
+    # "b" has 16 s on screen, more than any other story, and opens with a5.
+    carriers = [{"asset_id": f"a{i}", "story_episode": s} for i, s in enumerate("aaaccbbbbd")]
+    (tmp_path / "plan.private.json").write_text(json.dumps({"carriers": carriers}))
+    params = _GenerationHarness()._make_params(tmp_path, no_music=False)
+    params.music_path, params.editorial_attempt_dir = track, tmp_path
+    layout = PlannedLayout({f"a{i}": 4.0 * i for i in range(10)}, 0.0, 0.0, 40.0)
+    # WHY: laying out the film needs a whole frozen run; the plan, track and its map are read here.
+    monkeypatch.setattr(
+        "immich_memories.generate_music_first.planned_film",
+        lambda *_: (clips, 41.0, 30.0, 40.0, layout),
+    )
+
+    music = make_film_music(params, tmp_path)
+
+    assert music.cues == cues

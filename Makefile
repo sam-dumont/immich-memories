@@ -109,6 +109,11 @@ install-flash:  ## Install ACE Music V1 Flash (the film music model) and downloa
 	uv sync --extra demucs --inexact
 	FLASH_REF=$(FLASH_REF) sh scripts/install_flash.sh
 
+.PHONY: install-flash-service
+install-flash-service:  ## Install what a Flash service needs, in a folder of its own (no stems, no dev tools)
+	uv sync --no-dev
+	FLASH_REF=$(FLASH_REF) sh scripts/install_flash.sh
+
 check-local-audio:  ## Generate 15 seconds locally and verify all four Demucs stems
 	uv run python scripts/validate_local_audio.py $(AUDIO_CHECK_ARGS)
 

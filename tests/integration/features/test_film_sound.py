@@ -5,11 +5,15 @@ Each test listens to the finished film (loudness at the track's and the clip's o
 
 from __future__ import annotations
 
+import json
+import shutil
 from pathlib import Path
 
 import pytest
 
+from immich_memories.audio.generators.flash_service import FlashService, Take
 from tests.features.cli_harness import UserHome, basic_config, film_facts
+from tests.flash_service_fakes import StubWorker, serving
 from tests.integration.features.cuts import story_of
 from tests.integration.features.film_probe import (
     loudness,
@@ -23,6 +27,7 @@ from tests.integration.features.library import (
     render_into,
     the_day_only,
 )
+from tests.test_score_shape import _score
 
 # A day of one clip with its own sound recorded (a phone's recording) and no stills.
 HUM_DAY = the_day_only(lambda p: p.is_video and p.voiced)
@@ -170,3 +175,41 @@ def test_a_failed_music_generator_falls_back_to_a_bundled_track_with_a_warning(
     assert "used a bundled track instead" in run.result.output
     mean, _ = loudness(run.film)
     assert mean > -40, mean
+
+
+class _Flash(StubWorker):
+    """A Flash that writes its score faster than any genre and plays a steady note."""
+
+    def __init__(self, song: Path):
+        super().__init__()
+        self.song, self.abc = song, _score().replace("Q:1/4=120", "Q:1/4=200")
+
+    def __call__(self, take: Take, output: Path) -> dict:
+        answer = super().__call__(take, output)
+        if not take.score_only:
+            shutil.copy(self.song, output)
+        return answer
+
+
+@pytest.mark.feature("music.generated")
+def test_a_score_outside_the_genres_tempo_still_gives_the_film_its_shaped_song(
+    immich: LibraryServer, own_track: Path, tmp_path
+):
+    """Quiet single pictures, then a day of three: the film has a biggest moment."""
+    flash = _Flash(own_track)
+    service = FlashService(flash, ready=lambda: True, workdir=tmp_path / "service")
+    home = UserHome(tmp_path / "home")
+    config = basic_config(immich.base_url, immich.api_key, home)
+    with serving(service) as url:
+        config["advanced"]["ace_step"] = {"enabled": True, "flash_api_url": url}
+        home.write_config(config)
+        run = render(
+            home, "generate", "--start", "2025-07-15", "--end", "2025-07-29", "--include-photos"
+        )
+
+    (shape,) = home.root.rglob("flash_v0.shape.json")
+    assert json.loads(shape.read_text())["reason"] == ""
+    song = flash.seen[-1]
+    assert song.score and song.bpm == 200
+    mean, _ = loudness(run.film, tone=TRACK_HZ)
+    assert mean > -45, mean

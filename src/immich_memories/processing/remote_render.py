@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
 import httpx
+from packaging.version import InvalidVersion, Version
 
 from immich_memories import __version__, operational_warnings
 from immich_memories.generate import GenerationError, PreparedGeneration
@@ -43,6 +44,7 @@ from immich_memories.progress_text import Stage, coded
 if TYPE_CHECKING:
     from immich_memories.config.models.render import RenderWorkerConfig
     from immich_memories.generate import GenerationParams
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 Progress = Callable[[str, float, str], None]
@@ -60,6 +62,19 @@ FILM_LENGTH_MARGIN = 0.03
 # still fails on the last attempt.
 _RESET_POLL = (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError, httpx.ConnectError)
 _POLL_ATTEMPTS = 3
+
+
+def _which_side_to_update(health: dict[str, Any]) -> str:
+    """Name the older of the two: by contract, then by release (nightlies can share one)."""
+    fix = "Both have to run the same version"
+    try:
+        ours = (RENDER_CONTRACT_VERSION, Version(__version__))
+        theirs = (int(health["contract_version"]), Version(str(health["app_version"])))
+    except (InvalidVersion, TypeError, ValueError):
+        return f"The render worker and the app run different versions: update the older one. {fix}"
+    if theirs < ours:
+        return f"The render worker is older than the app: update the render worker. {fix}"
+    return f"The app is older than the render worker: update the app. {fix}"
 
 
 class RemoteRenderClient:
@@ -116,7 +131,7 @@ class RemoteRenderClient:
             health.get("app_version") != __version__
             or health.get("contract_version") != RENDER_CONTRACT_VERSION
         ):
-            raise GenerationError("Render worker version differs; deploy the same app version")
+            raise GenerationError(_which_side_to_update(health))
         if not health.get("ready"):
             reason = health.get("reason")
             raise GenerationError(
@@ -342,8 +357,8 @@ def _assembly_clips(records: list[dict], directory: Path) -> tuple[AssemblyClip,
 
 def expected_film(
     params: GenerationParams, request: dict, directory: Path
-) -> tuple[tuple[AssemblyClip, ...], float, float]:
-    """The clips, longest length and frame rate the worker is expected to return for ``request``.
+) -> tuple[tuple[AssemblyClip, ...], float, float, float]:
+    """The clips, longest length, frame rate and planned length the worker is expected to return for ``request``.
 
     Read the way the worker reads them (clip dates, places, photo or motion, the film's
     rate from its footage) before it has drawn a frame. The film's music is made for it
@@ -359,8 +374,24 @@ def expected_film(
     }
     fps = film_frame_rate(clips, rates.get)
     # Music made for the longest film the length check accepts covers whichever arrives.
-    _, longest = film_length_bounds(_expected_duration(params, request, clips), clips)
-    return tuple(clips), longest, float(fps)
+    expected = _expected_duration(params, request, clips)
+    _, longest = film_length_bounds(expected, clips)
+    return tuple(clips), longest, float(fps), expected
+
+
+def planned_layout(params: GenerationParams, request: dict, clips) -> PlannedLayout:
+    """Where each of ``clips`` cuts in, on the film the worker is expected to return."""
+    from immich_memories.processing.timeline_preview import preview_layout
+
+    timeline, titles = _preview_inputs(params, request, clips)
+    return preview_layout(
+        list(clips),
+        timeline,
+        titles,
+        params.transition,
+        params.transition_duration,
+        request["plan"].get("shared_slots", ()),
+    )
 
 
 def film_length_bounds(expected: float, clips, beat: float = 0.0) -> tuple[float, float]:

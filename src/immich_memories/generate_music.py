@@ -39,7 +39,9 @@ if TYPE_CHECKING:
         MusicStems,
         VideoTimeline,
     )
+    from immich_memories.audio.score_shape import FilmShape
     from immich_memories.config.loader import Config
+    from immich_memories.processing.timeline_preview import PlannedLayout
 
 logger = logging.getLogger(__name__)
 
@@ -84,6 +86,7 @@ class MusicPlan:
     mood_detail: VideoMood | None
     style_gate: StyleGate
     brief: BriefChoices | None = None
+    film_shape: FilmShape | None = None
 
     @classmethod
     def of(
@@ -97,6 +100,7 @@ class MusicPlan:
         mood_detail: VideoMood | None,
         style_gate: StyleGate,
         brief: BriefChoices | None = None,
+        film_shape: FilmShape | None = None,
     ) -> MusicPlan:
         scenes = timeline.build_scenes(hemisphere=hemisphere)
         return cls(
@@ -109,6 +113,7 @@ class MusicPlan:
             mood_detail=mood_detail,
             style_gate=style_gate,
             brief=brief,
+            film_shape=film_shape,
         )
 
 
@@ -172,8 +177,10 @@ def resolve_music(
     source: MusicSource = MusicSource.AUTO,
     editorial_attempt_dir: Path | None = None,
     video_duration: float | None = None,
+    planned_seconds: float | None = None,
     fps: float = 30,
     work_dir: Path | None = None,
+    layout: PlannedLayout | None = None,
 ) -> MusicSelection:
     """Determine the music to use: provided path, generated, bundled, or none.
 
@@ -187,8 +194,11 @@ def resolve_music(
     to that length, and generated music is planned to its length (#2472).
     Callers that cannot supply it leave the looping to the mixer and get a
     length estimated from the clips.
+    ``planned_seconds`` is the film's own length where ``video_duration`` leaves the music
+    room past it; the song is shaped to the film's, at the joins of its ``layout``.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
     """
+    from immich_memories.audio.film_shape import read_film_shape
     from immich_memories.audio.music_brief import film_brief, record_brief
     from immich_memories.audio.text_mood import music_hemisphere
 
@@ -219,6 +229,7 @@ def resolve_music(
                 detail=mood_detail,
                 hemisphere=music_hemisphere(config),
             )
+            cards = config.title_screens
             generated = auto_generate_music(
                 config,
                 assembly_clips,
@@ -229,7 +240,16 @@ def resolve_music(
                 fps=fps,
                 mood_detail=mood_detail,
                 video_duration=video_duration,
+                planned_seconds=planned_seconds,
                 brief=brief,
+                film_shape=read_film_shape(
+                    assembly_clips,
+                    editorial_attempt_dir,
+                    planned_seconds or video_duration,
+                    title_seconds=cards.title_duration if cards.enabled else 0,
+                    ending_seconds=cards.ending_duration if cards.enabled else 0,
+                    layout=layout,
+                ),
             )
         except Exception as exc:  # WHY: optional music must not invalidate the base artifact
             # A configured generator that fails used to be worse than no generator
@@ -472,15 +492,18 @@ def auto_generate_music(
     fps: float = 30,
     mood_detail: VideoMood | None = None,
     video_duration: float | None = None,
+    planned_seconds: float | None = None,
     run: Callable[[Coroutine[Any, Any, Any]], Any] = asyncio.run,
     separate_stems: bool = True,
     brief: BriefChoices | None = None,
+    film_shape: FilmShape | None = None,
 ) -> GeneratedMusic | None:
     """Auto-generate music using configured AI backends.
 
     ``video_duration`` is the assembled film's length; the music is planned
     from it rather than from the clips, whose durations overlap at every
-    crossfade (#2472).
+    crossfade (#2472). ``planned_seconds`` is where the film should end when that length
+    leaves room past it: a song that plays until there is not looped.
 
     Returns the selected track and stems, or None when no backend
     is available. Backend failures propagate to the optional phase boundary.
@@ -508,6 +531,7 @@ def auto_generate_music(
         ),
     )
     timeline.film_duration = video_duration
+    timeline.planned_duration = planned_seconds
     plan = MusicPlan.of(
         timeline,
         hemisphere=music_hemisphere(config),
@@ -519,6 +543,7 @@ def auto_generate_music(
         mood_detail=mood_detail,
         style_gate=_style_gate(assembly_clips),
         brief=brief,
+        film_shape=film_shape,
     )
 
     def make() -> GeneratedMusic | None:
@@ -571,6 +596,7 @@ def _generate_take(
             style_gate=plan.style_gate,
             quality_gate=score_track,
             brief=plan.brief,
+            film_shape=plan.film_shape,
             separate_stems=separate_stems,
         )
     )

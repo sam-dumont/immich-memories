@@ -10,6 +10,10 @@ again. A take is a job: `POST /v1/takes` answers 202 with an id, `GET /v1/takes/
 is going and `GET /v1/takes/<id>/audio` returns the WAV. A job, not one long response, because a
 take runs from half a minute to several and a proxy or an ingress cuts a request that long.
 
+A take can also stop at the score (`score_only`), or play a given one (`score`, at its `bpm`). That
+is all the service knows about music for films: the app decides what the score should be. `/health`
+says what this version can do (`flash_contract`), and a field it doesn't know is refused by name.
+
 Run it with the app's Python from the checkout that has `make install-flash` done:
 
     python -m immich_memories.audio.generators.flash_service
@@ -33,7 +37,7 @@ import tempfile
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from functools import partial
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,6 +46,7 @@ from typing import Any
 
 from immich_memories.audio.generators import flash_environment
 from immich_memories.audio.generators.base import GenerationFailure
+from immich_memories.audio.generators.flash_contract import CAN, CONTRACT
 from immich_memories.audio.generators.flash_tempo import tempo_band
 from immich_memories.audio.generators.music_take import take_timeout
 
@@ -53,11 +58,13 @@ DEFAULT_TAKE_TIMEOUT_SECONDS = 1800
 BUSY_RETRY_SECONDS = 10
 # A finished take stays fetchable this long; a client deletes it after downloading.
 RETAIN_SECONDS = 3600
-_MAX_BODY_BYTES = 64 * 1024
+# Mostly the score: about 70 bytes a second of music, so hours of it.
+_MAX_BODY_BYTES = 1024 * 1024
 _MIN_TAKE_SECONDS = 5
 _KEY = re.compile(r"^[A-G][#b♯♭]? (major|minor)$")
 _TIME_SIGNATURES = ("2", "3", "4", "6")
 _MOOD_OR_STYLE = re.compile(r"^[a-z0-9_ -]{0,40}$")
+_FIELD_NAME = re.compile(r"^[a-z0-9_]{1,40}$")
 
 Runner = Callable[["Take", Path], dict[str, Any]]
 
@@ -78,6 +85,11 @@ class Take:
     bpm_band: tuple[int, int]
     mood: str = ""
     style: str = ""
+    # Stop once Flash has written the score.
+    score_only: bool = False
+    # Play this score, at this tempo, instead of one Flash writes.
+    score: str = ""
+    bpm: int | None = None
 
     def fields(self) -> dict[str, Any]:
         """The same fields as `flash_backend.take_fields`, for `flash_backend.worker_payload`."""
@@ -88,13 +100,19 @@ class Take:
             "duration": self.duration,
             "seed": self.seed,
             "bpm_band": list(self.bpm_band),
+            **({"score_only": True} if self.score_only else {}),
+            **({"score": self.score, "bpm": self.bpm} if self.score else {}),
         }
+
+
+_KNOWN_FIELDS = frozenset(field.name for field in fields(Take))
 
 
 def parse_take(body: object) -> Take:
     """Validate a request body into a `Take`; raises `BadTake` naming the first wrong field."""
     if not isinstance(body, dict):
         raise BadTake("the body must be a JSON object")
+    _refuse_unknown(body)
     caption = body.get("caption")
     if not isinstance(caption, str) or not caption.strip() or len(caption) > 4000:
         raise BadTake("caption must be a non-empty string of at most 4000 characters")
@@ -104,7 +122,31 @@ def parse_take(body: object) -> Take:
     meter = body.get("timesignature")
     if meter not in _TIME_SIGNATURES:
         raise BadTake(f"timesignature must be one of {', '.join(_TIME_SIGNATURES)}")
-    duration = body.get("duration")
+    mood, style = body.get("mood", ""), body.get("style", "")
+    if not all(isinstance(x, str) and _MOOD_OR_STYLE.match(x) for x in (mood, style)):
+        raise BadTake("mood and style must be short lowercase words")
+    band = _parse_band(body.get("bpm_band"), mood, style)
+    return Take(
+        caption=caption,
+        keyscale=key,
+        timesignature=meter,
+        duration=_parse_duration(body.get("duration")),
+        seed=_parse_seed(body.get("seed")),
+        bpm_band=band,
+        mood=mood,
+        style=style,
+        **_parse_score(body, band),
+    )
+
+
+def _refuse_unknown(body: dict[str, Any]) -> None:
+    """Name what a newer app asked for, so it is never dropped without a word."""
+    if unknown := body.keys() - _KNOWN_FIELDS:
+        named = sorted(name if _FIELD_NAME.match(name) else "(unreadable)" for name in unknown)
+        raise BadTake(f"this service does not know: {', '.join(named)}")
+
+
+def _parse_duration(duration: object) -> float:
     if (
         isinstance(duration, bool)
         or not isinstance(duration, int | float)
@@ -112,24 +154,31 @@ def parse_take(body: object) -> Take:
         or duration < _MIN_TAKE_SECONDS
     ):
         raise BadTake(f"duration must be at least {_MIN_TAKE_SECONDS} seconds")
-    seed = body.get("seed")
-    if seed is not None and (
-        isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**31
-    ):
+    return float(duration)
+
+
+def _parse_seed(seed: object) -> int | None:
+    if seed is None:
+        return None
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2**31:
         raise BadTake("seed must be an integer from 0 to 2147483647, or null")
-    mood, style = body.get("mood", ""), body.get("style", "")
-    if not all(isinstance(x, str) and _MOOD_OR_STYLE.match(x) for x in (mood, style)):
-        raise BadTake("mood and style must be short lowercase words")
-    return Take(
-        caption=caption,
-        keyscale=key,
-        timesignature=meter,
-        duration=float(duration),
-        seed=seed,
-        bpm_band=_parse_band(body.get("bpm_band"), mood, style),
-        mood=mood,
-        style=style,
-    )
+    return seed
+
+
+def _parse_score(body: dict[str, Any], band: tuple[int, int]) -> dict[str, Any]:
+    """Whether the run stops at the score or plays a given one, and at what tempo."""
+    score_only, score, bpm = body.get("score_only", False), body.get("score"), body.get("bpm")
+    if not isinstance(score_only, bool):
+        raise BadTake("score_only must be true or false")
+    if (score, bpm) == (None, None):
+        return {"score_only": score_only}
+    if not isinstance(score, str) or not score.strip():
+        raise BadTake("score must be a non-empty string, and bpm goes with one")
+    if score_only:
+        raise BadTake("score_only writes a score; it cannot be given one")
+    if isinstance(bpm, bool) or not isinstance(bpm, int) or not band[0] <= bpm <= band[1]:
+        raise BadTake("a score needs its bpm, an integer inside bpm_band")
+    return {"score": score, "bpm": bpm}
 
 
 def _parse_band(band: object, mood: str, style: str) -> tuple[int, int]:
@@ -174,11 +223,8 @@ class Job:
         if self.state == "failed":
             body["error"] = self.error
         if self.state == "done":
-            body["result"] = {
-                k: self.result[k]
-                for k in ("seconds", "bpm", "planned_bpm", "planned_caption", "abc")
-                if k in self.result
-            }
+            # All the run produced but where it was written, which is this host's own business.
+            body["result"] = {k: v for k, v in self.result.items() if k != "audio_path"}
         return body
 
 
@@ -211,7 +257,9 @@ class FlashService:
             "status": "ok" if self._ready() else "unavailable",
             "busy": self._busy.locked(),
             "engine": "ACE Music V1 Flash",
-            # A service without this key refuses a take over 300 s.
+            "contract": CONTRACT,
+            "can": list(CAN),
+            # Apps from before the contract read this one alone.
             "any_length": True,
         }
 
@@ -358,7 +406,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.NOT_FOUND, {"error": "no such take"})
         elif tail == "":
             self._json(HTTPStatus.OK, job.describe())
-        elif job.state == "done":
+        elif job.state == "done" and job.audio_path.is_file():
             self._audio(job)
         else:
             self._json(HTTPStatus.CONFLICT, {"error": "the take has no audio", **job.describe()})

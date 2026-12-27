@@ -42,7 +42,7 @@ _QUIET_MOTION = 0.1
 # makes a film lively. At _LIVELY_MOTION (a third of the shots) an ordinary holiday with some
 # video qualifies; the very energetic styles are for a film that is mostly motion.
 _ACTION_MOTION = 2 * _LIVELY_MOTION
-_GROUP_FACES = 3
+GROUP_FACES = 3
 _TEMPO = {"low": "slow", "medium": "medium", "high": "fast"}
 _SEASONS = {
     12: "winter",
@@ -145,7 +145,7 @@ def facts_for_render(
         shots=len(shots),
         moving=sum(not clip.is_photo for clip in shots),
         with_music=sum(bool(clip.has_music) for clip in shots),
-        crowded=sum(len(clip.known_faces.faces) >= _GROUP_FACES for clip in shots),
+        crowded=sum(len(clip.known_faces.faces) >= GROUP_FACES for clip in shots),
         month=_common_month(str(clip.date or "") for clip in shots) or planned.month,
         hemisphere=hemisphere,
     )

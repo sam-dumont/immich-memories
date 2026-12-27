@@ -28,6 +28,8 @@ class StubWorker:
             from immich_memories.audio.generators.base import GenerationFailure
 
             raise GenerationFailure("worker", reason=self.fail_with)
+        if take.score_only:
+            return {"abc": self.abc, "bpm": 80, "planned_bpm": 90.0}
         with wave.open(str(output), "wb") as out:
             out.setnchannels(1)
             out.setsampwidth(2)
@@ -39,7 +41,7 @@ class StubWorker:
             "bpm": 80,
             "planned_bpm": 90.0,
             "planned_caption": "a piano",
-            "abc": self.abc,
+            "abc": take.score or self.abc,
         }
 
 

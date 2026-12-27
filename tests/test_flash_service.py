@@ -242,3 +242,59 @@ def test_the_runner_says_so_when_flash_is_not_installed(tmp_path):
     with pytest.raises(GenerationFailure) as raised:
         runner(parse_take(VALID), tmp_path / "t.wav")
     assert "not installed" in raised.value.reason
+
+
+def test_a_run_can_ask_for_the_score_alone_or_play_a_given_one():
+    alone = parse_take(VALID | {"score_only": True})
+    given = parse_take(VALID | {"score": "X:1\nK:C\nC4|", "bpm": 96})
+
+    assert alone.fields()["score_only"] is True and "score" not in alone.fields()
+    assert given.fields()["score"] == "X:1\nK:C\nC4|" and given.fields()["bpm"] == 96
+    assert parse_take(VALID).fields().keys() == VALID.keys()
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"score_only": "yes"}, "score_only"),
+        ({"score": "", "bpm": 96}, "score"),
+        ({"score": 3, "bpm": 96}, "score"),
+        ({"score": "X:1"}, "bpm"),
+        ({"bpm": 96}, "score"),
+        ({"score": "X:1", "bpm": 96.5}, "bpm"),
+        ({"score": "X:1", "bpm": 140}, "bpm"),
+        ({"score": "X:1", "bpm": 96, "score_only": True}, "score_only"),
+    ],
+)
+def test_a_score_that_cannot_be_played_as_asked_is_refused(change, message):
+    with pytest.raises(BadTake, match=message):
+        parse_take(VALID | change)
+
+
+def test_a_field_the_service_does_not_know_is_refused_by_name():
+    with pytest.raises(BadTake, match="does not know: later, shape"):
+        parse_take(VALID | {"shape": {"film_seconds": 60}, "later": 1})
+    with pytest.raises(BadTake) as refused:
+        parse_take(VALID | {"not/a field": 1})
+    assert "not/a field" not in str(refused.value)
+
+
+def test_a_given_score_and_its_tempo_reach_the_worker(tmp_path, monkeypatch):
+    asked = []
+
+    def fake_worker(python, payload, timeout):
+        asked.append(payload)
+        return {"abc": payload["score"], "bpm": payload["bpm"]}
+
+    # WHY: the worker loads 10 GB of weights.
+    monkeypatch.setattr(flash_backend, "run_worker", fake_worker)
+    runner = default_runner(
+        1,
+        rungs=lambda: flash_rungs(HostMemory(unified_gib=128.0, chip="Apple M5 Max")),
+        python=lambda: tmp_path / "python",
+    )
+
+    runner(parse_take(VALID | {"score": "X:1\nK:C\nC4|", "bpm": 96}), tmp_path / "t.wav")
+
+    assert asked[0]["score"] == "X:1\nK:C\nC4|" and asked[0]["bpm"] == 96
+    assert "score_only" not in asked[0]

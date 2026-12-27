@@ -88,6 +88,8 @@ class MusicBrief:
     shortlist: tuple[str, ...]
     model_families: tuple[str, ...]
     seed: int
+    # What the song misses because the service that made it is older than the app.
+    service_note: str = ""
 
     @property
     def genre_label(self) -> str:
@@ -111,6 +113,7 @@ class MusicBrief:
             "shortlist": list(self.shortlist),
             "model_families": list(self.model_families),
             "seed": self.seed,
+            **({"service_note": self.service_note} if self.service_note else {}),
         }
 
 
@@ -360,6 +363,7 @@ def music_brief_note(attempt: Path) -> str:
             f"Music brief: {record['style']} for {record['theme']} ({reasons}); "
             f"drawn from {len(record['shortlist'])} genres: {', '.join(record['shortlist'])}; "
             f"model families: {allowed}; seed {record['seed']}"
+            f"{'. ' + note if (note := record.get('service_note')) else ''}"
         )
     except (OSError, ValueError, KeyError, TypeError):
         return ""
