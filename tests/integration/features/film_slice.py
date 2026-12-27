@@ -89,23 +89,37 @@ _JOIN = 1.0
 # How far a colour may drift in each channel, and the share of a frame a picture has to cover.
 _SAME_COLOUR = 45
 _SEEN = 0.03
+# A small picture coming in dims the one behind it to this. A full 236 is then 47 lower, which is
+# past the drift; no other colour of the palette comes that near.
+_DIMMED = 0.8
 
 # Colours that stay apart once encoded. Pictures that share one are far from each other in time.
 _PALETTE = [c for c in product((20, 128, 236), repeat=3) if len(set(c)) > 1]
 _STILLS = sorted((p for p in SERVED.values() if not p.is_video), key=lambda p: p.taken_at)
 COLOURS = {p.asset_id: _PALETTE[n * 7 % len(_PALETTE)] for n, p in enumerate(_STILLS)}
+# The side of a marked still's square, of the 900 its short side has.
+_MARK = 260
 
 
 @contextmanager
-def slice_library(root: Path, library: FakeImmichServer) -> Iterator[FakeImmichServer]:
-    """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`."""
+def slice_library(
+    root: Path, library: FakeImmichServer, *, marked: bool = False
+) -> Iterator[FakeImmichServer]:
+    """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
+
+    `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
+    colour, nobody sees a zoom."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
     for picture in _STILLS:
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
-        Image.new("RGB", size, COLOURS[picture.asset_id]).save(originals[picture.asset_id])
+        still = Image.new("RGB", size, COLOURS[picture.asset_id])
+        if marked:
+            left, top = (size[0] - _MARK) // 2, (size[1] - _MARK) // 2
+            still.paste(mark_of(picture.asset_id), (left, top, left + _MARK, top + _MARK))
+        still.save(originals[picture.asset_id])
     with library_with_held(root / "immich", library) as server, server.serving(originals):
         yield server
 
@@ -158,16 +172,37 @@ class FilmSlice:
         starts = self.starts_at(unit)
         return [starts + at for at in self._drawing(unit)["enters"] if at is not None]
 
-    def around_cut(self, before: str, after: str, seconds: float = 1.0) -> np.ndarray:
+    @property
+    def seconds(self) -> float:
+        """How long the finished film is."""
+        return len(_frames(self.film)) / _FPS
+
+    def around_cut(
+        self, before: str, after: str, seconds: float = 1.0, *, later_than: float = 0.0
+    ) -> np.ndarray:
         """The film's frames (`_FPS` a second, small, in colour) around the change from one of
-        its stills to the next: that long on both sides of where the second one takes over."""
+        its stills to the next: that long on both sides of where the second one takes over.
+
+        Colours repeat in a long film: `later_than` skips what comes before that second."""
+        around, at = round(seconds * _FPS), self._change(before, after, later_than)
+        return _frames(self.film)[max(0, at - around) : at + around]
+
+    def changes_at(self, before: str, after: str, *, later_than: float = 0.0) -> float:
+        """The second of the film where the second of two stills takes over from the first."""
+        return self._change(before, after, later_than) / _FPS
+
+    def _change(self, before: str, after: str, later_than: float) -> int:
         assert COLOURS[before] != COLOURS[after], "these two can't be told apart"
-        frames, around = _frames(self.film), round(seconds * _FPS)
+        frames = _frames(self.film)
         first = np.array([colour_share(frame, before) for frame in frames])
         second = np.array([colour_share(frame, after) for frame in frames])
         for at in np.flatnonzero((second > first) & (second > _SEEN)):
-            if first[max(0, at - around) : at].max(initial=0) > 0.3 and at + around <= len(frames):
-                return frames[max(0, at - around) : at + around]
+            if (
+                at > later_than * _FPS
+                and first[max(0, at - _FPS) : at].max(initial=0) > 0.3
+                and at + _FPS <= len(frames)
+            ):
+                return int(at)
         raise AssertionError(f"the film doesn't go from {before} to {after}")
 
     def _drawing(self, unit: Unit) -> dict[str, Any] | None:
@@ -273,9 +308,34 @@ def _apart(film: np.ndarray, frame: np.ndarray) -> np.ndarray:
     return np.percentile(np.abs(film - frame).max(axis=-1), _MOST, axis=(1, 2))
 
 
+def stretches_apart(film: Path, other: Path, by: float) -> list[tuple[float, float]]:
+    """From which second to which the frames of two films of one length are more than `by` levels
+    apart on average, out of 255. Another picture is 20 and more; the same one a little further
+    on in its move is less, and encoding it twice makes about 1."""
+    shown, wanted = _frames(film), _frames(other)
+    assert shown.shape == wanted.shape, (len(shown) / _FPS, len(wanted) / _FPS)
+    apart = np.abs(shown - wanted).max(axis=-1).mean(axis=(1, 2))
+    places = np.flatnonzero(apart > by)
+    # A second alike between two of them makes them two.
+    stretches = np.split(places, np.flatnonzero(np.diff(places) > _FPS) + 1)
+    return [(row[0] / _FPS, row[-1] / _FPS) for row in stretches if len(row)]
+
+
 def colour_share(frame: np.ndarray, asset_id: str) -> float:
-    """How much of a frame has this picture's colour."""
-    apart = np.abs(frame - np.array(COLOURS[asset_id], np.float32))
+    """How much of a frame has this picture's colour, in full light or behind another picture."""
+    colour = np.array(COLOURS[asset_id], np.float32)
+    apart = [np.abs(frame - colour * light).max(axis=-1) for light in (1.0, _DIMMED)]
+    return float((np.minimum(*apart) < _SAME_COLOUR).mean())
+
+
+def mark_of(asset_id: str) -> tuple[int, ...]:
+    """The colour of a still's mark: far from its own in every channel."""
+    return tuple(236 if channel < 128 else 20 for channel in COLOURS[asset_id])
+
+
+def mark_share(frame: np.ndarray, asset_id: str) -> float:
+    """How much of a frame has the colour of this picture's mark."""
+    apart = np.abs(frame - np.array(mark_of(asset_id), np.float32))
     return float((apart.max(axis=-1) < _SAME_COLOUR).mean())
 
 

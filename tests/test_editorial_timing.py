@@ -20,6 +20,7 @@ from immich_memories.processing.editorial_timing import (
     read_editorial_timeline,
     timing_policy_for_params,
 )
+from immich_memories.processing.join_policy import film_mode
 from tests.conftest import make_asset, make_clip
 from tests.editorial_story_fixtures import ControlledStoryJudge
 from tests.test_editorial_duration_planner_integration import source
@@ -67,7 +68,10 @@ def test_real_default_title_budget_credits_configured_overlap(transition, overla
 
 def test_smart_credits_the_long_fade_between_pictures_of_different_days():
     policy = build_editorial_timing_policy(
-        config=Config(), target_seconds=60, memory_type="special_day", transition="smart"
+        config=Config(effects={"enabled": False}),
+        target_seconds=60,
+        memory_type="special_day",
+        transition="smart",
     )
     carriers, assets = rows()
     for day, asset in enumerate(assets.values(), start=1):
@@ -151,6 +155,7 @@ def test_slot_overlap_estimate_uses_the_available_video_lengths():
     assert policy.selection_budget(assets, expected_clip_duration=6.0) == 65.0
 
 
+@pytest.mark.parametrize("effects", [True, False], ids=["effects", "no effects"])
 @pytest.mark.parametrize(
     "product",
     [
@@ -163,8 +168,8 @@ def test_slot_overlap_estimate_uses_the_available_video_lengths():
         "album",
     ],
 )
-def test_effective_product_policy_matches_actual_generation_builder(product):
-    config = Config()
+def test_effective_product_policy_matches_actual_generation_builder(product, effects):
+    config = Config(effects={"enabled": effects})
     params = GenerationParams(
         clips=[],
         output_path=Path("/unused"),
@@ -173,7 +178,7 @@ def test_effective_product_policy_matches_actual_generation_builder(product):
         memory_type=product,
         date_start=datetime(2010, 1, 1),
         date_end=datetime(2010, 12, 31),
-        transition=config.defaults.transition,
+        transition=film_mode(None, config),
         transition_duration=config.defaults.transition_duration,
     )
     matrix_policy = build_editorial_timing_policy(
@@ -184,6 +189,7 @@ def test_effective_product_policy_matches_actual_generation_builder(product):
         date_end=params.date_end,
     )
     assert matrix_policy == timing_policy_for_params(params)
+    assert matrix_policy.transition == ("cut" if effects else "smart")
 
 
 def test_actual_generation_rejects_changed_timing_before_run_or_media(tmp_path):

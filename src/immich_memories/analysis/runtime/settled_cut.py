@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -23,13 +24,17 @@ from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
 from immich_memories.processing.timeline_preview import cards_before
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.dynamic.looks import ShotLook
     from immich_memories.analysis.runtime.plan import EditorialSelection
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
     from immich_memories.api.models import Asset
 
 
 def settled_cut(
-    carriers: Sequence[Mapping[str, Any]], projected: EditorialSourcePlan, photo_seconds: float
+    carriers: Sequence[Mapping[str, Any]],
+    projected: EditorialSourcePlan,
+    photo_seconds: float,
+    look_of: Callable[[Asset], ShotLook | None] = lambda _asset: None,
 ) -> SettledCut:
     """The cut selection settled, with everything it wrote about each shot."""
     if projected.render_timing is None:
@@ -63,6 +68,8 @@ def settled_cut(
         overlap_of_one_more=policy["transition_duration"]
         if policy["transition"] == "crossfade"
         else 0.0,
+        smart_joins=policy["transition"] == "smart",
+        look=cache(lambda asset_id: look_of(assets[asset_id])),
     )
 
 

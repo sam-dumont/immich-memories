@@ -89,7 +89,7 @@ The same colour is the one a film dips through between shots: see [How shots joi
 
 ## How shots join
 
-**Transition Style** under **Render** (`--transition`, or `defaults.transition`) picks how one shot meets the next. **Smart**, the default, reads the two shots:
+**Transition Style** under **Render** (`--transition`, or `defaults.transition`) picks how one shot meets the next. If you never chose one, a film with effects cuts straight ([Joins made of the two pictures](#joins-made-of-the-two-pictures)), and one without them uses **Smart**. **Smart** reads the two shots:
 
 - two shots of one moment (taken within 10 minutes and 2 km of each other) are cut together;
 - a new moment the same day fades in over the transition length (0.5 s by default);
@@ -99,6 +99,21 @@ The same colour is the one a film dips through between shots: see [How shots joi
 The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
 
 A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
+
+### Joins made of the two pictures
+
+Effects are off unless you set `effects.enabled: true`. With them on and no transition style chosen, a film cuts straight from shot to shot, and now and then a join is drawn from the two pictures themselves:
+
+- **a swing**: the camera whips sideways from one shot into the next;
+- **a dive**: the picture zooms in fast and comes out on the next one;
+- **a shape**: the next photo opens out of a rounded shape, edged in its own colours;
+- **a small picture**: the next photo comes in small and slightly tilted in a corner free of faces, then grows to fill the screen.
+
+They stay rare: about one every 18 seconds, at most three of a kind in a film, and never one of the last three kinds again. A swing or a dive needs two bright shots with something going on in them, which the app reads from their captions: on the `basic` tier, which has none, a film gets shapes and small pictures only. A shape opens on a sharp photo. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut.
+
+A join takes no time. The film's length, its sound and its beat stay the same: both shots play on under it for up to a second and a half. The sides, the angles, the spot a dive goes into and the shapes change from one join to the next, and the same film made again has the same joins. They draw on any processor.
+
+Without effects, a film has the fades described above. So does one made by a [render worker](../better/gpu-render.md), which can't draw them yet. A style you chose keeps its meaning: **Smart**, **Crossfade** and **Dip to the fade colour** get no drawn joins, **Hard cut** does.
 
 ### Sound at a join
 

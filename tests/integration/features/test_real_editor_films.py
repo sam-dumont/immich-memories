@@ -19,13 +19,18 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
+from immich_memories.analysis.dynamic.saved import read_dynamic_plan
+from immich_memories.analysis.dynamic.units import JOIN, Unit
+from immich_memories.processing.drawn_joins import COLOUR, DRAWN_JOINS, INSET
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import CAST, HELD_PICTURES, HOME, LIBRARY, Picture
 from tests.features.cli_harness import OutboundTrap, film_facts, films_under
+from tests.integration.features.film_slice import stretches_apart
 from tests.integration.features.real_editor import (
     SERVED,
     EditedFilm,
@@ -57,6 +62,17 @@ def held_immich(tmp_path: Path, fake_immich: FakeImmichServer):
 @pytest.fixture
 def home(tmp_path: Path, held_immich: FakeImmichServer, outbound_trap: OutboundTrap):
     return home_on(tmp_path / "home", held_immich, outbound_trap.env())
+
+
+@pytest.fixture
+def home_with_effects(tmp_path: Path, held_immich: FakeImmichServer, outbound_trap: OutboundTrap):
+    chosen = {
+        "IMMICH_MEMORIES_EFFECTS__ENABLED": "true",
+        # WHY a named style: "auto" draws one by lot for every render, and a film is compared
+        # with its re-render here.
+        "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
+    }
+    return home_on(tmp_path / "home", held_immich, outbound_trap.env() | chosen)
 
 
 # ── the rules, read on a finished cut ────────────────────────────────────────
@@ -232,6 +248,51 @@ def assert_the_editing_rules(home, film: EditedFilm) -> None:
     assert_every_shot_says_why_in_words(film)
 
 
+def _planned_joins(film: EditedFilm) -> list[Unit]:
+    """What the dynamic plan lies over the cut: joins of different kinds, and no other length."""
+    plan = read_dynamic_plan(Path(film.plan["__attempt_dir__"]))
+    assert plan is not None and plan.lengths == {}
+    assert {unit.kind for unit in plan.units} == {JOIN}, plan.units
+    kinds = [unit.effect for unit in plan.units]
+    assert set(kinds) <= DRAWN_JOINS and len(set(kinds)) == len(kinds), kinds
+    return list(plan.units)
+
+
+def assert_a_few_joins_are_drawn_over_the_same_film(home, film: EditedFilm) -> None:
+    """The app's own joins stand on cuts between two shots that follow each other, and the film
+    is otherwise the one it is without them: as long, and the same picture everywhere else, but for
+    the start of a photo's own move."""
+    joins = _planned_joins(film)
+    kept = [picture.asset_id for picture in film.kept()]
+    places = [kept.index(join.chosen[0]) for join in joins]
+    assert [join.chosen[1] for join in joins] == [kept[place + 1] for place in places]
+    # The film opens on its first shot, and no shot has a join on both sides.
+    assert places[0] > 0 and all(b - a > 1 for a, b in pairwise(places)), places
+    for join in joins:
+        before, after = (SERVED[asset_id] for asset_id in join.chosen)
+        # These two let a photo in to be looked at; the small one covers no face, so it needs a
+        # photo under it too.
+        assert join.effect not in {COLOUR, INSET} or not after.is_video, join
+        assert join.effect != INSET or not before.is_video, join
+
+    films = set(films_under(home.videos))
+    off = {"IMMICH_MEMORIES_EFFECTS__ENABLED": "false"}
+    plain = run(home, "runs", "render", film.run_id, "--no-music", env=off)
+    assert plain.returncode == 0, plain.explain()
+    [without] = set(films_under(home.videos)) - films
+    # While a join is drawn the film shows something else, for under two seconds.
+    drawn = stretches_apart(film.film, without, by=20)
+    assert len(drawn) == len(joins), drawn
+    assert all(end - start < 2 for start, end in drawn), drawn
+    # A photo already moves while it comes in, so it starts a little ahead. It is back where it
+    # would have been before it leaves, and from there on, the ending too, the film is the same.
+    apart = stretches_apart(film.film, without, by=3)
+    assert len(apart) == len(joins), apart
+    for place, (start, end) in zip(places, apart, strict=True):
+        before, after = film.shots[place], film.shots[place + 1]
+        assert before.at <= start and end < after.at + after.seconds, (before, after, apart)
+
+
 # ── the films ────────────────────────────────────────────────────────────────
 
 
@@ -345,9 +406,9 @@ def _on_this_day(years_back: int) -> tuple[str, ...]:
 
 
 @pytest.mark.feature("memory-type.on-this-day")
-def test_on_this_day_one_year_back_renders_the_cut_the_editor_made(home):
+def test_on_this_day_one_year_back_renders_the_cut_the_editor_made(home_with_effects):
     # One year asked for is one occurrence: its day is the film, not a decline (#2467).
-    day = generate(home, *_on_this_day(1))
+    day = generate(home_with_effects, *_on_this_day(1))
 
     kept = day.kept()
     assert kept, day.result.explain()
@@ -356,6 +417,7 @@ def test_on_this_day_one_year_back_renders_the_cut_the_editor_made(home):
     ]
     assert "Nothing worth a film" not in day.output
     assert_capture_order(day)
+    assert_a_few_joins_are_drawn_over_the_same_film(home_with_effects, day)
 
 
 @pytest.mark.feature("memory-type.on-this-day")

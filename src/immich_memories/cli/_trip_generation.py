@@ -324,7 +324,6 @@ def handle_trip_generation(
             print_error(f"No content found for trip: {trip.location_name}")
             continue
 
-        effective_transition = transition if transition != "smart" else config.defaults.transition
         resolved_music = resolve_music_arg(music)
 
         trip_preset = trip_preset_params(trip, config)
@@ -339,7 +338,7 @@ def handle_trip_generation(
             progress=progress,
             duration=trip_duration,
             duration_source=duration_source,
-            transition=effective_transition,
+            transition=transition,
             music=resolved_music,
             music_volume=music_volume,
             no_music=no_music,

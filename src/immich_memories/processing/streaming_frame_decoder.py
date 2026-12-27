@@ -36,6 +36,7 @@ from immich_memories.processing.hdr_utilities import (
     get_colorspace_filter,
     resolve_clip_hdr,
 )
+from immich_memories.processing.join_spares import Spare
 from immich_memories.processing.memory_budget import assembly_decoder_threads, available_cpus
 from immich_memories.processing.privacy_blur import privacy_blur_filter
 from immich_memories.processing.probe_cache import ProbeCache
@@ -114,6 +115,10 @@ class FrameDecoder:
         hardware_decode: tuple[tuple[str, ...], str] | None = None,
         from_seconds: float = 0.0,
         gpu_graph: GpuFrameGraph | None = None,
+        spare: Spare = Spare(),
+        head_reach: float = 0.0,
+        tail_reach: float = 0.0,
+        caption_fades: tuple[int, int] = (0, 0),
     ) -> None:
         self._clip_path = clip_path
         # Decoded, scaled and composed on the GPU; the CPU sees canvas-sized frames.
@@ -136,6 +141,12 @@ class FrameDecoder:
         self._sound_tail = sound_tail if audio_output is not None else 0.0
         self._audio_output = audio_output
         self._frame_limit = frame_limit
+        # Picture shown around the clip's own frames, under a join: from the file as far as it
+        # has any, then held. The sound stays the clip's own.
+        self._spare = spare
+        self._head_frames = min(spare.before, int(head_reach * fps + 1e-6))
+        self._tail_seconds = min(spare.after / fps, tail_reach)
+        self._pictures = None if frame_limit is None else spare.before + frame_limit + spare.after
         self._width = width
         self._height = height
         self._fps = fps
@@ -155,6 +166,7 @@ class FrameDecoder:
         self._caption = caption
         self._caption_font = caption_font
         self._caption_window = caption_window
+        self._caption_fades = caption_fades
 
     def _covers_canvas(self) -> bool:
         if self._source_size is None:
@@ -381,6 +393,8 @@ class FrameDecoder:
     def _closing_filters(self) -> list[str]:
         """Captions, square pixels and the frame count, on the final frame grid."""
         parts: list[str] = []
+        if held := self._spare.before - self._head_frames:
+            parts.append(f"tpad=start={held}:start_mode=clone")
         # Drawn last so the text is never scaled, padded or blurred with the
         # source, and lands in target-frame coordinates.
         if self._caption:
@@ -392,6 +406,8 @@ class FrameDecoder:
                     is_hdr=self._ten_bit,
                     font_path=self._caption_font,
                     frame_window=self._caption_window,
+                    fades=self._caption_fades,
+                    fps=self._fps,
                     drawtext=drawtext_available(),
                 )
             )
@@ -433,10 +449,13 @@ class FrameDecoder:
         else:
             filter_args = ["-vf", vf]
 
-        seek_args = ["-ss", str(self._input_seek)] if self._input_seek > 0 else []
+        head = self._head_frames / self._fps
+        seek = max(0.0, self._input_seek - head)
+        seek_args = ["-ss", str(seek)] if seek > 0 else []
         if self._input_duration is not None:
+            length = head + self._input_duration + max(self._sound_tail, self._tail_seconds)
             # An input option: FFmpeg trims the decoded frames at input_seek + this, exactly.
-            seek_args += ["-t", str(self._input_duration + self._sound_tail)]
+            seek_args += ["-t", str(length)]
 
         # WHY: Extract audio alongside video in the same FFmpeg pass.
         # Audio timing matches the decoded video frames exactly, preventing
@@ -444,7 +463,7 @@ class FrameDecoder:
         audio_inputs, audio_map = self._audio_input()
         audio_args = self._audio_output_args(audio_map)
 
-        video_limit = ["-frames:v", str(self._frame_limit)] if self._frame_limit is not None else []
+        video_limit = ["-frames:v", str(self._pictures)] if self._pictures is not None else []
 
         threads = self._threads if self._threads is not None else assembly_decoder_threads()
         filter_threads = str(available_cpus())
@@ -522,7 +541,7 @@ class FrameDecoder:
                     self._finish_bounded_output(proc, decoded)
                     yield frame
                 self._check_hardware_decode(proc)
-                if decoded == 0 or (self._frame_limit is not None and decoded < self._frame_limit):
+                if decoded == 0 or (self._pictures is not None and decoded < self._pictures):
                     return self._why_short(proc, stderr)
                 return None
         finally:
@@ -615,7 +634,7 @@ class FrameDecoder:
         # The assembler closes this generator after its last picture.
         # Both outputs are bounded, so let the WAV finish before that
         # close can SIGTERM a still-writing audio producer.
-        if self._frame_limit is None or decoded != self._frame_limit:
+        if self._pictures is None or decoded != self._pictures:
             return
         try:
             status = proc.wait(timeout=AUDIO_FINISH_SECONDS)
@@ -637,7 +656,9 @@ class FrameDecoder:
             if self._frame_limit is not None
             else []
         )
+        head = ["-ss", str(self._head_frames / self._fps)] if self._head_frames else []
         return [
+            *head,
             "-map",
             audio_map,
             "-c:a",
@@ -680,6 +701,8 @@ def make_decoder(
     planar_sdr: bool = False,
     from_seconds: float = 0.0,
     hdr_pipe_format: str = "yuv420p10le",
+    spare: Spare = Spare(),
+    caption_fades: tuple[int, int] = (0, 0),
 ) -> FrameDecoder:
     """Create a FrameDecoder with per-clip normalization filters.
 
@@ -768,6 +791,10 @@ def make_decoder(
         source_frame_rate=source_frame_rate,
         frame_limit=int(clip.duration * fps) if audio_work_dir is not None else None,
         from_seconds=from_seconds,
+        spare=spare,
+        head_reach=getattr(clip, "head_reach", 0.0),
+        tail_reach=getattr(clip, "tail_reach", 0.0),
+        caption_fades=caption_fades,
     )
 
 

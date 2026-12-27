@@ -309,11 +309,12 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
         _start, duration = certified_live_window(clip, video_path, extraction.output_dir)
         segment_path = video_path
     else:
+        head = _footage_before(params, start_time)
         segment_path = extract_clip(
             video_path,
-            start_time=start_time,
+            start_time=start_time - head,
             # A little footage past the window, for a join to grow into onto a beat (#2473).
-            end_time=end_time + _footage_past(clip, end_time),
+            end_time=end_time + _footage_past(params, clip, end_time),
             config=params.config,
             scratch_dir=extraction.scratch,
         )
@@ -332,7 +333,7 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
             else probe_file_duration(segment_path)
         )
         if actual_duration:
-            duration = min(actual_duration, nominal_duration)
+            duration = min(actual_duration - head, nominal_duration)
         else:
             note_fallback("segment timed by its request: ffprobe could not measure it")
             duration = nominal_duration
@@ -340,13 +341,26 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
     return _segment_clip(extraction, clip, segment_path, duration)
 
 
-def _footage_past(clip, end_time: float) -> float:
-    """Seconds of source after a window that a segment can hold, up to a beat cut's reach."""
-    from immich_memories.processing.beat_cuts import VIDEO_REACH_SECONDS
+def _footage_before(params: GenerationParams, start_time: float) -> float:
+    """Seconds of source a segment holds before its window: with effects on, what a drawn join
+    shows of a shot before its cut, so a video already moves when it comes in."""
+    from immich_memories.processing.join_spares import LONGEST_LEAD_SECONDS
 
+    return min(start_time, LONGEST_LEAD_SECONDS) if params.config.effects.enabled else 0.0
+
+
+def _footage_past(params: GenerationParams, clip, end_time: float) -> float:
+    """Seconds of source after a window that a segment can hold: up to a beat cut's reach, and
+    with effects on, up to what a drawn join shows of a shot after its cut."""
+    from immich_memories.processing.beat_cuts import VIDEO_REACH_SECONDS
+    from immich_memories.processing.join_spares import LONGEST_TAIL_SECONDS
+
+    reach = VIDEO_REACH_SECONDS
+    if params.config.effects.enabled:
+        reach += LONGEST_TAIL_SECONDS
     if not clip.duration_seconds:
-        return VIDEO_REACH_SECONDS
-    return min(VIDEO_REACH_SECONDS, max(0.0, clip.duration_seconds - end_time))
+        return reach
+    return min(reach, max(0.0, clip.duration_seconds - end_time))
 
 
 def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: float) -> float:
@@ -356,8 +370,10 @@ def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: flo
     actual = probe_file_duration(segment_path, probe_cache=extraction.probe_cache)
     # The source past the window is what the cut asked for; frames a copy carries
     # beyond its request, to finish its last packets, are not footage to reach into.
-    past = _footage_past(clip, segment_window(extraction.params, clip)[1])
-    return min(past, max(0.0, (actual or duration) - duration))
+    start, end = segment_window(extraction.params, clip)
+    played = _footage_before(extraction.params, start) + duration
+    past = _footage_past(extraction.params, clip, end)
+    return min(past, max(0.0, (actual or played) - played))
 
 
 def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: float):
@@ -372,10 +388,14 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
     params = extraction.params
     exif = clip.asset.exif_info
     directive = extraction.directives.get(clip.asset.id)
+    head = 0.0
+    if clip.editorial_live_manifest is None:
+        head = _footage_before(params, segment_window(params, clip)[0])
     return AssemblyClip(
         path=segment_path,
         duration=duration,
-        input_seek=_certified_start(clip),
+        input_seek=_certified_start(clip) + head,
+        head_reach=head,
         date=clip.asset.local_taken_at.strftime("%Y-%m-%d"),
         captured_at=clip.asset.local_taken_at.isoformat(),
         asset_id=clip.asset.id,

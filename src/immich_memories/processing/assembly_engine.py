@@ -35,6 +35,7 @@ from immich_memories.processing.join_policy import (
     fit_joins,
     smart_join,
 )
+from immich_memories.processing.join_spares import with_spare_pictures
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.streaming_assembler import streaming_assemble_full
 from immich_memories.processing.streaming_frame_decoder import ClipGaveNoFrames
@@ -259,6 +260,17 @@ class AssemblyEngine:
                     continue
                 clips, transitions = self._without_dead_clip(clips, transitions, dead)
 
+    def _report_units_not_shown(self, clips: list[AssemblyClip]) -> None:
+        units = self.settings.unit_lengths
+        # One that gave no frame already said so.
+        lost = 0 if units is None else units.not_shown(clips) - len(self.settings.undrawn)
+        if lost > 0:
+            logger.warning(
+                "%d of the film's planned effects were drawn but are not in it: other pictures "
+                "play in their place",
+                lost,
+            )
+
     def _still_for_dead_clip(
         self, clip: AssemblyClip, dead: ClipGaveNoFrames
     ) -> AssemblyClip | None:
@@ -350,6 +362,14 @@ class AssemblyEngine:
 
         ctx = create_assembly_context(self.settings, self.prober, clips, target_w, target_h)
         fade_duration = self.settings.effective_transition_duration
+        clips = with_spare_pictures(
+            clips,
+            transitions,
+            ctx.target_fps,
+            int(fade_duration * ctx.target_fps),
+            self.settings.still_lengths,
+        )
+        self._report_units_not_shown(clips)
         from immich_memories.audio.mixer import music_mute_windows
 
         # The engine is the only place the FINAL sequence (titles included)

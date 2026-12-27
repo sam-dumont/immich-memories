@@ -12,9 +12,9 @@ import logging
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from immich_memories.api.models import Asset
+    from immich_memories.api.models import Asset, AssetFace
 
-__all__ = ["FaceShare", "ShotFaces", "face_shares", "with_face_boxes"]
+__all__ = ["FaceShare", "ShotFaces", "face_shares", "read_face_boxes", "with_face_boxes"]
 
 logger = logging.getLogger(__name__)
 
@@ -32,19 +32,28 @@ def with_face_boxes(asset: Asset, client: Any) -> Asset:
     fail: Immich's refusal, a dropped connection, a reply this code cannot parse,
     and a household client reporting that the owning account could not read it.
     """
+    if asset.faces or any(person.faces for person in asset.people):
+        return asset
+    faces = read_face_boxes(asset, client)
+    return asset.model_copy(update={"faces": faces}) if faces else asset
+
+
+def read_face_boxes(asset: Asset, client: Any) -> list[AssetFace] | None:
+    """The faces Immich found on the asset: an empty list for none, None when it can't say."""
     import httpx
 
     from immich_memories.api.access_clients import AccountReadFailed
     from immich_memories.api.immich import ImmichAPIError
 
-    if client is None or asset.faces or any(person.faces for person in asset.people):
-        return asset
+    if known := [*asset.faces, *(face for person in asset.people for face in person.faces)]:
+        return known
+    if client is None:
+        return None
     try:
-        faces = list(client.get_asset_faces(asset.id))
+        return list(client.get_asset_faces(asset.id))
     except (ImmichAPIError, AccountReadFailed, httpx.HTTPError, OSError, ValueError) as exc:
         logger.debug("No face boxes for %s: %s", asset.id, type(exc).__name__)
-        return asset
-    return asset.model_copy(update={"faces": faces}) if faces else asset
+        return None
 
 
 def face_shares(asset: Asset) -> tuple[FaceShare, ...]:
@@ -74,6 +83,14 @@ class ShotFaces:
     def __call__(self, asset: Asset) -> tuple[FaceShare, ...]:
         """The faces of ``asset``, read the first time it is asked about."""
         return face_shares(self.with_boxes(asset))
+
+    def known(self, asset: Asset) -> tuple[FaceShare, ...] | None:
+        """The same, but None when Immich couldn't say, which isn't the same as no face."""
+        read = self._read.get(asset.id, asset)
+        if boxes := face_shares(read):
+            return boxes
+        found = read_face_boxes(asset, self._client)
+        return None if found is None else face_shares(asset.model_copy(update={"faces": found}))
 
     def with_boxes(self, asset: Asset) -> Asset:
         """``asset`` with its face boxes on it, read the first time it is asked about."""

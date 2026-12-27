@@ -49,11 +49,11 @@ def test_the_switches_read_the_environment_the_file_and_the_database(tmp_path, m
 
 
 def test_a_switch_that_does_nothing_yet_is_offered_nowhere(tmp_path):
-    assert _shown(Config(), tmp_path / "config.yaml") == {}
+    assert set(_shown(Config(), tmp_path / "config.yaml")) == {"effects.enabled"}
     section = schema_sections()["effects"]
     assert (section.fields, section.hidden) == (
-        frozenset(),
-        frozenset({"enabled", "combinations", "heavy"}),
+        frozenset({"enabled"}),
+        frozenset({"combinations", "heavy"}),
     )
 
 

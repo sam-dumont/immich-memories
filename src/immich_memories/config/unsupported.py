@@ -89,7 +89,7 @@ UNDOCUMENTED: frozenset[str] = frozenset((*TIER_OWNED, *INTERNAL, *MERGED, *MOVE
 # Accepted from every source but not offered yet, because nothing acts on them: the settings
 # page and the config reference leave them out until something sets one. A key leaves this list
 # in the change that makes it do something.
-UPCOMING: frozenset[str] = frozenset({"effects.enabled", "effects.combinations", "effects.heavy"})
+UPCOMING: frozenset[str] = frozenset({"effects.combinations", "effects.heavy"})
 
 # Every key the settings page and the config reference leave out.
 NOT_OFFERED: frozenset[str] = UNDOCUMENTED | UPCOMING

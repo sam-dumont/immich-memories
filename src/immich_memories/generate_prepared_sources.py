@@ -74,6 +74,8 @@ RECIPE_VERSION = "prepared-source-v9"
 SEGMENT_MARGINS_VERSION = "margin-sound-v2"
 # A video segment holds a little picture past its window, for a beat cut (#2473).
 SEGMENT_REACH_VERSION = "beat-reach-v1"
+# With effects on, enough of it for a drawn join too (`processing/join_spares.py`).
+JOIN_REACH_VERSION = "join-reach-both-sides-v1"
 
 # Config sections source preparation never reads. They are left out because several
 # carry credentials, addresses or storage paths, not because they were judged
@@ -247,7 +249,7 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
     if route == "segment":
         # A video cut keeps its sound beyond the window beside it (#2474).
         identity["margins"] = SEGMENT_MARGINS_VERSION
-        identity["reach"] = SEGMENT_REACH_VERSION
+        identity["reach"] = JOIN_REACH_VERSION if config.effects.enabled else SEGMENT_REACH_VERSION
     return identity
 
 

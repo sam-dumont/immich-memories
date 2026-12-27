@@ -279,7 +279,7 @@ knows to step aside instead of just ducking under it. Without the ONNX runtime, 
 ```yaml
 defaults:
   scale_mode: "blur"             # blur | fit | crop | auto (see below); used when --scale-mode is not given
-  transition: "smart"            # smart | crossfade | cut | dip (used when --transition is left on smart)
+  transition: "smart"            # smart | crossfade | cut | dip; left out, a film with effects cuts straight
   transition_duration: 0.5       # 0-2 seconds: one fade; smart fades twice this across days
   sharing: "family"              # just-us | family | shareable; used when --sharing is not given
   add_date: true                 # caption each clip with its date; --no-add-date turns it off for one film
@@ -825,6 +825,18 @@ the colour palette and custom fonts are not configurable today.
 `animated_background: false` keeps the gradient still (no rotation, colour pulse or vignette pulse)
 and uses three-view map journeys, which is what `preset: fast` selects. The
 `immich-memories titles` command exposes more of the look as flags for previewing.
+
+## Effects
+
+```yaml
+effects:
+  enabled: false                 # Let the app add effects to a film
+```
+
+Off by default. With `enabled: true`, shots cut straight and a few joins are drawn from the two
+pictures ([Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures)).
+The choice of shots, their order and the film's length are the same either way. A cut made without
+effects and a film drawn by a [render worker](#render-worker) go without them.
 
 ## Trip detection
 

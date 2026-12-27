@@ -28,9 +28,11 @@ PHOTOS_ONLY_HELP = (
 )
 
 
-def _retired_transition(_ctx: click.Context, _param: click.Parameter, value: str) -> str:
+def _retired_transition(
+    _ctx: click.Context, _param: click.Parameter, value: str | None
+) -> str | None:
     """`--transition none` keeps working as the `cut` it always was, with a warning."""
-    return normalize_transition(value)
+    return None if value is None else normalize_transition(value)
 
 
 def _apply(command: Any, options: list[Any]) -> Any:
@@ -228,10 +230,12 @@ def output_options(command: FC) -> FC:
             "--transition",
             "-t",
             type=click.Choice(["smart", "cut", "crossfade", "dip", "none"]),
-            default="smart",
+            default=None,
             callback=_retired_transition,
-            help="How shots join (default: smart: cuts inside a moment, fades between moments, "
-            "dips to the fade colour at chapters; none is deprecated, use cut)",
+            help="How shots join: smart cuts inside a moment, fades between moments and dips to "
+            "the fade colour at chapters (default: config value; with nothing written there, "
+            "straight cuts and a few drawn joins when effects are on, smart when they are off; "
+            "none is deprecated, use cut)",
         ),
         click.option(
             "--resolution",

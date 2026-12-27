@@ -8,7 +8,7 @@ import shutil
 import subprocess
 import threading
 from collections.abc import Callable, Generator, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -20,6 +20,7 @@ from immich_memories.processing.clip_caption import (
     timeline_captions,
 )
 from immich_memories.processing.clip_encoder import encoder_args_for_plan
+from immich_memories.processing.drawn_joins import PlayedJoin, played_join
 from immich_memories.processing.encoding_plan import (
     EncodingPlan,
     HdrTransfer,
@@ -32,7 +33,9 @@ from immich_memories.processing.ffmpeg_runner import drain_stderr_tail
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import apply_hardware_encode
 from immich_memories.processing.hdr_utilities import get_colorspace_filter
+from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
 from immich_memories.processing.join_policy import CUT, DIP, edge_frames, overlap_frames
+from immich_memories.processing.join_spares import Spare, joins_on_cuts, spare_frames
 from immich_memories.processing.memory_budget import assembly_frame_read_ahead
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.render_control import (
@@ -462,6 +465,72 @@ def _clip_edges(transitions: list[str], index: int, fade_frames: int) -> tuple[i
     )
 
 
+# Frames of the joins' rate a caption takes to go before a drawn join, and to come back after it.
+_CAPTION_FADE = 8
+
+
+@dataclass(frozen=True, slots=True)
+class _FilmJoins:
+    """The film's drawn joins, and what each clip shows and says around its own."""
+
+    played: list[PlayedJoin | None]
+    # Per clip: the pictures it needs past its own, when its caption shows, and how it fades.
+    spares: list[Spare]
+    windows: list[tuple[int, int] | None]
+    fades: list[tuple[int, int]]
+
+    @classmethod
+    def of(
+        cls, clips: list, transitions: list[str], fade_frames: int, canvas: Canvas, fps: int
+    ) -> _FilmJoins:
+        played = [
+            None if join is None else played_join(join, canvas)
+            for join in joins_on_cuts(clips, transitions, fps, fade_frames)
+        ]
+        around = [(0, 0) if join is None else (join.before, join.after) for join in played]
+        under = list(zip([0, *(b for _, b in around)], [*(a for a, _ in around), 0], strict=True))
+        fade = round(_CAPTION_FADE * fps / JOIN_RATE)
+        return cls(
+            played,
+            spare_frames(around),
+            caption_frame_windows(clips, transitions, fps, fade_frames, under),
+            [(fade if opening else 0, fade if closing else 0) for opening, closing in under],
+        )
+
+    def after(self, clip_idx: int) -> PlayedJoin | None:
+        return self.played[clip_idx] if clip_idx < len(self.played) else None
+
+    def held_back(self, clip_idx: int, overlap: int) -> int:
+        """The clip's last own frames, which play under what follows it and not before."""
+        join = self.after(clip_idx)
+        return overlap if join is None else join.before
+
+    def around_clip(self, clip_idx: int) -> dict[str, Any]:
+        """What the clip's decoder has to know. Its caption counts from the first picture the
+        decoder gives, which is a spare one when a join opens the clip."""
+        window, spare = self.windows[clip_idx], self.spares[clip_idx]
+        return {
+            "spare": spare,
+            "caption_window": window and (window[0] + spare.before, window[1] + spare.before),
+            "caption_fades": self.fades[clip_idx],
+        }
+
+
+def _emit_shared(
+    blender: FrameBlender,
+    active: Generator[np.ndarray, None, str | None],
+    following: Generator[np.ndarray, None, str | None],
+    join: PlayedJoin | None,
+    overlap: int,
+) -> int:
+    """Write the frames two clips share; how many of the second one's own they were."""
+    if join is None:
+        blender.emit_crossfade(active, following, overlap)
+        return overlap
+    blender.emit_join(active, following, join)
+    return join.after
+
+
 def _encode_clip_sequence(
     clips: list,
     transitions: list[str],
@@ -489,7 +558,8 @@ def _encode_clip_sequence(
     clip_captions: list[ClipCaption | None] = (
         list(captions) if captions is not None else [None] * len(clips)
     )
-    caption_windows = caption_frame_windows(clips, transitions, fps, fade_frames)
+    canvas = Canvas(width, height, fps, hdr_type is not None and pipe_format == "p010le", hdr_type)
+    joins = _FilmJoins.of(clips, transitions, fade_frames, canvas, fps)
 
     def decoder_for(clip_idx: int) -> Generator[np.ndarray, None, str | None]:
         frames = make_decoder(
@@ -505,7 +575,7 @@ def _encode_clip_sequence(
             scale_mode,
             hdr_type,
             audio_work_dir=audio_work_dir,
-            caption_window=caption_windows[clip_idx],
+            **joins.around_clip(clip_idx),
             probe_cache=probe_cache,
             planar_sdr=True,
             hdr_pipe_format=pipe_format,
@@ -529,22 +599,21 @@ def _encode_clip_sequence(
 
             name = f"clip {clip_idx} ({clip.path.name})"
             dip_in, dip_out, overlap = _clip_edges(transitions, clip_idx, fade_frames)
-            body_frames = int(clip.duration * fps) - skip_frames - overlap - dip_in - dip_out
+            join = joins.after(clip_idx)
+            shared = joins.held_back(clip_idx, overlap)
+            body_frames = int(clip.duration * fps) - skip_frames - shared - dip_in - dip_out
 
             blender.emit_dip(active_iter, dip_in, rising=True, clip=name)
             blender.emit_body(active_iter, body_frames, clip=name)
             blender.emit_dip(active_iter, dip_out, rising=False, clip=name)
 
-            if overlap and clip_idx + 1 < len(clips):
-                next_iter = decoder_for(clip_idx + 1)
-                blender.emit_crossfade(active_iter, next_iter, overlap)
-                active_iter.close()
-                active_iter = next_iter
-                skip_frames = overlap
-            else:
-                active_iter.close()
-                active_iter = None
-                skip_frames = 0
+            following = None
+            skip_frames = 0
+            if (overlap or join) and clip_idx + 1 < len(clips):
+                following = decoder_for(clip_idx + 1)
+                skip_frames = _emit_shared(blender, active_iter, following, join, overlap)
+            active_iter.close()
+            active_iter = following
 
     return blender.frames_written
 

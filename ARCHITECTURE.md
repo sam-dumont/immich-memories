@@ -575,8 +575,9 @@ these helper modules:
   plan the cut kept, less what the settings switched off since, on the shots that reached assembly:
   a unit that no longer fits or can't be drawn plays its own shots, the others stay. The music is
   made for the film the plan makes (`planned_units`), and the beat pass draws each unit again at the
-  length and moments the song gives it. It draws no effect yet, so every film is its plain shots;
-  a missing or damaged plan and a render worker give the same film
+  length and moments the song gives it. A planned join goes to the assembler on the clip before it
+  (`AssemblyClip.drawn_join`). A missing or damaged plan and a render worker give the film of
+  plain shots
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
 - `generate_shot_layout.py`: the run's shared slots (#2468), as selection decided and recorded them on
   each shot's `EditorialSelection.slot` (decided here only for a cut without them), laid out before preparation
@@ -636,7 +637,7 @@ module outside a stage imports only the modules that stage lists in its `__all__
 | Stage | What it does | Entry modules |
 |---|---|---|
 | `runtime` | Composition: `SmartPipeline`, `build_smart_pipeline`, the production ports and backend | `smart_pipeline`, `composition`, `plan` |
-| `dynamic` | The step after selection: a settled cut becomes a plan of units; empty so far | `step`, `units`, `fit` |
+| `dynamic` | The step after selection: a settled cut becomes a plan of units, today joins drawn between two shots | `step`, `units`, `fit` |
 | `structure` | The structure planner and the passes a settled cut goes through | `planner`, `finishing`, `cut_invariants` |
 | `polish` | The thin model layer over a rules draft | `layer`, `block_votes` |
 | `selection` | Funded stories become admitted carriers: votes, standing, look-alikes, depth, trim | `story_planner`, `picture_admission` |
@@ -744,14 +745,16 @@ src/immich_memories/
 │   │   ├── smart_pipeline.py   # SmartPipeline: run_editorial_source() is the production entry
 │   │   ├── source_route.py     # Metadata demand and exact render projection for the production editorial route.
 │   │   └── workprint.py        # Conserved chronological workprint for the production Structure pass.
-│   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run) over the settled cut. Off by default (`effects.enabled`), and no effect exists yet.
+│   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run) over the settled cut. Off by default (`effects.enabled`)
 │   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
 │   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
 │   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
+│   │   ├── looks.py            # What a join reads off a picture: its shape, faces, light and detail, and whether something goes on
 │   │   ├── rules.py            # Cards, dates and least times a unit must respect
 │   │   ├── saved.py            # The plan in the run folder: dynamic-plan.private.json
+│   │   ├── shared_joins.py     # The maker of joins: which cuts get one, of which kind, and how each differs from the last
 │   │   ├── step.py             # DynamicStep: unit makers over a settled cut, the film's seed, the settings that switch them
 │   │   ├── timing.py           # The planned beat, and how much longer a film may run for its groups
 │   │   └── units.py            # DynamicPlan and its format, `dynamic-plan-v1`
@@ -1070,6 +1073,13 @@ src/immich_memories/
 │   ├── video_assembler.py      # VideoAssembler (composes 5 services)
 │   ├── assembly_engine.py      # AssemblyEngine: strategy-based multi-clip assembly
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
+│   ├── drawn_joins.py          # the joins drawn from two pictures: their names and how many frames each plays around its cut
+│   ├── join_drawings.py        # what each join draws, frame by frame
+│   ├── join_motion.py          # how the joins ease and move
+│   ├── join_canvas.py          # moving, blurring and masking raw frames for them
+│   ├── join_spares.py          # the pictures a shot needs past its cut, so a join takes no time
+│   ├── join_geometry.py        # where a face is once the film framed its picture, and a corner free of faces
+│   ├── frame_planes.py         # a raw frame's planes in any of the assembler's layouts
 │   ├── beat_cuts.py            # joins moved onto the music's beat
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
 │   ├── drawn_file.py           # whether a file just drawn plays for as long as it says

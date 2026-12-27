@@ -15,17 +15,22 @@ colour wash and a dip would hold the screen on the fade colour before it.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from itertools import pairwise, starmap
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.corpus.moment_grouping import (
     MOMENT_RADIUS_METRES,
     MOMENT_WINDOW_MINUTES,
     metres_between,
 )
+from immich_memories.config.unsupported import say_once
+
+if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
 
 CUT = "cut"
 FADE = "fade"
@@ -42,6 +47,29 @@ _CHAPTER_CARDS = ("month_divider_", "year_divider_", "location_")
 _DAWN = datetime.min.replace(tzinfo=UTC)
 # A long fade that does not fit tries a plain one before it becomes a cut.
 _SHORTER = {LONG_FADE: FADE, FADE: CUT, DIP: CUT}
+
+
+def film_mode(asked: str | None, config: Config) -> str:
+    """How a new film joins its shots: as asked, or as the settings say.
+
+    A film with effects cuts straight where nobody chose anything: its own joins stand on
+    cuts, and so does its beat. A film without them reads its joins from the shots, and so
+    does one whose `smart` somebody wrote down (a flag, the environment, the config file or a
+    saved setting): that word keeps the meaning it had when they wrote it.
+    """
+    defaults = config.defaults
+    if asked is not None:
+        return asked
+    drawn = config.effects.enabled and not config.render.enabled
+    if drawn and "transition" not in defaults.model_fields_set:
+        return CUT
+    if drawn and defaults.transition == "smart":
+        say_once(
+            "Your settings say `defaults.transition: smart`, so this film fades between moments "
+            "and gets no drawn joins. Remove that setting for straight cuts and drawn joins.",
+            level=logging.INFO,
+        )
+    return str(defaults.transition)
 
 
 def edge_frames(kind: str, fade_frames: int) -> int:

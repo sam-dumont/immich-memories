@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
@@ -188,7 +188,9 @@ def _escape(text: str) -> str:
     return stripped
 
 
-def _overlay(label: str, text: str, style: CaptionStyle, x: int, y: int, window: str) -> str:
+def _overlay(
+    label: str, text: str, style: CaptionStyle, x: int, y: int, window: str, fade: str = ""
+) -> str:
     """An `overlay` of the caption's image, as a piece of the decoder's filter chain.
 
     The chain is joined with commas, so this closes it into a labelled pad,
@@ -202,7 +204,7 @@ def _overlay(label: str, text: str, style: CaptionStyle, x: int, y: int, window:
     """
     path, dx, dy = render_caption(text, style)
     return (
-        f"null[{label}_frame];movie={filter_path(path)},scale=out_range=tv,setparams=range=tv[{label}_text];"
+        f"null[{label}_frame];movie={filter_path(path)},scale=out_range=tv,setparams=range=tv{fade}[{label}_text];"
         f"[{label}_frame][{label}_text]overlay=x={x + dx}:y={y + dy}{window}"
     )
 
@@ -216,6 +218,8 @@ def caption_filters(
     font_path: str | None = None,
     frame_window: tuple[int, int] | None = None,
     drawtext: bool = True,
+    fades: tuple[int, int] = (0, 0),
+    fps: int = 30,
 ) -> list[str]:
     """FFmpeg drawtext filters: the place top-left, the date bottom-right (a stacked
     caption puts the place over the date).
@@ -230,11 +234,13 @@ def caption_filters(
     font_size = max(12, round(short_side * _FONT_RATIO))
     inset = round(short_side * _MARGIN_RATIO)
     line = round(font_size * 1.05)
-    window = ""
+    window = fade = image_fade = ""
     if frame_window is not None:
         start, end = frame_window
         window = f":enable='gte(n,{start})*lt(n,{end})'"
-    pen = _Pen(font_path, is_hdr, drawtext, window)
+        fade = _fade(start, end, *fades)
+        image_fade = _image_fade(start, end, *fades, fps)
+    pen = _Pen(font_path, is_hdr, drawtext, window, fade, image_fade)
     place = display_upper(caption.place)
     place_size = font_size
     if font_path and place and Path(font_path).is_file():
@@ -267,6 +273,31 @@ def caption_filters(
     return filters
 
 
+def _fade(start: int, end: int, rising: int, falling: int) -> str:
+    """drawtext's opacity for a caption that comes up over its first frames and goes over its last."""
+    shares = []
+    if rising > 1:
+        shares.append(f"clip((n-{start})/{rising},0,1)")
+    if falling > 1:
+        shares.append(f"clip(({end - 1}-n)/{falling - 1},0,1)")
+    if not shares:
+        return ""
+    return f":alpha='{shares[0] if len(shares) == 1 else f'min({shares[0]},{shares[1]})'}'"
+
+
+def _image_fade(start: int, end: int, rising: int, falling: int, fps: int) -> str:
+    """The same for a caption drawn as an image: one picture, so it is repeated on the film's own
+    frames for as long as it shows, and its opacity follows them."""
+    steps = []
+    if rising > 1:
+        steps.append(f"fade=t=in:s={start}:n={rising}:alpha=1")
+    if falling > 1:
+        steps.append(f"fade=t=out:s={max(start, end - falling)}:n={falling}:alpha=1")
+    if not steps:
+        return ""
+    return "," + ",".join([f"loop=loop={end}:size=1,settb=1/{fps},setpts=N", *steps])
+
+
 @dataclass(frozen=True)
 class _Pen:
     """How this clip's captions are drawn: drawtext where it can, an image where it cannot."""
@@ -275,6 +306,8 @@ class _Pen:
     is_hdr: bool
     drawtext: bool
     window: str
+    fade: str = ""
+    image_fade: str = ""
 
     def draw(
         self,
@@ -288,10 +321,10 @@ class _Pen:
         if self.font_path and self._as_image(text):
             style = _style(self.font_path, size, self.is_hdr)
             x, y = image_at(style)
-            return _overlay(label, text, style, x, y, self.window)
+            return _overlay(label, text, style, x, y, self.window, self.image_fade)
         if not text or not self.drawtext:
             return None
-        options = _drawtext_options(size, self.is_hdr, self.font_path) + self.window
+        options = _drawtext_options(size, self.is_hdr, self.font_path) + self.window + self.fade
         return f"drawtext=text='{_escape(text)}'{options}:x={drawn_at[0]}:y={drawn_at[1]}"
 
     def _as_image(self, text: str) -> bool:
@@ -361,20 +394,26 @@ def caption_font_path() -> str | None:
 
 
 def caption_frame_windows(
-    clips: list, transitions: list[str], fps: int, fade_frames: int
+    clips: list,
+    transitions: list[str],
+    fps: int,
+    fade_frames: int,
+    under_joins: Sequence[tuple[int, int]] | None = None,
 ) -> list[tuple[int, int] | None]:
     """Keep burnt-in captions out of both sides of each dissolve and dip.
 
     A clip too short to hold a body between its fades gets no window at all.
     The alternative is a window FFmpeg can never satisfy, which drops that
-    clip's caption silently.
+    clip's caption silently. `under_joins` has the frames a drawn join takes from each clip's
+    own start and end.
     """
     windows: list[tuple[int, int] | None] = []
-    for clip, incoming, outgoing in zip(
-        clips, ["cut", *transitions], [*transitions, "cut"], strict=True
+    joined = under_joins or [(0, 0)] * len(clips)
+    for clip, incoming, outgoing, (opening, closing) in zip(
+        clips, ["cut", *transitions], [*transitions, "cut"], joined, strict=True
     ):
-        start = edge_frames(incoming, fade_frames)
-        end = int(clip.duration * fps) - edge_frames(outgoing, fade_frames)
+        start = max(opening, edge_frames(incoming, fade_frames))
+        end = int(clip.duration * fps) - max(closing, edge_frames(outgoing, fade_frames))
         timing = getattr(clip, "slot_timing", None)
         if timing is not None:
             landed = timing.landed

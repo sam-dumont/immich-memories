@@ -34,6 +34,24 @@ in `config.yaml`). That checks at most once a day, shows a banner you can dismis
 line to the run log. It is off by default because it is a call to GitHub; the
 [request](../reference/privacy-egress.md#update-check) carries nothing about your install.
 
+## To 1.3.0
+
+1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
+What follows says what they change; until you turn them on, your films stay as they are.
+
+### With effects, shots cut straight and a few joins are drawn
+
+With effects on, a film whose transition nobody chose now cuts straight from
+shot to shot instead of fading between moments and days. About every 18 seconds a join is drawn from the
+two pictures ([Joins made of the two pictures](../../make/titles-maps-music.md#joins-made-of-the-two-pictures)).
+To keep the fades, set `defaults.transition: smart`. A cut made without effects renders as it did.
+
+A transition you wrote yourself keeps its meaning, in the config file, the environment, the saved
+settings or as `--transition`. That goes for `smart` too: if your config file says
+`transition: smart`, your films keep their fades and get no drawn joins, and the log says so.
+Versions before 1.0 wrote every default into `config.yaml`, so that line may be there without you
+having typed it. Delete it to get the straight cuts and the new joins.
+
 ## From 1.1 to 1.2.0
 
 ### Back up the store first: 1.1 can't open it afterwards

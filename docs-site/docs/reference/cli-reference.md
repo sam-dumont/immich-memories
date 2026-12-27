@@ -336,7 +336,7 @@ immich-memories generate [OPTIONS]
 | `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | auto | Output orientation (auto: the one the cut's pictures fill more of) |
 | `--scale-mode`, `-s` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config, else blur) |
 | `--fade-color` | choice: `white` \| `black` | - | Opening and closing title fade (default: title_screens.fade_color) |
-| `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | smart | How shots join (default: smart: cuts inside a moment, fades between moments, dips to the fade colour at chapters; none is deprecated, use cut) |
+| `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | - | How shots join: smart cuts inside a moment, fades between moments and dips to the fade colour at chapters (default: config value; with nothing written there, straight cuts and a few drawn joins when effects are on, smart when they are off; none is deprecated, use cut) |
 | `--resolution`, `-r` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: config value, 'auto' to match source clips) |
 | `--music-volume` | float | 0.5 | Music volume 0.0-1.0 (default: 0.5) |
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override (default: config value) |

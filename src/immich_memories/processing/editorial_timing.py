@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.processing.assembly_config import TitleScreenSettings
+from immich_memories.processing.join_policy import film_mode
 from immich_memories.processing.timeline_budget import (
     TimelinePlan,
     finalize_selected_timeline,
@@ -190,7 +191,7 @@ def build_editorial_timing_policy(
             memory_preset_params=memory_preset_params or {},
             target_duration_seconds=target_seconds,
             map_seconds=map_seconds,
-            transition=config.defaults.transition if transition is None else transition,
+            transition=film_mode(transition, config),
             transition_duration=(
                 config.defaults.transition_duration
                 if transition_duration is None

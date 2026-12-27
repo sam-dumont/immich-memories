@@ -514,7 +514,13 @@ def test_streaming_decoder_builds_plan_targeted_hlg_to_sdr_chain() -> None:
 
     from immich_memories.processing.streaming_frame_decoder import make_decoder
 
-    clip = MagicMock(path=Path("hlg.mp4"), is_title_screen=False, rotation_override=None)
+    clip = MagicMock(
+        path=Path("hlg.mp4"),
+        is_title_screen=False,
+        rotation_override=None,
+        head_reach=0.0,
+        tail_reach=0.0,
+    )
     ctx = MagicMock(
         hdr_type="sdr",
         pix_fmt="yuv420p",

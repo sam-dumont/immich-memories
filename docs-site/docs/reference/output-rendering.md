@@ -27,7 +27,9 @@ camera roll:
   for its last second meanwhile, so a video keeps moving and its sound runs to its end. Every film
   keeps its ending; a short film squeezes it to 2 s rather than dropping it.
 
-Under the default `smart` transition, a divider, a location card or a map move is entered and left
+With effects on and no transition chosen, shots cut straight, and a few joins are drawn from the
+two pictures ([Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures)).
+The rest of this part is `smart`: chosen by you, or the default without effects. A divider, a location card or a map move is entered and left
 with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
 length, the card fades up from it, and the reverse on the way out. A card going into a shared
 slot (shots side by side) fades into it instead, since the slot opens on its own colour wash. A

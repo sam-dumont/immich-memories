@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import chain, pairwise
 from types import MappingProxyType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS, NOMINAL_STILL_SECONDS
 from immich_memories.analysis.film.material import LONGEST_STILL_SECONDS
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
+
+if TYPE_CHECKING:
+    from immich_memories.analysis.dynamic.looks import ShotLook
 
 __all__ = ["CutShot", "SettledCut", "join_overlaps", "longest_photo", "read_only"]
 
@@ -64,6 +67,10 @@ class CutShot:
     facts: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
 
 
+def _unseen(_asset_id: str) -> None:
+    return None
+
+
 def _on_screen(screens: Sequence[tuple[CutShot, ...]]) -> float:
     return sum(max(s.seconds for s in screen) - screen[-1].overlap_after for screen in screens)
 
@@ -77,12 +84,16 @@ class SettledCut:
     shortest_photo: float = MIN_CARRIER_SECONDS
     # Seconds one more shot overlaps its neighbours by, when every join of the film fades.
     overlap_of_one_more: float = 0.0
+    # Somebody chose `smart`: how the shots join is read from the shots, and nothing is drawn.
+    smart_joins: bool = False
     seed: int = 0
     beat_seconds: float = 0.0
     # Shots and extra pictures the makers before this one already used.
     taken: frozenset[str] = frozenset()
     # The photos that may move into a group and the extra pictures around them, still free.
     material: GroupMaterial = GroupMaterial()
+    # What a shot looks like, read when a maker asks; None when nobody can say.
+    look: Callable[[str], ShotLook | None] = field(default=_unseen, compare=False)
 
     def screens(self) -> list[tuple[CutShot, ...]]:
         """The shots by what is on screen: neighbours that share a slot are one screen."""
