@@ -7,6 +7,7 @@ tests rather than in CI's unit tier.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any, cast
 
@@ -39,7 +40,10 @@ SCRIPTS = {
     "georgian": "თბილისი",
     "ethiopic": "አዲስ አበባ",
 }
-_CACHE = Path.home() / ".cache" / "immich-memories-tests" / "noto"
+_CACHE = Path(
+    os.environ.get("IMMICH_TEST_SCRIPT_FONTS")
+    or Path.home() / ".cache" / "immich-memories-tests" / "noto"
+)
 
 
 @pytest.fixture(scope="module", autouse=True)

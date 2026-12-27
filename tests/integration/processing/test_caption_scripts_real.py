@@ -9,6 +9,7 @@ font draws as its missing-glyph shape.
 
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -103,7 +104,10 @@ def test_a_greek_date_sits_on_the_line_a_drawtext_date_does(grey_clip: Path) -> 
 
 @pytest.fixture
 def script_fonts(monkeypatch: pytest.MonkeyPatch) -> None:
-    cache = Path.home() / ".cache" / "immich-memories-tests" / "noto"
+    cache = Path(
+        os.environ.get("IMMICH_TEST_SCRIPT_FONTS")
+        or Path.home() / ".cache" / "immich-memories-tests" / "noto"
+    )
     monkeypatch.setenv("IMMICH_MEMORIES_FONTS_DIR", str(cache))
     if not installed_script_fonts(bold=True):
         try:

@@ -47,7 +47,16 @@ re-runs the pipeline `pipeline` already covers and is the slowest in the tree; `
 the demucs and ACE-Step packages; and `automation`, which has no dedicated make target. For that
 suite only, use `uv run pytest -m integration tests/integration/automation`. The marker override
 is required: pytest's default options exclude integration tests. This command reads your configured
-Immich library and uses your real app home, so it needs the same setup as the other integration suites.
+Immich library and uses your real app home.
+
+An integration run gets a throwaway home like the unit suite does, so it can't write into your
+`~/.immich-memories`. Downloads such as models and script fonts stay in their usual folders. Two kinds of
+run differ: a launcher that sets `HOME` itself keeps it (the Immich gates do), and the files listed in
+`tests/home_seal.py` see your own home, because they find your Immich in its config. A new suite that
+needs your home goes on that list, with the reason.
+
+Every run is in English, whatever your shell or your Mac is set to. A test about another language sets
+it itself.
 
 ## Feature tests
 

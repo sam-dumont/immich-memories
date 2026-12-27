@@ -27,7 +27,7 @@ from immich_memories.config import loader as config_loader
 from immich_memories.config.loader import Config
 
 # `make hook-tests` hides the packages CI's unit job lacks, so importorskip skips as in CI (#2742).
-from tests import ci_parity
+from tests import ci_parity, home_seal
 
 # CI's unit shards collect only their own files (`--shard-files`, tests/shard_files.py).
 from tests.shard_files import pytest_addoption, pytest_ignore_collect  # noqa: F401
@@ -70,8 +70,8 @@ _HARNESS_ENV_PREFIXES = tuple(
     f"IMMICH_MEMORIES_{name}"
     for name in ("TEST_", "E2E_", "CONTAINER_", "PARITY_", "PROFILE_", "PRIVATE_TERMS")
 )
-# Runs whose subject is the real world (a live Immich, the built image) keep the environment
-# they were launched with: their jobs point HOME at a seeded home on purpose.
+# Runs whose subject is the real world (a live Immich, the built image) may reach other hosts.
+# Which home they get is `tests/home_seal.py`'s to say.
 _REAL_WORLD_MARKERS = ("integration", "container")
 # Tools that keep their downloads under HOME; a moved HOME must still find them.
 _HOME_CACHES = {
@@ -91,8 +91,11 @@ def pytest_configure(config: pytest.Config) -> None:
     _TEST_ROOT = Path(tempfile.mkdtemp(prefix="immich-memories-pytest-"))
     sealed = not _selects_the_real_world(config.option.markexpr)
 
+    _speak_english()
     if sealed:
         _leave_the_accounts_home(_TEST_ROOT / "home")
+    else:
+        _choose_the_integration_home(config)
     for key, relative in _TEST_ENV_KEYS.items():
         _ORIGINAL_TEST_ENV[key] = os.environ.get(key)
         os.environ[key] = str(_TEST_ROOT / relative)
@@ -106,12 +109,61 @@ def pytest_configure(config: pytest.Config) -> None:
     _refuse_a_literal_tilde_path()
     if sealed:
         _refuse_the_accounts_config()
-        _refuse_any_file_under_the_accounts_data()
         _refuse_outside_connections()
+    # In every run: `no_account_file_opened` leaves out the files that need the account.
+    _refuse_any_file_under_the_accounts_data()
+
+
+def _speak_english() -> None:
+    """Give every run, and the processes its tests start, one language.
+
+    The app takes its language from these variables, and from macOS when there are none: about 90
+    tests failed for whoever ran them from a background job on a Mac that isn't in English. Only
+    LANG is set, the one the others go before, so a test that wants another language sets any.
+    """
+    for key in list(os.environ):
+        if key == "LANGUAGE" or key.startswith("LC_"):
+            _swap_env(key, None)
+    _swap_env("LANG", "en_US.UTF-8")
+
+
+_IN_THE_ACCOUNTS_HOME = False
+
+
+def _choose_the_integration_home(config: pytest.Config) -> None:
+    """Leave the account's home, unless the launcher did or a selected file needs it."""
+    global _IN_THE_ACCOUNTS_HOME
+    account, home = _account_home(), Path.home().resolve()
+    selected = home_seal.selected_paths(config.args, config.invocation_params.dir)
+    _IN_THE_ACCOUNTS_HOME = home_seal.stays_in_the_accounts_home(selected, home, account)
+    if home != account or _IN_THE_ACCOUNTS_HOME:
+        return
+    for key, value in home_seal.download_folders(account).items():
+        _swap_env(key, value)
+    assert _TEST_ROOT is not None
+    _leave_the_accounts_home(_TEST_ROOT / "home")
+
+
+@pytest.fixture(autouse=True, scope="module")
+def a_home_of_its_own(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Iterator[None]:
+    """A throwaway home for each module that doesn't need the account's, in a run that kept it."""
+    if not _IN_THE_ACCOUNTS_HOME or home_seal.needs_the_account(request.path):
+        yield
+        return
+    with pytest.MonkeyPatch.context() as patch:
+        for key, value in home_seal.download_folders(_account_home()).items():
+            patch.setenv(key, value)
+        for key, value in home_seal.home_variables(tmp_path_factory.mktemp("home")).items():
+            patch.setenv(key, value)
+        for key in _product_settings(os.environ):
+            patch.delenv(key)
+        yield
 
 
 def _selects_the_real_world(markexpr: str) -> bool:
-    """Whether this run's `-m` can select an integration or container test.
+    """Whether this run's `-m` can select an integration or container test, and so the network.
 
     Decided once for the run, before any conftest imports: the Immich gate reads its config
     at import time, which a per-test fixture comes too late to hand back. The unit suite's
@@ -150,15 +202,8 @@ def _leave_the_accounts_home(home: Path) -> None:
             if found is not None:
                 _swap_env(key, str(found))
     home.mkdir(parents=True)
-    _swap_env("HOME", str(home))
-    _swap_env("USERPROFILE", str(home))
-    for key, relative in (
-        ("XDG_CONFIG_HOME", ".config"),
-        ("XDG_CACHE_HOME", ".cache"),
-        ("XDG_DATA_HOME", ".local/share"),
-        ("XDG_STATE_HOME", ".local/state"),
-    ):
-        _swap_env(key, str(home / relative))
+    for key, value in home_seal.home_variables(home).items():
+        _swap_env(key, value)
     for key in _product_settings(os.environ):
         _swap_env(key, None)
 
@@ -320,11 +365,11 @@ def _refuse_any_file_under_the_accounts_data() -> None:
 
 
 @pytest.fixture(autouse=True)
-def no_account_file_opened() -> Iterator[None]:
+def no_account_file_opened(request: pytest.FixtureRequest) -> Iterator[None]:
     """Fail the test that opened a file under the developer's own ~/.immich-memories."""
     _ACCOUNT_FILE_OPENS.clear()
     yield
-    if _ACCOUNT_FILE_OPENS:
+    if _ACCOUNT_FILE_OPENS and not home_seal.needs_the_account(request.path):
         opened = sorted(set(_ACCOUNT_FILE_OPENS))
         _ACCOUNT_FILE_OPENS.clear()
         pytest.fail(f"this test opened files under the developer's own data: {opened}")

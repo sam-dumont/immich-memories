@@ -205,7 +205,6 @@
     "tests/integration/processing/test_scaling_real.py": 0.0,
     "tests/integration/processing/test_source_preparation.py": 0.0,
     "tests/integration/processing/test_system_info_real.py": 0.0,
-    "tests/integration/test_real_world_environment.py": 0.0,
     "tests/integration/titles/test_animated_bg_real.py": 0.0,
     "tests/integration/titles/test_animated_deblur_cost.py": 0.0,
     "tests/integration/titles/test_colors_real.py": 0.0,

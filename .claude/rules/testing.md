@@ -60,10 +60,15 @@ one rejected. To catch that class of bug:
 
 ## Sealed runs
 
-The suite moves `HOME` and the store to a throwaway directory only when its `-m` expression excludes
-integration tests; the default addopts do. Run pytest with the default addopts or through a `make`
-target. An `-m` that selects integration keeps the real home, which is right only for the
-integration targets. A test that writes under `Path.home()` asserts it is sealed before writing.
+The suite moves `HOME` and the store to a throwaway directory, for integration runs too. Run pytest
+with the default addopts or through a `make` target. Only the files named in `tests/home_seal.py`
+see the real home, because they need something of the account's. To add one, name it there with the
+reason. A launcher that sets `HOME` itself, as the Immich gates do, keeps it. A test that writes
+under `Path.home()` asserts it is sealed before writing.
+
+The suite and the processes it starts run in English on every machine: `tests/conftest.py` sets `LANG`
+and drops the shell's other language variables. A test about another language sets one itself. A child
+process given an environment of its own needs `LANG` in it.
 
 ## Parallel runs
 
