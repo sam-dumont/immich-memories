@@ -8,6 +8,7 @@ import pytest
 
 from immich_memories.analysis.film.contract import StructurePlannerPorts
 from immich_memories.analysis.selection.repeat_exemptions import repeat_may_be_refused
+from immich_memories.analysis.selection.unused_reasons import REPEAT
 from immich_memories.analysis.stories.rule_reader import NoModelJudge, RuleStructureReader
 from immich_memories.analysis.structure.planner import plan_structure
 from immich_memories.planning.event_shots import own_pictures
@@ -72,6 +73,12 @@ def test_the_same_picture_starred_twice_is_shown_once(tmp_path):
     plan = _plan(tmp_path, looks=LOOKS[:1], starred=lambda _a: True)
 
     assert len(_shown(plan)) == 3
+
+
+def test_a_starred_repeat_is_said_to_repeat_a_picture_of_the_film(tmp_path):
+    plan = _plan(tmp_path, looks=LOOKS[:1], starred=lambda _a: True)
+
+    assert set(plan["left_out"].values()) == {REPEAT}
 
 
 def test_the_same_picture_is_not_added_again_when_only_its_look_says_so(tmp_path):

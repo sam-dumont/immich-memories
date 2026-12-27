@@ -41,6 +41,13 @@ def unused_reasons(
     refusals = {str(row["asset_id"]): CROWDED if "crowds" in row else REPEAT for row in refused}
     refusals |= {str(row["asset_id"]): REPEAT for row in depth_refused}
     standing = set(failed_standing) | set(context_rejected)
+    # Starred photos marked as one picture (`own_pictures`): one of them in the film shows them all.
+    shown = {
+        unit.get("own_picture")
+        for units in story_units.values()
+        for unit in units
+        if unit["asset_id"] in carried
+    } - {None}
     reasons: dict[str, str] = {}
     for story in stories:
         key = story["key"]
@@ -53,6 +60,7 @@ def unused_reasons(
             sibling = choice is not None and any(a in carried for a in choice.members)
             reasons[asset] = (
                 refusals.get(asset)
+                or (REPEAT if unit.get("own_picture") in shown else None)
                 or (NOT_STANDING if asset in standing else None)
                 or _by_the_plan(story, sibling=sibling, film_full=film_full)
             )

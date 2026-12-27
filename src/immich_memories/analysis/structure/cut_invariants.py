@@ -157,15 +157,25 @@ def _family_without_a_shot(cut: FinishedCut) -> list[Violation]:
     return out
 
 
-def _favourites_passed_over(cut: FinishedCut) -> list[Violation]:
-    by_moment: dict[Any, list[Mapping[str, Any]]] = {}
-    for unit in cut.units.values():
-        by_moment.setdefault(unit.get("moment"), []).append(unit)
+def _represented(cut: FinishedCut) -> set[str]:
+    """The pictures the film shows, themselves or through another one of the same picture."""
     shown = cut.shows()
     # A keeper may itself be collapsed in a later review. Only chains rooted
     # in an actually shown picture count; missing keepers and cycles do not.
     while represented := {a for a, keeper in cut.collapsed_into.items() if keeper in shown} - shown:
         shown.update(represented)
+    # Starred photos marked as one picture (`own_pictures`) are shown by the one in the film.
+    own = {a: u["own_picture"] for a, u in cut.units.items() if u.get("own_picture") is not None}
+    pictures = {own[a] for a in shown & own.keys()}
+    shown.update(a for a, picture in own.items() if picture in pictures)
+    return shown
+
+
+def _favourites_passed_over(cut: FinishedCut) -> list[Violation]:
+    by_moment: dict[Any, list[Mapping[str, Any]]] = {}
+    for unit in cut.units.values():
+        by_moment.setdefault(unit.get("moment"), []).append(unit)
+    shown = _represented(cut)
     out = []
     for c in cut.carriers:
         if c.get("favourite") or c["asset_id"] in cut.owner_required or c.get("moment") is None:

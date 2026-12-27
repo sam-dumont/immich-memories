@@ -98,6 +98,27 @@ def test_a_favourite_collapsed_into_its_starred_twin_is_shown_by_the_twin():
     assert cut_violations(cut) == []
 
 
+@pytest.mark.parametrize(
+    ("twin_shown", "broken"),
+    [(True, []), (False, [("favourite_wins_its_moment", "plain", "draft")])],
+)
+def test_a_starred_repeat_is_shown_by_the_starred_photo_of_the_same_picture(twin_shown, broken):
+    """The planner marks both as one picture; nothing has to collapse them for that to count."""
+    star, twin = (
+        _shot(asset_id, moment=moment, favourite=True, members=[asset_id], own_picture="twin")
+        for asset_id, moment in (("star", "M1"), ("twin", "M2"))
+    )
+    plain = _shot("plain", moment="M1", favourite=False, members=["plain"])
+    cut = FinishedCut(
+        carriers=[plain, twin] if twin_shown else [plain],
+        units={"star": star, "plain": plain, "twin": twin},
+        drafted=frozenset({"plain", "twin"}),
+        verdict_of=_shared,
+    )
+
+    assert _broken(cut) == broken
+
+
 @pytest.mark.parametrize("end", ["shown", "missing", "cycle"])
 def test_a_collapsed_favourite_chain_must_end_in_a_shown_keeper(end):
     cut = FinishedCut(
