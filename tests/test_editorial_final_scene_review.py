@@ -27,10 +27,10 @@ PRINTS = {
 }
 
 
-def _carrier(asset_id, *, day, favourite=False, kind="still", story=None, hour=10):
+def _carrier(asset_id, *, day, favourite=False, kind="still", story=None, hour=10, minute=0):
     return {
         "asset_id": asset_id,
-        "taken": f"2024-06-{day:02}T{hour:02}:00:00",
+        "taken": f"2024-06-{day:02}T{hour:02}:{minute:02}:00",
         "favourite": favourite,
         "kind": kind,
         "story_episode": story or f"story-{day}",
@@ -100,11 +100,13 @@ def test_two_starred_moments_of_one_scene_on_different_days_both_stay():
     assert _ids(survivors) == ["path", "beach", "path-again"]
 
 
-def test_two_starred_frames_of_one_scene_on_one_evening_keep_the_one_that_plays():
-    """The stage filmed twice in one evening: the true video beats the Live Photo's clip."""
+def test_two_starred_frames_of_one_scene_in_one_moment_keep_the_one_that_plays():
+    """The stage filmed twice within minutes: the true video beats the Live Photo's clip."""
     cut = [
         _carrier("path", day=4, hour=19, favourite=True, kind="live-motion", story="concert"),
-        _carrier("path-again", day=4, hour=20, favourite=True, kind="video", story="concert"),
+        _carrier(
+            "path-again", day=4, hour=19, minute=6, favourite=True, kind="video", story="concert"
+        ),
         _carrier("beach", day=6),
     ]
 
@@ -366,3 +368,42 @@ def test_a_near_identical_frame_hours_apart_on_one_day_still_collapses_by_its_ha
 
     assert _ids(survivors) == ["path", "beach"]
     assert record["removals"][0]["asset_id"] == "path-again"
+
+
+def test_starred_scenes_of_one_kind_hours_apart_on_one_event_day_all_stay():
+    """A star says the owner wants the picture: it never leaves where a plain one would stay."""
+    cut = [
+        _at("path", hour=9) | {"favourite": True},
+        _at("path-again", hour=13) | {"favourite": True},
+        _at("path-third", hour=16) | {"favourite": True},
+    ]
+
+    survivors, record = _review(cut)
+
+    assert _ids(survivors) == ["path", "path-again", "path-third"]
+    assert record["collapsed_favourites"] == []
+
+
+def test_starred_frames_either_side_of_midnight_are_still_one_moment():
+    cut = [
+        _at("path", hour=23, minute=57) | {"favourite": True},
+        _at("path-again", hour=0, minute=2, day=14) | {"favourite": True},
+        _at("beach", hour=12, day=14),
+    ]
+
+    _, record = _review(cut)
+
+    assert len(record["collapsed_favourites"]) == 1
+
+
+def test_a_starred_copy_somebody_forwarded_that_day_is_still_a_twin():
+    """Its time is when it arrived, so hours apart says nothing about the moment it shows."""
+    cut = [
+        _at("path", hour=9) | {"favourite": True},
+        _at("path-again", hour=20) | {"favourite": True, "forwarded": True},
+        _at("beach", hour=12),
+    ]
+
+    _, record = _review(cut)
+
+    assert len(record["collapsed_favourites"]) == 1

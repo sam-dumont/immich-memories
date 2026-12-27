@@ -62,9 +62,9 @@ SAME_SCENE_SIMILARITY = 0.65
 # How far apart a scene repeat can sit. The named repeats sat three to ten days apart: the same
 # ride taken again the next weekend, the same selfie the week after.
 SCENE_WINDOW_DAYS = 14
-# Two starred frames of one scene this close in time are one moment starred twice (the owner's
-# rule): the same pose in the same place on consecutive days. Further apart, two stars are two
-# moments, however alike they look.
+# Two starred frames of one scene on different days this close in time are one moment starred
+# twice (the owner's rule): the same pose in the same place on consecutive days. Further apart,
+# two stars are two moments, however alike they look. Within one day the moment window decides.
 FAVOURITE_TWIN_DAYS = 2
 
 ScenePrint = Callable[[str], "np.ndarray | None"]
@@ -151,12 +151,12 @@ def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> boo
     """Whether the candidate may be read as a repeat of the keeper's scene.
 
     A star is never refused for a picture the owner did not star, and a frame that plays is
-    never refused for a still. Two starred frames are one scene only within
-    `FAVOURITE_TWIN_DAYS`: further apart the owner starred two moments. Any other pair on one
-    day is read only within one moment (`MOMENT_WINDOW_MINUTES`): a scene print says what KIND
-    of scene a frame shows, and a single-event day is one kind all day long, so stage after
-    stage an evening apart scored 0.68 to 0.78 and five sets of one concert left the film as
-    repeats of a sixth. Pairs on different days are read within the scene window, where every
+    never refused for a still. A pair on one day, starred or not, is read only within one
+    moment (`MOMENT_WINDOW_MINUTES`): a scene print says what KIND of scene a frame shows, and
+    a single-event day is one kind all day long, so stage after stage an evening apart scored
+    0.68 to 0.78 and five sets of one concert left the film as repeats of a sixth. On different
+    days two starred frames are one scene only within `FAVOURITE_TWIN_DAYS`: further apart the
+    owner starred two moments. Any other pair is read within the scene window, where every
     repeat the owner named sat, and so is a forwarded copy against anything of its own day.
     """
     if not repeat_may_be_refused(candidate, keeper):
@@ -164,14 +164,14 @@ def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> boo
     if candidate.get("kind") in MOTION_KINDS and keeper.get("kind") not in MOTION_KINDS:
         return False
     apart = abs(_taken(candidate) - _taken(keeper))
-    if candidate.get("favourite") and keeper.get("favourite"):
-        return apart <= timedelta(days=FAVOURITE_TWIN_DAYS)
     same_day = _taken(candidate).date() == _taken(keeper).date()
     # A forwarded copy's time is when it arrived (`corpus.forwarded_fallback`): within its day it says
     # nothing about which moment it shows, so the day is its moment.
     received = candidate.get("forwarded") or keeper.get("forwarded")
     if same_day and not received:
         return apart <= timedelta(minutes=MOMENT_WINDOW_MINUTES)
+    if candidate.get("favourite") and keeper.get("favourite"):
+        return apart <= timedelta(days=FAVOURITE_TWIN_DAYS)
     return apart <= timedelta(days=SCENE_WINDOW_DAYS)
 
 
@@ -538,7 +538,8 @@ def review_cut_by_cached_hashes(
     ``admits`` is the audience gate's say on a refill: a slot takes no picture it refuses, and
     when every offer is refused the slot stays empty.
 
-    Two starred frames of one scene within ``FAVOURITE_TWIN_DAYS`` are one moment: the best
+    Two starred frames of one scene, minutes apart on one day or on two days within
+    ``FAVOURITE_TWIN_DAYS``, are one moment: the best
     stays (a video, then more faces and a sharper frame from ``frame_quality``, then the
     earlier), the other leaves even from a film short of its target, and both are named under
     ``collapsed_favourites``. It never leaves unreplaced when the film would fall under

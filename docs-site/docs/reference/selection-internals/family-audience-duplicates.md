@@ -239,9 +239,9 @@ No tier asks a model to compare two pictures.
      shot twice from different spots, which produces different hashes. On one day it only counts inside
      one moment (10 minutes): a scene print says what kind of scene a picture is, and a concert or
      a wedding is one kind all day, so two sets hours apart are two moments of the event, not a
-     repeat. Two favourites are the same scene only within 2 days of each other: the same pose in
-     the same place on consecutive days is one moment you starred twice, and further apart it is
-     two moments.
+     repeat, starred or not. On different days two favourites are the same scene only within 2 days
+     of each other: the same pose in the same place on consecutive days is one moment you starred
+     twice, and further apart it is two moments.
 
 Which frame stays: one passed with `generate --include`, then the favourite, then the one that moves (a video before a Live
 Photo), then a close family member's only shot, then (between two favourites) the one with more
