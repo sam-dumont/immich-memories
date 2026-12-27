@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
     from immich_memories.processing.slot_timing import SlotTiming
+    from immich_memories.processing.soft_look import SoftLook
     from immich_memories.processing.unit_moments import UnitMoments
 
 __all__ = [
@@ -201,6 +202,9 @@ class AssemblySettings:
     # Audio loudness normalization (EBU R128)
     # Brings all clips to similar perceived loudness while preserving dynamics
     normalize_clip_audio: bool = True
+    # The film's effects are on, and what is known of its shots' faces; None joins the shots
+    # as a film without effects does.
+    soft_look: SoftLook | None = None
     # Debug mode: preserve intermediate batch files for troubleshooting
     debug_preserve_intermediates: bool = False
     # Aspect ratio handling mode: "blur", "black_bars", "exclude"

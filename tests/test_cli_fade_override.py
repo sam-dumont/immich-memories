@@ -31,7 +31,7 @@ def test_generate_applies_fade_before_planning_without_mutating_defaults():
 
     assert result.exit_code == 0, result.output
     assert seen == ["black"]
-    assert config.title_screens.fade_color == "white"
+    assert config.title_screens.fade_color == "blur"
 
 
 @pytest.mark.parametrize(("flag", "on"), [("--llm-title", True), ("--no-llm-title", False)])

@@ -33,12 +33,12 @@ if TYPE_CHECKING:
 # Direct `from .kernels import _func` would capture None at import time,
 # so we access them as `kernels._func` at call time instead.
 from . import kernels
+from .fonts import get_system_font
 from .gpu_kernel_backend import ti
 from .kernels import (
     SDF_AVAILABLE,
     find_font,
     get_cached_atlas,
-    get_system_font,
     hex_to_rgb,
     layout_text,
 )

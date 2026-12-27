@@ -6,6 +6,7 @@ import subprocess
 from dataclasses import replace
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from immich_memories.api.models import AssetType, VideoClipInfo
@@ -13,6 +14,7 @@ from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_beat_redraws import BeatSlots, BeatStills
 from immich_memories.generate_photos import render_photo_as_clip
+from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     AssemblySettings,
@@ -22,8 +24,12 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.beat_layout import lengths_on_the_beat
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.output_canvas import OutputCanvas
-from immich_memories.processing.shared_slot_renderer import render_shared_slot
+from immich_memories.processing.shared_slot_renderer import (
+    compose_shared_slots,
+    render_shared_slot,
+)
 from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
+from immich_memories.processing.soft_look import SoftLook
 from tests.conftest import make_asset
 
 CANVAS, FPS, HOLD = (320, 180), 30, 1.2
@@ -33,7 +39,10 @@ def _photo(folder: Path, name: str) -> VideoClipInfo:
     from PIL import Image
 
     folder.mkdir(exist_ok=True)
-    Image.new("RGB", (90, 120), (180, 40, 40)).save(folder / f"{name}.png")
+    picture = Image.new("RGB", (90, 120), (180, 40, 40))
+    for top in range(0, 120, 20):
+        picture.paste((240, 240, 240), (0, top, 90, top + 10))
+    picture.save(folder / f"{name}.png")
     asset = make_asset(name).model_copy(
         update={"type": AssetType.IMAGE, "original_file_name": f"{name}.png"}
     )
@@ -95,6 +104,50 @@ def test_a_shared_slot_is_drawn_again_whole_at_its_new_length(run):
     assert drawn.slot_timing.entrance == slot.slot_timing.entrance
 
 
+def _contrast(path: Path) -> list[float]:
+    """How much every frame has in it: the wash alone, a blur, has next to nothing."""
+    raw = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "gray", "-"]
+    )
+    return [float(frame.std()) for frame in np.frombuffer(raw, np.uint8).reshape(-1, 180, 320)]
+
+
+@pytest.mark.parametrize("effects", [True, False])
+@pytest.mark.parametrize("transition", ["cut", "crossfade"])
+def test_with_effects_a_shared_screen_opens_and_ends_on_its_pictures(
+    run, monkeypatch, effects, transition
+):
+    """The join brings the pictures on. Without effects they come up out of their own blur."""
+    monkeypatch.setattr(slot_timing, "SLOT_ENTRANCE", "slide")
+    slot, stills, _slots = run
+    settings = replace(
+        stills.settings, transition=transition, soft_look=SoftLook() if effects else None
+    )
+    before, after = (
+        replace(slot, asset_id=name, cells=(), slot_timing=None) for name in ("before", "after")
+    )
+    layout = ShotLayout(CANVAS, (SharedSlot.of((n, HOLD, False) for n in "ab"),))
+
+    made = compose_shared_slots(
+        [before, *slot.cells, after],
+        layout,
+        CANVAS,
+        FPS,
+        settings,
+        FFmpegProber(settings),
+        slot.path.parent,
+    )[1]
+    stills = BeatStills(stills.params, [made], slot.path.parent, settings)
+    drawn = BeatSlots(stills)(replace(made, duration=made.duration + 0.4))
+
+    assert drawn is not None
+    for shared in (made, drawn):
+        seen = _contrast(shared.path)
+        middle = seen[len(seen) // 2]
+        assert (min(seen[:3]) > 0.9 * middle) is effects
+        assert effects is False or min(seen) > 0.9 * middle
+
+
 def test_a_slot_whose_photo_is_gone_from_the_run_keeps_its_length(run):
     slot, _stills, slots = run
     stranger = replace(slot.cells[1], asset_id="gone")
@@ -135,7 +188,7 @@ def test_the_beat_pass_hands_each_shot_to_what_draws_it(run):
 
 
 def test_a_photo_that_cannot_be_drawn_again_is_left_as_it_was(run, tmp_path):
-    slot, stills, _slots = run
+    slot, stills, slots = run
     (tmp_path / "photos" / "a.png").write_bytes(b"not a picture")
 
     assert stills(slot.cells[0]) is None

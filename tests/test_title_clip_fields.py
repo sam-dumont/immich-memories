@@ -41,12 +41,14 @@ def test_trimming_the_first_clip_keeps_everything_it_did_not_change() -> None:
 
     settings = AssemblySettings(encoding_plan=standalone_assembly_encoding_plan())
     # WHY: the prober is never reached by a trim; it stands in for FFmpeg probing.
-    TitleInserter(settings, MagicMock())._trim_first_clip(clips, 2.0)
+    TitleInserter(settings, MagicMock())._trim_first_clip(clips, 2.0, shown=True)
 
     trimmed = clips[0]
     assert trimmed.duration == 8.0, "the trim itself still applies"
     assert trimmed.input_seek == 2.0
-    untouched = {f.name for f in dataclasses.fields(AssemblyClip)} - {"duration", "input_seek"}
+    assert trimmed.head_reach == 2.0, "what the title took still shows under the join out of it"
+    changed = {"duration", "input_seek", "head_reach"}
+    untouched = {f.name for f in dataclasses.fields(AssemblyClip)} - changed
     original = _rich_clip()
     for name in untouched:
         assert getattr(trimmed, name) == getattr(original, name), name

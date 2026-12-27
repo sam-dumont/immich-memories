@@ -21,7 +21,7 @@ from immich_memories.cli.progress_file import write_progress
 from immich_memories.cli.render_progress import render_progress
 from immich_memories.cli.termination import stop_on_signals
 from immich_memories.cli.unfinished_period import check_unfinished_period
-from immich_memories.config.models.render import TitleStyleMode, normalize_transition
+from immich_memories.config.models.render import FadeColor, TitleStyleMode, normalize_transition
 from immich_memories.generate_saved_cut import CutRenderRequest, render_saved_cut, saved_window
 from immich_memories.operations.cut_revisions import read_revisions
 from immich_memories.operations.revision_render import RenderUnavailable
@@ -55,9 +55,9 @@ def register_render_command(runs: click.Group) -> None:
     )
     @click.option(
         "--fade-color",
-        type=click.Choice(["white", "black"]),
+        type=click.Choice(get_args(FadeColor)),
         default=None,
-        help="Opening and closing title fade (default: title_screens.fade_color)",
+        help="What titles and cards fade through (default: title_screens.fade_color)",
     )
     @click.option(
         "--title-style",

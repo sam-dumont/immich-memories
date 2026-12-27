@@ -8,7 +8,8 @@ and its beats stay as they are. Both shots only show on a little past the cut wh
 * `colour`: the next picture opens in a soft shape, inside two bands of its own colours.
 * `inset`: the next picture comes in small, beside the faces, and grows until it is the shot.
 
-`join_drawings` has how each of them looks.
+`join_drawings` has how each of them looks. A card over the film's pictures has joins of its own
+on either side (`card_joins`), which every such card gets.
 """
 
 from __future__ import annotations
@@ -21,6 +22,12 @@ from typing import Any
 
 import numpy as np
 
+from immich_memories.processing.card_joins import (
+    CARD_SPANS,
+    IntoCard,
+    OutOfCard,
+    OutOfTitle,
+)
 from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
 from immich_memories.processing.join_drawings import (
     SPANS,
@@ -33,9 +40,13 @@ from immich_memories.processing.join_drawings import (
 from immich_memories.processing.join_geometry import card_spot, opening_spot
 
 __all__ = [
+    "CARD_JOINS",
     "COLOUR",
     "DRAWN_JOINS",
     "INSET",
+    "INTO_CARD",
+    "OUT_OF_CARD",
+    "OUT_OF_TITLE",
     "PUNCH",
     "WHIP",
     "DrawnJoin",
@@ -48,14 +59,26 @@ WHIP = "whip"
 PUNCH = "punch"
 COLOUR = "colour"
 INSET = "inset"
+INTO_CARD = "into_card"
+OUT_OF_CARD = "out_of_card"
+OUT_OF_TITLE = "out_of_title"
 
-_DRAWINGS: Mapping[str, type[JoinDrawing]] = {
+_CHOSEN: Mapping[str, type[JoinDrawing]] = {
     WHIP: Whip,
     PUNCH: Punch,
     COLOUR: ColourShape,
     INSET: Inset,
 }
-DRAWN_JOINS = frozenset(_DRAWINGS)
+_BESIDE_CARDS: Mapping[str, type[JoinDrawing]] = {
+    INTO_CARD: IntoCard,
+    OUT_OF_CARD: OutOfCard,
+    OUT_OF_TITLE: OutOfTitle,
+}
+_DRAWINGS = {**_CHOSEN, **_BESIDE_CARDS}
+_SPANS = {**SPANS, **CARD_SPANS}
+# The ones a film's plan chooses, and the ones its cards bring.
+DRAWN_JOINS = frozenset(_CHOSEN)
+CARD_JOINS = frozenset(_BESIDE_CARDS)
 
 logger = logging.getLogger(__name__)
 
@@ -72,7 +95,7 @@ class DrawnJoin:
 
 def join_frames_around(effect: str, fps: float) -> tuple[int, int]:
     """The film's frames a join shows before the cut, and after it."""
-    before, after = SPANS[_DRAWINGS[effect]]
+    before, after = _SPANS[_DRAWINGS[effect]]
     return math.ceil(before * fps / JOIN_RATE), math.ceil(after * fps / JOIN_RATE)
 
 

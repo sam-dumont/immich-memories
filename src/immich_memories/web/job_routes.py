@@ -14,7 +14,7 @@ import tempfile
 from collections.abc import AsyncIterator
 from functools import lru_cache
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -23,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from immich_memories.config import get_config_path
 from immich_memories.config.loader import Config
-from immich_memories.config.models.render import TitleStyleMode
+from immich_memories.config.models.render import FadeColor, TitleStyleMode
 from immich_memories.db import open_store
 from immich_memories.operations.cut_progress import (
     StageUpdate,
@@ -84,7 +84,7 @@ class RenderOptions(BaseModel):
     format: str | None = None
     quality: str | None = None
     scale_mode: str | None = None
-    fade_color: Literal["white", "black"] | None = None
+    fade_color: FadeColor | None = None
     title_style: TitleStyleMode | None = None
     # "none", "auto" (as configured), or the id of a previewed or uploaded track.
     music: str = "auto"

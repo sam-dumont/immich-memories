@@ -42,7 +42,7 @@ def title_path(tmp_path, monkeypatch):
     )
     generator = MagicMock()
     generator.generate_title_screen.return_value = SimpleNamespace(
-        path=tmp_path / "title.mp4", duration=3.5
+        path=tmp_path / "title.mp4", duration=3.5, words=None
     )
     generator.generate_ending_screen.return_value = SimpleNamespace(
         path=tmp_path / "ending.mp4", duration=7.0
@@ -86,6 +86,22 @@ def title_path(tmp_path, monkeypatch):
 def content(name, start=0.0):
     # A certified clip plays its merged material from the certified start (#3094).
     return AssemblyClip(path=Path(f"/{name}.mp4"), asset_id=name, duration=4.0, input_seek=start)
+
+
+@pytest.mark.parametrize("over_pictures", [True, False])
+def test_a_title_over_the_first_picture_clears_into_it(title_path, tmp_path, over_pictures):
+    _, build, generator = title_path
+    words = object() if over_pictures else None
+    generator.generate_title_screen.return_value.words = words
+    inserter, clips, assemble, delivered = build({}, [content("first"), content("last")])
+    inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble)
+
+    title, first = delivered[:2]
+    assert title.outgoing_transition == "cut"
+    joins = title.drawn_join and (title.drawn_join.effect, title.drawn_join.into)
+    assert joins == (("out_of_title", "first") if over_pictures else None)
+    # The half second the title takes plays under that join; without it the title has shown it.
+    assert (first.input_seek, first.head_reach) == (0.5, 0.5 if over_pictures else 0.0)
 
 
 @pytest.mark.parametrize("certified_ids", [(), ("first",), ("last",), ("first", "last")])

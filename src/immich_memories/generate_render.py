@@ -45,6 +45,7 @@ from immich_memories.generate_settings import (
     create_assembler,
 )
 from immich_memories.generate_shot_layout import shot_layout
+from immich_memories.generate_soft_look import with_soft_look
 from immich_memories.generate_timeline import (
     apply_final_content_budget as _apply_final_content_budget,
 )
@@ -462,6 +463,7 @@ def render_local(
                 assembly_clips,
                 probe_cache=probe_cache,
             )
+            with_soft_look(params, settings)
             assembly_clips = _with_shared_slots(
                 params, assembly_clips, settings, probe_cache, run_scratch
             )

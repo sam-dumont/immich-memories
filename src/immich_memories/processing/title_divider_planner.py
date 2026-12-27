@@ -50,7 +50,7 @@ class DividerCardGenerator(Protocol):
     ) -> GeneratedScreen: ...
 
 
-class _CardProgress:
+class CardProgress:
     """One progress step per divider card, and the frames of a card that reports them.
 
     The fraction runs from 0 to 1 over the cards and only moves forward; the caller scales
@@ -189,7 +189,7 @@ class TitleDividerPlanner:
         # a memory opens in, so a divider there would say it twice.
         planned_changes = year_changes if limit is None else year_changes[1 : limit + 1]
         years = list(dict.fromkeys(year for _, year in planned_changes))
-        steps = _CardProgress(progress_callback, Stage.RENDER_YEAR_CARD, len(years))
+        steps = CardProgress(progress_callback, Stage.RENDER_YEAR_CARD, len(years))
         for index, year in enumerate(years):
             steps.card(index)
             year_divider_paths[year] = self._generator.generate_year_divider(year).path
@@ -266,7 +266,7 @@ class TitleDividerPlanner:
             planned_changes = month_changes if limit is None else month_changes[1 : limit + 1]
 
         keys = list(dict.fromkeys((year, month) for _, month, year in planned_changes))
-        steps = _CardProgress(progress_callback, Stage.RENDER_MONTH_CARD, len(keys))
+        steps = CardProgress(progress_callback, Stage.RENDER_MONTH_CARD, len(keys))
         for index, (year, month) in enumerate(keys):
             steps.card(index)
             is_birthday = (
@@ -411,7 +411,7 @@ class TitleDividerPlanner:
             else None
             for clip, move in zip(clips, moves, strict=True)
         ]
-        steps = _CardProgress(
+        steps = CardProgress(
             progress_callback,
             Stage.RENDER_LOCATION_CARD,
             sum(point is not None for point in points),

@@ -10,14 +10,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, TypeVar, get_args
 
 import click
 
 from immich_memories.cli._flags import calendar_day, output_path
 from immich_memories.cli.generate_resolution import SHORT_FORM_SECONDS
 from immich_memories.cli.thin_film import decline_thin_option
-from immich_memories.config.models.render import normalize_transition
+from immich_memories.config.models.render import FadeColor, normalize_transition
 from immich_memories.memory_types.registry import OFFERED_MEMORY_TYPES
 
 FC = TypeVar("FC", bound=Callable[..., Any])
@@ -222,9 +222,9 @@ def output_options(command: FC) -> FC:
         ),
         click.option(
             "--fade-color",
-            type=click.Choice(["white", "black"]),
+            type=click.Choice(get_args(FadeColor)),
             default=None,
-            help="Opening and closing title fade (default: title_screens.fade_color)",
+            help="What titles and cards fade through (default: title_screens.fade_color)",
         ),
         click.option(
             "--transition",

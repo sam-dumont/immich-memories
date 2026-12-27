@@ -29,6 +29,7 @@ from .backgrounds_animated import create_animated_background
 from .colors import ceil_white_for_hdr
 from .font_chain import title_font
 from .fonts import get_font_path as get_cached_font_path
+from .fonts import get_system_font
 from .letter_case import display_upper
 from .styles import TitleStyle
 
@@ -72,6 +73,7 @@ class TitleRenderer:
         settings: RenderSettings | None = None,
         fonts_dir: Path | None = None,
         background_image: np.ndarray | None = None,
+        heaviest: bool = False,
     ):
         """Initialize the renderer.
 
@@ -80,6 +82,7 @@ class TitleRenderer:
             settings: Render settings (resolution, fps, etc.).
             fonts_dir: Directory containing font files.
             background_image: Optional content-backed background (float32, 0-1).
+            heaviest: Draw in the family's heaviest weight, whatever the style's own is.
         """
         if not HAS_PIL:
             raise ImportError("PIL/Pillow is required for title rendering")
@@ -88,9 +91,12 @@ class TitleRenderer:
         self.settings = settings or RenderSettings()
         self.fonts_dir = fonts_dir or Path(__file__).parent.parent / "fonts"
         self._background_image = background_image
+        self._heaviest = heaviest
 
     def _get_font(self, size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
         """The style's face at this size, backed by Noto for letters it lacks (#1101)."""
+        if self._heaviest:
+            return title_font(get_system_font(self.style.font_family), size, bold=True)
         weight = {
             "light": "Light",
             "regular": "Regular",

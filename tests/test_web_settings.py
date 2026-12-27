@@ -110,7 +110,7 @@ def test_only_the_caches_a_run_still_fills_are_listed_and_cleared(tmp_path):
 def test_global_fade_default_can_be_saved_and_invalid_colours_are_refused(tmp_path, monkeypatch):
     client, _ = _settings_client(tmp_path, monkeypatch)
     assert (
-        _rows(client.get("/api/v1/settings").json())["title_screens.fade_color"]["value"] == "white"
+        _rows(client.get("/api/v1/settings").json())["title_screens.fade_color"]["value"] == "blur"
     )
 
     saved = client.post("/api/v1/settings", json={"values": {"title_screens.fade_color": "black"}})

@@ -417,6 +417,11 @@ class AssemblyEngine:
             dip_color=(
                 self.settings.title_screens.fade_color if self.settings.title_screens else "white"
             ),
+            straight_fades=(
+                self.settings.soft_look.straight_fades(clips, transitions)
+                if self.settings.soft_look
+                else frozenset()
+            ),
         )
         return output_path
 

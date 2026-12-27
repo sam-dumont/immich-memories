@@ -857,6 +857,9 @@ def _draw_held(media_dir: Path, held: tuple[Picture, ...]) -> dict[str, Path]:
     for picture in held:
         width, height = _photo_size(picture)
         if picture.source_id:
+            if picture.is_video:
+                drawn[picture.asset_id] = picture.source
+                continue
             # A picture made from a library photo is that photo, framed as its record says.
             path = media_dir / f"{picture.asset_id}.jpg"
             frame = (

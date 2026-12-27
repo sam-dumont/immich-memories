@@ -52,6 +52,14 @@ settings or as `--transition`. That goes for `smart` too: if your config file sa
 Versions before 1.0 wrote every default into `config.yaml`, so that line may be there without you
 having typed it. Delete it to get the straight cuts and the new joins.
 
+### Titles and cards go through the pictures, not through white
+
+`title_screens.fade_color` is now `blur` by default. With effects on, the title, the month, year and
+place cards and the ending lie over a blur of the film's own pictures. Without effects, `blur` plays as
+white, so nothing changes. Only the default changed: a `white` or `black` in your config file,
+environment or saved settings stays, even if you saved it when `white` was the default. To keep the
+white fades with effects on, set `fade_color: white`. A cut made without effects renders as it did.
+
 ## From 1.1 to 1.2.0
 
 ### Back up the store first: 1.1 can't open it afterwards

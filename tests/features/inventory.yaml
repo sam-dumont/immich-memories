@@ -642,11 +642,20 @@ features:
       - tests/integration/features/test_render_options.py::test_titles_follow_the_configured_locale_and_auto_follows_the_host
       - tests/integration/features/test_real_editor_languages.py::test_a_french_film_names_its_stories_and_tells_its_summary_in_french
   - id: titles.fade-color
-    promise: "--fade-color white or black sets the opening and closing fade for one render, leaving the saved default alone."
+    promise: "--fade-color blur, white or black sets the opening and closing fade for one render, leaving the saved default alone."
     doc: make/titles-maps-music.md#opening-and-closing-fades
     covers: ["cli:generate --fade-color"]
     tests:
       - tests/integration/features/test_render_options.py::test_fade_color_sets_both_ends_of_this_film_and_leaves_the_saved_default
+  - id: titles.over-pictures
+    promise: "With effects on, the title, the month and place cards and the ending go through a blur of the film's own pictures, never white or black, and two shots that show a face never mix; effects off keeps the white."
+    doc: make/titles-maps-music.md#opening-and-closing-fades
+    tests:
+      - tests/integration/features/test_cards_over_pictures.py::test_month_cards_lie_over_the_pictures_beside_them
+      - tests/integration/features/test_cards_over_pictures.py::test_a_face_never_mixes_with_the_next_one
+      - tests/integration/features/test_cards_over_pictures.py::test_a_film_that_cuts_straight_still_goes_softly_into_each_card
+      - tests/integration/features/test_cards_over_pictures.py::test_a_photo_makes_one_move_from_its_first_frame_to_its_last_whatever_lies_over_it
+      - tests/integration/features/test_cards_over_pictures.py::test_place_cards_of_a_trip_lie_over_its_pictures
   - id: captions.date-place
     promise: "Date and place captions are on by default; --add-date and --add-place turn them off, and place captions show a city only when it changes."
     doc: make/titles-maps-music.md#date-and-place-captions

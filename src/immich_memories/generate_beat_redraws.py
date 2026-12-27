@@ -162,7 +162,9 @@ class BeatSlots:
             else:
                 cells.append(replace(cell, duration=cell.duration + longer))
         prober = FFmpegProber(settings, probe_cache=self._probe_cache or ProbeCache())
-        self._stills.folder.mkdir(parents=True, exist_ok=True)
+        # WHY a folder per length: the film still plays the slot of before when this one fails.
+        folder = self._stills.folder / f"shared-{clip.duration:.3f}"
+        folder.mkdir(parents=True, exist_ok=True)
         try:
             return render_shared_slot(
                 cells,
@@ -170,10 +172,11 @@ class BeatSlots:
                 prober.detect_max_framerate(self._stills.clips),
                 settings,
                 prober,
-                self._stills.folder,
+                folder,
                 (was.opening, was.closing),
                 was.entrance,
                 seconds=clip.duration,
+                there=was.there,
             )
         except STILL_ERRORS as exc:
             logger.warning(

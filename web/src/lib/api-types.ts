@@ -2753,7 +2753,7 @@ export interface components {
              */
             allow_unfinished_period: boolean;
             /** Fade Color */
-            fade_color?: ("white" | "black") | null;
+            fade_color?: ("blur" | "white" | "black") | null;
             /** Format */
             format?: string | null;
             /** Llm Title */

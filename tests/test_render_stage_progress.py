@@ -55,7 +55,7 @@ def _trip() -> list[AssemblyClip]:
 
 
 def _screen(name: str, seconds: float = 2.0) -> SimpleNamespace:
-    return SimpleNamespace(path=Path(f"/cards/{name}.mp4"), duration=seconds)
+    return SimpleNamespace(path=Path(f"/cards/{name}.mp4"), duration=seconds, words=None)
 
 
 def _rendering_generator() -> MagicMock:
