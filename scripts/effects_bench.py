@@ -28,9 +28,10 @@ import tempfile
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import product, zip_longest
 from pathlib import Path
+from typing import Any
 
 PICTURES = Path(__file__).resolve().parents[1] / "tests/e2e/fixtures/library"
 SIZES = {"1080p": (1920, 1080), "1080p-portrait": (1080, 1920), "4k": (3840, 2160)}
@@ -47,10 +48,87 @@ class Bench:
     hdr: bool
     hardware: bool
     folder: Path
+    # What kind of shots a join stands between; empty for anything else.
+    between: tuple[str, ...] = ()
+
+
+PHOTO, VIDEO = "photo", "video"
+# The shots each join is made between, by its name: it never stands between two others.
+BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
+    "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
+    "punch": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
+    "colour": ((PHOTO, PHOTO), (VIDEO, PHOTO)),
+    "inset": ((PHOTO, PHOTO),),
+}
+# What the same two shots take with nothing drawn between them.
+CUT = "plain cut"
+SHOT_SECONDS = 2.0
+
+
+def _two_shots(bench: Bench) -> None:
+    """The clips a join is drawn between, as files of the film. Made before the clock starts."""
+    from immich_memories.processing.hdr_utilities import get_colorspace_filter
+
+    width, height = bench.canvas
+    form = "yuv420p10le" if bench.hdr else "yuv420p"
+    colour = get_colorspace_filter("hlg" if bench.hdr else "sdr")
+    for at, (kind, picture) in enumerate(zip(bench.between, bench.pictures.values(), strict=False)):
+        # A photo's clip stands still; every pixel of a video moves.
+        room = 1.2 if kind == VIDEO else 1.0
+        large = f"{round(width * room)}:{round(height * room)}"
+        moves = f"crop={width}:{height}"
+        if kind == VIDEO:
+            moves += ":x='(iw-ow)*t/4.5':y='(ih-oh)*t/4.5'"
+        look = f"scale={large}:force_original_aspect_ratio=increase,{moves},format={form}{colour}"
+        subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
+            ["ffmpeg", "-v", "error", "-loop", "1", "-framerate", "30", "-t", "4.5", "-i", picture]
+            + ["-vf", look, "-c:v", "libx265" if bench.hdr else "libx264", "-preset", "ultrafast"]
+            + ["-pix_fmt", form, bench.folder / f"shot-{at}.mp4"],
+            check=True,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def _join(effect: str) -> Callable[[Bench], Path]:
+    """A film of two shots in turn with nothing but this join, assembled as the app does it."""
+
+    def draw(bench: Bench) -> Path:
+        from immich_memories.processing.assembly_config import (
+            AssemblyClip,
+            AssemblySettings,
+            standalone_assembly_encoding_plan,
+        )
+        from immich_memories.processing.drawn_joins import DrawnJoin
+        from immich_memories.processing.encoding_plan import HdrTransfer
+        from immich_memories.processing.video_assembler import VideoAssembler
+
+        width, height = bench.canvas
+        plan = replace(
+            standalone_assembly_encoding_plan(),
+            target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        )
+        options = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": width / height}
+        options["following"] = options["picture"]
+        # Cut to cut, each shot shows long enough for the longest join and the start of the next;
+        # its file has more on both sides, as a shot's has in a film.
+        clips = [
+            AssemblyClip(
+                bench.folder / f"shot-{n % 2}.mp4", SHOT_SECONDS, asset_id=f"shot-{n}",
+                outgoing_transition="cut", input_seek=1.5, head_reach=1.5, tail_reach=1.0,
+                drawn_join=None if effect == CUT else DrawnJoin(effect, f"shot-{n + 1}", options),
+            )
+            for n in range(8)
+        ]  # fmt: skip
+        settings = AssemblySettings(
+            encoding_plan=plan, auto_resolution=False, target_resolution=bench.canvas
+        )
+        return VideoAssembler(settings).assemble(clips, bench.folder / "film.mp4")
+
+    return draw
 
 
 # By effect name: draws one unit with every picture of the bench, and returns the clip it made.
-SAMPLES: dict[str, Callable[[Bench], Path]] = {}
+SAMPLES: dict[str, Callable[[Bench], Path]] = {effect: _join(effect) for effect in BETWEEN}
 
 
 def _photo(bench: Bench) -> Path:
@@ -95,7 +173,7 @@ PLAIN = "(a photo)"
 def measured(effect: str, bench: Bench) -> dict[str, float | str]:
     """One drawing, in this process: what it took, and how long the film it made is."""
     before, started = _cpu_seconds(), time.perf_counter()
-    film = (_photo if effect == PLAIN else SAMPLES[effect])(bench)
+    film = _drawing_of(effect)(bench)
     clock, cpu = time.perf_counter() - started, _cpu_seconds() - before
     stream = json.loads(
         subprocess.run(  # noqa: S603 -- fixed ffprobe argv
@@ -114,6 +192,10 @@ def measured(effect: str, bench: Bench) -> dict[str, float | str]:
         "clock_per_second": round(clock / seconds, 2),
         "codec": f"{stream['codec_name']} {stream.get('color_transfer', '')}".strip(),
     }
+
+
+def _drawing_of(effect: str) -> Callable[[Bench], Path]:
+    return {PLAIN: _photo, CUT: _join(CUT)}.get(effect) or SAMPLES[effect]
 
 
 def _cpu_seconds() -> float:
@@ -177,8 +259,17 @@ def phone_pictures(count: int, folder: Path) -> list[Path]:
     return made
 
 
-def _in_a_process(effect: str, count: int, size: str, hdr: bool, args, photos: Path) -> dict:
-    task = {"effect": effect, "count": count, "size": size, "hdr": hdr, "cpu": args.cpu}
+def _in_a_process(effect: str, of, size: str, hdr: bool, args, photos: Path) -> dict:
+    between = () if isinstance(of, int) else of
+    count = of if isinstance(of, int) else len(of)
+    task = {
+        "effect": effect,
+        "count": count,
+        "between": between,
+        "size": size,
+        "hdr": hdr,
+        "cpu": args.cpu,
+    }
     env = os.environ | ({"IMMICH_FORCE_CPU": "1"} if args.cpu else {})
     with subprocess.Popen(  # noqa: S603 -- this script again
         [sys.executable, __file__, "--photos", str(photos), "--task", json.dumps(task)],
@@ -193,8 +284,12 @@ def _in_a_process(effect: str, count: int, size: str, hdr: bool, args, photos: P
             time.sleep(0.05)
         out, errors = drawing.communicate()
     if drawing.returncode:
-        raise SystemExit(f"{effect}, {count} pictures, {size}: {errors[-2000:]}")
+        raise SystemExit(f"{effect}, {_shown(of)}, {size}: {errors[-2000:]}")
     return json.loads(out.splitlines()[-1]) | {"memory_mb": round(most)}
+
+
+def _shown(of) -> str:
+    return f"{of} pictures" if isinstance(of, int) else "-".join(of)
 
 
 def _run_task(task: dict, photos: Path) -> dict:
@@ -206,7 +301,10 @@ def _run_task(task: dict, photos: Path) -> dict:
             task["hdr"],
             not task["cpu"],
             Path(folder),
+            tuple(task["between"]),
         )
+        if bench.between:
+            _two_shots(bench)
         return measured(task["effect"], bench)
 
 
@@ -221,10 +319,10 @@ def _machine(cpu: bool) -> str:
 
 
 # A film draws a unit once for its length and again when that lands on the song's beat; a photo of
-# the film is drawn once.
+# the film and a join are drawn once.
 _HEAD = (
-    "effect", "pictures", "size", "colour",
-    "CPU s/s", "in a film", "clock s/s", "memory MB", "codec", "",
+    "effect", "of", "size", "colour",
+    "CPU s/s", "in a film", "over a cut", "clock s/s", "memory MB", "codec", "",
 )  # fmt: skip
 
 
@@ -232,11 +330,12 @@ def table(rows: Sequence[Mapping[str, object]]) -> str:
     lines = [_HEAD] + [
         (
             str(row["effect"]),
-            str(row["pictures"]),
+            _shown(row["pictures"]),
             str(row["size"]),
             "HDR" if row["hdr"] else "SDR",
             f"{row['cpu_per_second']:.2f}",
-            f"{row['cpu_per_second'] * (1 if row['effect'] == PLAIN else 2):.2f}",
+            f"{row['cpu_per_second'] * (2 if isinstance(row['pictures'], int) and row['effect'] != PLAIN else 1):.2f}",
+            f"{row['over_a_cut']:+.2f}" if "over_a_cut" in row else "",
             f"{row['clock_per_second']:.2f}",
             str(row["memory_mb"]),
             str(row["codec"]),
@@ -268,6 +367,20 @@ def sealed() -> Iterator[Path]:
             os.environ.update(before)
 
 
+def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tuple[str, Any]]:
+    """Each effect with what it is made of: numbers of pictures, or the two shots of a join. What
+    it is compared with comes first."""
+    joins = [effect for effect in effects if effect in BETWEEN]
+    pairs = sorted({pair for effect in joins for pair in BETWEEN[effect]})
+    groups = [effect for effect in effects if effect not in BETWEEN]
+    return [
+        (PLAIN, 1),
+        *((CUT, pair) for pair in pairs),
+        *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
+        *product(groups, pictures),
+    ]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--effects", nargs="*", default=sorted(SAMPLES), choices=sorted(SAMPLES))
@@ -285,21 +398,24 @@ def main() -> int:
     if not args.effects:
         print("This version has no effects to measure.")
         return 0
-    rows, plain = [], {}
+    rows, plain, asked = [], {}, what_to_measure(args.effects, args.pictures)
     with sealed() as home:
         machine = _machine(args.cpu)
         print(f"Machine: {machine}")
         photos = home / "photos"
         photos.mkdir()
-        phone_pictures(max(args.pictures), photos)
-        asked = [(PLAIN, 1), *product(args.effects, args.pictures)]
-        for (effect, count), size, colour in product(asked, args.sizes, args.colours):
+        phone_pictures(max(2, *args.pictures), photos)
+        for (effect, of), size, colour in product(asked, args.sizes, args.colours):
             hdr = colour == "hdr"
-            row = {"effect": effect, "pictures": count, "size": size, "hdr": hdr}
-            row |= _in_a_process(effect, count, size, hdr, args, photos)
-            if effect == PLAIN:
-                plain[size, hdr] = row
-            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr])})
+            row = {"effect": effect, "pictures": of, "size": size, "hdr": hdr}
+            row |= _in_a_process(effect, of, size, hdr, args, photos)
+            if effect in {PLAIN, CUT}:
+                plain[size, hdr, of if effect == CUT else None] = row
+            elif effect in BETWEEN:
+                row["over_a_cut"] = round(
+                    row["cpu_per_second"] - plain[size, hdr, of]["cpu_per_second"], 2
+                )
+            rows.append(row | {"too_much": args.cpu and too_much(row, plain[size, hdr, None])})
     print(table(rows))
     if args.json:
         args.json.write_text(json.dumps({"machine": machine, "rows": rows}, indent=2) + "\n")

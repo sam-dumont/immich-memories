@@ -299,7 +299,9 @@ def _projected_rendering(
         # The cut is settled. What a maker reads of it is made before this line.
         dynamic = keep_dynamic_plan(
             lambda: backend.dynamic_step(result),
-            lambda: settled_cut(result.plan["carriers"], projected, config.photos.duration),
+            lambda: settled_cut(
+                result.plan["carriers"], projected, config.photos.duration, backend.look_of
+            ),
             backend._context.artifact_dir,
         )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
@@ -733,7 +735,8 @@ def build_editorial_planner(
         printed_near=_printed_near(client),
         album_names=album_names,
         document_ocr_text=document_ocr_port(client),
-        face_boxes=ShotFaces(client),
+        face_boxes=(faces := ShotFaces(client)),
+        known_faces=faces.known,
     )
 
     def attempt_directory() -> Path:

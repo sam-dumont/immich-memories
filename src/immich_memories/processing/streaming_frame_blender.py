@@ -10,12 +10,15 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterator
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 import cv2
 import numpy as np
 
 from immich_memories.processing.hdr_utilities import WHITE_10BIT
+
+if TYPE_CHECKING:
+    from immich_memories.processing.drawn_joins import PlayedJoin
 
 logger = logging.getLogger(__name__)
 
@@ -134,6 +137,36 @@ def _log_short_fade(missing: dict[str, int], said: dict[str, str | None], fade_f
         logger.warning("Fade ran short: %s; its last frame, or black, stood in", "; ".join(sides))
 
 
+# Makes frame `index` of a join from its two shots: written into the buffer, or one of theirs.
+_Mix = Callable[[np.ndarray, np.ndarray, int, np.ndarray], np.ndarray]
+
+
+def _faded(count: int) -> _Mix:
+    def frame(before: np.ndarray, after: np.ndarray, index: int, out: np.ndarray) -> np.ndarray:
+        blend_crossfade(before, after, (index + 1) / count, out=out)
+        return out
+
+    return frame
+
+
+def _played(join: PlayedJoin) -> _Mix:
+    """The frames of a drawn join; from one that can't be drawn on, the cut it stands on."""
+    broken = False
+
+    def frame(before: np.ndarray, after: np.ndarray, index: int, out: np.ndarray) -> np.ndarray:
+        nonlocal broken
+        if not broken:
+            try:
+                return join.draw(before, after, index, out)
+            except Exception:  # WHY: a join that can't be drawn must not cost the film
+                logger.warning("A join between two shots could not be drawn; they cut instead")
+                logger.debug("Drawing a join failed", exc_info=True)
+                broken = True
+        return join.plain(before, after, index)
+
+    return frame
+
+
 class FrameBlender:
     """Feed decoded frames to a sink, crossfading across clip boundaries."""
 
@@ -198,7 +231,23 @@ class FrameBlender:
         next_iter: Iterator[np.ndarray],
         fade_frames: int,
     ) -> None:
-        """Blend `fade_frames` from two clips and write the result to the sink.
+        """Blend `fade_frames` from two clips and write the result to the sink."""
+        self._emit_both(active_iter, next_iter, fade_frames, _faded(fade_frames))
+
+    def emit_join(
+        self, active_iter: Iterator[np.ndarray], next_iter: Iterator[np.ndarray], join: PlayedJoin
+    ) -> None:
+        """Draw a join over the cut between two clips, from the frames both show around it."""
+        self._emit_both(active_iter, next_iter, join.before + join.after, _played(join))
+
+    def _emit_both(
+        self,
+        active_iter: Iterator[np.ndarray],
+        next_iter: Iterator[np.ndarray],
+        fade_frames: int,
+        mixed: _Mix,
+    ) -> None:
+        """Write `fade_frames` made from two clips at once.
 
         A side that runs out is held on its last frame, or black if it gave none,
         and the fade says so once (#2792).
@@ -229,9 +278,7 @@ class FrameBlender:
             frame_a, last_a = _hold_or_fallback(frame_a, last_a, black)
             frame_b, last_b = _hold_or_fallback(frame_b, last_b, black)
 
-            alpha = (fade_idx + 1) / fade_frames
-            blend_crossfade(frame_a, frame_b, alpha, out=blend_buf)
-            self._write(blend_buf)
+            self._write(mixed(frame_a, frame_b, fade_idx, blend_buf))
         _log_short_fade(missing, said, fade_frames)
 
     def emit_dip(

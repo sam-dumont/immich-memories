@@ -36,6 +36,7 @@ from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import check_plays
+from immich_memories.processing.drawn_joins import DRAWN_JOINS, DrawnJoin
 from immich_memories.processing.join_policy import clip_facts
 from immich_memories.processing.timeline_preview import cards_before
 from immich_memories.processing.unit_moments import UnitMoments
@@ -96,9 +97,9 @@ class SourceMissing(Exception):
 Drawer = Callable[[UnitToDraw, "Sequence[AssemblyClip]", Studio], "AssemblyClip"]
 
 # What this version can draw, by effect name, and the joins it can play: nothing yet. A join's
-# effect is a `join_policy` kind, which the assembler plays from the clip before it.
+# effect is one of `drawn_joins`, which the assembler draws from the clip before it.
 _DRAWERS: Mapping[str, Drawer] = {}
-_JOINS: frozenset[str] = frozenset()
+_JOINS: frozenset[str] = DRAWN_JOINS
 
 
 def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
@@ -266,9 +267,16 @@ class UnitLengths:
     studio: Studio
     drawers: Mapping[str, Drawer]
     units: dict[str, _Source] = field(default_factory=dict)
+    # The keys of the units the film was given, and every file one was drawn to.
+    in_film: frozenset[str] = frozenset()
+    files: set[Path] = field(default_factory=set)
 
     def can(self, clip: AssemblyClip) -> bool:
         return clip.asset_id in self.units
+
+    def not_shown(self, clips: Sequence[AssemblyClip]) -> int:
+        """How many of the film's units none of ``clips`` plays the drawing of."""
+        return len(self.in_film - {clip.asset_id for clip in clips if clip.path in self.files})
 
     def __call__(self, clip: AssemblyClip) -> AssemblyClip | None:
         assert clip.moments is not None  # noqa: S101
@@ -289,6 +297,7 @@ class UnitLengths:
             raise ValueError("A drawn unit is empty or longer than planned")
         check_plays(drawn.path, drawn.duration)
         self.units[unit.key] = source
+        self.files.add(drawn.path)
         shots = tuple(shot for clip in clips for shot in (clip.cells or (clip,)))
         near = source.near
         return replace(
@@ -356,6 +365,7 @@ def with_dynamic_units(
         return clips, 0.0
     if left_out:
         logger.warning("%d of the cut's effects are left out; their shots play plainly", left_out)
+    lengths.in_film = frozenset(clip.asset_id for clip in film if clip.moments is not None)
     settings.unit_lengths = lengths
     _certify(settings, clips, film)
     return film, extra
@@ -445,6 +455,11 @@ def _ids(clip: AssemblyClip) -> set[str]:
     return {cell.asset_id for cell in clip.cells} or {clip.asset_id}
 
 
+def _join(unit: Unit) -> DrawnJoin:
+    _, into = unit.chosen
+    return DrawnJoin(unit.effect or "", into, unit.options)
+
+
 def _in_place(
     film: FittedFilm,
     clips: list[AssemblyClip],
@@ -462,7 +477,7 @@ def _in_place(
     for before, row in pairwise([None, *film.sequence]):
         assert row is not None  # noqa: S101
         if row.unit.kind == JOIN:
-            result[-1] = replace(result[-1], outgoing_transition=row.unit.effect)
+            result[-1] = replace(result[-1], drawn_join=_join(row.unit))
             continue
         if row.unit.key in drawn:
             result.append(done[_drawing(row)])

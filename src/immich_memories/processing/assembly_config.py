@@ -20,7 +20,8 @@ from immich_memories.processing.map_move_timing import MapMoveTiming
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from immich_memories.processing.beat_cuts import StillLengths
+    from immich_memories.processing.beat_cuts import DrawnUnits, StillLengths
+    from immich_memories.processing.drawn_joins import DrawnJoin
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
     from immich_memories.processing.slot_timing import SlotTiming
@@ -182,7 +183,7 @@ class AssemblySettings:
     # The same for a shared slot (#2468): every shot in it, its motion and its sound.
     slot_lengths: StillLengths | None = None
     # The same for a unit of the film's dynamic plan.
-    unit_lengths: StillLengths | None = None
+    unit_lengths: DrawnUnits | None = None
     # Recorded by the assembly engine: clips that decoded to no frame and left the
     # film, so the run's cut and its timeline can drop them too (#2824).
     undecodable_clips: list[AssemblyClip] = field(default_factory=list)
@@ -251,6 +252,8 @@ class AssemblyClip:
     location_name: str | None = None
     # The join into the next clip, as a `join_policy` kind; None lets the mode decide
     outgoing_transition: str | None = None
+    # What that join is drawn as when its overlap isn't simply faded (`drawn_joins`)
+    drawn_join: DrawnJoin | None = None
     # Photo clip flag — True when this clip was generated from a still image
     is_photo: bool = False
     # The still carried an HDR gain map (Apple HEIC, UltraHDR JPEG); a plain JPEG did not.
@@ -277,6 +280,8 @@ class AssemblyClip:
     # Seconds of picture the segment holds past `duration`, which a join may grow into
     # to land on the music's beat (#2473); the selected window itself never shrinks.
     tail_reach: float = 0.0
+    # The same before `input_seek`, for a drawn join that shows the shot before its cut.
+    head_reach: float = 0.0
     # The shots that share this one's canvas, side by side or stacked (#2468), in the
     # film's order; empty for a shot on its own.
     cells: tuple[AssemblyClip, ...] = ()

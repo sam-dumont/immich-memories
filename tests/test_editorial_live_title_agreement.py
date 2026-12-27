@@ -231,8 +231,9 @@ def test_generation_settings_bind_actual_source_certificate(tmp_path, monkeypatc
     policy = timing_policy_for_params(params)
     timeline = policy.resolve([{"asset_id": "still", "seconds": 4}], {"still": source.asset})
     params.editorial_render_timing = bind_editorial_timeline(policy, timeline, ["still"])
+    # A segment may hold footage before the window it plays: what is held to is the window.
     assert build_assembly_settings(params, [rendered]).certified_content_intervals == {
-        "still": (0.0, 4.0)
+        "still": (0.25, 4.25)
     }
 
 

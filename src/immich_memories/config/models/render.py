@@ -109,7 +109,8 @@ class DefaultsConfig(BaseModel):
         description=(
             "How shots join: 'smart' (a cut inside one moment, a fade between moments, a "
             "longer fade when the day changes, a dip to the fade colour around dividers and "
-            "location cards), 'crossfade', 'cut' or 'dip' (every join dips to the fade colour)"
+            "location cards), 'crossfade', 'cut' or 'dip' (every join dips to the fade colour). "
+            "With nothing written here and effects on, shots cut straight"
         ),
     )
     transition_duration: float = Field(default=0.5, ge=0, le=2.0)

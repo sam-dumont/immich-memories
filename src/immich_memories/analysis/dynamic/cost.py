@@ -17,6 +17,8 @@ from collections.abc import Collection, Mapping
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from immich_memories.processing.drawn_joins import COLOUR, INSET, PUNCH, WHIP
+
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
 
@@ -60,7 +62,12 @@ class Machine(StrEnum):
 
 
 # Every effect this version can draw or play, by name.
-COSTS: Mapping[str, Cost] = {}
+COSTS: Mapping[str, Cost] = {
+    WHIP: Cost.CHEAP,
+    PUNCH: Cost.CHEAP,
+    COLOUR: Cost.CHEAP,
+    INSET: Cost.CHEAP,
+}
 
 
 def is_heavy(effect: str | None) -> bool:

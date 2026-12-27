@@ -86,7 +86,10 @@ class BeatStills:
         }
 
     def can(self, clip: AssemblyClip) -> bool:
-        return clip.is_photo and not clip.is_title_screen and clip.asset_id in self._sources
+        """Whether the clip is one photo and nothing else. A shared slot and a drawn unit carry
+        the id of their first photo, and drawing that one again would lose all the others."""
+        alone = not clip.cells and clip.moments is None and not clip.is_title_screen
+        return clip.is_photo and alone and clip.asset_id in self._sources
 
     def __call__(
         self, clip: AssemblyClip, *, slot_seconds: float | None = None

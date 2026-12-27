@@ -2,8 +2,8 @@
 
 The cut is chosen before this runs and stays as it is. A maker proposes units: a group or a run
 names the photos of the cut that move into it and says how many beats its layout needs. Each
-unit is checked on its own (`fit`), and one that doesn't fit is left out. There is no maker
-yet, so every plan is empty and every shot plays plainly.
+unit is checked on its own (`fit`), and one that doesn't fit is left out. A film
+without anything to make has an empty plan, and every shot plays plainly.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import allowance, is_heavy, runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stored_unit
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
@@ -169,7 +170,7 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 
 
 # The makers of this version. A later one adds what builds its groups, runs, joins and moves.
-_MAKERS: tuple[MakerBuilder, ...] = ()
+_MAKERS: tuple[MakerBuilder, ...] = (shared_joins,)
 
 
 def switched_on(effects: EffectsConfig, switch: str | None) -> bool:

@@ -223,7 +223,7 @@ def handle_album_generation(
         progress=progress,
         duration=float(duration) if duration is not None else None,
         duration_source=duration_source,
-        transition=transition if transition != "smart" else config.defaults.transition,
+        transition=transition,
         music=resolve_music_arg(music),
         music_volume=music_volume,
         no_music=no_music,

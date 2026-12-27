@@ -276,6 +276,16 @@ def test_stills_banked_sideways_before_the_mpo_fix_are_prepared_again(tmp_path):
     assert identity["recipe"] not in {f"prepared-source-v{n}" for n in range(1, 7)}
 
 
+def test_a_video_kept_without_effects_has_too_little_footage_for_a_film_with_them(tmp_path):
+    def reach(clip, enabled):
+        request = _request(clip, tmp_path)
+        request.params.config.effects.enabled = enabled
+        return generate_prepared_sources.preparation_identity(request).get("reach")
+
+    assert reach(_video(), True) != reach(_video(), False)
+    assert reach(_photo(), True) is reach(_photo(), False) is None
+
+
 def test_a_new_app_version_retires_every_entry(tmp_path, monkeypatch):
     before = preparation_key(_request(_video(), tmp_path))
     monkeypatch.setattr(generate_prepared_sources, "__version__", "99.0.0")

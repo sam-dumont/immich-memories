@@ -133,6 +133,15 @@ features:
     covers: ["cli:generate --transition"]
     tests:
       - tests/integration/features/test_film_canvas.py::test_crossfades_overlap_the_pictures_on_whole_frames_and_cuts_do_not
+  - id: render.shared-joins
+    promise: "With effects on, shots cut straight and a few joins are drawn from the two pictures (a swing, a dive, a shape, a small picture), on the beat and without taking time; effects off keeps the fades."
+    doc: make/titles-maps-music.md#joins-made-of-the-two-pictures
+    tests:
+      - tests/integration/features/test_shared_joins.py::test_each_kind_of_join_is_in_the_film_and_there_again_when_it_is_made_again
+      - tests/integration/features/test_shared_joins.py::test_joins_beside_a_card_a_pair_and_a_video_are_drawn
+      - tests/integration/features/test_shared_joins.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
+      - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
+      - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
   - id: cut.include-exclude
     promise: "--include keeps a picture in the cut and --exclude leaves one out, whatever the editor would decide."
     doc: reference/cli-reference.md#generate

@@ -47,6 +47,14 @@ class StillLengths(Protocol):
         ...
 
 
+class DrawnUnits(StillLengths, Protocol):
+    """Draws the units of the film's dynamic plan again, and knows which it put in the film."""
+
+    def not_shown(self, clips: Sequence[AssemblyClip]) -> int:
+        """How many of its units none of ``clips`` plays the drawing of."""
+        ...
+
+
 # How far a video's join may move: later only, into the footage past its window.
 VIDEO_REACH_SECONDS = 0.15
 # A photo keeps at least this much of itself outside its fades.

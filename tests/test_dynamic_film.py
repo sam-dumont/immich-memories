@@ -8,6 +8,7 @@ import subprocess
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -24,6 +25,7 @@ from immich_memories.analysis.dynamic.units import Need, Picture, Unit
 from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
+from immich_memories.generate_beat_redraws import BeatStills
 from immich_memories.generate_dynamic import SourceMissing, planned_units, with_dynamic_units
 from immich_memories.generate_music_first import make_film_music, planned_film
 from immich_memories.generate_saved_cut import CutRenderRequest
@@ -33,16 +35,19 @@ from immich_memories.processing.assembly_config import (
     TitleScreenSettings,
     standalone_assembly_encoding_plan,
 )
+from immich_memories.processing.drawn_joins import DRAWN_JOINS, PUNCH, WHIP, DrawnJoin
 from immich_memories.processing.editorial_timing import (
     bind_editorial_timeline,
     build_editorial_timing_policy,
 )
 from immich_memories.processing.film_timeline import lay_out, shots_shown
+from immich_memories.processing.join_spares import with_spare_pictures
 from immich_memories.processing.planned_clips import planned_clips
 from immich_memories.processing.remote_render_plan import build_render_request, planned_cut
 from immich_memories.processing.render_inputs import RENDER_INPUTS_FILE, write_render_inputs
 from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
 from immich_memories.processing.timeline_preview import cards_before, film_sequence
+from immich_memories.processing.video_assembler import VideoAssembler
 from tests.conftest import make_clip
 from tests.test_dynamic_fit import day, faces, group, join
 from tests.test_dynamic_plan import Maker, fails
@@ -68,9 +73,11 @@ def _library(every=1):
     return pictures
 
 
-def _made(directory, every=1, product="monthly_highlights"):
+def _made(directory, every=1, product="monthly_highlights", transition=None):
     """A no-model film of the library: its attempt folder."""
-    timing = build_editorial_timing_policy(config=Config(), target_seconds=60, memory_type=product)
+    timing = build_editorial_timing_policy(
+        config=Config(), target_seconds=60, memory_type=product, transition=transition
+    )
     _film(
         directory,
         _library(every),
@@ -92,12 +99,12 @@ def _cut_of(attempt):
 
 @pytest.fixture(scope="module")
 def today(tmp_path_factory):
-    """The film with effects off: today's."""
+    """The film with effects off, on straight cuts as one with effects is."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv(OFF, "false")
         # WHY: `_film` points the process at its own store; the module fixture puts it back.
         patch.setenv("IMMICH_MEMORIES_DATABASE_URL", "")
-        attempt = _made(tmp_path_factory.mktemp("today"))
+        attempt = _made(tmp_path_factory.mktemp("today"), transition="cut")
     assert not (attempt / DYNAMIC_PLAN_FILE).exists()
     return _cut_of(attempt)
 
@@ -110,13 +117,15 @@ def test_the_film_these_tests_make_is_full(today):
     assert sum(seconds for _, seconds, _ in shots) > 0.9 * budget
 
 
-def test_effects_on_make_the_same_film_and_an_empty_plan(tmp_path, today):
+def test_effects_on_choose_the_same_shots_at_the_same_lengths(tmp_path, today):
     attempt = _made(tmp_path)
 
     assert _cut_of(attempt) == today
     assert today[0]["format"] == "editorial-render-inputs-v1"
     plan = read_dynamic_plan(attempt)
-    assert (plan.units, plan.lengths) == ((), {})
+    # What the step makes of its own: joins between two shots, which take no time.
+    assert {unit.kind for unit in plan.units} <= {"join"}
+    assert plan.lengths == {}
 
 
 class Middle(Maker):
@@ -165,6 +174,47 @@ def test_makers_see_the_dates_and_the_month_cards_of_the_cut(tmp_path, monkeypat
     cards = {n: shot.card for n, shot in enumerate(cut.shots) if shot.card}
     assert cards == {n: f"month_divider_{months[n]:02}" for n in opens}
     assert cut.shortest_photo < cut.longest_photo
+
+
+def _refined(directory, tier, captions):
+    """A film on a tier that reads captions, for its picked pictures only: the shots it chose."""
+    timing = build_editorial_timing_policy(
+        config=Config(), target_seconds=60, memory_type="monthly_highlights"
+    )
+    selected, _ = _film(
+        directory, _library(), tier=tier, descriptions=captions, render_timing=timing
+    )
+    return selected
+
+
+@pytest.mark.parametrize("tier", ["gpu", "full"])
+def test_makers_see_the_captions_the_film_read_for_its_picked_pictures(tmp_path, monkeypatch, tier):
+    """The first draft is made without captions; they come in while the cut is refined."""
+    seen = {}
+
+    class Reads(Maker):
+        def units(self, cut):
+            seen.update({shot.asset_id: cut.look(shot.asset_id).lively for shot in cut.shots})
+            return ()
+
+    monkeypatch.setattr(step, "_MAKERS", (lambda _film: Reads(),))
+    captions = {
+        picture.id: "A chair by a window" if n % 2 else "A child is running"
+        for n, picture in enumerate(_library())
+    }
+
+    selected = _refined(tmp_path, tier, captions)
+
+    assert seen == {asset_id: "running" in captions[asset_id] for asset_id in selected}
+    assert set(seen.values()) == {True, False}
+
+
+@pytest.mark.parametrize("tier", ["gpu", "full"])
+def test_a_film_of_lively_shots_dives_or_swings_between_two_of_them(tmp_path, tier):
+    _refined(tmp_path, tier, dict.fromkeys((p.id for p in _library()), "A child is running"))
+
+    [plan] = tmp_path.glob(f"artifacts/**/{DYNAMIC_PLAN_FILE}")
+    assert {unit.effect for unit in read_dynamic_plan(plan.parent).units} & {PUNCH, WHIP}
 
 
 def test_makers_are_built_for_the_film_from_its_run_folder(tmp_path, monkeypatch, today, caplog):
@@ -533,7 +583,7 @@ def test_a_group_can_take_a_whole_pair(cut, drawer):
     assert [len(clip.cells) for clip in made if clip.cells] == [3]
 
 
-def test_a_join_is_played_by_the_assembler_from_the_clip_before_it(cut, drawer, monkeypatch):
+def test_a_join_is_drawn_by_the_assembler_from_the_clip_before_it(cut, drawer, monkeypatch):
     params, _ = cut
     monkeypatch.setattr(generate_dynamic, "_JOINS", frozenset({"swipe"}))
     _planned(
@@ -542,8 +592,53 @@ def test_a_join_is_played_by_the_assembler_from_the_clip_before_it(cut, drawer, 
 
     _, made, _ = _shown(params)
 
-    joined = {clip.asset_id for clip in made if clip.outgoing_transition == "swipe"}
-    assert joined == {"chosen-6", "chosen-10"}
+    joined = {clip.asset_id: clip.drawn_join.into for clip in made if clip.drawn_join is not None}
+    assert joined == {"chosen-6": "chosen-8", "chosen-10": "chosen-11"}
+    # How long the two overlap stays the join policy's to say.
+    assert {clip.outgoing_transition for clip in made} == {None}
+
+
+@pytest.mark.parametrize("effect", ["wall", "mosaic"])
+@pytest.mark.parametrize("join_effect", sorted(DRAWN_JOINS))
+@pytest.mark.parametrize("side", ["leaves", "enters"])
+def test_every_layout_beside_every_join_is_what_the_film_plays(
+    cut, monkeypatch, caplog, effect, join_effect, side
+):
+    params, _ = cut
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {effect: Drawer()})
+    _planned(params, Maker(replace(wall(6, 7), effect=effect)))
+    settings = _settings()
+    made, _ = with_dynamic_units(
+        params, _clips(params), settings, params.editorial_attempt_dir / "run", Stills()
+    )
+    at = next(n for n, clip in enumerate(made) if clip.moments is not None)
+    # The map before or after it says itself how its neighbour goes into it; so does a join.
+    first = at if side == "leaves" else at - 1
+    into = DrawnJoin(join_effect, made[first + 1].asset_id, {"seed": 1})
+    made[first] = replace(made[first], drawn_join=into)
+    monkeypatch.setattr(BeatStills, "__call__", lambda _self, clip: replace(clip, path=Path("x")))
+    stills = BeatStills(params, made, params.editorial_attempt_dir, settings)
+
+    film = with_spare_pictures(made, ["cut"] * (len(made) - 1), 30, 15, stills)
+
+    assert film[at].path == made[at].path
+    assert settings.unit_lengths.not_shown(film) == 0
+    film[at] = replace(film[at], path=Path("one photo of it.mp4"))
+    assert settings.unit_lengths.not_shown(film) == 1
+
+
+@pytest.mark.parametrize(("lost", "undrawn", "said"), [(0, 0, 0), (2, 0, 1), (1, 1, 0)])
+def test_the_run_says_when_a_planned_effect_is_not_in_the_film(caplog, lost, undrawn, said):
+    """One whose file gave no frame is in `undrawn`, and was told of already."""
+    settings = _settings()
+    settings.unit_lengths = SimpleNamespace(not_shown=lambda _clips: lost)
+    settings.undrawn = {f"unit-{n}": () for n in range(undrawn)}
+
+    VideoAssembler(settings).engine._report_units_not_shown([])
+
+    told = [row.getMessage() for row in caplog.records if row.levelname == "WARNING"]
+    assert len(told) == said
+    assert all(message.startswith(f"{lost} of the film's planned effects") for message in told)
 
 
 def test_a_group_s_pictures_come_in_at_their_planned_moments(cut, drawer):

@@ -32,7 +32,10 @@ def test_a_recorded_month_replays_its_own_cut(library_home: UserHome) -> None:
     recorded = _recorded("monthly_highlights")
     projection = recorded["render-projection"]
 
-    replay = cut(library_home, *_MONTH, env={RECORDING_ENV: "monthly_highlights"})
+    # The real run read its joins from the shots; a film with effects cuts straight by itself.
+    asked = recorded["plan"]["render_timing"]["policy"]["transition"]
+    joins = {"IMMICH_MEMORIES_DEFAULTS__TRANSITION": asked}
+    replay = cut(library_home, *_MONTH, env={RECORDING_ENV: "monthly_highlights"} | joins)
 
     picked = [ACCOUNTS_BY_ID[asset_id] for asset_id in projection["selected_ids"]]
     assert [(shot.day, shot.kind) for shot in replay.shots] == [

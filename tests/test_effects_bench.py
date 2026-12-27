@@ -26,6 +26,34 @@ def test_every_effect_says_what_it_costs_and_can_be_measured():
     assert set(effects_bench.SAMPLES) == effects
 
 
+def test_every_join_is_measured_between_its_shots_and_beside_a_plain_cut_of_them():
+    joins = generate_dynamic._JOINS
+
+    asked = effects_bench.what_to_measure(sorted(joins), [6])
+
+    assert set(effects_bench.BETWEEN) == joins
+    for join in joins:
+        pairs = [of for effect, of in asked if effect == join]
+        assert pairs
+        assert all((effects_bench.CUT, pair) in asked for pair in pairs)
+    # What a row is compared with is measured before it.
+    first = [effect for effect, _ in asked].index(sorted(joins)[0])
+    assert {effect for effect, _ in asked[first:]} == joins
+
+
+@pytest.mark.parametrize("effect", [effects_bench.CUT, *effects_bench.BETWEEN])
+def test_the_film_of_a_join_can_be_made(tmp_path, effect):
+    pictures = {path.stem: path for path in sorted(effects_bench.PICTURES.glob("*.jpg"))[:2]}
+    pair = effects_bench.BETWEEN.get(effect, ((effects_bench.PHOTO, effects_bench.VIDEO),))[-1]
+    bench = Bench(pictures, (320, 180), False, False, tmp_path, pair)
+    effects_bench._two_shots(bench)
+
+    row = measured(effect, bench)
+
+    # Eight shots one after the other: a join takes no time.
+    assert row["film_seconds"] == pytest.approx(16.0, abs=0.1)
+
+
 def _row(**changes):
     row = {"effect": "wall", "pictures": 6, "size": "1080p", "hdr": False, "codec": "h264"}
     within = {"cpu_per_second": 2.0, "clock_per_second": 1.0}

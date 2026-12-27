@@ -20,6 +20,7 @@ from immich_memories.analysis.clips.motion_facts import production_motion_resolv
 from immich_memories.analysis.corpus.collages import preview_collage_check
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.looks import ShotLook, look_of
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
@@ -68,6 +69,7 @@ from immich_memories.analysis.structure.people_condition import (
 from immich_memories.analysis.structure.planning_input import capture_structure_input
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.config.tiers import nas_draft_config
+from immich_memories.processing.join_geometry import Box
 from immich_memories.security import write_secret_file
 from immich_memories.store.episode_readings import BankedEpisodeReading
 from immich_memories.store.library_catalogue import LibraryAccount
@@ -106,6 +108,7 @@ class ProductionPostCardBackend:
         document_ocr_text: Callable[[str, bool], str | None] | None = None,
         album_names: Callable[[Sequence[str]], tuple[str, ...]] | None = None,
         face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None,
+        known_faces: Callable[[Asset], tuple[Box, ...] | None] = lambda _asset: None,
     ) -> None:
         self._prepare_refinement = prepare_refinement
         self._printed_near = printed_near
@@ -114,6 +117,10 @@ class ProductionPostCardBackend:
         self._document_ocr_text = document_ocr_text
         # Where the faces sit, for the shared slots selection decides (#2468).
         self._face_boxes = face_boxes
+        # The same, with None for a picture whose faces nobody could read.
+        self._known_faces = known_faces
+        # What the last film's pictures were captioned with.
+        self._annotations: Mapping[str, Any] = {}
         self._episode_demand = episode_demand
         self._fetch_preview = fetch_preview
         self._attached_sources = attached_sources
@@ -168,6 +175,7 @@ class ProductionPostCardBackend:
             source = replace(source, lineage={**source.lineage, "reader": "rules-v1"})
         request_start = len(trace.requests)
         self.last_companion_assets = dict(source.companion_assets)
+        self._annotations = source.audience_annotations
         resources = ExitStack()
         try:
             try:
@@ -244,6 +252,15 @@ class ProductionPostCardBackend:
         result.write(run.artifact_dir)
         return replace(step, material=found)
 
+    def look_of(self, asset: Asset) -> ShotLook | None:
+        """What a shot of the cut looks like, from the preview the run already has."""
+        preview = cached_preview_bytes(self._thumbnail_cache, asset.id)
+        if preview is None:
+            return None
+        record = self._annotations.get(asset.id)
+        caption = str(getattr(record, "description", None) or "")
+        return look_of(preview, self._known_faces(asset), caption)
+
     def _effects(self, source, resources):
         effects = (
             self._ports.structure_ports_factory(source)
@@ -258,6 +275,8 @@ class ProductionPostCardBackend:
     def _refine(self, source, draft, resources):
         assert self._prepare_refinement is not None
         evidence = CandidateEvidence(source, self._prepare_refinement)
+        # The draft had no captions: the effects read what refinement finds, as it finds it.
+        self._annotations = evidence.source.audience_annotations
         evidence.ensure(draft.carriers)
         effects = replace(
             self._effects(evidence.source, resources),

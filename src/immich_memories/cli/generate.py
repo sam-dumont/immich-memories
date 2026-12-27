@@ -80,6 +80,7 @@ from immich_memories.planning.memory_length import (
     duration_from_date_range,
 )
 from immich_memories.processing.encoding_plan import resolve_output_selection
+from immich_memories.processing.join_policy import film_mode
 from immich_memories.tracking.run_observations import observed_command, record_connected_system
 
 
@@ -179,7 +180,7 @@ def register_generate_commands(main: click.Group) -> None:
         short_form: str | None,
         orientation: str,
         scale_mode: str | None,
-        transition: str,
+        transition: str | None,
         fade_color: str | None,
         resolution: str,
         music_volume: float,
@@ -265,6 +266,7 @@ def register_generate_commands(main: click.Group) -> None:
 
         # The same rule for music: a flag decides for this film, else audio.no_music.
         no_music = music_turned_off(config, music=music, no_music=no_music)
+        joins = film_mode(transition, config)
         output_selection = resolve_output_selection(
             config_codec=config.output.codec,
             config_container=config.output.format,
@@ -474,7 +476,7 @@ def register_generate_commands(main: click.Group) -> None:
             duration=duration,
             orientation=orientation,
             scale_mode=scale_mode,
-            transition=transition,
+            transition=joins,
             resolution=resolution,
             output_format=output_format,
             output_path=output_path,
@@ -535,7 +537,7 @@ def register_generate_commands(main: click.Group) -> None:
                             output_path=output_path,
                             use_live_photos=use_live_photos,
                             use_photos=use_photos,
-                            transition=transition,
+                            transition=joins,
                             music=music,
                             music_volume=music_volume,
                             no_music=no_music,
@@ -586,7 +588,7 @@ def register_generate_commands(main: click.Group) -> None:
                             output_path=output_path,
                             use_live_photos=use_live_photos,
                             use_photos=use_photos,
-                            transition=transition,
+                            transition=joins,
                             music=music,
                             music_volume=music_volume,
                             no_music=no_music,
@@ -707,9 +709,6 @@ def register_generate_commands(main: click.Group) -> None:
                         print_info(f"Photo clips to render: {len(fetched_photos)}")
 
                     # Config fallbacks: CLI flag > config > hardcoded default
-                    effective_transition = (
-                        transition if transition != "smart" else config.defaults.transition
-                    )
                     effective_scale_mode = scale_mode or config.defaults.scale_mode
 
                     resolved_music = resolve_music_arg(music)
@@ -725,7 +724,7 @@ def register_generate_commands(main: click.Group) -> None:
                         duration=duration,
                         duration_source=duration_source,
                         preset_duration=preset_duration,
-                        transition=effective_transition,
+                        transition=joins,
                         music=resolved_music,
                         music_volume=music_volume,
                         no_music=no_music,

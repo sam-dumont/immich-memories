@@ -501,7 +501,7 @@ def test_no_render_directive_preserves_legacy_video_extraction(
     params = GenerationParams(
         clips=[clip],
         output_path=tmp_path / "memory.mp4",
-        config=Config(),
+        config=Config(effects={"enabled": False}),
         client=MagicMock(),
         clip_segments={clip.asset.id: (1.25, 3.75)},
     )

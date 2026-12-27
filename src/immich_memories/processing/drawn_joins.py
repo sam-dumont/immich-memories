@@ -1,0 +1,127 @@
+"""The film's own joins: which one stands on a cut, and what it needs from the two shots.
+
+A drawn join stands on a straight cut and takes no time of its own: the film's length, its sound
+and its beats stay as they are. Both shots only show on a little past the cut while it plays.
+
+* `whip`: the camera swings from one picture to the next.
+* `punch`: it dives into the picture and comes out of the next one.
+* `colour`: the next picture opens in a soft shape, inside two bands of its own colours.
+* `inset`: the next picture comes in small, beside the faces, and grows until it is the shot.
+
+`join_drawings` has how each of them looks.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Any
+
+import numpy as np
+
+from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
+from immich_memories.processing.join_drawings import (
+    SPANS,
+    ColourShape,
+    Inset,
+    JoinDrawing,
+    Punch,
+    Whip,
+)
+from immich_memories.processing.join_geometry import card_spot, opening_spot
+
+__all__ = [
+    "COLOUR",
+    "DRAWN_JOINS",
+    "INSET",
+    "PUNCH",
+    "WHIP",
+    "DrawnJoin",
+    "PlayedJoin",
+    "join_frames_around",
+    "played_join",
+]
+
+WHIP = "whip"
+PUNCH = "punch"
+COLOUR = "colour"
+INSET = "inset"
+
+_DRAWINGS: Mapping[str, type[JoinDrawing]] = {
+    WHIP: Whip,
+    PUNCH: Punch,
+    COLOUR: ColourShape,
+    INSET: Inset,
+}
+DRAWN_JOINS = frozenset(_DRAWINGS)
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class DrawnJoin:
+    """The join a shot goes into `into` with. `options` has its seed and what the seed gave it,
+    and the faces of the first picture."""
+
+    effect: str
+    into: str
+    options: Mapping[str, Any] = field(default_factory=dict)
+
+
+def join_frames_around(effect: str, fps: float) -> tuple[int, int]:
+    """The film's frames a join shows before the cut, and after it."""
+    before, after = SPANS[_DRAWINGS[effect]]
+    return math.ceil(before * fps / JOIN_RATE), math.ceil(after * fps / JOIN_RATE)
+
+
+@dataclass(frozen=True, slots=True)
+class PlayedJoin:
+    """A join at its place in the film: the frames it takes on both sides of the cut."""
+
+    drawing: JoinDrawing
+    before: int
+    after: int
+    fps: float
+
+    def draw(
+        self, outgoing: np.ndarray, incoming: np.ndarray, index: int, out: np.ndarray
+    ) -> np.ndarray:
+        """Frame `index` of the join: written into `out`, or one of the two shots' own."""
+        at = (index - self.before) * JOIN_RATE / self.fps
+        return self.drawing.draw(outgoing, incoming, at, out)
+
+    def plain(self, outgoing: np.ndarray, incoming: np.ndarray, index: int) -> np.ndarray:
+        """The same frame of the straight cut the join stands on."""
+        return outgoing if index < self.before else incoming
+
+
+def played_join(join: DrawnJoin, canvas: Canvas) -> PlayedJoin | None:
+    """The join on a film of this shape, or None where it has no place: the cut stays plain."""
+    if join.effect not in _DRAWINGS:
+        return None
+    try:
+        options = _options_here(join, canvas)
+        if options is None:
+            return None
+        drawing = _DRAWINGS[join.effect](canvas, options)
+    except (KeyError, TypeError, ValueError):  # WHY: read from a file, which may be damaged
+        logger.warning("A join between two shots could not be read; they cut plainly instead")
+        return None
+    return PlayedJoin(drawing, *join_frames_around(join.effect, canvas.fps), canvas.fps)
+
+
+def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any] | None:
+    """The join's options with its spot on this frame, or None without one."""
+    options = dict(join.options)
+    if join.effect not in {COLOUR, INSET}:
+        return options
+    where = options["faces"], float(options["picture"]), canvas.frame_units, options["seed"]
+    side = options.get("side", 1)
+    at = (
+        opening_spot(*where, side, float(options["following"]))
+        if join.effect == COLOUR
+        else card_spot(*where, side)
+    )
+    return None if at is None else options | {"at": at}
