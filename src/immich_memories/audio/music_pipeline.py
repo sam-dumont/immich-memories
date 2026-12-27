@@ -31,12 +31,12 @@ from immich_memories.audio.generators.base import (
 )
 from immich_memories.audio.mastering import master_music_track
 from immich_memories.audio.music_generator_models import (
-    MUSIC_TAIL_SECONDS,
     GeneratedMusic,
     MusicGenerationResult,
     MusicStems,
     VideoTimeline,
 )
+from immich_memories.audio.quiet_part import play_quiet_part
 from immich_memories.audio.song_loop import cut_track, loop_track, plays_for
 from immich_memories.audio.song_map import record_song_map
 from immich_memories.audio.style_gate import StyleGate
@@ -45,6 +45,7 @@ from immich_memories.progress_text import Stage, coded
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
     from immich_memories.audio.music_brief import BriefChoices, MusicBrief
+    from immich_memories.audio.score_shape import FilmShape
     from immich_memories.audio.track_quality import TrackQuality
 
 logger = logging.getLogger(__name__)
@@ -96,6 +97,7 @@ class MusicPipeline:
         style_gate: StyleGate | None = None,
         quality_gate: Callable[[Path], TrackQuality | None] | None = None,
         brief: BriefChoices | None = None,
+        film_shape: FilmShape | None = None,
     ) -> MusicGenerationResult:
         """Generate music using the first available backend, with fallback.
 
@@ -134,6 +136,7 @@ class MusicPipeline:
                 style_gate=style_gate,
                 quality_gate=quality_gate,
                 brief=brief,
+                film_shape=film_shape,
             )
 
         versions: list[GeneratedMusic] = []
@@ -145,6 +148,7 @@ class MusicPipeline:
                 scenes=scenes,
                 primary_mood=primary_mood,
                 total_duration=total_duration,
+                must_play_for=timeline.must_play_for,
                 output_dir=output_dir,
                 crossfade_duration=crossfade_duration,
                 memory_type=memory_type,
@@ -152,6 +156,7 @@ class MusicPipeline:
                 mood_detail=mood_detail,
                 style_gate=style_gate,
                 brief=brief,
+                film_shape=film_shape,
                 candidate_index=i,
                 num_versions=num_versions,
                 progress_callback=progress_callback,
@@ -205,6 +210,7 @@ class MusicPipeline:
         style_gate: StyleGate | None,
         quality_gate: Callable[[Path], TrackQuality | None],
         brief: BriefChoices | None,
+        film_shape: FilmShape | None,
     ) -> MusicGenerationResult:
         """One take, scored for the log; a flagged score never regenerates (#2702)."""
 
@@ -212,6 +218,7 @@ class MusicPipeline:
             scenes=scenes,
             primary_mood=primary_mood,
             total_duration=total_duration,
+            must_play_for=timeline.must_play_for,
             output_dir=output_dir,
             crossfade_duration=crossfade_duration,
             memory_type=memory_type,
@@ -219,6 +226,7 @@ class MusicPipeline:
             mood_detail=mood_detail,
             style_gate=style_gate,
             brief=brief,
+            film_shape=film_shape,
             candidate_index=0,
             num_versions=1,
             progress_callback=progress_callback,
@@ -262,6 +270,7 @@ class MusicPipeline:
         scenes: list[dict[str, Any]],
         primary_mood: str,
         total_duration: float,
+        must_play_for: float,
         output_dir: Path,
         crossfade_duration: float,
         memory_type: str | None,
@@ -269,6 +278,7 @@ class MusicPipeline:
         mood_detail: VideoMood | None,
         style_gate: StyleGate | None = None,
         brief: BriefChoices | None = None,
+        film_shape: FilmShape | None = None,
         candidate_index: int,
         num_versions: int,
         progress_callback: Any | None,
@@ -294,6 +304,7 @@ class MusicPipeline:
             style_gate=style_gate or StyleGate(),
             seed=seed,
             brief=brief.draw(seed) if brief else None,
+            film_shape=film_shape,
         )
         progress = _VersionProgress(progress_callback, candidate_index)
         for gen in self._generators:
@@ -302,7 +313,7 @@ class MusicPipeline:
             take = _past_the_end(request, gen.max_take_seconds)
             made = await _run(gen, take, progress)
             if made is not None:
-                made = _to_film_length(made, take, total_duration)
+                made = _to_film_length(made, take, total_duration, must_play_for)
                 made.audio_path = master_music_track(
                     made.audio_path, output_dir / f"mastered_version_{candidate_index}.wav"
                 )
@@ -364,16 +375,23 @@ _PAST_THE_END_SECONDS = 8
 
 def _followed(result: GenerationResult, request: GenerationRequest) -> MusicBrief | None:
     """The film's brief when the backend that made the song was asked for it."""
-    return request.brief if result.metadata.get("music_brief") else None
+    if request.brief is None or not result.metadata.get("music_brief"):
+        return None
+    return replace(request.brief, service_note=result.metadata.get("service_note", ""))
 
 
 def _to_film_length(
-    made: GenerationResult, take: GenerationRequest, total_duration: float
+    made: GenerationResult, take: GenerationRequest, total_duration: float, must_play_for: float
 ) -> GenerationResult:
-    """The song cut at the film's length, or looped to it when it ends sooner."""
+    """The song at ``total_duration``, looped only when it ends before the film does.
+
+    ``must_play_for`` is where the film is planned to end; the rest is room for a longer one,
+    where the song's own ending plays on. A song shaped to the film has its outro over the
+    film's last seconds, so it only has to reach that.
+    """
     output = take.output_dir / f"film_length_{take.variation_index}.wav"
     seconds = plays_for(made.audio_path)
-    if seconds >= total_duration - MUSIC_TAIL_SECONDS:
+    if seconds >= (made.metadata.get("ending_from") or must_play_for):
         cut_track(made.audio_path, total_duration, output)
     else:
         logger.log(
@@ -399,6 +417,8 @@ def _record_map(made: GenerationResult, destination: Path) -> None:
         destination,
         looped=made.metadata.get("looped", False),
     )
+    if score := made.metadata["score_path"]:
+        play_quiet_part(made.audio_path, Path(score))
 
 
 def _past_the_end(film: GenerationRequest, longest: int | None) -> GenerationRequest:

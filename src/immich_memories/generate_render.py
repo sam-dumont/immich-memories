@@ -324,6 +324,7 @@ def anonymized_params(params: GenerationParams) -> GenerationParams:
 def render_base(params, output_path, directory, tracker, operational, progress, phase_times):
     """Choose the configured renderer and keep one progress and run-tracking lifecycle."""
     from immich_memories.generate import GenerationError
+    from immich_memories.generate_delivery import safe_delivery_message
     from immich_memories.processing.remote_render import RemoteRenderClient
 
     if params.config.render.enabled:
@@ -340,10 +341,13 @@ def render_base(params, output_path, directory, tracker, operational, progress, 
                     output_path.with_suffix(".mp4"),
                     progress.report,
                 )
-        except GenerationError:
+        except GenerationError as exc:
             if not params.config.render.fallback_to_local:
                 raise
-            logger.warning("Render worker failed; rendering the same selected cut locally")
+            logger.warning(
+                "The render worker didn't make this film, so it is rendered here. %s",
+                safe_delivery_message(exc, params.config),
+            )
             tracker.complete_phase(items_processed=0, errors=[{"error": "Worker render failed"}])
         else:
             tracker.complete_phase(

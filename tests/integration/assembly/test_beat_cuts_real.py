@@ -67,6 +67,7 @@ def _film(
     period: float,
     redraw: _Redraw | None = None,
     lengths: tuple[float, float, float] = (2.9, 2.9, 3.0),
+    bars: tuple[float, ...] = (),
 ) -> Path:
     from immich_memories.processing.assembly_config import (
         AssemblyClip,
@@ -77,6 +78,7 @@ def _film(
     from immich_memories.processing.assembly_engine import AssemblyEngine
     from immich_memories.processing.clip_encoder import ClipEncoder
     from immich_memories.processing.ffmpeg_prober import FFmpegProber
+    from immich_memories.processing.song_cues import SongCues
     from immich_memories.processing.title_inserter import TitleInserter
 
     settings = AssemblySettings(
@@ -89,6 +91,7 @@ def _film(
         normalize_clip_audio=False,
         beat_times=beats,
         beat_period=period,
+        song_cues=SongCues(bars=bars),
         still_lengths=redraw,
     )
     prober = FFmpegProber(settings)
@@ -114,6 +117,13 @@ def test_the_cuts_land_on_the_beat(tmp_path: Path) -> None:
     assert _cut_frames(film) == [90, 180]
     # The photo that moved was drawn again at its new length, never held on a frame.
     assert redraw.drawn == [pytest.approx(3.0, abs=1 / FPS)]
+
+
+def test_a_cut_takes_a_bar_line_over_a_nearer_beat(tmp_path: Path) -> None:
+    redraw = _Redraw(tmp_path)
+    film = _film(tmp_path, BEATS, 0.5, redraw, bars=(0.5, 2.5, 4.5, 6.5))
+    # The beat at 3.0 s is nearest to the photo's cut at 2.9 s; the bar line is at 2.5 s.
+    assert _cut_frames(film)[0] == 75
 
 
 def test_a_photo_the_run_cannot_draw_again_keeps_its_length(tmp_path: Path) -> None:

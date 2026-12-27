@@ -692,7 +692,8 @@ features:
   - id: music.generated
     promise: "A configured music generator (ACE-Step or MusicGen) makes an original soundtrack for the cut."
     doc: better/music.md#generate-a-soundtrack
-    status: "lane_only: needs a music generation service or local ACE-Step weights"
+    tests:
+      - tests/integration/features/test_film_sound.py::test_a_score_outside_the_genres_tempo_still_gives_the_film_its_shaped_song
   - id: music.preview
     promise: "music preview generates the track a cut would get, from its timeline and mood, before rendering."
     doc: reference/output-rendering.md#the-music-commands

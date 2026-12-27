@@ -19,6 +19,7 @@ from immich_memories.security import private_temp_dir
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
     from immich_memories.audio.music_brief import MusicBrief
+    from immich_memories.audio.score_shape import FilmShape
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,10 @@ class GenerationFailure(RuntimeError):
     def __init__(self, message: str, *, reason: str) -> None:
         super().__init__(message)
         self.reason = reason
+
+
+class GenerationTimeout(GenerationFailure):
+    """A backend ran out of its time. It hangs, so asking it the same way again only adds load."""
 
 
 @dataclass
@@ -63,6 +68,9 @@ class GenerationRequest:
     # The film's genre and instruments (`music_brief`). Backends that cannot follow one
     # ignore it and build their request from the fields above.
     brief: MusicBrief | None = None
+    # Where the film's biggest moment falls (`film_shape`). Flash shapes its score to it;
+    # None, and the other backends, play the song through.
+    film_shape: FilmShape | None = None
 
     # Output
     output_dir: Path = field(default_factory=lambda: private_temp_dir("musicgen"))

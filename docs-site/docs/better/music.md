@@ -71,13 +71,25 @@ The film chooses the key and a 4/4 meter, as for every generator. Flash plans th
 
 ### The score and the song map
 
-Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. The cut doesn't read the map.
+Flash writes a score (ABC notation) before the music, and the music follows it. That's one more pass of the language model per take, on top of the timings above. The run's `music` folder keeps the score (`flash_v0.abc`) and a map of the song (`song_map_v0.json`): tempo, metre, beats, bar numbers and the score's section names, in seconds of the music file the film plays. When the map's downbeat is confirmed, the [cuts prefer its bar lines](../make/titles-maps-music.md#cuts-on-the-beat). The cut also reads the song's [peak](../make/titles-maps-music.md#cuts-on-the-beat) from it.
 
 Every time in the map comes from the audio. The beats are the ones that place the cuts. Which beat opens a bar comes from the score's notes: the app listens for them, because Flash starts its audio partway into the first bar it wrote. Where a tune comes round twice a bar, the score's chords settle which half. `downbeat_confirmed` says the kick drum agrees: its loudest beat is the one the notes call first. Without it, the bar lines are the score's word alone.
 
 The score is used only when the song plays it: the tempo matches within 3% (or half or double it: the reader hears 80 to 160 beats a minute), and the notes keep the same place in the bar all through. Otherwise the map only lists the beats and says why. At half tempo the reader hears every other beat, so a bar line may fall between two of its beats. If the reader took the off-beats for the beat, the kick drum has to say so clearly, and then the map's beats move to the score's (`beats_from: score`). A tune that sounds the same every bar gives bar lines but no way to tell one bar from another: that map has `bars_numbered: false` and no sections. A song looped to cover a longer film gets that too, and so does a score that changes metre. Where the drums are too faint to read a beat, the beats come from the score only if its notes match the song strongly, and the map marks them `beats_from: score`. Otherwise there's no map.
 
 Flash sometimes plays a bar more or less than it wrote. A section marked `confirmed` had its notes heard where the map puts it; one that isn't may be a bar or two off. Neither says you'll hear the section change. A missing map never costs the film its music.
+
+### A quiet part before the big moment
+
+When one part of the film clearly outweighs the others, Flash's song is rearranged so its peak starts where that part does: intro, build, peak and outro. The app lets Flash write its score, rebuilds it from Flash's own passages, and has Flash play the result.
+
+A quiet part comes before the peak only when the film is calm there. It starts with the run of stills, without music of their own or a crowd, that ends where the big moment starts, and lasts as long, in whole bars. Under 6 seconds there is none and the build runs straight into the peak. It never passes 20 seconds or a fifth of the film. It is the same song at half its pace: bars of Flash's own tune with their own chords, two long notes to a bar. With title cards on, the intro and outro are as long as the opening and ending cards (two bars at least).
+
+The big moment is the story with the most screen time. In a film that is mostly one story, such as a trip, it is the day with the most. "Clearly" means at least a quarter more screen time than the next one, and at most half the film. It also needs room: a moment that opens or closes the film leaves the song as it is. Every other film's song plays through as Flash wrote it, and so does a score the app can't rearrange safely (too short, repeat signs, a change of metre). It costs a second start of Flash's models per take. If Flash times out along the way, that take ends there, and the next rung is tried like after any failed take.
+
+The `music` folder keeps `flash_v0.abc` (what was played), `flash_v0.own.abc` (what Flash wrote) and `flash_v0.shape.json` (the plan in bars, and why it was left alone if it was).
+
+Flash plays that part anywhere from as loud as the rest to a few dB under it, so the app lowers it the rest of the way, to about 3.5 dB, and never by more than that. The music eases down over the first bar and comes back over the last one, right before the chorus. That goes by the chorus the app found in the finished song, not by the plan. When it can't find the chorus for sure, nothing is lowered and the song plays as Flash made it. `flash_v0.shape.json` says where the quiet part is and by how much it was lowered (`quiet_part`). The film's biggest moment is cut to [land on that chorus](../make/titles-maps-music.md#cuts-on-the-beat). The music preview in the web app isn't rearranged.
 
 | Mood | bpm | Mood | bpm | Mood | bpm |
 |---|---|---|---|---|---|
@@ -117,17 +129,24 @@ Native Linux checkouts take the same `lib` configuration and `make install-flash
 ## Flash from a Mac, for other hosts
 
 A host without Flash, a cluster or a container, can take its music from a Mac that has it. The Mac
-runs a small service from the checkout where `make install-flash` is done. It holds no model while
+runs a small service. It holds no model while
 idle: each take runs Flash's worker, the same one a local film uses, and the model is freed when the
 take ends. It makes one take at a time, with the mood's tempo band applied. A second request is
 answered `409 busy` with a `Retry-After`, and the app waits and asks again until `timeout_seconds`,
-plus 30 seconds for each second of music asked. Keep the service on the same version as the app: one
-from before 1.2 makes 5 minutes at most, so a longer film loops its song, and the log says to update it.
+plus 30 seconds for each second of music asked.
+
+Give the service a folder of its own, on a release tag. Run from a checkout you also work in, it
+changes under your films whenever you switch branch:
 
 ```bash
+git clone --depth 1 --branch v1.3.0 https://github.com/sam-dumont/immich-memories ~/flash-service
+cd ~/flash-service
+make install-flash-service
 FLASH_SERVICE_HOST=0.0.0.0 FLASH_SERVICE_TOKEN_FILE=~/flash-token \
   .venv/bin/python -m immich_memories.audio.generators.flash_service
 ```
+
+That is about 1.2 GB on a Mac, plus the 10 GB of weights if this Mac doesn't have them yet.
 
 `FLASH_SERVICE_HOST` defaults to `127.0.0.1` and `FLASH_SERVICE_PORT` to `8002`; port 8001 is
 where ACE-Step's own server listens when it runs. Make the token with `openssl rand -hex 32` into a
@@ -145,17 +164,40 @@ advanced:
 ```
 
 With `model_variant: auto` or `flash`, a film asks the service for its music and plays the bundled
-library when the Mac does not answer (asleep, off the network, or Flash not ready) or a take fails.
-`GET /health` on the service says which: `503` when Flash is not installed there. `immich-memories
-preflight` shows the row. The ACE-Step server is not asked while `flash_api_url` is set; pin
+library when the Mac does not answer (asleep, off the network, or Flash not ready), refuses the key,
+or a take fails. `immich-memories preflight` asks the service and says which. The ACE-Step server is not asked while `flash_api_url` is set; pin
 `model_variant: xl-turbo` to use it.
 
-Update the service along with the app: an older one sends no score, and the song map then has no bars or sections.
+### What the service knows, and when to update it
+
+The service plays what it is asked and knows nothing about your film. The app works out what the
+song should do, so most app updates don't need a new service. `GET /health` lists what the service
+can do, and the app asks for nothing else:
+
+| | the film's song |
+|---|---|
+| service from 1.3.0 on | shaped to the film, as on a Mac that runs Flash itself |
+| service from 1.2 | a plain song: no quiet part, no peak on the biggest moment, no bar lines to cut on |
+| service from before 1.2 | the same, and 5 minutes at most, so a longer film loops it |
+
+With an older one the film still gets its music. The run log, the run report and `immich-memories
+preflight` say what is missing. An older app keeps working with a newer service. To update:
+
+```bash
+cd ~/flash-service
+git fetch --depth 1 origin tag v1.3.0 && git checkout v1.3.0
+make install-flash-service
+```
+
+Then restart it (`launchctl kickstart -k gui/$(id -u)/com.example.flash-service` for the agent below).
 
 A take is a job, not one long request, because a take runs from half a minute to several and a
 proxy cuts a request that long. The app posts the take (caption, key, meter, duration, seed and the
 tempo band) to `/v1/takes`, polls `/v1/takes/<id>` every few seconds, downloads
-`/v1/takes/<id>/audio` and deletes the job. The service checks the bearer token on everything except `/health`.
+`/v1/takes/<id>/audio` and deletes the job. A song shaped to its film is two jobs: `score_only: true`
+returns Flash's score without music, then `score` and `bpm` play the app's version of it. Another
+film's song may come between the two. A field the service doesn't know is refused with `400` and
+named. The service checks the bearer token on everything except `/health`.
 
 To start it at login and keep it running, a launchd agent in `~/Library/LaunchAgents/`
 (`launchctl bootstrap gui/$(id -u) <file>` loads it). It is a light process, so `KeepAlive` is all
@@ -169,7 +211,7 @@ the "on demand" it needs:
   <key>Label</key><string>com.example.flash-service</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/path/to/immich-memories/.venv/bin/python</string>
+    <string>/path/to/flash-service/.venv/bin/python</string>
     <string>-m</string>
     <string>immich_memories.audio.generators.flash_service</string>
   </array>

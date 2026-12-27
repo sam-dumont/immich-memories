@@ -10,6 +10,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 
+from immich_memories.audio.generators.flash_contract import KEY_PROBE, FlashContract
 from immich_memories.audio.generators.flash_service import FlashService
 from tests.flash_service_fakes import StubWorker, serving
 
@@ -102,7 +103,7 @@ def test_the_audio_of_a_take_still_running_is_not_ready(client, stub):
         (b"not json", 400),
         (b'{"caption": ""}', 400),
         (b"[]", 400),
-        (b"x" * 70_000, 413),
+        (b"x" * (1024 * 1024 + 1), 413),
     ],
 )
 def test_a_bad_request_is_refused_and_starts_nothing(client, stub, content, status):
@@ -139,3 +140,83 @@ def test_a_host_without_flash_answers_health_as_unavailable(stub, tmp_path):
 
         assert response.status_code == 503
         assert response.json()["status"] == "unavailable"
+
+
+def test_a_score_run_answers_with_its_score_and_has_no_audio(client, stub):
+    stub.abc = "X:1\nK:C\nz32|\n"
+    job_id = client.post("/v1/takes", json=TAKE | {"score_only": True}).json()["id"]
+
+    result = _until(client, job_id)["result"]
+
+    assert result["abc"] == stub.abc and result["bpm"] == 80
+    assert "audio_path" not in result
+    assert client.get(f"/v1/takes/{job_id}/audio").status_code == 409
+    assert client.delete(f"/v1/takes/{job_id}").status_code == 200
+
+
+def test_all_a_run_produced_comes_back_but_where_it_was_written(client):
+    job_id = client.post("/v1/takes", json=TAKE).json()["id"]
+
+    assert _until(client, job_id)["result"] == {
+        "seconds": 30.0,
+        "bpm": 80,
+        "planned_bpm": 90.0,
+        "planned_caption": "a piano",
+        "abc": "",
+    }
+
+
+def test_the_score_of_an_hour_of_music_fits_in_a_request(client, stub):
+    score = "X:1\nK:C\n" + "C2E2G2c2|" * 30_000
+
+    answer = client.post("/v1/takes", json=TAKE | {"score": score, "bpm": 96})
+
+    assert answer.status_code == 202
+    _until(client, answer.json()["id"])
+    assert stub.seen[0].score == score
+
+
+def test_a_field_from_a_newer_app_is_refused_and_starts_nothing(client, stub):
+    answer = client.post("/v1/takes", json=TAKE | {"shape": {"film_seconds": 60}})
+
+    assert answer.status_code == 400 and "shape" in answer.json()["error"]
+    assert stub.seen == []
+
+
+def test_an_app_from_before_1_3_still_gets_its_song(client, stub):
+    """The body 1.2.0 sends and the answers it reads, written out as they were."""
+    body = {
+        "caption": "solo piano, warm",
+        "keyscale": "Bb major",
+        "timesignature": "4",
+        "duration": 30,
+        "seed": 7,
+        "bpm_band": [50, 100],
+        "mood": "calm",
+        "style": "piano",
+    }
+    health = client.get("/health").json()
+    assert health["status"] == "ok" and health["any_length"] is True
+
+    started = client.post("/v1/takes", json=body)
+    done = _until(client, started.json()["id"])
+
+    assert started.status_code == 202 and done["state"] == "done"
+    assert {"seconds", "bpm", "planned_bpm", "planned_caption"} <= done["result"].keys()
+    assert client.get(f"/v1/takes/{done['id']}/audio").content[:4] == b"RIFF"
+
+
+def test_health_says_which_contract_it_speaks_and_what_it_can_do(client):
+    contract = FlashContract.of(client.get("/health").json())
+
+    assert contract.version == 2
+    assert contract.behind() == ""
+
+
+def test_a_key_can_be_tried_without_asking_for_a_song(guarded, client, stub):
+    right = {"Authorization": f"Bearer {TOKEN}"}
+
+    assert guarded.get(KEY_PROBE).status_code == 401
+    assert guarded.get(KEY_PROBE, headers=right).status_code == 404
+    assert client.get(KEY_PROBE).status_code == 404
+    assert stub.seen == []

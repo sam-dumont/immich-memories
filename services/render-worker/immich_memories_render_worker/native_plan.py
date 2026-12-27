@@ -8,6 +8,7 @@ from immich_memories.config.models.render import RenderWorkerConfig, TitleScreen
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_film_places import FilmPlaces, ShotPlace
 from immich_memories.generate_shot_layout import shot_layout
+from immich_memories.processing.song_cues import SongCues
 from immich_memories_render_worker.settings import HardwareBackend
 
 
@@ -37,6 +38,12 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
     config.trips.homebase_latitude = request.options.homebase_latitude
     config.trips.homebase_longitude = request.options.homebase_longitude
     return config
+
+
+def _song_cues(request) -> SongCues:
+    cues = request.plan.song_cues
+    moment = None if cues.moment is None else str(cues.moment)
+    return SongCues(tuple(cues.bars), cues.peak, moment)
 
 
 def generation_params(
@@ -83,6 +90,7 @@ def generation_params(
         transition_duration=request.plan.transition_duration,
         beat_times=tuple(request.plan.beats),
         beat_period=request.plan.beat_period,
+        song_cues=_song_cues(request),
         output_resolution=request.output.resolution,
         output_orientation=request.output.orientation,
         output_crf=request.output.crf,

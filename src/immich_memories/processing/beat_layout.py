@@ -62,6 +62,7 @@ def lengths_on_the_beat(
         settings.beat_times,
         settings.beat_period,
         redrawn=can,
+        cues=settings.song_cues,
     )
     head = _played_by_the_title(sequence, clips[0])
     moved = _with_moments(moved, transitions, fps, int(fade * fps), settings.beat_times, head)

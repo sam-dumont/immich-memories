@@ -34,7 +34,28 @@ in `config.yaml`). That checks at most once a day, shows a banner you can dismis
 line to the run log. It is off by default because it is a call to GitHub; the
 [request](../reference/privacy-egress.md#update-check) carries nothing about your install.
 
-## To 1.3.0
+## From 1.2 to 1.3.0
+
+### Update the app and a render worker together
+
+The app now sends a render worker more about the song, so the cuts can follow it, and a 1.2 worker
+doesn't understand that. If only one of the two is updated, the app stops before it sends anything and
+says which one is older: `The render worker is older than the app: update the render worker`. With
+`render.fallback_to_local: true` it renders the film itself instead, and the run log says the same.
+`immich-memories preflight` shows the mismatch before a film does.
+
+### Update a Flash service you run yourself
+
+If a Mac makes the music for another host (`advanced.ace_step.flash_api_url`), update the service on
+that Mac too. An older one still makes a song, but the song isn't shaped to the film. Nothing fails:
+the run log, the run report and `immich-memories preflight` say it. The service now belongs in a
+[folder of its own](../../better/music.md#flash-from-a-mac-for-other-hosts), not in a checkout you
+work in.
+
+`preflight` now asks the service itself, so it also reports one that doesn't answer or refuses
+`flash_api_key`. Before, it said OK to any address.
+
+### Effects are there, and off
 
 1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
 What follows says what they change; until you turn them on, your films stay as they are.

@@ -477,7 +477,8 @@ The four core orchestrators and their composed services:
 - `split_edits.py`: J and L cuts, pure: where the sound changes hands at each join between two videos, from the speech the cut heard, and the sample windows that keep the film's length; `streaming_audio.py` renders them
 - `soft_look.py`: what a film with effects does at its joins: no fade between two shots that may show a face, no shared slot sliding a face over the edge (`generate_soft_look.py` decides which films, from the run's own assets); `soft_focus.py` is the blur a dip goes through
 - `picture_cards.py`: month, year and place cards over the blur of the shots beside them, drawn once the divider planner has placed them
-- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo or a shared slot of photos a beat either way, a video or a slot holding one up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat
+- `beat_cuts.py`: cuts on the beat, pure: each join moves onto the music's beat within what its outgoing shot allows (a photo or a shared slot of photos a beat either way, a video or a slot holding one up to 150 ms later into footage past its window, a card not at all), the film drifting at most a beat; among the lengths with the most joins on a beat, those with more on the song's bar lines win; the join into the biggest moment is held on the song's peak when that is within 4 s, the drift widening towards it and closing by the end (#3136)
+- `song_cues.py`: `SongCues`, what the cuts take from the song beyond its beat: its bar lines in film seconds, empty without a confirmed map (`audio/song_map.confirmed_bar_lines`), and its peak with the shot that opens the biggest moment (`song_map.song_peak`, `film_shape.biggest_moment`)
 - `beat_layout.py`: runs `beat_cuts` on the film as it will be composed (`timeline_preview.film_sequence`), before the title borrows the first clip's opening and the ending the last clip's close, so a still it redraws is drawn once and the title plays from that drawing; `TitleInserter` calls it on every film
 - `margin_sound.py`: a video cut's sound beyond its window, kept beside the segment at preparation (and banked with it), and where the picture's sound sits in it, found by matching the sound itself
 - `AudioMixerService` (audio_mixer_service.py): background music mixing
@@ -590,8 +591,9 @@ these helper modules:
 - `generate_music.py`: music resolution, AI generation, audio mixing
 - `generate_music_first.py`: the film's music, made or chosen before the film is drawn from the
   cut's layout (`remote_render_plan.planned_cut`, `remote_render.expected_film`), and its
-  beats (`audio/beat_grid.music_beats`); assembly moves joins onto them (#2473), on the worker
-  too, and the same track is mixed in after the render
+  beats (`audio/beat_grid.music_beats`) and `SongCues`, the song shaped to the joins of that layout
+  (`timeline_preview.preview_layout`); assembly moves joins
+  onto them (#2473, #3136), on the worker too, and the same track is mixed in after the render
 - `generate_privacy.py`: GPS anonymization, fake names/cities, trip titles
 - `generate_settings.py`: assembly/title settings, assembler creation; owns temporary bundled-music work through mixing
 - `generate_render.py`: local source preparation/assembly or configured worker handoff
@@ -1090,6 +1092,7 @@ src/immich_memories/
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
 │   ├── drawn_file.py           # whether a file just drawn plays for as long as it says
 │   ├── unit_moments.py         # what happens inside a unit of the dynamic plan, on the song's beats
+│   ├── song_cues.py            # the song's bar lines, as the beat pass takes them
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
 │   ├── shot_layout.py          # shared slots: neighbouring shots of the canvas's other shape, two or three to a canvas, at most one page in six, and their cells
 │   ├── shot_faces.py           # where a shot's faces sit, read once per run for the shots that could share a slot
@@ -1173,6 +1176,10 @@ src/immich_memories/
 │   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
+│   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time) and the calm stretch before it
+│   ├── score_shape.py          # Flash's score rearranged to the film: intro, build, quiet, peak, outro from its own passages; unsafe scores come back untouched
+│   ├── score_bars.py           # One bar of a score: timed for the quiet part, written back
+│   ├── quiet_part.py           # How far the music steps back before the peak: lowers the calm bars before the chorus found in the finished song
 │   ├── score_match.py          # Where a song plays its score's notes: the bar it opens in, bars Flash added or skipped, and whether the kick agrees
 │   ├── song_map.py             # Beats, bars and sections of a song in seconds: score placed on the measured beats, else beats alone, else none; `music/song_map_v*.json`
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
@@ -1191,9 +1198,11 @@ src/immich_memories/
 │       ├── ace_step_captions.py # Dense caption templates
 │       ├── flash_brief.py      # A music brief as Flash's description of the song
 │       ├── flash_backend.py    # ACE Music V1 Flash: one worker process per take, in `.venv-flash`
-│       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: one job at a time, the worker per take, bearer token, `/health`
+│       ├── flash_service.py    # HTTP service a Mac runs so other hosts get Flash takes: plays what it is given (a take, a score alone, a given score), one job at a time, bearer token, `/health`; knows nothing about films
+│       ├── flash_contract.py   # What a Flash service can do, read from its `/health`; what films miss with an older one
 │       ├── flash_api_backend.py # Client of that service (`ace_step.flash_api_url`): submit, wait out busy, poll, download; failures fall to the bundled library
 │       ├── flash_worker.py     # Runs in .venv-flash: plan pass, tempo clamp, score and song (imports acemusic only)
+│       ├── flash_shape.py      # A shaped take, worked out in the app for both Flash routes: score run, rearrange, song run; any failure plays Flash's own
 │       ├── flash_environment.py # Flash's venv, weights folder, the licence's attribution text
 │       ├── flash_plan.py       # How Flash runs per host (stdlib only, run by install_flash.sh too) and the ladder of rungs a failed take steps down
 │       ├── flash_tempo.py      # Per-mood bpm bands Flash's planned tempo is held to

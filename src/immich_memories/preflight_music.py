@@ -9,6 +9,8 @@ does.
 
 from __future__ import annotations
 
+import httpx
+
 from immich_memories.audio.generators import flash_environment
 from immich_memories.audio.generators.ace_step_backend import ACE_STEP_DEPRECATED
 from immich_memories.audio.generators.ace_step_isolated import install_hint, isolated_python
@@ -18,6 +20,7 @@ from immich_memories.audio.generators.ace_step_music_path import (
     music_path_for,
 )
 from immich_memories.audio.generators.ace_step_runtime import is_ace_step_importable
+from immich_memories.audio.generators.flash_contract import KEY_PROBE, KEY_REFUSED, FlashContract
 from immich_memories.config.loader import Config
 from immich_memories.operational_warnings import render_warning
 from immich_memories.preflight import CheckResult, CheckStatus
@@ -51,12 +54,7 @@ def check_music(config: Config) -> CheckResult:
             render_warning(path.reason),
         )
     if path.engine == FLASH_API_ENGINE:
-        return CheckResult(
-            "Music (ACE Music V1 Flash)",
-            CheckStatus.OK,
-            "A Flash server makes the music; films play the bundled library if it does not answer",
-            f"Film music: {flash_environment.ATTRIBUTION_TEXT}",
-        )
+        return _flash_service_row(config)
     if ace_step.mode != "lib":
         return CheckResult(
             "Music (ACE-Step)",
@@ -71,6 +69,37 @@ def check_music(config: Config) -> CheckResult:
         CheckStatus.WARNING,
         f"Installed {'for this checkout' if python else 'in this environment'}, but deprecated",
         f"{ACE_STEP_DEPRECATED} ({python})" if python else ACE_STEP_DEPRECATED,
+    )
+
+
+def _flash_service_row(config: Config) -> CheckResult:
+    """Ask the Flash service what a film would: is it up, is it new enough, is our key good."""
+    name, bundled = "Music (ACE Music V1 Flash)", "Films play the bundled library until then"
+    url, key = config.ace_step.flash_api_url.rstrip("/"), config.ace_step.flash_api_key
+    headers = {"Authorization": f"Bearer {key}"} if key else {}
+    try:
+        with httpx.Client(base_url=url, headers=headers, timeout=5) as client:
+            health = client.get("/health").json()
+            tried = client.get(KEY_PROBE).status_code
+        contract, ready = FlashContract.of(health), health.get("status") == "ok"
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, AttributeError):
+        # The error's own text can carry the address.
+        message = "The Flash server does not answer"
+        return CheckResult(name, CheckStatus.WARNING, message, bundled)
+    if tried == httpx.codes.UNAUTHORIZED:
+        return CheckResult(name, CheckStatus.WARNING, KEY_REFUSED, bundled)
+    if not ready:
+        message = "The Flash server answers, but Flash is not installed there"
+        return CheckResult(name, CheckStatus.WARNING, message, bundled)
+    if behind := contract.behind():
+        return CheckResult(
+            name, CheckStatus.WARNING, "Films get their music, but not all of it", behind
+        )
+    return CheckResult(
+        name,
+        CheckStatus.OK,
+        "A Flash server makes the music; films play the bundled library if it does not answer",
+        f"Film music: {flash_environment.ATTRIBUTION_TEXT}",
     )
 
 

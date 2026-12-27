@@ -66,7 +66,7 @@ def loop_track(track: Path, target_duration: float, output_path: Path) -> Path:
     target = round(target_duration * RATE)
     looped = _repeated(audio, loop, target)
     _finish(looped)
-    _write_wav(looped, output_path)
+    write_wav(looped, output_path)
     logger.info(
         "The music loops every %.1f s, from %.1f s back to %.1f s, on its bar lines",
         (loop.end - loop.start) / RATE,
@@ -80,7 +80,7 @@ def cut_track(track: Path, target_duration: float, output_path: Path) -> Path:
     """Write the first ``target_duration`` seconds of one song, with the usual tail fade."""
     trimmed = _padded(decode_stereo(track), 0, round(target_duration * RATE))
     _finish(trimmed)
-    _write_wav(trimmed, output_path)
+    write_wav(trimmed, output_path)
     return output_path
 
 
@@ -271,7 +271,7 @@ def decode_stereo(path: Path) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
 
 
-def _write_wav(audio: np.ndarray, output_path: Path) -> None:
+def write_wav(audio: np.ndarray, output_path: Path) -> None:
     pcm = np.clip(audio, -1.0, 1.0).astype("<f4").tobytes()
     subprocess.run(
         [

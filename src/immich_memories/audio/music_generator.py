@@ -23,6 +23,7 @@ from immich_memories.audio.music_generator_models import (
     MusicGenerationResult,
     VideoTimeline,
 )
+from immich_memories.audio.score_shape import FilmShape
 from immich_memories.audio.style_gate import StyleGate
 from immich_memories.audio.track_quality import TrackQuality
 
@@ -113,6 +114,7 @@ async def generate_music_for_video(
     style_gate: StyleGate | None = None,
     quality_gate: Callable[[Path], TrackQuality | None] | None = None,
     brief: BriefChoices | None = None,
+    film_shape: FilmShape | None = None,
 ) -> MusicGenerationResult:
     """Generate multiple music versions for a video with per-clip moods.
 
@@ -159,6 +161,7 @@ async def generate_music_for_video(
                 style_gate=style_gate,
                 quality_gate=quality_gate,
                 brief=brief,
+                film_shape=film_shape,
             )
 
     # Legacy path: direct MusicGen client

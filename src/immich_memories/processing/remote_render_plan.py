@@ -22,7 +22,9 @@ if TYPE_CHECKING:
 # What the app and a worker must agree on beyond the app version (nightlies share one).
 # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
 # v3: the plan carries the film's place texts; the worker names none itself (#3245).
-RENDER_CONTRACT_VERSION = 3
+# v4: beside the song's beats, the plan carries its bar lines, its peak and the clip that opens
+# the film's biggest moment (#3136).
+RENDER_CONTRACT_VERSION = 4
 
 
 def build_render_request(params: GenerationParams) -> dict:
@@ -41,7 +43,7 @@ def build_render_request(params: GenerationParams) -> dict:
     params, cut = planned_cut(params)
     clips, binding = cut["plan"]["clips"], cut["timing"]
     canvas = resolve_generation_canvas(params)
-    slots = _shared_slots(params)
+    slots = cut["plan"].get("shared_slots", [])
     # The worker never resolves "auto" itself, so the host's language is
     # decided here, before the plan leaves this process.
     titles = params.config.title_screens.model_dump() | {
@@ -56,8 +58,8 @@ def build_render_request(params: GenerationParams) -> dict:
         **render_access(params, clips),
         "plan": cut["plan"]
         | {"beats": list(params.beat_times), "beat_period": params.beat_period}
-        | slots,
-        "places": _places_request(params, cut, slots.get("shared_slots", ())),
+        | {"song_cues": _song_cues(params)},
+        "places": _places_request(params, cut, slots),
         "memory": {
             "memory_type": params.memory_type,
             "target_duration_seconds": params.target_duration_seconds,
@@ -118,9 +120,15 @@ def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:
             "clips": clips,
             "transition": params.transition,
             "transition_duration": params.transition_duration,
-        },
+        }
+        | _shared_slots(params),
         "timing": binding,
     }
+
+
+def _song_cues(params: GenerationParams) -> dict:
+    cues = params.song_cues
+    return {"bars": list(cues.bars), "peak": cues.peak, "moment": cues.moment}
 
 
 def _shared_slots(params: GenerationParams) -> dict:

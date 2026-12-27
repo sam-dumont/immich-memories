@@ -89,7 +89,7 @@ def _render(tmp_path, monkeypatch, params, state_at):
     def respond(request):
         if request.url.path == "/health":
             return httpx.Response(
-                200, json={"app_version": __version__, "contract_version": 3, "ready": True}
+                200, json={"app_version": __version__, "contract_version": 4, "ready": True}
             )
         if request.method == "POST":
             body.update(json.loads(request.content))

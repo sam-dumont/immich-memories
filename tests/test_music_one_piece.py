@@ -141,10 +141,12 @@ class TestMusicLengthIsTheFilmLength:
             None,
             transition_overlap=0.5,
             video_duration=97.0,
+            planned_seconds=92.0,
         )
 
         assert seen, "generation was attempted"
         assert seen[0].film_duration == 97.0
+        assert seen[0].must_play_for == 92.0, "a song may end once the planned film has"
 
 
 class TestMusicGenGetsChapters:
