@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from immich_memories.audio.mood_analyzer import VideoMood
+from immich_memories.audio.music_brief import BriefChoices
 from immich_memories.audio.music_generator_client import (
     MusicGenClient,
     MusicGenClientConfig,
@@ -111,6 +112,7 @@ async def generate_music_for_video(
     mood_detail: VideoMood | None = None,
     style_gate: StyleGate | None = None,
     quality_gate: Callable[[Path], TrackQuality | None] | None = None,
+    brief: BriefChoices | None = None,
 ) -> MusicGenerationResult:
     """Generate multiple music versions for a video with per-clip moods.
 
@@ -156,6 +158,7 @@ async def generate_music_for_video(
                 mood_detail=mood_detail,
                 style_gate=style_gate,
                 quality_gate=quality_gate,
+                brief=brief,
             )
 
     # Legacy path: direct MusicGen client

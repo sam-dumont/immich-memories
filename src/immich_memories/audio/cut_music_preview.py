@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from immich_memories.audio.music_brief import film_brief
 from immich_memories.audio.music_generator import generate_music_for_video
 from immich_memories.audio.music_generator_client import MusicGenClientConfig
 from immich_memories.audio.music_generator_models import VideoTimeline
@@ -67,6 +68,14 @@ async def preview_music_for_cut(
     service = MusicGenClientConfig.from_app_config(config.musicgen)
     service.num_versions = 1
     output_dir.mkdir(parents=True, exist_ok=True)
+    brief = film_brief(
+        (),
+        attempt_dir,
+        memory_type=None,
+        mood=choice.mood.primary_mood,
+        detail=choice.mood if choice.source == "cut_text" else None,
+        hemisphere=music_hemisphere(config),
+    )
     result = await generate_music_for_video(
         timeline=timeline,
         output_dir=output_dir,
@@ -75,6 +84,7 @@ async def preview_music_for_cut(
         app_config=config,
         hemisphere=music_hemisphere(config),
         mood_detail=choice.mood,
+        brief=brief,
     )
     if not result or not result.versions:
         raise PreviewUnavailable("No music service produced a track for this cut.")

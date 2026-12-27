@@ -285,6 +285,9 @@ def build_report(
         "logs": collected.logs,
         "log_counts": diagnostics.get("log_counts", {}),
     }
+    # What a music generator was asked for (`audio.music_brief`); absent for library music.
+    if music := diagnostics.get("music"):
+        data["music"] = music
     if free_text := diagnostics.get("free_text"):
         from immich_memories.tracking.report_request import request_section
 

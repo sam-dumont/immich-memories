@@ -33,6 +33,7 @@ from immich_memories.security import configured_secret_values, sanitize_error_me
 
 if TYPE_CHECKING:
     from immich_memories.audio.mood_analyzer import VideoMood
+    from immich_memories.audio.music_brief import BriefChoices
     from immich_memories.audio.music_generator_models import (
         GeneratedMusic,
         MusicStems,
@@ -82,6 +83,7 @@ class MusicPlan:
     hemisphere: str
     mood_detail: VideoMood | None
     style_gate: StyleGate
+    brief: BriefChoices | None = None
 
     @classmethod
     def of(
@@ -94,6 +96,7 @@ class MusicPlan:
         memory_type: str | None,
         mood_detail: VideoMood | None,
         style_gate: StyleGate,
+        brief: BriefChoices | None = None,
     ) -> MusicPlan:
         scenes = timeline.build_scenes(hemisphere=hemisphere)
         return cls(
@@ -105,6 +108,7 @@ class MusicPlan:
             hemisphere=hemisphere,
             mood_detail=mood_detail,
             style_gate=style_gate,
+            brief=brief,
         )
 
 
@@ -185,6 +189,9 @@ def resolve_music(
     length estimated from the clips.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
     """
+    from immich_memories.audio.music_brief import film_brief, record_brief
+    from immich_memories.audio.text_mood import music_hemisphere
+
     if no_music:
         return MusicSelection(None)
     if music_path is not None:
@@ -204,6 +211,14 @@ def resolve_music(
         if report_fn:
             report_fn("music", 0.85, coded(Stage.MUSIC_GENERATING))
         try:
+            brief = film_brief(
+                assembly_clips,
+                editorial_attempt_dir,
+                memory_type=memory_type,
+                mood=music_mood,
+                detail=mood_detail,
+                hemisphere=music_hemisphere(config),
+            )
             generated = auto_generate_music(
                 config,
                 assembly_clips,
@@ -214,6 +229,7 @@ def resolve_music(
                 fps=fps,
                 mood_detail=mood_detail,
                 video_duration=video_duration,
+                brief=brief,
             )
         except Exception as exc:  # WHY: optional music must not invalidate the base artifact
             # A configured generator that fails used to be worse than no generator
@@ -225,6 +241,7 @@ def resolve_music(
             warning = optional_music_warning(exc, config)
             generated = None
         if generated:
+            record_brief(generated.brief, editorial_attempt_dir)
             return MusicSelection(
                 generated.full_mix, stems=generated.stems, cuts_follow=generated.cuts_follow
             )
@@ -457,6 +474,7 @@ def auto_generate_music(
     video_duration: float | None = None,
     run: Callable[[Coroutine[Any, Any, Any]], Any] = asyncio.run,
     separate_stems: bool = True,
+    brief: BriefChoices | None = None,
 ) -> GeneratedMusic | None:
     """Auto-generate music using configured AI backends.
 
@@ -500,6 +518,7 @@ def auto_generate_music(
         memory_type=memory_type,
         mood_detail=mood_detail,
         style_gate=_style_gate(assembly_clips),
+        brief=brief,
     )
 
     def make() -> GeneratedMusic | None:
@@ -551,6 +570,7 @@ def _generate_take(
             mood_detail=plan.mood_detail,
             style_gate=plan.style_gate,
             quality_gate=score_track,
+            brief=plan.brief,
             separate_stems=separate_stems,
         )
     )

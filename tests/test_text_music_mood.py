@@ -244,3 +244,41 @@ async def test_an_invalid_mood_is_not_banked_or_retried_with_pictures(tmp_path):
     assert failed.source == "rules_text_unavailable"
     assert recovered.source == "cut_text"
     assert recovered.mood.primary_mood == "playful"
+
+
+@pytest.mark.parametrize(
+    ("flash", "asked", "not_asked"),
+    [(True, "genre_families", "genre_suggestions"), (False, "genre_suggestions", "genre_families")],
+)
+@pytest.mark.asyncio
+async def test_only_flash_asks_the_model_for_genre_families(tmp_path, flash, asked, not_asked):
+    from immich_memories.audio.text_mood import mood_for_cut
+
+    config = Config(
+        tier="full",
+        llm=LLMConfig(
+            enabled=True, base_url="http://localhost:11434", provider="ollama", model="reader"
+        ),
+    )
+    config.cache.directory = str(tmp_path / "cache")
+    if flash:
+        config.ace_step.enabled = True
+        config.ace_step.mode = "api"
+        config.ace_step.flash_api_url = "http://localhost:8002"
+    (tmp_path / "plan.private.json").write_text(json.dumps({"story": {"thesis": "A fair"}}))
+    answer = {"primary_mood": "happy", "energy_level": "high", "tempo_suggestion": "fast"}
+    answer |= {asked: ["rock"], "specific_style": None}
+    reply = httpx.Response(
+        200,
+        request=httpx.Request("POST", "http://localhost"),
+        json={"response": json.dumps(answer), "done": True},
+    )
+    # WHY: the text model is an external service.
+    with patch("httpx.AsyncClient.post", return_value=reply) as post:
+        choice = await mood_for_cut(config, tmp_path, ())
+
+    sent = json.dumps(post.call_args.kwargs["json"])
+    assert asked in sent and not_asked not in sent
+    assert ("best match first" in sent) is flash
+    assert choice.source == "cut_text"
+    assert getattr(choice.mood, asked) == ["rock"]

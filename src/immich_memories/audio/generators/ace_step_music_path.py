@@ -186,6 +186,18 @@ def _flash_service_wanted(settings) -> bool:
     )
 
 
+def flash_composes(settings) -> bool:
+    """Whether generated music is Flash's here, without measuring a host or asking a server."""
+    if not settings.enabled:
+        return False
+    if _flash_service_wanted(settings):
+        return True
+    variant = settings.model_variant
+    return settings.mode == "lib" and (
+        is_flash(variant) or (is_auto(variant) and flash_environment.is_ready())
+    )
+
+
 def music_path_for(settings) -> MusicPath:
     """The path for a configured ACE-Step: measures this host, or asks the server."""
     from immich_memories.audio.generators.ace_step_isolated import isolated_python

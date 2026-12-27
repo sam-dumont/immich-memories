@@ -92,3 +92,5 @@ class VideoMood:
     # music style the genre whitelist cannot name ("medieval folk with lute and
     # flute", "mariachi with trumpets", "1920s swing"). None means generic is fine.
     specific_style: str | None = None
+    # The genre families Flash's music may be drawn from (`genre_roster`); Flash's films only.
+    genre_families: list[str] = field(default_factory=list)

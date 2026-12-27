@@ -168,6 +168,8 @@ says so.
 
 ## What generation adds to the mix
 
+- **A brief per film on Flash.** Flash gets a genre, instruments, and a theme from
+  [the film's facts](../better/music.md#what-flash-is-asked-for). The next point is ACE-Step's.
 - **A style per mood.** Each mood samples from the styles kept in at least 4 of 10 takes in
   listening tests, weighted by how often they were kept: solo piano, lo-fi, downtempo, neo-soul,
   trip hop, post-rock, funk, city pop and drum and bass, depending on the mood; drum and bass,
