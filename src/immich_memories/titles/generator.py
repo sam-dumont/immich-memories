@@ -8,6 +8,7 @@ TripService).
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -61,6 +62,8 @@ class TitleScreenConfig:
 
     # Visual style
     style_mode: str = "auto"  # "auto", "random", or specific style name
+    # Which film it is: "auto" picks the same style for it on every render. None picks anew.
+    style_seed: str | None = None
     fade_color: str = "white"
     animated_background: bool = True  # Enable animated backgrounds by default
 
@@ -156,11 +159,12 @@ class TitleScreenGenerator:
 
     def _init_style(self, style: TitleStyle | None) -> None:
         """Initialize the visual style based on config and mood."""
+        rng = random.Random(self.config.style_seed)
         if style is not None:
             self.style = style
             logger.info(f"Using provided style: {self.style.name}")
         elif self.config.style_mode == "auto" and self._mood:
-            self.style = get_style_for_mood(self._mood)
+            self.style = get_style_for_mood(self._mood, rng=rng)
             logger.info(f"Using mood-based style: {self.style.name} (mood: {self._mood})")
         elif self.config.style_mode == "random":
             self.style = get_random_style()
@@ -171,7 +175,7 @@ class TitleScreenGenerator:
             self.style = PRESET_STYLES.get(self.config.style_mode, get_random_style())
             logger.info(f"Using named style: {self.style.name}")
         else:
-            self.style = get_random_style()
+            self.style = get_random_style(rng)
             logger.info(f"Using default random style: {self.style.name}")
 
     def generate_title_screen(

@@ -329,12 +329,15 @@ PRESET_STYLES: dict[str, TitleStyle] = {
 }
 
 
-def get_style_for_mood(mood: str, randomize: bool = True) -> TitleStyle:
+def get_style_for_mood(
+    mood: str, randomize: bool = True, rng: random.Random | None = None
+) -> TitleStyle:
     """Get a TitleStyle based on the video's mood.
 
     Args:
         mood: The detected mood (e.g., "happy", "calm", "energetic").
         randomize: If True, adds variation within the mood's constraints.
+        rng: Draws the variation; a seeded one draws the same each time.
 
     Returns:
         A TitleStyle configured for the mood.
@@ -348,9 +351,10 @@ def get_style_for_mood(mood: str, randomize: bool = True) -> TitleStyle:
 
     # Select colors
     if randomize:
-        bg_colors = random.choice(palette["backgrounds"])
-        text_color = random.choice(palette["text_colors"])
-        accent_color = random.choice(palette["accents"])
+        rng = rng or random.Random()
+        bg_colors = rng.choice(palette["backgrounds"])
+        text_color = rng.choice(palette["text_colors"])
+        accent_color = rng.choice(palette["accents"])
     else:
         bg_colors = palette["backgrounds"][0]
         text_color = palette["text_colors"][0]
@@ -372,10 +376,13 @@ def get_style_for_mood(mood: str, randomize: bool = True) -> TitleStyle:
     )
 
 
-def get_random_style() -> TitleStyle:
+def get_random_style(rng: random.Random | None = None) -> TitleStyle:
     """Get a random style from presets.
+
+    Args:
+        rng: Draws the style; a seeded one draws the same each time.
 
     Returns:
         A randomly selected TitleStyle.
     """
-    return random.choice(list(PRESET_STYLES.values()))
+    return (rng or random.Random()).choice(list(PRESET_STYLES.values()))
