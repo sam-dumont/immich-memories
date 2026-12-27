@@ -13,7 +13,7 @@ import pytest
 import yaml
 
 from tests.e2e.fake_immich import FakeImmichServer
-from tests.e2e.fake_library import household_people
+from tests.e2e.fake_library import OWNER, household_people
 from tests.features.cli_harness import OutboundTrap, UserHome
 from tests.integration.features.real_editor import generate, home_on
 
@@ -65,3 +65,28 @@ def test_a_month_through_the_real_editor_names_its_occasions_and_its_trip(home: 
         assert all(
             _WEIGHTS.index(occasion["weight"]) <= _WEIGHTS.index(o["weight"]) for o in ordinary
         ), (occasion["title"], occasion["weight"], [(o["title"], o["weight"]) for o in ordinary])
+
+
+@pytest.mark.feature("people.owner")
+def test_a_year_that_names_nobody_still_knows_the_owner_after_immich_changed_their_face(
+    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    """The registry names a face Immich no longer has, and every picture carries the new one."""
+    home = home_on(tmp_path / "home", fake_immich, outbound_trap.env())
+    document = tmp_path / "household.yaml"
+    gone = household_people(
+        lambda name: "person-before" if name == OWNER else f"person-{name.lower()}"
+    )
+    document.write_text(yaml.safe_dump(gone))
+    imported = home.run("people", "import", "--from", str(document))
+    assert imported.returncode == 0, imported.explain()
+
+    year = generate(
+        home,
+        *("--memory-type", "year_in_review", "--year", "2025"),
+        *("--include-photos", "--no-music", "--quiet"),
+    )
+
+    owners = [row["line"] for row in year.carriers if f"{OWNER} (" in row["line"]]
+    assert owners, [row["line"] for row in year.carriers]
+    assert all(f"{OWNER} (library owner" in line for line in owners), owners

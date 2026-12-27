@@ -13,7 +13,7 @@ import pytest
 
 from immich_memories.analysis.sources.person_resolution import PersonAlias, store_people
 from immich_memories.api.access_clients import AccessBoundClient
-from immich_memories.cli.run_people import resolve_run_people
+from immich_memories.cli.run_people import resolve_run_people, serve_one_run
 from immich_memories.config.models.resources import ImmichConfig
 from immich_memories.db import open_store
 from immich_memories.people import companion
@@ -133,6 +133,69 @@ def test_starting_a_film_saves_the_repair(store, monkeypatch):
 
     assert people.person_ids == ["alex-new"]
     assert _alex(store)["retired"] == ["alex-gone"]
+
+
+def _serve(store, *, native_sharing=False):
+    with AccessBoundClient(
+        ImmichConfig(**immich_config(), native_sharing=native_sharing)
+    ) as client:
+        serve_one_run(client, (), store=store)
+
+
+def test_a_film_that_names_nobody_saves_the_repair_too(store, monkeypatch):
+    # A year, an album and a trip name nobody, and read everybody from the people store.
+    FakeHousehold(roster={PRIMARY_KEY: [{"id": "alex-new", "name": "Alex"}]}).install(monkeypatch)
+    import_document(store, GONE)
+
+    _serve(store)
+
+    assert entry_ids(_alex(store)) == ["alex-gone", "alex-new"]
+    assert _alex(store)["retired"] == ["alex-gone"]
+
+
+def test_a_people_list_immich_refuses_costs_the_repair_not_the_film(store, monkeypatch):
+    server = FakeHousehold(roster={PRIMARY_KEY: [{"id": "alex-new", "name": "Alex"}]})
+    server.errors["/api/people"] = 403
+    server.install(monkeypatch)
+    import_document(store, GONE)
+
+    _serve(store)
+
+    assert "/people" in " ".join(server.requests)
+    assert "retired" not in _alex(store)
+
+
+def test_a_film_that_names_someone_reads_the_people_list_once(store, monkeypatch):
+    server = FakeHousehold(roster={PRIMARY_KEY: [{"id": "alex-new", "name": "Alex"}]})
+    server.install(monkeypatch)
+    import_document(store, GONE)
+
+    with AccessBoundClient(ImmichConfig(**immich_config())) as client:
+        serve_one_run(client, (), store=store)
+        people = resolve_run_people(
+            client,
+            expression=None,
+            person_names=["Alex"],
+            person_match="and",
+            accounts=(),
+            store=store,
+        )
+
+    assert people.person_ids == ["alex-new"]
+    assert sum(path.endswith("/people") for path in server.requests) == 1
+
+
+def test_a_store_that_refuses_to_open_stops_the_film(monkeypatch):
+    def refuse():
+        raise RuntimeError("this store is newer than the app")
+
+    # WHY: the real refusal needs a store upgraded by a later release.
+    monkeypatch.setattr("immich_memories.cli.run_people.open_store", refuse)
+    FakeHousehold(roster={PRIMARY_KEY: []}).install(monkeypatch)
+
+    server = AccessBoundClient(ImmichConfig(**immich_config()))
+    with server as client, pytest.raises(RuntimeError, match="newer than the app"):
+        serve_one_run(client, ())
 
 
 def test_native_sharing_follows_a_face_immich_retired(store, monkeypatch):

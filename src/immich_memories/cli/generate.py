@@ -520,7 +520,7 @@ def register_generate_commands(main: click.Group) -> None:
                     record_connected_system()
                     # Discovery and the editor read the same windows; this client serves
                     # this one run, so each window is read from Immich once (#2711).
-                    serve_one_run(client)
+                    serve_one_run(client, household)
                     # Album flow: the album is the pool, so branch before discovery
                     if from_album:
                         from immich_memories.cli._album_generation import (
