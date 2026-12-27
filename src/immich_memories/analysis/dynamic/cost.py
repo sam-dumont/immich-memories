@@ -18,6 +18,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from immich_memories.processing.drawn_joins import COLOUR, INSET, PUNCH, WHIP
+from immich_memories.processing.group_grids import MOSAIC, WALL
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -67,6 +68,8 @@ COSTS: Mapping[str, Cost] = {
     PUNCH: Cost.CHEAP,
     COLOUR: Cost.CHEAP,
     INSET: Cost.CHEAP,
+    WALL: Cost.CHEAP,
+    MOSAIC: Cost.CHEAP,
 }
 
 

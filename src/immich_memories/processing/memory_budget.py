@@ -46,6 +46,20 @@ class MemoryBudget:
     source: Literal["container limit", "physical RAM"]
 
 
+# What drawing one group of pictures takes, its encoder included, by the film's size: a little above
+# all that `make effects-bench` measured in HDR, the larger case.
+_GROUP_BASE = 650 * 2**20
+_GROUP_PER_PIXEL = 470
+
+
+def holds_a_group(canvas: tuple[int, int], memory: int | None) -> bool:
+    """Whether a group of pictures can be drawn at this size beside the rest of the app. Asked
+    while the film is planned, when nobody knows yet if it comes out in HDR."""
+    width, height = canvas
+    needed = _PARENT_RESERVE + _GROUP_BASE + width * height * _GROUP_PER_PIXEL
+    return memory is None or memory >= needed
+
+
 def _cgroup_limit(root: Path) -> int | None:
     # cgroup v2, then v1. "max" (v2) and v1's near-2**63 sentinel both mean no limit;
     # the sentinel is dropped by the comparison with physical RAM.

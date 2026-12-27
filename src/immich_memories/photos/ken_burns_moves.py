@@ -141,12 +141,13 @@ def pan_for_centre(centre: tuple[float, float], window: float) -> tuple[float, f
     )
 
 
-def with_air(faces: Sequence[FaceBox]) -> list[FaceBox]:
+def with_air(faces: Sequence[FaceBox], air: float = FACE_AIR) -> list[FaceBox]:
+    """The faces with room around each, in shares of its own size."""
     padded = []
     for face in faces:
         if face.area <= 0:
             continue
-        dx, dy = (face.x2 - face.x1) * FACE_AIR, (face.y2 - face.y1) * FACE_AIR
+        dx, dy = (face.x2 - face.x1) * air, (face.y2 - face.y1) * air
         padded.append(
             FaceBox(
                 max(0.0, face.x1 - dx),

@@ -458,8 +458,9 @@ def test_the_title_pass_checks_the_film_the_plan_made(cut, drawer):
     assert intervals == {clip.asset_id: (0.0, clip.duration) for clip in made}
 
 
-def test_an_effect_this_version_cannot_draw_leaves_the_shots_as_they_are(cut):
+def test_an_effect_this_version_cannot_draw_leaves_the_shots_as_they_are(cut, monkeypatch):
     params, _ = cut
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {})
     _planned(params, Maker(wall(6, 7, 8)))
 
     clips, made, extra = _shown(params)

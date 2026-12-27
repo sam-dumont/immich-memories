@@ -1,0 +1,222 @@
+"""The wall and the mosaic in motion: even grids, whole faces, everything on the beat, and a look
+of its own for every seed."""
+
+from __future__ import annotations
+
+import math
+from itertools import combinations, pairwise
+
+import cv2
+import numpy as np
+import pytest
+
+from immich_memories.analysis.facts.subject_framing import FaceBox
+from immich_memories.processing.group_grids import GRIDS, MOSAIC, WALL, whole_grid
+from immich_memories.processing.group_mosaic import mosaic
+from immich_memories.processing.group_scene import (
+    FacesCut,
+    GroupMoments,
+    Scene,
+    ScenePicture,
+    crop_to,
+    full_screen,
+)
+from immich_memories.processing.group_wall import wall
+
+CANVAS = (720, 1280)
+BEAT = 0.6
+WHOLE = {WALL: 16, MOSAIC: 9}
+MOMENTS = {
+    WALL: GroupMoments(tuple(BEAT * n for n in (2, 3, 4, 5)), None, 11 * BEAT),
+    MOSAIC: GroupMoments(tuple(BEAT * n for n in (1, 2, 3)), 10 * BEAT, 13 * BEAT),
+}
+
+
+def _scene(kind: str, seed: int = 1, *, count: int = 0, tilt: float = 8, way: int = 1, **pictures):
+    count = count or WHOLE[kind]
+    rows = [ScenePicture(0.75, *pictures.get(f"p{n}", ())) for n in range(count)]
+    look = {"seed": seed, "way": way, "tilt": tilt}
+    photo = full_screen(0, "photo", rows[0], CANVAS)
+    return (wall if kind == WALL else mosaic)(CANVAS, rows, MOMENTS[kind], look, photo)
+
+
+def _corners(pose) -> np.ndarray:
+    return cv2.boxPoints(((pose.x, pose.y), (pose.width, pose.height), pose.angle))
+
+
+def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
+    return FaceBox(x - wide / 2, y - wide / 2, x + wide / 2, y + wide / 2, named=False)
+
+
+@pytest.mark.parametrize("kind", [WALL, MOSAIC])
+def test_every_grid_is_full_and_no_picture_lies_over_another(kind):
+    for columns, rows in GRIDS[kind]:
+        scene = _scene(kind, count=columns * rows)
+        poses = scene.at(scene.stands[0]).poses
+        assert sorted(pose.index for pose in poses) == list(range(columns * rows))
+        assert len({(round(pose.width), round(pose.height)) for pose in poses}) == 1
+        for a, b in combinations(poses, 2):
+            over, _ = cv2.intersectConvexConvex(
+                _corners(a).astype(np.float32), _corners(b).astype(np.float32)
+            )
+            assert over < 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "pictures", "grid"),
+    [(WALL, 19, (4, 4)), (WALL, 8, None), (MOSAIC, 11, (3, 3)), (MOSAIC, 5, None)],
+)
+def test_the_largest_grid_the_pictures_fill(kind, pictures, grid):
+    assert whole_grid(kind, pictures) == grid
+
+
+@pytest.mark.parametrize("make", [wall, mosaic])
+def test_a_grid_with_an_empty_place_is_refused(make):
+    rows = [ScenePicture(0.75)] * 10
+    photo = full_screen(0, "photo", rows[0], CANVAS)
+    with pytest.raises(ValueError, match="no empty place"):
+        make(CANVAS, rows, MOMENTS[MOSAIC], {"seed": 1, "way": 1, "tilt": 7}, photo)
+
+
+def test_the_wall_opens_on_its_photo_and_stands_to_the_end():
+    scene = _scene(WALL)
+    (main,) = scene.at(0.0).poses
+    assert main.index == 0
+    assert np.ptp(_corners(main), axis=0) == pytest.approx(
+        (max(CANVAS[0], main.width), max(CANVAS[1], main.height))
+    )
+    assert scene.alone[1] >= 1.5 * BEAT
+    stands = scene.stands[0]
+    assert stands <= 11 * BEAT - 2.5
+    assert scene.at(stands) == scene.at(11 * BEAT)
+
+
+def test_the_mosaics_columns_land_on_the_beats_and_its_photo_too():
+    scene = _scene(MOSAIC)
+    still = {pose.index: pose for pose in scene.at(scene.stands[0]).poses}
+    # The middle picture of each column is there a few frames after its beat, no two at once.
+    middles = [still[index] for index in still if abs(still[index].y - CANVAS[1] / 2) < 130]
+    landed = []
+    for pose in middles:
+        track = [(t, {p.index: p for p in scene.at(t).poses}.get(pose.index)) for t in _every()]
+        off = [t for t, p in track if p is None or math.hypot(p.x - pose.x, p.y - pose.y) > 2]
+        landed.append(max(t for t in off if t < 3))
+    assert [round(at / BEAT) for at in sorted(landed)] == [1, 2, 3]
+
+    leaves = 10 * BEAT
+    assert scene.stands[1] == pytest.approx(leaves - 20 / 30)
+    assert scene.stands[1] - scene.stands[0] >= 2.0
+    assert scene.at(leaves).alone == 1.0
+
+
+def _every(step: float = 1 / 30) -> list[float]:
+    return [n * step for n in range(100)]
+
+
+def test_the_photo_comes_forward_to_lie_exactly_over_itself():
+    scene = _scene(MOSAIC, p0=((_face(0.3, 0.3),),))
+    last = scene.at(10 * BEAT - 1e-6).poses[-1]
+    full = scene.at(10 * BEAT).photo
+    # A point of the picture, in the tile and full screen.
+    for x, y in ((0.3, 0.3), (0.5, 0.6)):
+        tile = (
+            last.x + (x - last.crop.x) / last.crop.width * last.width,
+            last.y + (y - last.crop.y) / last.crop.height * last.height,
+        )
+        whole = (
+            CANVAS[0] / 2 + (x - full.crop.x) / full.crop.width * full.width,
+            CANVAS[1] / 2 + (y - full.crop.y) / full.crop.height * full.height,
+        )
+        assert tile == pytest.approx(whole, abs=0.5)
+    assert last.angle == pytest.approx(0, abs=0.01)
+
+
+@pytest.mark.parametrize("kind", [WALL, MOSAIC])
+def test_nothing_jumps(kind):
+    scene = _scene(kind, 5)
+    for a, b in pairwise(scene.at(t) for t in _every(1 / 60)):
+        before = {pose.index: pose for pose in a.poses}
+        for pose in b.poses:
+            old = before.get(pose.index)
+            if old is not None and pose.index != 0:
+                assert math.hypot(pose.x - old.x, pose.y - old.y) < 0.09 * CANVAS[1]
+
+
+def _look(scene: Scene) -> list[tuple[float, ...]]:
+    return [
+        (pose.index, round(pose.x), round(pose.y), round(pose.angle, 1), round(pose.width))
+        for t in (0.8, 1.6, 2.2, 5.0)
+        for pose in scene.at(t).poses
+    ]
+
+
+@pytest.mark.parametrize("kind", [WALL, MOSAIC])
+def test_the_same_seed_moves_the_same_and_every_other_one_differently(kind):
+    looks = [_look(_scene(kind, seed)) for seed in range(8)]
+    assert looks == [_look(_scene(kind, seed)) for seed in range(8)]
+    assert all(a != b for a, b in combinations(looks, 2))
+
+
+def test_the_look_says_how_the_mosaic_leans_and_which_way_it_comes():
+    left, right = _scene(MOSAIC, tilt=-9), _scene(MOSAIC, tilt=9)
+    assert {pose.angle for pose in left.at(3.5).poses} == {-9}
+    assert {pose.angle for pose in right.at(3.5).poses} == {9}
+
+    def first(way: int) -> dict[int, float]:
+        scene = _scene(MOSAIC, way=way, tilt=0)
+        return {row: glides.off for row, glides in enumerate(scene.glides)}
+
+    down, up = first(1), first(-1)
+    assert all(down[n] == pytest.approx(-up[n]) for n in down)
+    # Neighbours come from opposite sides.
+    assert down[0] * down[1] < 0 < down[0] * down[2]
+
+
+@pytest.mark.parametrize("kind", [WALL, MOSAIC])
+def test_no_face_is_cut_by_its_place_or_by_the_edge_of_the_screen(kind):
+    faces = {f"p{n}": ((_face(0.2 + 0.04 * n, 0.15 + 0.045 * n),),) for n in range(1, WHOLE[kind])}
+    scene = _scene(kind, **faces)
+    for index, place in enumerate(scene.places):
+        for face in faces.get(f"p{index}", ((),))[0]:
+            crop = place.crop
+            assert abs((face.x1 + face.x2) / 2 - crop.x) <= (crop.width - 0.096) / 2
+            assert abs((face.y1 + face.y2) / 2 - crop.y) <= (crop.height - 0.096) / 2
+            x = place.x + ((face.x1 + face.x2) / 2 - crop.x) / crop.width * place.width
+            assert 0 < x < CANVAS[0]
+
+
+@pytest.mark.parametrize("make", [wall, mosaic])
+def test_a_picture_whose_faces_fit_nowhere_is_named(make):
+    count = 16 if make is wall else 9
+    rows = [ScenePicture(0.75)] * count
+    rows[3] = ScenePicture(2.0, (_face(0.1, 0.5), _face(0.9, 0.5)))
+    photo = full_screen(0, "photo", rows[0], CANVAS)
+    kind = WALL if make is wall else MOSAIC
+    with pytest.raises(FacesCut) as cut:
+        make(CANVAS, rows, MOMENTS[kind], {"seed": 1, "way": 1, "tilt": 7}, photo)
+    assert cut.value.indices == (3,)
+
+
+@pytest.mark.parametrize("aspect", [0.75, 4 / 3, 0.5625, 0.5])
+def test_a_photo_fills_the_screen_when_its_faces_allow(aspect):
+    photo = full_screen(0, "photo", ScenePicture(aspect, (_face(0.5, 0.4),)), CANVAS)
+    assert photo.fills
+    assert photo.crop.width * aspect / photo.crop.height == pytest.approx(9 / 16)
+
+
+def test_a_photo_that_would_lose_a_face_shows_as_much_as_its_faces_need():
+    faces = (_face(0.2, 0.5), _face(0.75, 0.5))
+    photo = full_screen(0, "photo", ScenePicture(1.5, faces), CANVAS)
+    assert not photo.fills
+    assert photo.width == CANVAS[0]
+    assert photo.crop.width < 1
+    for face in faces:
+        assert abs((face.x1 + face.x2) / 2 - photo.crop.x) < photo.crop.width / 2
+
+
+def test_a_face_past_the_pictures_edge_counts_only_inside_it():
+    """Immich draws a box around a face at the edge a little past the picture."""
+    face = FaceBox(-0.05, 0.3, 0.4, 0.7, named=False)
+    crop = crop_to(ScenePicture(0.75, (face,)), 0.55)
+    assert crop is not None
+    assert crop.x == pytest.approx(crop.width / 2)

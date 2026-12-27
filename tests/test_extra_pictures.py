@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, timedelta
-from itertools import chain
+from itertools import chain, combinations
 
 import numpy as np
 import pytest
@@ -111,7 +111,7 @@ def beside(source, cut, bank=None, **ports):
     material = build_material(source, settled, wall)
     used = replace(settled, **ports)
     bank = bank or AudienceBank(None, answerer="rules")
-    return group_material(cut, source, used, material, wall.moment_of_asset, bank).as_record()
+    return group_material(cut, source, used, material, wall, bank).as_record()
 
 
 def shots(result):
@@ -629,3 +629,35 @@ def test_thousands_of_pictures_are_searched_without_reading_them_all(tmp_path):
     assert len(source.assets) == 3000
     assert len(found["extras"]) == 1000
     assert len(read) == 1000 + len(cut)
+
+
+def test_pictures_of_one_day_out_have_it_in_common_and_those_of_two_do_not(tmp_path):
+    source = library(tmp_path)
+
+    found = GroupMaterial.from_record(extras(film(source)))
+
+    day = {key: asset.local_taken_at.date() for key, asset in source.assets.items()}
+    outings = {key: ties[0] for key, ties in found.ties.items()}
+    assert set(outings) >= {extra.asset_id for extra in found.extras}
+    for one, two in combinations(outings, 2):
+        assert (outings[one] == outings[two]) == (day[one] == day[two])
+
+
+def test_a_person_ties_pictures_together_unless_the_whole_film_shows_them(tmp_path):
+    source = library(tmp_path)
+    everywhere, twice, nameless = (
+        Person(id=key, name=name) for key, name in (("all", "Kit"), ("two", "Robin"), ("no", ""))
+    )
+    days = sorted({asset.local_taken_at.date() for asset in source.assets.values()})
+    for asset in source.assets.values():
+        some = [twice] if asset.local_taken_at.date() in days[3:5] else []
+        asset.people = [everywhere, nameless, *some]
+
+    ties = GroupMaterial.from_record(extras(film(source))).ties
+
+    people = {tie for shared in ties.values() for tie in shared if tie.startswith("person")}
+    assert people == {"person two"}
+    tied = {source.assets[key].local_taken_at.date() for key in ties if "person two" in ties[key]}
+    assert tied == set(days[3:5])
+    # They are all from one town, which says nothing of any of them.
+    assert not any(tie.startswith("place") for shared in ties.values() for tie in shared)

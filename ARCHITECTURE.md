@@ -582,6 +582,11 @@ these helper modules:
   length and moments the song gives it. A planned join goes to the assembler on the clip before it
   (`AssemblyClip.drawn_join`). A missing or damaged plan and a render worker give the film of
   plain shots
+- `generate_groups.py`: draws a wall or a mosaic of the plan as one clip: the film's own photo full
+  screen before or after, the extra pictures in their places. Each layout is a scene that says where
+  its pictures are at any moment (`processing/group_wall.py`, `group_mosaic.py`, made of the parts in
+  `group_scene.py`), and `group_frames.py` draws any scene; none of them knows the film. An extra
+  picture that can't be shown is named, and the group is drawn again with a spare one
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
 - `generate_shot_layout.py`: the run's shared slots (#2468), as selection decided and recorded them on
   each shot's `EditorialSelection.slot` (decided here only for a cut without them), laid out before preparation
@@ -642,7 +647,7 @@ module outside a stage imports only the modules that stage lists in its `__all__
 | Stage | What it does | Entry modules |
 |---|---|---|
 | `runtime` | Composition: `SmartPipeline`, `build_smart_pipeline`, the production ports and backend | `smart_pipeline`, `composition`, `plan` |
-| `dynamic` | The step after selection: a settled cut becomes a plan of units, today joins drawn between two shots | `step`, `units`, `fit` |
+| `dynamic` | The step after selection: a settled cut becomes a plan of units, today walls and mosaics of supporting pictures and joins drawn between two shots | `step`, `units`, `fit` |
 | `structure` | The structure planner and the passes a settled cut goes through | `planner`, `finishing`, `cut_invariants` |
 | `polish` | The thin model layer over a rules draft | `layer`, `block_votes` |
 | `selection` | Funded stories become admitted carriers: votes, standing, look-alikes, depth, trim | `story_planner`, `picture_admission` |
@@ -756,7 +761,9 @@ src/immich_memories/
 │   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
 │   │   ├── fit.py              # Which units fit a cut and for how long, at planning and again at render
+│   │   ├── group_looks.py      # Each group's own seed, way and lean, from the film's seed and its place, never its pictures
 │   │   ├── looks.py            # What a join reads off a picture: its shape, faces, light and detail, and whether something goes on
+│   │   ├── many_pictures.py    # The maker of walls and mosaics: where, how many pictures, which ones, how long
 │   │   ├── rules.py            # Cards, dates and least times a unit must respect
 │   │   ├── saved.py            # The plan in the run folder: dynamic-plan.private.json
 │   │   ├── shared_joins.py     # The maker of joins: which cuts get one, of which kind, and how each differs from the last
@@ -770,7 +777,8 @@ src/immich_memories/
 │   │   ├── extra_picture_rules.py # Why a picture may not: the app's own checks, private rooms, plates, who is on it in a film about a person; a missing fact refuses
 │   │   ├── family_seat.py      # A close family member with no shot gets one seat, after the draft, on every tier
 │   │   ├── film_gate.py        # The audience gate at the film's level, for its shots and for extra pictures
-│   │   ├── group_material.py   # GroupMaterial: the film's photos that may move into a group and the extra pictures around them, by moment or period
+│   │   ├── group_material.py   # GroupMaterial: the film's photos that may move into a group, the extra pictures around them, and what they have in common
+│   │   ├── picture_ties.py     # What ties pictures together: their outing, a named person or town, unless most of the film shows it
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
 │   │   ├── finishing.py        # The passes a settled cut goes through, and the run they mutate.
 │   │   ├── framing.py          # Decisions the structure planner makes about what the film is of, before and around selection.
@@ -1091,6 +1099,13 @@ src/immich_memories/
 │   ├── beat_cuts.py            # joins moved onto the music's beat
 │   ├── beat_layout.py          # the beat's lengths, set before titles borrow
 │   ├── drawn_file.py           # whether a file just drawn plays for as long as it says
+│   ├── group_grids.py          # the grids a wall or a mosaic fills, by its number of pictures
+│   ├── group_scene.py          # what a layout of several pictures is made of: crops around faces, poses, moments
+│   ├── group_curves.py         # how its pictures move, from rest to rest, each with a curve of its own
+│   ├── group_photo.py          # the slow move of a group's own photo while it has the screen to itself
+│   ├── group_wall.py           # the wall: opens on its photo and pulls back
+│   ├── group_mosaic.py         # the mosaic: three leaning columns, then its photo comes forward
+│   ├── group_frames.py         # any layout's frames, drawn over a blur of its own photo
 │   ├── unit_moments.py         # what happens inside a unit of the dynamic plan, on the song's beats
 │   ├── song_cues.py            # the song's bar lines, as the beat pass takes them
 │   ├── margin_sound.py         # a video cut's sound beyond its window, for J and L cuts
@@ -1708,6 +1723,7 @@ src/immich_memories/
 │   │                           #   record_cut_run: `generate --no-render` keeps its cut as a run
 │   ├── store_import.py         # import_legacy(): cache.db run/automation/score tables, the by-run
 │   │                           # index and special-days.json into the store, read-only, idempotent
+│   ├── groups_in_cut.py         # The groups a cut's film shows, for the storyboard, the cut page and the pool
 │   ├── candidate_fates.py       # Saved pool outcomes + decision-log reader shared with runs why
 │   ├── cut_review.py           # The model polish record per shot (swaps, protections, refused offers)
 │   ├── cut_revisions.py        # Owner edits to a saved cut (incl. pool additions) as numbered revisions
@@ -1778,6 +1794,7 @@ src/immich_memories/
 ├── generate_canvas.py          # The one pixel canvas a render uses, its automatic orientation read from the cut
 ├── generate_soft_look.py       # Which renders join their shots and cards through the film's own pictures
 ├── generate_dynamic.py         # Which of a cut's planned units the render draws, and for how long
+├── generate_groups.py          # Draws a wall or a mosaic around one of the film's photos
 ├── generate_extra_pictures.py  # The files of the extra pictures a film shows, checked again: ruled out, gone or hidden since means none
 ├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles

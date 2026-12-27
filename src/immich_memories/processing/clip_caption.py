@@ -422,6 +422,13 @@ def caption_frame_windows(
             # it later can only make the film's own join shorter.
             start = max(start, math.ceil(landed[0] * fps))
             end = min(end, int(landed[1] * fps))
+        shows = getattr(clip, "caption_shows", None)
+        if shows is not None:
+            start = max(start, math.ceil(shows[0] * fps))
+            end = min(end, math.floor(min(shows[1], clip.duration) * fps))
+            # An empty window stays one: no caption is better than one beside other pictures.
+            windows.append((start, max(start, end)))
+            continue
         windows.append((start, end) if start < end else None)
     return windows
 

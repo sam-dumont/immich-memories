@@ -84,8 +84,9 @@ def offer():
     cut, assets, moments = cut_of(*["still"] * 6)
     extras = (extra("best", 2, "moment-shot-2"), extra("other", 4), extra("late", 30))
     return GroupMaterial(
-        movable_photos(cut, assets, moments), extras, {"repeat": ("copy",)}, ("unread",)
-    )
+        movable_photos(cut, assets, moments), extras, {"repeat": ("copy",)}, ("unread",),
+        ties={"shot-2": ("outing 1", "person kit"), "best": ("person kit",)},
+    )  # fmt: skip
 
 
 def test_only_a_picture_that_passed_the_checks_may_be_shown(offer):
@@ -109,3 +110,19 @@ def test_what_a_unit_took_is_no_longer_on_offer(offer):
 
 def test_the_offer_comes_back_whole_from_the_run_s_record(offer):
     assert GroupMaterial.from_record(json.loads(json.dumps(offer.as_record()))) == offer
+
+
+def test_pictures_are_offered_by_what_they_share_with_the_shots():
+    pictures = [extra(name, 1) for name in ("walk", "both", "kit", "nothing")]
+    ties = {
+        "shot-1": ("outing 1", "person kit"), "shot-2": ("person kit",), "walk": ("outing 1",),
+        "both": ("outing 1", "person kit"), "kit": ("person kit",),
+    }  # fmt: skip
+    material = GroupMaterial(extras=tuple(pictures), ties=ties)
+
+    def offered(*shots):
+        return [ids(choice) for choice in material.tied_to(shots, pictures)]
+
+    assert offered("shot-1") == [["walk", "both"], ["both", "kit"]]
+    assert offered("shot-1", "shot-2") == [["both", "kit"]]
+    assert offered("shot-9") == offered() == []

@@ -1,0 +1,321 @@
+"""What every layout of several pictures is made of: pictures, the part of each that shows, and
+where each one is in a frame.
+
+A layout (`group_wall`, `group_mosaic`) says where its pictures are at any moment, as a `Scene`.
+`group_frames` draws whatever a scene says, so another layout needs a scene of its own and no
+drawing.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
+from typing import Protocol
+
+from immich_memories.analysis.facts.framing_target import framing_centre
+from immich_memories.analysis.facts.subject_framing import FaceBox
+
+__all__ = [
+    "Crop",
+    "FacesCut",
+    "LEAST_SEEN_CUT",
+    "GroupMoments",
+    "MainPicture",
+    "Moment",
+    "Place",
+    "Pose",
+    "ScenePicture",
+    "Scene",
+    "Shadow",
+    "crop_to",
+    "full_screen",
+    "holds",
+    "main_faces",
+    "turned",
+]
+
+# Faces much smaller than the largest one are passers-by: a crop needn't keep them.
+_MAIN_FACE = 0.4
+# Room kept around a face, across and down, in shares of it; less when that fits nowhere.
+_AIRS = ((0.22, 0.30), (0.10, 0.10), (0.0, 0.0))
+# Faces stand a little above the middle of what shows, by this share of it.
+_ABOVE = 0.08
+# A photo whose shape is within this of the screen's fills it when only air is lost.
+_THIN_BANDS = 0.645 / 0.5625
+_EPS = 1e-6
+# How long a photo's whole move takes at the least: about as long as the film shows one.
+_A_STILL = 4.0
+# A face may lose this share of its box: less than anyone sees.
+LEAST_SEEN_CUT = 0.04
+
+
+class FacesCut(ValueError):
+    """These pictures, by their place in the group, have a face that no place shows whole."""
+
+    def __init__(self, indices: Sequence[int]) -> None:
+        super().__init__("Pictures of the group have faces that fit in no place")
+        self.indices = tuple(indices)
+
+
+@dataclass(frozen=True, slots=True)
+class ScenePicture:
+    """What placing a picture needs of it: width over height, its faces, and the memory's people."""
+
+    aspect: float
+    faces: tuple[FaceBox, ...] = ()
+    subjects: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class Crop:
+    """The part of a picture that shows, in shares of it, by its centre."""
+
+    x: float = 0.5
+    y: float = 0.5
+    width: float = 1.0
+    height: float = 1.0
+
+    def within(self, face: FaceBox) -> FaceBox:
+        """The face in shares of what shows, the part of it that does; without area when none."""
+        x1, x2 = ((x - self.x) / self.width + 0.5 for x in (face.x1, face.x2))
+        y1, y2 = ((y - self.y) / self.height + 0.5 for y in (face.y1, face.y2))
+        return replace(
+            face,
+            x1=min(1.0, max(0.0, x1)),
+            y1=min(1.0, max(0.0, y1)),
+            x2=min(1.0, max(0.0, x2)),
+            y2=min(1.0, max(0.0, y2)),
+        )
+
+    def part(self, of_it: Crop) -> Crop:
+        """This part of what shows."""
+        return Crop(
+            self.x + (of_it.x - 0.5) * self.width,
+            self.y + (of_it.y - 0.5) * self.height,
+            self.width * of_it.width,
+            self.height * of_it.height,
+        )
+
+    def towards(self, other: Crop, way: float) -> Crop:
+        """This far (0 to 1) on the way to showing another part."""
+        return Crop(
+            self.x + (other.x - self.x) * way,
+            self.y + (other.y - self.y) * way,
+            self.width + (other.width - self.width) * way,
+            self.height + (other.height - self.height) * way,
+        )
+
+
+def _evenly(x: float) -> float:
+    return x
+
+
+@dataclass(frozen=True, slots=True)
+class MainPicture:
+    """The group's own photo: which picture, its asset (`key`), and how it fills the screen.
+
+    `moves` is the slow move the film gives it on a screen of its own: what shows of the part it
+    has there, at its start and at its end, and `eases` how it goes from one to the other. It moves
+    from the first frame to the last of its time.
+    """
+
+    index: int
+    key: str
+    canvas: tuple[int, int]
+    width: float
+    height: float
+    crop: Crop = Crop()
+    moves: tuple[Crop, Crop] = (Crop(), Crop())
+    eases: Callable[[float], float] = _evenly
+
+    @property
+    def fills(self) -> bool:
+        return (self.width, self.height) == self.canvas
+
+    @property
+    def from_whole(self) -> MainPicture:
+        """The same with a move that starts on all that shows: for a photo that lands there."""
+        nearest = min(self.moves[::-1], key=lambda crop: crop.width)
+        return replace(self, moves=(Crop(), nearest))
+
+    def moved(self, t: float, lasts: float) -> Crop:
+        """What shows of its part after so many seconds of a move of this length. A short one goes
+        at the pace of any photo of the film, and doesn't get to its end."""
+        way = self.eases(min(1.0, max(0.0, t / max(_A_STILL, lasts))))
+        start, end = self.moves
+        size = start.width * (end.width / start.width) ** way
+        far = end.width - start.width
+        # As the film's own moves: the middle goes as far as the size does.
+        step = way if abs(far) < 1e-12 else (size - start.width) / far
+        return start.towards(end, step)
+
+    def alone(self, t: float, lasts: float) -> Pose:
+        """It alone on the screen, after so many seconds of its move."""
+        x, y = self.canvas[0] / 2, self.canvas[1] / 2
+        crop = self.crop.part(self.moved(t, lasts))
+        return Pose(self.index, x, y, self.width, self.height, 0.0, 1.0, crop)
+
+
+@dataclass(frozen=True, slots=True)
+class GroupMoments:
+    """Seconds from the first frame: the beats on which pictures come in, in order, and the one on
+    which the group's photo has the screen to itself again, None when it doesn't."""
+
+    beats: tuple[float, ...]
+    alone_at: float | None
+    seconds: float
+
+
+@dataclass(frozen=True, slots=True)
+class Shadow:
+    """A soft shadow: how far it lies from its picture and how soft it is in pixels, how dark."""
+
+    x: float
+    y: float
+    blur: float
+    dark: float = 0.3
+
+
+@dataclass(frozen=True, slots=True)
+class Pose:
+    """One picture in one frame: its centre and size in pixels, its lean, how much of it is there
+    (0 to 1), the part it shows, how round its corners are in pixels, and its shadow."""
+
+    index: int
+    x: float
+    y: float
+    width: float
+    height: float
+    angle: float
+    presence: float
+    crop: Crop
+    radius: float = 0.0
+    shadow: Shadow | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Moment:
+    """One frame: the pictures from the back to the front.
+
+    `veil` is how much of the group's photo's own background lies over all but the last of them.
+    `alone` is how much of the `photo` on a screen of its own lies over everything.
+    """
+
+    poses: tuple[Pose, ...]
+    veil: float = 0.0
+    alone: float = 0.0
+    photo: Pose | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Place:
+    """Where a picture rests, its size there, and the part of it that shows."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+    crop: Crop
+
+
+class Scene(Protocol):
+    """A layout in motion. `places` are in the pictures' order."""
+
+    @property
+    def places(self) -> tuple[Place, ...]: ...
+
+    @property
+    def stands(self) -> tuple[float, float]:
+        """From when to when every picture is there and nothing moves."""
+        ...
+
+    @property
+    def alone(self) -> tuple[float, float]:
+        """From when to when the group's photo has the screen to itself."""
+        ...
+
+    def at(self, t: float) -> Moment:
+        """Everything on screen at `t` seconds."""
+        ...
+
+
+def main_faces(picture: ScenePicture) -> list[FaceBox]:
+    """The faces that count, the part of each that is in the picture."""
+    faces = [_with_room(face, 0, 0) for face in picture.faces]
+    tallest = max((face.y2 - face.y1 for face in faces), default=0.0)
+    return [face for face in faces if face.area > 0 and face.y2 - face.y1 > _MAIN_FACE * tallest]
+
+
+def crop_to(picture: ScenePicture, aspect: float, *, roomy: bool = False) -> Crop | None:
+    """The largest part of the picture of this shape with every main face in it, or None. With
+    `roomy`, only one that keeps the air around the faces too."""
+    share = (min(1.0, aspect / picture.aspect), min(1.0, picture.aspect / aspect))
+    faces = main_faces(picture)
+    if not faces:
+        return Crop(0.5, 0.5, *share)
+    for air in _AIRS[:1] if roomy else _AIRS:
+        aired = [_with_room(face, *air) for face in faces]
+        x1, x2 = min(face.x1 for face in aired), max(face.x2 for face in aired)
+        y1, y2 = min(face.y1 for face in aired), max(face.y2 for face in aired)
+        if roomy and (x2 - x1 > share[0] + _EPS or y2 - y1 > share[1] + _EPS):
+            return None
+        toward = ((x1 + x2) / 2, (y1 + y2) / 2 + _ABOVE * share[1])
+        x, y = framing_centre(aired, picture.subjects, share, toward=toward)
+        crop = Crop(_inside(x, share[0]), _inside(y, share[1]), *share)
+        if all(holds(crop, face) for face in faces):
+            return crop
+    return None
+
+
+def full_screen(
+    index: int, key: str, picture: ScenePicture, canvas: tuple[int, int]
+) -> MainPicture:
+    """The photo filling the screen where that cuts no face, else as much of it as its faces
+    need, over its own blur. Thin bands look like a mistake: they go when only air is lost."""
+    screen = canvas[0] / canvas[1]
+    crop = crop_to(picture, screen, roomy=True)
+    if crop is not None:
+        return MainPicture(index, key, canvas, *canvas, crop)
+    # From a little wider than the screen to the whole picture: the first that keeps the faces.
+    step = 0.05 if picture.aspect > screen else -0.05
+    shapes = [screen + step * (n + 1.15) for n in range(40)]
+    shapes = [shape for shape in shapes if shape > 0 and (picture.aspect - shape) * step > 0]
+    views = ((shape, crop_to(picture, shape, roomy=True)) for shape in shapes)
+    shape, crop = next(((s, c) for s, c in views if c is not None), (picture.aspect, Crop()))
+    if max(shape / screen, screen / shape) <= _THIN_BANDS:
+        whole = crop_to(picture, screen)
+        if whole is not None:
+            return MainPicture(index, key, canvas, *canvas, whole)
+    width = min(canvas[0], canvas[1] * shape)
+    return MainPicture(index, key, canvas, width, width / shape, crop)
+
+
+def holds(crop: Crop, face: FaceBox) -> bool:
+    """Whether the face is all there but for a sliver nobody sees."""
+    x1, x2 = crop.x - crop.width / 2, crop.x + crop.width / 2
+    y1, y2 = crop.y - crop.height / 2, crop.y + crop.height / 2
+    across = max(0.0, min(x2, face.x2) - max(x1, face.x1))
+    down = max(0.0, min(y2, face.y2) - max(y1, face.y1))
+    return across * down >= (1 - LEAST_SEEN_CUT) * face.area
+
+
+def _with_room(face: FaceBox, across: float, down: float) -> FaceBox:
+    dx, dy = (face.x2 - face.x1) * across, (face.y2 - face.y1) * down
+    return replace(
+        face,
+        x1=max(0.0, face.x1 - dx),
+        y1=max(0.0, face.y1 - dy),
+        x2=min(1.0, face.x2 + dx),
+        y2=min(1.0, face.y2 + dy),
+    )
+
+
+def _inside(centre: float, share: float) -> float:
+    return min(1 - share / 2, max(share / 2, centre))
+
+
+def turned(x: float, y: float, degrees: float) -> tuple[float, float]:
+    """A point turned around the origin."""
+    cos, sin = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    return x * cos - y * sin, x * sin + y * cos

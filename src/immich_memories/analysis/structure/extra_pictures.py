@@ -24,7 +24,7 @@ from immich_memories.analysis.audience.verdicts import (
     BankWithoutHolds,
 )
 from immich_memories.analysis.film.contract import StructurePlannerPorts, StructurePlanningInput
-from immich_memories.analysis.film.material import Material
+from immich_memories.analysis.film.material import Material, Wall
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
 from immich_memories.analysis.structure.extra_picture_rules import ExtraPictureRules
 from immich_memories.analysis.structure.film_gate import film_gate
@@ -34,6 +34,7 @@ from immich_memories.analysis.structure.group_material import (
     movable_photos,
     shape_of,
 )
+from immich_memories.analysis.structure.picture_ties import picture_ties
 from immich_memories.analysis.structure.pictures_shown import PicturesShown
 from immich_memories.api.models import Asset
 
@@ -58,10 +59,11 @@ def group_material(
     source: StructurePlanningInput,
     ports: StructurePlannerPorts,
     material: Material,
-    moment_of: Mapping[str, str],
+    wall: Wall,
     library: AudienceBank,
 ) -> GroupMaterial:
     """What groups can be made of: this cut's photos, and every usable picture beside it."""
+    moment_of = wall.moment_of_asset
     try:
         rules = ExtraPictureRules(source, ports, material)
         gate = film_gate(
@@ -85,6 +87,7 @@ def group_material(
             tuple(sorted(extras, key=lambda e: (not e.starred, -e.quality, e.taken, e.asset_id))),
             {reason: tuple(sorted(ids)) for reason, ids in sorted(search.refused.items())},
             tuple(sorted(search.left)),
+            ties=picture_ties(shots, search.found, wall),
         )
     except Exception:  # WHY: extra pictures never cost a film; its shots stand without them
         logger.warning("Extra pictures could not be chosen; the film is made without them")

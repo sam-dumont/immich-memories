@@ -10,7 +10,7 @@ names it when it is asked (`UnitMaker.extra_pictures`), and `why_not` has the an
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from typing import Any, Literal
@@ -64,6 +64,9 @@ class ExtraPicture:
 class GroupMaterial:
     """The pictures on offer: `photos` with the unstarred first, `extras` with the best first.
 
+    `ties` says what each picture has in common with others (`structure.picture_ties`): a group is
+    about one of them, or its pictures are a loose mix.
+
     `refused` and `not_looked_at` account for the rest of the pictures the film left out, by the
     reasons of `structure.extra_picture_rules`.
     """
@@ -72,6 +75,20 @@ class GroupMaterial:
     extras: tuple[ExtraPicture, ...] = ()
     refused: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     not_looked_at: tuple[str, ...] = ()
+    ties: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    def tied_to(
+        self, asset_ids: Collection[str], extras: Iterable[ExtraPicture]
+    ) -> list[tuple[ExtraPicture, ...]]:
+        """These extra pictures by what they have in common with all of these shots: one choice for
+        each thing the shots share, never a mix of two."""
+        shared = [dict.fromkeys(self.ties.get(key, ())) for key in asset_ids]
+        common = [tie for tie in shared[0] if all(tie in ties for ties in shared)] if shared else []
+        there = tuple(extras)
+        choices = (
+            tuple(e for e in there if tie in self.ties.get(e.asset_id, ())) for tie in common
+        )
+        return [choice for choice in dict.fromkeys(choices) if choice]
 
     def why_not(self, asset_id: str) -> str | None:
         """Why a picture may not be shown as an extra one, whoever proposes it; None when it may.
@@ -100,6 +117,7 @@ class GroupMaterial:
             "extras": [_row(extra) for extra in self.extras],
             "refused": {reason: list(ids) for reason, ids in self.refused.items()},
             "not_looked_at": list(self.not_looked_at),
+            "ties": {asset_id: list(ties) for asset_id, ties in self.ties.items()},
         }
 
     @classmethod
@@ -109,6 +127,7 @@ class GroupMaterial:
             tuple(ExtraPicture(**_dated(row)) for row in record.get("extras", ())),
             {reason: tuple(ids) for reason, ids in record.get("refused", {}).items()},
             tuple(record.get("not_looked_at", ())),
+            ties={asset_id: tuple(ties) for asset_id, ties in record.get("ties", {}).items()},
         )
 
 

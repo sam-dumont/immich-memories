@@ -29,6 +29,7 @@ from babel.dates import format_skeleton
 
 from immich_memories.analysis.facts.shot_reason import reads_as_telemetry, shot_reason_of_row
 from immich_memories.generate_privacy import extract_trip_pins
+from immich_memories.operations.groups_in_cut import groups_in_cut
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.location_card_route import home_area
 from immich_memories.processing.timeline_budget import TimelinePlan
@@ -90,6 +91,8 @@ class Shot:
     note: str = ""
     # Whether it plays on the same screen as the shot before it, at the same time.
     beside: bool = False
+    # How many pictures the cut doesn't have are shown with it, in a group.
+    together: int = 0
 
     @property
     def timecode(self) -> str:
@@ -329,8 +332,15 @@ def read_storyboard(
     plan_path = Path(attempt_dir) / PLAN_FILE
     if not plan_path.is_file():
         return None
-    return storyboard_from_plan(
+    board = storyboard_from_plan(
         json.loads(plan_path.read_text()), _read_projection(attempt_dir), title_extras=title_extras
+    )
+    shown_with = {key: len(g.extra) for g in groups_in_cut(Path(attempt_dir)) for key in g.shots}
+    if not shown_with:
+        return board
+    return replace(
+        board,
+        shots=tuple(replace(s, together=shown_with.get(s.asset_id, 0)) for s in board.shots),
     )
 
 
@@ -378,4 +388,6 @@ def storyboard_lines(board: Storyboard, *, limit: int | None = None) -> list[str
         lines.append(f"{head}: {shot.reason}" if shot.reason else head)
         if shot.note:
             lines.append(f"{'':9}{shot.note}")
+        if shot.together:
+            lines.append(f"{'':9}Shown with {shot.together} other pictures")
     return lines

@@ -333,7 +333,7 @@ def _plan_structure(
         asked = replace(source, extra_pictures=offered)
         # What reads a picture's missing facts belongs to this film, and holds nothing open.
         opened = replace(open_ports(asked), prepare_candidates=ports.prepare_candidates)
-        return group_material(run.carriers, asked, opened, material, wall.moment_of_asset, library)
+        return group_material(run.carriers, asked, opened, material, wall, library)
 
     return replace(result, look_beside=look_beside)
 

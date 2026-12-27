@@ -62,6 +62,7 @@ def _film(
     frame_reader=None,
     motion_reader=None,
     render_timing=None,
+    film_screen=None,
     product="monthly_highlights",
     until=datetime(2024, 2, 29, 23, 59, tzinfo=UTC),
 ):
@@ -137,6 +138,7 @@ def _film(
             60,
             directory / "artifacts",
             render_timing=render_timing,
+            film_screen=film_screen,
         ),
         ports=EditorialRuntimePorts(
             load_people=lambda: {},

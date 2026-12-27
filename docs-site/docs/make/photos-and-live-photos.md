@@ -38,6 +38,23 @@ Photos can fill the frame instead. **Crop photos around faces** cuts a portrait'
 
 To make a video-only film, untick **Include photos** under **Length and pictures**, pass `--no-photos` on the CLI, or set `photos.enabled: false` in YAML.
 
+## Walls and mosaics
+
+A film leaves most pictures out. Some of them come back as a group: many pictures on one screen, around a photo the film already has.
+
+- **A wall** is a straight grid of 12, 16 or 20 pictures. It opens on the film's photo, the view pulls back, and the others settle around it.
+- **A mosaic** is three leaning columns, 9 or 12 pictures. The columns glide in one after another, then the film's photo comes forward and fills the screen.
+
+A group lasts about 6.5 to 7.8 seconds, and stands still for 2.5 to 3 of them. The columns land on the beat of the music, and so does the photo that comes forward. While the film's photo has the screen to itself it moves as it would in a shot of its own, from the first frame to the last.
+
+The other pictures belong with that photo: they are all from the same outing, all show the same person, or are all from the same town. A mix of unrelated pictures from the same days makes no group, and neither does a person or a town that most of the film shows. They never come from another part of the film: the order stays by date. They pass the same privacy and quality checks as any shot. A group only has as many pictures as fill its grid, so no place is empty. With too few good ones, there is no group. A picture is cut to its place around the faces on it, and one whose faces don't fit is replaced by another. The background is a soft blur of the group's own photo.
+
+An upright film with enough pictures gets about one group every 35 to 45 seconds, never two of the same kind in a row, and each one leans, moves and lands differently. Landscape and square films don't have groups yet. The film can run up to 8 % longer to make room, and photos around a group may be a little shorter. No picture of the cut is dropped for it. The same film made again has the same groups.
+
+Every tier has them, and any processor that renders films can draw them: [what each effect needs](../get-started/choose-your-setup.md#effects-by-machine). They appear in films rendered by the app itself; a [render worker](../better/gpu-render.md) makes the film without them for now. If a group can't be drawn, its photo plays on its own as usual.
+
+Walls and mosaics are effects, and effects are off by default. To have them, tick **Enabled** under **Effects** in Settings, or set `effects.enabled: true`.
+
 ## Live Photos
 
 A Live Photo enters the cut as one photograph. Nearby Live Photos are stitched into one clip, and that clip plays as motion when it lasts at least 2.5 seconds and really moves. A lone Live Photo plays its own clip by the same rule. Anything shorter plays as its still, with the same zoom and pan as any photo: a 1.2-second clip is half a sentence, while a 2.9-second one carries a moment.

@@ -295,6 +295,9 @@ class AssemblyClip:
     # When a shared slot's cells come in, hold and leave: its caption shows only while they
     # hold, and the beat draws it again from this at its new length.
     slot_timing: SlotTiming | None = None
+    # From when to when, in the clip's seconds, its caption is true of all that is on screen;
+    # None for all of it. A group of pictures names the place and day of one of them.
+    caption_shows: tuple[float, float] | None = None
     # A drawn unit of the film's dynamic plan: when its pictures come in and leave.
     moments: UnitMoments | None = None
     # The prepared shots a drawn unit stands for; they play when its file turns out broken.

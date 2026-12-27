@@ -3,6 +3,8 @@ follows the memory's own span."""
 
 from __future__ import annotations
 
+import math
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -368,6 +370,22 @@ class TestCaptionFilters:
 
 
 class TestDissolveWindows:
+    @pytest.mark.parametrize(
+        ("shows", "window"),
+        [((0.0, 1.0), (15, 30)), ((2.0, math.inf), (60, 75)), ((0.0, 0.2), (15, 15))],
+    )
+    def test_a_group_of_pictures_shows_its_caption_only_over_the_picture_it_names(
+        self, shows, window
+    ):
+        """Never over the others, not even when nothing is left of its time."""
+        from immich_memories.processing.clip_caption import caption_frame_windows
+
+        group = replace(_clip("2025-08-02", duration=3.0), caption_shows=shows)
+        clips = [_clip("2025-08-01"), group, _clip("2025-08-03")]
+        windows = caption_frame_windows(clips, ["fade", "fade"], fps=30, fade_frames=15)
+
+        assert windows[1] == window
+
     def test_a_clip_shorter_than_its_two_fades_still_shows_its_caption(self):
         """Two 15-frame fades leave no body in a 0.8s clip.
 

@@ -91,6 +91,10 @@ set by the environment. The base Compose and Kubernetes files default to Basic; 
 files add the selected tier and its service connections. Terraform and the Kubernetes one-shot
 job default to `auto`.
 
+The tier also decides which [effects](../get-started/choose-your-setup.md#effects-by-machine) a film
+may use. There, `auto` goes by the machine that renders the film: an inference service elsewhere
+doesn't draw anything.
+
 Selecting a tier does not install models or start servers. Full without an enabled reader fails
 configuration loading, before the UI or `preflight` can start: configure and enable the reader
 first, or select Basic/GPU. Changing tier keeps compatible prepared facts and your review decisions.

@@ -6,6 +6,7 @@ import pytest
 
 from immich_memories.processing.memory_budget import (
     MemoryBudget,
+    holds_a_group,
     memory_budget,
     prepare_workers,
     source_prepare_workers,
@@ -121,3 +122,20 @@ def test_read_ahead_requires_a_beneficial_encoder_and_resource_headroom(
     # WHY: Use real cgroup files to exercise resource admission without host limits.
     monkeypatch.setattr(budgets, "_CGROUP", tmp_path)
     assert budgets.assembly_frame_read_ahead(width, height, encoder=encoder) is expected
+
+
+@pytest.mark.parametrize(
+    ("canvas", "gigabytes", "fits"),
+    [
+        ((1080, 1920), 2, False),
+        ((1080, 1920), 3, True),
+        # A "4 GB" NAS once its kernel has taken its share.
+        ((1920, 1080), 3.8, True),
+        ((2160, 3840), 3.8, False),
+        ((2160, 3840), 5.8, True),
+        ((2160, 3840), None, True),
+    ],
+)
+def test_a_group_of_pictures_needs_its_drawing_beside_the_app(canvas, gigabytes, fits):
+    memory = None if gigabytes is None else int(gigabytes * GIB)
+    assert holds_a_group(canvas, memory) is fits

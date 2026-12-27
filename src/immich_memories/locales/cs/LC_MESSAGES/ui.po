@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:06+0100\n"
+"POT-Creation-Date: 2026-12-27 14:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -250,7 +250,7 @@ msgstr "Povolené servery"
 msgid "Also show the {count} pictures outside this memory"
 msgstr "Zobrazit také snímky mimo tuto vzpomínku ({count})"
 
-#: web/lib/ShotInspector.svelte:184
+#: web/lib/ShotInspector.svelte:185
 msgid "Alternatives considered"
 msgstr "Zvažované alternativy"
 
@@ -423,7 +423,7 @@ msgstr "Rozostření obrázků"
 msgid "Blurred background"
 msgstr "Rozostřené pozadí"
 
-#: web/lib/ShotInspector.svelte:156
+#: web/lib/ShotInspector.svelte:157
 msgid "Browse the whole pool"
 msgstr "Procházet všechny dostupné záběry"
 
@@ -488,7 +488,7 @@ msgstr "Poskytovatel popisků"
 msgid "Caption timeout (seconds)"
 msgstr "Časový limit pro popisky (sekundy)"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "Captions were read; the rules chose this cut."
 msgstr "Popisky byly načteny. O střihu rozhodla pravidla."
 
@@ -683,7 +683,7 @@ msgstr "Připojte svůj server Immich v Nastavení"
 msgid "Connected as: {name}"
 msgstr "Připojeno jako {name}"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Considered by the model"
 msgstr "Model posuzoval tento záběr"
 
@@ -1062,7 +1062,7 @@ msgstr "Efekty"
 msgid "Elegant minimal"
 msgstr "Střídmý elegantní styl"
 
-#: web/lib/ShotInspector.svelte:129
+#: web/lib/ShotInspector.svelte:130
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "Při výběru tohoto záběru připadaly v úvahu i tyto možnosti. Otevřete některou pro porovnání."
 
@@ -1479,7 +1479,7 @@ msgstr "Hostitel"
 msgid "How it read your words"
 msgstr "Jak aplikace pochopila vaše slova"
 
-#: web/lib/ShotInspector.svelte:117
+#: web/lib/ShotInspector.svelte:118
 msgid "How the rules got here"
 msgstr "Jak pravidla dospěla k výsledku"
 
@@ -1562,7 +1562,7 @@ msgstr "Důležité"
 msgid "In a folder the app only reads"
 msgstr "Ve složce, kterou aplikace jen čte"
 
-#: web/lib/ShotInspector.svelte:145
+#: web/lib/ShotInspector.svelte:146
 msgid "In the cut"
 msgstr "Ve střihu"
 
@@ -1645,12 +1645,12 @@ msgstr "Ponechat původní zvuk"
 msgid "Keep the original"
 msgstr "Ponechat originál"
 
-#: web/lib/ShotInspector.svelte:120
+#: web/lib/ShotInspector.svelte:121
 #, python-brace-format
 msgid "Kept at {stage}"
 msgstr "Záběr zůstal ve fázi {stage}"
 
-#: web/lib/ShotInspector.svelte:175
+#: web/lib/ShotInspector.svelte:176
 msgid "Kept because"
 msgstr "Důvod ponechání"
 
@@ -1692,7 +1692,7 @@ msgstr "Kontrolní bod Laya"
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
 
-#: web/lib/reasons.ts:145
+#: web/lib/reasons.ts:146
 #, python-brace-format
 msgid "Left out at {stage}: {reason}"
 msgstr "Vyřazeno při kroku {stage}: {reason}"
@@ -1939,7 +1939,7 @@ msgstr "Kontroly modelu nebyly vyžádány"
 msgid "Model downloads failed to start."
 msgstr "Stahování modelů se nepodařilo spustit."
 
-#: web/lib/ShotInspector.svelte:161
+#: web/lib/ShotInspector.svelte:162
 msgid "Model polish"
 msgstr "Doladění modelem"
 
@@ -1947,7 +1947,7 @@ msgstr "Doladění modelem"
 msgid "Model status could not be checked."
 msgstr "Stav modelu se nepodařilo ověřit."
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Model suggestion"
 msgstr "Návrh modelu"
 
@@ -2175,7 +2175,7 @@ msgstr ""
 "Žádný film z vynechaného měsíce: žádný starší měsíc bez filmu z letoška ani loňska nemá tolik"
 " snímků: {count}"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "No model read this cut: the rules chose every picture."
 msgstr "Tento střih neposuzoval model. Všechny snímky vybrala pravidla."
 
@@ -2215,7 +2215,7 @@ msgstr ""
 msgid "No on this day film: today's film already exists"
 msgstr "Žádný film „V tento den“: dnešní už existuje"
 
-#: web/lib/ShotInspector.svelte:180
+#: web/lib/ShotInspector.svelte:181
 msgid "No outcome recorded."
 msgstr "Výsledek nebyl zaznamenán."
 
@@ -2261,11 +2261,11 @@ msgstr "Tomuto filtru neodpovídá žádný snímek."
 msgid "No positions with a time in it"
 msgstr "Neobsahuje polohy s časem"
 
-#: web/lib/reasons.ts:148
+#: web/lib/reasons.ts:149
 msgid "No reason recorded"
 msgstr "Důvod nebyl zaznamenán"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "No reason recorded for this picture."
 msgstr "U tohoto snímku nebyl zaznamenán důvod."
 
@@ -2405,7 +2405,7 @@ msgstr "Není to soubor GPX, TCX ani FIT"
 msgid "Not applied to a film you asked for"
 msgstr "Nevztahuje se na film vytvořený na vyžádání"
 
-#: web/lib/reasons.ts:149
+#: web/lib/reasons.ts:150
 msgid "Not in this cut's pool"
 msgstr "Není v materiálu tohoto sestřihu"
 
@@ -2539,15 +2539,15 @@ msgstr "Orientace"
 msgid "Other files of pictures already in the pool: {n}"
 msgstr "Další soubory snímků, které už ve výběru jsou: {n}"
 
-#: web/lib/ShotInspector.svelte:136 web/lib/ShotInspector.svelte:148
+#: web/lib/ShotInspector.svelte:137 web/lib/ShotInspector.svelte:149
 msgid "Other picture of this moment"
 msgstr "Jiný snímek tohoto okamžiku"
 
-#: web/lib/ShotInspector.svelte:128 web/lib/ShotInspector.svelte:130
+#: web/lib/ShotInspector.svelte:129 web/lib/ShotInspector.svelte:131
 msgid "Other pictures of this moment"
 msgstr "Další snímky tohoto okamžiku"
 
-#: web/lib/reasons.ts:150
+#: web/lib/reasons.ts:151
 msgid "Outcome not recorded for this cut"
 msgstr "Výsledek pro tento sestřih nebyl zaznamenán"
 
@@ -2565,7 +2565,7 @@ msgstr "Mimo album, knihovnu nebo místo, které film požaduje: {n}"
 msgid "Outside the film’s dates: {n}"
 msgstr "Mimo data filmu: {n}"
 
-#: web/lib/reasons.ts:147
+#: web/lib/reasons.ts:148
 #, python-brace-format
 msgid "Outside this memory: kept by {stage}, never offered to the editor"
 msgstr "Mimo tuto vzpomínku: prošlo krokem {stage}, ale editor ho nikdy nedostal"
@@ -2587,7 +2587,7 @@ msgstr "Parametry k vynechání"
 msgid "Parameters without thinking"
 msgstr "Parametry bez uvažování"
 
-#: web/lib/ShotInspector.svelte:119
+#: web/lib/ShotInspector.svelte:120
 #, python-brace-format
 msgid "Passed {stages}"
 msgstr "Dokončené fáze: {stages}"
@@ -2651,7 +2651,7 @@ msgstr "Jen fotky"
 msgid "Pick the people"
 msgstr "Vybrat osoby"
 
-#: web/lib/ShotInspector.svelte:110
+#: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "Popis snímku"
 
@@ -2865,7 +2865,7 @@ msgstr "Rozpoznávání obsahu videí"
 msgid "Reading your sentence"
 msgstr "Zpracování vaší věty"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Recorded alternative"
 msgstr "Zaznamenaná alternativa"
 
@@ -3221,6 +3221,16 @@ msgstr "Zobrazit předěly měsíců"
 msgid "Show more"
 msgstr "Zobrazit více"
 
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Shown with other pictures of the cut at {time}"
+msgstr "Zobrazeno spolu s dalšími obrázky střihu v {time}"
+
+#: web/lib/ShotInspector.svelte:105
+#, python-brace-format
+msgid "Shown with {count} other pictures"
+msgstr "Zobrazeno spolu s {count} dalšími obrázky"
+
 #: web/lib/JobPanel.svelte:100 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
 #: web/routes/login/+page.svelte:72
 msgid "Sign in"
@@ -3570,7 +3580,7 @@ msgstr "Poslední kontrola skončila chybou. Podrobnosti jsou v protokolu server
 msgid "The local film was removed: Immich holds it now."
 msgstr "Místní soubor filmu byl smazán. Film je nyní uložen v Immich."
 
-#: web/lib/ShotInspector.svelte:165
+#: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
 msgstr "Model k tomuto snímku nic neuvedl."
 
@@ -3594,7 +3604,7 @@ msgstr "Hudba se vybírá při renderování filmu."
 msgid "The people registry: who is close, their roles, and how they relate."
 msgstr "Přehled osob, jejich rolí, blízkých lidí a vzájemných vztahů."
 
-#: web/lib/ShotInspector.svelte:169
+#: web/lib/ShotInspector.svelte:170
 msgid "The picture it replaced"
 msgstr "Nahrazený snímek"
 
@@ -3828,7 +3838,7 @@ msgstr "Zapnout"
 msgid "Turned on. Cut again to use them."
 msgstr "Zapnuto. Stříhejte znovu, aby se použily."
 
-#: web/lib/reasons.ts:146
+#: web/lib/reasons.ts:147
 #, python-brace-format
 msgid "Undecided at {stage}: {reason}"
 msgstr "Nerozhodnuto při kroku {stage}: {reason}"
@@ -3917,7 +3927,7 @@ msgstr "Použít jazykový model"
 msgid "Use this folder"
 msgstr "Použít tuto složku"
 
-#: web/lib/ShotInspector.svelte:153
+#: web/lib/ShotInspector.svelte:154
 msgid "Use this picture instead"
 msgstr "Použít tento snímek"
 
@@ -4093,7 +4103,7 @@ msgstr "Proč byly přeskočeny ostatní návrhy"
 msgid "Why the cut is empty"
 msgstr "Proč je střih prázdný"
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Why the model replaced the other picture"
 msgstr "Proč model nahradil původní snímek"
 
@@ -4150,7 +4160,7 @@ msgstr "Počet zahrnutých let"
 msgid "Yes"
 msgstr "Ano"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "You added it from the pool."
 msgstr "Tento snímek jste přidali z dostupných záběrů."
 
@@ -4187,11 +4197,11 @@ msgstr "Platnost přihlášení vypršela. Pro zobrazení stavu úlohy se znovu 
 msgid "a guess: the longest span and the most pictures"
 msgstr "odhad podle nejdelšího období a nejvyššího počtu snímků"
 
-#: web/lib/reasons.ts:154
+#: web/lib/reasons.ts:155
 msgid "a nudity detector flagged it"
 msgstr "detektor nahoty ji označil"
 
-#: web/lib/reasons.ts:155
+#: web/lib/reasons.ts:156
 msgid "a nudity detector flagged its motion clip"
 msgstr "detektor nahoty označil její pohyblivý klip"
 
@@ -4222,7 +4232,7 @@ msgstr "alba pokrývají více než šest měsíců"
 msgid "all of them together"
 msgstr "všichni společně"
 
-#: web/lib/reasons.ts:159
+#: web/lib/reasons.ts:160
 msgid "an older reading saw someone uncovered"
 msgstr "starší čtení v ní vidělo někoho odkrytého"
 
@@ -4329,19 +4339,19 @@ msgstr "přerušeno: proces se zastavil před dokončením"
 msgid "it matches the Immich account name"
 msgstr "odpovídá jménu účtu v Immich"
 
-#: web/lib/reasons.ts:156
+#: web/lib/reasons.ts:157
 msgid "its caption describes a person wearing only underwear"
 msgstr "jeho popisek popisuje osobu jen ve spodním prádle"
 
-#: web/lib/reasons.ts:158
+#: web/lib/reasons.ts:159
 msgid "its caption names a private moment"
 msgstr "jeho popisek zmiňuje soukromou chvíli"
 
-#: web/lib/reasons.ts:151
+#: web/lib/reasons.ts:152
 msgid "kept by every pass, not used in the plan"
 msgstr "prošlo všemi kroky, ale v plánu se nepoužilo"
 
-#: web/lib/reasons.ts:152
+#: web/lib/reasons.ts:153
 #, python-brace-format
 msgid "marked never to be used by {source}"
 msgstr "označeno „nikdy nepoužít“ zdrojem {source}"
@@ -4350,7 +4360,7 @@ msgstr "označeno „nikdy nepoužít“ zdrojem {source}"
 msgid "married to"
 msgstr "manžel nebo manželka osoby"
 
-#: web/lib/reasons.ts:157
+#: web/lib/reasons.ts:158
 msgid "most of the pictures taken around it are flagged for nudity"
 msgstr "většina snímků pořízených kolem ní je označena kvůli nahotě"
 
@@ -4451,32 +4461,32 @@ msgstr "syn osoby"
 msgid "starting"
 msgstr "spouští se"
 
-#: web/lib/reasons.ts:173
+#: web/lib/reasons.ts:174
 msgid "the cull"
 msgstr "výběr"
 
-#: web/lib/reasons.ts:163
+#: web/lib/reasons.ts:164
 msgid "the duplicate review"
 msgstr "kontrola duplicit"
 
-#: web/lib/reasons.ts:164
+#: web/lib/reasons.ts:165
 msgid "the edited-export check"
 msgstr "kontrola upravených exportů"
 
-#: web/lib/reasons.ts:161
+#: web/lib/reasons.ts:162
 msgid "the family-viewing check"
 msgstr "kontrola vhodnosti pro rodinu"
 
-#: web/lib/reasons.ts:153
+#: web/lib/reasons.ts:154
 #, python-brace-format
 msgid "the family-viewing check held it ({finding})"
 msgstr "kontrola vhodnosti pro rodinu ji zadržela ({finding})"
 
-#: web/lib/reasons.ts:176
+#: web/lib/reasons.ts:177
 msgid "the final cut"
 msgstr "konečný střih"
 
-#: web/lib/reasons.ts:174
+#: web/lib/reasons.ts:175
 msgid "the first cull"
 msgstr "první výběr"
 
@@ -4484,51 +4494,51 @@ msgstr "první výběr"
 msgid "the library has no albums"
 msgstr "knihovna nemá žádná alba"
 
-#: web/lib/reasons.ts:168
+#: web/lib/reasons.ts:169
 msgid "the memory-worthy read"
 msgstr "čtení „stojí za vzpomínku“"
 
-#: web/lib/reasons.ts:167
+#: web/lib/reasons.ts:168
 msgid "the owner's tick"
 msgstr "zaškrtnutí majitele"
 
-#: web/lib/reasons.ts:166
+#: web/lib/reasons.ts:167
 msgid "the owner's tick, after the family-viewing check"
 msgstr "zaškrtnutí majitele po kontrole vhodnosti pro rodinu"
 
-#: web/lib/reasons.ts:170
+#: web/lib/reasons.ts:171
 msgid "the period read"
 msgstr "čtení období"
 
-#: web/lib/reasons.ts:165
+#: web/lib/reasons.ts:166
 msgid "the picture review"
 msgstr "kontrola snímků"
 
-#: web/lib/reasons.ts:172
+#: web/lib/reasons.ts:173
 msgid "the recurring-activity question"
 msgstr "otázka opakující se činnosti"
 
-#: web/lib/reasons.ts:162
+#: web/lib/reasons.ts:163
 msgid "the shareability check"
 msgstr "kontrola sdílitelnosti"
 
-#: web/lib/reasons.ts:175
+#: web/lib/reasons.ts:176
 msgid "the source check"
 msgstr "kontrola zdroje"
 
-#: web/lib/reasons.ts:169
+#: web/lib/reasons.ts:170
 msgid "the standing read"
 msgstr "čtení významu"
 
-#: web/lib/reasons.ts:171
+#: web/lib/reasons.ts:172
 msgid "the story weighing"
 msgstr "vážení příběhů"
 
-#: web/lib/reasons.ts:178
+#: web/lib/reasons.ts:179
 msgid "the structure pass"
 msgstr "strukturální průchod"
 
-#: web/lib/reasons.ts:177
+#: web/lib/reasons.ts:178
 msgid "the timing trim"
 msgstr "časové zkrácení"
 
