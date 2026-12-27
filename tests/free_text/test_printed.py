@@ -63,6 +63,20 @@ async def test_the_search_sends_the_text_to_immichs_ocr_filter() -> None:
     assert sent[0]["ocr"] == "velo club"
 
 
+@pytest.mark.asyncio
+async def test_a_search_by_camera_sends_its_model() -> None:
+    sent: list[dict[str, Any]] = []
+
+    async def request(method: str, path: str, **options: Any) -> dict[str, Any]:
+        sent.append(options["json"])
+        return {"assets": {"items": [], "nextPage": None}}
+
+    # WHY: replaces the HTTP call to Immich; the payload is what is under test.
+    await SearchService(request).search_metadata(camera_model="Phone 1")
+
+    assert sent[0]["model"] == "Phone 1"
+
+
 class _Screens:
     """WHY: replaces Immich's /search/metadata endpoint with one camera photo of a sign and one
     screenshot, both reading the word, inside the asked window."""
