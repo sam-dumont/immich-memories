@@ -59,9 +59,11 @@ SERVED: dict[str, Picture] = {p.asset_id: p for p in (*ALL_PICTURES, *HELD_PICTU
 
 
 @contextmanager
-def library_with_held(root: Path, library: FakeImmichServer) -> Iterator[FakeImmichServer]:
-    """A fake Immich of this test's own: the session's library plus the held pictures."""
-    server = FakeImmichServer.start(root, media_of=library, held=HELD_PICTURES)
+def library_with_held(
+    root: Path, library: FakeImmichServer, *more: Picture
+) -> Iterator[FakeImmichServer]:
+    """A fake Immich of this test's own: the session's library plus the held pictures and `more`."""
+    server = FakeImmichServer.start(root, media_of=library, held=(*HELD_PICTURES, *more))
     try:
         yield server
     finally:

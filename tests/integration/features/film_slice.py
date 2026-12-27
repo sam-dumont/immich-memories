@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import subprocess
 import wave
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from itertools import product
@@ -41,6 +41,7 @@ from PIL import Image
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.units import DynamicPlan, Unit
 from tests.e2e.fake_immich import FakeImmichServer
+from tests.e2e.fake_library import Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, films_under
 from tests.integration.features.real_editor import SERVED, home_on, library_with_held, plan_of, run
 from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
@@ -103,16 +104,23 @@ _MARK = 260
 
 @contextmanager
 def slice_library(
-    root: Path, library: FakeImmichServer, *, marked: bool = False
+    root: Path,
+    library: FakeImmichServer,
+    *,
+    marked: bool = False,
+    more: Sequence[Picture] = (),
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
+
+    `more` are copies of its stills on other days: each has the colour of the one it copies.
 
     `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
     colour, nobody sees a zoom."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
-    for picture in _STILLS:
+    COLOURS.update({copy.asset_id: COLOURS[copy.source_id] for copy in more})
+    for picture in (*_STILLS, *more):
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
         still = Image.new("RGB", size, COLOURS[picture.asset_id])
@@ -120,7 +128,7 @@ def slice_library(
             left, top = (size[0] - _MARK) // 2, (size[1] - _MARK) // 2
             still.paste(mark_of(picture.asset_id), (left, top, left + _MARK, top + _MARK))
         still.save(originals[picture.asset_id])
-    with library_with_held(root / "immich", library) as server, server.serving(originals):
+    with library_with_held(root / "immich", library, *more) as server, server.serving(originals):
         yield server
 
 

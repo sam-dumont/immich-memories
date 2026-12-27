@@ -759,6 +759,30 @@ def test_a_group_that_would_move_a_place_card_falls_back(cut, drawer):
     assert [clip.asset_id for clip in made if clip.cells] == ["chosen-5"]
 
 
+def test_a_shared_screen_from_two_towns_costs_the_film_none_of_its_effects(cut, drawer):
+    """The card planner sees one clip there, with the place of its first photo. Counted one by
+    one, the second photo's town asked for a card the film doesn't have."""
+    params, _ = cut
+    trip = _cards(memory_type="trip")
+    clips = [
+        replace(
+            clip,
+            latitude=45.0 if n == 5 else 44.0,
+            longitude=7.0,
+            location_name="B" if n == 5 else "A",
+        )
+        for n, clip in enumerate(_clips(params))
+    ]
+    clips[4:6] = [replace(clips[4], cells=tuple(clips[4:6]))]
+    before = cards_before(clips, trip)
+    _planned(params, Maker(wall(8, 9), wall(10, 11)))
+
+    _, made, _ = _shown(params, clips, titles=trip)
+
+    assert [clip.asset_id for clip in made if clip.cells] == ["chosen-4", "chosen-8", "chosen-10"]
+    assert cards_before(made, trip) == before
+
+
 def test_an_opening_stands_after_the_title_and_an_ending_before_its_card(cut, drawer):
     params, _ = cut
     opening, ending = faces("opening"), faces("ending")

@@ -141,12 +141,8 @@ def _fitted(
     fade = policy["transition_duration"]
     overlaps = join_overlaps([clip_facts(shot) for shot, _ in shots], policy["transition"], fade)
     # A shared screen is one clip to the card planner, under its first shot.
-    screens = [
-        shot
-        for (shot, slot), (_, slot_before) in zip(shots, [(None, None), *shots], strict=False)
-        if not slot or slot != slot_before
-    ]
-    cards = cards_before(screens, titles)
+    behind = _behind_another(shots)
+    cards = cards_before([shot for shot, _ in shots if shot.asset_id not in behind], titles)
     photo = params.config.photos.duration
     cut = SettledCut(
         tuple(
@@ -172,7 +168,7 @@ def _fitted(
         return fit_units(cut, units, plan.beat_seconds, gone, plan.lengths or None)
 
     def keeps_the_cards(film: FittedFilm) -> bool:
-        return _cards_with(film, [shot for shot, _ in shots], titles) == cards
+        return _cards_with(film, shots, titles) == cards
 
     film = fit(plan.units)
     if keeps_the_cards(film):
@@ -187,12 +183,24 @@ def _fitted(
     return replace(film, left_out=film.left_out + len(plan.units) - len(units))
 
 
+def _behind_another(shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]]) -> set[str]:
+    """The shots that share the screen of the one before them."""
+    return {shot.asset_id for (_, before), (shot, slot) in pairwise(shots) if slot == before != ()}
+
+
 def _cards_with(
-    film: FittedFilm, shots: Sequence[AssemblyClip], titles: TitleScreenSettings | None
+    film: FittedFilm,
+    shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]],
+    titles: TitleScreenSettings | None,
 ) -> dict[str, str]:
     """The cards of the film with its units in place, by the shot of the cut each one opens."""
-    clips = {shot.asset_id: shot for shot in shots}
-    rows = [row for row in film.sequence if row.unit.kind != JOIN]
+    clips = {shot.asset_id: shot for shot, _ in shots}
+    behind = _behind_another(shots)
+    rows = [
+        row
+        for row in film.sequence
+        if row.unit.kind != JOIN and not (row.shots and row.shots[0] in behind)
+    ]
     cards = cards_before([replace(clips[r.near], asset_id=r.unit.key) for r in rows], titles)
     opened, waiting = {}, None
     for row in rows:
