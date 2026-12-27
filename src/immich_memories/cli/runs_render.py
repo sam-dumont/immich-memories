@@ -82,7 +82,8 @@ def register_render_command(runs: click.Group) -> None:
         type=click.Choice(["blur", "fit", "crop", "auto"]),
         default=None,
         help="How a picture of another shape fills the frame: blurred background, black bars, "
-        "a photo cropped around its faces, or crop when it has faces (default: from config, else blur)",
+        "a photo cropped around its faces, or crop when it has faces (default: from config; with "
+        "nothing there, as the cut was made)",
     )
     @click.option(
         "--format",

@@ -142,6 +142,12 @@ features:
       - tests/integration/features/test_shared_joins.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
       - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
       - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
+  - id: render.photo-framing
+    promise: "With effects on and no look written, photos fill the screen around their faces; a written blur keeps them whole."
+    doc: make/photos-and-live-photos.md
+    tests:
+      - tests/integration/features/test_photo_framing.py::test_photos_fill_the_screen_in_the_film_and_when_it_is_made_again
+      - tests/integration/features/test_photo_framing.py::test_a_written_blur_keeps_every_photo_whole
   - id: cut.include-exclude
     promise: "--include keeps a picture in the cut and --exclude leaves one out, whatever the editor would decide."
     doc: reference/cli-reference.md#generate

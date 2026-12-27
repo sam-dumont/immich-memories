@@ -34,7 +34,9 @@ Each shot is cropped to fill its cell: a photo around its faces, a video around 
 
 Clips keep their whole frame. For a landscape clip in a portrait film, choose **Blurred background** or **Fit with bars** under **Scaling Mode**. Neither crops your subject.
 
-Photos can fill the frame instead. **Crop photos around faces** cuts a portrait's long side in a landscape film (or the reverse) around the faces the move frames, so a person is big on screen. **Crop photos with faces, blur the rest** does that only for photos with faces. Videos keep the blurred background under both, and a photo whose faces can't all fit in the crop keeps it too. The config key is `defaults.scale_mode` (`crop` or `auto`).
+With effects on and no scaling mode chosen, a photo fills the screen around its faces. If that would lose somebody, the photo is shown as large as the people in it allow, over a light background of its own colours. Someone in a helmet or with their back turned counts too, even when Immich found no face there.
+
+You can also ask for one rule for every photo. **Crop photos around faces** cuts a portrait's long side in a landscape film (or the reverse) around the faces the move frames, so a person is big on screen. **Crop photos with faces, blur the rest** does that only for photos with faces. Videos keep the blurred background under both, and a photo whose faces can't all fit in the crop keeps it too. The config key is `defaults.scale_mode` (`crop` or `auto`).
 
 To make a video-only film, untick **Include photos** under **Length and pictures**, pass `--no-photos` on the CLI, or set `photos.enabled: false` in YAML.
 

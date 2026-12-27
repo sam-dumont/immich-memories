@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from immich_memories.tracking import RunTracker
     from immich_memories.tracking.models import RunMetadata
 
+from immich_memories.generate_heads import FilmHeads  # noqa: E402
 from immich_memories.generate_progress import (  # noqa: E402
     OperationalProgress,
     PipelineProgress,
@@ -170,6 +171,9 @@ class GenerationParams:
     chosen_by_automation: bool = False
     # The render's wait for an Immich that goes away, shared by its clients and threads.
     outage_watch: OutageWatch | None = None
+
+    # The heads Immich has no face for, looked for once per film and shared by its redraws.
+    heads: FilmHeads = field(default_factory=FilmHeads, repr=False, compare=False)
 
     # Progress callback: (phase, progress_fraction, status_message)
     progress_callback: Callable[[str, float, str], None] | None = None

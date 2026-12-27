@@ -218,7 +218,9 @@ def output_options(command: FC) -> FC:
             type=click.Choice(["blur", "fit", "crop", "auto"]),
             default=None,
             help="How a picture of another shape fills the frame: blurred background, black bars, "
-            "a photo cropped around its faces, or crop when it has faces (default: from config, else blur)",
+            "a photo cropped around its faces, or crop when it has faces (default: from config; with "
+            "nothing there, photos fill the screen around their faces when effects are on, and blur "
+            "when they are off)",
         ),
         click.option(
             "--fade-color",

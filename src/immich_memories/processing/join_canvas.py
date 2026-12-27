@@ -15,7 +15,7 @@ import numpy as np
 from immich_memories.processing.frame_planes import black_of, frame_planes
 from immich_memories.processing.hdr_utilities import WHITE_10BIT
 
-__all__ = ["JOIN_RATE", "Canvas", "covering", "store", "wash_colours"]
+__all__ = ["JOIN_RATE", "Canvas", "covering", "lifted", "store", "wash_colours"]
 
 # Joins are timed in frames of this rate.
 JOIN_RATE = 30.0
@@ -70,7 +70,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     Each is one value for every plane of the film's frame.
     """
     small = _small_rgb(frame, canvas)
-    wash = _lifted(cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT))
+    wash = lifted(cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT))
     half = wash.shape[0] // 2
     return [
         _in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)
@@ -78,7 +78,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     ]
 
 
-def _lifted(rgb: np.ndarray) -> np.ndarray:
+def lifted(rgb: np.ndarray) -> np.ndarray:
     """Bright enough never to look like a black bar, with a little more colour."""
     lab = cv2.cvtColor(np.clip(rgb, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
     light = lab[..., 0]

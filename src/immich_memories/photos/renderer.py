@@ -113,13 +113,16 @@ class KenBurnsLayers:
     window: tuple[int, int, int, int]
     letterboxed: bool
     background: tuple[int, int]
+    # A picture of the whole canvas that stands still behind the window, instead of the blur.
+    backdrop: np.ndarray | None = None
 
     def recolored(self, convert: Callable[[np.ndarray], np.ndarray]) -> KenBurnsLayers:
         """The same layers in ``convert``'s colour; the blur rounded to the picture's depth first."""
         blur = None
         if self.blur is not None:
             blur = convert(_rounded(self.blur, self.big.dtype)).astype(np.float32)
-        return replace(self, big=convert(self.big), blur=blur)
+        backdrop = None if self.backdrop is None else convert(self.backdrop)
+        return replace(self, big=convert(self.big), blur=blur, backdrop=backdrop)
 
 
 def ken_burns_layers(
@@ -262,6 +265,8 @@ def cut_frame(layers: KenBurnsLayers, view: FrameView) -> np.ndarray:
         canvas = cv2.resize(
             _rounded(bg_small, big.dtype), (vp_w, vp_h), interpolation=cv2.INTER_LINEAR
         )
+    elif layers.backdrop is not None:
+        canvas = layers.backdrop.copy()
     else:
         canvas = np.zeros((vp_h, vp_w, *big.shape[2:]), dtype=big.dtype)
     canvas[win_y : win_y + win_h, win_x : win_x + win_w] = sharp

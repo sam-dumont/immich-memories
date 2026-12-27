@@ -201,6 +201,7 @@ def _rendering(request: PreparationRequest) -> dict[str, Any]:
         "output_format": params.output_format,
         "output_crf": params.output_crf,
         "scale_mode": params.scale_mode or params.config.defaults.scale_mode,
+        "framing": _filled_framing(request),
         # A still moves at the film's own rate (#2475).
         "photo_fps": params.photo_fps,
         # ... and in the film's own transfer, once its videos settle it (#2709).
@@ -212,6 +213,30 @@ def _rendering(request: PreparationRequest) -> dict[str, Any]:
             if params.shot_layout is None
             else params.shot_layout.identity(request.clip.asset.id)
         ),
+    }
+
+
+def _filled_framing(request: PreparationRequest) -> dict[str, Any] | None:
+    """What a filled crop reads beside the photo itself: who else is there, and how much of the
+    film they are in. Both follow the rest of the film, so another cut may crop it otherwise."""
+    from immich_memories.analysis.facts.framing_target import film_presence, picture_faces
+    from immich_memories.processing.screen_fill import FILLED
+
+    params, asset = request.params, request.clip.asset
+    look = params.scale_mode or params.config.defaults.scale_mode
+    if look != FILLED:
+        return None
+    if asset.is_video:
+        # Which frame it shows is decided while it is prepared; whether anyone looks is not.
+        return {"looks": params.config.triage.encoder_path.is_file()}
+    seen = params.heads.on(asset, params)
+    if seen is None:
+        return {"faces": None}
+    presence = film_presence(clip.asset for clip in params.clips)
+    faces = picture_faces(seen, (), presence)
+    return {
+        "faces": [[round(at, 4) for at in (f.x1, f.y1, f.x2, f.y2)] for f in faces.faces],
+        "presence": sorted((who, round(share, 4)) for who, share in faces.presence),
     }
 
 

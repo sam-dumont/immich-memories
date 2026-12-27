@@ -278,7 +278,7 @@ knows to step aside instead of just ducking under it. Without the ONNX runtime, 
 
 ```yaml
 defaults:
-  scale_mode: "blur"             # blur | fit | crop | auto (see below); used when --scale-mode is not given
+  scale_mode: "blur"             # blur | fit | crop | auto (see below); used when --scale-mode is not given. Leave it out and films with effects fill the screen around faces
   transition: "smart"            # smart | crossfade | cut | dip; left out, a film with effects cuts straight
   transition_duration: 0.5       # 0-2 seconds: one fade; smart fades twice this across days
   sharing: "family"              # just-us | family | shareable; used when --sharing is not given
@@ -382,11 +382,29 @@ configurable. A photo of another shape than the canvas follows `defaults.scale_m
 | `fit` | whole picture, black bands | the same |
 | `crop` | fills the frame: the long side is cut around the faces the move frames (the film's person when they show, else every face), or around the centre when nobody is in it | blurred bands |
 | `auto` | `crop` for a photo with faces, `blur` for one without | blurred bands |
+| nothing written, effects on | fills the frame around the people in it, or around the centre with nobody in it. When that would lose somebody, it is cut only as far as they allow, over a light background | blurred bands |
+
+In that last look, each crop is weighed by how much of the people in it is lost, head and shoulders
+together with the head counting most, against the bands it would leave. A head counts by its size
+next to the largest in the photo, and by how much of the film its person is in. So a passer-by far
+behind doesn't stop a photo filling the screen, and a baby beside a face close to the lens does. An
+edge of a head can still go.
+
+Immich misses faces in helmets, from behind or far away. The app looks for those heads itself, on
+your machine, with the encoder preparation already uses (`advanced.triage.encoder`): it learns what
+a head looks like from up to 15 photos of the film whose faces Immich did find. It needs five of
+those. This takes under half a second a photo on a recent Mac, and a few seconds once per film to
+learn; a NAS wasn't measured. Without those photos, or in an install without the encoder, only
+Immich's faces count.
+
+The move is checked as well: a zoom or a pan that would push somebody out of the frame becomes a
+small zoom in place. A photo nobody can read, neither Immich nor the encoder, keeps the blur.
 
 A crop never cuts those faces. When they can't all fit (two people at the top and bottom of a
 portrait, in a landscape film), or the crop has too few pixels for the move's closest frame, that
-photo keeps the blur. At 4K that is most phone portraits: a 3024-pixel-wide picture can't fill
-3840 pixels sharply.
+photo keeps the blur. At 4K that is most phone portraits under `crop` and `auto`: a 3024-pixel-wide
+picture can't fill 3840 pixels sharply. The look of a film with effects may enlarge a photo by a
+quarter, so there most phone photos fill a 4K screen too.
 
 `fill` and `smart_crop` are old names that still load: `fill` means `fit`, `smart_crop` means
 `blur`.

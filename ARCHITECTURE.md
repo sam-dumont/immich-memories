@@ -706,6 +706,9 @@ src/immich_memories/
 │   ├── gpu_moves.py            # Whether a move's frames are cut on the GPU (title kernel library on CUDA/Metal), via the kernel thread
 │   ├── move_kernels.py         # renderer.cut_frame as kernels; imported only once the kernel probe passed
 │   ├── ken_burns_moves.py      # Which move a still gets: whole picture <-> closest frame (person, group, pan, other)
+│   ├── filled_look.py          # The look of films with effects: one cost decides the crop: heads and shoulders lost against bands
+│   ├── found_heads.py          # Heads Immich has no face for, learned from the film's own photos with the preparation encoder
+│   ├── light_background.py     # What is behind a photo that can't fill the screen in such a film
 │   ├── photo_looks.py          # scale_mode looks for stills: blur, fit, crop (fill the frame around the faces), auto
 │   ├── animator.py             # Photo source prep: HEIC decode, downscale cap, HDR detection
 │   ├── photo_pipeline.py       # Render one photograph as a Ken Burns clip, streamed to FFmpeg

@@ -99,16 +99,18 @@ _STILLS = sorted((p for p in SERVED.values() if not p.is_video), key=lambda p: p
 COLOURS = {p.asset_id: _PALETTE[n * 7 % len(_PALETTE)] for n, p in enumerate(_STILLS)}
 # The side of a marked still's square, of the 900 its short side has.
 _MARK = 260
+# Grey is the one kind of colour the palette leaves out, so no other still is mistaken for a mark.
+_MARK_COLOUR = (128, 128, 128)
 
 
 @contextmanager
 def slice_library(
-    root: Path, library: FakeImmichServer, *, marked: bool = False
+    root: Path, library: FakeImmichServer, *, marked: bool = False, times: int = 1
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
 
     `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
-    colour, nobody sees a zoom."""
+    colour, nobody sees a zoom. `times` makes them larger, enough pixels to be cropped."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
@@ -118,7 +120,8 @@ def slice_library(
         still = Image.new("RGB", size, COLOURS[picture.asset_id])
         if marked:
             left, top = (size[0] - _MARK) // 2, (size[1] - _MARK) // 2
-            still.paste(mark_of(picture.asset_id), (left, top, left + _MARK, top + _MARK))
+            still.paste(_MARK_COLOUR, (left, top, left + _MARK, top + _MARK))
+        still = still.resize((size[0] * times, size[1] * times), Image.Resampling.NEAREST)
         still.save(originals[picture.asset_id])
     with library_with_held(root / "immich", library) as server, server.serving(originals):
         yield server
@@ -322,21 +325,32 @@ def stretches_apart(film: Path, other: Path, by: float) -> list[tuple[float, flo
 
 
 def colour_share(frame: np.ndarray, asset_id: str) -> float:
-    """How much of a frame has this picture's colour, in full light or behind another picture."""
-    colour = np.array(COLOURS[asset_id], np.float32)
-    apart = [np.abs(frame - colour * light).max(axis=-1) for light in (1.0, _DIMMED)]
-    return float((np.minimum(*apart) < _SAME_COLOUR).mean())
+    """How much of a frame has this picture's colour, in full light or behind another picture.
+
+    A colour counts as the one it is nearest to: the lifted blur behind a photo comes within
+    reach of another colour that is dimmed.
+    """
+    colours = np.array(_PALETTE, np.float32)
+    lights = np.concatenate([colours, colours * _DIMMED])
+    apart = np.abs(frame[..., None, :] - lights).max(axis=-1)
+    nearest = apart.argmin(axis=-1) % len(_PALETTE) == _PALETTE.index(COLOURS[asset_id])
+    return float((nearest & (apart.min(axis=-1) < _SAME_COLOUR)).mean())
 
 
-def mark_of(asset_id: str) -> tuple[int, ...]:
-    """The colour of a still's mark: far from its own in every channel."""
-    return tuple(236 if channel < 128 else 20 for channel in COLOURS[asset_id])
-
-
-def mark_share(frame: np.ndarray, asset_id: str) -> float:
-    """How much of a frame has the colour of this picture's mark."""
-    apart = np.abs(frame - np.array(mark_of(asset_id), np.float32))
+def mark_share(frame: np.ndarray) -> float:
+    """How much of a frame has the colour of the stills' marks."""
+    apart = np.abs(frame - np.array(_MARK_COLOUR, np.float32))
     return float((apart.max(axis=-1) < _SAME_COLOUR).mean())
+
+
+def marks_shown(film: Path, asset_id: str) -> list[float]:
+    """How much of the screen this still's mark takes, in every frame the still is on alone.
+
+    Nothing for a still that is on for under half a second: a title or an ending fading through
+    white passes the colours of other stills on its way."""
+    shown = [(colour_share(frame, asset_id), mark_share(frame)) for frame in _frames(film)]
+    marks = [mark for own, mark in shown if own > mark > 0 and own + mark > 0.9]
+    return marks if len(marks) >= _FPS / 2 else []
 
 
 def _frames(path: Path) -> np.ndarray:

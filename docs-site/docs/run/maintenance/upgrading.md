@@ -60,6 +60,16 @@ white, so nothing changes. Only the default changed: a `white` or `black` in you
 environment or saved settings stays, even if you saved it when `white` was the default. To keep the
 white fades with effects on, set `fade_color: white`. A cut made without effects renders as it did.
 
+### Photos fill the screen around their faces
+
+With effects on and no look chosen, a photo of another shape than the film now fills the screen,
+cut around the people in it. One that would lose somebody is shown as large as they allow,
+over a light, soft background of its own colours. A cut made before the upgrade renders as it did.
+
+A look you wrote yourself keeps its meaning. If your config file says `scale_mode: blur`, every
+photo stays whole over its blurred copy, and the log says so. Versions before 1.0 wrote that line
+too: delete it to let photos fill the screen.
+
 ## From 1.1 to 1.2.0
 
 ### Back up the store first: 1.1 can't open it afterwards

@@ -44,10 +44,16 @@ class FaceBox:
     # that person's face. None when nobody named is matched, or when the box was
     # banked before identities were, which no framing question may guess past.
     person_id: str | None = None
+    # How large the head likely is, where the box only says about where it is.
+    likely_area: float | None = None
 
     @property
     def area(self) -> float:
         return max(0.0, self.x2 - self.x1) * max(0.0, self.y2 - self.y1)
+
+    @property
+    def size(self) -> float:
+        return self.area if self.likely_area is None else self.likely_area
 
     @property
     def inside_the_frame(self) -> bool:
@@ -160,4 +166,5 @@ def face_box(face: Any, person: Any = None) -> FaceBox | None:
         y2=max(0.0, min(1.0, face.bounding_box_y2 / height)),
         named=named,
         person_id=person.id if named and person is not None else None,
+        likely_area=getattr(face, "likely_area", None),
     )

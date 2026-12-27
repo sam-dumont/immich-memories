@@ -1,0 +1,493 @@
+"""Photos in a film with effects fill the screen around their faces, and no move cuts one.
+
+The rule for the crop, the check of the whole move, the light background behind a photo that
+can't fill the screen, and who gets this look: a film with effects whose look nobody wrote down.
+"""
+
+from __future__ import annotations
+
+import itertools
+import logging
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from immich_memories.analysis.dynamic.cut import SettledCut
+from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
+from immich_memories.analysis.dynamic.step import DynamicStep
+from immich_memories.analysis.facts.framing_target import PictureFaces, film_presence
+from immich_memories.analysis.facts.subject_framing import FaceBox
+from immich_memories.config.loader import Config
+from immich_memories.config.models.render import DefaultsConfig
+from immich_memories.photos.ken_burns_moves import FilmSubject
+from immich_memories.photos.light_background import light_background
+from immich_memories.photos.photo_looks import framed_still, prepared_size, still_framing
+from immich_memories.photos.renderer import (
+    KenBurnsParams,
+    cut_frame,
+    frame_views,
+    ken_burns_layers,
+)
+from immich_memories.photos.renderer import crop_window as view_at
+from immich_memories.processing.screen_fill import (
+    FILLED,
+    FilmLook,
+    ScreenShot,
+    film_scale_mode,
+    screen_use,
+)
+
+UPRIGHT = (1080, 1920)
+PHONE = (3024, 4032)
+
+
+def _face(x1, y1, x2, y2, who=None) -> FaceBox:
+    return FaceBox(x1, y1, x2, y2, named=who is not None, person_id=who)
+
+
+def _framing(
+    *faces, picture=PHONE, canvas=UPRIGHT, seconds=4.0, key="a-still", film=None, presence=()
+):
+    return still_framing(
+        key,
+        PictureFaces(faces, frozenset({"child"}), frozenset(presence)),
+        film or FilmSubject.PERSON,
+        prepared_size(picture, FILLED, canvas, has_faces=bool(faces)),
+        canvas,
+        FILLED,
+        fps=30,
+        duration=seconds,
+    )
+
+
+def _worst_cut(framing, *faces) -> float:
+    """The largest part of a face that is off the screen at any moment, crop and move together."""
+    window, worst = framing.window, 0.0
+    left, top, wide, high = (
+        (window.left, window.top, window.width, window.height) if window else (0, 0, 1, 1)
+    )
+    for t in np.linspace(0, 1, 60):
+        x, y, size = view_at(framing.params, float(t))
+        seen = (left + (x - size / 2) * wide, top + (y - size / 2) * high)
+        for face in faces:
+            across, down = face.x2 - face.x1, face.y2 - face.y1
+            worst = max(
+                worst,
+                (seen[0] - face.x1) / across,
+                (face.x2 - seen[0] - size * wide) / across,
+                (seen[1] - face.y1) / down,
+                (face.y2 - seen[1] - size * high) / down,
+            )
+    return worst
+
+
+def test_a_photo_fills_the_screen_around_its_face():
+    face = _face(0.55, 0.3, 0.85, 0.55, "child")
+
+    framing = _framing(face)
+
+    assert framing.fills and framing.window.holds(face)
+    assert framing.window.width == pytest.approx(0.75) and framing.window.height == 1
+
+
+def test_a_small_face_far_behind_does_not_forbid_the_crop():
+    near, far = _face(0.05, 0.3, 0.35, 0.6), _face(0.9, 0.2, 0.96, 0.29)
+    same_size = _face(0.7, 0.2, 0.99, 0.5)
+
+    assert _framing(near, far).fills
+    assert not _framing(near, same_size).fills
+
+
+def test_a_head_far_away_weighs_what_it_likely_is_and_not_its_box():
+    near = _face(0.2, 0.2, 0.246, 0.28)
+    patch = _face(0.8, 0.4, 0.842, 0.4625)
+    far = replace(patch, likely_area=patch.area / 4)
+
+    assert _framing(near, far, picture=(4032, 2688)).fills
+    assert not _framing(near, patch, picture=(4032, 2688)).fills
+
+
+def test_a_head_cut_by_the_photo_itself_asks_for_no_more_room_than_a_whole_one():
+    """Three people from edge to edge of an upright photo, one of them at its very edge."""
+    faces = (_face(0.14, 0.25, 0.32, 0.43), _face(0.43, 0.17, 0.66, 0.31))
+    faces = (*faces, _face(0.65, 0.54, 0.80, 0.69, "child"))
+
+    framing = _framing(*faces, picture=(3024, 4032))
+
+    assert framing.fills and _worst_cut(framing, *faces) <= 0.04
+
+
+def test_two_people_close_up_fill_the_screen():
+    faces = _face(0.035, 0.15, 0.53, 0.62), _face(0.495, 0.30, 0.82, 0.62, "child")
+
+    framing = _framing(*faces, picture=(3024, 4032))
+
+    # They need more than the screen has: neither loses more than a cheek to it.
+    assert framing.fills and _worst_cut(framing, *faces) <= 0.16
+
+
+def test_several_small_faces_far_behind_do_not_add_up_to_a_large_one():
+    front = _face(0.85, 0.3, 0.95, 0.5)
+    behind = [_face(at, 0.3, at + 0.04, 0.38) for at in (0.05, 0.2, 0.35)]
+
+    assert _framing(front, *behind).fills
+
+
+def test_a_photo_with_nobody_in_it_is_cropped_at_its_centre():
+    framing = _framing(film=FilmSubject.OTHER)
+
+    assert framing.fills
+    assert framing.window.left == pytest.approx(0.125)
+
+
+def test_faces_that_can_not_all_fit_leave_bands_as_small_as_they_allow():
+    left, right = _face(0.10, 0.4, 0.22, 0.6), _face(0.60, 0.4, 0.72, 0.6)
+
+    framing = _framing(left, right, picture=(4032, 3024))
+
+    assert not framing.fills and framing.window is not None
+    assert framing.window.width < 0.9 and framing.window.height == 1
+    assert framing.window.holds(left) and framing.window.holds(right)
+
+
+@pytest.mark.parametrize("apart", [0.30, 0.32, 0.33])
+def test_two_heads_a_screen_apart_are_not_cut_at_the_ears(apart):
+    """Their face boxes just fit the screen's 0.375 of the width; their helmets do not."""
+    size = 0.045
+    left = _face(0.3, 0.3, 0.3 + size, 0.4)
+    right = _face(0.3 + apart, 0.3, 0.3 + apart + size, 0.4)
+
+    window = _framing(left, right, picture=(4032, 2688)).window
+
+    for face in (left, right):
+        helmet = _face(face.x1 - 0.4 * size, 0.2, face.x2 + 0.4 * size, 0.4)
+        assert window.holds(helmet)
+
+
+@pytest.mark.parametrize("width", [0.1, 0.2, 0.3, 0.37])
+def test_one_person_fills_the_screen_however_close_up(width):
+    """Shoulders wider than the screen can't be kept by any crop, so they ask for no bands."""
+    face = _face(0.5 - width / 2, 0.2, 0.5 + width / 2, 0.7)
+
+    framing = _framing(face, picture=(4032, 2688))
+
+    assert framing.fills and framing.window.holds(face)
+
+
+def test_no_thin_bands_for_a_sliver_of_a_shoulder():
+    # The screen has 0.375 of the width. With their shoulders the first two
+    # heads need 0.385, the others two thirds as much again.
+    wide = (4032, 3024 * 8 // 9)
+    first, second = _face(0.30, 0.3, 0.33, 0.4), _face(0.535, 0.3, 0.565, 0.4)
+    too_far = _face(0.80, 0.3, 0.843, 0.4)
+
+    framing = _framing(first, second, picture=wide)
+
+    assert framing.fills and _worst_cut(framing, first, second) <= 0
+    assert not _framing(first, too_far, picture=wide).fills
+
+
+def _with_shoulders(face: FaceBox) -> FaceBox:
+    aside = face.x2 - face.x1
+    return replace(face, x1=face.x1 - aside, x2=face.x2 + aside)
+
+
+@pytest.mark.parametrize("key", ["one", "two", "three", "four"])
+def test_a_crop_does_not_run_through_somebodys_shoulders(key):
+    """Two riders about a screen apart: their heads fit one, with their shoulders they don't."""
+    faces = _face(0.40, 0.2, 0.43, 0.26), _face(0.74, 0.2, 0.77, 0.26)
+
+    framing = _framing(*faces, picture=(4032, 2688), key=key, film=FilmSubject.OTHER)
+
+    assert _worst_cut(framing, *map(_with_shoulders, faces)) <= 0
+
+
+@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
+def test_a_zoom_goes_as_far_as_leaves_the_shoulders_in_the_picture(key):
+    faces = _face(0.34, 0.2, 0.40, 0.26), _face(0.74, 0.2, 0.80, 0.26)
+
+    framing = _framing(*faces, key=key, film=FilmSubject.OTHER)
+
+    zooms = framing.params.zoom_start, framing.params.zoom_end
+    assert framing.fills and _worst_cut(framing, *map(_with_shoulders, faces)) <= 0
+    assert max(zooms) / min(zooms) > 1.06
+
+
+def test_a_group_keeps_everybody_however_many_they_are():
+    """One child of seven is as large as the others: a share of the whole would let it go."""
+    group = [_face(0.04 + 0.13 * n, 0.4, 0.11 + 0.13 * n, 0.5) for n in range(7)]
+
+    framing = _framing(*group, picture=(4032, 3024))
+
+    assert framing.window.holds(group[0]) and framing.window.holds(group[-1])
+
+
+def test_a_small_face_counts_when_its_person_is_in_most_of_the_film():
+    """A baby beside a face near the lens: a tenth of its size, and who the film is about."""
+    near, baby = _face(0.55, 0.05, 0.95, 0.65), _face(0.05, 0.5, 0.19, 0.7, "baby")
+    wide = (4032, 3024)
+
+    assert not _framing(near, baby, picture=wide).window.holds(baby)
+    assert _framing(near, baby, picture=wide, presence={("baby", 0.9)}).window.holds(baby)
+
+
+def test_a_visitor_seen_once_keeps_the_weight_of_their_size():
+    faces = (_face(0.1, 0.3, 0.3, 0.5, "baby"), _face(0.6, 0.3, 0.8, 0.5, "visitor"))
+    seen = PictureFaces(faces, frozenset(), frozenset({("baby", 0.9), ("visitor", 0.01)}))
+
+    assert [round(seen.weight(face), 2) for face in faces] == [1.0, 1.0]
+
+
+def test_presence_is_the_part_of_the_film_each_person_is_in():
+    def shot(*who):
+        return SimpleNamespace(people=[SimpleNamespace(id=each) for each in who])
+
+    film = [shot("a", "b"), shot("a", "a"), shot(), shot("a")]
+
+    assert film_presence(film) == {"a": 0.75, "b": 0.25}
+    assert film_presence([]) == {}
+
+
+FACES = [
+    (_face(0.02, 0.30, 0.45, 0.62), _face(0.55, 0.0, 0.98, 0.30), _face(0.35, 0.55, 0.85, 0.80)),
+    (_face(0.24, 0.0, 0.64, 0.41), _face(0.45, 0.36, 0.85, 0.70, "child")),
+    (_face(0.0, 0.0, 0.3, 0.3, "child"),),
+    (_face(0.7, 0.75, 1.0, 1.0),),
+    (_face(0.1, 0.1, 0.4, 0.3), _face(0.5, 0.7, 0.8, 0.9, "child")),
+    (_face(0.0, 0.0, 1.0, 1.0),),
+]
+
+
+@pytest.mark.parametrize("canvas", [UPRIGHT, (1920, 1080), (1080, 1080)])
+@pytest.mark.parametrize("picture", [PHONE, (4032, 3024), (2268, 4032)])
+def test_a_quarter_of_a_face_at_most_is_gone_at_any_moment_of_the_move(picture, canvas):
+    for faces, seconds, film in itertools.product(FACES, (2.0, 5.0), FilmSubject):
+        for key in ("one", "two", "three", "four"):
+            framing = _framing(
+                *faces, picture=picture, canvas=canvas, seconds=seconds, key=key, film=film
+            )
+            assert _worst_cut(framing, *faces) <= 0.25, (faces, seconds, film, key)
+
+
+def test_a_face_at_the_photo_s_own_edge_pulls_the_small_zoom_towards_it():
+    framing = _framing(*FACES[0])
+
+    assert framing.params.zoom_end > 1
+    assert framing.params.pan_end[1] == pytest.approx(0)
+    assert _worst_cut(framing, *FACES[0]) <= 1e-6
+
+
+def test_a_photo_with_too_few_pixels_stays_whole():
+    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=(900, 1200))
+
+    assert framing.window is None and not framing.fills and framing.short_of_pixels
+    assert framing.params.zoom_end == pytest.approx(1.05)
+
+
+@pytest.mark.parametrize(("wide", "fills"), [(4032, True), (3024, False)])
+def test_a_photo_is_enlarged_by_a_quarter_at_most(wide, fills):
+    """In an upright 4K film the usual phone photo needs a little more than it has."""
+    framing = _framing(
+        _face(0.4, 0.3, 0.6, 0.5), picture=(wide * 3 // 4, wide), canvas=(2160, 3840)
+    )
+
+    assert framing.fills is fills and framing.short_of_pixels is not fills
+
+
+def test_a_short_shot_travels_less_at_about_the_same_speed():
+    face = _face(0.4, 0.3, 0.6, 0.5, "child")
+
+    whole, half = _framing(face, seconds=4.0).params, _framing(face, seconds=2.0).params
+
+    assert half.zoom_end == pytest.approx(whole.zoom_end**0.5)
+
+
+@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
+@pytest.mark.parametrize(
+    "faces",
+    [
+        pytest.param([], id="nobody, so it drifts"),
+        pytest.param([_face(0.4, 0.3, 0.6, 0.5, "child")], id="one face, closed in on"),
+        pytest.param([_face(0.2, 0.02, 0.5, 0.25)], id="a face near the edge, zoomed in place"),
+        pytest.param([_face(0.0, 0.3, 0.2, 0.5), _face(0.8, 0.3, 1.0, 0.5)], id="shown whole"),
+    ],
+)
+def test_a_photo_moves_from_its_first_frame_to_its_last(key, faces):
+    """A photo that stands still and only then moves looks like a fault: no part of its time is
+    without movement, so it is moving as well when a join or a group hands it over."""
+    params = _framing(*faces, key=key).params
+
+    views = np.array([view_at(params, t) for t in np.linspace(0, 1, 11)])
+    ways = np.abs(np.diff(views, axis=0)).max(axis=1)
+
+    assert ways.sum() > 0.006
+    assert ways[0] > 0.05 * ways.sum() and ways.min() > 0.05 * ways.sum()
+    assert _framing(*faces, key=key).params == params
+
+
+def test_the_drawn_frames_change_from_the_first_one_on():
+    rows, columns = np.mgrid[0:600, 0:450]
+    picture = ((np.sin(rows / 9) + np.cos(columns / 7) + 2) / 4).astype(np.float32)
+    params = replace(_framing(_face(0.4, 0.3, 0.6, 0.5)).params, duration=2.0)
+    layers = ken_burns_layers(np.dstack([picture] * 3), 180, 320, params)
+
+    drawn = [cut_frame(layers, view) for view in itertools.islice(frame_views(layers, params), 7)]
+
+    # A tenth of two seconds at 30 frames a second is six frames.
+    steps = [float(np.abs(b - a).mean()) for a, b in itertools.pairwise(drawn)]
+    assert min(steps) > 0
+    assert np.abs(drawn[-1] - drawn[0]).mean() > 2 * steps[0]
+
+
+# --- the background --------------------------------------------------------------------------
+
+
+def _luma(rgb: np.ndarray) -> float:
+    return float((rgb.reshape(-1, 3) @ np.array([0.2126, 0.7152, 0.0722])).mean())
+
+
+def _night(size=(400, 300)) -> np.ndarray:
+    picture = np.full((size[1], size[0], 3), (12, 14, 40), np.uint8)
+    picture[:, : size[0] // 2] = (30, 10, 12)
+    return picture
+
+
+def test_the_background_of_a_night_photo_is_light_and_keeps_its_colours():
+    background = light_background(_night(), (90, 160))
+
+    assert background.shape == (160, 90, 3) and background.dtype == np.uint8
+    assert _luma(background) > 100
+    left, right = background[:, :20].mean(axis=(0, 1)), background[:, -20:].mean(axis=(0, 1))
+    assert left[0] > left[2] and right[2] > right[0]
+
+
+def test_an_hdr_photo_gets_the_background_its_sdr_version_gets():
+    sdr = _night()
+    shown = sdr.astype(np.float64) / 255
+    light = np.where(shown <= 0.04045, shown / 12.92, ((shown + 0.055) / 1.055) ** 2.4)
+    white = 203 / 1000
+    hdr = np.rint(light * white * 65535).astype(np.uint16)
+
+    background = light_background(hdr, (90, 160), linear_white=white).astype(np.float64)
+
+    linear = background / 65535 / white
+    back = np.where(linear <= 0.0031308, linear * 12.92, 1.055 * linear ** (1 / 2.4) - 0.055)
+    assert np.abs(back * 255 - light_background(sdr, (90, 160))).mean() < 1.5
+
+
+def test_the_background_stands_still_behind_the_moving_photo():
+    canvas = (90, 160)
+    faces = PictureFaces((_face(0.02, 0.3, 0.3, 0.9), _face(0.7, 0.3, 0.98, 0.9)))
+    picture = _night((800, 600))
+    still = framed_still(
+        "a-still", picture, faces, FilmSubject.GROUP, canvas, FILLED, fps=10, duration=1.0
+    )
+    background = light_background(still.pixels, canvas)
+    layers = ken_burns_layers(still.pixels, *canvas, still.params, scale_mode=still.fill)
+    layers.backdrop = background
+
+    frames = [cut_frame(layers, view) for view in frame_views(layers, still.params)]
+
+    _, top, _, high = layers.window
+    assert still.fill == "light" and top > 0
+    for frame in frames:
+        np.testing.assert_array_equal(frame[:top], background[:top])
+        np.testing.assert_array_equal(frame[top + high :], background[top + high :])
+
+
+def test_a_recoloured_photo_recolours_its_background_too():
+    layers = ken_burns_layers(_night(), 90, 160, KenBurnsParams(), scale_mode="light")
+    layers.backdrop = np.full((160, 90, 3), 100, np.uint8)
+
+    assert (layers.recolored(lambda pixels: pixels + 1).backdrop == 101).all()
+
+
+# --- who gets it -----------------------------------------------------------------------------
+
+
+def _config(*, effects=True, worker=False, **defaults) -> Config:
+    config = Config(defaults=DefaultsConfig(**defaults))
+    config.effects.enabled = effects
+    if worker:
+        config.render.worker_base_url = "http://127.0.0.1:9"
+    return config
+
+
+def test_only_a_film_with_effects_and_no_written_look_gets_it():
+    assert film_scale_mode(None, _config()) == FILLED
+    assert film_scale_mode(None, _config(effects=False)) == "blur"
+    assert film_scale_mode(None, _config(worker=True)) == "blur"
+    assert film_scale_mode("blur", _config()) == "blur"
+    assert film_scale_mode(None, _config(scale_mode="crop")) == "crop"
+
+
+def test_a_written_blur_keeps_its_meaning_and_the_log_says_so(caplog):
+    with caplog.at_level(logging.INFO):
+        assert film_scale_mode(None, _config(scale_mode="blur")) == "blur"
+
+    assert "defaults.scale_mode: blur" in caplog.text
+
+
+def test_a_cut_made_without_effects_keeps_its_look_when_it_is_rendered_again(tmp_path):
+    from immich_memories.generate import GenerationParams
+    from immich_memories.generate_saved_cut import CutRenderRequest, _look
+
+    params = GenerationParams(clips=[], output_path=tmp_path / "film.mp4", config=_config())
+    params.editorial_attempt_dir = tmp_path
+
+    assert _look(CutRenderRequest(), params) == "blur"
+    keep_dynamic_plan(lambda: DynamicStep(1, ()), lambda: SettledCut((), 5.0), tmp_path)
+    assert _look(CutRenderRequest(), params) == FILLED
+    assert _look(CutRenderRequest(scale_mode="fit"), params) == "fit"
+
+
+def test_the_screen_a_photo_fills_counts_its_crop():
+    faces = PictureFaces((_face(0.10, 0.4, 0.22, 0.6), _face(0.60, 0.4, 0.72, 0.6)))
+    look = FilmLook(FILLED)
+
+    fills = screen_use(ScreenShot(*PHONE, still=True, asset_id="a"), UPRIGHT, look)
+    bands = screen_use(ScreenShot(4032, 3024, still=True, asset_id="b", faces=faces), UPRIGHT, look)
+
+    assert fills.filled == pytest.approx(1)
+    whole = (1080 / 1920) / (4032 / 3024)
+    assert whole < bands.filled < 1
+
+
+@pytest.mark.parametrize(("known", "look"), [(True, FILLED), (False, "blur")])
+def test_a_photo_whose_faces_nobody_could_read_stays_whole(tmp_path, monkeypatch, known, look):
+    """Cropped as if nobody was in it, it could lose a face the read would have shown."""
+    from immich_memories.generate import GenerationParams
+    from immich_memories.generate_photos import render_photo_as_clip
+    from immich_memories.photos import photo_pipeline
+    from tests.conftest import make_clip
+
+    class Library:
+        def get_asset_faces(self, _asset_id):
+            if known:
+                return []
+            raise OSError("gone")
+
+        def download_asset(self, *_args): ...
+
+    seen = []
+    # WHY: the look is decided before anything is drawn; drawing a photo has its own tests.
+    monkeypatch.setattr(
+        photo_pipeline, "render_single_photo", lambda **asked: seen.append(asked["scale_mode"])
+    )
+    clip = make_clip("still")
+    clip.asset.type = "IMAGE"
+    params = GenerationParams(
+        clips=[clip],
+        output_path=tmp_path / "film.mp4",
+        config=_config(),
+        client=Library(),
+        scale_mode=FILLED,
+        output_resolution="1080p",
+        output_orientation="portrait",
+    )
+
+    render_photo_as_clip(clip, params, tmp_path)
+
+    assert seen == [look]

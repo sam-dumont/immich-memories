@@ -103,7 +103,7 @@ def _looks_drawn(frames: np.ndarray, before: str, after: str, effect: str) -> bo
     if effect == PUNCH:
         # The mark of the first picture comes at you just before the cut, and a photo's own move
         # is far slower.
-        marks = [mark_share(frame, before) for frame in frames[:turn]]
+        marks = [mark_share(frame) for frame in frames[:turn]]
         return max(marks[-3:]) > 1.5 * float(np.median(marks[:-8])) > 0
     return sum(_together(frame, before, after) for frame in frames) >= (3 if effect == WHIP else 6)
 

@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from collections.abc import Collection, Iterator
-from dataclasses import dataclass
+from collections.abc import Collection, Iterator, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -25,7 +25,8 @@ from immich_memories.generate_privacy import clip_location_name
 from immich_memories.photos.animator import prepare_photo_source
 from immich_memories.photos.encoding import photo_encoding_plan
 from immich_memories.photos.ken_burns_moves import film_subject
-from immich_memories.photos.photo_looks import FramedStill, framed_still, prepared_box
+from immich_memories.photos.light_background import light_background
+from immich_memories.photos.photo_looks import LIGHT, FramedStill, framed_still, prepared_box
 from immich_memories.photos.renderer import (
     KenBurnsLayers,
     KenBurnsParams,
@@ -44,6 +45,9 @@ if TYPE_CHECKING:
     from immich_memories.processing.hardware import HWAccelCapabilities
 
 logger = logging.getLogger(__name__)
+
+# Reference white, in nits.
+SDR_WHITE_NITS = 203
 
 
 # How many previews the tie-break may fetch when nothing cached them. The
@@ -111,6 +115,7 @@ def render_single_photo(
     output_format: str | None = None,
     scale_mode: str = "blur",
     subjects: Collection[str | None] = (),
+    presence: Mapping[str, float] | None = None,
     film_transfer: HdrTransfer | None = None,
     fills_cell: bool = False,
 ) -> AssemblyClip | None:
@@ -118,7 +123,8 @@ def render_single_photo(
 
     `scale_mode` is the look on a canvas of another shape (`photo_looks`): "blur", "fit",
     a "crop" filling the canvas around the faces, or "auto" (a crop only with faces).
-    `subjects` (names or person ids) are whom the move ends on; `film_transfer`, when known,
+    `subjects` (names or person ids) are whom the move ends on, and `presence` the part of the
+    film each person is in, which a filled crop weighs its faces by; `film_transfer`, when known,
     is the HDR film's, made in it. A still that `fills_cell` is a shared slot's cell (#2468).
     """
     try:
@@ -127,7 +133,7 @@ def render_single_photo(
             download_photo(download_fn, asset, raw_path)
         framed = _framed_source(
             asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects,
-            fps=fps, duration=config.duration, fills_cell=fills_cell,
+            presence=presence, fps=fps, duration=config.duration, fills_cell=fills_cell,
         )  # fmt: skip
         if framed is None:
             return None
@@ -137,7 +143,9 @@ def render_single_photo(
         output_path = work_dir / f"{asset.id}_photo.mp4"
         # WHY: peak_nits = headroom * 203 — varies per photo, baked into
         # the 16-bit normalization. zscale npl must match.
-        peak_nits = getattr(prepared, "peak_nits", 1000) if prepared.has_gain_map else 203
+        peak_nits = (
+            getattr(prepared, "peak_nits", 1000) if prepared.has_gain_map else SDR_WHITE_NITS
+        )
         _stream_render_to_mp4(
             still.pixels,
             still.params,
@@ -186,9 +194,10 @@ def _framed_source(
     fps: int,
     duration: float,
     fills_cell: bool = False,
+    presence: Mapping[str, float] | None = None,
 ) -> tuple[Any, FramedStill] | None:
     """The prepared source and the still as the look shows it, or None when unreadable."""
-    faces = picture_faces(asset, subjects)
+    faces = picture_faces(asset, subjects, presence)
     box = prepared_box(look, canvas, has_faces=bool(faces.faces))
     loaded = _prepared_photo_pixels(raw_path, box, work_dir)
     if loaded is None:
@@ -459,6 +468,7 @@ def _frame_source(
     params: KenBurnsParams,
     size: tuple[int, int],
     scale_mode: str,
+    peak_nits: int = SDR_WHITE_NITS,
 ) -> tuple[KenBurnsLayers, str, str]:
     """What the frames are cut from, and the pipe format and chain they reach FFmpeg with.
 
@@ -466,11 +476,19 @@ def _frame_source(
     """
     pix_fmt, vf = color.pix_fmt, color.vf
     source = _at_pipe_depth(img, sixteen_bit=pix_fmt == "rgb48le")
+    backdrop = None
+    if scale_mode == LIGHT:
+        white = SDR_WHITE_NITS / peak_nits if pix_fmt == "rgb48le" else None
+        backdrop = light_background(source, size, linear_white=white)
     if color.convert_source:
         # WHY (#2687): the colour of a still never changes, so its transfer conversion
         # (and in an SDR film the whole HDR tone map) runs once on the picture, not
         # once on each of the 100+ frames cut from it. The frames then only move.
         try:
+            if backdrop is not None:
+                backdrop, _, _ = _convert_still_once(
+                    backdrop, pix_fmt, vf, hdr=color.plan.hdr, plan=color.plan
+                )
             source, pix_fmt, vf = _convert_still_once(
                 source, pix_fmt, vf, hdr=color.plan.hdr, plan=color.plan
             )
@@ -481,6 +499,8 @@ def _frame_source(
             # keep the per-frame chain, which is what every earlier release did.
             logger.warning("Converting the still once failed; converting per frame: %s", exc)
     layers = ken_burns_layers(source, *size, params, scale_mode=scale_mode)
+    if layers.letterboxed:
+        layers = replace(layers, backdrop=backdrop)
     if color.recolor is None:
         return layers, pix_fmt, vf
     # WHY (#2709): the film converted this still to its own transfer on every frame.
@@ -528,7 +548,9 @@ def _stream_render_to_mp4(
     plan = color.plan
     encoder_args = encoder_args_for_plan(plan, frame_size=(target_w, target_h))
     try:
-        layers, pix_fmt, vf = _frame_source(img, color, params, (target_w, target_h), scale_mode)
+        layers, pix_fmt, vf = _frame_source(
+            img, color, params, (target_w, target_h), scale_mode, peak_nits
+        )
     except RuntimeError as exc:
         # The film converts a still it cannot take in its own transfer, as it always did.
         logger.warning("Converting the still to the film's transfer failed: %s", exc)

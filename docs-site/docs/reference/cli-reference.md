@@ -334,7 +334,7 @@ immich-memories generate [OPTIONS]
 | `--duration`, `-d` | integer | - | Target duration in seconds (default: fitted to the material the period holds) |
 | `--short-form` | choice: `15` \| `30` \| `60` \| `90` | - | Short-form preset: sets the duration and makes the video vertical |
 | `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | auto | Output orientation (auto: the one the cut's pictures fill more of) |
-| `--scale-mode`, `-s` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config, else blur) |
+| `--scale-mode`, `-s` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config; with nothing there, photos fill the screen around their faces when effects are on, and blur when they are off) |
 | `--fade-color` | choice: `blur` \| `white` \| `black` | - | What titles and cards fade through (default: title_screens.fade_color) |
 | `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | - | How shots join: smart cuts inside a moment, fades between moments and dips to the fade colour at chapters (default: config value; with nothing written there, straight cuts and a few drawn joins when effects are on, smart when they are off; none is deprecated, use cut) |
 | `--resolution`, `-r` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: config value, 'auto' to match source clips) |
@@ -915,7 +915,7 @@ immich-memories runs render [OPTIONS] [RUN_ID]
 | `--title-style` | choice: `auto` \| `random` \| `modern_warm` \| `elegant_minimal` \| `vintage_charm` \| `playful_bright` \| `soft_romantic` | - | Title style for this render (default: title_screens.style_mode) |
 | `--resolution` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: from config) |
 | `--orientation` | choice: `landscape` \| `portrait` \| `square` \| `auto` | - | Output orientation (default: auto, follows the saved cut) |
-| `--scale-mode` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config, else blur) |
+| `--scale-mode` | choice: `blur` \| `fit` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo cropped around its faces, or crop when it has faces (default: from config; with nothing there, as the cut was made) |
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override, as generate takes it (default: config value) |
 | `--quality` | choice: `high` \| `medium` \| `low` | - | Output quality: high, medium (balanced), low (fast); default: from config |
 | `--music` | text | - | A track to use, or 'auto' to choose as configured |

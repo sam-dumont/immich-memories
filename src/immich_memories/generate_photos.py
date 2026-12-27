@@ -13,7 +13,7 @@ from immich_memories.processing.assembly_config import (
 )
 
 if TYPE_CHECKING:
-    from immich_memories.api.models import VideoClipInfo
+    from immich_memories.api.models import Asset, VideoClipInfo
     from immich_memories.generate import GenerationParams
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,22 @@ def named_subjects(people: Iterable[str], person_name: str | None) -> tuple[str,
     return tuple(dict.fromkeys(" ".join(name.split()).casefold() for name in named if name))
 
 
+def _who_is_there(
+    asset: Asset, look: str, params: GenerationParams, source_path: Path | None
+) -> tuple[Asset, str]:
+    """The asset with its faces on it, and the look: a photo nobody could read isn't cropped.
+
+    The look that fills the screen asks for the heads Immich has no face for too.
+    """
+    from immich_memories.processing.screen_fill import FILLED
+    from immich_memories.processing.shot_faces import with_face_boxes
+
+    if look != FILLED:
+        return with_face_boxes(asset, params.client), look
+    seen = params.heads.on(asset, params, frame=source_path if asset.is_video else None)
+    return (seen, look) if seen else (with_face_boxes(asset, params.client), "blur")
+
+
 def render_photo_as_clip(
     clip: VideoClipInfo,
     params: GenerationParams,
@@ -57,6 +73,7 @@ def render_photo_as_clip(
     downloads from Immich, prepares the source (HEIC decode, gain map),
     then streams Ken Burns frames to FFmpeg.
     """
+    from immich_memories.analysis.facts.framing_target import film_presence
     from immich_memories.config.models.render import normalize_scale_mode
     from immich_memories.photos.photo_pipeline import render_single_photo
     from immich_memories.processing.ffmpeg_prober import FILM_WITHOUT_VIDEO_FPS
@@ -64,7 +81,6 @@ def render_photo_as_clip(
         HWAccelCapabilities,
         detect_hardware_acceleration,
     )
-    from immich_memories.processing.shot_faces import with_face_boxes
 
     if not params.client and source_path is None:
         logger.warning("No Immich client — cannot render photo clip")
@@ -97,8 +113,10 @@ def render_photo_as_clip(
         slot = None
         look = normalize_scale_mode(params.scale_mode or params.config.defaults.scale_mode)
 
+    asset, look = _who_is_there(clip.asset, look, params, source_path)
+
     result = render_single_photo(
-        asset=with_face_boxes(clip.asset, params.client),
+        asset=asset,
         config=photo_config,
         target_w=target_w,
         target_h=target_h,
@@ -115,6 +133,7 @@ def render_photo_as_clip(
         ),
         scale_mode=look,
         subjects=memory_subjects(params),
+        presence=film_presence(each.asset for each in params.clips),
         film_transfer=params.photo_transfer,
         fills_cell=slot is not None,
     )

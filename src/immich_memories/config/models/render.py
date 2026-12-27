@@ -103,7 +103,8 @@ class DefaultsConfig(BaseModel):
         description=(
             "How a picture of another shape meets the canvas: 'blur' background, 'fit' "
             "(black bars), 'crop' (a photo fills the frame, cut around its faces) or 'auto' "
-            "(crop a photo with faces, blur the rest). Videos keep the blur under crop and auto"
+            "(crop a photo with faces, blur the rest). Videos keep the blur under crop and auto. "
+            "With nothing written here and effects on, photos fill the screen around their faces"
         ),
     )
     transition: TransitionMode = Field(
