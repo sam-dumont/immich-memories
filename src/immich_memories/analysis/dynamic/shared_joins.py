@@ -26,7 +26,7 @@ from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.looks import ShotLook
 from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
 from immich_memories.processing.drawn_joins import COLOUR, INSET, PUNCH, WHIP
-from immich_memories.processing.join_geometry import card_spot, dive_centre
+from immich_memories.processing.join_geometry import card_spot, dive_centre, opening_spot
 
 __all__ = ["SharedJoins", "shared_joins"]
 
@@ -132,11 +132,15 @@ class SharedJoins:
                 yield _Place(index, starts[index], kinds, first, second)
 
     def _has_room(self, place: _Place, kind: str, seed: int) -> bool:
-        """The small picture stands where it covers no face; every other join fits anywhere."""
-        faces = place.first.faces
+        """A shape needs a spot free of faces to open on, and a small picture one that covers
+        none; the other joins fit anywhere."""
+        first, faces = place.first, place.first.faces
+        if kind == COLOUR:
+            following = place.second.aspect
+            spot = opening_spot(faces or (), first.aspect, self._frame, seed, 1, following)
+            return spot is not None
         return kind != INSET or (
-            faces is not None
-            and card_spot(faces, place.first.aspect, self._frame, seed) is not None
+            faces is not None and card_spot(faces, first.aspect, self._frame, seed) is not None
         )
 
 

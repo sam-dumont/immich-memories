@@ -7,6 +7,7 @@ import random
 import numpy as np
 import pytest
 
+from immich_memories.processing import drawn_joins
 from immich_memories.processing.drawn_joins import (
     COLOUR,
     DRAWN_JOINS,
@@ -194,6 +195,37 @@ def test_a_shape_opens_on_both_pictures_never_on_the_blur_beside_them(frame, bef
         for shape in (before, after):
             across, down = min(wide, high * shape), min(high, wide / shape)
             assert abs(x - wide / 2) < across / 2 - 40 and abs(y - high / 2) < down / 2 - 40
+
+
+@pytest.mark.parametrize("face", [(0.0, 0.0, 1.0, 1.0), (0.1, 0.05, 0.9, 0.95)])
+def test_a_shape_has_no_spot_on_a_picture_that_is_all_face(face):
+    for seed in range(12):
+        for frame in ((1080.0, 1920.0), (1920.0, 1080.0), (1080.0, 1080.0)):
+            assert opening_spot([face], 3 / 4, frame, seed, 1, 3 / 4) is None
+
+
+def test_a_shape_opens_beside_a_large_face_or_not_at_all():
+    face = (0.15, 0.1, 0.85, 0.85)
+    left, top, right, bottom = on_the_frame(face, 3 / 4, 1080 / 1920)
+    spots = [opening_spot([face], 3 / 4, (1080.0, 1920.0), seed, 1, 3 / 4) for seed in range(12)]
+    for x, y in filter(None, spots):
+        assert not (left < x / 1080 < right and top < y / 1920 < bottom)
+
+
+@pytest.mark.parametrize("effect", [COLOUR, INSET])
+def test_a_join_without_a_free_spot_is_a_plain_cut_and_the_log_says_so(effect, caplog):
+    options = OPTIONS | {"faces": [(0.0, 0.0, 1.0, 1.0)]}
+    assert played_join(DrawnJoin(effect, "next", options), Canvas(320, 180, 30)) is None
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
+
+
+def test_a_join_that_breaks_while_getting_ready_is_a_plain_cut(monkeypatch, caplog):
+    def broken(*_asked):
+        raise IndexError("nothing to choose from")
+
+    monkeypatch.setitem(drawn_joins._DRAWINGS, COLOUR, broken)
+    assert played_join(DrawnJoin(COLOUR, "next", OPTIONS), Canvas(320, 180, 30)) is None
+    assert [record.levelname for record in caplog.records] == ["WARNING"]
 
 
 def test_a_shape_still_opens_somewhere_beside_a_very_long_picture():

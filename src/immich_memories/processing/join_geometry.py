@@ -69,9 +69,10 @@ def opening_spot(
     seed: int,
     side: int,
     following: float,
-) -> tuple[float, float]:
+) -> tuple[float, float] | None:
     """Where a shape opens: away from the faces, on this side of the frame if it can, and the
-    seed's choice of the places left. `following` is the shape of the picture inside it."""
+    seed's choice of the places left; None on a picture that is all face. `following` is the
+    shape of the picture inside it."""
     taken = _in_pixels(faces, picture, frame)
     wide, high = frame
     # WHY both pictures as if shown whole: that part of the frame is sharp however they are framed.
@@ -84,7 +85,10 @@ def opening_spot(
         if abs(x - wide / 2) <= across and abs(y - high / 2) <= down
     ] or [(wide / 2, high / 2)]
     room = {spot: min((_apart(spot, face) for face in taken), default=999.0) for spot in spots}
-    enough = min(_CLEAR, 0.8 * max(room.values()))
+    furthest = max(room.values())
+    if furthest <= 0:
+        return None
+    enough = min(_CLEAR, 0.8 * furthest)
     clear = [spot for spot in spots if room[spot] >= enough]
     beside = [spot for spot in clear if (spot[0] - wide / 2) * side > 0.12 * wide]
     return random.Random(seed + 1).choice(beside or clear)
