@@ -4741,3 +4741,134 @@ msgstr "~{amount} pozostało na tym etapie"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "„Akceptuj przekazywane i pobierane media” w sekcji Długość i obrazy je zachowuje."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Aktywności, które już są: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Dodaj folder"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Dodaj pliki tras"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Nie można otworzyć: sprawdź uprawnienia"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Uszkodzony lub niepełny"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Usuń"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Usunąć ten plik na zawsze?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Usuń {name}"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Plik usunięty"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Plik {number} z {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Dodane pliki: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Pliki skopiowane do tego folderu też zostaną znalezione:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Przetworzone pliki: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Pliki ponad limit, nieodczytane: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Pominięte pliki: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Pliki jeszcze do odczytania: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"Pliki GPX, TCX i FIT z zegarka, licznika rowerowego lub telefonu. Zostają na twoim serwerze "
+"bez zmian, dopóki ich nie usuniesz."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Jazda wirtualna lub w pomieszczeniu: miejsca nie są prawdziwe"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Nie ma tam plików GPX, TCX ani FIT"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Brak pozycji z czasem"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Nie ma jeszcze plików tras."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "To nie jest plik GPX, TCX ani FIT"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Ta sama aktywność co w innym pliku, nieużywany"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "Aplikacja nie może otworzyć całego tego folderu. Sprawdź jego właściciela i uprawnienia."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Nie udało się usunąć pliku"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "Folder jest pełny"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "Nie udało się wyświetlić listy plików tras."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Przesyłanie nie powiodło się"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Za duży"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Pliki tras"

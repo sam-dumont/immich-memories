@@ -4746,3 +4746,134 @@ msgstr "~{amount} restante nesta etapa"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "“Aceitar mídia encaminhada e baixada” em Duração e imagens as mantém."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Atividades já existentes: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Adicionar uma pasta"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Adicionar arquivos de percurso"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Não é possível abrir: verifique as permissões"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Danificado ou incompleto"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Excluir"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Excluir este arquivo definitivamente?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Excluir {name}"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Arquivo excluído"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Arquivo {number} de {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Arquivos adicionados: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Os arquivos copiados para esta pasta também são encontrados:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Arquivos processados: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Arquivos acima do limite, não lidos: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Arquivos ignorados: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Arquivos ainda por ler: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"Arquivos GPX, TCX e FIT de um relógio, de um ciclocomputador ou de um celular. Eles ficam no "
+"seu servidor, sem alterações, até você excluí-los."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Pedal virtual ou em ambiente fechado: os locais não são reais"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Não há arquivos GPX, TCX ou FIT aí"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Não contém posições com horário"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Ainda não há arquivos de percurso."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Não é um arquivo GPX, TCX ou FIT"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Mesma atividade que outro arquivo, não usado"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "O aplicativo não consegue abrir toda esta pasta. Verifique o proprietário e as permissões."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Não foi possível excluir o arquivo"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "A pasta está cheia"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "Não foi possível listar os arquivos de percurso."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "O envio falhou"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Grande demais"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Arquivos de percurso"

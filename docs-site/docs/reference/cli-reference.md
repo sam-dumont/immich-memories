@@ -1254,6 +1254,37 @@ immich-memories titles test [OPTIONS]
 | `--type` | choice: `title` \| `month` \| `ending` | title | Screen type |
 | `--no-animated-background` | boolean | false | Disable animated backgrounds (static gradient) |
 
+## `tracks`
+
+Recorded tracks (GPX, TCX, FIT) from a watch, a bike computer or a phone.
+
+Files stay in the `tracks` folder beside your config, unchanged. Copying them there by hand does the same as `tracks add`.
+
+```bash
+immich-memories tracks [OPTIONS] COMMAND [ARGS]...
+```
+
+### `tracks add`
+
+Copy GPX, TCX or FIT files into the app's folder.
+
+Give files, folders or zip files, as many as you like: one that can't be used never stops the others, and one already there is not added again. Exits 1 when some could not be used.
+
+```bash
+immich-memories tracks add [OPTIONS] FILES...
+```
+
+**Arguments:**
+- `files` (path; required, repeatable)
+
+### `tracks list`
+
+List the track files the app keeps, and the ones it can't read.
+
+```bash
+immich-memories tracks list [OPTIONS]
+```
+
 ## `ui`
 
 Launch the web client: make, review, refine and render memories in the browser.

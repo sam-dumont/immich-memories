@@ -4715,3 +4715,134 @@ msgstr "~{amount} left in this stage"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Activities already there: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Add a folder"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Add track files"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Can't be opened: check its permissions"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Damaged or incomplete"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Delete"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Delete this file for good?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Delete {name}"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "File deleted"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "File {number} of {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Files added: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Files copied into this folder are found too:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Files done: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Files past the limit, not read: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Files skipped: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Files still to be read: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Indoor or virtual ride: its places are not real"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "No GPX, TCX or FIT files in there"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "No positions with a time in it"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "No track files yet."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Not a GPX, TCX or FIT file"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Same activity as another file, not used"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "The app can't open all of this folder. Check who owns it and its permissions."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "The file could not be deleted"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "The folder is full"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "The track files could not be listed."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "The upload failed"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Too large"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Track files"

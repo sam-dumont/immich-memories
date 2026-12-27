@@ -14,9 +14,12 @@
   src: url(/static/fonts/inter-latin.woff2) format('woff2');
 }
 
-/* Demo mode: every picture and film blurred, so a screen can be shared without a family's photos. */
+/* Demo mode: every picture and film, and the names of track files, blurred, so a screen can be shared without a family's photos. */
 .demo-mode img,
 .demo-mode video,
 .demo-mode svg image {
   filter: blur(14px);
+}
+.demo-mode .private-name {
+  filter: blur(6px);
 }

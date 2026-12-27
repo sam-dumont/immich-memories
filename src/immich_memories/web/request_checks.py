@@ -24,6 +24,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from immich_memories.config.loader import Config
 from immich_memories.config.models.server import WILDCARD_HOST
+from immich_memories.tracks.reading import MAX_TRACK_BYTES
 from immich_memories.web.job_routes import MAX_MUSIC_UPLOAD_BYTES
 from immich_memories.web.request_origin import cross_site_write
 
@@ -39,10 +40,13 @@ _MISDIRECTED = (
 )
 _CROSS_SITE = "A write from another site is refused.\n"
 # HTTP allows a body even on a read or an unknown route. Bound every request before
-# a parser or auth-exempt endpoint can buffer it; soundtrack uploads have a larger cap.
+# a parser or auth-exempt endpoint can buffer it; soundtrack and track uploads have a larger cap.
 _DEFAULT_BODY_LIMIT = 4 * 1024 * 1024
-# A soundtrack plus its multipart envelope; the route checks the file itself to the byte.
-_BODY_LIMITS = {("POST", "/api/v1/music"): MAX_MUSIC_UPLOAD_BYTES + 64 * 1024}
+# The file plus its multipart envelope; the route checks the file itself to the byte.
+_BODY_LIMITS = {
+    ("POST", "/api/v1/music"): MAX_MUSIC_UPLOAD_BYTES + 64 * 1024,
+    ("POST", "/api/v1/tracks"): MAX_TRACK_BYTES + 64 * 1024,
+}
 _TOO_LARGE = "That request is too large.\n"
 # Bounded so a stream of made-up names cannot grow it; past this, refusals log nothing new.
 _LOGGED_HOSTS_MAX = 256
@@ -94,7 +98,7 @@ _FRAMING = [
 
 
 def _limit_for(method: str, path: str) -> int:
-    """Bound every request body, with a larger allowance for soundtrack uploads."""
+    """Bound every request body, with a larger allowance for file uploads."""
     return _BODY_LIMITS.get((method, path), _DEFAULT_BODY_LIMIT)
 
 
