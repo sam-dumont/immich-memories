@@ -82,11 +82,13 @@ def _film(
     return generate(home, *window, *options, runner=runner)
 
 
-def _title_only(home: UserHome, web: EventWeb) -> str | None:
+def _title_only(home: UserHome, web: EventWeb, lookup_seconds: float = 60.0) -> str | None:
     """The title of a cut that is planned and not rendered."""
     window = ("--start", DAY, "--end", DAY)
     options = ("--include-photos", "--no-music", "--quiet", "--no-render")
-    result = run(home, "generate", *window, *options, child=_ASKING.replace("{url}", web.url))
+    shorter = f"events._LOOKUP_SECONDS = {lookup_seconds}\nsys.argv ="
+    child = _ASKING.replace("{url}", web.url).replace("sys.argv =", shorter)
+    result = run(home, "generate", *window, *options, child=child)
     assert result.returncode == 0, result.explain()
     return _newest_title(home)
 
@@ -278,14 +280,16 @@ def test_two_places_on_a_start_sign_are_looked_up_and_name_the_film(
     assert _white(film.film, 1.5, "iw*4/5:ih/12:iw/10:ih*13/30") > 0.05
 
 
-@pytest.mark.parametrize("answer", ["refuses", "slow"])
+@pytest.mark.parametrize("answer", ["refuses", "slow", "trickles"])
 def test_a_search_without_an_answer_costs_the_film_its_name_and_nothing_else(
     tmp_path: Path, one_sign: FakeImmichServer, web: EventWeb, answer: str
 ):
     web.search = answer
     home = _searching_home(tmp_path, one_sign, web)
 
-    assert _title_only(home, web) != TITLE
+    assert _title_only(home, web, lookup_seconds=12.0) != TITLE
+    report = run(home, "report")
+    assert "The event search gave this film no answer" in report.stdout, report.explain()
     assert _title_only(home, web) != TITLE
     # The pause outlives the process: the second film asks nothing.
     assert len(web.questions) == 1

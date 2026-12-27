@@ -22,6 +22,7 @@ import httpx
 
 from immich_memories._version import __version__
 from immich_memories.config.models.network import EVENT_SEARCH_HOST
+from immich_memories.http_deadline import TooLate, answer_by
 
 USER_AGENT = f"immich-memories/{__version__}"
 _RESULTS = 10
@@ -58,17 +59,20 @@ class SearchProvider(Protocol):
 
 
 class DuckDuckGo:
-    """The keyless search. One refusal stops it for as long as this object lives."""
+    """The keyless search. One refusal stops it for as long as this object lives, and `until` (on
+    the monotonic clock) ends every question and answer."""
 
     def __init__(
         self,
         client: httpx.Client,
         url: str = f"https://{EVENT_SEARCH_HOST}/html/",
         *,
+        until: float = float("inf"),
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self._client = client
         self._url = url
+        self._until = until
         self._sleep = sleep
         self._last = float("-inf")
         self._refused = False
@@ -80,19 +84,25 @@ class DuckDuckGo:
             self._sleep(wait)
         self._last = time.monotonic()
         try:
-            answer = self._client.post(
+            with answer_by(
+                self._until,
+                self._client,
+                "POST",
                 self._url,
                 data={"q": query, "kl": region},
                 headers={"Accept-Language": region.partition("-")[2]},
-            )
+            ) as answer:
+                said = _received(answer, self._until)
+        except TooLate as error:
+            raise SearchUnavailable("it took too long") from error
         except httpx.HTTPError as error:
             raise SearchUnavailable(type(error).__name__) from error
-        if answer.status_code != 200 or _REFUSED.search(answer.text):
+        if answer.status_code != 200 or _REFUSED.search(said):
             self._refused = True
             raise SearchUnavailable(
                 f"the search refused the question ({answer.status_code})", _AFTER_A_REFUSAL
             )
-        return results_in(answer.text)
+        return results_in(said)
 
 
 def results_in(page: str) -> list[Result]:
@@ -140,31 +150,43 @@ def is_public(url: str) -> bool:
 
 
 def read_page(
-    client: httpx.Client, url: str, *, allowed: Callable[[str], bool] = is_public
+    client: httpx.Client,
+    url: str,
+    *,
+    until: float = float("inf"),
+    allowed: Callable[[str], bool] = is_public,
 ) -> str | None:
-    """A page as text, its title first; None when it can't be read. Each redirect is checked."""
+    """A page as text, its title first; None when it can't be read by `until`, on the monotonic
+    clock. Each redirect is checked."""
     for _hop in range(_REDIRECTS + 1):
         if not allowed(url):
             return None
         try:
-            with client.stream("GET", url, follow_redirects=False) as answer:
+            with answer_by(until, client, "GET", url, follow_redirects=False) as answer:
                 if not answer.is_redirect:
-                    return _text_in(answer)
+                    return _text_in(answer, until)
                 url = urljoin(url, answer.headers.get("location", ""))
         except (httpx.HTTPError, LookupError):
             return None
     return None
 
 
-def _text_in(answer: httpx.Response) -> str | None:
+def _text_in(answer: httpx.Response, until: float) -> str | None:
     if answer.status_code != 200 or "html" not in answer.headers.get("content-type", ""):
         return None
+    return text_of(_received(answer, until))
+
+
+def _received(answer: httpx.Response, until: float) -> str:
+    """The answer, up to a page's size. Between two parts of it, stopping needs no cut connection."""
     raw = b""
     for chunk in answer.iter_bytes():
         raw += chunk
         if len(raw) > _PAGE_BYTES:
             break
-    return text_of(raw.decode(answer.encoding or "utf-8", "replace"))
+        if time.monotonic() > until:
+            raise TooLate("the answer took too long")
+    return raw.decode(answer.encoding or "utf-8", "replace")
 
 
 def text_of(page: str) -> str:

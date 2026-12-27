@@ -1707,6 +1707,7 @@ src/immich_memories/
 ├── pinned_download.py          # The one download of a pinned file (models, music, fonts): retries, font and WordNet mirror, redirects, digest
 ├── model_bundle.py             # Bake all CUDA small-model weights into an immutable image directory
 ├── filename_builder.py         # Output filename generation
+├── http_deadline.py            # One deadline for a whole request: the connection is shut when its time is up
 ├── timeperiod.py               # Date range utilities
 ├── security.py                 # Input sanitization, secret files, credential fingerprints
 ├── process_scratch.py          # Each process's own locked scratch folder; the start-up sweep of dead ones

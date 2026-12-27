@@ -138,6 +138,10 @@ asked again after four weeks for a recent outing, then after a year, three times
 words on a sign, or **Look again** on the film's page, ask sooner. One film searches at most three
 outings, and a day at most twenty.
 
+A film waits about a minute at most for all of this, however slowly a site or the model answers. When
+no answer came, or the search can't be made (no home base, no language model, an Immich that doesn't
+read signs, a pause after a refusal), the film keeps its usual title and the run's report says why.
+
 ## Update check
 
 Nothing asks for a newer release until you do. **Check for updates** in Settings and
