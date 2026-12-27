@@ -62,6 +62,13 @@ from immich_memories.db.tables.session_generations import session_generations
 from immich_memories.db.tables.settings import settings
 from immich_memories.db.tables.store_meta import store_meta
 from immich_memories.db.tables.timing import run_diagnostics, run_spans
+from immich_memories.db.tables.tracks import (
+    track_files,
+    track_folders,
+    track_lines,
+    track_recordings,
+    tracks,
+)
 
 __all__ = [
     "SCHEMA",
@@ -116,4 +123,9 @@ __all__ = [
     "store_meta",
     "text_completion_failures",
     "vote_bank_entries",
+    "track_files",
+    "track_folders",
+    "track_lines",
+    "track_recordings",
+    "tracks",
 ]

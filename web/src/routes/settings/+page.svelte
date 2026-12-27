@@ -120,7 +120,7 @@
     <span><span class="block font-medium">{t('People')}</span><span class="text-sm text-gray-600 dark:text-gray-400">{t('Who is who, their roles and relationships.')}</span></span>
   </a>
 
-  <TrackFiles />
+  <TrackFiles reloads={reloads + modelReloads} onSaved={() => reloads++} />
 
   <UpdateCheck />
 

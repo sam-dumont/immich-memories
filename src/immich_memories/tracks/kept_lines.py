@@ -1,81 +1,47 @@
-"""The lines of files already read, so that a film doesn't parse the same originals again.
-
-`.lines/` beside the originals holds one small file each, as private as they are. It only saves
-time: anything missing or wrong there is read from the original and written again.
-"""
+"""The exact lines of a file, packed to be kept in the store and unpacked for a film."""
 
 from __future__ import annotations
 
 import io
 import json
-import os
 import zipfile
 import zlib
-from collections.abc import Collection, Iterable, Sequence
-from contextlib import suppress
+from collections.abc import Iterable, Sequence
 from dataclasses import astuple
-from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from immich_memories.security import create_private_directory
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.reading import Recording, Totals
 
-LINES_FOLDER = ".lines"
-# Raise it when a file is read, or kept here, differently.
-_VERSION = 2
 # Milliseconds, a centimetre of ground, a centimetre of height. No device measures finer.
 _UNITS = {"times": 1e3, "latitudes": 1e7, "longitudes": 1e7, "altitudes": 1e2}
 _UNKNOWN = np.iinfo(np.int64).min
 
 
-class KeptLines:
-    """The folder of lines beside a folder of tracks."""
+def packed(recordings: Iterable[Recording]) -> bytes:
+    """The recordings of a file as one compressed archive."""
+    rows, said = [], []
+    for r in recordings:
+        rows.append(_rows_of(r.line))
+        said.append((r.sport, r.detail, r.climb, astuple(r.totals)))
+    lines = {f"line{n}": each for n, each in enumerate(rows)}
+    content = io.BytesIO()
+    np.savez_compressed(content, allow_pickle=False, names=np.array(json.dumps(said)), **lines)
+    return content.getvalue()
 
-    def __init__(self, tracks: Path) -> None:
-        self._folder = tracks / LINES_FOLDER
 
-    def get(self, track_id: str) -> tuple[Recording, ...] | None:
-        """The recordings of a file, or None when it has to be read."""
-        try:
-            with np.load(self._path(track_id), allow_pickle=False) as kept:
-                names = json.loads(str(kept["names"]))
-                return tuple(
-                    _recording(_line_from(kept[f"line{n}"]), said) for n, said in enumerate(names)
-                )
-        except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile, zlib.error):
-            return None
-
-    def keep(self, track_id: str, recordings: Iterable[Recording]) -> tuple[Recording, ...]:
-        """Write the recordings down, and give them as they will be read back."""
-        packed = [
-            (_rows_of(r.line), (r.sport, r.detail, r.climb, astuple(r.totals))) for r in recordings
-        ]
-        lines = {f"line{n}": rows for n, (rows, _) in enumerate(packed)}
-        content = io.BytesIO()
-        names = np.array(json.dumps([said for _, said in packed]))
-        np.savez_compressed(content, allow_pickle=False, names=names, **lines)
-        # A folder mounted read-only still works; its files are parsed for every film.
-        with suppress(OSError):
-            create_private_directory(self._folder)
-            temporary = self._folder / f"{track_id}.{os.getpid()}.part"
-            temporary.write_bytes(content.getvalue())
-            temporary.chmod(0o600)
-            temporary.replace(self._path(track_id))
-        return tuple(_recording(_line_from(rows), said) for rows, said in packed)
-
-    def forget_all_but(self, track_ids: Collection[str]) -> None:
-        """Remove the lines of files that are gone."""
-        kept = {self._path(track_id).name for track_id in track_ids}
-        with suppress(OSError):
-            for path in list(self._folder.iterdir()):
-                if path.name not in kept:
-                    path.unlink(missing_ok=True)
-
-    def _path(self, track_id: str) -> Path:
-        return self._folder / f"{track_id}.v{_VERSION}.npz"
+def unpacked(content: bytes) -> tuple[Recording, ...] | None:
+    """The recordings again, or None when the archive is damaged."""
+    try:
+        with np.load(io.BytesIO(content), allow_pickle=False) as kept:
+            names = json.loads(str(kept["names"]))
+            return tuple(
+                _recording(_line_from(kept[f"line{n}"]), said) for n, said in enumerate(names)
+            )
+    except (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile, zlib.error):
+        return None
 
 
 def _recording(line: Line, said: Sequence[Any]) -> Recording:

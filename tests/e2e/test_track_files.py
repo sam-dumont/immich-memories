@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import gzip
+import shutil
 import zipfile
 from datetime import timedelta
 from pathlib import Path
@@ -40,15 +41,14 @@ def test_track_files_are_added_found_in_the_folder_and_deleted(
 
     rows = section.get_by_test_id("track-list").get_by_role("listitem")
     expect(rows).to_have_count(2)
-    expect(section.get_by_role("status")).to_have_text(
-        "Files added: 2 · Activities already there: 1 · Files skipped: 1"
-    )
+    status = section.locator('span[role="status"]')
+    expect(status).to_have_text("Files added: 2 · Activities already there: 1 · Files skipped: 1")
     expect(section.get_by_role("alert")).to_have_text("holiday.txt.gpx: Not a GPX, TCX or FIT file")
     expect(rows.first).to_contain_text("40.0 km")
 
     (folder / "copied.gpx").write_bytes(gpx(ride(start=START + timedelta(days=1), hours=3)))
-    page.reload(wait_until="domcontentloaded")
-    expect(rows).to_have_count(3)
+    section.get_by_role("button", name="Look for new files now").click()
+    expect(rows).to_have_count(3, timeout=60_000)
     copied = rows.filter(has_text="copied.gpx")
 
     copied.get_by_role("button", name="Delete copied.gpx").click()
@@ -59,7 +59,7 @@ def test_track_files_are_added_found_in_the_folder_and_deleted(
     copied.get_by_role("button", name="Delete", exact=True).click()
 
     expect(rows).to_have_count(2)
-    expect(section.get_by_role("status")).to_have_text("File deleted")
+    expect(status).to_have_text("File deleted")
     assert not (folder / "copied.gpx").exists()
 
 
@@ -85,7 +85,11 @@ def test_a_long_history_shows_its_progress_and_a_summary_by_reason(
     reasons = section.get_by_role("alert")
     expect(reasons).to_contain_text("Indoor or virtual ride: its places are not real (6)")
 
+    # Fifty to a page, and the button for the rest.
     rows = section.get_by_test_id("track-list").get_by_role("listitem")
+    expect(rows).to_have_count(51)
+    section.get_by_role("button", name="Show more").click()
+    expect(section.get_by_role("button", name="Show more")).to_have_count(0)
     kept = rows.count()
     assert kept >= 54
 
@@ -127,3 +131,54 @@ def test_a_zip_and_a_folder_are_opened_on_the_way(
 
     section.get_by_label("Add a folder").locator("visible=false").set_input_files(folder)
     expect(status).to_have_text("Files added: 1", timeout=30_000)
+
+
+@pytest.mark.feature("tracks.folders")
+def test_a_mounted_folder_is_added_read_unplugged_and_taken_out(
+    page: Page, launch_app_url: str, launch_workspace: LaunchWorkspace, tmp_path: Path
+) -> None:
+    own = launch_workspace.config_path.parent / "tracks"
+    for number in range(2):
+        payload = gpx(ride(start=START + timedelta(days=2000 + 400 * number), hours=1))
+        (own / f"own-{number}.gpx").write_bytes(payload)
+    mount = tmp_path / "mount"
+    (mount / "2021").mkdir(parents=True)
+    for number, sport in enumerate(("hiking", "cycling")):
+        fixes = ride(start=START - timedelta(days=1100 - number), hours=1)
+        (mount / "2021" / f"mounted-{sport}.gpx").write_bytes(gpx(fixes, sport=sport))
+    page.goto(f"{launch_app_url}/app/settings", wait_until="domcontentloaded", timeout=30_000)
+    section = page.get_by_role("region", name="Track files")
+    folders = section.get_by_test_id("track-folders").get_by_role("listitem")
+    named = folders.filter(has_text=str(mount))
+    rows = section.get_by_test_id("track-list").get_by_role("listitem")
+    wanted = section.get_by_label("Another folder on the server")
+
+    wanted.fill("tracks")
+    section.get_by_role("button", name="Use this folder").click()
+    expect(section.get_by_role("alert")).to_contain_text("full path")
+    expect(folders).to_have_count(1)
+
+    wanted.fill(str(mount))
+    section.get_by_role("button", name="Use this folder").click()
+    expect(named).to_contain_text("Files: 2", timeout=60_000)
+    expect(named).to_contain_text("Only read")
+
+    section.get_by_label("Year").select_option("2021")
+    expect(rows).to_have_count(2, timeout=60_000)
+    section.get_by_label("Sport").select_option("hiking")
+    expect(rows).to_have_count(1)
+    expect(rows).to_contain_text("2021/mounted-hiking.gpx")
+    expect(rows).to_contain_text("In a folder the app only reads")
+    expect(rows.get_by_role("button")).to_have_count(0)
+
+    shutil.rmtree(mount)
+    mount.mkdir()
+    section.get_by_role("button", name="Look for new files now").click()
+    expect(named).to_contain_text("This folder is empty.", timeout=60_000)
+    expect(named).to_contain_text("Files remembered but not used: 2")
+    # Nothing is left of the chosen year, so the list goes back to every year.
+    expect(section.get_by_label("Year")).to_have_value("")
+    expect(rows.filter(has_text="own-0.gpx")).to_have_count(1)
+
+    section.get_by_role("button", name=f"Remove {mount}").click()
+    expect(folders).to_have_count(1, timeout=60_000)

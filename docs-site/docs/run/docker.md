@@ -276,7 +276,24 @@ The image probes `/health/live`; monitoring should use `/health/ready`.
 Keep the named config volume and `./output`. The expensive data is `store.db`: prepared facts,
 people, settings, review decisions and run history. [Back up the store](./database.md#managing-the-store)
 and keep any `IMMICH_MEMORIES_SECRET_KEY` you use for saved credentials. [Track files](../make/track-files.md)
-are on the same volume, and need [a copy of their own](./maintenance/storage-backups.md#track-files).
+you upload are on the same volume, and need [a copy of their own](./maintenance/storage-backups.md#track-files).
+
+## Track files
+
+To let the app read a folder of GPX, TCX or FIT files that is already on the host, mount it read-only and
+name it. Add both lines to the `immich-memories` service, then run `docker compose up -d`:
+
+```yaml
+    volumes:
+      - /path/on/the/host:/tracks:ro
+    environment:
+      IMMICH_MEMORIES_TRACKS__FOLDERS: '["/tracks"]'
+```
+
+You can leave the second one out and add `/tracks` in **Settings > Track files**. The container's
+user (UID 1000) needs read access. For an NFS or SMB share, mount it with a time-out (`soft` for NFS):
+the app stops waiting after 30 seconds, but a hard mount can keep the container from stopping.
+[Track files](../make/track-files.md#use-a-folder-you-already-have) explains the rest.
 
 ## The store: SQLite or PostgreSQL
 

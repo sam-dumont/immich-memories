@@ -861,6 +861,22 @@ Fonts are not a switch: a render never downloads one, and `titles fonts --instal
 step that does ([Fonts](../run/privacy.md#fonts)). `preflight` prints a row
 for each switch you turn on, naming the host it will contact.
 
+## Track files
+
+```yaml
+tracks:
+  folders: []             # more folders with GPX, TCX or FIT files, only read
+  scan_minutes: 10        # 0 to 1440; 0 = no timer
+```
+
+| Key | What it does |
+|---|---|
+| `folders` | Full paths, read besides the app's own `tracks` folder, subfolders included. Nothing is written there. A path inside another one of the list, the app's own data folder and `/` are refused |
+| `scan_minutes` | How long the web app waits between two looks for new, changed and deleted files. Each look can wake a sleeping disk |
+
+In the environment, `IMMICH_MEMORIES_TRACKS__FOLDERS` takes a JSON list: `'["/tracks"]'`.
+[Track files](../make/track-files.md#use-a-folder-you-already-have) has the mounts.
+
 ## Update check
 
 Off by default. The button in Settings and `immich-memories version --check` need no setting:

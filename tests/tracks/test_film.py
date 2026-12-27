@@ -5,9 +5,11 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 from datetime import UTC, date, datetime, timedelta, timezone
 
 import pytest
+import sqlalchemy as sa
 
 from immich_memories.api.models import (
     Asset,
@@ -245,19 +247,45 @@ def test_without_track_files_a_run_says_nothing(tracks, tmp_path, capsys):
     assert not (tmp_path / "cut").exists()
 
 
-def test_a_first_read_of_many_files_is_announced(tracks, monkeypatch, capsys):
-    monkeypatch.setattr(tracks_cmd, "_WORTH_SAYING", 2)
-    for number in range(2):
-        keep(tracks, str(number), out(10, day=number + 3))
+def test_what_a_film_could_not_use_is_said_even_when_it_found_nothing(tracks, tmp_path, capsys):
+    mount = tmp_path / "mount"
+    mount.mkdir()
+    keep(tracks, "old", out(10, day=3))
+    (mount / "gone.gpx").write_bytes((tracks.folder / "old.gpx").read_bytes())
+    TrackLibrary(tracks.folder, [mount]).scan()
+    shutil.rmtree(mount)
+    also = TrackLibrary(tracks.folder, [mount])
 
-    monkeypatch.setattr(tracks_cmd, "_SAY_EVERY", 1)
+    tally = film_module.find_film_tracks(
+        Config(),
+        [],
+        windows=(),
+        memory_type=None,
+        subjects=(),
+        shown=(),
+        client=None,
+        attempt_dir=None,
+        library=also,
+    )
 
-    say([])
-    said = capsys.readouterr().out
-    say([])
+    assert (tally.files, tally.away) == (1, 1)
+    assert "1 not used: their folder is not there now" in film_module.tally_sentence(tally)
 
-    assert said.count("Reading 2 new track files") == 1 and "2 of 2 new files read" in said
-    assert "new" not in capsys.readouterr().out
+
+@pytest.mark.parametrize("fault", [OSError("/secret/path"), sa.exc.OperationalError("", {}, None)])
+def test_a_scan_that_fails_costs_no_recording_already_known(tracks, monkeypatch, caplog, fault):
+    """A full disk or a locked store: a warning of the run, and the film goes on."""
+    keep(tracks, "ride", out(10))
+    tracks.refresh()
+
+    def failing(*_, **__):
+        raise fault
+
+    monkeypatch.setattr(TrackLibrary, "scan", failing)
+
+    assert len(tracks.refresh().tracks) == 1
+    assert f"New track files were not looked for: {type(fault).__name__}" in caplog.text
+    assert "secret" not in caplog.text
 
 
 def test_pictures_nobody_prepared_are_said_to_be_unknown(tracks, capsys):
@@ -287,10 +315,11 @@ def test_whatever_goes_wrong_the_film_is_made_and_no_path_is_logged(tracks, monk
 
 
 def test_the_line_says_what_else_a_reader_should_know():
-    tally = TrackTally(found=3, used=1, clock_corrected=1, event_unknown=1, not_read=2)
+    tally = TrackTally(found=3, used=1, clock_corrected=1, event_unknown=1, not_read=2, waiting=3)
 
     said = film_module.tally_sentence(tally)
 
     assert "1 recorded on another clock than the pictures" in said
     assert "1 may be an event: the photos are not prepared" in said
     assert "2 not read: too many files" in said
+    assert "3 not read yet: `tracks scan` reads them all" in said

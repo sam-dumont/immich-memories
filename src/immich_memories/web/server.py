@@ -296,13 +296,14 @@ async def oidc_callback(request: Request) -> Response:
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from immich_memories.automation.in_process_scheduler import automation_scheduler
     from immich_memories.security import runtime_scratch
-    from immich_memories.tracks.library import track_library
+    from immich_memories.tracks.library import TrackFolderClosed, track_library
+    from immich_memories.web.track_scans import track_scans
 
     if get_config_path() == Config.get_default_path():
         init_config_dir()
     config = get_config(reload=True)
     # So there is a folder to copy track files into before the first upload.
-    with contextlib.suppress(OSError):
+    with contextlib.suppress(TrackFolderClosed):
         track_library().ensure_folder()
     logger.info(
         "Application initialized (auth=%s)", "enabled" if config.auth.enabled else "disabled"
@@ -311,10 +312,12 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
         _settle_dead_runs(config)
         scheduler = asyncio.ensure_future(automation_scheduler.run_forever())
         _warm_answers(config)
+        track_scans.start()
         try:
             yield
         finally:
             scheduler.cancel()
+            track_scans.stop()
             logger.info("Application shutting down")
             _SERVED_AND_STOPPED.set()
 

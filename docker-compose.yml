@@ -10,10 +10,13 @@ services:
     volumes:
     - immich-memories-config:/home/immich/.immich-memories
     - ./output:/app/output
+    # A folder of GPX, TCX or FIT files you already have; also set the variable below.
+    # - /path/on/the/host:/tracks:ro
     environment:
       IMMICH_URL: ${IMMICH_URL:-http://immich-server:2283}
       IMMICH_API_KEY: ${IMMICH_API_KEY:-}
       TZ: ${TZ:-Etc/UTC}
+      # IMMICH_MEMORIES_TRACKS__FOLDERS: '["/tracks"]'
       IMMICH_MEMORIES_AUTH_USERNAME: ${IMMICH_MEMORIES_AUTH_USERNAME:-}
       IMMICH_MEMORIES_AUTH_PASSWORD: ${IMMICH_MEMORIES_AUTH_PASSWORD:-}
       IMMICH_MEMORIES_SERVER__TRIGGER_TOKEN: ${IMMICH_MEMORIES_SERVER__TRIGGER_TOKEN:-}

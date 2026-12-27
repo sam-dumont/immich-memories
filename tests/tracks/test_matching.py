@@ -7,10 +7,14 @@ from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pytest
+import sqlalchemy as sa
 
+from immich_memories.db import open_store
+from immich_memories.db.tables import track_files
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracks.clocks import PictureFix
-from immich_memories.tracks.library import Span, TrackLibrary
+from immich_memories.tracks.files import Span
+from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import match_tracks
 from immich_memories.tracks.outings import History, Special, outings_in
 from tests.tracks.outings import PHONE, days, film, keep, loop, out, photos
@@ -313,7 +317,8 @@ def test_the_same_files_and_pictures_give_the_same_routes(tracks):
     pictures = photos(ride(hours=5, kmh=5), 30)
 
     first, _ = match_tracks(tracks, film(pictures))
-    (tracks.folder / ".index.json").unlink()
+    with open_store().begin() as connection:
+        connection.execute(sa.delete(track_files))
     second, _ = match_tracks(tracks, film(list(reversed(pictures))))
 
     assert first.pieces and [p.part for p in first.pieces] == [p.part for p in second.pieces]

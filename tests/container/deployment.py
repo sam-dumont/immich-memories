@@ -17,6 +17,8 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from tests.tracks.synthetic import gpx, ride
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COMPOSE_FILE = REPO_ROOT / "docker-compose.yml"
 APP = "immich-memories"
@@ -79,6 +81,9 @@ class Deployment:
         self.output_dir.mkdir(exist_ok=True)
         # The container runs as uid 1000; a runner's checkout belongs to someone else.
         self.output_dir.chmod(0o777)
+        year = self.root / "tracks" / "2024"
+        year.mkdir(parents=True, exist_ok=True)
+        (year / "ride.gpx").write_bytes(gpx(ride(hours=2)))
         (self.root / "override.yml").write_text(self._override())
 
     def _override(self) -> str:
@@ -91,10 +96,13 @@ class Deployment:
     image: {self.image}
     container_name: {self.project}-app
     ports: !reset []
+    volumes:
+      - ./tracks:/tracks:ro
     environment:
       IMMICH_MEMORIES_SERVER__TRIGGER_TOKEN: {TRIGGER_TOKEN}
       IMMICH_MEMORIES_AUTOMATION__UPLOAD_TO_IMMICH: "false"
       IMMICH_MEMORIES_SERVER__ALLOWED_HOSTS: '["{APP}"]'
+      IMMICH_MEMORIES_TRACKS__FOLDERS: '["/tracks"]'
 """
         if self.postgres:
             # WHY: a slow cold start exposes an app/database readiness race.

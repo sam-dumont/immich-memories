@@ -8,7 +8,7 @@ from datetime import date
 from itertools import pairwise
 
 from immich_memories.tracks import rules
-from immich_memories.tracks.library import Place
+from immich_memories.tracks.files import Place
 from immich_memories.tracks.outings import apart
 
 

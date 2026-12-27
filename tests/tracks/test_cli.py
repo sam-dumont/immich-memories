@@ -150,3 +150,31 @@ def test_a_broken_zip_or_a_folder_without_tracks_is_an_error(library, tmp_path):
     assert "broken.zip: damaged" in run("add", str(broken)).output
     nothing = run("add", str(empty))
     assert nothing.exit_code == 1 and "No GPX, TCX or FIT files there" in nothing.output
+
+
+def test_a_scan_reads_every_folder_and_says_what_is_wrong_with_one(library, tmp_path, monkeypatch):
+    mount, gone = tmp_path / "mount", tmp_path / "gone"
+    (mount / "2024").mkdir(parents=True)
+    (mount / "2024" / "ride.fit").write_bytes(fit(ride(hours=1)))
+    (mount / "broken.fit").write_bytes(fit(ride(hours=1))[:-9])
+    library.ensure_folder()
+    both = TrackLibrary(library.folder, [mount, gone])
+    # WHY: the real folder is in the home of whoever runs the tests.
+    monkeypatch.setattr(library_module, "track_library", lambda: both)
+
+    result = run("scan")
+
+    assert result.exit_code == 0
+    assert "1 track files, 1 can't be used" in result.output
+    assert "(only read)" in result.output and "It is not there now." in result.output
+
+
+def test_a_second_scan_at_the_same_time_says_so(library, monkeypatch):
+    def running(**_):
+        raise library_module.ScanRunning
+
+    monkeypatch.setattr(library, "scan", running)
+
+    result = run("scan")
+
+    assert result.exit_code == 75 and "Another scan is running" in result.output
