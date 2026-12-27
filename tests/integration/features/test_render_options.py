@@ -115,8 +115,8 @@ def test_fade_color_sets_both_ends_of_this_film_and_leaves_the_saved_default(
 
     assert all(luma < 16 for luma in ends(black)), ends(black)
     assert all(luma > 235 for luma in ends(white)), ends(white)
-    # The flag was this render's: the configured default is still the built-in white.
-    assert re.search(r"│ title_screens\.fade_color\s+│ white\s+│ default", shown.stdout), (
+    # The flag was this render's: the configured default is still the built-in blur.
+    assert re.search(r"│ title_screens\.fade_color\s+│ blur\s+│ default", shown.stdout), (
         shown.explain()
     )
 

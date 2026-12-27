@@ -201,3 +201,32 @@ class FontManager:
     def clear_cache(self) -> None:
         """Clear all cached fonts."""
         clear_font_cache(self.fonts_dir)
+
+
+_FONT_WEIGHTS: tuple[FontWeight, ...] = ("Bold", "SemiBold", "Medium", "Regular")
+_SYSTEM_FONTS = [
+    "/System/Library/Fonts/Helvetica.ttc",
+    "/System/Library/Fonts/SFNSDisplay.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    "/usr/share/fonts/TTF/DejaVuSans.ttf",
+    "C:\\Windows\\Fonts\\arial.ttf",
+]
+
+
+def get_system_font(font_family: str = "Helvetica") -> str:
+    """A title font path: the family bundled in the wheel, then the user's own
+    font directory, then whatever this host ships. Nothing here is downloaded."""
+    family_clean = font_family.replace(" ", "")
+    for weight in _FONT_WEIGHTS:
+        bundled = bundled_font_path(family_clean, weight)
+        if bundled is not None:
+            return str(bundled)
+    family_dir = Path.home() / ".immich-memories" / "fonts" / family_clean
+    for weight in _FONT_WEIGHTS:
+        candidate = family_dir / f"{family_clean}-{weight}.ttf"
+        if candidate.exists():
+            return str(candidate)
+    for path in _SYSTEM_FONTS:
+        if Path(path).exists():
+            return path
+    return "Arial"

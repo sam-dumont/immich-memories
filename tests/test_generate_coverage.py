@@ -141,7 +141,7 @@ class TestExtractClips:
         assert result[0].asset_id == "clip-1"
         assert result[0].path == segment_file
 
-    @pytest.mark.parametrize(("effects", "start", "end"), [(False, 2.0, 7.15), (True, 1.0, 8.15)])
+    @pytest.mark.parametrize(("effects", "start", "end"), [(False, 2.0, 7.15), (True, 0.6, 8.65)])
     def test_clip_segments_override_start_end(self, tmp_path, effects, start, end):
         clip = make_clip("clip-1", duration=10.0)
         video_file = tmp_path / "video.mp4"
@@ -172,9 +172,9 @@ class TestExtractClips:
         # footage past the window a beat cut may grow into (#2473), and with effects on what a
         # join shows of the shot on either side of its cut.
         _, kwargs = mock_extract.call_args
-        assert kwargs["start_time"] == start
+        assert kwargs["start_time"] == pytest.approx(start)
         # The shot itself still opens on the window.
-        assert result[0].input_seek == result[0].head_reach == 2.0 - start
+        assert result[0].input_seek == result[0].head_reach == pytest.approx(2.0 - start)
         assert kwargs["end_time"] == pytest.approx(end)
 
     def test_a_window_at_the_end_of_its_video_asks_for_no_footage_past_it(self, tmp_path):
@@ -209,13 +209,13 @@ class TestExtractClips:
         ("clip_duration", "segment_seconds", "effects", "reach"),
         [
             # The window ends with its video: frames a copy carries past it are not footage.
-            (7.0, 6.13, True, 0.0),
+            (7.0, 6.53, True, 0.0),
             # 0.05 s of source past the window, however long the segment says it runs.
             (7.05, 6.6, True, 0.05),
             # Footage to spare: the reach is the beat cut's own limit.
             (10.0, 5.6, False, 0.15),
-            # With effects on, a join shows a shot for up to a second more.
-            (10.0, 7.4, True, 1.15),
+            # With effects on, a join shows a shot for over a second more.
+            (10.0, 8.0, True, 1.6),
         ],
     )
     def test_a_segment_reaches_only_into_the_source_past_its_window(

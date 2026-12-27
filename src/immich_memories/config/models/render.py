@@ -43,6 +43,8 @@ ScaleMode = Literal["blur", "fit", "crop", "auto"]
 
 # How the film joins its shots (`processing.join_policy`). `none` always rendered
 # exactly as `cut`; it keeps loading, with a warning, until the next major release.
+# `blur` is no colour: cards lie over the pictures beside them and nothing fades to a colour.
+FadeColor = Literal["blur", "white", "black"]
 TransitionMode = Literal["smart", "crossfade", "cut", "dip"]
 _LEGACY_TRANSITIONS = {"none": "cut"}
 
@@ -351,11 +353,12 @@ class TitleScreenConfig(BaseModel):
     )
 
     # Visual style
-    fade_color: Literal["white", "black"] = Field(
-        default="white",
+    fade_color: FadeColor = Field(
+        default="blur",
         description=(
-            "The film's fade colour: its opening and closing fades, and every dip to colour "
-            "between shots"
+            "How the film goes in and out of its titles and cards: through a blur of its own "
+            "pictures, or by a fade to white or black. A film without effects fades to white "
+            "where this says blur"
         ),
     )
     style_mode: TitleStyleMode = Field(
@@ -403,6 +406,11 @@ class TitleScreenConfig(BaseModel):
                 "title_screens.map_move_max_seconds must be at least map_move_min_seconds"
             )
         return self
+
+    @property
+    def plain_fade_color(self) -> str:
+        """The colour a film without effects fades through: white unless black was asked for."""
+        return "black" if self.fade_color == "black" else "white"
 
 
 class PhotoConfig(BaseModel):

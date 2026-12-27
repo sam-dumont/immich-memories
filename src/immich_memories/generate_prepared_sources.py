@@ -75,7 +75,7 @@ SEGMENT_MARGINS_VERSION = "margin-sound-v2"
 # A video segment holds a little picture past its window, for a beat cut (#2473).
 SEGMENT_REACH_VERSION = "beat-reach-v1"
 # With effects on, enough of it for a drawn join too (`processing/join_spares.py`).
-JOIN_REACH_VERSION = "join-reach-both-sides-v1"
+JOIN_REACH_VERSION = "join-reach-both-sides-v2"
 
 # Config sections source preparation never reads. They are left out because several
 # carry credentials, addresses or storage paths, not because they were judged

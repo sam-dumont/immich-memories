@@ -223,6 +223,7 @@
       <label class={label}>{t('Opening and closing fade')}
         <select class={field} bind:value={fadeColor}>
           <option value="">{t('As configured')}</option>
+          <option value="blur">{t('Blur of the pictures')}</option>
           <option value="white">{t('White')}</option><option value="black">{t('Black')}</option>
         </select>
       </label>

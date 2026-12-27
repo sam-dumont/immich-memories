@@ -11,7 +11,7 @@ import signal
 import subprocess
 import tempfile
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Generator, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from threading import Event, Thread
@@ -394,9 +394,43 @@ def write_frames_to_ffmpeg(
             with watch.over(process):
                 _feed_frames(process.stdin, counted())
                 process.wait()
+        except BrokenPipeError as exc:
+            # The pipe only says the child is gone; what it printed says why.
+            reader.join(timeout=_THREAD_JOIN_SECONDS)
+            said = ffmpeg_error_excerpt(bytes(tail).decode(errors="replace"))
+            raise BrokenPipeError(exc.errno, f"FFmpeg stopped reading frames: {said}") from exc
         finally:
             reader.join(timeout=_THREAD_JOIN_SECONDS)
     return process.returncode, bytes(tail).decode(errors="replace").strip()
+
+
+def read_frames_from_ffmpeg(cmd: list[str], frame_bytes: int) -> Generator[bytes]:
+    """The raw frames FFmpeg writes to its stdout, one at a time.
+
+    Watched like the runs above: one that stands still is ended with `FFmpegStalled`. One that
+    fails, or that gives no frame at all, raises RuntimeError with what FFmpeg said.
+    """
+    tail = bytearray()
+    with _watched(cmd) as watch:
+        process = subprocess.Popen(  # noqa: S603
+            watch.cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE
+        )
+        assert process.stdout is not None
+        assert process.stderr is not None
+        reader = Thread(target=drain_stderr_tail, args=(process.stderr, tail), daemon=True)
+        reader.start()
+        try:
+            with watch.over(process):
+                while len(frame := process.stdout.read(frame_bytes)) == frame_bytes:
+                    yield frame
+                    watch.frames_fed += 1
+                process.wait()
+        finally:
+            reader.join(timeout=_THREAD_JOIN_SECONDS)
+        if process.returncode or not watch.frames_fed:
+            said = ffmpeg_error_excerpt(bytes(tail).decode(errors="replace"))
+            reason = ffmpeg_exit_reason(process.returncode)
+            raise RuntimeError(f"FFmpeg gave no frames to draw on ({reason}): {said}")
 
 
 @dataclass

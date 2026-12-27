@@ -71,6 +71,8 @@ def home_with_effects(tmp_path: Path, held_immich: FakeImmichServer, outbound_tr
         # WHY a named style: "auto" draws one by lot for every render, and a film is compared
         # with its re-render here.
         "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
+        # The title and the ending go through a blur of the pictures otherwise.
+        "IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR": "white",
     }
     return home_on(tmp_path / "home", held_immich, outbound_trap.env() | chosen)
 

@@ -311,7 +311,10 @@ class RenderingService:
             gradient_rotation=0.0 if has_content else (10.0 if animated_background else 0.0),
             color_pulse_amount=0.0 if has_content else (0.03 if animated_background else 0.0),
             vignette_pulse=0.0 if has_content else (0.05 if animated_background else 0.0),
-            vignette_strength=TEXT_VIGNETTE if has_content else 0.3,
+            # A film without white in its cards has none at the edges of its title either.
+            vignette_strength=(
+                0.0 if self.config.over_pictures else TEXT_VIGNETTE if has_content else 0.3
+            ),
             is_birthday=is_birthday,
             reverse_blur=is_ending,
         )
@@ -462,7 +465,7 @@ class RenderingService:
                 subtitle,
                 output_path,
                 config,
-                fade_from_white=True,
+                fade_from_white=not self.config.over_pictures,
                 fade_color=self.config.fade_color,
                 encoding_plan=encoding_plan,
             )
@@ -482,7 +485,7 @@ class RenderingService:
             duration=duration,
             fps=fps,
             animated_background=False,
-            fade_from_white=True,
+            fade_from_white=not self.config.over_pictures,
             fade_color=self.config.fade_color,
             encoding_plan=encoding_plan,
         )

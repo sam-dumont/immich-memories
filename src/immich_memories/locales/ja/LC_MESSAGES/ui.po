@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:22+0100\n"
+"POT-Creation-Date: 2026-12-27 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -141,7 +141,7 @@ msgstr "フォルダーを追加"
 msgid "Add a relationship"
 msgstr "関係を追加"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:60
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Add date overlay"
 msgstr "日付を表示"
 
@@ -202,7 +202,7 @@ msgstr "アルバム「{album}」、素材が {before} 件から {count} 件に�
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "アルバム「{album}」（{days} 日間の旅行）、素材が {before} 件から {count} 件に増加"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
+#: web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
 msgid "Album name"
 msgstr "アルバム名"
 
@@ -299,13 +299,13 @@ msgid "Anyone. Only pictures nothing held back: no detector flag, no private mom
 msgstr "誰でも。検出器の警告や私的な場面など、制限のない素材だけを使います。"
 
 #: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
-#: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
-#: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
+#: web/lib/RenderPanel.svelte:249 web/lib/RenderPanel.svelte:255 web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:267 web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:47
 #: web/routes/create/+page.svelte:597
 msgid "As configured"
 msgstr "設定どおり"
 
-#: web/lib/RenderPanel.svelte:234
+#: web/lib/RenderPanel.svelte:235
 msgid "As generate decides"
 msgstr "generate におまかせ"
 
@@ -327,11 +327,11 @@ msgstr "音声"
 msgid "Auto (match the mood)"
 msgstr "自動（雰囲気に合わせる）"
 
-#: web/lib/RenderPanel.svelte:242 web/lib/labels.ts:39
+#: web/lib/RenderPanel.svelte:243 web/lib/labels.ts:39
 msgid "Automatic"
 msgstr "自動"
 
-#: web/lib/RenderPanel.svelte:286
+#: web/lib/RenderPanel.svelte:287
 msgid "Automatic (as configured)"
 msgstr "自動（設定どおり）"
 
@@ -405,11 +405,15 @@ msgstr "誕生日（{age} 歳）、素材 {count} 件"
 msgid "Birthday to birthday"
 msgstr "誕生日から誕生日まで"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "Black"
 msgstr "黒"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:226
+msgid "Blur of the pictures"
+msgstr "写真のぼかし"
+
+#: web/lib/RenderPanel.svelte:267
 msgid "Blurred background"
 msgstr "ぼかした背景"
 
@@ -458,7 +462,7 @@ msgstr "キャプションのAPIキー"
 msgid "Caption base URL"
 msgstr "キャプションのベースURL"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:61
+#: web/lib/RenderPanel.svelte:273 web/lib/settingLabels.ts:61
 msgid "Caption clips with their place"
 msgstr "クリップに場所を表示"
 
@@ -721,11 +725,11 @@ msgstr "人物を読み込めませんでした。"
 msgid "Could not read {what} from Immich ({error}); that detector skipped"
 msgstr "Immich から「{what}」を読み込めませんでした（{error}）。この検出はスキップしました"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos around faces"
 msgstr "顔を中心に写真をトリミング"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos with faces, blur the rest"
 msgstr "顔のある写真はトリミング、他はぼかし"
 
@@ -1305,7 +1309,7 @@ msgstr "顔を検出しています"
 msgid "First names only"
 msgstr "名のみ"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:267
 msgid "Fit with bars"
 msgstr "帯を付けて収める"
 
@@ -1325,7 +1329,7 @@ msgstr "フォルダー"
 msgid "Forgotten. The next film of this day looks again."
 msgstr "消去しました。この日の次の動画で再検索します。"
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:72
+#: web/lib/RenderPanel.svelte:253 web/lib/settingLabels.ts:72
 msgid "Format"
 msgstr "形式"
 
@@ -1426,7 +1430,7 @@ msgstr "Immich のタイムラインで非表示: {n}"
 msgid "Hide the family tree"
 msgstr "家系図を隠す"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:261
 msgid "High"
 msgstr "高"
 
@@ -1606,7 +1610,7 @@ msgstr "別々のままにする"
 msgid "Keep downloaded videos"
 msgstr "ダウンロードした動画を保持"
 
-#: web/lib/RenderPanel.svelte:283
+#: web/lib/RenderPanel.svelte:284
 msgid "Keep original audio"
 msgstr "元の音声を残す"
 
@@ -1627,7 +1631,7 @@ msgstr "残された理由"
 msgid "Label"
 msgstr "ラベル"
 
-#: web/lib/RenderPanel.svelte:242
+#: web/lib/RenderPanel.svelte:243
 msgid "Landscape"
 msgstr "横向き"
 
@@ -1763,7 +1767,7 @@ msgstr "提案できる思い出をライブラリから探しています..."
 msgid "Looks linked to"
 msgstr "リンクしていそう"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Low"
 msgstr "低"
 
@@ -1815,7 +1819,7 @@ msgstr "Marqo ONNX URL"
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNXモデル"
 
-#: web/lib/RenderPanel.svelte:248
+#: web/lib/RenderPanel.svelte:249
 msgid "Match the sources"
 msgstr "元の解像度に合わせる"
 
@@ -1847,7 +1851,7 @@ msgstr "動画クリップの動きを計測中"
 msgid "Measuring the pictures"
 msgstr "素材の特徴を分析しています"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Medium"
 msgstr "中"
 
@@ -1961,7 +1965,7 @@ msgstr "母の日"
 msgid "Multi-Person"
 msgstr "複数の人物"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:282
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:283
 msgid "Music"
 msgstr "音楽"
 
@@ -1981,7 +1985,7 @@ msgstr "音楽サービスが失敗しました。次のサービスを試して
 msgid "Music upload quota (MB)"
 msgstr "音楽アップロード上限（MB）"
 
-#: web/lib/RenderPanel.svelte:315
+#: web/lib/RenderPanel.svelte:316
 msgid "Music volume:"
 msgstr "音楽の音量："
 
@@ -2144,7 +2148,7 @@ msgstr "月のムービーなし: 直近の終わった月にはすでにムー�
 msgid "No month film: the last completed month has no pictures"
 msgstr "月のムービーなし: 直近の終わった月に素材がありません"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:122
+#: web/lib/RenderPanel.svelte:288 web/lib/settingLabels.ts:122
 msgid "No music"
 msgstr "音楽なし"
 
@@ -2474,7 +2478,7 @@ msgstr "開始と終了のフェード"
 msgid "Order and timecodes from the saved cut."
 msgstr "保存済みの編集内容の順序とタイムコードです。"
 
-#: web/lib/RenderPanel.svelte:240
+#: web/lib/RenderPanel.svelte:241
 msgid "Orientation"
 msgstr "向き"
 
@@ -2651,7 +2655,7 @@ msgstr "候補の素材"
 msgid "Port"
 msgstr "ポート"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Portrait"
 msgstr "縦向き"
 
@@ -2716,7 +2720,7 @@ msgstr "プリセット"
 msgid "Preview"
 msgstr "プレビュー"
 
-#: web/lib/RenderPanel.svelte:294
+#: web/lib/RenderPanel.svelte:295
 msgid "Preview a track"
 msgstr "曲を試聴"
 
@@ -2728,7 +2732,7 @@ msgstr "この選択でプレビュー"
 msgid "Previous stages"
 msgstr "前のステージ"
 
-#: web/lib/RenderPanel.svelte:278
+#: web/lib/RenderPanel.svelte:279
 msgid "Privacy mode: blur every picture and scramble names"
 msgstr "プライバシーモード: すべての素材をぼかし、名前を隠します"
 
@@ -2756,7 +2760,7 @@ msgstr "公開URL"
 msgid "Put it back"
 msgstr "元に戻す"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:77
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:77
 msgid "Quality"
 msgstr "画質"
 
@@ -2862,7 +2866,7 @@ msgstr "{name} を外す"
 msgid "Removed"
 msgstr "外しました"
 
-#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:331
 msgid "Render"
 msgstr "レンダリングする"
 
@@ -2894,7 +2898,7 @@ msgstr "今すぐ再スキャン"
 msgid "Rescan the library"
 msgstr "ライブラリを再スキャン"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:73
+#: web/lib/RenderPanel.svelte:247 web/lib/settingLabels.ts:73
 msgid "Resolution"
 msgstr "解像度"
 
@@ -2995,7 +2999,7 @@ msgstr "保存"
 msgid "Save Config"
 msgstr "設定を保存"
 
-#: web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:331
 msgid "Save and render"
 msgstr "保存してレンダリング"
 
@@ -3069,7 +3073,7 @@ msgstr "保存しました。反映するには動画を再レンダリングし
 msgid "Scale mode"
 msgstr "スケールモード"
 
-#: web/lib/RenderPanel.svelte:264
+#: web/lib/RenderPanel.svelte:265
 msgid "Scaling Mode"
 msgstr "拡大縮小の方法"
 
@@ -3220,7 +3224,7 @@ msgstr "一部の素材は説明なしで編集されました。"
 msgid "Sort albums by"
 msgstr "アルバムの並べ替え"
 
-#: web/lib/RenderPanel.svelte:284
+#: web/lib/RenderPanel.svelte:285
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "動画とLive Photosに録音された音声です。オフにすると音楽のみになり、「音楽なし」も選ぶと無音になります。"
 
@@ -3256,7 +3260,7 @@ msgstr "スポーツ"
 msgid "Spring"
 msgstr "春"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Square"
 msgstr "正方形"
 
@@ -3308,7 +3312,7 @@ msgstr "構造化出力"
 msgid "Style mode"
 msgstr "スタイルモード"
 
-#: web/lib/RenderPanel.svelte:230
+#: web/lib/RenderPanel.svelte:231
 msgid "Subtitle"
 msgstr "サブタイトル"
 
@@ -3428,7 +3432,7 @@ msgstr "編集を開始できませんでした。"
 msgid "The cut is ready."
 msgstr "編集結果の準備ができました。"
 
-#: web/lib/RenderPanel.svelte:236
+#: web/lib/RenderPanel.svelte:237
 msgid "The dates and places, never a model"
 msgstr "日付と場所のみ、モデルは使いません"
 
@@ -3516,7 +3520,7 @@ msgid ""
 "part of the sentence became and how many pictures fit, and films nothing."
 msgstr "モデルが、準備済みのライブラリをもとにリクエストを解釈します。まずプレビューで、文章の各部分がどう解釈されたか、条件に合う素材がどれだけあるかを確認してください。この段階ではムービーは作りません。"
 
-#: web/lib/RenderPanel.svelte:235
+#: web/lib/RenderPanel.svelte:236
 msgid "The model, when one is configured"
 msgstr "設定されている場合はモデル"
 
@@ -3532,7 +3536,7 @@ msgstr "人物レジストリ: 誰が身近か、その役割、互いの関係�
 msgid "The picture it replaced"
 msgstr "置き換えられた素材"
 
-#: web/lib/RenderPanel.svelte:275
+#: web/lib/RenderPanel.svelte:276
 msgid ""
 "The place is Immich's. With geocoding on (Settings, network), it names the district in the "
 "film's language, through the public Nominatim or network.geocoding_url."
@@ -3548,7 +3552,7 @@ msgstr "候補の素材"
 msgid "The preview could not start."
 msgstr "プレビューを開始できませんでした。"
 
-#: web/lib/RenderPanel.svelte:288
+#: web/lib/RenderPanel.svelte:289
 msgid "The previewed track"
 msgstr "試聴した曲"
 
@@ -3670,7 +3674,7 @@ msgstr "時間はまだ不明"
 msgid "Timeout (seconds)"
 msgstr "タイムアウト（秒）"
 
-#: web/lib/RenderPanel.svelte:229
+#: web/lib/RenderPanel.svelte:230
 msgid "Title (decided as generate decides when empty)"
 msgstr "タイトル（空欄の場合は `generate` が決定）"
 
@@ -3796,7 +3800,7 @@ msgstr "アップデート"
 msgid "Upgrading guide"
 msgstr "アップグレードガイド"
 
-#: web/lib/RenderPanel.svelte:297
+#: web/lib/RenderPanel.svelte:298
 msgid "Upload a track"
 msgstr "曲をアップロード"
 
@@ -3812,7 +3816,7 @@ msgstr "アップロードできるか確認できませんでした。映像の
 msgid "Upload film"
 msgstr "動画をアップロード"
 
-#: web/lib/RenderPanel.svelte:322
+#: web/lib/RenderPanel.svelte:323
 msgid "Upload the film to Immich"
 msgstr "ムービーを Immich にアップロード"
 
@@ -3853,7 +3857,7 @@ msgstr "このフォルダーを使う"
 msgid "Use this picture instead"
 msgstr "代わりにこの素材を使う"
 
-#: web/lib/RenderPanel.svelte:307
+#: web/lib/RenderPanel.svelte:308
 msgid "Use this track"
 msgstr "この曲を使う"
 
@@ -3987,7 +3991,7 @@ msgstr "どこ"
 msgid "Where it was found"
 msgstr "見つかった場所"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "White"
 msgstr "白"
 
@@ -4003,7 +4007,7 @@ msgstr "誰が誰か、その役割と関係です。"
 msgid "Who may see it"
 msgstr "公開範囲"
 
-#: web/lib/RenderPanel.svelte:232
+#: web/lib/RenderPanel.svelte:233
 msgid "Who names the film"
 msgstr "ムービーのタイトルの決め方"
 
@@ -4099,7 +4103,7 @@ msgstr "最新の状態です。"
 msgid "Your first film needs these model files. Nothing downloads until you press the button."
 msgstr "最初のムービーにはこれらのモデルファイルが必要です。ボタンを押すまでダウンロードは始まりません。"
 
-#: web/lib/RenderPanel.svelte:328
+#: web/lib/RenderPanel.svelte:329
 msgid ""
 "Your latest changes are in no revision yet. Rendering saves them as a new revision first, so "
 "the film has them."
@@ -4880,3 +4884,4 @@ msgstr "この段階、残り約 {amount}"
 #: web/lib/EmptyCutNote.svelte:32
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "「長さと素材」の「転送・ダウンロードされたメディアを許可」で残せます。"
+

@@ -37,6 +37,9 @@ FADE = "fade"
 LONG_FADE = "long_fade"
 DIP = "dip"
 
+# The shares of a card between which the first picture's blur turns into the second one's.
+PICTURES_CHANGE = (0.30, 0.68)
+
 # How many transition lengths each kind takes from the shot on either side of it.
 _EDGE_LENGTHS = {FADE: 1, LONG_FADE: 2, DIP: 1}
 # How many of those the two shots share. A dip's halves follow each other.

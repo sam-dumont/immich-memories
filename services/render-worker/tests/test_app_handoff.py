@@ -252,8 +252,10 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
         expected_locale = resolve_film_locale(params.config.title_screens.locale)
         received, _ = round_trip(params, tmp_path)
 
+    # A worker can't draw the blur of the pictures: it is told the colour that stands in for it.
+    assert params.config.title_screens.fade_color == "blur"
     expected_title_screens = params.config.title_screens.model_copy(
-        update={"locale": expected_locale}
+        update={"locale": expected_locale, "fade_color": "white"}
     )
     assert received.config.title_screens == expected_title_screens
     assert received.config.network.map_tiles

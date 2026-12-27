@@ -116,7 +116,11 @@ _LABELS: dict[str, dict[str, str]] = {
     "llm.batch": {"off": "Off", "auto": "Automatic"},
     "ace_step.mode": {"lib": "Library (runs here)", "api": "API (a server)"},
     "title_screens.locale": _LOCALES,
-    "title_screens.fade_color": {"white": "White", "black": "Black"},
+    "title_screens.fade_color": {
+        "blur": "Blur of the pictures",
+        "white": "White",
+        "black": "Black",
+    },
     "title_screens.style_mode": {
         "auto": "Automatic",
         "random": "Random",

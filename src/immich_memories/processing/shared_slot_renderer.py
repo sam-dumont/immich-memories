@@ -303,6 +303,7 @@ def render_shared_slot(
     entrance: str = "none",
     *,
     seconds: float | None = None,
+    there: bool = False,
 ) -> AssemblyClip:
     """One shot showing ``cells`` side by side (or stacked): the longest of them in place,
     with the cells' way in and out added around it, and long enough to look at each of
@@ -310,7 +311,8 @@ def render_shared_slot(
 
     ``joins`` are the seconds the film's joins before and after the slot overlap it;
     ``entrance`` is how its cells come in (`slot_timing.ENTRANCES`). ``seconds`` is the
-    length the music's beat gave the slot: its cells hold for what that adds.
+    length the music's beat gave the slot: its cells hold for what that adds. ``there``
+    has them in place from the first frame to the last.
     """
     from immich_memories.processing.streaming_frame_decoder import HardwareDecodeFailed
 
@@ -320,7 +322,7 @@ def render_shared_slot(
     frames_total = (
         max(1, round(timing.seconds * fps)) if seconds is None else int(seconds * fps + 1e-6)
     )
-    timing = replace(timing, seconds=frames_total / fps)
+    timing = replace(timing, seconds=frames_total / fps, there=there)
     first = cells[0]
     picture = work_dir / f"{first.asset_id}_shared_picture.mp4"
     try:
@@ -442,6 +444,7 @@ def compose_shared_slots(
         after = groups[number + 1][0] if number + 1 < len(groups) else None
         joins = _join_overlaps(group, before, after, settings)
         entrance = entrance_of[group[0].asset_id]
+        there = settings.soft_look is not None
         try:
             composed.append(
                 render_shared_slot(
@@ -453,9 +456,14 @@ def compose_shared_slots(
                     work_dir,
                     joins,
                     entrance,
+                    there=there,
                 )
             )
-            logger.info("A shared slot of %d shots comes in with %s", len(group), entrance)
+            logger.info(
+                "A shared slot of %d shots comes in with %s",
+                len(group),
+                "its join" if there else entrance,
+            )
         except _SLOT_ERRORS as exc:
             logger.warning("A shared slot plays its shots one by one: %s", exc)
             composed.extend(group)

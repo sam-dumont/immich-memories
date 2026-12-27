@@ -1,5 +1,7 @@
 """What a shared slot shows behind its cells, and how it moves (#2468)."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -53,6 +55,22 @@ def test_the_way_in_is_slow_under_the_join_and_speeds_up_once_it_is_over():
     assert speed(0.5) > speed(0.3) > speed(0.1)
     assert speed(0.55) > speed(0.8) > speed(1.05)
     assert timing.progress(1.1) == 1.0 and speed(1.0995) < 0.05
+
+
+@pytest.mark.parametrize("entrance", ENTRANCES)
+@pytest.mark.parametrize("opening", [0.0, 0.5])
+def test_cells_that_come_with_their_join_never_move_and_last_as_long(entrance, opening):
+    moving = _timing(opening=opening, closing=opening, entrance=entrance)
+    there = replace(moving, there=True)
+
+    poses = [cell_pose(n, t / 30, there) for n in (0, 1) for t in range(round(4.0 * 30))]
+
+    assert {(pose.opacity, pose.away) for pose in poses} == {(1.0, (0.0, 0.0))}
+    assert (there.seconds, there.regions, there.lead) == (
+        moving.seconds,
+        moving.regions,
+        moving.lead,
+    )
 
 
 def test_the_way_out_is_the_way_in_reversed():

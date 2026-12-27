@@ -31,3 +31,15 @@ def test_configured_fade_survives_generation_settings(color, tmp_path):
     settings = build_title_settings(params, config, [])
     assert settings is not None
     assert settings.fade_color == color
+
+
+@pytest.mark.parametrize("where", ["file", "database"])
+def test_a_colour_somebody_set_outlives_the_new_default(where, tmp_path):
+    """A stored `white` stays white, even though it was the default when it was saved."""
+    from immich_memories.config import Config
+
+    path = tmp_path / "config.yaml"
+    path.write_text("title_screens:\n  fade_color: white\n" if where == "file" else "")
+    stored = {"title_screens.fade_color": "white"} if where == "database" else {}
+
+    assert Config.from_yaml(path, stored=stored).title_screens.fade_color == "white"

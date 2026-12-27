@@ -74,18 +74,20 @@ and files you named with `--output` are shown as they are.
 
 ## Opening and closing fades
 
-Choose **Opening and closing fade** under **Render**: white, black, or **As configured**. This changes the fade at both ends of the title sequence for this film. Title screens must be enabled.
+Choose **Opening and closing fade** under **Render**: **Blur of the pictures**, white, black, or **As configured**. This changes how this film goes in and out of its title, its cards and its ending. Title screens must be enabled.
+
+**Blur of the pictures** is the default. The title lies over the first picture, which comes into focus as the words go. A month, year or place card lies over the shots on either side of it: the one before goes out of focus while the words come up, and the one after comes into focus as they go. A photo keeps moving at its own speed behind the card. The words stand still, in the heaviest weight of the title font. The last picture plays on, sharp for a moment, then goes out of focus and a little darker until the film ends. No white, no black. It is one of the film's effects, which are off unless you set `effects.enabled: true`. Without them, for a cut made without them, and on a [render worker](../run/reference/rendering.md), the film fades to white instead.
 
 Set the default in **Settings → title screens → fade_color**, or in your configuration:
 
 ```yaml
 title_screens:
-  fade_color: black  # white is the default
+  fade_color: black  # blur is the default
 ```
 
 For one CLI render, add `--fade-color black` to `generate` or `runs render`. The override leaves your saved default alone.
 
-The same colour is the one a film dips through between shots: see [How shots join](#how-shots-join).
+A colour you choose is also the one a film dips through between shots: see [How shots join](#how-shots-join).
 
 ## How shots join
 
@@ -94,9 +96,11 @@ The same colour is the one a film dips through between shots: see [How shots joi
 - two shots of one moment (taken within 10 minutes and 2 km of each other) are cut together;
 - a new moment the same day fades in over the transition length (0.5 s by default);
 - a new day fades in over twice that;
-- a month or year divider, a location card or a map move gets a dip: the shot before it goes to the fade colour, the card comes up out of it, and the same on the way out. When the next shot is a pair or three shots side by side, the card fades into them instead.
+- a month or year divider, a location card or a map move gets a dip: the shot before it goes out of focus (or to the fade colour), the card comes up out of it, and the same on the way out. When the next shot is a pair or three shots side by side, the card fades into them instead.
 
-The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
+The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. With effects on, two shots that both show a face never fade into each other: they cut in the middle of that fade, so the film keeps its length and its beat.
+
+The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
 
 A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
 
@@ -109,7 +113,7 @@ Effects are off unless you set `effects.enabled: true`. With them on and no tran
 - **a shape**: the next photo opens out of a rounded shape, edged in its own colours;
 - **a small picture**: the next photo comes in small and slightly tilted in a corner free of faces, then grows to fill the screen.
 
-They stay rare: about one every 18 seconds, at most three of a kind in a film, and never one of the last three kinds again. A swing or a dive needs two bright shots with something going on in them, which the app reads from their captions: on the `basic` tier, which has none, a film gets shapes and small pictures only. A shape opens on a sharp photo. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut.
+They stay rare: about one every 18 seconds, at most three of a kind in a film, and never one of the last three kinds again. A swing or a dive needs two bright shots with something going on in them, which the app reads from their captions: on the `basic` tier, which has none, a film gets shapes and small pictures only. A shape opens on a sharp photo. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut. A month, year or place card always comes in and goes out through the blur of the shots beside it.
 
 A join takes no time. The film's length, its sound and its beat stay the same: both shots play on under it for up to a second and a half. The sides, the angles, the spot a dive goes into and the shapes change from one join to the next, and the same film made again has the same joins. They draw on any processor.
 
@@ -161,7 +165,8 @@ The [style and font reference](../reference/output-rendering.md#styles) lists th
 
 On a CPU or NAS, title cards keep the font, layout and palette. FFmpeg slides, scales and fades
 the text over a still background; the text is drawn once. Moving backgrounds, bokeh, animated
-deblur and separate title/subtitle timing still need a rendering GPU.
+deblur and separate title/subtitle timing still need a rendering GPU. With effects on, titles and
+cards over the blur of the pictures look the same on every machine.
 
 ## Date and place captions
 

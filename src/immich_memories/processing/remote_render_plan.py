@@ -45,7 +45,9 @@ def build_render_request(params: GenerationParams) -> dict:
     # The worker never resolves "auto" itself, so the host's language is
     # decided here, before the plan leaves this process.
     titles = params.config.title_screens.model_dump() | {
-        "locale": resolve_film_locale(params.config.title_screens.locale)
+        "locale": resolve_film_locale(params.config.title_screens.locale),
+        # A worker draws no effects, and one of an older version knows only colours.
+        "fade_color": params.config.title_screens.plain_fade_color,
     }
     return {
         "version": 1,

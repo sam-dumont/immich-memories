@@ -15,12 +15,18 @@ from typing import TYPE_CHECKING, Protocol
 import cv2
 import numpy as np
 
+from immich_memories.ending_timing import smooth
 from immich_memories.processing.hdr_utilities import WHITE_10BIT
+from immich_memories.processing.soft_focus import SoftFocus
+from immich_memories.processing.soft_look import BLUR
 
 if TYPE_CHECKING:
     from immich_memories.processing.drawn_joins import PlayedJoin
 
 logger = logging.getLogger(__name__)
+
+# Out of a blurred dip, the shot before is gone by this share of the way.
+_BLURS_MEET_BY = 0.6
 
 
 def blend_crossfade(
@@ -141,8 +147,12 @@ def _log_short_fade(missing: dict[str, int], said: dict[str, str | None], fade_f
 _Mix = Callable[[np.ndarray, np.ndarray, int, np.ndarray], np.ndarray]
 
 
-def _faded(count: int) -> _Mix:
+def _faded(count: int, straight: bool) -> _Mix:
+    """A fade's frames: the two mixed, or one of them whole when the fade is a straight cut."""
+
     def frame(before: np.ndarray, after: np.ndarray, index: int, out: np.ndarray) -> np.ndarray:
+        if straight:
+            return before if 2 * index < count else after
         blend_crossfade(before, after, (index + 1) / count, out=out)
         return out
 
@@ -203,6 +213,9 @@ class FrameBlender:
         # The frame an underrun holds: still intact, since frames are written synchronously.
         self._last_written: np.ndarray | None = None
         self._last_preview_time = 0.0
+        self._focus = SoftFocus(width, height, semi_planar)
+        # The blur a dip ended on, which the next one starts from.
+        self._left_on: np.ndarray | None = None
 
     @property
     def frames_written(self) -> int:
@@ -230,9 +243,13 @@ class FrameBlender:
         active_iter: Iterator[np.ndarray],
         next_iter: Iterator[np.ndarray],
         fade_frames: int,
+        *,
+        straight: bool = False,
     ) -> None:
-        """Blend `fade_frames` from two clips and write the result to the sink."""
-        self._emit_both(active_iter, next_iter, fade_frames, _faded(fade_frames))
+        """Blend `fade_frames` from two clips and write the result to the sink.
+
+        A `straight` one cuts from one to the other in the middle instead."""
+        self._emit_both(active_iter, next_iter, fade_frames, _faded(fade_frames, straight))
 
     def emit_join(
         self, active_iter: Iterator[np.ndarray], next_iter: Iterator[np.ndarray], join: PlayedJoin
@@ -288,7 +305,10 @@ class FrameBlender:
 
         Falling, the clip goes from itself to the colour; rising, from the colour to
         itself. A clip that runs out is held on its last frame, as in `emit_body`.
+        Where the colour is `blur`, the clip goes out of focus instead, and the next one
+        comes into focus from that same blur.
         """
+        left_on, self._left_on = self._left_on, None
         color: np.ndarray | None = None
         for index in range(max(count, 0)):
             frame, why = _next_frame(frames)
@@ -299,13 +319,30 @@ class FrameBlender:
                     clip,
                 )
                 return
+            share = (index + 1) / count
+            if self._dip_color == BLUR:
+                self._write_soft(frame, share, left_on if rising else None, rising=rising)
+                if not rising and index + 1 == count:
+                    self._left_on = self._blend_buf.copy()
+                continue
             if color is None:
                 color = solid_frame(frame, self._dip_color, self._transfer, self._semi_planar)
                 _, self._blend_buf = _match_blend_bufs(frame, self._blend_buf, self._semi_planar)
-            share = (index + 1) / count
             alpha = 1.0 - share if rising else share
             blend_crossfade(frame, color, alpha, out=self._blend_buf)
             self._write(self._blend_buf)
+
+    def _write_soft(
+        self, frame: np.ndarray, share: float, left_on: np.ndarray | None, *, rising: bool
+    ) -> None:
+        if self._blend_buf.shape != frame.shape or self._blend_buf.dtype != frame.dtype:
+            self._blend_buf = np.empty_like(frame)
+        soft = smooth(1.0 - share if rising else share)
+        self._focus.soften(frame, soft, self._blend_buf)
+        arrived = smooth(share / _BLURS_MEET_BY)
+        if left_on is not None and left_on.shape == frame.shape and arrived < 1.0:
+            blend_crossfade(left_on, self._blend_buf, arrived, out=self._blend_buf)
+        self._write(self._blend_buf)
 
     def _write(self, frame: np.ndarray) -> None:
         self._sink.write_frame(frame)

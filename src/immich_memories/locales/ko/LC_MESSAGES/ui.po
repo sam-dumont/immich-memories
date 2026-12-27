@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:22+0100\n"
+"POT-Creation-Date: 2026-12-27 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ko\n"
@@ -139,7 +139,7 @@ msgstr "폴더 추가"
 msgid "Add a relationship"
 msgstr "관계 추가"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:60
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Add date overlay"
 msgstr "날짜 표시"
 
@@ -200,7 +200,7 @@ msgstr "앨범 ‘{album}’, 소재가 {before}개에서 {count}개로 늘어�
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "앨범 ‘{album}’, {days}일간의 여행, 소재가 {before}개에서 {count}개로 늘어남"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
+#: web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
 msgid "Album name"
 msgstr "앨범 이름"
 
@@ -297,13 +297,13 @@ msgid "Anyone. Only pictures nothing held back: no detector flag, no private mom
 msgstr "누구나. 감지기 표시나 사적인 순간 등 제한이 없는 소재만 사용합니다."
 
 #: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
-#: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
-#: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
+#: web/lib/RenderPanel.svelte:249 web/lib/RenderPanel.svelte:255 web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:267 web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:47
 #: web/routes/create/+page.svelte:597
 msgid "As configured"
 msgstr "설정대로"
 
-#: web/lib/RenderPanel.svelte:234
+#: web/lib/RenderPanel.svelte:235
 msgid "As generate decides"
 msgstr "generate가 결정"
 
@@ -325,11 +325,11 @@ msgstr "오디오"
 msgid "Auto (match the mood)"
 msgstr "자동(영상 분위기에 맞게)"
 
-#: web/lib/RenderPanel.svelte:242 web/lib/labels.ts:39
+#: web/lib/RenderPanel.svelte:243 web/lib/labels.ts:39
 msgid "Automatic"
 msgstr "자동"
 
-#: web/lib/RenderPanel.svelte:286
+#: web/lib/RenderPanel.svelte:287
 msgid "Automatic (as configured)"
 msgstr "자동(설정대로)"
 
@@ -403,11 +403,15 @@ msgstr "생일({age}세), 소재 {count}개"
 msgid "Birthday to birthday"
 msgstr "생일부터 생일까지"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "Black"
 msgstr "검은색"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:226
+msgid "Blur of the pictures"
+msgstr "사진 흐림 효과"
+
+#: web/lib/RenderPanel.svelte:267
 msgid "Blurred background"
 msgstr "흐린 배경"
 
@@ -456,7 +460,7 @@ msgstr "캡션 API 키"
 msgid "Caption base URL"
 msgstr "캡션 기본 URL"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:61
+#: web/lib/RenderPanel.svelte:273 web/lib/settingLabels.ts:61
 msgid "Caption clips with their place"
 msgstr "클립에 장소 표시"
 
@@ -719,11 +723,11 @@ msgstr "인물을 불러오지 못했습니다."
 msgid "Could not read {what} from Immich ({error}); that detector skipped"
 msgstr "Immich에서 ‘{what}’을(를) 읽지 못했습니다({error}). 해당 감지를 건너뛰었습니다"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos around faces"
 msgstr "얼굴을 중심으로 사진 자르기"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos with faces, blur the rest"
 msgstr "얼굴이 있는 사진은 자르고 나머지는 흐리게"
 
@@ -1309,7 +1313,7 @@ msgstr "얼굴을 찾는 중"
 msgid "First names only"
 msgstr "이름만 사용"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:267
 msgid "Fit with bars"
 msgstr "여백을 두고 맞춤"
 
@@ -1329,7 +1333,7 @@ msgstr "폴더"
 msgid "Forgotten. The next film of this day looks again."
 msgstr "지웠습니다. 이날의 다음 영상에서 다시 검색합니다."
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:72
+#: web/lib/RenderPanel.svelte:253 web/lib/settingLabels.ts:72
 msgid "Format"
 msgstr "형식"
 
@@ -1430,7 +1434,7 @@ msgstr "Immich 타임라인에서 숨김: {n}"
 msgid "Hide the family tree"
 msgstr "가계도 숨기기"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:261
 msgid "High"
 msgstr "높음"
 
@@ -1609,7 +1613,7 @@ msgstr "따로 두기"
 msgid "Keep downloaded videos"
 msgstr "다운로드한 동영상 보관"
 
-#: web/lib/RenderPanel.svelte:283
+#: web/lib/RenderPanel.svelte:284
 msgid "Keep original audio"
 msgstr "원본 오디오 유지"
 
@@ -1630,7 +1634,7 @@ msgstr "유지한 이유"
 msgid "Label"
 msgstr "레이블"
 
-#: web/lib/RenderPanel.svelte:242
+#: web/lib/RenderPanel.svelte:243
 msgid "Landscape"
 msgstr "가로"
 
@@ -1766,7 +1770,7 @@ msgstr "라이브러리에서 추천할 추억을 찾는 중..."
 msgid "Looks linked to"
 msgstr "연결된 것 같은 상대"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Low"
 msgstr "낮음"
 
@@ -1818,7 +1822,7 @@ msgstr "Marqo ONNX URL"
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX 모델"
 
-#: web/lib/RenderPanel.svelte:248
+#: web/lib/RenderPanel.svelte:249
 msgid "Match the sources"
 msgstr "원본 해상도에 맞춤"
 
@@ -1850,7 +1854,7 @@ msgstr "동영상 클립의 움직임 측정 중"
 msgid "Measuring the pictures"
 msgstr "소재의 특성을 분석하는 중"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Medium"
 msgstr "중간"
 
@@ -1964,7 +1968,7 @@ msgstr "어머니날"
 msgid "Multi-Person"
 msgstr "여러 인물"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:282
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:283
 msgid "Music"
 msgstr "음악"
 
@@ -1984,7 +1988,7 @@ msgstr "음악 서비스 실패. 다음 서비스를 시도하는 중"
 msgid "Music upload quota (MB)"
 msgstr "음악 업로드 한도(MB)"
 
-#: web/lib/RenderPanel.svelte:315
+#: web/lib/RenderPanel.svelte:316
 msgid "Music volume:"
 msgstr "음악 음량:"
 
@@ -2147,7 +2151,7 @@ msgstr "월간 영상 없음: 마지막으로 끝난 달에 이미 영상이 있
 msgid "No month film: the last completed month has no pictures"
 msgstr "월간 영상 없음: 마지막으로 끝난 달에 소재가 없습니다"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:122
+#: web/lib/RenderPanel.svelte:288 web/lib/settingLabels.ts:122
 msgid "No music"
 msgstr "음악 없음"
 
@@ -2477,7 +2481,7 @@ msgstr "시작 및 종료 페이드"
 msgid "Order and timecodes from the saved cut."
 msgstr "저장된 편집본의 순서와 타임코드입니다."
 
-#: web/lib/RenderPanel.svelte:240
+#: web/lib/RenderPanel.svelte:241
 msgid "Orientation"
 msgstr "방향"
 
@@ -2654,7 +2658,7 @@ msgstr "후보 소재"
 msgid "Port"
 msgstr "포트"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Portrait"
 msgstr "세로"
 
@@ -2719,7 +2723,7 @@ msgstr "프리셋"
 msgid "Preview"
 msgstr "미리보기"
 
-#: web/lib/RenderPanel.svelte:294
+#: web/lib/RenderPanel.svelte:295
 msgid "Preview a track"
 msgstr "트랙 미리듣기"
 
@@ -2731,7 +2735,7 @@ msgstr "이 선택으로 미리보기"
 msgid "Previous stages"
 msgstr "이전 단계"
 
-#: web/lib/RenderPanel.svelte:278
+#: web/lib/RenderPanel.svelte:279
 msgid "Privacy mode: blur every picture and scramble names"
 msgstr "개인정보 보호 모드: 모든 소재를 흐리게 하고 이름을 가립니다"
 
@@ -2759,7 +2763,7 @@ msgstr "공개 URL"
 msgid "Put it back"
 msgstr "되돌리기"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:77
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:77
 msgid "Quality"
 msgstr "화질"
 
@@ -2865,7 +2869,7 @@ msgstr "{name} 제거"
 msgid "Removed"
 msgstr "뺌"
 
-#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:331
 msgid "Render"
 msgstr "렌더링"
 
@@ -2897,7 +2901,7 @@ msgstr "지금 다시 스캔"
 msgid "Rescan the library"
 msgstr "라이브러리 다시 스캔"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:73
+#: web/lib/RenderPanel.svelte:247 web/lib/settingLabels.ts:73
 msgid "Resolution"
 msgstr "해상도"
 
@@ -2998,7 +3002,7 @@ msgstr "저장"
 msgid "Save Config"
 msgstr "설정 저장"
 
-#: web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:331
 msgid "Save and render"
 msgstr "저장하고 렌더링"
 
@@ -3072,7 +3076,7 @@ msgstr "저장했습니다. 사용하려면 영상을 다시 렌더링하세요.
 msgid "Scale mode"
 msgstr "스케일 모드"
 
-#: web/lib/RenderPanel.svelte:264
+#: web/lib/RenderPanel.svelte:265
 msgid "Scaling Mode"
 msgstr "크기 조절 방식"
 
@@ -3223,7 +3227,7 @@ msgstr "일부 소재는 설명 없이 편집되었습니다."
 msgid "Sort albums by"
 msgstr "앨범 정렬 기준"
 
-#: web/lib/RenderPanel.svelte:284
+#: web/lib/RenderPanel.svelte:285
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr "동영상과 Live Photos에 녹음된 소리입니다. 끄면 음악만 재생되며, 음악 없음도 선택하면 무음이 됩니다."
 
@@ -3259,7 +3263,7 @@ msgstr "운동"
 msgid "Spring"
 msgstr "봄"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Square"
 msgstr "정사각형"
 
@@ -3311,7 +3315,7 @@ msgstr "구조화된 출력"
 msgid "Style mode"
 msgstr "스타일 모드"
 
-#: web/lib/RenderPanel.svelte:230
+#: web/lib/RenderPanel.svelte:231
 msgid "Subtitle"
 msgstr "부제목"
 
@@ -3431,7 +3435,7 @@ msgstr "편집을 시작할 수 없습니다."
 msgid "The cut is ready."
 msgstr "편집본이 준비되었습니다."
 
-#: web/lib/RenderPanel.svelte:236
+#: web/lib/RenderPanel.svelte:237
 msgid "The dates and places, never a model"
 msgstr "날짜와 장소만, 모델은 사용하지 않음"
 
@@ -3521,7 +3525,7 @@ msgstr ""
 "모델이 준비된 라이브러리를 바탕으로 요청을 이해합니다. 먼저 미리보기에서 문장의 각 부분을 어떻게 이해했는지, 맞는 소재가 얼마나 있는지 확인하세요. 이 단계에서는 "
 "영상을 만들지 않습니다."
 
-#: web/lib/RenderPanel.svelte:235
+#: web/lib/RenderPanel.svelte:236
 msgid "The model, when one is configured"
 msgstr "설정된 경우 모델"
 
@@ -3537,7 +3541,7 @@ msgstr "인물 레지스트리: 누가 가까운지, 역할, 서로의 관계."
 msgid "The picture it replaced"
 msgstr "대체된 소재"
 
-#: web/lib/RenderPanel.svelte:275
+#: web/lib/RenderPanel.svelte:276
 msgid ""
 "The place is Immich's. With geocoding on (Settings, network), it names the district in the "
 "film's language, through the public Nominatim or network.geocoding_url."
@@ -3553,7 +3557,7 @@ msgstr "후보 소재"
 msgid "The preview could not start."
 msgstr "미리보기를 시작할 수 없습니다."
 
-#: web/lib/RenderPanel.svelte:288
+#: web/lib/RenderPanel.svelte:289
 msgid "The previewed track"
 msgstr "미리 들은 트랙"
 
@@ -3675,7 +3679,7 @@ msgstr "시간을 아직 알 수 없음"
 msgid "Timeout (seconds)"
 msgstr "제한 시간(초)"
 
-#: web/lib/RenderPanel.svelte:229
+#: web/lib/RenderPanel.svelte:230
 msgid "Title (decided as generate decides when empty)"
 msgstr "제목(비워두면 generate가 결정)"
 
@@ -3801,7 +3805,7 @@ msgstr "업데이트"
 msgid "Upgrading guide"
 msgstr "업그레이드 가이드"
 
-#: web/lib/RenderPanel.svelte:297
+#: web/lib/RenderPanel.svelte:298
 msgid "Upload a track"
 msgstr "트랙 업로드"
 
@@ -3817,7 +3821,7 @@ msgstr "업로드할 수 있는지 확인하지 못했습니다. 영화는 여�
 msgid "Upload film"
 msgstr "영상 업로드"
 
-#: web/lib/RenderPanel.svelte:322
+#: web/lib/RenderPanel.svelte:323
 msgid "Upload the film to Immich"
 msgstr "영상을 Immich에 업로드"
 
@@ -3858,7 +3862,7 @@ msgstr "이 폴더 사용"
 msgid "Use this picture instead"
 msgstr "대신 이 소재 사용"
 
-#: web/lib/RenderPanel.svelte:307
+#: web/lib/RenderPanel.svelte:308
 msgid "Use this track"
 msgstr "이 트랙 사용"
 
@@ -3992,7 +3996,7 @@ msgstr "어디"
 msgid "Where it was found"
 msgstr "찾은 곳"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "White"
 msgstr "흰색"
 
@@ -4008,7 +4012,7 @@ msgstr "누가 누구인지, 역할과 관계입니다."
 msgid "Who may see it"
 msgstr "볼 수 있는 사람"
 
-#: web/lib/RenderPanel.svelte:232
+#: web/lib/RenderPanel.svelte:233
 msgid "Who names the film"
 msgstr "영상 제목을 정하는 방식"
 
@@ -4104,7 +4108,7 @@ msgstr "최신 버전입니다."
 msgid "Your first film needs these model files. Nothing downloads until you press the button."
 msgstr "첫 영상을 만들려면 이 모델 파일이 필요합니다. 버튼을 누르기 전에는 다운로드하지 않습니다."
 
-#: web/lib/RenderPanel.svelte:328
+#: web/lib/RenderPanel.svelte:329
 msgid ""
 "Your latest changes are in no revision yet. Rendering saves them as a new revision first, so "
 "the film has them."
@@ -4885,3 +4889,4 @@ msgstr "이 단계에 약 {amount} 남음"
 #: web/lib/EmptyCutNote.svelte:32
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "'길이와 소재'의 '전달되거나 다운로드된 미디어 허용'을 켜면 남습니다."
+

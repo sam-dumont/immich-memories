@@ -24,6 +24,9 @@ Every cell of a slot moves on the same frames, with the same curve, computed for
 frame. Each slot comes in one of `ENTRANCES`, picked per slot from the cut itself
 (`slot_entrances`): the same cut always gets the same ones, and two slots in a row never
 share one.
+
+In a film with effects the joins do all of this: its cells are `there` from the slot's first
+frame to its last, and only its length still counts the ways in and out.
 """
 
 from __future__ import annotations
@@ -114,6 +117,7 @@ class SlotTiming:
     opening: float = 0.0
     closing: float = 0.0
     entrance: str = "none"
+    there: bool = False
 
     @classmethod
     def around(
@@ -168,6 +172,8 @@ class SlotTiming:
 
     def progress(self, t: float) -> float:
         """How far in the cells are at ``t``: 0 out, 1 in place."""
+        if self.there:
+            return 1.0
         return min(self.way_in.progress(t), self.way_out.progress(self.seconds - t))
 
 

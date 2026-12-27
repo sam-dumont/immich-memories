@@ -198,7 +198,7 @@ class TestTitleFontsComeFromTheWheel:
         # proves the bundled file is found without any host.
         monkeypatch.setattr("httpx.Client", _refuse)
         monkeypatch.setenv("HOME", str(tmp_path))
-        from immich_memories.titles.kernels import get_system_font
+        from immich_memories.titles.fonts import get_system_font
 
         path = Path(get_system_font("Montserrat"))
 
@@ -311,7 +311,7 @@ class TestFontFallbacksWithoutTheCdn:
         family = tmp_path / ".immich-memories" / "fonts" / "Inter"
         family.mkdir(parents=True)
         (family / "Inter-Medium.ttf").write_bytes(b"\x00\x01\x00\x00")
-        from immich_memories.titles.kernels import get_system_font
+        from immich_memories.titles.fonts import get_system_font
 
         assert get_system_font("Inter") == str(family / "Inter-Medium.ttf")
 
@@ -319,8 +319,8 @@ class TestFontFallbacksWithoutTheCdn:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setenv("HOME", str(tmp_path))
-        monkeypatch.setattr("immich_memories.titles.kernels._SYSTEM_FONTS", [])
-        from immich_memories.titles.kernels import get_system_font
+        monkeypatch.setattr("immich_memories.titles.fonts._SYSTEM_FONTS", [])
+        from immich_memories.titles.fonts import get_system_font
 
         assert get_system_font("Nonesuch") == "Arial"
 

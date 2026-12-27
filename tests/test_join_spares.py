@@ -40,8 +40,10 @@ from immich_memories.processing.join_spares import (
     Spare,
     joins_on_cuts,
     spare_frames,
+    with_photos_moving,
     with_spare_pictures,
 )
+from immich_memories.processing.slot_timing import SlotTiming
 from immich_memories.processing.streaming_frame_decoder import FrameDecoder
 from immich_memories.processing.unit_moments import UnitMoments
 from immich_memories.processing.video_assembler import VideoAssembler
@@ -136,6 +138,70 @@ def test_photos_around_a_join_are_drawn_longer_and_last_as_long_as_before():
     assert longer[1].input_seek == longer[1].head_reach == pytest.approx(7 / 30)
     assert longer[1].tail_reach == pytest.approx(10 / 30)
     assert longer[2] == clips[2]
+
+
+def test_without_an_ending_the_last_photo_moves_under_its_join_as_well():
+    stills = _Stills()
+
+    longer = with_spare_pictures(_clips(4, 4, effect=PUNCH), ["cut"], 30, 15, stills)
+
+    assert longer[1].input_seek == pytest.approx(7 / 30)
+    assert stills.asked["shot-1"] == pytest.approx(4 + 7 / 30)
+
+
+def _card(name):
+    return AssemblyClip(Path(f"/{name}.mp4"), 2, asset_id=name, is_title_screen=True)
+
+
+def test_every_photo_is_drawn_once_as_long_as_anything_shows_of_it():
+    """The cards and the ending are made from these files: a second drawing would move otherwise."""
+    first, second, third, fourth = _clips(4, 4, 4, 4, effect=PUNCH)
+    film, stills = [first, second, _card("march"), third, fourth], _Stills()
+
+    drawn = with_photos_moving(film, 30, stills, behind={2: 2.0}, opening=3.0, plays_on=1.5)
+
+    assert stills.asked == {
+        "shot-0": pytest.approx(3 + 4 + 10 / 30),  # under the title, and under the dive out of it
+        "shot-1": pytest.approx(7 / 30 + 4 + 41 / 30),  # out of the dive, and behind the card
+        "shot-2": pytest.approx(42 / 30 + 4 + 10 / 30),
+        "shot-3": pytest.approx(7 / 30 + 4 + 1.5),
+    }
+    assert [clip.duration for clip in drawn] == [clip.duration for clip in film]
+    assert drawn[3].input_seek == drawn[3].head_reach == pytest.approx(42 / 30)
+    again = _Stills()
+    cuts = with_spare_pictures([*drawn, _card("end")], ["cut"] * 5, 30, 15, again)
+    assert again.asked == {} and cuts[:-1] == drawn
+
+
+@pytest.mark.parametrize(
+    ("there", "photos", "drawn"), [(True, True, True), (False, True, False), (True, False, False)]
+)
+def test_photos_that_share_a_screen_are_drawn_on_together(there, photos, drawn):
+    """A video beside them has its own clock, and photos that come in have theirs."""
+    alone, shared = _clips(4, 4)
+    timing = SlotTiming(4.0, there=there)
+    shared = replace(shared, cells=(alone, shared), slot_timing=timing, is_photo=photos)
+    stills, screens = _Stills(), _Stills()
+
+    film = with_photos_moving(
+        [shared, _card("march")], 30, stills, behind={1: 2.0}, screens=screens
+    )
+
+    assert stills.asked == {}
+    assert screens.asked == ({"shot-1": pytest.approx(4 + 41 / 30)} if drawn else {})
+    assert film[0].tail_reach == (pytest.approx(41 / 30) if drawn else 0)
+    assert film[0].duration == 4 and film[0].cells == shared.cells
+
+
+def test_a_photo_with_nothing_beside_its_own_time_is_not_drawn_again():
+    clips, stills = _clips(4, 4), _Stills()
+    plain = [replace(clips[0], drawn_join=None), clips[1]]
+    elsewhere = [clips[0], replace(clips[1], asset_id="another")]
+
+    for film in (plain, elsewhere, clips[:1]):
+        assert with_photos_moving(film, 30, stills) == film
+    assert with_photos_moving(clips, 30, None, plays_on=1.5) == clips
+    assert stills.asked == {}
 
 
 def test_a_photo_that_cannot_be_drawn_again_stays_as_it_is():

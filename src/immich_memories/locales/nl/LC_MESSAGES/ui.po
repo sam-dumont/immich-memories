@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 11:22+0100\n"
+"POT-Creation-Date: 2026-12-27 14:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -143,7 +143,7 @@ msgstr "Map toevoegen"
 msgid "Add a relationship"
 msgstr "Een relatie toevoegen"
 
-#: web/lib/RenderPanel.svelte:271 web/lib/settingLabels.ts:60
+#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:60
 msgid "Add date overlay"
 msgstr "Datum in beeld"
 
@@ -204,7 +204,7 @@ msgstr "Album ‘{album}’ is gegroeid van {before} naar {count} beelden"
 msgid "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures"
 msgstr "Album ‘{album}’, een reis van {days} dagen, is gegroeid van {before} naar {count} beelden"
 
-#: web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
+#: web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:46 web/lib/settingLabels.ts:148
 msgid "Album name"
 msgstr "Albumnaam"
 
@@ -304,13 +304,13 @@ msgid "Anyone. Only pictures nothing held back: no detector flag, no private mom
 msgstr "Iedereen. Alleen beelden zonder beperkingen: geen detectiemelding, geen privémoment."
 
 #: web/lib/RenderPanel.svelte:210 web/lib/RenderPanel.svelte:216 web/lib/RenderPanel.svelte:225
-#: web/lib/RenderPanel.svelte:248 web/lib/RenderPanel.svelte:254 web/lib/RenderPanel.svelte:260
-#: web/lib/RenderPanel.svelte:266 web/lib/RenderPanel.svelte:324 web/lib/UploadFilm.svelte:47
+#: web/lib/RenderPanel.svelte:249 web/lib/RenderPanel.svelte:255 web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:267 web/lib/RenderPanel.svelte:325 web/lib/UploadFilm.svelte:47
 #: web/routes/create/+page.svelte:597
 msgid "As configured"
 msgstr "Zoals geconfigureerd"
 
-#: web/lib/RenderPanel.svelte:234
+#: web/lib/RenderPanel.svelte:235
 msgid "As generate decides"
 msgstr "Zoals generate beslist"
 
@@ -334,11 +334,11 @@ msgstr "Audio"
 msgid "Auto (match the mood)"
 msgstr "Automatisch (passend bij de sfeer)"
 
-#: web/lib/RenderPanel.svelte:242 web/lib/labels.ts:39
+#: web/lib/RenderPanel.svelte:243 web/lib/labels.ts:39
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: web/lib/RenderPanel.svelte:286
+#: web/lib/RenderPanel.svelte:287
 msgid "Automatic (as configured)"
 msgstr "Automatisch (zoals geconfigureerd)"
 
@@ -412,11 +412,15 @@ msgstr "Verjaardag ({age} jaar), {count} beelden"
 msgid "Birthday to birthday"
 msgstr "Van verjaardag tot verjaardag"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "Black"
 msgstr "Zwart"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:226
+msgid "Blur of the pictures"
+msgstr "Vervaging van de beelden"
+
+#: web/lib/RenderPanel.svelte:267
 msgid "Blurred background"
 msgstr "Wazige achtergrond"
 
@@ -465,7 +469,7 @@ msgstr "API-sleutel voor bijschriften"
 msgid "Caption base URL"
 msgstr "Basis-URL voor bijschriften"
 
-#: web/lib/RenderPanel.svelte:272 web/lib/settingLabels.ts:61
+#: web/lib/RenderPanel.svelte:273 web/lib/settingLabels.ts:61
 msgid "Caption clips with their place"
 msgstr "Plaatsnaam bij clips tonen"
 
@@ -730,11 +734,11 @@ msgstr "Personen konden niet worden geladen."
 msgid "Could not read {what} from Immich ({error}); that detector skipped"
 msgstr "Kon ‘{what}’ niet uit Immich lezen ({error}); die detectie is overgeslagen"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos around faces"
 msgstr "Foto's rond de gezichten bijsnijden"
 
-#: web/lib/RenderPanel.svelte:267
+#: web/lib/RenderPanel.svelte:268
 msgid "Crop photos with faces, blur the rest"
 msgstr "Foto's met gezichten bijsnijden, de rest wazig"
 
@@ -1331,7 +1335,7 @@ msgstr "Gezichten worden gezocht"
 msgid "First names only"
 msgstr "Alleen voornamen"
 
-#: web/lib/RenderPanel.svelte:266
+#: web/lib/RenderPanel.svelte:267
 msgid "Fit with bars"
 msgstr "Passend met balken"
 
@@ -1351,7 +1355,7 @@ msgstr "Map"
 msgid "Forgotten. The next film of this day looks again."
 msgstr "Vergeten. De volgende film van deze dag zoekt opnieuw."
 
-#: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:72
+#: web/lib/RenderPanel.svelte:253 web/lib/settingLabels.ts:72
 msgid "Format"
 msgstr "Formaat"
 
@@ -1454,7 +1458,7 @@ msgstr "Verborgen in de Immich-tijdlijn: {n}"
 msgid "Hide the family tree"
 msgstr "Stamboom verbergen"
 
-#: web/lib/RenderPanel.svelte:260
+#: web/lib/RenderPanel.svelte:261
 msgid "High"
 msgstr "Hoog"
 
@@ -1636,7 +1640,7 @@ msgstr "Gescheiden houden"
 msgid "Keep downloaded videos"
 msgstr "Gedownloade video's bewaren"
 
-#: web/lib/RenderPanel.svelte:283
+#: web/lib/RenderPanel.svelte:284
 msgid "Keep original audio"
 msgstr "Origineel geluid behouden"
 
@@ -1657,7 +1661,7 @@ msgstr "Behouden omdat"
 msgid "Label"
 msgstr "Label"
 
-#: web/lib/RenderPanel.svelte:242
+#: web/lib/RenderPanel.svelte:243
 msgid "Landscape"
 msgstr "Liggend"
 
@@ -1793,7 +1797,7 @@ msgstr "Bibliotheek wordt doorzocht naar herinneringen om voor te stellen..."
 msgid "Looks linked to"
 msgstr "Lijkt gekoppeld aan"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Low"
 msgstr "Laag"
 
@@ -1847,7 +1851,7 @@ msgstr "Marqo ONNX-URL"
 msgid "Marqo ONNX model"
 msgstr "Marqo ONNX-model"
 
-#: web/lib/RenderPanel.svelte:248
+#: web/lib/RenderPanel.svelte:249
 msgid "Match the sources"
 msgstr "Zoals de bronnen"
 
@@ -1879,7 +1883,7 @@ msgstr "Beweging in videoclips meten"
 msgid "Measuring the pictures"
 msgstr "Beeldkenmerken worden gemeten"
 
-#: web/lib/RenderPanel.svelte:261
+#: web/lib/RenderPanel.svelte:262
 msgid "Medium"
 msgstr "Gemiddeld"
 
@@ -1993,7 +1997,7 @@ msgstr "Moederdag"
 msgid "Multi-Person"
 msgstr "Meerdere personen"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:282
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:283
 msgid "Music"
 msgstr "Muziek"
 
@@ -2013,7 +2017,7 @@ msgstr "Muziekdienst mislukt; volgende dienst proberen"
 msgid "Music upload quota (MB)"
 msgstr "Uploadquotum muziek (MB)"
 
-#: web/lib/RenderPanel.svelte:315
+#: web/lib/RenderPanel.svelte:316
 msgid "Music volume:"
 msgstr "Muziekvolume:"
 
@@ -2196,7 +2200,7 @@ msgstr "Geen maandfilm: de laatste afgelopen maand heeft al een film"
 msgid "No month film: the last completed month has no pictures"
 msgstr "Geen maandfilm: de laatste afgelopen maand heeft geen beelden"
 
-#: web/lib/RenderPanel.svelte:287 web/lib/settingLabels.ts:122
+#: web/lib/RenderPanel.svelte:288 web/lib/settingLabels.ts:122
 msgid "No music"
 msgstr "Geen muziek"
 
@@ -2545,7 +2549,7 @@ msgstr "Fade aan het begin en einde"
 msgid "Order and timecodes from the saved cut."
 msgstr "Volgorde en tijdcodes van de opgeslagen montage."
 
-#: web/lib/RenderPanel.svelte:240
+#: web/lib/RenderPanel.svelte:241
 msgid "Orientation"
 msgstr "Oriëntatie"
 
@@ -2722,7 +2726,7 @@ msgstr "Beschikbare media"
 msgid "Port"
 msgstr "Poort"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Portrait"
 msgstr "Staand"
 
@@ -2787,7 +2791,7 @@ msgstr "Preset"
 msgid "Preview"
 msgstr "Voorbeeld"
 
-#: web/lib/RenderPanel.svelte:294
+#: web/lib/RenderPanel.svelte:295
 msgid "Preview a track"
 msgstr "Een nummer beluisteren"
 
@@ -2799,7 +2803,7 @@ msgstr "Voorbeeld met deze selectie"
 msgid "Previous stages"
 msgstr "Vorige stappen"
 
-#: web/lib/RenderPanel.svelte:278
+#: web/lib/RenderPanel.svelte:279
 msgid "Privacy mode: blur every picture and scramble names"
 msgstr "Privémodus: alle beelden vervagen en namen verhullen"
 
@@ -2827,7 +2831,7 @@ msgstr "Openbare URL"
 msgid "Put it back"
 msgstr "Terugzetten"
 
-#: web/lib/RenderPanel.svelte:258 web/lib/settingLabels.ts:77
+#: web/lib/RenderPanel.svelte:259 web/lib/settingLabels.ts:77
 msgid "Quality"
 msgstr "Kwaliteit"
 
@@ -2933,7 +2937,7 @@ msgstr "{name} verwijderen"
 msgid "Removed"
 msgstr "Verwijderd"
 
-#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:180 web/lib/RenderPanel.svelte:181 web/lib/RenderPanel.svelte:331
 msgid "Render"
 msgstr "Renderen"
 
@@ -2965,7 +2969,7 @@ msgstr "Nu opnieuw scannen"
 msgid "Rescan the library"
 msgstr "Bibliotheek opnieuw scannen"
 
-#: web/lib/RenderPanel.svelte:246 web/lib/settingLabels.ts:73
+#: web/lib/RenderPanel.svelte:247 web/lib/settingLabels.ts:73
 msgid "Resolution"
 msgstr "Resolutie"
 
@@ -3066,7 +3070,7 @@ msgstr "Opslaan"
 msgid "Save Config"
 msgstr "Configuratie opslaan"
 
-#: web/lib/RenderPanel.svelte:330
+#: web/lib/RenderPanel.svelte:331
 msgid "Save and render"
 msgstr "Opslaan en renderen"
 
@@ -3140,7 +3144,7 @@ msgstr "Bewaard. Render de film opnieuw om het te gebruiken."
 msgid "Scale mode"
 msgstr "Schaalmodus"
 
-#: web/lib/RenderPanel.svelte:264
+#: web/lib/RenderPanel.svelte:265
 msgid "Scaling Mode"
 msgstr "Schaalmodus"
 
@@ -3293,7 +3297,7 @@ msgstr "Sommige beelden zijn gemonteerd zonder beschrijvingen."
 msgid "Sort albums by"
 msgstr "Albums sorteren op"
 
-#: web/lib/RenderPanel.svelte:284
+#: web/lib/RenderPanel.svelte:285
 msgid "Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music."
 msgstr ""
 "Geluid opgenomen in video’s en Live Photos. Zet uit voor alleen muziek, of kies ook ‘Geen "
@@ -3331,7 +3335,7 @@ msgstr "Sport"
 msgid "Spring"
 msgstr "Lente"
 
-#: web/lib/RenderPanel.svelte:243
+#: web/lib/RenderPanel.svelte:244
 msgid "Square"
 msgstr "Vierkant"
 
@@ -3385,7 +3389,7 @@ msgstr "Gestructureerde uitvoer"
 msgid "Style mode"
 msgstr "Stijlmodus"
 
-#: web/lib/RenderPanel.svelte:230
+#: web/lib/RenderPanel.svelte:231
 msgid "Subtitle"
 msgstr "Ondertitel"
 
@@ -3507,7 +3511,7 @@ msgstr "De montage kon niet worden gestart."
 msgid "The cut is ready."
 msgstr "De montage is klaar."
 
-#: web/lib/RenderPanel.svelte:236
+#: web/lib/RenderPanel.svelte:237
 msgid "The dates and places, never a model"
 msgstr "De data en plaatsen, nooit een model"
 
@@ -3603,7 +3607,7 @@ msgstr ""
 "Bekijk eerst het voorbeeld: je ziet hoe elk deel van de zin is begrepen en hoeveel beelden "
 "passen, zonder een film te maken."
 
-#: web/lib/RenderPanel.svelte:235
+#: web/lib/RenderPanel.svelte:236
 msgid "The model, when one is configured"
 msgstr "Het model, als er een is ingesteld"
 
@@ -3619,7 +3623,7 @@ msgstr "Het personenregister: wie dichtbij staat, hun rollen en hoe ze met elkaa
 msgid "The picture it replaced"
 msgstr "Het beeld dat het verving"
 
-#: web/lib/RenderPanel.svelte:275
+#: web/lib/RenderPanel.svelte:276
 msgid ""
 "The place is Immich's. With geocoding on (Settings, network), it names the district in the "
 "film's language, through the public Nominatim or network.geocoding_url."
@@ -3635,7 +3639,7 @@ msgstr "De beschikbare media"
 msgid "The preview could not start."
 msgstr "Het voorbeeld kon niet starten."
 
-#: web/lib/RenderPanel.svelte:288
+#: web/lib/RenderPanel.svelte:289
 msgid "The previewed track"
 msgstr "Het beluisterde nummer"
 
@@ -3762,7 +3766,7 @@ msgstr "Tijd nog niet bekend"
 msgid "Timeout (seconds)"
 msgstr "Time-out (seconden)"
 
-#: web/lib/RenderPanel.svelte:229
+#: web/lib/RenderPanel.svelte:230
 msgid "Title (decided as generate decides when empty)"
 msgstr "Titel (gekozen door generate als dit leeg is)"
 
@@ -3888,7 +3892,7 @@ msgstr "Updates"
 msgid "Upgrading guide"
 msgstr "Upgradegids"
 
-#: web/lib/RenderPanel.svelte:297
+#: web/lib/RenderPanel.svelte:298
 msgid "Upload a track"
 msgstr "Een nummer uploaden"
 
@@ -3904,7 +3908,7 @@ msgstr "Kon niet nagaan of uploaden kan. De film kan nog steeds gerenderd en ged
 msgid "Upload film"
 msgstr "Film uploaden"
 
-#: web/lib/RenderPanel.svelte:322
+#: web/lib/RenderPanel.svelte:323
 msgid "Upload the film to Immich"
 msgstr "De film naar Immich uploaden"
 
@@ -3947,7 +3951,7 @@ msgstr "Deze map gebruiken"
 msgid "Use this picture instead"
 msgstr "Dit beeld in de plaats gebruiken"
 
-#: web/lib/RenderPanel.svelte:307
+#: web/lib/RenderPanel.svelte:308
 msgid "Use this track"
 msgstr "Dit nummer gebruiken"
 
@@ -4083,7 +4087,7 @@ msgstr "Waar"
 msgid "Where it was found"
 msgstr "Waar het gevonden is"
 
-#: web/lib/RenderPanel.svelte:226
+#: web/lib/RenderPanel.svelte:227
 msgid "White"
 msgstr "Wit"
 
@@ -4099,7 +4103,7 @@ msgstr "Wie wie is, hun rollen en relaties."
 msgid "Who may see it"
 msgstr "Wie het mag zien"
 
-#: web/lib/RenderPanel.svelte:232
+#: web/lib/RenderPanel.svelte:233
 msgid "Who names the film"
 msgstr "Wie de film een naam geeft"
 
@@ -4199,7 +4203,7 @@ msgstr ""
 "Je eerste film heeft deze modelbestanden nodig. Er wordt niets gedownload totdat je op de "
 "knop drukt."
 
-#: web/lib/RenderPanel.svelte:328
+#: web/lib/RenderPanel.svelte:329
 msgid ""
 "Your latest changes are in no revision yet. Rendering saves them as a new revision first, so "
 "the film has them."
@@ -4993,3 +4997,4 @@ msgstr "~{amount} over in deze fase"
 #: web/lib/EmptyCutNote.svelte:32
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "‘Doorgestuurde en gedownloade media accepteren’ onder Lengte en beelden houdt ze."
+

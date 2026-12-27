@@ -2963,6 +2963,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "blur",
                   "white",
                   "black"
                 ],

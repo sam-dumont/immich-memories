@@ -271,6 +271,7 @@ def assemble_with_software_decode_fallback(
     *,
     fade_frames: int | None = None,
     dip_color: str = "white",
+    straight_fades: frozenset[int] = frozenset(),
 ) -> list[Path]:
     """``assemble_streaming``, run again in software when a clip's hardware decode fails."""
     arguments = locals().copy()
@@ -308,6 +309,7 @@ def assemble_streaming(
     *,
     fade_frames: int | None = None,
     dip_color: str = "white",
+    straight_fades: frozenset[int] = frozenset(),
 ) -> list[Path]:
     """Assemble clips via streaming frame blending (constant memory).
 
@@ -372,6 +374,7 @@ def assemble_streaming(
             probe_cache=probe_cache,
             fade_frames=fade_frames,
             dip_color=dip_color,
+            straight_fades=straight_fades,
         )
 
     try:
@@ -401,6 +404,7 @@ def assemble_streaming(
             probe_cache=probe_cache,
             encoder_name=plan.encoder,
             pipe_format=hdr_pipe_format(plan),
+            straight_fades=straight_fades,
         )
     except StreamingEncoderWriteError:
         with contextlib.suppress(OSError, subprocess.TimeoutExpired, RuntimeError):
@@ -454,6 +458,11 @@ def _starting_with(
     return (yield from rest)
 
 
+def _seen(transitions: list[str], played: Sequence[PlayedJoin | None]) -> list[str]:
+    """How the pictures meet at each place: a drawn join always stands on a cut."""
+    return [kind if join is None else CUT for kind, join in zip(transitions, played, strict=True)]
+
+
 def _clip_edges(transitions: list[str], index: int, fade_frames: int) -> tuple[int, int, int]:
     """Frames clip `index` dips in on, dips out on, and shares with the next clip."""
     incoming = transitions[index - 1] if index > 0 else CUT
@@ -487,6 +496,8 @@ class _FilmJoins:
             None if join is None else played_join(join, canvas)
             for join in joins_on_cuts(clips, transitions, fps, fade_frames)
         ]
+        # A join drawn over a dip leaves the pictures and the words none of it.
+        transitions = _seen(transitions, played)
         around = [(0, 0) if join is None else (join.before, join.after) for join in played]
         under = list(zip([0, *(b for _, b in around)], [*(a for a, _ in around), 0], strict=True))
         fade = round(_CAPTION_FADE * fps / JOIN_RATE)
@@ -522,10 +533,11 @@ def _emit_shared(
     following: Generator[np.ndarray, None, str | None],
     join: PlayedJoin | None,
     overlap: int,
+    straight: bool,
 ) -> int:
     """Write the frames two clips share; how many of the second one's own they were."""
     if join is None:
-        blender.emit_crossfade(active, following, overlap)
+        blender.emit_crossfade(active, following, overlap, straight=straight)
         return overlap
     blender.emit_join(active, following, join)
     return join.after
@@ -549,6 +561,7 @@ def _encode_clip_sequence(
     probe_cache: ProbeCache | None = None,
     encoder_name: str = "",
     pipe_format: str = "yuv420p10le",
+    straight_fades: frozenset[int] = frozenset(),
 ) -> int:
     """Encode all clips with transitions, tracking frame count for progress."""
     active_iter: Generator[np.ndarray, None, str | None] | None = None
@@ -560,6 +573,7 @@ def _encode_clip_sequence(
     )
     canvas = Canvas(width, height, fps, hdr_type is not None and pipe_format == "p010le", hdr_type)
     joins = _FilmJoins.of(clips, transitions, fade_frames, canvas, fps)
+    seen = _seen(transitions, joins.played)
 
     def decoder_for(clip_idx: int) -> Generator[np.ndarray, None, str | None]:
         frames = make_decoder(
@@ -598,7 +612,7 @@ def _encode_clip_sequence(
                 active_iter = decoder_for(clip_idx)
 
             name = f"clip {clip_idx} ({clip.path.name})"
-            dip_in, dip_out, overlap = _clip_edges(transitions, clip_idx, fade_frames)
+            dip_in, dip_out, overlap = _clip_edges(seen, clip_idx, fade_frames)
             join = joins.after(clip_idx)
             shared = joins.held_back(clip_idx, overlap)
             body_frames = int(clip.duration * fps) - skip_frames - shared - dip_in - dip_out
@@ -611,7 +625,9 @@ def _encode_clip_sequence(
             skip_frames = 0
             if (overlap or join) and clip_idx + 1 < len(clips):
                 following = decoder_for(clip_idx + 1)
-                skip_frames = _emit_shared(blender, active_iter, following, join, overlap)
+                skip_frames = _emit_shared(
+                    blender, active_iter, following, join, overlap, clip_idx in straight_fades
+                )
             active_iter.close()
             active_iter = following
 
@@ -640,6 +656,7 @@ def streaming_assemble_full(
     effective_plan_callback: Callable[[EncodingPlan], None] | None = None,
     captured_at: datetime | None = None,
     dip_color: str = "white",
+    straight_fades: frozenset[int] = frozenset(),
 ) -> Path:
     """Full streaming assembly: plan-bound video encode + audio mix + mux."""
     # Quantize once: a float round trip through seconds can lose another video frame.
@@ -690,6 +707,7 @@ def streaming_assemble_full(
             fade_duration=fade_duration,
             fade_frames=fade_frames,
             dip_color=dip_color,
+            straight_fades=straight_fades,
             encoding_plan=plan,
             ctx=ctx,
             privacy_mode=privacy_mode,

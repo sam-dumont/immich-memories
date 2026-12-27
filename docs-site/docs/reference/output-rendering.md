@@ -22,16 +22,22 @@ camera roll:
   gets one too: at most one a day, never the same town twice in a row. Home follows the same rule. With
   map tiles on, each card flies from the town the last card named to the new one, then holds on its name.
   See [Map moves](#map-moves).
-- **Ending**: 2.5 seconds, no text and no map in any film type or style. The last picture softens
-  into its blur and goes to `title_screens.fade_color` (`white` by default, or `black`) in one move. It plays on
+- **Ending**: 2.5 seconds, no text and no map in any film type or style. The last picture stays
+  sharp for the first third, then goes out of focus and a quarter darker until the last frame, or goes to white or black when `title_screens.fade_color` says so. It plays on
   for its last second meanwhile, so a video keeps moving and its sound runs to its end. Every film
   keeps its ending; a short film squeezes it to 2 s rather than dropping it.
 
 With effects on and no transition chosen, shots cut straight, and a few joins are drawn from the
 two pictures ([Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures)).
+A card lies over the blur of the shots beside it, whatever the transition: over the half second before
+it the shot goes out of focus and the words come up, and the next shot comes into focus over the card's
+last half second. That is drawn over the cut, so the film's length doesn't change.
+
 The rest of this part is `smart`: chosen by you, or the default without effects. A divider, a location card or a map move is entered and left
-with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
-length, the card fades up from it, and the reverse on the way out. A card going into a shared
+with a dip through the same `fade_color`: with `white` or `black` both fade to the colour and back, with
+`blur`, the default, a map goes through the blur of the shots beside it.
+`blur` needs [effects](config-reference.md#effects) on, and a cut made with them; without
+them, and on a render worker, it plays as `white`. A card going into a shared
 slot (shots side by side) fades into it instead, since the slot opens on its own colour wash. A
 dip overlaps nothing, so it
 leaves the film's length alone; a fade overlaps its two clips by its length. Between two clips,

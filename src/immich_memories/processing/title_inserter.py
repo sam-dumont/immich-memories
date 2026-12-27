@@ -7,22 +7,30 @@ import math
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from immich_memories.ending_timing import ending_borrow
 from immich_memories.processing.assembly_config import (
     AssemblyClip,
     AssemblySettings,
+    TitleScreenSettings,
     TransitionType,
 )
+from immich_memories.processing.drawn_joins import OUT_OF_TITLE, DrawnJoin
 from immich_memories.processing.encoding_plan import intermediate_encoding_plan
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
-from immich_memories.processing.join_policy import describe_joins
+from immich_memories.processing.join_policy import CUT, describe_joins
+from immich_memories.processing.join_spares import with_photos_moving
 from immich_memories.processing.map_move_timing import map_move_timing_of
+from immich_memories.processing.picture_cards import Backdrops, PictureCards
 from immich_memories.processing.scaling_utilities import aggregate_mood_from_clips
+from immich_memories.processing.soft_look import BLUR
 from immich_memories.processing.title_background_renderer import TitleBackgroundRenderer
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.progress_text import Stage, coded
+
+if TYPE_CHECKING:
+    from immich_memories.titles.generator import GeneratedScreen
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +44,7 @@ _BORROW_SECONDS = 0.5
 
 # Where each stage of assemble_with_titles starts on its 0-1 progress scale. Each stage
 # reports inside its own band, so the fraction only moves forward (#2694).
+_CARDS_PLANNED = 0.05
 _TITLE_END = 0.35
 _ENDING_START = 0.45
 _ENCODE_START = 0.50
@@ -51,6 +60,42 @@ def title_borrow(clip_duration: float) -> float:
     assembly renders.
     """
     return _BORROW_SECONDS if clip_duration > _BORROW_SECONDS + 1.0 else 0.0
+
+
+def _title_clip(
+    title: GeneratedScreen, first: AssemblyClip, *, into_its_clip: bool
+) -> AssemblyClip:
+    join = None
+    if title.words is not None:
+        join = DrawnJoin(OUT_OF_TITLE, first.asset_id, {"words": title.words})
+    return AssemblyClip(
+        path=title.path,
+        duration=title.duration,
+        date=None,
+        asset_id="title_screen",
+        is_title_screen=True,
+        # WHY: the title deblurs into its clip, so the deblur IS the
+        # transition; a trip map fades into the film like any card.
+        outgoing_transition=CUT if into_its_clip else None,
+        drawn_join=join,
+    )
+
+
+def _opens_on_a_map(titles: TitleScreenSettings) -> bool:
+    is_trip = getattr(titles, "memory_type", None) == "trip"
+    return bool(is_trip and titles.trip_locations and titles.trip_title_text)
+
+
+def _in_band(
+    progress: Callable[[float, str], None] | None, start: float, end: float
+) -> Callable[[float, str], None]:
+    """A stage's own 0-1 progress, inside its part of the whole."""
+
+    def report(share: float, message: str) -> None:
+        if progress:
+            progress(start + (end - start) * share, message)
+
+    return report
 
 
 class TitleInserter:
@@ -133,26 +178,70 @@ class TitleInserter:
             )
         return timed
 
+    def _with_photos_moving(
+        self, sequence: list[AssemblyClip], behind: dict[int, float], fps: float
+    ) -> list[AssemblyClip]:
+        """The planned film with each photo drawn once, as long as anything shows of it, and held
+        to that drawing."""
+        titles = self.settings.title_screens
+        shots = [clip for clip in sequence if not clip.is_title_screen]
+        if titles is None or not shots:
+            return sequence
+        over_pictures = titles.fade_color == BLUR and not _opens_on_a_map(titles)
+        moving = with_photos_moving(
+            sequence,
+            fps,
+            self.settings.still_lengths,
+            behind=behind,
+            # The title shows what comes before the part of the first shot it leaves to the film.
+            opening=titles.title_duration - title_borrow(shots[0].duration) if over_pictures else 0,
+            plays_on=self._ending_plays_on(shots[-1]) if titles.show_ending_screen else 0.0,
+            screens=self.settings.slot_lengths,
+        )
+        for was, now in zip(sequence, moving, strict=True):
+            if now is not was and now.asset_id in self._certified_intervals:
+                # Its file now opens with pictures from before its own time.
+                start = now.input_seek
+                self._certified_intervals[now.asset_id] = (start, start + now.duration)
+        return moving
+
+    def _ending_plays_on(self, last: AssemblyClip) -> float:
+        """Seconds past the last clip's end an ending over its own picture shows.
+
+        An ending with a colour slows its picture down until the colour covers it.
+        """
+        titles = self.settings.title_screens
+        if titles is None or titles.fade_color != BLUR:
+            return 0.0
+        return max(0.0, titles.ending_duration - ending_borrow(last.duration))
+
     def _borrow(self, asset_id: str, *, head: float = 0.0, tail: float = 0.0) -> None:
         was_head, was_tail = self._borrowed.get(asset_id, (0.0, 0.0))
         self._borrowed[asset_id] = (was_head + head, was_tail + tail)
 
-    def _trim_first_clip(self, clips: list[AssemblyClip], trim_seconds: float) -> None:
-        """Trim seconds from the start of the first clip (used in title slow-mo)."""
+    def _trim_first_clip(
+        self, clips: list[AssemblyClip], trim_seconds: float, *, shown: bool = False
+    ) -> None:
+        """Trim seconds from the start of the first clip, which the title plays in slow motion, or
+        which are still `shown` under the join out of it."""
         if not clips or trim_seconds <= 0:
             return
-        first = clips[0]
-        self._borrow(first.asset_id, head=trim_seconds)
+        self._borrow(clips[0].asset_id, head=trim_seconds)
+        clips[0] = self._trimmed(clips[0], trim_seconds, shown=shown)
+
+    @staticmethod
+    def _trimmed(first: AssemblyClip, trim_seconds: float, *, shown: bool) -> AssemblyClip:
         # WHY replace(): AssemblyClip carries sixteen fields and rebuilding
         # it by hand copied eight, silently dropping a user-set
         # rotation_override, the has_music flag the ducking pass depends on,
         # is_photo and the planned outgoing_transition. Trimming
         # a clip should change its start and its length, nothing else.
-        clips[0] = replace(
+        return replace(
             first,
             duration=first.duration - trim_seconds,
             # From where it started: a Live clip already starts inside its material.
             input_seek=first.input_seek + trim_seconds,
+            head_reach=first.head_reach + (trim_seconds if shown else 0.0),
         )
 
     def _build_title_config(
@@ -238,6 +327,7 @@ class TitleInserter:
             detected_fps,
             hdr_type,
             seconds=tail,
+            plays_on=min(self._ending_plays_on(clips[-1]), clips[-1].tail_reach),
         )
 
         def _ending_frame_progress(frame: int, total: int) -> None:
@@ -308,18 +398,18 @@ class TitleInserter:
     ) -> tuple[Any, bool, Path | None]:
         """A trip map or the standard opening; only the standard one is content-backed."""
         target_w, target_h, detected_fps, hdr_type = canvas
-        is_trip = getattr(title_settings, "memory_type", None) == "trip"
-        trip_map = bool(
-            is_trip and title_settings.trip_locations and title_settings.trip_title_text
-        )
+        trip_map = _opens_on_a_map(title_settings)
         stage = Stage.RENDER_TRIP_MAP if trip_map else Stage.RENDER_TITLE
         if progress_callback:
-            progress_callback(0.0, coded(stage))
+            progress_callback(_CARDS_PLANNED, coded(stage))
 
         def _frame_progress(frame: int, total: int) -> None:
             if progress_callback:
                 share = min(1.0, frame / max(total, 1))
-                progress_callback(_TITLE_END * share, coded(stage, frame=frame, frames=total))
+                progress_callback(
+                    _CARDS_PLANNED + (_TITLE_END - _CARDS_PLANNED) * share,
+                    coded(stage, frame=frame, frames=total),
+                )
 
         if trip_map:
             title_screen = generator.generate_trip_map_screen(
@@ -335,6 +425,12 @@ class TitleInserter:
 
         # WHY exactly the borrowed half-second: the title plays the whole
         # pre-render and the clip resumes on the frame after its last.
+        backdrop = None
+        if title_settings.fade_color == BLUR:
+            resumes = self._trimmed(clips[0], title_borrow(clips[0].duration), shown=True)
+            backdrop = Backdrops(self.background_renderer, canvas).behind(
+                None, resumes, title_settings.title_duration
+            )
         content_clip = self.background_renderer.render_first_clip(
             clips,
             title_output_dir,
@@ -354,10 +450,39 @@ class TitleInserter:
             birthday_age=title_settings.birthday_age,
             content_clip_path=content_clip,
             content_continues=title_borrow(clips[0].duration) > 0,
+            backdrop=backdrop,
             frame_progress=_frame_progress,
         )
         logger.info(f"Generated title screen: {title_screen.path}")
         return title_screen, True, content_clip
+
+    def _picture_cards(
+        self, generator: Any, canvas: tuple[int, int, int, str | None]
+    ) -> PictureCards | None:
+        """The cards that lie over the film's pictures, or None when they have a colour."""
+        titles = self.settings.title_screens
+        if titles is None or titles.fade_color != BLUR:
+            return None
+        return PictureCards(generator, Backdrops(self.background_renderer, canvas))
+
+    def _with_cards_placed(
+        self,
+        clips: list[AssemblyClip],
+        cards: PictureCards | None,
+        titles: TitleScreenSettings,
+        fps: float,
+        is_trip: bool,
+        progress: Callable[[float, str], None] | None,
+    ) -> list[AssemblyClip]:
+        """The film's shots drawn for as long as they show, and its cards when they lie over them."""
+        if cards is None:
+            return self._with_photos_moving(clips, {}, fps)
+        # WHY before the title: a photo is drawn once, for as long as the title and the cards
+        # around it show it, so they have to have their places first.
+        sequence = TitleDividerPlanner(cards, titles).select_divider_strategy(
+            clips, _in_band(progress, 0.0, _CARDS_PLANNED), is_trip
+        )
+        return self._with_photos_moving(sequence, cards.behind(sequence), fps)
 
     def assemble_with_titles(
         self,
@@ -401,7 +526,6 @@ class TitleInserter:
 
         target_w, target_h, detected_fps, hdr_type = self._resolve_assembly_params(clips)
         title_config = self._build_title_config(title_settings, target_w, target_h, detected_fps)
-
         title_output_dir = output_path.parent / ".title_screens"
         title_output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -428,27 +552,23 @@ class TitleInserter:
         _t_title_start = _time.monotonic()
 
         is_trip = getattr(title_settings, "memory_type", None) == "trip"
+        canvas = (target_w, target_h, detected_fps, hdr_type)
+        cards = self._picture_cards(generator, canvas)
+        sequence = self._with_cards_placed(
+            clips, cards, title_settings, detected_fps, is_trip, progress_callback
+        )
+        clips = [clip for clip in sequence if not clip.is_title_screen]
+
         title_screen, use_content_bg, content_clip = self._opening_title(
             clips,
             generator,
             title_settings,
             title_output_dir,
-            (target_w, target_h, detected_fps, hdr_type),
+            canvas,
             progress_callback,
         )
 
-        final_clips: list[AssemblyClip] = [
-            AssemblyClip(
-                path=title_screen.path,
-                duration=title_screen.duration,
-                date=None,
-                asset_id="title_screen",
-                is_title_screen=True,
-                # WHY: the title deblurs into its clip, so the deblur IS the
-                # transition; a trip map fades into the film like any card.
-                outgoing_transition="cut" if use_content_bg else None,
-            )
-        ]
+        final_clips = [_title_clip(title_screen, clips[0], into_its_clip=use_content_bg)]
 
         # WHY every clip, certified or not: the title plays the first clip's
         # opening half-second in slow motion, so the clip starts after it.
@@ -456,20 +576,23 @@ class TitleInserter:
         # half-second and the picture visibly jumped back at the cut. The
         # certificate still holds: title + clip + ending cover the interval once.
         if use_content_bg and content_clip:
-            self._trim_first_clip(clips, title_borrow(clips[0].duration))
+            place = next(n for n, clip in enumerate(sequence) if clip is clips[0])
+            self._trim_first_clip(
+                clips, title_borrow(clips[0].duration), shown=title_screen.words is not None
+            )
+            sequence[place] = clips[0]
 
         _t_title_done = _time.monotonic()
         if progress_callback:
             progress_callback(_TITLE_END, coded(Stage.RENDER_TITLE_READY))
 
         # 2-3. Clips with dividers
-        def _divider_progress(share: float, message: str) -> None:
-            if progress_callback:
-                progress_callback(_TITLE_END + (_ENDING_START - _TITLE_END) * share, message)
-
-        divider_planner = TitleDividerPlanner(generator, title_settings)
-        content_clips = divider_planner.select_divider_strategy(clips, _divider_progress, is_trip)
-        final_clips.extend(content_clips)
+        dividers = _in_band(progress_callback, _TITLE_END, _ENDING_START)
+        if cards is not None:
+            final_clips.extend(cards.drawn(sequence, dividers))
+        else:
+            planner = TitleDividerPlanner(generator, title_settings)
+            final_clips.extend(planner.select_divider_strategy(clips, dividers, is_trip))
         _t_dividers_done = _time.monotonic()
 
         # 4. Ending screen: content-backed even for trips
