@@ -61,8 +61,7 @@ updates:
           - "@opentelemetry/*"
     ignore:
       # TypeScript 7: web's svelte-check only supports it through an experimental content
-      # mapper, and docs-site's SvelteKit peer (@sveltejs/kit 3.1.1) asks for ^6, held at 5.6 by
-      # an override. Lift when svelte-check calls TS 7 stable and kit's peer range admits it.
+      # mapper, and docs-site's SvelteKit peer (@sveltejs/kit 3.1.1) asks for ^6. Lift when svelte-check calls TS 7 stable and kit's peer range admits it.
       - dependency-name: "typescript"
         versions: [">=7"]
   - package-ecosystem: github-actions

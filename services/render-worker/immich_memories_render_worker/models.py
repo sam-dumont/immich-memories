@@ -293,3 +293,5 @@ class JobStatus(Contract):
     # Optional, so an app that predates it reads the status unchanged.
     backend: str | None = None
     shot_times: dict[str, tuple[float, float]] | None = None
+    # Shots that play with less than was chosen, because Immich did not come back in time.
+    shots_lessened: int = 0

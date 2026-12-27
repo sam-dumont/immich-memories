@@ -231,3 +231,58 @@ def test_a_rendered_film_is_timed_from_what_it_played() -> None:
     assert (second.start, second.seconds) == (5.6, 0.0)
     assert second.note == "not in the film: it could not be rendered"
     assert board.summary_label == "3 pictures, 0:05 of pictures and video, 0:15 of film"
+
+
+def _trip_plan() -> dict:
+    """A trip cut with two places a few hundred kilometres apart, laid out like a certified run."""
+    plan = _timed_plan()
+    plan["carriers"] = [
+        {
+            "asset_id": "north",
+            "kind": "still",
+            "seconds": 4.0,
+            "taken": "2024-06-08T10:00:00+00:00",
+        },
+        {
+            "asset_id": "south",
+            "kind": "still",
+            "seconds": 4.0,
+            "taken": "2024-06-09T10:00:00+00:00",
+        },
+    ]
+    plan["locations"] = {
+        "north": {"latitude": 48.86, "longitude": 2.35, "location_name": "A"},
+        "south": {"latitude": 45.76, "longitude": 4.84, "location_name": "B"},
+    }
+    plan["render_timing"]["policy"].update(
+        memory_type="trip",
+        transition="none",
+        transition_duration=0.0,
+        title_settings_json=json.dumps({"show_location_cards": True}),
+    )
+    plan["render_timing"]["timeline"].update(content_budget=8.0, title_budget=30.0, max_dividers=3)
+    return plan
+
+
+def test_a_trip_with_maps_counts_its_flights_in_the_film_it_promises() -> None:
+    """The intro and the card between places are map flights of 6 to 8 s, not 3 s cards.
+
+    The plan records no map setting, so the estimate learns it from the caller: the same
+    `network.map_tiles` and home base the render is given.
+    """
+    plain = storyboard_from_plan(_trip_plan(), None)
+    with_maps = storyboard_from_plan(
+        _trip_plan(),
+        None,
+        title_extras={
+            "map_tiles": True,
+            "trip_title_text": "A WEEK SOUTH",
+            "home_lat": 50.85,
+            "home_lon": 4.35,
+        },
+    )
+
+    # Two flights (home to the first place, then one place to the next) of at least 6 s each,
+    # in place of a plain title card and a plain location card.
+    assert with_maps.film_seconds - plain.film_seconds >= 6.0
+    assert with_maps.film_seconds > 8 + 12

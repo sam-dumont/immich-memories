@@ -80,7 +80,7 @@ class TestRenderTripMapFrame:
         locations = [(41.39, 2.17)]
         mock_map_img = Image.new("RGB", (1920, 1080), color=(200, 220, 240))
 
-        with patch("immich_memories.titles.map_renderer.StaticMap") as mock_sm:
+        with patch("immich_memories.titles.map_renderer.CachedStaticMap") as mock_sm:
             mock_sm.return_value.render.return_value = mock_map_img
             result = render_trip_map_array(
                 locations=locations,
@@ -99,7 +99,7 @@ class TestRenderTripMapFrame:
         from immich_memories.titles.map_renderer import render_trip_map_array
 
         mock_map_img = Image.new("RGB", (1080, 1920), color=(200, 220, 240))
-        with patch("immich_memories.titles.map_renderer.StaticMap") as mock_sm:
+        with patch("immich_memories.titles.map_renderer.CachedStaticMap") as mock_sm:
             mock_sm.return_value.render.return_value = mock_map_img
             result = render_trip_map_array(
                 locations=[(41.39, 2.17)],
@@ -149,7 +149,7 @@ class TestLocationCardWithMap:
         from immich_memories.titles.map_renderer import render_location_card
 
         mock_map_img = Image.new("RGB", (1920, 1080), color=(200, 220, 240))
-        with patch("immich_memories.titles.map_renderer.StaticMap") as mock_sm:
+        with patch("immich_memories.titles.map_renderer.CachedStaticMap") as mock_sm:
             mock_sm.return_value.render.return_value = mock_map_img
             result = render_location_card("Barcelona", width=1920, height=1080, lat=41.39, lon=2.17)
 

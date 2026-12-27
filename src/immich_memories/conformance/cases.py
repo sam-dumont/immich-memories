@@ -8,6 +8,7 @@ from immich_memories.conformance.audience_cases import audience_cases
 from immich_memories.conformance.catalogue_cases import catalogue_cases
 from immich_memories.conformance.editorial_cases import editorial_cases
 from immich_memories.conformance.episode_cases import episode_cases
+from immich_memories.conformance.event_cases import event_cases
 from immich_memories.conformance.fixtures import scratch_judge
 from immich_memories.conformance.free_text_cases import free_text_cases
 from immich_memories.conformance.lexical_cases import lexical_cases
@@ -120,4 +121,5 @@ def cases(llm: LLMConfig) -> tuple[Case, ...]:
         *episode_cases(llm),
         *editorial_cases(llm),
         *audience_cases(llm),
+        *event_cases(llm),
     )

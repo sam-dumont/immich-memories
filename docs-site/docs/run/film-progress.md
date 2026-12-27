@@ -87,7 +87,8 @@ and run files.
 | Output not writable | Fix UID/GID ownership of this project's `output` using [the NAS permissions recipe](./nas.md#the-output-folder), then preflight |
 | Memory pressure or exit 137 | Check `docker stats --no-stream` and container state; keep Basic/1080p and give this app its own 4 GiB budget; see [render budgets](./reference/rendering.md) |
 | The cut hangs on thumbnails while preflight is green | The host's network MTU is below Docker's: [set a lower Compose network MTU](../reference/troubleshooting.md#preflight-says-immich-is-connected-but-cuts-hang-on-thumbnails) |
-| A cut fails with “cannot reach” your Immich | A busy or shared Immich can drop connections for several minutes in the middle of preparation. What the cut already prepared is kept: run the same command again and it fetches only what is missing. On one shared Immich a month failed after 10 minutes this way and finished on the immediate rerun, which fetched the 159 missing previews |
+| A cut fails with “cannot reach” your Immich | The run waited 15 minutes for Immich and it didn't come back. What the cut already prepared is kept: run the same command again and it fetches only what is missing. On one shared Immich a month failed after 10 minutes this way and finished on the immediate rerun, which fetched the 159 missing previews |
+| “… shots are missing from this film” | Immich stopped answering during the render and [stayed away for more than 15 minutes](../make/automate.md#when-immich-restarts-during-a-film). Render the saved cut again once it is back |
 | Interrupted work | Inspect the job error and saved run, then retry Cut or Render as above; [diagnostics](./maintenance/health-logs-cache.md) explains logs and reports |
 
 For a deliberate fresh trial or uninstall, use [the scoped lifecycle procedures](./lifecycle.md).

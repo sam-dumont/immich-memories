@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
     from immich_memories.analysis.runtime.plan import EditorialSelection
+    from immich_memories.api.outage import OutageWatch
     from immich_memories.cache.prepared_source_bank import PreparedSourceBank
     from immich_memories.cache.video_cache import CacheBatch
     from immich_memories.config.loader import Config
@@ -483,6 +484,14 @@ def _prepared_clip(extraction: _Extraction, clip, progress: float, name: str):
     return _extracted_segment(extraction, clip, video_path, progress, name)
 
 
+def _end_waits_on_stop(watch: OutageWatch | None) -> None:
+    """Free the workers waiting for Immich when the run itself is ending (Ctrl+C, a failure)."""
+    import sys
+
+    if watch is not None and sys.exc_info()[0] is not None:
+        watch.abandon()
+
+
 def _prepare_in_workers(
     params,
     video_cache,
@@ -544,6 +553,7 @@ def _prepare_in_workers(
             client=coordinator.worker_client,
             prepare=prepare,
             workers=workers,
+            stopping=lambda: _end_waits_on_stop(params.outage_watch),
         ),
         1,
     ):

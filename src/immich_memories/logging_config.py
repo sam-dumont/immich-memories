@@ -95,6 +95,11 @@ def redact_secrets(text: str) -> str:
     return text
 
 
+# `extra` of a line about a try that is made again: the log keeps it, a run's warnings don't,
+# since only what is still wrong after the last try is one.
+TRIED_AGAIN = {"tried_again": True}
+
+
 class SecretRedactionFilter(logging.Filter):
     """Strip registered secret values out of a record's message and traceback."""
 

@@ -15,6 +15,7 @@ from immich_memories.analysis.sources.person_resolution import (
     store_people,
 )
 from immich_memories.api.accounts import AccountUnavailable, OpenAccount, open_accounts
+from immich_memories.api.outage import OutageWatch
 from immich_memories.automation.album_trips import without_doubles
 from immich_memories.automation.calendar_detectors import birthday_film_windows
 from immich_memories.automation.candidate_scorer import score_and_rank
@@ -327,14 +328,18 @@ class CandidateDiscovery:
         *,
         limit: int | None,
         recent_auto_runs: list[RunMetadata],
+        outage_watch: OutageWatch | None = None,
     ) -> DiscoveryResult:
-        """Detect, score, and rank memory candidates from the Immich library."""
+        """Detect, score, and rank memory candidates from the Immich library.
+
+        ``outage_watch`` makes the reads wait for an Immich that is away.
+        """
         auto_cfg = self._config.automation
         generated_keys = completed_memory_key_aliases(self._runs.get_generated_memory_keys())
         today = date.today()
 
         store = open_store(self._config)
-        snapshot = self._library_snapshot(auto_cfg, today, store, generated_keys)
+        snapshot = self._library_snapshot(auto_cfg, today, store, generated_keys, outage_watch)
         notes: list[str] = []
 
         all_candidates = _run_all_detectors(
@@ -383,6 +388,7 @@ class CandidateDiscovery:
         today: date,
         store: Any,
         generated_keys: Collection[str] = (),
+        outage_watch: OutageWatch | None = None,
     ) -> _LibrarySnapshot:
         """Collect every selected account's read in one session (#1500 slice 10).
 
@@ -416,7 +422,7 @@ class CandidateDiscovery:
         )
 
         try:
-            opened = open_accounts(self._config.immich, accounts)
+            opened = open_accounts(self._config.immich, accounts, outage_watch=outage_watch)
         except AccountUnavailable as exc:
             raise ImmichDiscoveryError(str(exc)) from exc
 

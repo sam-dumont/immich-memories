@@ -616,6 +616,8 @@ these helper modules:
 - `processing/dated_values.py`: JSON tagging that brings preset dates and instants back as such,
   for the saved cut's titles and the worker request
 - `generate_timeline.py`: final-duration validation and content budget guards
+- `generate_lost_shots.py`: the render's wait for an Immich that goes away (`api/outage.py`), and
+  the count of the shots it cost; a film automation chose is refused with any missing
 - `generate_delivery.py`: Immich upload of a finished artifact + delivered/pending/failed run state
 - `ending_timing.py`: all of the ending's timing: its length, what it plays on from the last clip, its blur and fade curves, and when the clips stop ducking the music
 - `delivery_timestamp.py`: the instant a film is filed under (`upload.film_date`: what it is about, or when it was made), and the container tag and movie header carrying it
@@ -668,6 +670,9 @@ src/immich_memories/
 │   ├── remembered_windows.py   # RememberedWindows: a run's client reads each stretch of the timeline once;
 │   │                           # a window inside one already read asks nothing, one sticking out its edges
 │   ├── all_assets_service.py   # AllAssetsService: type-agnostic queries
+│   ├── error_response.py       # What an unsuccessful Immich response says
+│   ├── outage.py               # OutageWatch: one shared wait per run for an Immich that is away
+│   ├── request_round.py        # RequestRound: one round of a request's attempts
 │   ├── asset_service.py        # AssetService: asset/video download
 │   ├── person_service.py       # PersonService: person/face operations
 │   ├── album_service.py        # AlbumService: album operations
@@ -737,6 +742,7 @@ src/immich_memories/
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
 │   │   ├── finishing.py        # The passes a settled cut goes through, and the run they mutate.
 │   │   ├── framing.py          # Decisions the structure planner makes about what the film is of, before and around selection.
+│   │   ├── freed_slots.py      # One more round for the slots the final duplicate review emptied, from the same story
 │   │   ├── owner_required.py   # Admit the pictures the owner ticked after seeing a cut.
 │   │   ├── people_condition.py # Apply the fetch's own people-condition rule once, to the whole pool, before planning.
 │   │   ├── picture_ladders.py  # How much picture depth a playable duration can carry.
@@ -986,6 +992,16 @@ src/immich_memories/
 │   │   ├── trace.py            # Per-stage funnel record: what each filter received and let through
 │   │   ├── validation.py       # Source admission; `film_may_use` lets the CLI size a film and count a birthday's history on what admission keeps
 │   │   └── visual_atlas.py     # Local visual evidence that can be reused across editorial contact sheets.
+│   ├── events/                 # Which race, festival or fair an outing was.
+│   │   ├── film.py             # A film's pictures as outings, their cameras and home, put to `recognise`; the film's event title
+│   │   ├── finder.py           # The search loop: code asks, the reader points at a result, a fetched page decides
+│   │   ├── groups.py           # Outings on top of corpus/moment_grouping: split at home, merged and ended by their signs
+│   │   ├── proof.py            # Whether a page holds the name, this day and the place close together
+│   │   ├── recognise.py        # Signs, then another year, then the search: proven, a question, or nothing
+│   │   ├── records.py          # `findings` in the store: events, their pictures, when to search again, pauses
+│   │   ├── search.py           # DuckDuckGo without a key, and a public page as text
+│   │   ├── signs.py            # One clean name on several pictures' signs
+│   │   └── words.py            # Event words, towns in several languages, distances
 │   ├── places/                 # Where pictures were taken: place names, home, and the trips away from it.
 │   │   ├── familiar.py         # Coordinate validation shared by place matching and home detection.
 │   │   ├── geocoder.py         # Opt-in Nominatim: city/village names per ~1 km cell, cached in the store
@@ -1067,6 +1083,7 @@ src/immich_memories/
 │   ├── title_divider_planner.py # TitleDividerPlanner: month/year/location divider cards
 │   ├── audio_mixer_service.py  # AudioMixerService: background music mixing
 │   ├── privacy_audio.py        # Privacy mode audio processing (lowpass filter)
+│   ├── privacy_blur.py         # The frosted-glass filter privacy mode puts on a picture at film size
 │   ├── clip_caption.py         # The per-clip date/place caption: text and geometry, no decoding
 │   ├── caption_image.py        # Captions drawtext cannot draw (non-Latin scripts), rendered with the title fonts
 │   ├── frame_sampling.py       # One cached still-frame sampler for title colours and previews
@@ -1107,6 +1124,7 @@ src/immich_memories/
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
 │   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
+│   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
 │   ├── score_match.py          # Where a song plays its score's notes: the bar it opens in, bars Flash added or skipped, and whether the kick agrees
@@ -1332,7 +1350,9 @@ src/immich_memories/
 │   │                           # (geocoded_places: opt-in reverse-geocode answers per cell;
 │   │                           # 0007_geocoded_places); timing.py (run_spans, run_diagnostics;
 │   │                           # 0007_timing). Both 0007s grew from 0006_banks; the empty
-│   │                           # 0008_merge_timing_geocoded joins them into one head
+│   │                           # 0008_merge_timing_geocoded joins them into one head; findings.py (findings,
+│   │                           # finding_pictures, search_limits: recognised events with their
+│   │                           # pictures, and search pauses; 0021_findings)
 │   ├── legacy_import.py        # ImportOutcome: what one domain's import_legacy(store, home) did; the
 │   │                           # `legacy_import` records in store_meta (read_/write_import_record)
 │   ├── inventory.py            # row_counts, present_counts, recorded_revisions, digests: order-free,
@@ -1580,6 +1600,7 @@ src/immich_memories/
 │   │                           # automation.prepare_hours; yields to a live run, resumes from the store
 │   ├── month_readings.py       # One month's readings for the fill: banked, settled, later, or the model down
 │   ├── month_omissions.py      # Pictures a month was read without because they can't be read, so it is read again after
+│   ├── start_outage.py         # The start's wait for an Immich that restarts, shared by check and choice
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry
@@ -1622,6 +1643,8 @@ src/immich_memories/
 ├── planning/                   # Media-aware duration planning
 │   ├── auto_duration.py        # decide_memory_duration(): Auto length fitted to discovered media, CLI and UI;
 │   │                           # a day's capacity is its distinct shots (`distinct_shots.py`), no flat per-day cap
+│   ├── event_shots.py          # How many shots one event holds: close pictures count when their thumbhash differs
+│   ├── one_event.py            # is_one_event(): a special day, or an album of one day or two in a row
 │   ├── distinct_shots.py       # is_new_shot()/distinct_shots(): the one rule for a further frame counting as
 │   │                           # its own shot, shared by auto_duration's capacity and the depth fill's admission
 │   └── memory_length.py        # default_duration_for_type(): the length a memory type asks for, one resolver for every surface
@@ -1906,7 +1929,7 @@ volume preserves private scratch permissions; Terraform sets the same policy.
 - **Real-Immich gate**: `make test-immich-gate` (`tests/integration/immich_gate/`: compose file, `seed.py`, `media.py`) runs on every PR against Immich v2 and v3 in Docker, each with the store on SQLite and on PostgreSQL (`IMMICH_GATE_DATABASE`; `.github/workflows/immich-gate.yml`, required check `Immich Gate`); the pinned images (the throwaway `postgres:16` included) ride in the Actions cache per version, filled once by the workflow's images job (`scripts/immich_gate_images.sh`, `make immich-gate-cache-key`/`immich-gate-fetch`/`immich-gate-save`); every pull retries a registry's 5xx through `scripts/docker_pull.sh`.
 - **Launch check per backend**: `make launch-check-ci` (SQLite) and `make launch-check-ci-postgres` (each launch workspace gets its own schema in `IMMICH_MEMORIES_E2E_DATABASE_URL`); CI job `Hermetic Launch Check (sqlite|postgresql)`. `scripts/with_throwaway_postgres.sh` starts the throwaway `postgres:16` for this, `make test-store` and the gate.
 - **Container e2e**: `make test-container` (`tests/container/`, marker `container`) builds the image and runs it from `docker-compose.yml` on a legacy volume: first-start import and `store import --verify`, `store backup`/`restore` in the image, the trigger API called by the CronJob's curl. `CONTAINER_E2E_DATABASE=postgresql` switches on the compose file's PostgreSQL example; CI job `Container E2E (sqlite|postgresql)`.
-- **Docs tracks**: `scripts/docs_release.py` picks a ref per track from the published releases: stable at the root (the newest 1.x final, or the newest release before one exists), the newest newer candidate at `/next`, the latest nightly's commit at `/dev`. `docs.yml` builds each tree from its ref and publishes them as one Pages artifact on every release, nightly or manual deploy. Large static media identical to the stable ref's is linked from the root tree (`scripts/docs_shared_media.py`, `useMediaUrl`), and the assembly fails above 900 MB.
+- **Docs tracks**: `scripts/docs_release.py` picks a ref per track from the published releases: stable at the root (the newest 1.x final, or the newest release before one exists), the newest newer candidate at `/next`, the latest nightly's commit at `/dev`. `docs.yml` builds each tree from its ref and publishes them as one Pages artifact on every release, nightly or manual deploy. Large static media identical to the stable ref's is linked from the root tree, and `/dev` links the candidate's copy of what was remade since (`scripts/docs_shared_media.py`, `useMediaUrl`), and the assembly fails above 900 MB.
 - **Nightly**: `nightly.yml` builds `main` daily when `scripts/nightly.py` finds commits since the commit named by the rolling `nightly` prerelease. It then calls `release.yml` with channel `nightly`: the same jobs as a release, with `if:` conditions for what a nightly skips (the approval environment, the version tag, PyPI) and what it does instead (`nightly` image tags, the `nightly` git tag, the rolling prerelease); `image-maintenance.yml` prunes `nightly-YYYYMMDD` image versions after 14 days (`scripts/prune_nightly_images.py`).
 - **CI scope**: `scripts/ci_scope.py` (`make ci-scope`) sorts a pull request's diff into one output per heavy job (unit, package, launch, its PostgreSQL legs, immich, render worker, extras, store, container, docs); each job in `ci.yml` and `immich-gate.yml` reads its output in its `if:`. Build files, workflows and unknown paths run everything; a push to `main`, the release and the nightly (which call both workflows) are never scoped. Required checks are the rollups `CI Success` and `Immich Gate`.
 - **Pre-commit**: gates run when a staged file is one of their inputs; `scripts/hook_scope.py` (`make hook-tests`) runs the unit tests the change can affect, from a per-test coverage map in the shared git directory, and the whole suite when unsure. `make ci` or `HOOK_FULL=1` runs everything

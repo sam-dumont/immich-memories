@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Header
 
 from immich_memories.cache.thumbnail_cache import ThumbnailCache
 from immich_memories.config import get_config
@@ -202,3 +202,19 @@ def config_file() -> Path:
 def answers(config: Annotated[Config, Depends(current_config)]) -> AnswerCache:
     """Slow answers (suggestions, trips) served from their last run and refreshed behind the page."""
     return answer_cache(config)
+
+
+def ui_locale(
+    accept_language: Annotated[str, Header()] = "",
+    x_ui_language: Annotated[str, Header()] = "",
+) -> str | None:
+    """The language of the page asking: the one the viewer chose (`X-UI-Language`) or the
+    browser's. A caller that names neither (a script) gets None, and the film's language."""
+    from immich_memories.i18n import resolve_ui_locale
+
+    if not accept_language and not x_ui_language:
+        return None
+    return resolve_ui_locale(accept_language, preference=x_ui_language or "auto")
+
+
+UiLocale = Annotated[str | None, Depends(ui_locale)]

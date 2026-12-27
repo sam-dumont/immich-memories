@@ -613,6 +613,14 @@ features:
     doc: make/titles-maps-music.md#when-a-model-names-the-film
     covers: ["cli:generate --llm-title"]
     status: "lane_only: needs a configured model reader"
+  - id: titles.event-name
+    promise: "A film of one race or festival is titled with the event's name when its pictures' signs give it, or an opt-in search proves it; what was found is kept, and a later film captions the event's other pictures without asking again."
+    doc: make/titles-maps-music.md#races-festivals-and-other-events
+    tests:
+      - tests/integration/features/test_event_names.py::test_a_race_is_named_from_its_signs_and_a_later_film_captions_a_picture_without_one
+      - tests/integration/features/test_event_names.py::test_a_name_is_searched_once_and_the_next_film_needs_no_network
+      - tests/integration/features/test_event_names.py::test_a_name_corrected_in_the_web_app_is_the_next_render_s_title
+      - tests/integration/features/test_event_names.py::test_two_places_on_a_start_sign_are_looked_up_and_name_the_film
   - id: titles.locale
     promise: "Titles render in title_screens.locale; auto follows the host's language variables."
     doc: make/titles-maps-music.md#titles-and-language
@@ -720,6 +728,7 @@ features:
     covers: ["cli:generate --privacy-mode"]
     tests:
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_blurs_every_picture_in_the_encoded_film
+      - tests/integration/features/test_privacy_and_immich.py::test_a_4k_video_is_blurred_as_much_as_the_photos_around_it
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_scrambles_speech_into_a_low_murmur
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_moves_the_places_the_film_names
   # Split from privacy.privacy-mode: the fixture library's scripted editor titles films by date,
@@ -1826,3 +1835,17 @@ features:
       - tests/test_first_run_wording.py::test_preflight_help_lists_each_check_on_its_own_line
       - tests/test_first_run_wording.py::test_ui_help_says_dash_h_is_host
       - tests/test_read_only_commands_leave_no_scratch.py::test_reading_runs_creates_no_scratch_in_the_home
+  - id: render.outlives-immich-restart
+    promise: "A film waits up to 15 minutes for an Immich that restarts; past that, an asked film says how many shots are missing and an automatic one is not kept."
+    doc: make/automate.md#when-immich-restarts-during-a-film
+    tests:
+      - tests/test_render_outlives_immich.py::test_a_restart_costs_the_film_nothing_and_the_wait_shows
+      - tests/test_render_outlives_immich.py::test_a_film_somebody_asked_for_is_finished_and_says_what_is_missing
+      - tests/test_render_outlives_immich.py::test_a_film_automation_chose_is_not_made_with_shots_missing
+      - tests/test_render_outlives_immich.py::test_one_bad_file_drops_its_shot_and_never_the_film
+      - tests/test_automatic_film_lost_shots.py::test_the_night_fails_by_name_and_the_next_one_may_try_the_same_film
+  - id: automation.start-outlives-immich-restart
+    promise: "An automatic run that begins while Immich restarts waits up to 15 minutes for it, then picks its film."
+    doc: make/automate.md#when-immich-restarts-during-a-film
+    tests:
+      - tests/test_automation_start_outage.py::test_the_night_waits_and_then_chooses

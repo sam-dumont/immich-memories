@@ -102,7 +102,7 @@ def _discover(monkeypatch, immich: _Immich, role: str | None, completed_run=None
     )
     # WHY: the Immich client boundary; the real opener is covered in test_immich_accounts.py.
     monkeypatch.setattr(
-        discovery_module, "open_accounts", lambda _immich, _names: {"primary": account}
+        discovery_module, "open_accounts", lambda _immich, _names, **_watch: {"primary": account}
     )
     # WHY: asks Immich's geodata server where the home base is; no home base is configured here.
     monkeypatch.setattr(discovery_module, "known_home_country", lambda _config: None)
@@ -199,7 +199,9 @@ def test_switching_the_new_detectors_off_proposes_none_of_them_and_asks_for_noth
         api_version=ResolvedApiVersion.V2,
     )
     # WHY: the Immich client boundary, as in _discover above.
-    monkeypatch.setattr(discovery_module, "open_accounts", lambda _i, _n: {"primary": account})
+    monkeypatch.setattr(
+        discovery_module, "open_accounts", lambda _i, _n, **_watch: {"primary": account}
+    )
 
     result = CandidateDiscovery(config, _Runs(), _Attempts()).discover(
         limit=20, recent_auto_runs=[]

@@ -197,6 +197,31 @@ stop the whole run. It now leaves the film with its reason, the way a missing pr
 and the film is made without it. The run's warnings and the output of `prepare` say how many and
 why. Immich, a caption service or a model that can't be reached still stops the run.
 
+### A film waits for an Immich that restarts
+
+A run used to skip each download that failed for 45 seconds, so an Immich restart in the middle of a
+render gave a shorter film and exit code 0. It now waits up to 15 minutes for Immich. If shots are
+still missing after that, a film you asked for is finished, exits 0 and says how many. A film
+automation chose is not kept or uploaded: `generate` exits 1, the attempt ends `failed`, and the
+next night can try it again. See
+[When Immich restarts during a film](../../make/automate.md#when-immich-restarts-during-a-film).
+An automatic run that begins while Immich is away waits for it the same way before it picks its film.
+
+### SIGTERM during a render ends the run as cancelled
+
+`generate` used to die on the spot when it got SIGTERM during a render, and its run was later marked
+`interrupted`. It now ends the run as `cancelled`, exits 1 and uploads nothing, like `runs render`
+already did. If a script or a service manager stops it, expect exit code 1. A stop during the upload
+leaves the finished film on disk with its upload pending. Before the render, while the pictures are
+being chosen, nothing changes.
+
+### Privacy mode blurs large videos properly
+
+`--privacy-mode` blurred a video before scaling it to the film, so one larger than the film, such as a
+4K video in a 1080p film, came out with about half the blur of a photo or less, and could keep
+recognisable shapes. Films made before 1.2.0 have this. If you shared one, look at it again; to replace
+it, render its cut again with `runs render --privacy-mode`.
+
 ### Portrait shots share the screen
 
 In a landscape film, two or three neighbouring portrait shots from one occasion now play side by

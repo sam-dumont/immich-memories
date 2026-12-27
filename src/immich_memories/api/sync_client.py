@@ -20,6 +20,7 @@ from immich_memories.api.models import (
     MetadataSearchResult,
     PeopleAccess,
     Person,
+    Place,
     ServerInfo,
     Stack,
     TimeBucket,
@@ -32,6 +33,7 @@ from immich_memories.api.upload_fields import UploadWaits
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from immich_memories.api.outage import OutageWatch
     from immich_memories.timeperiod import DateRange
 
 
@@ -106,15 +108,29 @@ class SyncImmichClient:
             return read(date_range)
         return self._windows.setdefault(kind, RememberedWindows()).read(date_range, read)
 
+    @property
+    def outage_watch(self) -> OutageWatch | None:
+        return self._async_client.outage_watch
+
+    def ride_out_outages(self, watch: OutageWatch | None) -> None:
+        """Wait on ``watch`` when Immich goes away, on this client and its later siblings.
+
+        For a client that serves one run. None goes back to failing after a request's own
+        retries, which is what a page or a check wants.
+        """
+        self._async_client.ride_out_outages(watch)
+
     def sibling(self) -> SyncImmichClient:
         """A client for another thread: the same server, key and API version, its own
         connections and loop, so the two never queue behind each other."""
-        return SyncImmichClient(
+        sibling = SyncImmichClient(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=self.timeout,
             api_version=self._async_client.api_version_policy,
         )
+        sibling.ride_out_outages(self.outage_watch)
+        return sibling
 
     def close(self) -> None:
         """Close the client and its event loop."""
@@ -169,6 +185,9 @@ class SyncImmichClient:
 
     def get_person_by_name(self, name: str) -> Person | None:
         return self._run(self._async_client.get_person_by_name(name))
+
+    def search_places(self, name: str) -> list[Place]:
+        return self._run(self._async_client.search_places(name))
 
     def search_people_by_name(self, name: str) -> list[Person]:
         """People whose name Immich's person search matches (`PersonService`)."""
@@ -245,6 +264,7 @@ class SyncImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return self._run(
             self._async_client.search_metadata(
@@ -256,6 +276,7 @@ class SyncImmichClient:
                 page=page,
                 size=size,
                 ocr=ocr,
+                camera_model=camera_model,
             )
         )
 

@@ -23,6 +23,7 @@ from immich_memories.generate_clips import (
     keep_temp_clips,
     new_run_scratch,
 )
+from immich_memories.generate_lost_shots import count_lost_shots
 from immich_memories.generate_privacy import (
     anonymize_clips_for_privacy,
     anonymize_preset_params,
@@ -415,6 +416,7 @@ def render_local(
         # From here on every check reads the one set of parameters that knows which
         # selected sources preparation let go (#3140).
         params = with_departed_sources(params, assembly_clips)
+        lost_shots = count_lost_shots(params, assembly_clips)
         if not assembly_clips:
             raise GenerationError(
                 "No clips could be processed: every selected source failed to prepare,"
@@ -539,6 +541,7 @@ def render_local(
             music_mute_windows=settings.music_mute_windows,
             shot_times=settings.shot_times,
             duration_warning=duration_warning,
+            lost_shots=lost_shots,
             render_metrics=metrics,
             encode_seconds=encode_seconds,
         )

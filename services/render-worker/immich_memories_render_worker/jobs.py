@@ -64,6 +64,7 @@ def _plan_record(artifact: RenderArtifact, probe) -> dict:
         "clips": artifact.clips,
         "degradations": artifact.degradations,
         "backend": artifact.backend,
+        "shots_lessened": artifact.shots_lessened,
     }
 
 

@@ -41,16 +41,31 @@ def _source(path: Path, rate: int, jitter: bool, hlg: bool) -> Path:
 
 
 @pytest.mark.parametrize(
-    ("rate", "fps", "jitter", "hlg"),
-    [(60, 30, False, False), (30, 30, True, False), (30, 60, False, True), (25, 30, True, True)],
+    ("rate", "fps", "jitter", "hlg", "privacy"),
+    [
+        (60, 30, False, False, False),
+        (30, 30, True, False, False),
+        (30, 60, False, True, False),
+        (25, 30, True, True, False),
+        # The blur's noise is drawn frame by frame: the tail keeps the whole decode's.
+        (30, 30, False, False, True),
+    ],
 )
-def test_the_tail_is_the_whole_decodes_tail(tmp_path, rate, fps, jitter, hlg):
+def test_the_tail_is_the_whole_decodes_tail(tmp_path, rate, fps, jitter, hlg, privacy):
     source = _source(tmp_path / "last.mp4", rate, jitter, hlg)
     clip = SimpleNamespace(path=source, duration=4.0, is_title_screen=False)
 
     def frames(**kwargs) -> list[str]:
         decoder = make_decoder(
-            clip, 0, 180, 320, fps, None, hdr_type="hlg" if hlg else None, **kwargs
+            clip,
+            0,
+            180,
+            320,
+            fps,
+            None,
+            privacy_mode=privacy,
+            hdr_type="hlg" if hlg else None,
+            **kwargs,
         )
         return [hashlib.sha256(frame.tobytes()).hexdigest() for frame in decoder]
 

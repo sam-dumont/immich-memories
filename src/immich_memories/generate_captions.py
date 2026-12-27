@@ -84,12 +84,33 @@ def prepare_location_captions(
         opening_title = title_settings.title_override or ""
         if title_settings.memory_type == "trip" and title_settings.trip_locations:
             opening_title = title_settings.trip_title_text or opening_title
-    return apply_location_captions(
+    captioned = apply_location_captions(
         clips,
         locale=locale,
         home_country=known_home_country(params.config),
         opening_title=opening_title,
     )
+    return _at_their_events(params.config, captioned, opening_title)
+
+
+def _at_their_events(
+    config: Config, clips: list[AssemblyClip], opening_title: str
+) -> list[AssemblyClip]:
+    """The race or festival in place of its town, on every picture of it: a caption that stays
+    the same is written once. Only names already settled, and not one the title just gave."""
+    from immich_memories.analysis.events.records import events_by_picture
+    from immich_memories.db import open_store
+
+    events = events_by_picture(open_store(config), (clip.asset_id for clip in clips))
+    names = {
+        asset_id: event.shown
+        for asset_id, event in events.items()
+        if event.shown and event.shown.casefold() not in opening_title.casefold()
+    }
+    return [
+        replace(clip, caption_location_name=names.get(clip.asset_id, clip.caption_location_name))
+        for clip in clips
+    ]
 
 
 def locality_place_names(params: GenerationParams, clips: list[AssemblyClip]) -> list[AssemblyClip]:

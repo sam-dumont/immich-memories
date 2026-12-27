@@ -88,6 +88,14 @@ class StorySelection:
     # The same leftovers of the glimpse stories, offered only to keep a promised partition's voice.
     glimpse_pool: list[str] = field(default_factory=list)
 
+    def leave_out(self, silenced: Mapping[str, Mapping[str, Any]], reason: str) -> None:
+        """Log the partitions a later pass left without a shot, as the draft logs its own."""
+        rows = [
+            {"partition": era, "stories": [shot["story_episode"]], "reason": reason}
+            for era, shot in sorted(silenced.items())
+        ]
+        self.quiet_partitions.extend(_logged_quiet(rows))
+
     def record(self) -> dict[str, Any]:
         record: dict[str, Any] = {
             "version": STORY_PLANNER_VERSION,
@@ -538,6 +546,7 @@ def select_story_first(
     banked: BankedFacts = NO_BANKED_FACTS,
     close_family_of: Callable[[str], Collection[str]] = lambda _asset: (),
     screen: ScreenTime | None = None,
+    event_look: Callable[[str], str | None] | None = None,
 ) -> StorySelection:
     """Read the period into weighed stories, fund them, and choose captioned pictures.
 
@@ -578,6 +587,8 @@ def select_story_first(
     `screen` counts the cut as it shows on screen (`selection.screen_time`): a shared slot is
     one page and its shots' time counts once, so the page and the time a slot frees go to
     more of the period's moments, chosen by the same rules as every other shot.
+    `event_look` gives a picture's thumbhash on a film about one event, whose further frames may
+    sit closer than five minutes when they look different (`planning.event_shots`).
     """
     calls = {
         "story_pages": 0,
@@ -750,10 +761,14 @@ def select_story_first(
         ),
         places=places,
         place_of=place_of,
+        event_look=event_look,
         strangers_only=strangers_only,
         vouched=vouched,
         content_budget_seconds=content_budget_seconds,
-        content_tolerance_seconds=content_budget_seconds * ACCEPTED_SHORTFALL_FRACTION,
+        # An event's length already counts only the shots this fill can find, so it fills them all.
+        content_tolerance_seconds=(
+            0.0 if event_look else content_budget_seconds * ACCEPTED_SHORTFALL_FRACTION
+        ),
         screen=screen,
         day_first=day_first,
     )

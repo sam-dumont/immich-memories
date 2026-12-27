@@ -8,15 +8,17 @@ from __future__ import annotations
 
 import hashlib
 import io
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
+import httpx
 import pytest
 from PIL import Image, ImageDraw
 
-from immich_memories.titles import map_animation
+from immich_memories.titles import map_animation, map_renderer, map_tiles
 
 _LATENCY = 0.03
 _ENCODE = 0.002
@@ -24,9 +26,20 @@ _AHEAD = map_animation._LOOKAHEAD_VIEWS
 
 
 class _SlowTileServer:
-    """Serves one tile after ``latency`` seconds and counts the requests per path."""
+    """Serves one tile after ``latency`` seconds and counts the requests per path.
 
-    def __init__(self, latency: float, fail_first: int = 0, failure: int = 503) -> None:
+    The first ``silent_first`` requests of a path get no answer until the server closes, and
+    ``trickle`` seconds pass before each tenth of a tile.
+    """
+
+    def __init__(
+        self,
+        latency: float,
+        fail_first: int = 0,
+        failure: int = 503,
+        silent_first: int = 0,
+        trickle: float = 0,
+    ) -> None:
         image = Image.new("RGB", (256, 256), (40, 80, 120))
         ImageDraw.Draw(image).rectangle((0, 0, 127, 127), fill=(180, 40, 90))
         encoded = io.BytesIO()
@@ -34,6 +47,7 @@ class _SlowTileServer:
         body = encoded.getvalue()
         self.requests: dict[str, int] = {}
         self.ahead_seen: list[int] = []
+        self._closing = threading.Event()
         lock = threading.Lock()
         server = self
 
@@ -43,6 +57,9 @@ class _SlowTileServer:
                     server.requests[self.path] = server.requests.get(self.path, 0) + 1
                     attempt = server.requests[self.path]
                     server.ahead_seen.append(len(map_animation.tile_cache.ahead))
+                if attempt <= silent_first:
+                    server._closing.wait()
+                    return
                 time.sleep(latency)
                 if attempt <= fail_first:
                     self.send_response(failure)
@@ -51,7 +68,10 @@ class _SlowTileServer:
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(body)
+                step = -(-len(body) // 10) if trickle else len(body)
+                for start in range(0, len(body), step):
+                    time.sleep(trickle)
+                    self.wfile.write(body[start : start + step])
 
             def log_message(self, *_args):
                 pass
@@ -65,6 +85,7 @@ class _SlowTileServer:
         return self
 
     def __exit__(self, *_exc) -> None:
+        self._closing.set()
         self._http.shutdown()
         self._http.server_close()
         self._thread.join()
@@ -240,12 +261,8 @@ def test_a_card_gives_up_on_a_tile_host_that_keeps_failing(card):
 
 
 def test_a_card_stops_asking_a_tile_host_that_refuses_the_connection(card, monkeypatch):
-    import socket
-
     from immich_memories.titles.map_tiles import _tile_client
 
-    with socket.create_server(("127.0.0.1", 0)) as closed:
-        port = closed.getsockname()[1]
     attempts = []
     get = _tile_client.get
 
@@ -256,7 +273,9 @@ def test_a_card_stops_asking_a_tile_host_that_refuses_the_connection(card, monke
     # WHY: a refused connection never reaches a server, so the client side counts the tries.
     monkeypatch.setattr(_tile_client, "get", counted)
     server = _SlowTileServer(0)
-    server.url = f"http://127.0.0.1:{port}/{{z}}/{{y}}/{{x}}"
+    # Nothing listens on port 1, and no test is ever given it. A free port that is closed again
+    # can go to something that listens and never answers.
+    server.url = "http://127.0.0.1:1/{z}/{y}/{x}"
     frames = card(server, lookahead=_AHEAD)
 
     assert len(frames) == 60
@@ -264,8 +283,6 @@ def test_a_card_stops_asking_a_tile_host_that_refuses_the_connection(card, monke
 
 
 def test_a_tile_that_fails_once_is_fetched_again_and_the_card_keeps_its_map(card, monkeypatch):
-    import httpx
-
     from immich_memories.titles.map_tiles import _tile_client
 
     with _SlowTileServer(0) as server:
@@ -286,3 +303,168 @@ def test_a_tile_that_fails_once_is_fetched_again_and_the_card_keeps_its_map(card
     assert failed
     assert not any(_TimedEncoder.unreachable)
     assert frames == expected
+
+
+class _SilentTileServer:
+    """Accepts every connection and never sends a byte, until it closes."""
+
+    def __init__(self) -> None:
+        self._listener = socket.create_server(("127.0.0.1", 0), backlog=128)
+        self._held: list[socket.socket] = []
+        self._thread = threading.Thread(target=self._accept, daemon=True)
+        self.url = f"http://127.0.0.1:{self._listener.getsockname()[1]}/{{z}}/{{y}}/{{x}}"
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                connection, _ = self._listener.accept()
+            except OSError:
+                return
+            self._held.append(connection)
+
+    @property
+    def requests(self) -> int:
+        # A request that timed out closes its connection, so each request opens a new one.
+        return len(self._held)
+
+    def __enter__(self) -> _SilentTileServer:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        # Shut down first: closing alone does not wake a blocked accept on Linux.
+        try:
+            self._listener.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # macOS refuses to shut a listening socket down, and wakes accept on close.
+        self._listener.close()
+        for connection in self._held:
+            connection.close()
+
+
+# What "it hangs" means here: hundreds of times the limit below, so a busy machine passes.
+_HANG_SECONDS = 120
+
+
+def _finishes(work):
+    """Run ``work`` on its own thread, so a fetch that waits forever fails instead of hanging."""
+    results = []
+    thread = threading.Thread(target=lambda: results.append(work()), daemon=True)
+    thread.start()
+    thread.join(_HANG_SECONDS)
+    assert results, "still waiting for a tile server that never answers"
+    return results[0]
+
+
+@pytest.fixture
+def tile_limit(monkeypatch):
+    def limit(seconds: float) -> None:
+        # WHY: the shipped limit is seconds long. raising=False: without a limit these tests
+        # must show the wait, not a missing name.
+        monkeypatch.setattr(map_tiles, "_TILE_TIMEOUT", httpx.Timeout(seconds), raising=False)
+
+    map_tiles.tile_cache.clear()
+    yield limit
+    map_tiles.tile_cache.clear()
+
+
+def test_a_moving_card_ends_on_its_fallback_when_the_tile_host_never_answers(card, tile_limit):
+    tile_limit(0.2)
+    with _SilentTileServer() as server:
+        frames = _finishes(lambda: card(server, lookahead=_AHEAD))
+
+    assert len(frames) == 60
+    assert all(_TimedEncoder.unreachable[1:])
+
+
+def test_the_look_ahead_ends_when_the_tile_host_never_answers(tile_limit):
+    tile_limit(0.2)
+
+    def look_ahead(url: str) -> bool:
+        renderer = map_tiles.CachedStaticMap(320, 180, url_template=url)
+        with map_tiles.TilePrefetcher(renderer) as prefetch:
+            prefetch.ahead(renderer.tile_urls(20.0, 10.0, 12))
+        return map_tiles.tile_cache.unreachable
+
+    with _SilentTileServer() as server:
+        assert _finishes(lambda: look_ahead(server.url))
+
+    assert not map_tiles.tile_cache.ahead
+
+
+def test_a_still_card_ends_on_its_fallback_when_the_tile_host_never_answers(
+    tile_limit, monkeypatch
+):
+    tile_limit(0.2)
+    with _SilentTileServer() as server:
+        # WHY: point the card at the local silent server instead of the satellite host.
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        array = _finishes(lambda: map_renderer.render_trip_map_array([(10.0, 20.0)], 1920, 1080))
+        asked = server.requests
+
+    assert array.shape == (1080, 1920, 3)
+    # The solid fallback colour.
+    assert (array[0, 0] * 255).round().tolist() == [40, 50, 60]
+    # The view needs 40 tiles or more; waiting three times for each would take minutes.
+    assert asked < 20
+
+
+def test_a_failed_still_card_leaves_the_next_one_its_map(tile_limit, monkeypatch):
+    # WHY: point the cards at local tile servers instead of the satellite host.
+    with _SlowTileServer(0, fail_first=_FOREVER, failure=403) as server:
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        failed = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+    with _SlowTileServer(0) as server:
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        drawn = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+
+    assert len(failed.getcolors(320 * 180)) == 1
+    assert len(drawn.getcolors(320 * 180)) > 1
+
+
+def test_a_failed_still_card_names_no_tile_in_its_output(tile_limit, monkeypatch, caplog, capsys):
+    caplog.set_level("INFO", logger="immich_memories")
+    with _SlowTileServer(0, fail_first=_FOREVER) as server:
+        # WHY: point the card at a local failing server instead of the satellite host.
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        paths = list(server.requests)
+
+    printed = capsys.readouterr()
+    said = caplog.text + printed.out + printed.err
+    assert "Map tile fetch failed" in said
+    # A tile's path is its place on the map.
+    assert paths and not [path for path in paths if path in said]
+
+
+def test_a_tile_whose_first_request_goes_silent_is_asked_again(tile_limit, monkeypatch):
+    def still(url: str) -> bytes:
+        # WHY: point the card at a local tile server instead of the satellite host.
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", url)
+        return map_renderer.render_location_card(
+            "Somewhere", 320, 180, lat=10.0, lon=20.0
+        ).tobytes()
+
+    with _SlowTileServer(0) as server:
+        expected = still(server.url)
+    map_tiles.tile_cache.clear()
+    tile_limit(2.0)
+    with _SlowTileServer(0, silent_first=1) as server:
+        drawn = _finishes(lambda: still(server.url))
+
+    assert drawn == expected
+    assert min(server.requests.values()) >= 2
+
+
+def test_a_slow_connection_that_keeps_sending_gets_its_tiles(tile_limit, monkeypatch):
+    """The limit is on silence: a tile may take longer than it as long as bytes arrive."""
+    tile_limit(3.0)
+    with _SlowTileServer(0, trickle=0.4) as server:
+        # WHY: point the card at a local slow server instead of the satellite host.
+        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        started = time.monotonic()
+        drawn = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        took = time.monotonic() - started
+
+    assert took > 3.0
+    assert len(drawn.getcolors(320 * 180)) > 1

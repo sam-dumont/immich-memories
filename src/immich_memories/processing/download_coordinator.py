@@ -97,14 +97,18 @@ def build_sync_client_factory(
     base_url = source_client.base_url
     api_key = source_client.api_key
     timeout = source_client.timeout
+    watch = source_client.outage_watch if isinstance(source_client, SyncImmichClient) else None
 
     def make_client() -> SyncImmichClient:
-        return SyncImmichClient(
+        client = SyncImmichClient(
             base_url=base_url,
             api_key=api_key,
             timeout=timeout,
             api_version=api_policy,
         )
+        if watch is not None:
+            client.ride_out_outages(watch)
+        return client
 
     return make_client
 

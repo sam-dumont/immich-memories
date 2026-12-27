@@ -19,7 +19,7 @@ past what its weight grants: a sparse life is a short film, not its one dense ni
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from functools import lru_cache
@@ -35,6 +35,7 @@ from immich_memories.analysis.selection.standing import WEIGHED_STORY_WEIGHTS, S
 from immich_memories.analysis.stories.shortlist import DepictedChoice
 from immich_memories.analysis.stories.slots import PartitionedSlots, weight_caps
 from immich_memories.planning.distinct_shots import PICTURES_PER_BEAT, is_new_shot, is_own_beat
+from immich_memories.planning.event_shots import is_event_shot
 
 
 @lru_cache(maxsize=65536)
@@ -66,6 +67,8 @@ class DepthFillHost(Protocol):
     _content_budget_seconds: float | None
     _content_tolerance_seconds: float
     screen: ScreenTime
+    # A picture's thumbhash, on a film about one event; None on every other film.
+    event_look: Callable[[str], str | None] | None
 
     def pages(self) -> int: ...
 
@@ -318,6 +321,16 @@ class DepthFill:
         whole = next((c for c in host.choices_of[s["key"]] if c.key == choice.key), choice)
         return sorted(whole.members, key=lambda a: host._unit_by_asset[a][1]["taken"])
 
+    def _is_event_shot(self, row: dict) -> bool:
+        """On a film about one event, the rule its length was counted by (`planning.event_shots`):
+        a frame minutes from a kept one is its own shot when it looks different."""
+        look = self._host.event_look
+        return look is not None and is_event_shot(
+            _instant(row["taken"]),
+            look(row["asset_id"]),
+            [(_instant(c["taken"]), look(c["asset_id"])) for c in self._host.carriers],
+        )
+
     def _is_distinct_shot(self, s, row: dict, choice: Any) -> bool:
         """Depth only ever adds a frame that is its own shot (#2083): the shared distinct-shot
         rule against every kept frame of the same capture group, and that the final review's
@@ -331,6 +344,7 @@ class DepthFill:
         if not (
             is_new_shot(row, kept_in_moment)
             or is_own_beat(row, kept_in_moment, self._moment_sequence(s, choice))
+            or self._is_event_shot(row)
         ):
             return False
         # The look-alike question stays story-scoped, as it always was: an unchecked

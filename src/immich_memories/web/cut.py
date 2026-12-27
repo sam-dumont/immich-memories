@@ -24,7 +24,7 @@ from immich_memories.operations.cut_revisions import (
     read_revisions,
     save_revision,
 )
-from immich_memories.operations.film_storyboard import cut_storyboard
+from immich_memories.operations.film_storyboard import cut_storyboard, title_extras_of
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run
 from immich_memories.operations.story_view import StoryEntry, read_story_view
@@ -50,6 +50,7 @@ from immich_memories.web.schemas import (
     StoryLength,
     StoryPart,
 )
+from immich_memories.web.suggestions import reason_text
 
 router = APIRouter(prefix="/api/v1/runs", tags=["cut"])
 
@@ -108,7 +109,10 @@ def _shot(position: int, shot: Shot, evidence: _Evidence) -> CutShot:
         model=ModelDecision.model_validate(decision) if decision else None,
         alternatives=[
             Alternative(
-                asset_id=asset, facts=evidence.facts(asset), fate=evidence.fates.describe(asset)
+                asset_id=asset,
+                facts=evidence.facts(asset),
+                fate=evidence.fates.describe(asset),
+                fate_text=reason_text(evidence.fates.describe(asset)),
             )
             for asset in evidence.siblings.get(shot.asset_id, ())
         ],
@@ -121,7 +125,11 @@ def read_cut(run_id: str, config: Annotated[Config, Depends(current_config)]) ->
     store = open_store(config)
     attempt = attempt_dir_for_run(run_id, store=store)
     run = RunDatabase(store).get_run(run_id)
-    board = cut_storyboard(store, run, attempt) if attempt else None
+    board = (
+        cut_storyboard(store, run, attempt, title_extras=title_extras_of(config, attempt))
+        if attempt
+        else None
+    )
     if attempt is None or board is None:
         raise HTTPException(404, "This run left no saved cut.")
     evidence = _Evidence(

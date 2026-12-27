@@ -19,6 +19,7 @@ import httpx
 from immich_memories import __version__, operational_warnings
 from immich_memories.generate import GenerationError, PreparedGeneration
 from immich_memories.generate_delivery import safe_delivery_message
+from immich_memories.generate_lost_shots import LostShots
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.film_timeline import ShotTimes
@@ -176,6 +177,9 @@ class RemoteRenderClient:
                 music_mute_windows=[tuple(window) for window in windows] if windows else None,
                 shot_times=_reported_times(status),
                 duration_warning=warning,
+                lost_shots=LostShots(
+                    len(params.clips), lessened=int(status.get("shots_lessened") or 0)
+                ),
                 render_metrics=probe.render_metrics(plan),
                 render_backend=_reported_backend(status),
             )

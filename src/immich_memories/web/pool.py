@@ -25,6 +25,7 @@ from immich_memories.store.owner_decisions import CLEARANCE_LEVELS, NEVER_USE
 from immich_memories.tracking.run_database import RunDatabase
 from immich_memories.web.dependencies import current_config
 from immich_memories.web.schemas import Decision, Hold, Pool, PoolItem
+from immich_memories.web.suggestions import reason_text
 
 router = APIRouter(prefix="/api/v1", tags=["pool"])
 
@@ -39,7 +40,10 @@ def _decision(value: str | None) -> str | None:
 
 def _hold(hold: picture_holds.PictureHold) -> Hold:
     return Hold(
-        decision=_decision(hold.decision), reasons=list(hold.reasons), can_clear=hold.can_clear
+        decision=_decision(hold.decision),
+        reasons=list(hold.reasons),
+        reason_texts=[reason_text(reason) for reason in hold.reasons],
+        can_clear=hold.can_clear,
     )
 
 
@@ -152,6 +156,7 @@ def read_pool(
                 in_cut=asset.id in in_cut,
                 reachable=fates.reachable(asset.id),
                 fate=fates.describe(asset.id),
+                fate_text=reason_text(fates.describe(asset.id)),
                 hold=_hold(holds[asset.id]),
             )
             for asset in page

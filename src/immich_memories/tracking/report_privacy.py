@@ -69,6 +69,21 @@ def _host_port(match: re.Match[str]) -> str:
     return match[0] if _SOURCE_FILE.search(match[0]) else "[host]"
 
 
+def without_addresses_and_ids(text: str, hosts: Iterable[str] = ()) -> str:
+    """A log line as a run's own warnings keep it: no server address, no Immich id.
+
+    The names and files it mentions stay: the reader is the run's owner, not a bug report's.
+    """
+    for pattern in (_URL, _IPV4, _IPV6):
+        text = pattern.sub("[address]", text)
+    text = _HOST_PORT.sub(
+        lambda match: match[0] if _SOURCE_FILE.search(match[0]) else "[address]", text
+    )
+    if names := _alternation(list(hosts), r"(?<![\w.-])", r"(?![\w-])"):
+        text = names.sub("[address]", text)
+    return _UUID.sub("[id]", text)
+
+
 class ReportPrivacy:
     def __init__(self, *, terms: Iterable[str] = (), ids: Iterable[str] = ()) -> None:
         self._salt = secrets.token_bytes(32)

@@ -37,13 +37,15 @@ from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
+from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
-from immich_memories.cli.thin_film import stop_for_thin_cut
+from immich_memories.cli.termination import stop_on_signals
+from immich_memories.cli.thin_film import automation_chose_this_film, stop_for_thin_cut
 from immich_memories.db import open_store
 from immich_memories.filename_builder import name_after_recipe
 from immich_memories.operational_warnings import worded_for
-from immich_memories.operations.film_storyboard import storyboard_of
+from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
 from immich_memories.operations.run_index import run_id_for_attempt
 from immich_memories.progress_text import stage_text
@@ -456,6 +458,7 @@ def run_pipeline_and_generate(
         date_ranges=date_ranges,
         duration=duration,
         duration_source=duration_decision.source,
+        map_seconds=duration_decision.map_seconds,
         transition=transition,
         title_override=title_override,
         person_names=person_names,
@@ -580,6 +583,7 @@ def run_pipeline_and_generate(
     album_name = album or config.upload.album_name
     person_name = resolved.person_name
 
+    from immich_memories.analysis.events.film import event_reader
     from immich_memories.titles.film_stories import read_film_stories
     from immich_memories.titles.film_subtitle import subtitle_reader
     from immich_memories.titles.film_title import resolve_film_title
@@ -606,6 +610,7 @@ def run_pipeline_and_generate(
         album_lookup=album_of_the_cut,
         stories=read_film_stories(_attempt_dir_of(pipeline_result)),
         subtitle_reader=subtitle_reader(config, _attempt_dir_of(pipeline_result)),
+        event=event_reader(selected_clips, photo_assets, config, client, privacy_mode),
     )
     _keep_cut_titles(
         pipeline_result, resolved_title, resolved_subtitle, title_source, resolved.preset_params
@@ -697,9 +702,11 @@ def run_pipeline_and_generate(
         memory_category=memory_category,
         memory_people=normalize_memory_people(person_names),
         automation_attempt_id=automation_attempt_id,
+        chosen_by_automation=automation_chose_this_film(),
         include_photos=False,
         photo_assets=None,
         target_duration_seconds=duration,
+        map_seconds=duration_decision.map_seconds,
         timeline_plan=timeline_plan,
         editorial_render_timing=timing_binding,
         editorial_duration_realization=duration_realization,
@@ -710,7 +717,8 @@ def run_pipeline_and_generate(
         memory_preset_params=resolved.preset_params,
     )
 
-    result_path = generate_memory(gen_params)
+    with stop_on_signals():
+        result_path = generate_memory(gen_params)
     phases.heartbeat.stop()
     _total_time = _time.monotonic() - _pipeline_start
     _gen_time = _total_time - _analysis_time
@@ -744,13 +752,19 @@ def run_pipeline_and_generate(
             planned=len(selected_clips),
             counters=llm_metrics.active(),
             preparation_tier=config.editorial.preparation.tier,
-            storyboard=storyboard_of(open_store(config), film_run, attempt_dir),
+            storyboard=storyboard_of(
+                open_store(config),
+                film_run,
+                attempt_dir,
+                title_extras=title_extras_of(config, attempt_dir) if attempt_dir else None,
+            ),
             run_id=film_run,
             review_before_sharing=review_count(attempt_dir),
         ),
         highlight=False,
     )
     _album_after_film(config, client, attempt_dir, cut_album)
+    warn_of_lost_shots(config, attempt_dir)
 
     _send_notification(
         config,

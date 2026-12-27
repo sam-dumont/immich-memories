@@ -151,8 +151,12 @@ The draft tries to reach its length before it gives up the seconds:
   pictures or more earns about one shot per five of them, however close in time (at least five
   pictures and thirty seconds from every kept shot of it), and a story that reads as a glimpse
   still deepens that way. Twenty-one obstacle-course pictures from one afternoon make four
-  shots, not one. Capacity is distinct shots, with no flat per-day or per-moment ceiling: a
-  dense day is not held to the same cap as a quiet one. Videos come before stills, frames are
+  shots, not one. A film about one event (a special day, or an album of one day or two in a row)
+  goes further: a frame that looks clearly different by its thumbhash is its own shot from five
+  seconds away, up to four in five minutes. Its length was counted by the same rule
+  (`planning/event_shots.py`), so it is filled to its budget, without the 15% tolerance below.
+  Capacity is distinct shots, with no flat per-day or per-moment ceiling: a dense day is not held
+  to the same cap as a quiet one. Videos come before stills, frames are
   spread across the moment's time, and the story's place bound grows with the slots it now
   spends. Eligible favourites come first; equally preferred frames spread furthest in time from
   those already in. Every one must stand and must not look like its neighbours. The fill stops

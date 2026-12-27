@@ -59,12 +59,15 @@ POLICY = "final-cached-hash-duplicates-v2"
 # five cells of the 2026-09-23 contact sheets: every repeat the owner named sat at 0.65 to 0.85,
 # and the closest same-day pair of favourites the owner kept as two moments sat at 0.63.
 SAME_SCENE_SIMILARITY = 0.65
+# What the scene print has to say before two alike hashes more than one moment apart are one view.
+# Pairs that are one picture or one view sit above it, and two views under one light below it.
+SAME_VIEW_SIMILARITY = 0.90
 # How far apart a scene repeat can sit. The named repeats sat three to ten days apart: the same
 # ride taken again the next weekend, the same selfie the week after.
 SCENE_WINDOW_DAYS = 14
-# Two starred frames of one scene this close in time are one moment starred twice (the owner's
-# rule): the same pose in the same place on consecutive days. Further apart, two stars are two
-# moments, however alike they look.
+# Two starred frames of one scene on different days this close in time are one moment starred
+# twice (the owner's rule): the same pose in the same place on consecutive days. Further apart,
+# two stars are two moments, however alike they look. Within one day the moment window decides.
 FAVOURITE_TWIN_DAYS = 2
 
 ScenePrint = Callable[[str], "np.ndarray | None"]
@@ -147,16 +150,24 @@ def _within_reach(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
     return same_story or str(left.get("taken", ""))[:10] == str(right.get("taken", ""))[:10]
 
 
+def _far_apart(left: Mapping[str, Any], right: Mapping[str, Any]) -> bool:
+    """Whether two frames were captured in different moments. A forwarded copy's time is when it
+    arrived, so it never says they were."""
+    if left.get("forwarded") or right.get("forwarded"):
+        return False
+    return abs(_taken(left) - _taken(right)) > timedelta(minutes=MOMENT_WINDOW_MINUTES)
+
+
 def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> bool:
     """Whether the candidate may be read as a repeat of the keeper's scene.
 
     A star is never refused for a picture the owner did not star, and a frame that plays is
-    never refused for a still. Two starred frames are one scene only within
-    `FAVOURITE_TWIN_DAYS`: further apart the owner starred two moments. Any other pair on one
-    day is read only within one moment (`MOMENT_WINDOW_MINUTES`): a scene print says what KIND
-    of scene a frame shows, and a single-event day is one kind all day long, so stage after
-    stage an evening apart scored 0.68 to 0.78 and five sets of one concert left the film as
-    repeats of a sixth. Pairs on different days are read within the scene window, where every
+    never refused for a still. A pair on one day, starred or not, is read only within one
+    moment (`MOMENT_WINDOW_MINUTES`): a scene print says what KIND of scene a frame shows, and
+    a single-event day is one kind all day long, so stage after stage an evening apart scored
+    0.68 to 0.78 and five sets of one concert left the film as repeats of a sixth. On different
+    days two starred frames are one scene only within `FAVOURITE_TWIN_DAYS`: further apart the
+    owner starred two moments. Any other pair is read within the scene window, where every
     repeat the owner named sat, and so is a forwarded copy against anything of its own day.
     """
     if not repeat_may_be_refused(candidate, keeper):
@@ -164,14 +175,14 @@ def _scene_reach(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> boo
     if candidate.get("kind") in MOTION_KINDS and keeper.get("kind") not in MOTION_KINDS:
         return False
     apart = abs(_taken(candidate) - _taken(keeper))
-    if candidate.get("favourite") and keeper.get("favourite"):
-        return apart <= timedelta(days=FAVOURITE_TWIN_DAYS)
     same_day = _taken(candidate).date() == _taken(keeper).date()
     # A forwarded copy's time is when it arrived (`corpus.forwarded_fallback`): within its day it says
     # nothing about which moment it shows, so the day is its moment.
     received = candidate.get("forwarded") or keeper.get("forwarded")
     if same_day and not received:
         return apart <= timedelta(minutes=MOMENT_WINDOW_MINUTES)
+    if candidate.get("favourite") and keeper.get("favourite"):
+        return apart <= timedelta(days=FAVOURITE_TWIN_DAYS)
     return apart <= timedelta(days=SCENE_WINDOW_DAYS)
 
 
@@ -210,9 +221,22 @@ class _Repeats:
                 continue
             self.compared += 1
             distance = hamming_distance(self.hashes[asset_id], self.hashes[other["asset_id"]])
-            if distance <= self._distance:
+            if distance <= self._distance and not self._another_scene(carrier, other):
                 return other["asset_id"]
         return None
+
+    def _another_scene(self, carrier: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+        """Whether two alike hashes, moments apart, turn out to be two scenes.
+
+        An average hash is the picture's light and dark: a grey sky over a road and one over a
+        field an hour later agree within 6 bits. Minutes apart that is one view; further apart
+        the scene print has to call it one view too (`SAME_VIEW_SIMILARITY`). With no print to
+        ask, the hash decides alone.
+        """
+        if not _far_apart(carrier, other):
+            return False
+        own, theirs = self.print_of(carrier["asset_id"]), self.print_of(other["asset_id"])
+        return own is not None and theirs is not None and own @ theirs < SAME_VIEW_SIMILARITY
 
     def _by_scene(self, carrier, kept) -> tuple[str | None, float | None]:
         own = self.print_of(carrier["asset_id"])
@@ -265,14 +289,14 @@ def scene_pair_relation(
 
 
 def hash_repeat_relation(
-    thumbnail_hash: Callable[[str], str | None],
+    thumbnail_hash: Callable[[str], str | None], scene_print: ScenePrint | None = None
 ) -> Callable[[Mapping[str, Any], Mapping[str, Any]], bool]:
     """Whether two frames hash as the final duplicate review's own repeat: `_Repeats._by_hash`
     itself, at the review's own `STANDALONE_REPEAT_DISTANCE`, reused where a further capture
     group is granted a slot before the review ever runs, so the two rules can never drift
     apart. A pair with no cached preview on either side is never called a repeat here.
     """
-    repeats = _Repeats({}, STANDALONE_REPEAT_DISTANCE, None)
+    repeats = _Repeats({}, STANDALONE_REPEAT_DISTANCE, scene_print)
 
     def relation(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> bool:
         for row in (candidate, keeper):
@@ -522,7 +546,8 @@ def review_cut_by_cached_hashes(
     film would rather show them. A frame with no cached hash is never removed and is named in
     the record, so a run that could not read a preview reports itself incomplete instead of
     silently keeping a repeat. ``scene_print`` gives a frame's scene print, or None when it has
-    none; without the port only the hash is read.
+    none; without the port only the hash is read. Two alike hashes more than one moment apart
+    are a repeat only when the scene prints agree.
 
     A scene repeat is less certain than a hash repeat, so it only leaves when its slot can be
     spent elsewhere: a replacement takes it, or the film keeps ``content_floor`` seconds without
@@ -538,7 +563,8 @@ def review_cut_by_cached_hashes(
     ``admits`` is the audience gate's say on a refill: a slot takes no picture it refuses, and
     when every offer is refused the slot stays empty.
 
-    Two starred frames of one scene within ``FAVOURITE_TWIN_DAYS`` are one moment: the best
+    Two starred frames of one scene, minutes apart on one day or on two days within
+    ``FAVOURITE_TWIN_DAYS``, are one moment: the best
     stays (a video, then more faces and a sharper frame from ``frame_quality``, then the
     earlier), the other leaves even from a film short of its target, and both are named under
     ``collapsed_favourites``. It never leaves unreplaced when the film would fall under

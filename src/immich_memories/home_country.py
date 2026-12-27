@@ -74,7 +74,31 @@ _country_cache: dict[tuple[str, str, float, float], str | None] = {}
 _COUNTRY_CACHE_MAX = 8
 
 
+def home_town(config: Config) -> str | None:
+    """The town the home base is in as Immich names it on pictures, or None when it can't say."""
+    trips = config.trips
+    if trips.homebase_latitude == trips.homebase_longitude == 0.0:
+        return None
+    immich = config.immich
+    place = _fetch_place(
+        immich.url, immich.api_key, trips.homebase_latitude, trips.homebase_longitude
+    )
+    return (place or {}).get("city") or None
+
+
 def _fetch_country(url: str, api_key: str, lat: float, lon: float) -> str | None:
+    place = _fetch_place(url, api_key, lat, lon)
+    if place is None:
+        return None
+    name = place.get("country")
+    code = country_code(name)
+    if code is None:
+        logger.warning("Home country not recognised: %r", name)
+    return code
+
+
+def _fetch_place(url: str, api_key: str, lat: float, lon: float) -> dict | None:
+    """Immich's city, state and country at a point; None when it could not be asked."""
     try:
         response = httpx.get(
             f"{url.rstrip('/')}/api/map/reverse-geocode",
@@ -85,11 +109,7 @@ def _fetch_country(url: str, api_key: str, lat: float, lon: float) -> str | None
         response.raise_for_status()
         rows = response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        logger.warning("Immich could not say which country the home base is in (%s)", exc)
+        logger.warning("Immich could not say where the home base is (%s)", exc)
         return None
     first = rows[0] if isinstance(rows, list) and rows else {}
-    name = first.get("country") if isinstance(first, dict) else None
-    code = country_code(name)
-    if code is None:
-        logger.warning("Home country not recognised: %r", name)
-    return code
+    return first if isinstance(first, dict) else {}

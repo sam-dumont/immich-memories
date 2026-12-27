@@ -16,9 +16,10 @@ import click
 from immich_memories.cli._generate_display import saved_path_line
 from immich_memories.cli._helpers import print_error, print_success
 from immich_memories.cli._runs_reading import RunNotFound, resolve_attempt
+from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.progress_file import write_progress
 from immich_memories.cli.render_progress import render_progress
-from immich_memories.cli.termination import stop_on_sigterm
+from immich_memories.cli.termination import stop_on_signals
 from immich_memories.cli.unfinished_period import check_unfinished_period
 from immich_memories.config.models.render import TitleStyleMode, normalize_transition
 from immich_memories.generate_saved_cut import CutRenderRequest, render_saved_cut, saved_window
@@ -213,7 +214,7 @@ def register_render_command(runs: click.Group) -> None:
             progress_file=progress_file,
         )
         with (
-            stop_on_sigterm(),
+            stop_on_signals(),
             AccessBoundClient(config.immich) as client,
             render_progress(progress_file) as report,
         ):
@@ -230,5 +231,6 @@ def register_render_command(runs: click.Group) -> None:
             except (RenderUnavailable, ValueError) as exc:
                 print_error(str(exc))
                 sys.exit(1)
+        warn_of_lost_shots(config, attempt)
         write_progress(progress_file, {"done": True, "fraction": 1.0, "output_path": str(path)})
         print_success(saved_path_line(path), highlight=False)

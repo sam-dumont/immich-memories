@@ -43,6 +43,8 @@ class TimelinePlan:
     # is "month" and the budget capped the eligible set. None elsewhere: the
     # positional cap (max_dividers) is still enough for year/location dividers.
     divider_month_keys: tuple[tuple[int, int], ...] | None = None
+    # The maps' own time, on top of target_duration: no picture is ever chosen to fill it.
+    map_seconds: float = 0.0
 
 
 def _asset_for(item: Any) -> Any:

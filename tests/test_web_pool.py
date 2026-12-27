@@ -34,7 +34,12 @@ def test_the_pool_lists_what_the_cut_saw_in_capture_order_with_each_fate(tmp_pat
     garden, woods, _lake = pool["items"]
     assert garden["in_cut"] is True and woods["in_cut"] is False
     assert "a near duplicate of the path shot" in woods["fate"]
-    assert woods["hold"] == {"decision": None, "reasons": [], "can_clear": False}
+    assert woods["hold"] == {
+        "decision": None,
+        "reasons": [],
+        "reason_texts": [],
+        "can_clear": False,
+    }
 
 
 def test_never_use_is_the_owner_s_word_across_runs_and_undo_forgets_it(tmp_path):

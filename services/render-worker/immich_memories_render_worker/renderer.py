@@ -25,6 +25,8 @@ class RenderArtifact:
     degradations: tuple[str, ...] = field(default=())
     # The encoder family the film actually used, after any fallback from a dead pin.
     backend: str | None = None
+    # Shots an Immich outage left with less than was chosen (a burst as its still).
+    shots_lessened: int = 0
 
 
 class Renderer(Protocol):

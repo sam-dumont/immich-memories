@@ -900,8 +900,8 @@ def _finished_cuts_keep_their_promises(monkeypatch):
 
     report = editorial_cut_invariants.report_violations
 
-    def strict(violations, record):
-        report(violations, record)
+    def strict(violations, record, **which_cut):
+        report(violations, record, **which_cut)
         assert not violations, "the finished cut breaks its promises:\n" + "\n".join(
             f"  {v.invariant}: {v.subject}: {v.detail} (last pass: {v.last_pass})"
             for v in violations

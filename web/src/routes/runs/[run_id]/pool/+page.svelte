@@ -6,6 +6,7 @@
   import { api, ApiError, post, thumbnail } from '#lib/api.ts';
   import type { components } from '#lib/api-types.ts';
   import { N_, t } from '#lib/i18n.svelte.ts';
+  import { reasonText } from '#lib/reasons.ts';
 
   type Pool = components['schemas']['Pool'];
   type Item = components['schemas']['PoolItem'];
@@ -132,7 +133,7 @@
       : hold.decision?.startsWith('cleared:')
         ? t('You cleared its hold for {level}.', { level: t(LEVELS[hold.decision.slice('cleared:'.length)] ?? 'Family').toLowerCase() })
         : hold.reasons.length
-          ? t('Held: {reasons}.', { reasons: hold.reasons.join('; ') })
+          ? t('Held: {reasons}.', { reasons: hold.reason_texts.map((reason, index) => reasonText(reason, hold.reasons[index])).join('; ') })
           : '';
 </script>
 
@@ -161,7 +162,7 @@
       {#each items as item (item.asset_id)}
         <li class="flex flex-col gap-1.5">
           <label class={['relative block cursor-pointer overflow-hidden rounded-xl bg-gray-100 dark:bg-gray-900', ticked(item) ? 'ring-2 ring-primary' : 'opacity-70']}>
-            <img src={thumbnail(item.asset_id)} alt={item.fate} loading="lazy" decoding="async" class="aspect-[4/3] w-full object-contain" />
+            <img src={thumbnail(item.asset_id)} alt={reasonText(item.fate_text, item.fate)} loading="lazy" decoding="async" class="aspect-[4/3] w-full object-contain" />
             <input type="checkbox" class="absolute top-2 left-2 size-5 accent-[var(--color-primary)]" checked={ticked(item)}
               aria-label={t('In the film')} onchange={(event) => (ticks = { ...ticks, [slot(item)]: event.currentTarget.checked })} />
             {#if item.kind !== 'photo'}<span class="absolute right-1 bottom-1 rounded bg-black/60 px-1.5 text-[11px] text-white">{item.kind === 'video' ? t('Video') : t('Live')}</span>{/if}
@@ -169,7 +170,7 @@
           <p class="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-600 tabular-nums dark:text-gray-400">
             {item.taken.slice(0, 10)}{item.favourite ? ' ★' : ''}
           </p>
-          <p class="line-clamp-3 text-xs">{item.fate}</p>
+          <p class="line-clamp-3 text-xs">{reasonText(item.fate_text, item.fate)}</p>
           {#if holdLine(item.hold)}<p class="text-xs text-warning">{holdLine(item.hold)}</p>{/if}
           <div class="flex flex-wrap gap-1">
             {#if item.hold.decision}

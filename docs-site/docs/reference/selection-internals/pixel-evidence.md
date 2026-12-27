@@ -26,8 +26,8 @@ inspect the selected candidates, then bank the complete evidence.
 Admission refuses a few things before anything is read: a video over five minutes
 (`advanced.analysis.max_source_video_seconds`, 300 s), the video half of a Live Photo (it plays
 inside its still), anything tagged `immich-memories/generated` or listed in this install's upload
-receipts (a film this app made isn't footage), and pictures that look forwarded rather than shot on
-your camera.
+receipts (a film this app made isn't footage), and files that look forwarded rather than shot on
+your camera ([which ones](#files-without-a-camera)).
 
 Forwarded copies and saved images can come back with `advanced.analysis.forwarded_copies_when_short`, off
 by default (`corpus/forwarded_fallback.py`). With it on, a copy may fill a gap in the film's camera
@@ -60,5 +60,25 @@ from Basic, but can still write titles and music mood. GPU and Full enable capti
 Basic can use a vision-capable LLM only with explicit caption-provider opt-in. Captions are an add-on:
 [Add captions](../../better/captions.md).
 
+
+## Files without a camera
+
+A photo or video with no camera make or model in its metadata reads as forwarded, and is refused, when
+either is true (`corpus/quality.py`):
+
+- its short side is under 1080 px;
+- it is a JPEG named by a bare UUID, at most 2048 px on its long side: what a chat app's HD export looks
+  like.
+
+Everything else without a camera is admitted and goes through the same checks as a camera picture. That
+keeps the full-size photos other people send, and it lets a large saved poster or meme in too when no
+later check names it a screen or a document. A file whose size Immich doesn't report is admitted.
+
+The file names in `advanced.analysis.exclude_filename_patterns` (WhatsApp's `IMG-…-WA…`, screenshots,
+doorbells) are refused at any size, camera or not. A star, a date before 2008 or
+`generate --accept-any-provenance` lifts both refusals.
+
+`advanced.analysis.exclude_stills_without_camera_exif` has no part in this: only the special-day scan
+reads it.
 
 [All selection internals](./overview.md).

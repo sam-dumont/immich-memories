@@ -154,6 +154,8 @@ wait, up to 25 minutes, instead of failing the pictures.
   and says so.
 - A worker on `auto` that can't open a hardware encoder still renders, in software, and reports it on `/health` and in the
   job record. A dropped clip is a failed job, never a different film.
+- The worker downloads from Immich itself, and [waits for an Immich that restarts](../make/automate.md#when-immich-restarts-during-a-film)
+  like the app does.
 - Worker output is H.264 or H.265 MP4. MOV and ProRes require `fallback_to_local: true`
   to render on the app host; with the example's `false`, those requests fail.
 - When the film the NAS downloads matches the worker's digest, the NAS keeps the worker's decode

@@ -5,11 +5,12 @@ with a speedometer and a lap map burnt in, named by the app and naming no camera
 hold real footage grows to. On a real library 1665 of 3201 make-less videos carry a name no
 camera writes, and a few dozen of those are genuine clips somebody renamed, so the metadata is a
 suspicion: a suspect ranks last in its moment, holds a beat, never opens the film, and keeps its
-slot only when nothing else can fill it.
+slot only when nothing else can fill it. It never stands alone for a year a film promises to show.
 """
 
 from __future__ import annotations
 
+import json
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from types import SimpleNamespace
@@ -22,6 +23,7 @@ from immich_memories.analysis.corpus.name_filter import edited_export_suspect
 from immich_memories.analysis.film.intent import build_editorial_intent, voiced_era_of
 from immich_memories.analysis.film.material import UnitBuilder
 from immich_memories.analysis.structure.finishing import (
+    EXPORT_NO_VOICE,
     EXPORT_REPLACED,
     EXPORT_WOULD_OPEN,
     PlanRun,
@@ -32,7 +34,7 @@ from immich_memories.config.loader import Config
 from immich_memories.processing.editorial_timing import build_editorial_timing_policy
 from immich_memories.timeperiod import DateRange
 from tests.conftest import make_asset
-from tests.editorial_film_fixtures import Day, film_source
+from tests.editorial_film_fixtures import SEASIDE, Day, film_source
 from tests.picture_fake import PictureFake
 from tests.test_editorial_depth_fill import _run
 
@@ -246,7 +248,7 @@ def _across_years(tmp_path, days, *, product="on_this_day", exports=()):
         product=product,
         pictures=1,
     )
-    if product == "on_this_day":
+    if product in ("on_this_day", "holiday"):
         ranges = tuple(
             DateRange(datetime(y, 10, 4, tzinfo=UTC), datetime(y, 10, 6, 23, 59, tzinfo=UTC))
             for y in years
@@ -295,22 +297,147 @@ def test_a_years_only_shot_is_swapped_for_another_moment_of_that_year(tmp_path):
     assert _of_year(plan, 2028)[0]["replaces_edited_export"]
 
 
-def test_a_year_with_nothing_else_keeps_its_saved_clip(tmp_path):
-    days = [*_busy_years(2028), Day(SAVED, "Home day")]
+def test_a_year_with_nothing_else_is_left_out_and_the_films_check_says_so(tmp_path):
+    source = _across_years(tmp_path, [*_busy_years(2028), Day(SAVED, "Home day")], exports=(SAVED,))
 
-    plan = _run(_across_years(tmp_path, days, exports=(SAVED,)))
+    plan = _run(source)
 
-    assert [c["taken"][:10] for c in _of_year(plan, 2028)] == ["2028-10-05"]
+    assert _of_year(plan, 2028) == []
+    [removed] = [c for c in plan["cut_carriers"] if c["taken"].startswith("2028")]
+    assert removed["reason"] == EXPORT_NO_VOICE
+    check = _check(source)
+    assert check["violations"] == []
+    assert [(r["partition"], r["reason"]) for r in check["left_out"]] == [
+        ("occurrence-3-2028-10-04", EXPORT_NO_VOICE)
+    ]
 
 
-def test_the_first_year_keeps_its_only_clip_even_at_the_opening(tmp_path):
+def test_the_first_year_is_left_out_when_a_saved_clip_is_all_it_has(tmp_path):
     first = date(2026, 10, 5)
 
     plan = _run(
         _across_years(tmp_path, [*_busy_years(2026), Day(first, "Home day")], exports=(first,))
     )
 
-    assert plan["carriers"][0]["taken"][:10] == "2026-10-05"
+    assert plan["carriers"][0]["taken"][:10] == "2027-10-05"
+
+
+def test_a_clip_the_owner_asked_for_still_speaks_for_its_year(tmp_path):
+    source = _across_years(tmp_path, [*_busy_years(2028), Day(SAVED, "Home day")], exports=(SAVED,))
+    [clip] = [a.id for a in source.assets.values() if a.file_created_at.date() == SAVED]
+
+    plan = _run(replace(source, owner_required_asset_ids=(clip,)))
+
+    assert [c["asset_id"] for c in _of_year(plan, 2028)] == [clip]
+
+
+CLIP_DAY, TWO_DAYS_LATER = date(2028, 10, 4), date(2028, 10, 6)
+
+
+def _check(source) -> dict:
+    return json.loads(
+        (source.artifact_dir / "derived-decisions" / "cut-invariants.private.json").read_text()
+    )
+
+
+def _story_of(source, day: date) -> dict:
+    record = source.artifact_dir / "derived-decisions" / "story-selection.private.json"
+    [story] = [e for e in json.loads(record.read_text())["episodes"] if e["day"] == day.isoformat()]
+    return story
+
+
+def _showing(source, day: date, description: str, *heads: tuple[str, str], warning: str = ""):
+    """The same film with that day's pictures showing something else."""
+    lines = dict(source.audience_annotations)
+    for asset in source.assets.values():
+        if asset.file_created_at.date() == day:
+            line = lines[asset.id]
+            taken = line.text.split(" | ")[0]
+            lines[asset.id] = replace(
+                line,
+                description=description,
+                text=" | ".join(filter(None, (taken, description, warning))),
+                heads=(*line.heads, *heads),
+            )
+    return replace(
+        source,
+        audience_annotations=lines,
+        annotations={asset: line.text for asset, line in lines.items()},
+    )
+
+
+@pytest.mark.parametrize("product", ["on_this_day", "holiday"])
+def test_a_person_in_a_background_story_comes_before_a_saved_clip(tmp_path, product):
+    """The clip's story is a glimpse, as a recorded video makes it, so it took the year's shot; the
+    person's photo sits in a story of weight none, which no refill offered."""
+    days = [
+        *_busy_years(2028),
+        Day(CLIP_DAY, "Home day"),
+        Day(TWO_DAYS_LATER, "Family day", people=("Ada",)),
+    ]
+    source = _across_years(tmp_path, days, product=product, exports=(CLIP_DAY,))
+
+    plan = _run(source)
+
+    assert _story_of(source, CLIP_DAY)["weight"] == "glimpse"
+    assert _story_of(source, TWO_DAYS_LATER)["weight"] == "none"
+    assert [c["taken"][:10] for c in _of_year(plan, 2028)] == ["2028-10-06"]
+    assert _check(source)["left_out"] == []
+
+
+def test_a_person_film_still_leaves_a_background_story_out(tmp_path):
+    days = [*_busy_years(2028), Day(CLIP_DAY, "Home day"), Day(TWO_DAYS_LATER, "Next day")]
+    source = _across_years(tmp_path, days, product="person_spotlight", exports=(CLIP_DAY,))
+
+    plan = _run(source)
+
+    assert _story_of(source, TWO_DAYS_LATER)["weight"] == "none"
+    assert _of_year(plan, 2028) == []
+
+
+def test_photos_with_nobody_in_them_do_not_speak_for_the_year_either(tmp_path):
+    """The stronger story is asked first, and each of its photos fails the context rule, so the
+    year's shot had gone to the clip's weaker story."""
+    days = [
+        *_busy_years(2028),
+        Day(CLIP_DAY, "Home day"),
+        Day(TWO_DAYS_LATER, "Day away", SEASIDE, moments=2),
+    ]
+    source = _across_years(tmp_path, days, exports=(CLIP_DAY,))
+    source = _showing(
+        source, TWO_DAYS_LATER, "A street under a grey sky.", ("frame_kind", "place_or_scenery")
+    )
+
+    plan = _run(source)
+
+    assert _story_of(source, TWO_DAYS_LATER)["weight"] == "minor"
+    assert _story_of(source, TWO_DAYS_LATER)["granted"] == 0
+    assert _of_year(plan, 2028) == []
+    assert [r["reason"] for r in _check(source)["left_out"]] == [EXPORT_NO_VOICE]
+
+
+def test_a_blurry_photo_of_the_year_comes_before_a_saved_clip(tmp_path):
+    days = [
+        *_busy_years(2028),
+        Day(CLIP_DAY, "Home day"),
+        Day(TWO_DAYS_LATER, "Day away", SEASIDE),
+    ]
+    source = _across_years(tmp_path, days, exports=(CLIP_DAY,))
+    source = _showing(
+        source, TWO_DAYS_LATER, "A child at a table.", ("people", "one"), warning="SOFT (blurry)"
+    )
+
+    assert [c["taken"][:10] for c in _of_year(_run(source), 2028)] == ["2028-10-06"]
+
+
+def test_the_years_picture_may_come_from_a_month_the_film_does_not_show(tmp_path):
+    clip, photo = date(2028, 10, 5), date(2028, 3, 9)
+    days = [*_busy_years(2028), Day(clip, "Home day"), Day(photo, "Spring day", SEASIDE)]
+    source = _across_years(tmp_path, days, product="person_spotlight", exports=(clip,))
+    # Too dark to be funded at the draft, and still a picture of the year.
+    source = _showing(source, photo, "A child by the sea.", ("people", "one"), warning="DARK")
+
+    assert [c["taken"][:10] for c in _of_year(_run(source), 2028)] == ["2028-03-09"]
 
 
 def _yearly(carriers, offers, **run) -> PlanRun:
@@ -323,14 +450,22 @@ def test_a_year_with_another_shot_still_gives_up_a_suspect_at_the_opening():
     assert [c["asset_id"] for c in run.carriers] == ["phone"]
 
 
-def test_a_refill_the_film_cannot_hold_gives_the_year_its_clip_back():
+def test_a_clip_does_not_come_back_when_the_film_cannot_hold_its_replacement():
     other_year = _shot("other", 0) | {"taken": "2029-04-04T10:00:00+00:00"}
     long = _shot("long", 6, seconds=7.0, speech_regions=[(0.5, 7.0)])
 
     run = _yearly([other_year, _shot("export", 5, **EXPORT)], [long], final_content_cap=7.0)
 
-    assert [c["asset_id"] for c in run.carriers] == ["other", "export"]
-    assert [c["asset_id"] for c in run.cut_carriers] == ["long"]
+    assert [c["asset_id"] for c in run.carriers] == ["other"]
+    assert [c["asset_id"] for c in run.cut_carriers] == ["export", "long"]
+
+
+def test_two_saved_clips_do_not_speak_for_a_year_together():
+    other_year = _shot("other", 0) | {"taken": "2029-04-04T10:00:00+00:00"}
+
+    run = _yearly([other_year, _shot("export", 5, **EXPORT), _shot("export-2", 9, **EXPORT)], [])
+
+    assert [c["asset_id"] for c in run.carriers] == ["other"]
 
 
 def test_a_film_that_promises_no_year_takes_the_first_offer_of_the_pool(tmp_path):

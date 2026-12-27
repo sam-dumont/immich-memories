@@ -17,11 +17,12 @@ import click
 from immich_memories.analysis.audience.review_list import review_note
 from immich_memories.analysis.corpus.trace import ClipStory
 from immich_memories.cli._helpers import console, print_error, print_line
+from immich_memories.cli.lost_shots import print_lost_shots
 from immich_memories.db import open_store
 from immich_memories.operations.candidate_fates import read_trace
 from immich_memories.operations.caption_origins import caption_origin_note
 from immich_memories.operations.editorial_attempt import window_origin_note
-from immich_memories.operations.film_storyboard import storyboard_of
+from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run, sharing_line
 from immich_memories.operations.storyboard import (
@@ -174,8 +175,16 @@ def register_reading_commands(runs: click.Group) -> None:
             print_error(str(exc))
             sys.exit(1)
         console.print(sharing_line(attempt), highlight=False)
-        board = storyboard_of(db.store, resolved, attempt)
+        board = storyboard_of(
+            db.store,
+            resolved,
+            attempt,
+            title_extras=title_extras_of(config, attempt) if attempt else None,
+        )
         console.print(storyboard_text(resolved, board), highlight=False)
+        # The path of an attempt directory names no run.
+        if run := db.get_run(resolved):
+            print_lost_shots(run.warnings)
 
     @runs.command("why")
     @click.argument("asset_id")

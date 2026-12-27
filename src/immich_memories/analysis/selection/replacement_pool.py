@@ -136,6 +136,41 @@ def period_rows(
     )
 
 
+def partition_pictures(
+    selection: StorySelection,
+    event_units: Mapping[str, list[dict]],
+    anchor_label: Mapping[str, str],
+    *,
+    era_of: Callable[[str], str | None],
+    every_story: bool,
+    marked: Callable[[str], bool],
+) -> Callable[[Mapping[str, Any]], list[dict]]:
+    """Every picture of a carrier's own partition, whatever its month, day or place in a burst.
+
+    The ordinary pool offers one picture per unshown moment, from the months the film shows and
+    up to a bound. This is the whole partition, for a slot nothing else may fill: the pictures
+    with no pixel warning first (``marked``), then in the order the stories were funded. With
+    ``every_story`` that includes the stories weighed "none": a film about the dates themselves
+    lets a year speak whatever its stories weigh (`PartitionedSlots.every_era_speaks`).
+    """
+    row_of = period_rows(selection, event_units, anchor_label)
+    heard = (*WEIGHED_STORY_WEIGHTS, "glimpse", *(("none",) if every_story else ()))
+
+    def pictures(carrier: Mapping[str, Any]) -> list[dict]:
+        era = era_of(str(carrier["taken"]))
+        rows = [
+            row
+            for units in event_units.values()
+            for unit in units
+            if era_of(str(unit["taken"])) == era
+            and (row := row_of(unit["asset_id"])) is not None
+            and row["story_weight"] in heard
+        ]
+        return sorted(rows, key=lambda r: (marked(r["asset_id"]), r["chapter"], str(r["taken"])))
+
+    return pictures
+
+
 def alternatives_pool(
     selection: StorySelection,
     event_units: Mapping[str, list[dict]],

@@ -196,3 +196,36 @@ def test_the_review_page_of_a_revisions_film_keeps_the_cut_it_edits(tmp_path):
     board = run_storyboard(store, run, attempt)
     assert board is not None
     assert [(shot.asset_id, shot.start) for shot in board.shots] == [("lake-1", 3.5)]
+
+
+def test_a_trips_estimate_is_given_the_maps_and_home_the_render_is_given(tmp_path: Path) -> None:
+    """The plan never recorded `network.map_tiles` or the home base; the estimate asks for them."""
+    from immich_memories.config.loader import Config
+    from immich_memories.operations.film_storyboard import title_extras_of
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    config = Config()
+    config.network.map_tiles = True
+    config.title_screens.map_move_min_seconds = 5.0
+    config.title_screens.map_move_max_seconds = 9.0
+    write_cut_titles(
+        tmp_path,
+        title=None,
+        subtitle=None,
+        source=None,
+        preset_params={
+            "home_lat": 50.85,
+            "home_lon": 4.35,
+            "home_radius_km": 20.0,
+            "location_name": "Testville",
+            "trip_start": datetime(2024, 6, 8),
+            "trip_end": datetime(2024, 6, 22),
+        },
+    )
+
+    extras = title_extras_of(config, tmp_path)
+
+    assert extras["map_tiles"] is True
+    assert (extras["map_move"].min_seconds, extras["map_move"].max_seconds) == (5.0, 9.0)
+    assert (extras["home_lat"], extras["home_lon"], extras["home_radius_km"]) == (50.85, 4.35, 20.0)
+    assert extras["trip_title_text"]

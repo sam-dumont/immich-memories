@@ -529,6 +529,7 @@ class TestAutoRunOutput:
             "rejections": [],
             "passed_over": [],
             "library_fill": None,
+            "lost_shots": [],
         }
 
     def test_stale_checkout_warns_on_stderr_even_when_quiet(self) -> None:
@@ -607,6 +608,7 @@ class TestAutoRunOutput:
             "rejections": [],
             "passed_over": [],
             "library_fill": None,
+            "lost_shots": [],
         }
 
     def test_dry_run_is_zero_success(self) -> None:
@@ -669,6 +671,7 @@ class TestAutoRunOutput:
             ],
             "passed_over": [],
             "library_fill": None,
+            "lost_shots": [],
         }
 
     def test_human_dry_run_explains_variety_rejection(self) -> None:
@@ -728,6 +731,7 @@ class TestAutoRunOutput:
             "rejections": [],
             "passed_over": [],
             "library_fill": None,
+            "lost_shots": [],
         }
         assert "root cause on stdout" in result.stderr
 

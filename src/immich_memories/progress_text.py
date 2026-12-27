@@ -101,6 +101,8 @@ class Stage(StrEnum):
     RENDER_WORKER_BYTES = "render.worker_bytes"
     RENDER_WORKER_BYTES_OPEN = "render.worker_bytes_open"
     RENDER_WORKER_FILM_CHECK = "render.worker_film_check"
+    # Immich went away (a restart, a node reboot) and the run waits for it, in any phase.
+    IMMICH_WAITING = "immich.waiting"
     # The music, in a film or a preview.
     MUSIC_READING_CUT = "music.reading_cut"
     MUSIC_CHECKING_SERVICE = "music.checking_service"
@@ -184,6 +186,9 @@ _KEYED_TEXTS: dict[str, str] = {
     Stage.RENDER_WORKER_BYTES: "Downloading the finished film: {done}/{total} bytes",
     Stage.RENDER_WORKER_BYTES_OPEN: "Downloading the finished film: {done} bytes received",
     Stage.RENDER_WORKER_FILM_CHECK: "Checking the downloaded film",
+    Stage.IMMICH_WAITING: (
+        "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
+    ),
     Stage.MUSIC_READING_CUT: "Reading the cut for music",
     Stage.MUSIC_CHECKING_SERVICE: "Checking music service",
     Stage.MUSIC_GENERATING: "Generating music",

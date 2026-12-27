@@ -28,7 +28,9 @@ from typing import Any
 from babel.dates import format_skeleton
 
 from immich_memories.analysis.facts.shot_reason import reads_as_telemetry, shot_reason_of_row
+from immich_memories.generate_privacy import extract_trip_pins
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
+from immich_memories.processing.location_card_route import home_area
 from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.timeline_preview import preview_timeline, seconds_on_screen
 
@@ -196,8 +198,20 @@ def _content_budget(plan: Mapping[str, Any], timeline: TimelinePlan | None) -> f
     return timeline.content_budget if timeline is not None else None
 
 
+def _trip_pins(clips: list[AssemblyClip], extras: Mapping[str, Any]) -> list[tuple[float, float]]:
+    """The places a trip's map visits, one pin per spot, home left off: the render's own rule."""
+    home = home_area(extras.get("home_lat"), extras.get("home_lon"), extras.get("home_radius_km"))
+    pins, _ = extract_trip_pins(
+        [c for c in clips if home is None or not home.holds(c.latitude, c.longitude)]
+    )
+    return pins
+
+
 def _film_timing(
-    plan: Mapping[str, Any], rows: list, granted: list[float]
+    plan: Mapping[str, Any],
+    rows: list,
+    granted: list[float],
+    title_extras: Mapping[str, Any] | None = None,
 ) -> tuple[float, dict[str, tuple[float, float]], float | None]:
     """The renderer's content squeeze, the opening card's offset and the film's length.
 
@@ -227,10 +241,16 @@ def _film_timing(
         return squeeze, {}, None
     policy = (plan.get("render_timing") or {}).get("policy") or {}
     options = json.loads(policy.get("title_settings_json") or "null") or {}
+    # What the policy leaves out (the maps, the home base) is the caller's: the render takes it
+    # from the config and the cut's memory, and the plan never recorded it. The film's length
+    # stays the renderer's own layout either way.
+    extras = dict(title_extras or {})
+    if policy.get("memory_type") == "trip" and extras.get("map_tiles"):
+        extras.setdefault("trip_locations", _trip_pins(clips, extras) or None)
     positions, film = preview_timeline(
         [replace(clip, duration=clip.duration * squeeze) for clip in clips],
         timeline,
-        TitleScreenSettings(**options, memory_type=policy.get("memory_type")),
+        TitleScreenSettings(**options, **extras, memory_type=policy.get("memory_type")),
         policy.get("transition", "none"),
         float(policy.get("transition_duration") or 0.0),
         slots,
@@ -244,9 +264,16 @@ def _granted_seconds(projection: Mapping[str, Any] | None, row: Mapping[str, Any
 
 
 def storyboard_from_plan(
-    plan: Mapping[str, Any], projection: Mapping[str, Any] | None
+    plan: Mapping[str, Any],
+    projection: Mapping[str, Any] | None,
+    *,
+    title_extras: Mapping[str, Any] | None = None,
 ) -> Storyboard:
-    """Every carrier in capture order, timed and placed the way the renderer will play it."""
+    """Every carrier in capture order, timed and placed the way the renderer will play it.
+
+    `title_extras` are the title settings a render adds from the config and the cut's memory
+    (the maps, the home base); without them the film is laid out with plain cards.
+    """
     story = plan.get("story") or {}
     titles = {
         str(episode.get("episode") or episode.get("key") or ""): str(episode.get("title") or "")
@@ -254,7 +281,7 @@ def storyboard_from_plan(
     }
     rows = sorted(plan.get("carriers") or (), key=lambda row: str(row.get("taken") or ""))
     granted = [_granted_seconds(projection, row) for row in rows]
-    squeeze, positions, film_seconds = _film_timing(plan, rows, granted)
+    squeeze, positions, film_seconds = _film_timing(plan, rows, granted, title_extras)
     start = 0.0
     shots: list[Shot] = []
     previous_day = previous_month = ""
@@ -295,12 +322,16 @@ def storyboard_from_plan(
     )
 
 
-def read_storyboard(attempt_dir: Path) -> Storyboard | None:
+def read_storyboard(
+    attempt_dir: Path, *, title_extras: Mapping[str, Any] | None = None
+) -> Storyboard | None:
     """The storyboard for a finished attempt, or None when it left no plan behind."""
     plan_path = Path(attempt_dir) / PLAN_FILE
     if not plan_path.is_file():
         return None
-    return storyboard_from_plan(json.loads(plan_path.read_text()), _read_projection(attempt_dir))
+    return storyboard_from_plan(
+        json.loads(plan_path.read_text()), _read_projection(attempt_dir), title_extras=title_extras
+    )
 
 
 def _read_projection(attempt_dir: Path) -> dict[str, Any] | None:

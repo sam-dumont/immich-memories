@@ -22,6 +22,7 @@ from immich_memories.api.accounts import AccountUnavailable, OpenAccount, open_a
 from immich_memories.api.compatibility import ApiVersionPolicy
 from immich_memories.api.immich import ImmichAPIError
 from immich_memories.api.models import Asset, AssetFace
+from immich_memories.api.outage import OutageWatch
 from immich_memories.api.sync_client import SyncImmichClient
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT, ImmichConfig
 from immich_memories.security import sanitize_error_message
@@ -101,7 +102,12 @@ class AccessBoundClient(SyncImmichClient):
         Raises `AccountUnavailable` naming the first account that cannot be opened.
         """
         missing = [name for name in dict.fromkeys(names) if name not in self._accounts]
-        opened = open_accounts(self._immich, missing)
+        watch = self.outage_watch
+        opened = (
+            open_accounts(self._immich, missing)
+            if watch is None
+            else open_accounts(self._immich, missing, outage_watch=watch)
+        )
         self._accounts.update(opened)
         if self._windows is not None:
             self.remember_windows()
@@ -119,6 +125,11 @@ class AccessBoundClient(SyncImmichClient):
                 account.client._windows = self._windows
             else:
                 account.client.remember_windows()
+
+    def ride_out_outages(self, watch: OutageWatch | None) -> None:
+        super().ride_out_outages(watch)
+        for account in self._accounts.values():
+            account.client.ride_out_outages(watch)
 
     @property
     def uses_native_identities(self) -> bool:
@@ -152,9 +163,11 @@ class AccessBoundClient(SyncImmichClient):
 
     def sibling(self) -> AccessBoundClient:
         """A client for another thread: the same routes, its own connections."""
-        return AccessBoundClient(
+        sibling = AccessBoundClient(
             self._immich, routes=self.routes, timeout=self.timeout, api_version=self._api_version
         )
+        sibling.ride_out_outages(self.outage_watch)
+        return sibling
 
     def close(self) -> None:
         try:
