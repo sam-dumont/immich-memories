@@ -6,8 +6,12 @@ framed differently and hash as strangers, yet a viewer sees the film say the sam
 """
 
 import numpy as np
+import pytest
 
-from immich_memories.analysis.selection.final_hash_review import review_cut_by_cached_hashes
+from immich_memories.analysis.selection.final_hash_review import (
+    hash_repeat_relation,
+    review_cut_by_cached_hashes,
+)
 
 # Every frame hashes far from every other, so only the scene can call a pair a repeat.
 HASHES = {
@@ -407,3 +411,54 @@ def test_a_starred_copy_somebody_forwarded_that_day_is_still_a_twin():
     _, record = _review(cut)
 
     assert len(record["collapsed_favourites"]) == 1
+
+
+def _alike_hashes(cut, *, prints=PRINTS):
+    """The path and the beach hash one bit apart: two views under the same grey sky."""
+    survivors, _ = review_cut_by_cached_hashes(
+        cut,
+        thumbnail_hash={**HASHES, "beach": "fffffffffffffffe"}.get,
+        scene_print=prints.get,
+        content_floor=0.0,
+    )
+    return _ids(survivors)
+
+
+def test_alike_hashes_hours_apart_are_two_views_when_the_scenes_differ():
+    assert _alike_hashes([_at("path", hour=14), _at("beach", hour=16)]) == ["path", "beach"]
+
+
+@pytest.mark.parametrize(
+    "beach",
+    [
+        _at("beach", hour=14, minute=6),
+        _at("beach", hour=16) | {"forwarded": True},  # its time is when it arrived
+    ],
+)
+def test_alike_hashes_are_one_view_when_time_does_not_part_them(beach):
+    assert _alike_hashes([_at("path", hour=14), beach]) == ["path"]
+
+
+def test_alike_hashes_hours_apart_of_the_same_kind_of_scene_are_still_two_views():
+    """Two fields under one grey sky: the kind of scene agrees (0.80), the view does not."""
+    survivors, _ = review_cut_by_cached_hashes(
+        [_at("path", hour=14), _at("path-third", hour=16)],
+        thumbnail_hash={**HASHES, "path-third": "fffffffffffffffe"}.get,
+        scene_print=PRINTS.get,
+        content_floor=0.0,
+    )
+
+    assert _ids(survivors) == ["path", "path-third"]
+
+
+def test_alike_hashes_with_no_scene_print_are_still_one_view():
+    assert _alike_hashes([_at("path", hour=14), _at("beach", hour=16)], prints={}) == ["path"]
+
+
+def test_capacity_folds_by_the_same_rule_as_the_review():
+    hashes = {**HASHES, "beach": "fffffffffffffffe", "path-again": "fffffffffffffffe"}
+    alike = hash_repeat_relation(hashes.get, PRINTS.get)
+    path = _at("path", hour=14)
+
+    assert not alike(_at("beach", hour=16), path)
+    assert alike(_at("path-again", hour=16), path)

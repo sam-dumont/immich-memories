@@ -418,7 +418,7 @@ def _select(
         banked=banked,
         looks_alike=hash_pair_relation(ports.thumbnail_hash),
         scene_alike=scene_pair_relation(ports.scene_print) if ports.scene_print else None,
-        capacity_hash_alike=hash_repeat_relation(ports.thumbnail_hash),
+        capacity_hash_alike=hash_repeat_relation(ports.thumbnail_hash, ports.scene_print),
         screen=run.screen,
     )
     run.carriers = list(selection.carriers)
