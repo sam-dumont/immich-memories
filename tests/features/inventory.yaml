@@ -678,6 +678,7 @@ features:
     tests:
       - tests/integration/features/test_film_sound.py::test_your_own_track_plays_and_drops_under_the_clips_own_sound
       - tests/integration/features/test_film_sound.py::test_music_volume_sets_how_loud_your_track_plays
+      - tests/integration/features/test_film_sound.py::test_the_track_steps_aside_for_a_concert_and_plays_on_over_an_edited_export
   - id: music.bundled-default
     promise: "Automatic music uses a bundled track, and a failed generator falls back to one with a warning."
     doc: make/titles-maps-music.md#music

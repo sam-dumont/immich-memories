@@ -7,13 +7,20 @@ from __future__ import annotations
 
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from immich_memories.audio.generators.flash_service import FlashService, Take
-from tests.features.cli_harness import UserHome, basic_config, film_facts
+from immich_memories.speech.fireredvad import FireRedSpeechDetector
+from tests.e2e import fake_immich as fake_immich_module
+from tests.e2e.fake_immich import FakeImmichServer
+from tests.e2e.fake_library import CARRIERS
+from tests.features.cli_harness import OutboundTrap, UserHome, basic_config, film_facts
 from tests.flash_service_fakes import StubWorker, serving
+from tests.integration.features import real_editor
 from tests.integration.features.cuts import story_of
 from tests.integration.features.film_probe import (
     loudness,
@@ -27,6 +34,7 @@ from tests.integration.features.library import (
     render_into,
     the_day_only,
 )
+from tests.speech_videos import SPEECH_FIXTURES, SUNG
 from tests.test_score_shape import _score
 
 # A day of one clip with its own sound recorded (a phone's recording) and no stills.
@@ -40,8 +48,6 @@ _TITLE = 3.0
 @pytest.fixture(scope="module")
 def own_track(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A music file of your own: a steady 660 Hz note, long enough for any film here."""
-    import subprocess
-
     track = tmp_path_factory.mktemp("music") / "track.wav"
     subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
         [
@@ -213,3 +219,70 @@ def test_a_score_outside_the_genres_tempo_still_gives_the_film_its_shaped_song(
     assert song.score and song.bpm == 200
     mean, _ = loudness(run.film, tone=TRACK_HZ)
     assert mean > -45, mean
+
+
+def _sung(clip: Path, target: Path) -> Path:
+    """The clip's own picture with singing for its sound, and nothing sung at the track's pitch."""
+    audio = np.load(SPEECH_FIXTURES / SUNG).astype(np.float32) / 32768.0
+    subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
+        [
+            *("ffmpeg", "-v", "error", "-y", "-i", str(clip)),
+            *("-f", "f32le", "-ar", "16000", "-ac", "1", "-i", "pipe:0"),
+            *("-af", f"bandreject=f={TRACK_HZ}:width_type=h:w=400"),
+            *("-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-shortest"),
+            str(target),
+        ],
+        input=np.tile(audio, 40).tobytes(),
+        check=True,
+    )
+    return target
+
+
+@pytest.mark.feature("music.own-track")
+@pytest.mark.fake_immich_only("the clip's file and its camera data are changed for the test")
+@pytest.mark.parametrize("edited", [False, True], ids=["concert", "edited-export"])
+def test_the_track_steps_aside_for_a_concert_and_plays_on_over_an_edited_export(
+    edited: bool,
+    fake_immich: FakeImmichServer,
+    outbound_trap: OutboundTrap,
+    own_track: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+):
+    if not FireRedSpeechDetector().available:
+        pytest.skip("onnxruntime or kaldi-native-fbank not installed (the editorial extra)")
+    clip = next(p for p in CARRIERS if p.day == HUM_DAY)
+    if edited:
+        # What an app's export looks like in Immich: no camera, and a name no camera writes.
+        assets = tuple(
+            asset
+            | {"originalFileName": "Our summer.mp4"}
+            | {"exifInfo": asset["exifInfo"] | {"make": None, "model": None}}
+            if asset["id"] == clip.asset_id
+            else asset
+            for asset in fake_immich_module.TIMELINE_ASSETS
+        )
+        monkeypatch.setattr(fake_immich_module, "TIMELINE_ASSETS", assets)
+    # The real editor: it listens to the clip, which the scripted one the other tests use doesn't.
+    home = real_editor.home_on(tmp_path / "home", fake_immich, outbound_trap.env())
+    sung = _sung(fake_immich.original(clip.asset_id), tmp_path / "sung.mp4")
+
+    with fake_immich.serving({clip.asset_id: sung}):
+        # Only this clip: with photos to show, the editor leaves an edited export out.
+        day = ("--start", HUM_DAY, "--end", HUM_DAY, "--no-photos", "--quiet")
+        day += ("--accept-any-provenance",)
+        run = real_editor.generate(home, *day, "--music", str(own_track))
+    assert [row["asset_id"] for row in run.carriers] == [clip.asset_id]
+    (shot,) = run.shots
+    start, end = shot.started, shot.at + shot.seconds - 0.5
+    # The end of the fade-in, over the title: a little under the track's own level.
+    over_title, _ = loudness(run.film, 1.2, 1.9, tone=TRACK_HZ)
+    over_clip, _ = loudness(run.film, start, end, tone=TRACK_HZ)
+    singing, _ = loudness(run.film, start, end, tone=HUM_HZ)
+
+    if edited:
+        assert over_clip > over_title, (over_clip, over_title)
+        assert singing < -60, singing
+    else:
+        assert over_clip < over_title - 10, (over_clip, over_title)
+        assert singing > -45, singing

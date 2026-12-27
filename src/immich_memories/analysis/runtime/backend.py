@@ -780,6 +780,7 @@ def _plan_from_structure_result(
                 asset_id=row["asset_id"],
                 render_mode="motion" if row["kind"] in ("live-motion", "video") else "still",
                 has_music=bool(row.get("has_music", False)),
+                sound_off=bool(row.get("sound_off", False)),
                 speech=row.get("speech_regions", ()),
                 repeats=tuple(row.get("repeats", ())),
                 slot=row.get("slot"),

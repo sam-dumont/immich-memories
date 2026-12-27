@@ -338,7 +338,7 @@ immich-memories generate [OPTIONS]
 | `--fade-color` | choice: `blur` \| `white` \| `black` | - | What titles and cards fade through (default: title_screens.fade_color) |
 | `--transition`, `-t` | choice: `smart` \| `cut` \| `crossfade` \| `dip` \| `none` | - | How shots join: smart cuts inside a moment, fades between moments and dips to the fade colour at chapters (default: config value; with nothing written there, straight cuts and a few drawn joins when effects are on, smart when they are off; none is deprecated, use cut) |
 | `--resolution`, `-r` | choice: `auto` \| `4k` \| `1080p` \| `720p` | - | Output resolution (default: config value, 'auto' to match source clips) |
-| `--music-volume` | float | 0.5 | Music volume 0.0-1.0 (default: 0.5) |
+| `--music-volume` | float | 1.0 | Music volume 0.0-1.0 (default: 1.0); clips with sound lower it by themselves |
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override (default: config value) |
 | `--quality`, `-q` | choice: `high` \| `medium` \| `low` | - | Output quality: high, medium (balanced), low (fast); default: from config |
 | `--output`, `-o`, `-O` | path | - | Output file path. The run writes it inside its own directory and adds a recipe hash to the name; each rerun gets a new run directory |
@@ -921,7 +921,7 @@ immich-memories runs render [OPTIONS] [RUN_ID]
 | `--music` | text | - | A track to use, or 'auto' to choose as configured |
 | `--no-music` | boolean | false | Render without a music track |
 | `--original-audio`, `--no-original-audio` | boolean | true | Keep recordings from videos and Live Photos (default: on); off leaves only music |
-| `--music-volume` | float | 0.5 | Music volume from 0.0 to 1.0 |
+| `--music-volume` | float | 1.0 | Music volume from 0.0 to 1.0 |
 | `--add-date`, `--no-add-date` | boolean | - | Caption each clip with its date (default: defaults.add_date, on) |
 | `--add-place`, `--no-add-place` | boolean | - | Caption each clip with its place (default: defaults.add_place, on) |
 | `--privacy-mode` | boolean | false | Demo mode: blur every clip frame, scramble the audio, fake the person names |

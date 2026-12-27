@@ -104,17 +104,11 @@ class AudioMixerService:
         vocals_path: Path,
         other_path: Path,
     ) -> Path:
-        """Add music with 4-stem ducking.
-
-        Ducking levels: drums -3dB, bass -6dB, vocals -12dB, other -9dB.
-        """
+        """Add music with 4-stem ducking."""
         from immich_memories.audio.mixer import DuckingConfig, MixConfig
-        from immich_memories.audio.mixer_helpers import (
-            StemDuckingLevels,
-            mix_audio_with_4stem_ducking,
-        )
+        from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
 
-        logger.info("Using 4-stem audio ducking (drums 50%%, bass 60%%, melody 75%%, other 70%%)")
+        logger.info("Using 4-stem audio ducking")
 
         config = MixConfig(
             ducking=DuckingConfig(
@@ -127,13 +121,6 @@ class AudioMixerService:
             fade_in_seconds=2.0,
         )
 
-        ducking_levels = StemDuckingLevels(
-            drums_db=-3.0,
-            bass_db=-6.0,
-            vocals_db=-12.0,
-            other_db=-9.0,
-        )
-
         try:
             return mix_audio_with_4stem_ducking(
                 video_path=video_path,
@@ -143,7 +130,6 @@ class AudioMixerService:
                 other_path=other_path,
                 output_path=output_path,
                 config=config,
-                ducking_levels=ducking_levels,
             )
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             logger.warning(f"4-stem mixing failed, falling back to simple mix: {e}")

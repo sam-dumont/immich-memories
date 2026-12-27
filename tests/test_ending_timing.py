@@ -127,7 +127,7 @@ def test_the_soundtrack_stays_aside_while_the_last_clips_music_runs_on() -> None
 def test_the_clips_stop_ducking_the_music_when_the_ending_starts() -> None:
     with_ending = MixConfig(ducking=DuckingConfig(), ending_seconds=2.5)
     assert "st=57.5" in ducking_key_filter(with_ending, 60.0)
-    assert ducking_key_filter(MixConfig(ducking=DuckingConfig()), 60.0) == "anull"
+    assert "afade" not in ducking_key_filter(MixConfig(ducking=DuckingConfig()), 60.0)
 
 
 def test_installing_fonts_needs_no_graphics_library() -> None:

@@ -421,9 +421,9 @@ def test_live_motion_music_fraction_weights_by_segment_duration():
     assert fraction == pytest.approx(0.25)  # (3*0 + 1*1) / 4
 
 
-def test_tag_has_music_sets_the_flag_by_kind_and_threshold():
+def test_tag_music_sets_the_flag_by_kind_and_threshold():
     """#1951: only video/live-motion carriers are tagged; everything else passes through."""
-    from immich_memories.analysis.runtime.ports import _tag_has_music
+    from immich_memories.analysis.runtime.ports import _tag_music
     from immich_memories.processing.live_material import LiveRenderMaterial, LiveSourceEntry
 
     material = LiveRenderMaterial((LiveSourceEntry("a", "va", 0, 0, 1),))
@@ -435,7 +435,7 @@ def test_tag_has_music_sets_the_flag_by_kind_and_threshold():
     ]
     music_for = {"loud": 0.9, "quiet": 0.1, "va": 0.9}.get
 
-    _tag_has_music(carriers, lambda asset_id: music_for(asset_id, 0.0))
+    _tag_music(carriers, lambda asset_id: music_for(asset_id, 0.0))
 
     assert [c.get("has_music") for c in carriers] == [True, False, True, None]
 

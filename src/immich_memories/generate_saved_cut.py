@@ -84,7 +84,7 @@ class CutRenderRequest:
     add_place_overlay: bool = False
     privacy_mode: bool = False
     music_path: Path | None = None
-    music_volume: float = 0.5
+    music_volume: float = 1.0
     no_music: bool = False
     original_audio: bool = True
     upload: bool = False

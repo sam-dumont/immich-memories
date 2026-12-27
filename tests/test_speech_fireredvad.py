@@ -207,12 +207,12 @@ class TestFireRedSpeechDetectorMocked:
         detector = FireRedSpeechDetector(threshold=0.4, min_silence_ms=200)
         detector._available = True
 
-        # WHY: mocks the onnxruntime session's `run()` boundary -- 10 frames split
+        # WHY: mocks the onnxruntime session's `run()` boundary -- 4 seconds split
         # evenly between speech-only and music-only, so the expected fraction (0.5)
         # is exact rather than threshold-sensitive.
-        probs = np.zeros((1, 10, 3), dtype=np.float32)
-        probs[0, :5, 0] = 0.9  # speech
-        probs[0, 5:, 2] = 0.9  # music
+        probs = np.zeros((1, 400, 3), dtype=np.float32)
+        probs[0, :200, 0] = 0.9  # speech
+        probs[0, 200:, 2] = 0.9  # music
 
         class _FakeSession:
             def run(self, _output_names, _inputs):
@@ -221,7 +221,7 @@ class TestFireRedSpeechDetectorMocked:
         detector._session = _FakeSession()
 
         fake_fbank = SimpleNamespace(
-            num_frames_ready=10,
+            num_frames_ready=400,
             accept_waveform=lambda *_a, **_kw: None,
             get_frame=lambda _i: [0.0] * 80,
         )
@@ -238,6 +238,25 @@ class TestFireRedSpeechDetectorMocked:
 
         assert len(regions) == 1
         assert fraction == pytest.approx(0.5)
+
+    def test_a_sound_heard_more_as_speech_than_as_music_is_no_music(self):
+        from immich_memories.speech.fireredvad import _music_fraction
+
+        speech_over_a_toy_horn = [0.9, 0.05, 0.6]
+        a_song_with_words = [0.6, 0.8, 0.7]
+
+        heard = np.array([speech_over_a_toy_horn] * 200 + [a_song_with_words] * 200)
+        assert _music_fraction(heard) == 0.5
+
+    def test_drawn_out_calls_are_no_music_but_a_held_melody_is(self):
+        from immich_memories.speech.fireredvad import _music_fraction
+
+        silence, sung = [0.1, 0.0, 0.0], [0.2, 0.8, 0.0]
+        three_calls = ([sung] * 50 + [silence] * 50) * 3
+        a_melody_with_breaths = ([sung] * 60 + [silence] * 15) * 4
+
+        assert _music_fraction(np.array(three_calls)) == 0.0
+        assert _music_fraction(np.array(a_melody_with_breaths)) == pytest.approx(0.95)
 
     def test_detect_with_music_on_an_unavailable_detector_is_silent(self):
         detector = FireRedSpeechDetector()

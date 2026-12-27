@@ -1155,6 +1155,7 @@ src/immich_memories/
 │   ├── mixer.py                # Audio mixing & ducking
 │   ├── mixer_class.py          # AudioMixer class
 │   ├── mixer_helpers.py        # Mixing helper functions
+│   ├── clip_sound.py           # Short gaps between two clips' sound, where the music comes back only partway
 │   ├── mood_analyzer.py        # Music mood vocabulary + VideoMood (no picture reads; mood is text_mood's)
 │   ├── music_generator.py      # AI music generation orchestrator
 │   ├── cut_music_preview.py    # The track a saved cut would get, before rendering it (`music preview`)
@@ -1176,7 +1177,7 @@ src/immich_memories/
 │   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── abc_score.py            # Flash's ABC score read into bar metres, sections, notes and chords; anything ambiguous about bars refuses it
-│   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time) and the calm stretch before it
+│   ├── film_shape.py           # The film's biggest moment (the story, or on a one-story trip the day, with clearly the most screen time, opening while the song is heard) and the calm stretch before it
 │   ├── score_shape.py          # Flash's score rearranged to the film: intro, build, quiet, peak, outro from its own passages; unsafe scores come back untouched
 │   ├── score_bars.py           # One bar of a score: timed for the quiet part, written back
 │   ├── quiet_part.py           # How far the music steps back before the peak: lowers the calm bars before the chorus found in the finished song

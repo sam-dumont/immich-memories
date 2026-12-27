@@ -34,6 +34,8 @@ class EditorialSelection:
     # The clip's own audio is music or singing (#1951): the added soundtrack steps
     # aside over its window rather than fighting it.
     has_music: bool = False
+    # An app put that music under it (an edited export): it plays without its own sound.
+    sound_off: bool = False
     # Speech heard in a video, as (start, end) seconds on the source's own clock: where a
     # J or L cut may let its sound lead or trail the picture without cutting a word (#2474).
     speech: tuple[tuple[float, float], ...] = ()

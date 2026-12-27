@@ -735,26 +735,6 @@ class TestConvenienceFunctions:
 # ---------------------------------------------------------------------------
 
 
-class TestStemDuckingLevels:
-    """Test StemDuckingLevels defaults and customization."""
-
-    def test_default_ducking_levels(self):
-        from immich_memories.audio.mixer_helpers import StemDuckingLevels
-
-        levels = StemDuckingLevels()
-        assert levels.drums_db == -3.0
-        assert levels.bass_db == -6.0
-        assert levels.vocals_db == -12.0
-        assert levels.other_db == -9.0
-
-    def test_custom_ducking_levels(self):
-        from immich_memories.audio.mixer_helpers import StemDuckingLevels
-
-        levels = StemDuckingLevels(drums_db=-1.0, bass_db=-2.0, vocals_db=-6.0, other_db=-4.0)
-        assert levels.drums_db == -1.0
-        assert levels.bass_db == -2.0
-
-
 class TestMixAudioWithStemDucking:
     """Test 2-stem ducking filter graph construction."""
 
@@ -859,7 +839,6 @@ class TestMixAudioWithStemDucking:
             cmd = mock_sub.run.call_args[0][0]
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             assert "loudnorm" not in filter_arg
-            assert "[0:a]asplit=2[vidaud][key]" in filter_arg
 
 
 class TestMixAudioWith4StemDucking:
@@ -889,8 +868,7 @@ class TestMixAudioWith4StemDucking:
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             # Should have 5-input amix
             assert "amix=inputs=5" in filter_arg
-            # Drums should not be sidechain-compressed
-            assert "final_drums" in filter_arg
+            assert "ducked_drums" in filter_arg
             assert "ducked_bass" in filter_arg
             assert "ducked_vocals" in filter_arg
 

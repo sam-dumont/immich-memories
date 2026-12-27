@@ -272,6 +272,8 @@ class AssemblyClip:
     # Source audio contains music (PANNs 'music'/'singing'); the added
     # soundtrack steps aside over this clip's window (#466).
     has_music: bool = False
+    # Its picture plays, its own sound doesn't: music an app put under an edited export.
+    sound_off: bool = False
     # None uses the original EXIF place; "" explicitly hides a familiar place.
     # Kept separate so maps retain their real location names and coordinates.
     caption_location_name: str | None = None

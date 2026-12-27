@@ -8,20 +8,23 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from dataclasses import dataclass
 from pathlib import Path
 from subprocess import SubprocessError
 
 from immich_memories.audio.audio_decode import audio_timeout
+from immich_memories.audio.clip_sound import short_gaps
 from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
     db_to_linear,
     ducking_key_filter,
+    film_sound_filter,
     final_mix_safety_filter,
     get_audio_duration,
     get_video_duration,
     loop_audio_to_duration,
+    step_aside_filter,
+    step_back,
 )
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.ffmpeg_runner import audio_file_source
@@ -115,12 +118,12 @@ def mix_audio_with_stem_ducking(
 
     # WHY asplit: the clip audio feeds both the sidechain key and the mix; FFmpeg 6/7
     # refuse a filter label consumed twice (FFmpeg 8 tolerates it, which hid this).
-    if config.normalize_audio:
-        filter_parts.append("[0:a]loudnorm=I=-16:TP=-1.5:LRA=11,asplit=2[vidaud][key]")
-    else:
-        filter_parts.append("[0:a]asplit=2[vidaud][key]")
-
-    filter_parts.append(f"[key]{ducking_key_filter(config, video_duration)}[vidkey]")
+    filter_parts.extend(
+        (
+            f"[0:a]{film_sound_filter(config, video_duration)}asplit=2[vidaud][key]",
+            f"[key]{ducking_key_filter(config, video_duration)}[vidkey]",
+        )
+    )
 
     # Apply sidechain compression ONLY to vocals/melody
     # When there's speech, vocals get ducked while accompaniment stays full
@@ -176,23 +179,6 @@ def mix_audio_with_stem_ducking(
     return output_path
 
 
-@dataclass
-class StemDuckingLevels:
-    """Ducking levels for each stem during speech (in dB, negative = quieter).
-
-    Different stems can be ducked by different amounts:
-    - Drums: duck least (rhythm keeps energy)
-    - Bass: duck moderately
-    - Vocals/melody: duck most (avoid competing with speech)
-    - Other instruments: duck moderately
-    """
-
-    drums_db: float = -3.0  # Duck drums by 50% (~-3dB)
-    bass_db: float = -6.0  # Duck bass moderately
-    vocals_db: float = -12.0  # Duck melody most (~75%)
-    other_db: float = -9.0  # Duck other instruments
-
-
 def mix_audio_with_4stem_ducking(
     video_path: Path,
     drums_path: Path,
@@ -201,15 +187,10 @@ def mix_audio_with_4stem_ducking(
     other_path: Path,
     output_path: Path,
     config: MixConfig | None = None,
-    ducking_levels: StemDuckingLevels | None = None,
 ) -> Path:
     """Mix background music using 4 separated stems for granular ducking.
 
-    Each stem can be ducked by a different amount during speech:
-    - Drums: minimal ducking (keeps energy)
-    - Bass: moderate ducking
-    - Vocals/melody: aggressive ducking (avoid competing with speech)
-    - Other: moderate ducking
+    Every stem steps back while a clip sounds, the melody most, drums and bass least.
 
     Args:
         video_path: Path to the video file
@@ -219,15 +200,12 @@ def mix_audio_with_4stem_ducking(
         other_path: Path to the other instruments stem
         output_path: Path for the output video
         config: Mixing configuration
-        ducking_levels: Custom ducking levels per stem
 
     Returns:
         Path to the output video
     """
     if config is None:
         config = MixConfig(ducking=DuckingConfig())
-    if ducking_levels is None:
-        ducking_levels = StemDuckingLevels()
 
     ducking = config.ducking
     video_duration = get_video_duration(video_path)
@@ -243,8 +221,7 @@ def mix_audio_with_4stem_ducking(
     def prepare_stem(stem: Path, name: str) -> str:
         stem_filter = f"{audio_file_source(stem)},atrim=0:{video_duration}"
         stem_filter += f",volume={ducking.music_volume_db}dB"
-        for start, end in config.mute_windows or []:
-            stem_filter += f",volume=enable='between(t,{start},{end})':volume=0.05"
+        stem_filter += step_aside_filter(config)
         if config.fade_in_seconds > 0:
             stem_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"
         if config.fade_out_seconds > 0:
@@ -265,46 +242,27 @@ def mix_audio_with_4stem_ducking(
     # Prepare video audio
     # Each compressor needs its own sidechain; retain one copy of the source
     # for the final mix, padded to the same clock as the picture.
-    source_filter = f"[0:a]apad=whole_dur={video_duration},atrim=0:{video_duration},"
-    if config.normalize_audio:
-        # loudnorm emits large 192 kHz blocks; FFmpeg 6/7 sidechains can lose the
-        # stem samples behind those blocks. Resample before splitting the voice.
-        source_filter += "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
+    source_filter = film_sound_filter(config, video_duration)
+    gaps = short_gaps(video_path, source_filter, ducking.threshold, video_duration)
     filter_parts.extend(
         (
-            source_filter + "asplit=2[key][original]",
-            f"[key]{ducking_key_filter(config, video_duration)},"
-            "asplit=3[voice_bass][voice_vocals][voice_other]",
+            f"[0:a]{source_filter}asplit=2[key][original]",
+            f"[key]{ducking_key_filter(config, video_duration, gaps)},"
+            "asplit=4[voice_drums][voice_bass][voice_vocals][voice_other]",
         )
     )
 
-    # Apply sidechain compression to stems that should duck during speech.
-    # Drums: NO ducking — constant level keeps rhythmic energy.
-    # Bass: duck moderately
+    # Every stem steps back under the clips' sound: the melody most, drums and bass least. The
+    # music plays at its own level otherwise, so a stem that stayed up would cover the speech.
     filter_parts.extend(
-        (
-            "[drums_prepared]acopy[final_drums]",
-            f"[bass_prepared][voice_bass]sidechaincompress="
-            f"threshold={ducking.threshold}:ratio={ducking.ratio * 0.7}:"
-            f"attack={ducking.attack_ms}:release={ducking.release_ms}:"
-            f"makeup=1.0[ducked_bass]",
-        )
+        f"[{stem}_prepared][voice_{stem}]{step_back(ducking, share)}[ducked_{stem}]"
+        for stem, share in (("drums", 0.7), ("bass", 0.7), ("vocals", 1.0), ("other", 0.8))
     )
-
-    # Vocals/melody: duck most; Other instruments: duck moderately
-    # Mix all 5 audio streams: video + 4 stems (drums constant, others ducked)
+    # Mix all 5 audio streams: video + 4 stems.
     filter_parts.extend(
         (
-            f"[vocals_prepared][voice_vocals]sidechaincompress="
-            f"threshold={ducking.threshold}:ratio={ducking.ratio}:"
-            f"attack={ducking.attack_ms}:release={ducking.release_ms}:"
-            f"makeup=1.0[ducked_vocals]",
-            f"[other_prepared][voice_other]sidechaincompress="
-            f"threshold={ducking.threshold}:ratio={ducking.ratio * 0.8}:"
-            f"attack={ducking.attack_ms}:release={ducking.release_ms}:"
-            f"makeup=1.0[ducked_other]",
             # Averaging five inputs divided the original speech by five.
-            "[original][final_drums][ducked_bass][ducked_vocals][ducked_other]"
+            "[original][ducked_drums][ducked_bass][ducked_vocals][ducked_other]"
             f"amix=inputs=5:duration=first:normalize=0,{final_mix_safety_filter()},"
             f"apad=whole_dur={video_duration},atrim=0:{video_duration}[mixed]",
         )
@@ -335,9 +293,8 @@ def mix_audio_with_4stem_ducking(
 
     try:
         logger.info(
-            f"Mixing audio with 4-stem ducking: drums={ducking_levels.drums_db}dB, "
-            f"bass={ducking_levels.bass_db}dB, vocals={ducking_levels.vocals_db}dB, "
-            f"other={ducking_levels.other_db}dB"
+            "Mixing music at %.1f dB in four stems; they step back under the clips' sound",
+            ducking.music_volume_db,
         )
         subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
         carry_capture_instant(video_path, output_path)

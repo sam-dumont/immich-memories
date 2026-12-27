@@ -81,7 +81,7 @@ Flash sometimes plays a bar more or less than it wrote. A section marked `confir
 
 ### A quiet part before the big moment
 
-When one part of the film clearly outweighs the others, Flash's song is rearranged so its peak starts where that part does: intro, build, peak and outro. The app lets Flash write its score, rebuilds it from Flash's own passages, and has Flash play the result.
+When one part of the film clearly outweighs the others, Flash's song is rearranged so its peak starts where that part does: intro, build, peak and outro. The app lets Flash write its score, rebuilds it from Flash's own passages, and has Flash play the result. A part that opens on a clip with its own music doesn't count, since the song steps aside there.
 
 A quiet part comes before the peak only when the film is calm there. It starts with the run of stills, without music of their own or a crowd, that ends where the big moment starts, and lasts as long, in whole bars. Under 6 seconds there is none and the build runs straight into the peak. It never passes 20 seconds or a fifth of the film. It is the same song at half its pace: bars of Flash's own tune with their own chords, two long notes to a bar. With title cards on, the intro and outro are as long as the opening and ending cards (two bars at least).
 

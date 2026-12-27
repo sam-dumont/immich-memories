@@ -238,7 +238,7 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     clip.llm_emotion = "happy"
     params.clip_rotations = {clip.asset.id: 90}
     params.editorial_selections = (
-        EditorialSelection(clip.asset.id, has_music=True, speech=((1.0, 2.5),)),
+        EditorialSelection(clip.asset.id, has_music=True, sound_off=True, speech=((1.0, 2.5),)),
     )
     from immich_memories.processing.song_cues import SongCues
 
@@ -271,6 +271,7 @@ def test_remote_render_retains_film_settings_and_source_audio_markers(tmp_path):
     assert received.memory_preset_params == params.memory_preset_params
     assert received.clip_rotations == params.clip_rotations
     assert received.editorial_selections[0].has_music is True
+    assert received.editorial_selections[0].sound_off is True
     # The worker splits the film's sound at its joins from the same speech (#2474).
     assert received.editorial_selections[0].speech == ((1.0, 2.5),)
     # Its joins land on the beats of the music the app made first (#2473).

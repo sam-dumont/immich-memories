@@ -45,7 +45,7 @@
   let naming = $state<'' | 'model' | 'rules'>('');
   // audio.no_music, the rule generate and automation read too: the owner can still pick music.
   let music = $state<string>(page.data.session?.music_off ? 'none' : 'auto');
-  let volume = $state(0.5);
+  let volume = $state(1);
   let originalAudio = $state(true);
   let upload = $state(page.data.session?.upload_enabled ?? false);
   let album = $state('');

@@ -81,6 +81,19 @@ white, so nothing changes. Only the default changed: a `white` or `black` in you
 environment or saved settings stays, even if you saved it when `white` was the default. To keep the
 white fades with effects on, set `fade_color: white`. A cut made without effects renders as it did.
 
+### Music plays louder where nobody speaks
+
+The music used to play 10 dB under its own level for the whole film, photos included. It now plays at
+its own level, and steps back under clips with sound as before, drums included. A film of photos comes
+out about 10 dB louder; speech stays as clear as it was.
+
+The default of `--music-volume` went from 0.5 to 1.0, and so did **Music volume** in the web UI. For the
+old level, pass `--music-volume 0.5` or set the slider to 50%.
+
+A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
+without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
+Immich to keep its sound.
+
 ## From 1.1 to 1.2.0
 
 ### Back up the store first: 1.1 can't open it afterwards

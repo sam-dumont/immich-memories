@@ -112,7 +112,9 @@ def _plane(frame: np.ndarray, width: int, height: int, index: int) -> np.ndarray
 
 def _sound_cell(cells: Sequence[AssemblyClip], prober: FFmpegProber) -> AssemblyClip | None:
     """The slot's sound: its longest video with an audio stream, the first on a tie."""
-    heard = [c for c in cells if not c.is_photo and prober.has_audio_stream(c.path)]
+    heard = [
+        c for c in cells if not (c.is_photo or c.sound_off) and prober.has_audio_stream(c.path)
+    ]
     return max(heard, key=lambda c: c.duration) if heard else None
 
 

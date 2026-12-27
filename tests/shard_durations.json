@@ -31,7 +31,7 @@
     "tests/integration/features/test_film_canvas.py": 156.4,
     "tests/integration/features/test_film_hdr.py": 69.5,
     "tests/integration/features/test_film_render.py": 229.3,
-    "tests/integration/features/test_film_sound.py": 107.2,
+    "tests/integration/features/test_film_sound.py": 147.0,
     "tests/integration/features/test_film_tracks.py": 19.1,
     "tests/integration/features/test_film_without_effects.py": 51.9,
     "tests/integration/features/test_generate_film.py": 138.9,

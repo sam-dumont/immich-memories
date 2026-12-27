@@ -116,7 +116,7 @@ class GenerationParams:
 
     # Music
     music_path: Path | None = None
-    music_volume: float = 0.5
+    music_volume: float = 1.0
     no_music: bool = False
     original_audio: bool = True
 

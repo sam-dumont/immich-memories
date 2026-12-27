@@ -449,9 +449,14 @@ The music fades out over the film's last 2.5 seconds, with the picture. The last
 when the ending starts.
 
 Ducking is a sidechain compressor keyed on the clips' audio, so speech, laughter and wind all lower the music.
-`--music-volume` (0.0 to 1.0, default 0.5) maps onto -20 dB to 0 dB before ducking. When a generator gave
-four stems, vocals duck most and drums keep their rhythm. For a clip whose own sound is music or singing,
-the soundtrack steps aside for the whole clip. None of the ducking constants is a config key.
+Where the film has no sound of its own, on photos and silent clips, the music plays at the level
+`--music-volume` sets: 0.0 to 1.0 maps onto -20 dB to 0 dB, and the default 1.0 is the song's own level.
+It's back at that level about half a second after a clip's sound ends, and it stays low in pauses shorter than 1.3 seconds.
+When a generator gave four stems, all four duck: vocals most, drums and bass least. For a clip whose own sound is music or singing,
+the soundtrack steps aside for the whole clip, then comes back evenly over about 0.6 seconds,
+on a beat when the song's beats are known. That's for music recorded there: an edited export (a video that names no
+camera, under a name no camera writes) already has a soundtrack an app added, so it plays without its own sound under
+the film's music. A star on it in Immich keeps its sound. None of the ducking constants is a config key.
 
 The final mix stays under a -2 dBFS true-peak ceiling, so the AAC encode doesn't overshoot and clip.
 

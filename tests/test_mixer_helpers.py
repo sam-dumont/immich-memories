@@ -11,7 +11,6 @@ from immich_memories.audio.mixer import (
     _build_ducking_filter,
     db_to_linear,
 )
-from immich_memories.audio.mixer_helpers import StemDuckingLevels
 from immich_memories.ending_timing import ENDING_SECONDS
 
 # ---------------------------------------------------------------------------
@@ -55,7 +54,7 @@ class TestDuckingConfig:
         assert config.threshold == 0.02
         assert config.ratio == 4.0
         assert config.attack_ms == 100.0
-        assert config.release_ms == 2500.0
+        assert config.release_ms == 600.0
         assert config.makeup_db == 0.0
         assert config.music_volume_db == -6.0
 
@@ -147,25 +146,6 @@ class TestBuildDuckingFilter:
 
 
 # ---------------------------------------------------------------------------
-# StemDuckingLevels defaults
-# ---------------------------------------------------------------------------
-
-
-class TestStemDuckingLevels:
-    def test_defaults(self):
-        levels = StemDuckingLevels()
-        assert levels.drums_db == -3.0
-        assert levels.bass_db == -6.0
-        assert levels.vocals_db == -12.0
-        assert levels.other_db == -9.0
-
-    def test_custom_levels(self):
-        levels = StemDuckingLevels(drums_db=-1.0, vocals_db=-20.0)
-        assert levels.drums_db == -1.0
-        assert levels.vocals_db == -20.0
-
-
-# ---------------------------------------------------------------------------
 # Music read inside the graph (#3114)
 # ---------------------------------------------------------------------------
 
@@ -213,6 +193,8 @@ def _mix_command(monkeypatch, tmp_path, module, mix, inputs) -> tuple[list[str],
     # WHY: subprocess.run is the FFmpeg process boundary; carry_capture_instant reads its output
     monkeypatch.setattr(module.subprocess, "run", lambda cmd, **_: commands.append(cmd))
     monkeypatch.setattr(module, "carry_capture_instant", lambda *_: None)
+    # WHY: a second FFmpeg run that listens to the film; there is no film here
+    monkeypatch.setattr(module, "short_gaps", lambda *_: [])
     mix(tmp_path / "film.mp4", *inputs, tmp_path / "out.mp4")
     (cmd,) = commands
     return cmd, cmd[cmd.index("-filter_complex") + 1]

@@ -153,5 +153,7 @@ def test_soundtrack_mute_tracks_the_visible_clip(tmp_path, fps, engine, duration
     # WAV decodes in 4096-sample blocks, when FFmpeg evaluates volume's enable.
     # Allow that fixed block plus the RMS resolution; it never grows with clip count.
     assert quiet_start == pytest.approx(visible_start, abs=4096 / 48000 + 0.005)
-    assert quiet_end == pytest.approx(end, abs=4096 / 48000 + 0.005)
+    # The music then rises evenly for 0.6 s, and passes this test's bar, a fifth of its level
+    # up from a twentieth, after 46% of it.
+    assert quiet_end == pytest.approx(end + 0.6 * 0.463, abs=0.03)
     assert windows == [pytest.approx((visible_start, end), abs=1e-6)]
