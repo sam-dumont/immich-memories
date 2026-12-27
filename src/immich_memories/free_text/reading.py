@@ -185,7 +185,7 @@ def read_request(request: str, asker: Asker) -> Reading:
         said = {part: tuple(p for p in got.get(part) or () if p in grams) for part in PARTS}
         answers.append(said)
         for part in PARTS:
-            votes[part].update(_covered(tokens, said[part]))
+            votes[part].update(covered(tokens, said[part]))
     valid_count = sum(answer is not None for answer in answers)
     if valid_count < 2:
         raise RequestUnreadable(valid_count)
@@ -194,14 +194,15 @@ def read_request(request: str, asker: Asker) -> Reading:
     return Reading(request=request, answers=tuple(answers), **spans)
 
 
-def _covered(tokens: Sequence[str], phrases: Sequence[str]) -> set[int]:
-    covered: set[int] = set()
+def covered(tokens: Sequence[str], phrases: Sequence[str]) -> set[int]:
+    """The places of the request's tokens that the phrases hold."""
+    held: set[int] = set()
     for phrase in phrases:
         words = phrase.split()
         for start in range(len(tokens) - len(words) + 1):
             if list(tokens[start : start + len(words)]) == words:
-                covered |= set(range(start, start + len(words)))
-    return covered
+                held |= set(range(start, start + len(words)))
+    return held
 
 
 def _vote_content(votes: Mapping[str, Counter[int]]) -> None:

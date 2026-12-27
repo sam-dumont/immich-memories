@@ -23,7 +23,7 @@ from immich_memories.tracking.system_info import capture_system_info
 if TYPE_CHECKING:
     from immich_memories.db import Store
     from immich_memories.db.leases import Lease
-    from immich_memories.processing.film_timeline import FilmTimeline
+    from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.output_contract import OutputProbe
     from immich_memories.timeperiod import DateRange
 
@@ -313,6 +313,16 @@ class RunTracker:
         run = self._require_started()
         run.film_timeline = timeline.as_dict()
         self.db.record_film_timeline(self.run_id, run.film_timeline)
+
+    def record_shot_times(self, times: ShotTimes) -> None:
+        """Record when each shot of the rendered film plays; nothing when the render can't say."""
+        run = self._require_started()
+        if not times:
+            return
+        run.shot_times = {
+            asset_id: (round(start, 3), round(held, 3)) for asset_id, (start, held) in times.items()
+        }
+        self.db.record_shot_times(self.run_id, run.shot_times)
 
     def record_phase_event(self, event: PhaseEvent) -> bool:
         """Record one public phase without letting stale telemetry move backwards."""

@@ -114,7 +114,7 @@ def test_an_undated_occasion_is_the_day_its_photos_show_its_people_together() ->
         ),
     ]
 
-    found = occasion_day(pictures, ["wedding"], US)
+    found = occasion_day(pictures, ["wedding"], US, max_gap_days=2)
 
     assert found.day == date(2016, 6, 11)
     assert found.photos == 2
@@ -130,7 +130,7 @@ def test_no_day_with_its_people_together_is_not_possible_and_says_what_was_found
         _picture("framed", "2021-01-05", caption="A framed wedding photo", people=frozenset()),
     ]
 
-    found = occasion_day(pictures, ["wedding"], US)
+    found = occasion_day(pictures, ["wedding"], US, max_gap_days=2)
 
     assert found.day is None
     assert found.reason.startswith("not possible")
@@ -138,3 +138,34 @@ def test_no_day_with_its_people_together_is_not_possible_and_says_what_was_found
         (date(2019, 9, 20), 2, frozenset({"partner"})),
         (date(2021, 1, 5), 1, frozenset()),
     )
+
+
+def _concerts(*days: tuple[str, int]) -> list[LibraryPicture]:
+    return [
+        _picture(f"{day}-{n}", day, caption="A band on stage at a concert")
+        for day, count in days
+        for n in range(count)
+    ]
+
+
+def test_an_occasion_with_its_eve_a_second_day_and_strays_is_one() -> None:
+    pictures = _concerts(
+        ("2024-06-07", 2),
+        ("2024-06-08", 6),
+        ("2024-06-09", 4),
+        ("2022-01-02", 3),
+        ("2025-03-01", 3),
+    )
+
+    found = occasion_day(pictures, ["concert"], (), max_gap_days=2)
+
+    assert (found.day, found.photos, found.many) == (date(2024, 6, 8), 6, False)
+
+
+def test_a_subject_no_stretch_of_days_holds_most_of_happened_many_times() -> None:
+    pictures = _concerts(("2021-05-01", 5), ("2022-05-01", 4), ("2023-05-01", 3))
+
+    found = occasion_day(pictures, ["concert"], (), max_gap_days=2)
+
+    assert (found.day, found.many) == (None, True)
+    assert "12 photos of concert on 3 days, at most 5" in found.reason

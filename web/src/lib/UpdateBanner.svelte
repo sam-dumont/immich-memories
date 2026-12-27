@@ -26,7 +26,7 @@
 </script>
 
 {#if showing && status}
-  <div class="flex items-center justify-between gap-3 bg-primary/10 px-4 py-2 text-sm" role="status" data-testid="update-banner">
+  <div class="mb-4 flex items-center justify-between gap-3 rounded-2xl bg-primary/10 px-4 py-2 text-sm" role="status" data-testid="update-banner">
     <span>
       <span class="font-medium">{t('{version} is out', { version: status.latest ?? '' })}</span>
       <a class="ml-2 text-primary underline" href={status.notes_url} target="_blank" rel="noopener noreferrer">{t('Release notes')}</a>

@@ -11,38 +11,19 @@ import { WindowFrame, onScreen } from "../components/WindowFrame";
 import { AppShell, MAIN_X, MAIN_Y } from "../components/AppShell";
 import { AnimatedCursor } from "../components/AnimatedCursor";
 import { Button, Heading } from "../components/ui";
-import {
-  ALBUM_FIRST,
-  ALBUM_LAST,
-  ALBUM_NAME,
-  ALBUM_PICTURES,
-  KIT_DAYS,
-  KIT_PICTURES,
-  POOL_TOTAL,
-} from "../fixture";
+import { POOL_TOTAL } from "../fixture";
 
 /**
  * web/src/routes/suggestions/+page.svelte: what automation would make next, by
- * the rules `auto suggest` uses. The first candidate is the month the demo
- * just cut by hand; checking it runs the rules without rendering anything.
- * The cast (Kit, Robin) is the fixture library's.
+ * the rules `auto suggest` uses. On the fixture library that is the month the
+ * demo just cut by hand (its album is a trip, which waits 7 days after it
+ * ends); checking it runs the rules without rendering anything.
  */
 
 const CANDIDATES = [
   {
-    reason: `${POOL_TOTAL} assets, most recent month`,
-    people: "",
+    reason: `${POOL_TOTAL} assets, most recent month · first, while it is recent`,
     meta: `Monthly Highlights · 2025-07-01 – 2025-07-31 · Pictures: ${POOL_TOTAL}`,
-  },
-  {
-    reason: `New album '${ALBUM_NAME}', ${ALBUM_PICTURES} pictures, never filmed`,
-    people: "",
-    meta: `Album · ${ALBUM_FIRST} – ${ALBUM_LAST} · Pictures: ${ALBUM_PICTURES}`,
-  },
-  {
-    reason: `Kit in July 2025, ${KIT_PICTURES} pictures over ${KIT_DAYS} days`,
-    people: "Kit",
-    meta: `Person month · 2025-07-01 – 2025-07-31 · Pictures: ${KIT_PICTURES}`,
   },
 ];
 
@@ -75,9 +56,6 @@ const Card: React.FC<{
     <div style={{ fontSize: 18, lineHeight: "28px", fontWeight: 600 }}>
       {candidate.reason}
     </div>
-    {candidate.people && (
-      <div style={{ fontWeight: 500 }}>{candidate.people}</div>
-    )}
     <div
       style={{
         fontSize: 14,

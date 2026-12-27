@@ -46,9 +46,6 @@ msgstr "{season} de {year}"
 msgid "title.season_year_span"
 msgstr "{season} {start_year}-{end_year}"
 
-msgid "title.on_this_day"
-msgstr "{day} de {month_lc}"
-
 msgid "title.on_this_day_subtitle"
 msgstr "A lo largo de los años"
 
@@ -251,6 +248,9 @@ msgstr "la descripción de la película subida no se mantuvo"
 msgid "warning.tags_not_kept"
 msgstr "las etiquetas de la película subida no se mantuvieron"
 
+msgid "warning.tag_not_removed"
+msgstr "la etiqueta {tag} se quitó, pero volvió a aparecer"
+
 msgid "warning.gave_up"
 msgstr "Se dejó de intentar entregar a Immich tras {attempts} intentos: {detail}"
 
@@ -274,6 +274,12 @@ msgstr "La película final dura {actual} s frente a un presupuesto de {budget} s
 
 msgid "warning.worker_length_off"
 msgstr "La película del worker de renderizado dura {actual} s frente a los {expected} s previstos ({delta} s)"
+
+msgid "warning.shots_missing"
+msgstr "Faltan {count} de {planned} tomas en esta película: Immich dejó de responder mientras se descargaban y no volvió a tiempo"
+
+msgid "warning.shots_lessened"
+msgstr "{count} de {planned} tomas se ven como foto fija o sin una parte: Immich dejó de responder mientras se descargaban y no volvió a tiempo"
 
 msgid "warning.optional_music_failed"
 msgstr "Falló la música opcional: {detail}"

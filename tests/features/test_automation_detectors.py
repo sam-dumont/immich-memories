@@ -534,7 +534,7 @@ def test_a_home_country_holiday_is_proposed_from_3_days_after_its_window(
     assert _ranges(holidays) == ["1997-07-19 to 2026-07-23"]
     assert holidays[0]["reason"] == (
         "National Day: the day stands out in 3 years (2023, 2024, 2025), "
-        "30 pictures on it across 3 years"
+        "30 pictures on it across 3 years · short, for a night with nothing bigger"
     )
 
 
@@ -563,7 +563,7 @@ def test_a_day_from_extra_holidays_is_proposed_without_a_home_base(tmp_path: Pat
     assert _ranges(holidays) == ["1997-12-04 to 2026-12-08"]
     assert holidays[0]["reason"] == (
         "Saint Nicholas: the day stands out in 3 years (2023, 2024, 2025), "
-        "36 pictures on it across 3 years"
+        "36 pictures on it across 3 years · short, for a night with nothing bigger"
     )
 
 
@@ -582,7 +582,9 @@ def test_an_album_of_20_pictures_never_filmed_is_proposed(tmp_path: Path) -> Non
     rows = suggestions(write_config(tmp_path), library, date(2026, 3, 1))
 
     albums = of_category(rows, "album")
-    assert [row["reason"] for row in albums] == ["New album 'Lisbon', 20 pictures, never filmed"]
+    assert [row["reason"] for row in albums] == [
+        "New album 'Lisbon', 20 pictures, never filmed · short, for a night with nothing bigger"
+    ]
     assert albums[0]["date_range"] == "2025-05-01 to 2025-05-05"
 
 
@@ -598,7 +600,10 @@ def test_an_album_of_a_trip_is_proposed_as_a_trip_until_that_trip_has_a_film(
     (row,) = of_category(suggestions(config, library, date(2031, 4, 1)), "trip")
 
     assert row["memory_type"] == "trip"
-    assert row["reason"] == "New album 'Our album', a 9-day trip, 27 pictures, never filmed"
+    assert row["reason"] == (
+        "New album 'Our album', a 9-day trip, 27 pictures, never filmed"
+        " · short, for a night with nothing bigger"
+    )
     assert row["memory_key"] == "album:2031-03-01:2031-03-09::album-away:27"
     record_film(config, "trip", f"trip:{first}:{last}:")
     assert of_category(suggestions(config, library, date(2031, 4, 1)), "trip") == []
@@ -618,7 +623,7 @@ def test_an_album_spanning_more_than_six_months_is_left_out(tmp_path: Path) -> N
     printed = suggest_text(config, library, date(2026, 3, 1))
 
     assert [row["reason"] for row in of_category(rows, "album")] == [
-        "New album 'Half a year', 40 pictures, never filmed"
+        "New album 'Half a year', 40 pictures, never filmed · short, for a night with nothing bigger"
     ]
     assert "Left out 1 album(s) that span more than six months" in printed
 
@@ -627,18 +632,18 @@ def test_an_album_spanning_more_than_six_months_is_left_out(tmp_path: Path) -> N
 
 
 @pytest.mark.feature("detector.backfill")
-def test_the_newest_unfilmed_month_with_20_pictures_is_backfilled(tmp_path: Path) -> None:
+def test_the_fullest_unfilmed_month_with_20_pictures_is_backfilled(tmp_path: Path) -> None:
     library = (
         Library()
         .month("2026-05", 80)  # the latest completed month: the monthly detector's
         .month("2026-04", 19)
-        .month("2026-03", 20)
-        .month("2025-01", 25)
+        .month("2026-03", 25)
+        .month("2025-01", 60)
     )
 
     rows = suggestions(write_config(tmp_path), library, date(2026, 6, 10))
 
-    assert _ranges(of_category(rows, "backfill")) == ["2026-03-01 to 2026-03-31"]
+    assert _ranges(of_category(rows, "backfill")) == ["2025-01-01 to 2025-01-31"]
 
 
 @pytest.mark.feature("detector.backfill")

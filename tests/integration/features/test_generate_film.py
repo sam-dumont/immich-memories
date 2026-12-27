@@ -32,8 +32,8 @@ def test_generate_renders_a_playable_film_at_the_configured_resolution(departure
     # The film keeps its clips' frame rate: the road trip's phone was set to 25 fps.
     assert facts.fps in (25.0, 30.0)
     assert facts.frames == pytest.approx(facts.duration * facts.fps, abs=2)
-    # The summary's promised length is the film's length.
-    promised = re.search(r"about (\d+):(\d\d) of film", departure_film.result.stdout)
+    # The summary gives the finished film's own length, so without "about".
+    promised = re.search(r"video, (\d+):(\d\d) of film", departure_film.result.stdout)
     assert promised, departure_film.result.explain()
     minutes, seconds = int(promised.group(1)), int(promised.group(2))
     assert facts.duration == pytest.approx(minutes * 60 + seconds, abs=1.0)

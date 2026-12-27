@@ -1,10 +1,10 @@
 {
- "source_sha": "439fa50bf60961ae80cac7a3ab4089c2f6e4f5bb",
+ "source_sha": "29bb457f6436ed55b5fa01c15dd739781e0862bd",
  "software": {
-  "immich-memories": "1.0.0rc11.dev161+g439fa50bf",
-  "onnxruntime": "1.31.0",
-  "torch": "2.14.1",
-  "mlx": "0.32.4",
+  "immich-memories": "1.2.0rc4.dev11+g29bb457f6",
+  "onnxruntime": "1.32.0",
+  "torch": "2.15.0",
+  "mlx": "0.32.5",
   "laya-mlx": "0.5.0",
   "immich-memories-music": "0.1.0"
  },
@@ -27,36 +27,42 @@
  ],
  "services": {
   "captioner": "smolvlm2-500m-base-public (gpu, full)",
-  "reader": "the operator's own (full)"
+  "reader": "gemma-4-E4B-it-Q4_0, run by the app (full)"
  },
  "tiers": {
   "basic": {
    "selected": [
+    "cast-0701-charlie-laughing-at-somethin.jpg",
+    "home-0703-duden-01.jpg",
+    "home-0703-duden-10.jpg",
     "birthday-cake.jpg",
-    "birthday-cupcakes-2.jpg",
     "birthday-superheroes.jpg",
     "forest-0706-pat-03.jpg",
     "forest-0706-tervuren-04.jpg",
+    "forest-0706-tervuren-05.jpg",
     "home-0707-park-1.jpg",
     "home-0707-park-3.jpg",
     "cast-0707-pat-and-lou-with-the-little.jpg",
+    "live-quiet-sunrise",
     "cast-0710-charlie-and-robin-looking-up.jpg",
     "clips/north-clip-0712-0.mp4",
+    "clips/north-clip-0715-2.mp4",
     "north-0716-0196.jpg",
-    "north-0718-0252.jpg",
-    "clips/north-clip-0718-3.mp4",
+    "north-0718-0286.jpg",
     "north-0721-0339.jpg",
+    "clips/north-clip-0723-4.mp4",
+    "clips/north-clip-0727-5.mp4",
     "north-0731-1002.jpg"
    ],
    "summary": "",
    "pipeline_seconds": {
-    "total": 52.0,
-    "analysis": 24.4,
-    "generation": 27.6
+    "total": 60.1,
+    "analysis": 35.2,
+    "generation": 24.9
    },
-   "wall_seconds": 54,
+   "wall_seconds": 62,
    "source_film": {
-    "seconds": 60.4,
+    "seconds": 62.7,
     "streams": [
      [
       "video",
@@ -73,11 +79,11 @@
     ],
     "decode_exit": 0
    },
-   "frames_md5": "feac45ffb5b1c2cfc70b88f9cafe475f",
+   "frames_md5": "0fcf2776bc78c0b28215263cbeb97c3b",
    "film": {
-    "path": "tiers/month.mp4",
-    "bytes": 8717928,
-    "seconds": 60.4,
+    "path": "tiers/basic-gpu.mp4",
+    "bytes": 8783958,
+    "seconds": 62.7,
     "streams": [
      [
       "video",
@@ -97,31 +103,37 @@
   },
   "gpu": {
    "selected": [
+    "cast-0701-charlie-laughing-at-somethin.jpg",
+    "home-0703-duden-01.jpg",
+    "home-0703-duden-10.jpg",
     "birthday-cake.jpg",
-    "birthday-cupcakes-2.jpg",
     "birthday-superheroes.jpg",
     "forest-0706-pat-03.jpg",
     "forest-0706-tervuren-04.jpg",
+    "forest-0706-tervuren-05.jpg",
     "home-0707-park-1.jpg",
     "home-0707-park-3.jpg",
     "cast-0707-pat-and-lou-with-the-little.jpg",
+    "live-quiet-sunrise",
     "cast-0710-charlie-and-robin-looking-up.jpg",
     "clips/north-clip-0712-0.mp4",
+    "clips/north-clip-0715-2.mp4",
     "north-0716-0196.jpg",
-    "north-0718-0252.jpg",
-    "clips/north-clip-0718-3.mp4",
+    "north-0718-0286.jpg",
     "north-0721-0339.jpg",
+    "clips/north-clip-0723-4.mp4",
+    "clips/north-clip-0727-5.mp4",
     "north-0731-1002.jpg"
    ],
    "summary": "",
    "pipeline_seconds": {
-    "total": 74.8,
-    "analysis": 56.3,
-    "generation": 18.5
+    "total": 73.6,
+    "analysis": 51.5,
+    "generation": 22.1
    },
-   "wall_seconds": 76,
+   "wall_seconds": 75,
    "source_film": {
-    "seconds": 60.4,
+    "seconds": 62.7,
     "streams": [
      [
       "video",
@@ -138,11 +150,11 @@
     ],
     "decode_exit": 0
    },
-   "frames_md5": "feac45ffb5b1c2cfc70b88f9cafe475f",
+   "frames_md5": "0fcf2776bc78c0b28215263cbeb97c3b",
    "film": {
-    "path": "tiers/month.mp4",
-    "bytes": 8717928,
-    "seconds": 60.4,
+    "path": "tiers/basic-gpu.mp4",
+    "bytes": 8783958,
+    "seconds": 62.7,
     "streams": [
      [
       "video",
@@ -162,31 +174,36 @@
   },
   "full": {
    "selected": [
+    "cast-0701-charlie-laughing-at-somethin.jpg",
+    "home-0703-duden-01.jpg",
+    "home-0703-duden-10.jpg",
     "birthday-cake.jpg",
-    "birthday-cupcakes-2.jpg",
     "birthday-superheroes.jpg",
     "forest-0706-pat-03.jpg",
     "forest-0706-tervuren-04.jpg",
+    "forest-0706-tervuren-05.jpg",
     "home-0707-park-1.jpg",
     "home-0707-park-3.jpg",
     "cast-0707-pat-and-lou-with-the-little.jpg",
-    "cast-0710-charlie-and-robin-looking-up.jpg",
+    "live-quiet-sunrise",
     "clips/north-clip-0712-0.mp4",
+    "north-0714-0053.jpg",
+    "north-0714-0055.jpg",
+    "clips/north-clip-0715-2.mp4",
     "north-0716-0196.jpg",
-    "north-0718-0252.jpg",
-    "clips/north-clip-0718-3.mp4",
     "north-0721-0339.jpg",
+    "clips/north-clip-0727-5.mp4",
     "north-0731-1002.jpg"
    ],
    "summary": "",
    "pipeline_seconds": {
-    "total": 93.1,
-    "analysis": 74.2,
-    "generation": 18.9
+    "total": 135.9,
+    "analysis": 113.9,
+    "generation": 22.0
    },
-   "wall_seconds": 95,
+   "wall_seconds": 137,
    "source_film": {
-    "seconds": 60.4,
+    "seconds": 61.6,
     "streams": [
      [
       "video",
@@ -203,11 +220,11 @@
     ],
     "decode_exit": 0
    },
-   "frames_md5": "feac45ffb5b1c2cfc70b88f9cafe475f",
+   "frames_md5": "b33deee263c7010f3ade514c5ff4e43b",
    "film": {
-    "path": "tiers/month.mp4",
-    "bytes": 8717928,
-    "seconds": 60.4,
+    "path": "tiers/full.mp4",
+    "bytes": 8807884,
+    "seconds": 61.6,
     "streams": [
      [
       "video",

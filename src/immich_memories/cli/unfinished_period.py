@@ -37,11 +37,19 @@ def check_unfinished_period(
     ready = unfinished_until(memory_type, (r.end for r in date_ranges), today or date.today())
     if ready is None:
         return {}
-    label = max(date_ranges, key=lambda r: r.end).description
+    period = max(date_ranges, key=lambda r: r.end)
+    label = period.description
     if not allowed:
         write_progress(
             progress_file,
-            {"unfinished_period": {"label": label, "ready_on": ready.isoformat()}},
+            {
+                "unfinished_period": {
+                    "label": label,
+                    "ready_on": ready.isoformat(),
+                    "start": period.start.date().isoformat(),
+                    "end": period.end.date().isoformat(),
+                }
+            },
         )
         raise click.UsageError(refusal(label, ready))
     print_warning(f"{label} is not over yet; making it anyway ({OVERRIDE_FLAG}), ending today")

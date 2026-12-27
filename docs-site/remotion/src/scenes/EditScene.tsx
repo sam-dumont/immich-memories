@@ -48,7 +48,7 @@ const SAVE = 290;
 const SAVED = SAVE + 8;
 
 // How far the page scrolls to bring the alternatives and the swap button into view.
-const SWAP_SCROLL = 560;
+const SWAP_SCROLL = 596;
 
 // Inspector geometry for a still shot, from the top of the page.
 const INSPECTOR_LEFT = MAIN_X + INSPECTOR_X;

@@ -10,17 +10,20 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from types import MappingProxyType, SimpleNamespace
 from typing import Protocol, cast
 
 from immich_memories.analysis.corpus.moment_grouping import EPISODE_WINDOW_MINUTES
-from immich_memories.analysis.sources.person_presence import present_on_assets
+from immich_memories.analysis.sources.person_presence import children_on_assets, present_on_assets
 from immich_memories.api.models import Asset, Person
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.config.models.automation import TripsConfig
 from immich_memories.free_text import caption_words
+from immich_memories.free_text.companions import UNSAID, Shown
+from immich_memories.free_text.exclusions import LeftOut
+from immich_memories.free_text.faceless import FaceReader, faceless
 from immich_memories.free_text.facts import (
     LibraryFacts,
     TripRules,
@@ -29,12 +32,11 @@ from immich_memories.free_text.facts import (
     last_pictures,
     occasion_day,
 )
-from immich_memories.free_text.grammar import free_tier, is_about
+from immich_memories.free_text.grammar import free_tier, is_about, subject_head
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPicture, LibraryView
 from immich_memories.free_text.linking import Household, Reason, WhenLink, WhereLink, WhoLink
 from immich_memories.free_text.pool_questions import (
-    left_out,
     one_occasion,
     one_particular_place,
     other_names,
@@ -67,6 +69,8 @@ class Translation:
     where: WhereLink
     facts: LibraryFacts
     subject: Subject
+    # What it asked away besides people: a subject, a place, a kind of picture.
+    left_out: LeftOut = field(default_factory=LeftOut)
 
 
 @dataclass(frozen=True)
@@ -115,6 +119,12 @@ class _Funnel:
         # Pictures whose printed text the request names: evidence for the subject by themselves.
         self.anchors: set[str] = set()
         self.printed: tuple[str, ...] = ()
+        # How many pictures of the subject show each other thing asked, and the words the
+        # captions could not tell: both belong in the verdict, so nothing is widened in silence.
+        self.together: list[str] = []
+        self.unsaid = ""
+        # Who the request also names and nobody is: said with every verdict.
+        self.unknown: tuple[str, ...] = ()
         self.one_occasion = False
         self.occasion: Reason | None = None
         self.day: date | None = None
@@ -132,14 +142,6 @@ class PrintedText(Protocol):
 
     def pictures_reading(self, text: str) -> frozenset[str]:
         """The ids of the pictures whose printed text holds `text`."""
-        ...
-
-
-class FaceReader(Protocol):
-    """Immich's face detection, for pictures whose faces no preparation read (#2327)."""
-
-    def face_counts(self, asset_ids: Sequence[str]) -> Mapping[str, int]:
-        """How many faces each picture holds; a picture whose read failed is left out."""
         ...
 
 
@@ -168,7 +170,8 @@ def build_pool(
     picture is judged by its caption alone, and the trace says how many were.
     """
     funnel = _Funnel(view.pictures)
-    excluded, left_out_reason = left_out(translation.reading.request, asker)
+    funnel.unknown = (*translation.who.unplaced, *translation.who.unproven)
+    gone = translation.left_out.besides(translation.subject.heads)
     _when(funnel, translation.when)
     _present(funnel, translation.who, view, face_accounts, picture_accounts)
     _absent_present(funnel, translation.who, view, face_accounts, picture_accounts)
@@ -176,20 +179,70 @@ def build_pool(
     if not (printed and _printed(funnel, translation, printed, asker)):
         _where(funnel, translation, household, rules, lexicon, asker)
     _measured(funnel, translation.facts)
+    _left_out(funnel, gone)
+    leaves_out = bool(gone.phrases or translation.who.leaves_out)
     if not _computed(funnel, translation.facts, view, household, rules) and not _occasion(
-        funnel, translation, view, lexicon, asker
+        funnel, translation, view, rules, lexicon, asker
     ):
         names, names_reason = other_names(
             translation.reading.request, translation.subject, funnel.pictures, lexicon, asker
         )
-        notes = (names_reason, left_out_reason)
-        _subject(funnel, translation.subject, names, excluded, lexicon, notes)
+        before = funnel.pictures
+        _subject(funnel, translation.subject, names, gone.phrases, lexicon, names_reason)
+        _beside(funnel, translation.subject, lexicon)
+        if leaves_out:
+            _dated_day(funnel, translation.when, before)
     _company(funnel, translation.who, lexicon, faces)
+    if translation.who.absent_company == "children":
+        _no_known_child(funnel, view, face_accounts, picture_accounts)
+    _described(funnel, translation.who, lexicon)
     return _verdict(
         funnel,
-        (*excluded, *_company_exclusions(translation.who, view)),
+        tuple(dict.fromkeys((*gone.phrases, *_company_exclusions(translation.who, view)))),
         translation.who.absent_present,
     )
+
+
+def undated_pool(view: LibraryView, when: WhenLink) -> Pool:
+    """No pool for a request whose time words nothing could date: any other day would be a
+    film of something else."""
+    funnel = _Funnel(view.pictures)
+    rule = "these words mean a particular time and gave no dates"
+    funnel.keep("when", [], Reason(when.unread, rule, "no picture can be matched to it"))
+    why = (
+        f'"{when.unread}" says when, but not which days: write a year, a month, a season or '
+        "someone's age instead"
+    )
+    return replace(_verdict(funnel), why=why)
+
+
+def nobody_pool(view: LibraryView, who: WhoLink) -> Pool:
+    """No pool for a request about someone the people file does not know: a film of anyone is
+    a film of somebody else."""
+    funnel = _Funnel(view.pictures)
+    why = "; ".join(who.unplaced)
+    rule = "the request is about someone your people file does not have"
+    funnel.keep("who", [], Reason("", rule, why))
+    fix = "give them that role or name in your people, or ask by a name it has"
+    return replace(_verdict(funnel), why=f"{why}: {fix}")
+
+
+def _left_out(funnel: _Funnel, gone: LeftOut) -> None:
+    # Before the film is a computed selection, one occasion's day or a subject, so every one of
+    # them is made of what is left, and before anything that would read it as the ask.
+    if not gone.phrases or gone.reason is None:
+        return
+    kept = [picture for picture in funnel.pictures if not gone.shows(picture)]
+    funnel.keep("left out", kept, gone.reason)
+
+
+def _dated_day(funnel: _Funnel, when: WhenLink, before: Sequence[LibraryPicture]) -> None:
+    # An occasion the request dates to one day is that day even when no caption says so ("the
+    # birth of my son"). The special day's film can't leave anything out, so the pool is the day.
+    if funnel.pictures or not funnel.one_occasion or when.start is None or when.start != when.end:
+        return
+    rule = "one occasion the request dates to one day; no caption has to show it"
+    funnel.keep("dated day", before, Reason("", rule, f"the day's pictures, {when.start}"))
 
 
 def _company_exclusions(who: WhoLink, view: LibraryView) -> tuple[str, ...]:
@@ -206,16 +259,10 @@ def _company_exclusions(who: WhoLink, view: LibraryView) -> tuple[str, ...]:
 
 
 def _when(funnel: _Funnel, when: WhenLink) -> None:
-    if not (when.start or when.end):
+    if not when.dated:
         return
-    kept = [
-        picture
-        for picture in funnel.pictures
-        if (when.start is None or picture.taken_at.date() >= when.start)
-        and (when.end is None or picture.taken_at.date() <= when.end)
-    ]
-    said = f"{when.start or 'any time'} to {when.end or 'open'}"
-    funnel.keep("when", kept, Reason("", "taken inside the request's dates", said))
+    kept = [picture for picture in funnel.pictures if when.holds(picture.taken_at.date())]
+    funnel.keep("when", kept, Reason("", "taken inside the request's dates", when.said()))
 
 
 def _where(
@@ -309,21 +356,43 @@ def _computed(
 
 
 def _occasion(
-    funnel: _Funnel, translation: Translation, view: LibraryView, lexicon: Lexicon, asker: Asker
+    funnel: _Funnel,
+    translation: Translation,
+    view: LibraryView,
+    trips: TripRules,
+    lexicon: Lexicon,
+    asker: Asker,
 ) -> bool:
     # One undated occasion ("our wedding") is the day whose pictures of it show everyone it
     # belongs to on the picture itself; that day is the film, whatever else it shows.
     words = translation.subject.words
     if not words:
         return False
+    # "The church at night" is not whatever else that church's busiest day shows.
+    shown = translation.subject.shown
+    together = [
+        picture
+        for picture in funnel.pictures
+        if all(asked.in_caption(picture.caption or "", lexicon) for asked in shown)
+    ]
     funnel.one_occasion, reason = one_occasion(
         translation.reading.request, translation.subject, lexicon, asker
     )
     funnel.occasion = reason
     if not funnel.one_occasion or translation.when.start or translation.when.end:
         return False
-    found = occasion_day(funnel.pictures, words, translation.who.anchors)
+    who = translation.who
+    belongs = [person for person in who.anchors if person not in who.only_whose]
+    found = occasion_day(
+        together or funnel.pictures, words, belongs, max_gap_days=trips.max_gap_days
+    )
     said = ", ".join(words)
+    if found.many:
+        # The model judges the words alone; the library says how often it happened.
+        funnel.one_occasion = False
+        rule = f"{reason.rule}, but the library shows it many times"
+        funnel.occasion = Reason(said, rule, f"many occasions: {found.reason}")
+        return False
     if found.day is None:
         seen = "; ".join(
             f"{day} ({count} photos, showing {_names(view, people)})"
@@ -421,7 +490,12 @@ def _printed(funnel: _Funnel, translation: Translation, printed: PrintedText, as
     request = translation.reading.request
     reading = translation.reading
     words, reason = printed_words(
-        request, reading.when, translation.subject, asker, where=reading.where
+        request,
+        reading.when,
+        translation.subject,
+        asker,
+        where=reading.where,
+        who=translation.who.words,
     )
     if not words:
         return False
@@ -488,6 +562,36 @@ def _company(
     funnel.keep("company", kept, Reason(kind, rule, f"{kind} in the photos"))
 
 
+def _no_known_child(
+    funnel: _Funnel,
+    view: LibraryView,
+    face_accounts: Mapping[str, str | frozenset[str]],
+    picture_accounts: Mapping[str, str],
+) -> None:
+    """Drop the pictures showing someone who was a child that day, whatever the caption says."""
+    held = children_on_assets(
+        [_as_asset(picture, picture_accounts) for picture in funnel.pictures],
+        {picture.asset_id: picture.taken_at.date() for picture in funnel.pictures},
+        {pid: until for pid, person in view.people.items() if (until := person.child_until)},
+        face_accounts=face_accounts,
+    )
+    kept = [picture for picture in funnel.pictures if picture.asset_id not in held]
+    rule = "no recognised face of someone who was a child that day, by their birth date or role"
+    funnel.keep("known children", kept, Reason("children", rule, "no children in the photos"))
+
+
+def _described(funnel: _Funnel, who: WhoLink, lexicon: Lexicon) -> None:
+    """Keep the captions naming the people asked for who are nobody of the owner's ("cyclists")."""
+    if not who.described:
+        return
+    words = {form for word in who.described for form in (word, *lexicon.synonyms(word))}
+    named = Shown(who.described[0], frozenset(words))
+    kept = [p for p in funnel.pictures if named.in_caption(p.caption or "", lexicon)]
+    said = ", ".join(who.described)
+    rule = "a word for people that names no one of yours: a caption has to say it"
+    funnel.keep("people named", kept, Reason(said, rule, f"captions naming {said}"))
+
+
 def _names_another_kind(picture: LibraryPicture, kind: str) -> bool:
     # #2072: a performer shot with the audience in frame is still a performer shot -- the
     # crowd is what makes a concert a concert. Only a shot naming no performer at all (an
@@ -506,51 +610,14 @@ def _drop_company(funnel: _Funnel, kind: str, faces: FaceReader | None) -> None:
     # people. A generic "people" absence drops every detected face; a specific kind
     # ("children", "teens", "performers", "audience") only drops that kind's own word.
     def named(picture: LibraryPicture) -> bool:
-        return any(
-            (found := caption_words.caption_kind_of(word)) is not None and kind in ("people", found)
-            for word in words_of(picture.caption or "")
-        )
+        return any(caption_words.shows_kind(word, kind) for word in words_of(picture.caption or ""))
 
     kept = [picture for picture in funnel.pictures if not named(picture)]
     rule = f"no caption naming {kind}"
     if kind == "people":
-        kept, faced = _faceless(kept, faces)
+        kept, faced = faceless(kept, faces)
         rule += faced
     funnel.keep("absent company", kept, Reason(kind, rule, f"no {kind} in the photos"))
-
-
-# What neither evidence can rule out, said on every "no people" pool rather than promised away.
-_UNSEEN = "a person no face detector and no caption caught can still be in frame"
-
-
-def _faceless(
-    pictures: Sequence[LibraryPicture], faces: FaceReader | None
-) -> tuple[list[LibraryPicture], str]:
-    """The pictures with no detected face, and the rule's words on how that was known.
-
-    A picture whose faces no preparation read is read now when `faces` can (#2327): unknown is
-    never zero. One that still could not be read stays, judged by its caption, and is counted.
-    """
-    unread = [picture.asset_id for picture in pictures if picture.face_count is None]
-    counts = faces.face_counts(unread) if faces is not None and unread else {}
-    known = [
-        replace(picture, face_count=counts[picture.asset_id])
-        if picture.asset_id in counts
-        else picture
-        for picture in pictures
-    ]
-    kept = [picture for picture in known if not picture.face_count]
-    said = ["no detected face"]
-    if counts:
-        said.append(f"faces read now for {len(counts)} pictures")
-    if unknown := len(unread) - len(counts):
-        said.append(
-            f"{unknown} picture's faces could not be read"
-            if unknown == 1
-            else f"{unknown} pictures' faces could not be read"
-        )
-    said.append(_UNSEEN)
-    return kept, "; " + "; ".join(said)
 
 
 def _subject(
@@ -559,7 +626,7 @@ def _subject(
     names: Sequence[str],
     excluded: Sequence[str],
     lexicon: Lexicon,
-    notes: Sequence[Reason | None],
+    other_names_reason: Reason | None,
 ) -> None:
     # Nothing is both the subject and left out, but the request's own nouns stay: "our cat, not
     # the neighbour's cats" still films a cat.
@@ -586,16 +653,96 @@ def _subject(
     # Another name for the subject is a guess about what the request means: it counts only as
     # what the caption is about, never as a place it merely mentions ("a toy on the beach"
     # is no scenery, #2125).
-    about |= {p.asset_id for p in funnel.pictures if is_about(p.caption, inferred, excluded)}
+    about |= {
+        p.asset_id for p in funnel.pictures if is_about(p.caption, inferred, excluded, lexicon)
+    }
+    about |= _shown_beside(funnel.pictures, subject, asked, lexicon)
+    about |= _doing_it(funnel.pictures, subject.main, lexicon)
     kept = [p for p in funnel.pictures if p.asset_id in about or p.asset_id in funnel.anchors]
     rule = "caption grammar: a thing is the caption's subject, a scene counts anywhere"
     if inferred:
         rule += f"; {', '.join(inferred)} only as the caption's subject"
     if subject.also:
         rule += f"; a photo may also show {', '.join(subject.also)}, which alone does not count"
-    rule += "".join(f"; {note.rule}: {note.outcome}" for note in notes if note)
+    if other_names_reason:
+        rule += f"; {other_names_reason.rule}: {other_names_reason.outcome}"
     funnel.keep(
         "subject", kept, Reason(", ".join(phrases), rule, f"captions about {', '.join(phrases)}")
+    )
+
+
+def _doing_it(
+    pictures: Sequence[LibraryPicture], main: Sequence[str], lexicon: Lexicon
+) -> set[str]:
+    """The pictures whose caption says the act another way: "a hiker" for "mountain hikes",
+    whoever the caption is about."""
+    act = Shown(" ".join(main), frozenset().union(*(lexicon.doings(word) for word in main)))
+    return {p.asset_id for p in pictures if act.in_caption(p.caption or "", lexicon)}
+
+
+def _shown_beside(
+    pictures: Sequence[LibraryPicture], subject: Subject, asked: Sequence[str], lexicon: Lexicon
+) -> set[str]:
+    """The pictures that show the subject with everything asked beside it, whichever leads.
+
+    "Buckets of flowers at a market" is the flowers at the market, though its grammar is about
+    buckets. A caption led by a person stays out, as everywhere: "a man with a cat" is a man.
+    """
+    if not subject.shown:
+        return set()
+    return {
+        picture.asset_id
+        for picture in pictures
+        if not lexicon.is_human(subject_head(picture.caption) or "")
+        and any(_says(phrase, picture.caption or "", lexicon) for phrase in asked)
+        and all(thing.in_caption(picture.caption or "", lexicon) for thing in subject.shown)
+    }
+
+
+def _says(phrase: str, caption: str, lexicon: Lexicon) -> bool:
+    words = [Shown(word, frozenset({word, _head(word, lexicon)})) for word in words_of(phrase)]
+    return all(word.in_caption(caption, lexicon) for word in words)
+
+
+def _beside(funnel: _Funnel, subject: Subject, lexicon: Lexicon) -> None:
+    """Keep the pictures whose caption also shows each other thing the request asks to see.
+
+    Too few is a short film and none is no film, both said: a picture of only the head noun is
+    not what was asked. What the captions cannot tell filters nothing, and the verdict says it.
+    """
+    heads = ", ".join(subject.main)
+    for asked in subject.shown:
+        before = funnel.pictures
+        others = [
+            phrase
+            for phrase in (*subject.main, *subject.extent)
+            if asked.of and not _belongs(phrase, asked.of, lexicon)
+        ]
+        free = {p.asset_id for p in free_tier(before, others, lexicon)} if others else set()
+        kept = [
+            picture
+            for picture in before
+            if picture.asset_id in funnel.anchors | free
+            or asked.in_caption(picture.caption or "", lexicon)
+        ]
+        rule = "every other word a photo can show must be in its caption too"
+        if kept or before:
+            of = f"{len(before)} pictures" + (f" of {heads}" if heads else "")
+            found = f"{len(kept)} of the {of}" if kept else f"none of the {of}"
+            funnel.together.append(f"{found} also show {asked.word}")
+        funnel.keep(f"with {asked.word}", kept, Reason(asked.word, rule, f"shows {asked.word}"))
+        heads = f"{heads} and {asked.word}" if heads else asked.word
+    if unsaid := subject.beside.unsaid:
+        funnel.unsaid = f"{', '.join(unsaid)} filtered nothing: {UNSAID}"
+
+
+def _belongs(phrase: str, heads: Sequence[str], lexicon: Lexicon) -> bool:
+    word = _head(phrase, lexicon)
+    return any(
+        word == _head(head, lexicon)
+        or word in lexicon.derived_nouns(head)
+        or any(word == relative.word for relative in lexicon.relatives(head))
+        for head in heads
     )
 
 
@@ -621,6 +768,12 @@ def _verdict(
     else:
         verdict = THIN if len(kept) < THIN_BELOW and not funnel.computed else POSSIBLE
         why = f"{len(kept)} pictures in the pool; searched {path}"
+    if funnel.together and verdict != POSSIBLE:
+        why = f"{'; '.join(funnel.together)}; {why}"
+    if funnel.unsaid:
+        why = f"{funnel.unsaid}; {why}"
+    if funnel.unknown:
+        why = f"{'; '.join(funnel.unknown)}; {why}"
     return Pool(
         pictures=tuple(kept),
         funnel=tuple(funnel.steps),

@@ -1,16 +1,17 @@
 Sharing: family
-Run 20261013_135817_e883: 10 pictures, 0:35 of pictures and video, about 0:41 of
-film
-  The road north
+Run 20261225_200445_0e68: 13 pictures, 0:43 of pictures and video, 0:43 of film
 
   July 2025
-   0:03  2025-07-20  photo   3.5 s  The road north: a photo
-   0:06  2025-07-20  photo   3.5 s  The road north: Kabelvåg · the sharpest of 7
-   0:09  2025-07-21  photo     4 s  The road north: Reine · starred
-   0:13  2025-07-21  photo   3.5 s  The road north: Reine
-   0:16  2025-07-21  photo   3.5 s  The road north: Reine · the sharpest of 8
-   0:19  2025-07-21  photo   3.5 s  The road north: Reine
-   0:22  2025-07-21  photo   3.5 s  The road north: Reine
-   0:26  2025-07-21  photo   3.5 s  The road north: Gravdal
-   0:29  2025-07-22  photo   3.5 s  The road north: a photo
-   0:32  2025-07-22  photo   3.5 s  The road north: a photo
+   0:03  2025-07-20  photo  3.37 s  The road north: Henningsvær
+   0:06  2025-07-20  photo  3.13 s  The road north: Henningsvær
+   0:09  2025-07-20  photo  3.13 s  The road north: Henningsvær
+   0:11  2025-07-20  photo  4.03 s  The road north: Vågan
+   0:14  2025-07-21  photo   3.4 s  The road north: Leknes
+   0:17  2025-07-21  photo  3.13 s  The road north: Reine · starred
+   0:20  2025-07-21  photo   3.8 s  The road north: Reine
+   0:23  2025-07-21  photo  7.07 s  The road north: Reine
+   0:23  2025-07-21  photo  7.07 s  The road north: Reine
+   0:30  2025-07-21  photo  3.13 s  The road north: Reine
+   0:32  2025-07-21  photo   3.8 s  The road north: Reine
+   0:36  2025-07-21  photo  3.13 s  The road north: Sund
+   0:38  2025-07-21  photo  2.23 s  The road north: Napp

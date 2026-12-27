@@ -35,9 +35,9 @@ from immich_memories.free_text.linking import (
     WhoLink,
     link_when,
     link_where,
-    link_who,
     time_cut,
 )
+from immich_memories.free_text.people import link_who
 from immich_memories.free_text.pool import Pool, PrintedText, Step, Translation, build_pool
 from immich_memories.free_text.reading import (
     Asker,

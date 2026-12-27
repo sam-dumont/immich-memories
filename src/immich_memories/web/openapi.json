@@ -204,6 +204,16 @@
           "fate": {
             "title": "Fate",
             "type": "string"
+          },
+          "fate_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -337,7 +347,6 @@
           },
           "sentence": {
             "maxLength": 500,
-            "minLength": 1,
             "title": "Sentence",
             "type": "string"
           }
@@ -1278,6 +1287,42 @@
         "title": "EmptyCut",
         "type": "object"
       },
+      "EventChange": {
+        "description": "The owner's word on a film's event: a name, none for no event, a picture that is not of\nit, or `again`.",
+        "properties": {
+          "again": {
+            "default": false,
+            "title": "Again",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "not_of_it": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Of It"
+          }
+        },
+        "title": "EventChange",
+        "type": "object"
+      },
       "FamilyTree": {
         "properties": {
           "couples": {
@@ -1404,6 +1449,14 @@
               }
             ],
             "title": "Decision"
+          },
+          "reason_texts": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReasonText"
+            },
+            "title": "Reason Texts",
+            "type": "array"
           },
           "reasons": {
             "items": {
@@ -2516,6 +2569,16 @@
             "title": "Fate",
             "type": "string"
           },
+          "fate_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "favourite": {
             "title": "Favourite",
             "type": "boolean"
@@ -2598,6 +2661,70 @@
           "details"
         ],
         "title": "PreflightCheck",
+        "type": "object"
+      },
+      "ReasonDay": {
+        "description": "A date inside a reason; `style` is how much of it is said.",
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "date",
+              "month",
+              "month_name",
+              "day_of_year"
+            ],
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "style"
+        ],
+        "title": "ReasonDay",
+        "type": "object"
+      },
+      "ReasonText": {
+        "description": "A reason as the interface catalogue's message and its values, for the client to word.",
+        "properties": {
+          "params": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "$ref": "#/components/schemas/ReasonDay"
+                },
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/ReasonText"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "default": {},
+            "title": "Params",
+            "type": "object"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "template"
+        ],
+        "title": "ReasonText",
         "type": "object"
       },
       "RelabelAnswer": {
@@ -3413,6 +3540,17 @@
       },
       "RunDetail": {
         "properties": {
+          "album_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Name"
+          },
           "child_output": {
             "title": "Child Output",
             "type": "boolean"
@@ -3622,6 +3760,84 @@
         "title": "RunDetail",
         "type": "object"
       },
+      "RunEvent": {
+        "description": "The race, festival or fair a one-outing film shows.",
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "looked": {
+            "default": false,
+            "title": "Looked",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "pictures": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Pictures",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "signs",
+                  "search",
+                  "another_year",
+                  "owner"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "RunEvent",
+        "type": "object"
+      },
       "RunPage": {
         "properties": {
           "next_offset": {
@@ -3670,6 +3886,17 @@
       },
       "RunSummary": {
         "properties": {
+          "album_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Album Name"
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -4164,9 +4391,29 @@
             "title": "Label",
             "type": "string"
           },
+          "label_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rule": {
             "title": "Rule",
             "type": "string"
+          },
+          "rule_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4409,6 +4656,16 @@
           "reason": {
             "title": "Reason",
             "type": "string"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReasonText"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -4455,6 +4712,13 @@
               }
             ],
             "title": "Error"
+          },
+          "note_texts": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonText"
+            },
+            "title": "Note Texts",
+            "type": "array"
           },
           "notes": {
             "items": {
@@ -4778,6 +5042,18 @@
       "UnfinishedPeriod": {
         "description": "A film refused because its period is not over: which period, and when it will be.",
         "properties": {
+          "end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -4786,6 +5062,18 @@
             "format": "date",
             "title": "Ready On",
             "type": "string"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start"
           }
         },
         "required": [
@@ -7011,6 +7299,26 @@
               "title": "Run Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7209,6 +7517,100 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}/event": {
+      "get": {
+        "description": "What is known of the event this film shows. No days: this film is not of one outing.",
+        "operationId": "read_run_event_api_v1_runs__run_id__event_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Run Event",
+        "tags": [
+          "runs"
+        ]
+      },
+      "post": {
+        "description": "Keep the owner's name for the film's event, no name for no event, take one picture out of\nit, or forget what is known so the next film works it out again. No film is made here.",
+        "operationId": "change_run_event_api_v1_runs__run_id__event_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Run Event",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/film": {
       "get": {
         "description": "The rendered film, by byte range so the player can seek.\n\nA run's page checks `film_available` before ever requesting this, so\nreaching here for a delivered run means a stale link, not a broken\nplayer: the local copy was reclaimed once Immich confirmed the upload.",
@@ -7256,6 +7658,26 @@
             "required": true,
             "schema": {
               "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
               "type": "string"
             }
           }
@@ -7723,6 +8145,26 @@
             "required": true,
             "schema": {
               "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Accept-Language",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-ui-language",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Ui-Language",
               "type": "string"
             }
           }

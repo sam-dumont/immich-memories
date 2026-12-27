@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
+from immich_memories.free_text.exclusions import LeftOut, read_left_out
 from immich_memories.free_text.facts import LibraryFacts
 from immich_memories.free_text.homes import Home
 from immich_memories.free_text.lexicon import Lexicon
@@ -38,6 +39,7 @@ def _asked(request: str, *, main: tuple[str, ...] = (), **parts: Any) -> Transla
         where=parts.pop("where", WhereLink()),
         facts=parts.pop("facts", LibraryFacts()),
         subject=parts.pop("subject", Subject(heads=main, words=main, main=main)),
+        left_out=parts.pop("left_out", LeftOut()),
     )
 
 
@@ -486,13 +488,16 @@ def test_only_what_follows_a_negation_can_be_left_out_and_the_request_keeps_its_
         _picture("bike", caption="A motorcycle parked by a wall"),
     )
     subject = Subject(heads=("cars",), words=("cars",), main=("car",), extent=("motorcycle",))
-    asked = _asked("the cars I drove, no toy cars or motorcycles", subject=subject)
+    request = "the cars I drove, no toy cars or motorcycles"
     # WHY: stands in for the model server; two of three answers leave out both phrases.
     asker = BankedAsker(
         _picks("toy cars", "motorcycles"), _picks("toy cars", "motorcycles"), _picks("toy cars")
     )
+    gone = read_left_out(request, WhoLink(), NOBODY, lexicon, asker)
 
-    pool = build_pool(asked, view, NOBODY, lexicon, asker)
+    pool = build_pool(
+        _asked(request, subject=subject, left_out=gone), view, NOBODY, lexicon, BankedAsker()
+    )
     plain = build_pool(
         _asked("the cars I drove", subject=subject), view, NOBODY, lexicon, BankedAsker()
     )

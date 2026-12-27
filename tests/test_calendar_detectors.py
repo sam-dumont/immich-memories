@@ -180,14 +180,14 @@ class TestYearlyDetector:
         years = [c.date_range_start.year for c in result]
         assert years == sorted(years, reverse=True)
 
-    def test_recent_years_score_higher(self):
+    def test_an_older_year_is_worth_as_much_as_a_recent_one(self):
         today = date(2026, 6, 1)
         assets = {"2024-03": 50, "2025-07": 80}
 
         result = YearlyDetector().detect(assets, [], set(), _make_config(), today)
 
-        assert result[0].score > result[1].score
-        assert result[0].date_range_start.year == 2025
+        assert [c.date_range_start.year for c in result] == [2025, 2024]
+        assert result[0].score == result[1].score
 
     def test_does_not_propose_current_year(self):
         """Current year can't be a year-in-review (it's not over)."""
@@ -434,8 +434,8 @@ class TestBirthdayDetector:
             {}, people, set(), _make_config(), date(2026, 3, 1)
         )
 
-        assert "1st most featured" in result[0].reason
-        assert "2nd most featured" in result[1].reason
+        assert "#1 most featured" in result[0].reason
+        assert "#2 most featured" in result[1].reason
 
     def test_memory_key_uses_lowercase_name(self):
         people = [_make_person("Ada")]

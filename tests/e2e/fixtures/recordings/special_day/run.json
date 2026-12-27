@@ -1,6 +1,6 @@
 {
- "title": "Kit's birthday in Ixelles",
- "title_source": "model",
+ "title": "Kit's birthday",
+ "title_source": "occasion",
  "memory_type": "special_day",
  "arguments": [
   "--memory-type",
@@ -8,5 +8,5 @@
   "--day",
   "2025-07-05"
  ],
- "seconds": 21
+ "seconds": 89
 }

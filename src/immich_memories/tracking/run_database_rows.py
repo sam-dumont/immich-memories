@@ -14,6 +14,7 @@ from immich_memories.tracking.models import (
     RunMetadata,
     SystemInfo,
     normalize_memory_people,
+    shot_times_of,
 )
 
 
@@ -61,6 +62,7 @@ def run_to_row(run: RunMetadata) -> dict[str, Any]:
         "llm_metrics": run.llm_metrics or None,
         "title_source": run.title_source,
         "film_timeline": run.film_timeline,
+        "shot_times": run.shot_times,
     }
 
 
@@ -106,6 +108,7 @@ def row_to_run(row: Mapping[Any, Any]) -> RunMetadata:
         llm_metrics=dict(row["llm_metrics"] or {}),
         title_source=row["title_source"],
         film_timeline=row["film_timeline"],
+        shot_times=shot_times_of(row["shot_times"]),
         clips_analyzed=row["clips_analyzed"] or 0,
         clips_selected=row["clips_selected"] or 0,
         errors_count=row["errors_count"] or 0,

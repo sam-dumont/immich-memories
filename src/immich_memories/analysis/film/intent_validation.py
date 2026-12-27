@@ -9,15 +9,12 @@ prompts and the structural review.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 
 from immich_memories.analysis.film.intent import EditorialIntent
 from immich_memories.free_text import caption_words
-
-_WORD = re.compile(r"[\w']+")
 
 __all__ = ["CarrierView", "IntentReport", "Violation", "validate_intent"]
 
@@ -43,6 +40,8 @@ class CarrierView:
     # Immich found a face on it, anyone's (#2327): a "no people" rule is broken by a
     # stranger the caption never mentions.
     face: bool = False
+    # A recognised face on it is of someone who was a child that day.
+    child: bool = False
 
 
 @dataclass(frozen=True)
@@ -176,13 +175,15 @@ def _excluded_violations(
     """
     if not intent.excluded:
         return []
-    no_people = any(phrase.strip().lower() == "people" for phrase in intent.excluded)
+    gone = {phrase.strip().lower() for phrase in intent.excluded}
     violations = []
     for carrier in carriers:
-        if carrier.caption and _shows_excluded(intent.excluded, carrier.caption):
+        if carrier.caption and caption_words.shows_any(intent.excluded, carrier.caption):
             shown = f"its caption shows what the request asked left out: {carrier.caption}"
-        elif no_people and carrier.face:
+        elif "people" in gone and carrier.face:
             shown = "Immich found a face on it and the request asked for no people"
+        elif "children" in gone and carrier.child:
+            shown = "someone on it was a child that day and the request asked for no children"
         else:
             continue
         violations.append(
@@ -195,26 +196,6 @@ def _excluded_violations(
             )
         )
     return violations
-
-
-def _shows_excluded(excluded: Sequence[str], caption: str) -> bool:
-    """Whether the caption shows a phrase the intent excludes: a bare company kind
-    (`pool.py`'s `_company_exclusions`, e.g. "people") by the same curated person-noun
-    matcher that built the pool's own "absent company" filter, every other excluded phrase
-    by its own words (proper `\\w+` tokens, not a naive whitespace split that stuck
-    punctuation to a word)."""
-    words = _WORD.findall(caption.lower())
-    for phrase in excluded:
-        kind = phrase.strip().lower()
-        if kind in caption_words.KINDS and any(
-            (found := caption_words.caption_kind_of(word)) is not None and kind in ("people", found)
-            for word in words
-        ):
-            return True
-        phrase_words = set(_WORD.findall(phrase.lower()))
-        if phrase_words and phrase_words <= set(words):
-            return True
-    return False
 
 
 def _occurrences_needed(intent: EditorialIntent) -> int:

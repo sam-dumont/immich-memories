@@ -41,7 +41,7 @@ _AT_CHRISTMAS = {
     "ko": "크리스마스 · 2021",
 }
 _ON_A_PLAIN_DAY = {
-    "en": "June 24, 2021",
+    "en": "24 June 2021",
     "fr": "24 juin 2021",
     "nl": "24 juni 2021",
     "de": "24. Juni 2021",

@@ -57,7 +57,7 @@ manager, [use its platform guide](https://sam-dumont.github.io/immich-memories/d
 
    ```bash
    mkdir -p immich-memories && cd immich-memories
-   VERSION=1.2.0-rc.2
+   VERSION=1.2.0-rc.5
    curl -fLO "https://github.com/sam-dumont/immich-memories/releases/download/v${VERSION}/docker-compose.yml"
    curl -fLO "https://github.com/sam-dumont/immich-memories/releases/download/v${VERSION}/example.env"
    cp example.env .env
@@ -129,7 +129,8 @@ covers home, people, language, backups and automation.
   language: "Summer 2025", "Kit's birthday · 2026", "Kit & Pat · 2025", "Christmas ·
   2019–2025". Those are the app's own titles, never a model's. Model-written titles and
   summaries are an experimental opt-in (`--llm-title`).
-  Every film gets a bundled track, or your own music folder. Maps and generated music are
+  Every film gets a bundled track, or your own music folder, and its cuts land on the song's
+  beat when it has a clear one. Maps and generated music are
   optional extras with their own setup. Generated music is made by [ACE Music](https://acemusic.ai)
   V1 Flash (acemusic.ai).
 - **Automate it later.** A daily timer picks one memory worth making (a trip, a birthday, last

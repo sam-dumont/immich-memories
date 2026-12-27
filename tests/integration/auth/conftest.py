@@ -26,11 +26,12 @@ from immich_memories.web.auth_oidc import (
     extract_user_from_token,
     reset_oidc_client,
 )
+from tests.oidc_idp import isolated_oidc_provider
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-    import werkzeug.serving
+    from tests.oidc_idp import IsolatedProvider
 
 logger = logging.getLogger(__name__)
 
@@ -54,20 +55,18 @@ def _create_test_auth_middleware(auth_config: AuthConfig) -> type[BaseHTTPMiddle
 
 
 @pytest.fixture(scope="session")
-def oidc_server() -> Iterator[werkzeug.serving.BaseWSGIServer]:
-    """Start oidc-provider-mock on a random port in a background thread."""
+def oidc_server() -> Iterator[IsolatedProvider]:
+    """An OIDC provider on a random port, in its own environment (see tests/oidc_idp.py)."""
     # WHY: authlib refuses HTTP callback URIs unless this is set
     os.environ["AUTHLIB_INSECURE_TRANSPORT"] = "1"
 
-    from oidc_provider_mock import run_server_in_thread
-
-    with run_server_in_thread(port=0) as server:
+    with isolated_oidc_provider() as server:
         logger.info("OIDC mock server running on port %d", server.server_port)
         yield server
 
 
 @pytest.fixture()
-def auth_config(oidc_server: werkzeug.serving.BaseWSGIServer) -> AuthConfig:
+def auth_config(oidc_server: IsolatedProvider) -> AuthConfig:
     """AuthConfig pointing at the mock OIDC server."""
     return AuthConfig(
         enabled=True,

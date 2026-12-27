@@ -20,6 +20,7 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.clip_encoder import ClipEncoder
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.ffmpeg_runner import AssemblyContext
+from immich_memories.processing.film_timeline import lay_out
 from immich_memories.processing.hdr_utilities import (
     detect_color_primaries,
     get_clip_hdr_types,
@@ -337,6 +338,7 @@ class AssemblyEngine:
         self.settings.music_mute_windows = music_mute_windows(
             clips, transitions, fade_duration, fps=ctx.target_fps
         )
+        self.settings.shot_times, _ = lay_out(clips, transitions, fade_duration, ctx.target_fps)
         plan = self.settings.encoding_plan
         if plan.hdr:
             logger.info("Streaming %s HDR assembly with %s", ctx.hdr_type.upper(), plan.encoder)
@@ -381,6 +383,7 @@ class AssemblyEngine:
 
     def _assemble_single_clip(self, clip: AssemblyClip, output_path: Path) -> Path:
         """Encode a single clip under the resolved final-output plan."""
+        self.settings.shot_times, _ = lay_out([clip], (), 0.0)
         target_resolution = resolve_target_resolution(self.settings, self.prober, [clip])
         effective_plan = self.encoder.encode_single_clip(
             clip,

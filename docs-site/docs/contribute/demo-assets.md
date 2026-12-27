@@ -59,8 +59,9 @@ Robin's parents. Immich holds the birth dates; the People page's registry holds 
 import with `people import`). That is what lets a film find "Kit's birthday" or the
 grandparents' visit from facts.
 
-Each memory type was also cut once for real: Full tier, a local model, a real Immich seeded with
-the library (`scripts/record_demo_runs.py`). Its decisions sit under
+Each memory type was also cut once for real: Full tier, a local model, one generated song a film, a
+real Immich seeded with the library (`scripts/record_demo_runs.py`, [below](#recording-the-sample-films)).
+Its decisions sit under
 `tests/e2e/fixtures/recordings/<memory type>/`: the plan, the decision trace, the render
 projection and the run's own story. Setting `IMMICH_E2E_RECORDING=<memory type>` makes
 the hermetic editor replay that cut instead of the scripted one, so docs and demos show what the
@@ -73,8 +74,8 @@ The [three tiers page](../better/tier-example.md) is that month cut once more on
 the same seeded Immich: `scripts/record_tier_example.py --state <real_seed state.json> --home <dir>`
 gives Basic, GPU and Full a home each, so nothing one tier prepared reaches the next, and the same
 bundled track. GPU and Full read the caption server the Apple Silicon setup starts on port 8092,
-Full the model your own config names, and the GPU tier needs `laya-mlx` installed. It writes the
-films, their contact sheets and `provenance.json` under `docs-site/static/demo/tiers/`.
+Full the model your own config names, and the GPU tier needs `laya-mlx` installed. It writes one
+film for each group of tiers that rendered the same frames, their contact sheets and `provenance.json` under `docs-site/static/demo/tiers/`.
 
 The Synology setup screenshots under `docs-site/static/img/platforms/` come from the real DSM
 project and folder dialogs. Capture only the relevant dialog, with generic example names.
@@ -82,15 +83,14 @@ Exclude server addresses, account names, keys and unrelated projects before savi
 These captures verify the controls shown, not a completed installation.
 
 The demo shows the recorded run of the month (`DEMO_RECORDING=monthly_highlights`, the same one the
-screenshots replay), not the scripted cut. `make demo-fixture` reads that recording: its one-line
-summary, its 15 pictures in cut order with the reason the run gave each, its stories heaviest first,
+screenshots replay), not the scripted cut. `make demo-fixture` reads that recording: its
+pictures in cut order with the reason the run gave each, its stories heaviest first,
 and for every other picture the reason the run left it out. The edit scene swaps the first still that
 has another picture of its moment and removes the first lone still after it; both picks come from the
 cut (`active_edit` in `tests/e2e/fake_editorial.py`), and the output clip is cut with the same two
-edits, saved as revision 1 and rendered at 1080p without music. The finished film is about 57
+edits, saved as revision 1 and rendered at 1080p without music. The finished film is about 64
 seconds; the walkthrough adds its own soundtrack. The generated fixture carries the cut's timeline
-positions, its weighed stories, the seconds the titles leave the pictures and where the film's last
-photograph ends.
+positions, its weighed stories and the seconds the titles leave the pictures.
 
 The fixture has 1,126 media files on disk and serves 1,131 assets (1,124 photos, 7 videos): a few
 files stand for more than one asset, so the pool count in the demo is not the file count.
@@ -153,14 +153,57 @@ up; the finished film plays at normal speed.
 
 `docs-site/remotion/src/timeline.ts` holds scene lengths, transition overlaps and the selected
 passage of the fixture film. The composition and hero script both read it. After re-cutting the
-fixture film, review that passage at normal speed: keep complete shots and end before the next
-shot begins. The last picture holds before the dissolve into the closing frame. The soundtrack
+fixture film, set that passage again (`OUTPUT_FROM`) and review it at normal speed: keep complete shots,
+show a shared screen, and end before the next shot begins. The last picture holds before the dissolve into the closing frame. The soundtrack
 fades with that frame and ends half a second before the video.
 
 Check every scene in both themes: text and controls must be readable, the cursor must hit the
 control it demonstrates, and the UI must match the client. `make demo-ui` extracts frame 65 from each full demo
 as its homepage poster, saved as `demo-poster.jpg` and `dark-demo-poster.jpg` under
 `docs-site/static/demo/`. The fixture film's titles and dates are rendered in English.
+
+## Recording the sample films
+
+The films on [Choose a film](../make/memory-types.mdx) come from real runs. Three things have to be up:
+
+1. A throwaway Immich holding the library:
+
+   ```bash
+   make immich-gate-up IMMICH_GATE_VERSION=v4 IMMICH_GATE_PROJECT=demo-films IMMICH_GATE_PORT=127.0.0.1:2316
+   uv run python -m tests.integration.features.real_seed --url http://127.0.0.1:2316 --root .immich-gate/demo-films
+   ```
+
+2. The caption server of the [Apple Silicon setup](../run/uv-pip.md#apple-silicon) on port 8092, and
+   `laya-mlx` in the project's environment.
+3. ACE Music V1 Flash (`make install-flash`) for the songs. The trip and the album also need the
+   network, for their satellite tiles and place names.
+
+```bash
+uv run python scripts/record_demo_runs.py --state .immich-gate/demo-films/state.json --home .immich-gate/films
+uv run python scripts/demo_films.py
+```
+
+The first command takes about 50 minutes on an M5 Max, and `--only trip album` records just those. It
+reads your config for the text model and copies your downloaded models. To leave your own install out
+of it, run it with `HOME` set to an empty folder whose `.immich-memories/config.yaml` holds an `llm`
+section (`enabled: true`, `base_url: ""`, `model: gemma-4-E4B-it-Q4_0` is the reader the app starts
+itself), after `immich-memories models fetch` with the same `HOME`. Keep `HF_HOME` and
+`ACEMUSIC_MODELS_DIR` pointing at the weights you already have.
+
+A film over 50 MB is encoded again to fit: map fly-overs are heavy, and a trip came out at 130 MB.
+The second command makes the posters, frames of each film where the picture stands still, and the
+numbers in `docs-site/src/data/recorded-films.json`. It runs no model.
+
+The library covers one July, so nothing here shows a film across several years: On This Day and
+Holiday each have one year to show.
+
+The social preview card (`docs-site/static/img/social-card.jpg`) is a crop of the review screenshot:
+
+```bash
+ffmpeg -y -i docs-site/static/img/screenshots/memory-review-edit.png \
+  -vf "crop=1160:609:270:38,scale=1200:630:flags=lanczos" -q:v 4 -update 1 -frames:v 1 \
+  docs-site/static/img/social-card.jpg
+```
 
 ## Seeding the demo into a real Immich
 

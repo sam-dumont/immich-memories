@@ -1,5 +1,6 @@
 import { goto } from '$app/navigation';
 import type { components } from './api-types';
+import { languageHeader } from './language';
 import { action, template } from './tracing';
 
 export type RunSummary = components['schemas']['RunSummary'];
@@ -34,7 +35,7 @@ export class ApiError extends Error {
 
 // The same session cookie as the server pages; a 401 means the session ended.
 export async function api<T>(path: string, fetcher: typeof fetch = fetch): Promise<T> {
-  const response = await fetcher(`/api/v1${path}`, { headers: { accept: 'application/json' } });
+  const response = await fetcher(`/api/v1${path}`, { headers: { accept: 'application/json', ...languageHeader() } });
   if (response.status === 401) {
     await goto('/app/login', { replace: true });
   }
@@ -53,7 +54,7 @@ export function post<T>(path: string, body: unknown): Promise<{ status: number; 
   return action(`POST ${template(path)}`, async () => {
     const response = await fetch(`/api/v1${path}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      headers: { 'content-type': 'application/json', accept: 'application/json', ...languageHeader() },
       body: JSON.stringify(body),
     });
     if (response.status === 401) await goto('/app/login', { replace: true });

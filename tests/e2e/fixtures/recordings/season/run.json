@@ -1,6 +1,6 @@
 {
  "title": "Summer 2025",
- "title_source": "model",
+ "title_source": "fallback",
  "memory_type": "season",
  "arguments": [
   "--memory-type",
@@ -10,5 +10,5 @@
   "--year",
   "2025"
  ],
- "seconds": 132
+ "seconds": 379
 }

@@ -12,23 +12,23 @@
     ],
     "film": "/demo/films/monthly_highlights.mp4",
     "poster": "/img/films/monthly_highlights.jpg",
-    "seconds": 60.0,
+    "seconds": 66.9,
     "read": 1129,
     "moments": 129,
     "stories": 7,
-    "kept": 15,
+    "kept": 22,
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 880
-      },
-      {
-        "reason": "it does not stand on its own as a picture of its story",
-        "pictures": 6
+        "pictures": 866
       },
       {
         "reason": "its place already holds its share of the film",
-        "pictures": 4
+        "pictures": 15
+      },
+      {
+        "reason": "it does not stand on its own as a picture of its story",
+        "pictures": 7
       }
     ]
   },
@@ -45,19 +45,19 @@
     ],
     "film": "/demo/films/year_in_review.mp4",
     "poster": "/img/films/year_in_review.jpg",
-    "seconds": 180.6,
+    "seconds": 189.2,
     "read": 1129,
     "moments": 129,
     "stories": 7,
-    "kept": 53,
+    "kept": 62,
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 805
+        "pictures": 806
       },
       {
         "reason": "its place already holds its share of the film",
-        "pictures": 31
+        "pictures": 26
       },
       {
         "reason": "it does not stand on its own as a picture of its story",
@@ -82,33 +82,33 @@
     ],
     "film": "/demo/films/season.mp4",
     "poster": "/img/films/season.jpg",
-    "seconds": 195.2,
+    "seconds": 199.4,
     "read": 1129,
     "moments": 129,
     "stories": 7,
-    "kept": 57,
+    "kept": 67,
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 805
+        "pictures": 803
       },
       {
         "reason": "its place already holds its share of the film",
-        "pictures": 29
+        "pictures": 25
       },
       {
         "reason": "it does not stand on its own as a picture of its story",
-        "pictures": 8
+        "pictures": 10
       },
       {
         "reason": "other reasons",
-        "pictures": 6
+        "pictures": 5
       }
     ]
   },
   {
     "memory_type": "person_spotlight",
-    "title": "Kit in 2025",
+    "title": "Kit · 2025",
     "arguments": [
       "--memory-type",
       "person_spotlight",
@@ -119,25 +119,21 @@
     ],
     "film": "/demo/films/person_spotlight.mp4",
     "poster": "/img/films/person_spotlight.jpg",
-    "seconds": 33.5,
+    "seconds": 22.2,
     "read": 1131,
-    "moments": 18,
-    "stories": 5,
-    "kept": 6,
+    "moments": 19,
+    "stories": 4,
+    "kept": 5,
     "left_out": [
       {
         "reason": "its story earned fewer shots than it has moments",
-        "pictures": 19
-      },
-      {
-        "reason": "it is not its own shot",
-        "pictures": 1
+        "pictures": 22
       }
     ]
   },
   {
     "memory_type": "multi_person",
-    "title": "Kit and Robin in 2025",
+    "title": "Robin & Kit · 2025",
     "arguments": [
       "--memory-type",
       "multi_person",
@@ -150,7 +146,7 @@
     ],
     "film": "/demo/films/multi_person.mp4",
     "poster": "/img/films/multi_person.jpg",
-    "seconds": 16.5,
+    "seconds": 13.5,
     "read": 1131,
     "moments": 3,
     "stories": 3,
@@ -159,7 +155,7 @@
   },
   {
     "memory_type": "on_this_day",
-    "title": "The road north",
+    "title": "21 July · 2025",
     "arguments": [
       "--memory-type",
       "on_this_day",
@@ -170,23 +166,19 @@
     ],
     "film": "/demo/films/on_this_day.mp4",
     "poster": "/img/films/on_this_day.jpg",
-    "seconds": 41.0,
+    "seconds": 43.4,
     "read": 117,
     "moments": 12,
     "stories": 1,
-    "kept": 10,
+    "kept": 13,
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 87
+        "pictures": 93
       },
       {
         "reason": "its place already holds its share of the film",
-        "pictures": 7
-      },
-      {
-        "reason": "it repeats a picture already in the cut",
-        "pictures": 1
+        "pictures": 3
       }
     ]
   },
@@ -203,22 +195,26 @@
     ],
     "film": "/demo/films/holiday.mp4",
     "poster": "/img/films/holiday.jpg",
-    "seconds": 53.0,
+    "seconds": 60.0,
     "read": 181,
     "moments": 9,
     "stories": 1,
-    "kept": 13,
+    "kept": 18,
     "left_out": [
       {
+        "reason": "its place already holds its share of the film",
+        "pictures": 22
+      },
+      {
         "reason": "it is not its own shot",
-        "pictures": 41
+        "pictures": 17
       },
       {
         "reason": "it does not stand on its own as a picture of its story",
         "pictures": 1
       },
       {
-        "reason": "its story earned fewer shots than it has moments",
+        "reason": "other reasons",
         "pictures": 1
       }
     ]
@@ -236,7 +232,7 @@
     ],
     "film": "/demo/films/trip.mp4",
     "poster": "/img/films/trip.jpg",
-    "seconds": 217.5,
+    "seconds": 315.2,
     "read": 952,
     "moments": 90,
     "stories": 1,
@@ -244,11 +240,7 @@
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 547
-      },
-      {
-        "reason": "it repeats a picture already in the cut",
-        "pictures": 7
+        "pictures": 550
       },
       {
         "reason": "it does not stand on its own as a picture of its story",
@@ -267,29 +259,25 @@
     ],
     "film": "/demo/films/album.mp4",
     "poster": "/img/films/album.jpg",
-    "seconds": 230.6,
+    "seconds": 334.0,
     "read": 990,
     "moments": 92,
     "stories": 1,
-    "kept": 67,
+    "kept": 60,
     "left_out": [
       {
         "reason": "the film's content seconds were spent before its turn",
-        "pictures": 689
+        "pictures": 697
       },
       {
         "reason": "it repeats a picture already in the cut",
-        "pictures": 11
-      },
-      {
-        "reason": "its place already holds its share of the film",
-        "pictures": 2
+        "pictures": 1
       }
     ]
   },
   {
     "memory_type": "special_day",
-    "title": "Kit's birthday in Ixelles",
+    "title": "Kit's birthday",
     "arguments": [
       "--memory-type",
       "special_day",
@@ -298,7 +286,7 @@
     ],
     "film": "/demo/films/special_day.mp4",
     "poster": "/img/films/special_day.jpg",
-    "seconds": 27.0,
+    "seconds": 23.1,
     "read": 9,
     "moments": 4,
     "stories": 1,
@@ -309,7 +297,7 @@
         "pictures": 3
       },
       {
-        "reason": "it is not its own shot",
+        "reason": "it repeats a picture already in the cut",
         "pictures": 1
       }
     ]

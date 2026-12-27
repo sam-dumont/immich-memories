@@ -8,7 +8,8 @@ from immich_memories.config.models.llm import LLMConfig
 from immich_memories.conformance.runtime import Case
 from immich_memories.free_text.lexicon import load_wordnet
 from immich_memories.free_text.library import LibraryPerson, LibraryPicture, LibraryView
-from immich_memories.free_text.linking import Household, link_who
+from immich_memories.free_text.linking import Household
+from immich_memories.free_text.people import link_who
 from immich_memories.free_text.pool_questions import one_occasion, one_particular_place, other_names
 from immich_memories.free_text.reading import Reading, WireAsker
 from immich_memories.free_text.subject import PLACE, Subject, build_subject
@@ -104,6 +105,19 @@ def matching_pool(llm: LLMConfig) -> str:
     return "all 14 black cats retained; all 5 dogs excluded"
 
 
+def people_in_english(llm: LLMConfig) -> str:
+    son = LibraryPerson("synthetic-son", "Avery Example", "son", date(2020, 1, 1))
+    who = link_who(
+        "mon fils",
+        ("mon fils",),
+        Household({son.person_id: son}),
+        load_wordnet(FreeTextConfig().wordnet_path),
+        WireAsker(llm),
+    )
+    assert who.present == (son.person_id,), "mon fils did not find the person registered as son"
+    return "mon fils is the person registered as son"
+
+
 def lexical_cases(llm: LLMConfig) -> tuple[Case, ...]:
     return (
         Case(
@@ -114,12 +128,17 @@ def lexical_cases(llm: LLMConfig) -> tuple[Case, ...]:
         Case(
             "free-text ambiguous person",
             partial(ambiguous_person, llm),
-            frozenset({"free_text.linking:_which"}),
+            frozenset({"free_text.people:_which"}),
+        ),
+        Case(
+            "free-text people in English",
+            partial(people_in_english, llm),
+            frozenset({"free_text.people:_Reader._in_english"}),
         ),
         Case(
             "free-text other names",
             partial(alternate_names, llm),
-            frozenset({"free_text.pool_questions:other_names"}),
+            frozenset({"free_text.pool_questions:_voted_names"}),
         ),
         Case(
             "free-text one occasion",

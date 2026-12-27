@@ -61,6 +61,7 @@ const STAGES: Record<string, string> = {
   'render.music_mix': N_('Mixing music...'),
   'render.music_ready': N_('Music ready'),
   'render.music_warning': N_('Music finished with a warning'),
+  'immich.waiting': N_('Immich stopped answering: waiting for it, {waited} of at most {limit} minutes'),
   'render.upload': N_('Uploading to Immich...'),
   'render.upload_incomplete': N_('Immich delivery incomplete; local film kept'),
   'render.complete': N_('Complete!'),

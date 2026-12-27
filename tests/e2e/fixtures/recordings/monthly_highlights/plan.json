@@ -3,48 +3,56 @@
   "policy": {
    "target_seconds": 60.0,
    "memory_type": "monthly_highlights",
-   "title_settings_json": "{\"divider_mode\":\"none\",\"enabled\":true,\"ending_duration\":7.0,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
+   "title_settings_json": "{\"divider_mode\":\"none\",\"enabled\":true,\"ending_duration\":2.5,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
    "transition": "smart",
    "transition_duration": 0.5,
    "version": "editorial-timing-overlap-v2"
   },
   "timeline": {
    "target_duration": 60.0,
-   "content_budget": 55.1,
-   "title_budget": 10.5,
+   "content_budget": 70.5,
+   "title_budget": 6.0,
    "title_duration": 3.5,
-   "ending_duration": 7.0,
+   "ending_duration": 2.5,
    "divider_duration": 2.0,
    "max_dividers": 0,
    "divider_policy": "capped",
    "eligible_dividers": 0,
    "soft_max_duration": null,
-   "transition_budget": 5.6,
+   "transition_budget": 16.5,
    "divider_month_keys": null
   },
   "source_ids": [
+   "cast-0701-charlie-laughing-at-somethin",
+   "home-0703-duden-01",
+   "home-0703-duden-10",
    "birthday-cake",
-   "birthday-cupcakes-2",
    "birthday-superheroes",
    "forest-0706-pat-03",
    "forest-0706-tervuren-04",
+   "cast-0707-pat-in-his-reading-glasses",
    "home-0707-park-1",
    "home-0707-park-3",
    "cast-0707-pat-and-lou-with-the-little",
-   "cast-0710-charlie-and-robin-looking-up",
+   "cast-0708-climbing-the-fence",
+   "cast-0708-kit-in-the-dungarees",
+   "live-quiet-sunrise",
    "north-clip-0712-0",
+   "north-clip-0715-2",
    "north-0716-0196",
-   "north-0718-0252",
-   "north-clip-0718-3",
+   "north-0718-0286",
    "north-0721-0339",
+   "north-clip-0723-4",
+   "north-clip-0727-5",
    "north-0731-1002"
   ],
-  "sha256": "6c726107dc6b0304c9f4f6b7eb22c2a33a78105ede07b312eb1d2f00076b0fac"
+  "sha256": "7025039ede4067050d186fdd62418787bfb8ca139d443b58d386fe55a70c4cd4"
  },
+ "orientation": "landscape",
  "story": {
   "version": "story-first-selection-v7-prepared-candidates",
-  "slots": 15,
-  "thesis": "Kit's birthday, then Lou and Pat's visit, then The road north",
+  "slots": 20,
+  "thesis": "",
   "priorities": [],
   "episodes": [
    {
@@ -53,12 +61,12 @@
     "role": "central",
     "weight": "major",
     "gate": "remarkable",
-    "purpose": "20 days away, Gedser to Åmli",
+    "purpose": "20 days away, Gedesby to Harstveit",
     "day": "2025-07-12",
     "seen": {
      "days": 20,
      "moments": 157,
-     "pictures": 776,
+     "pictures": 779,
      "favourites": 2
     },
     "day_episodes": [
@@ -112,21 +120,23 @@
      "R075",
      "R076"
     ],
-    "units": 776,
+    "units": 779,
     "depicted_moments": 153,
     "groups_offered": 153,
-    "granted": 6,
+    "granted": 8,
     "chosen": [
      "M069:cg",
+     "M086:cg",
      "M098:cg",
-     "M113:cg",
+     "M117:cg",
      "M130:cg",
-     "M222:cg",
-     "M116:cg"
+     "M155:cg",
+     "M195:cg",
+     "M222:cg"
     ],
     "kind": "trip",
     "trip": "The road north",
-    "reserve": 6,
+    "reserve": 8,
     "occasion": "trip",
     "people": [],
     "days": [
@@ -134,52 +144,88 @@
      "2025-07-31"
     ],
     "places": [
-     "Gedser",
+     "Gedesby",
      "Idestrup",
-     "Store Damme",
-     "Stege",
-     "Copenhagen",
+     "Damsholte",
+     "Busene",
+     "Ballonparken",
      "Gränna",
-     "Hagby",
-     "Älvkarleby",
+     "Balingsta",
+     "Johannesberg",
+     "Älvkarleby kommun",
      "Skutskär",
-     "Ramvik",
-     "Lövånger",
-     "Korpilombolo",
+     "Sågarbo",
+     "Nora",
+     "Bjuröklubb",
+     "Jockfall",
      "Kolari",
      "Muonio",
+     "Enontekiö",
+     "Øvre Alta",
+     "Hammerfest",
+     "Repvåg - Reiffváhki",
+     "Nordkapp",
+     "North Cape",
+     "Kåfjord",
+     "Sarnes",
+     "Storbukt",
+     "Kamøyvær",
+     "Skarsvåg",
+     "Gjesvær",
+     "Dollejohka - Brennelv",
      "Alta",
-     "Honningsvåg",
-     "Burfjord",
-     "Olderdalen",
-     "Ivgobahta",
+     "Jøkelfjorden",
+     "Kvænangen",
+     "Biertavárri - Birtavarre - Pirttavaara",
+     "Storfjord",
      "Tromsø",
-     "Storsteinnes",
-     "Borkenes",
-     "Kabelvåg",
+     "Lakseidet",
+     "Harstad",
+     "Henningsvær",
+     "Vågan",
      "Ballstad",
      "Leknes",
      "Reine",
+     "Hamnøya",
+     "Sund",
      "Ramberg",
+     "Nusfjord",
+     "Napp",
+     "Å",
+     "Moskenes",
      "Gravdal",
+     "Sørvågen",
+     "Værøy",
      "Sørland",
+     "Måstad",
      "Røst",
      "Bodø",
+     "Rana",
      "Namsskogan",
      "Steinkjer",
-     "Børsa",
-     "Rensvik",
-     "Eide",
-     "Elnesvågen",
-     "Aukra",
-     "Midsund",
-     "Ålesund",
+     "Eggkleiva",
+     "Gløsvåg",
+     "Byskogen",
+     "Solsletta",
+     "Kristiansund",
+     "Kårvåg",
+     "Averøy",
+     "Groravika",
+     "Hustadvika",
+     "Hollingen",
+     "Huse",
+     "Slinningen",
      "Stordal",
+     "Fjord",
+     "Møllsæter",
+     "Geiranger",
      "Stranda",
-     "Stryn",
+     "Olden",
+     "Utvik",
      "Lærdalsøyri",
-     "Treungen",
-     "Åmli"
+     "Lærdal",
+     "Kyrkjebygda",
+     "Harstveit"
     ]
    },
    {
@@ -203,10 +249,9 @@
     "units": 9,
     "depicted_moments": 8,
     "groups_offered": 8,
-    "granted": 3,
+    "granted": 2,
     "chosen": [
      "M023:cg",
-     "M026:cg",
      "M027:cg"
     ],
     "kind": "story",
@@ -219,7 +264,7 @@
      "2025-07-05"
     ],
     "places": [
-     "Ixelles"
+     "Pentagon"
     ],
     "trip": null
    },
@@ -268,7 +313,7 @@
     "role": "supporting",
     "weight": "minor",
     "gate": "remarkable",
-    "purpose": "Ordinary days at home: Ganshoren, Strombeek-Bever, Schaerbeek and 3 more places",
+    "purpose": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places",
     "day": "2025-07-01",
     "seen": {
      "days": 5,
@@ -289,8 +334,10 @@
     "units": 46,
     "depicted_moments": 24,
     "groups_offered": 24,
-    "granted": 1,
+    "granted": 3,
     "chosen": [
+     "M005:cg",
+     "M017:cg",
      "M030:cg"
     ],
     "kind": "story",
@@ -307,11 +354,11 @@
     ],
     "places": [
      "Ganshoren",
-     "Strombeek-Bever",
-     "Schaerbeek",
-     "Forest",
-     "Watermael-Boitsfort",
-     "Overijse"
+     "Laeken - Laken",
+     "Schaerbeek - Schaarbeek",
+     "Forest - Vorst",
+     "Boitsfort - Bosvoorde",
+     "Tombeek"
     ],
     "trip": null
    },
@@ -321,7 +368,7 @@
     "role": "supporting",
     "weight": "minor",
     "gate": "remarkable",
-    "purpose": "Ordinary days at home: Woluwe-Saint-Lambert, Strombeek-Bever, Saint-Josse-ten-Noode and 1 more places",
+    "purpose": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places",
     "day": "2025-07-08",
     "seen": {
      "days": 4,
@@ -346,9 +393,10 @@
     "units": 53,
     "depicted_moments": 20,
     "groups_offered": 20,
-    "granted": 1,
+    "granted": 2,
     "chosen": [
-     "M060:cg"
+     "M060:cg",
+     "M051:cg"
     ],
     "kind": "story",
     "occasion": null,
@@ -367,20 +415,21 @@
      "2025-07-11"
     ],
     "places": [
-     "Woluwe-Saint-Lambert",
-     "Strombeek-Bever",
-     "Saint-Josse-ten-Noode",
-     "Diegem"
+     "Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe",
+     "Laeken - Laken",
+     "Saint-Josse-ten-Noode - Sint-Joost-ten-Node",
+     "Pentagon",
+     "Brussels"
     ],
     "trip": null
    },
    {
     "episode": "S003",
-    "title": "Vossem, 6–7 July",
+    "title": "Tervuren, 6–7 July",
     "role": "supporting",
     "weight": "minor",
     "gate": "remarkable",
-    "purpose": "Days out: Tervuren, Vossem",
+    "purpose": "Days out: Tervuren",
     "day": "2025-07-06",
     "seen": {
      "days": 2,
@@ -395,9 +444,10 @@
     "units": 14,
     "depicted_moments": 6,
     "groups_offered": 6,
-    "granted": 1,
+    "granted": 2,
     "chosen": [
-     "M039:cg"
+     "M039:cg",
+     "M041:cg"
     ],
     "kind": "story",
     "occasion": null,
@@ -410,8 +460,7 @@
      "2025-07-07"
     ],
     "places": [
-     "Tervuren",
-     "Vossem"
+     "Tervuren"
     ],
     "trip": null
    },
@@ -455,8 +504,8 @@
    "story_pages_fresh": 0,
    "pick_calls": 0,
    "thread_questions": 0,
-   "selection_passes": 3,
-   "failed_standing": 10,
+   "selection_passes": 10,
+   "failed_standing": 5,
    "kept_without_standing": 0
   }
  },
@@ -568,7 +617,6 @@
   "north-0715-0126": "the film's content seconds were spent before its turn",
   "north-0715-0127": "the film's content seconds were spent before its turn",
   "north-0715-0128": "the film's content seconds were spent before its turn",
-  "north-clip-0715-2": "the film's content seconds were spent before its turn",
   "north-0715-0129": "the film's content seconds were spent before its turn",
   "north-0715-0130": "the film's content seconds were spent before its turn",
   "north-0715-0131": "the film's content seconds were spent before its turn",
@@ -659,6 +707,7 @@
   "north-0718-0249": "the film's content seconds were spent before its turn",
   "north-0718-0250": "the film's content seconds were spent before its turn",
   "north-0718-0251": "the film's content seconds were spent before its turn",
+  "north-0718-0252": "the film's content seconds were spent before its turn",
   "north-0718-0253": "the film's content seconds were spent before its turn",
   "north-0718-0254": "the film's content seconds were spent before its turn",
   "north-0718-0255": "the film's content seconds were spent before its turn",
@@ -684,13 +733,13 @@
   "north-0718-0276": "the film's content seconds were spent before its turn",
   "north-0718-0277": "the film's content seconds were spent before its turn",
   "north-0718-0278": "the film's content seconds were spent before its turn",
+  "north-clip-0718-3": "the film's content seconds were spent before its turn",
   "north-0718-0279": "the film's content seconds were spent before its turn",
   "north-0718-0280": "the film's content seconds were spent before its turn",
   "north-0718-0281": "the film's content seconds were spent before its turn",
   "north-0718-0282": "the film's content seconds were spent before its turn",
   "north-0718-0283": "the film's content seconds were spent before its turn",
   "north-0718-0284": "the film's content seconds were spent before its turn",
-  "north-0718-0286": "the film's content seconds were spent before its turn",
   "north-0718-0287": "the film's content seconds were spent before its turn",
   "north-0718-0288": "the film's content seconds were spent before its turn",
   "north-0718-0289": "the film's content seconds were spent before its turn",
@@ -734,7 +783,7 @@
   "north-0720-0331": "the film's content seconds were spent before its turn",
   "north-0720-0332": "the film's content seconds were spent before its turn",
   "north-0720-0334": "the film's content seconds were spent before its turn",
-  "north-0721-0335": "the film's content seconds were spent before its turn",
+  "north-0721-0335": "it does not stand on its own as a picture of its story",
   "north-0721-0336": "the film's content seconds were spent before its turn",
   "north-0721-0337": "the film's content seconds were spent before its turn",
   "north-0721-0338": "the film's content seconds were spent before its turn",
@@ -758,6 +807,9 @@
   "north-0721-0358": "the film's content seconds were spent before its turn",
   "north-0721-0359": "the film's content seconds were spent before its turn",
   "north-0721-0360": "the film's content seconds were spent before its turn",
+  "north-0721-0361": "the film's content seconds were spent before its turn",
+  "north-0721-0362": "the film's content seconds were spent before its turn",
+  "north-0721-0363": "the film's content seconds were spent before its turn",
   "north-0721-0364": "the film's content seconds were spent before its turn",
   "north-0721-0365": "the film's content seconds were spent before its turn",
   "north-0721-0366": "the film's content seconds were spent before its turn",
@@ -813,7 +865,6 @@
   "north-0723-0422": "the film's content seconds were spent before its turn",
   "north-0723-0423": "the film's content seconds were spent before its turn",
   "north-0723-0424": "the film's content seconds were spent before its turn",
-  "north-clip-0723-4": "its place already holds its share of the film",
   "north-0723-0425": "the film's content seconds were spent before its turn",
   "north-0723-0426": "the film's content seconds were spent before its turn",
   "north-0723-0427": "the film's content seconds were spent before its turn",
@@ -821,7 +872,7 @@
   "north-0723-0431": "the film's content seconds were spent before its turn",
   "north-0723-0432": "the film's content seconds were spent before its turn",
   "north-0723-0433": "the film's content seconds were spent before its turn",
-  "north-0723-0434": "its place already holds its share of the film",
+  "north-0723-0434": "the film's content seconds were spent before its turn",
   "north-0723-0435": "the film's content seconds were spent before its turn",
   "north-0723-0436": "the film's content seconds were spent before its turn",
   "north-0723-0437": "the film's content seconds were spent before its turn",
@@ -1017,7 +1068,6 @@
   "north-0727-0679": "the film's content seconds were spent before its turn",
   "north-0727-0680": "the film's content seconds were spent before its turn",
   "north-0727-0681": "the film's content seconds were spent before its turn",
-  "north-clip-0727-5": "the film's content seconds were spent before its turn",
   "north-0727-0682": "the film's content seconds were spent before its turn",
   "north-0727-0683": "the film's content seconds were spent before its turn",
   "north-0727-0684": "the film's content seconds were spent before its turn",
@@ -1234,6 +1284,7 @@
   "birthday-kitchen": "it does not stand on its own as a picture of its story",
   "birthday-decorating": "it does not stand on its own as a picture of its story",
   "birthday-cupcakes-1": "it does not stand on its own as a picture of its story",
+  "birthday-cupcakes-2": "the film's content seconds were spent before its turn",
   "birthday-stairs": "its place already holds its share of the film",
   "birthday-sofa-film": "its place already holds its share of the film",
   "birthday-dancing": "the film's content seconds were spent before its turn",
@@ -1243,19 +1294,18 @@
   "home-0701-laeken-park": "the film's content seconds were spent before its turn",
   "cast-0701-kit-lining-up-the-chocolate": "the film's content seconds were spent before its turn",
   "cast-0701-robin-with-the-paper-on-the": "the film's content seconds were spent before its turn",
-  "cast-0701-charlie-laughing-at-somethin": "the film's content seconds were spent before its turn",
   "cast-0701-remy-in-the-grass": "the film's content seconds were spent before its turn",
-  "home-0702-kit-stuffie": "the film's content seconds were spent before its turn",
-  "home-0702-tram-2": "the film's content seconds were spent before its turn",
+  "home-0702-kit-stuffie": "its place already holds its share of the film",
   "home-0702-tram-1": "the film's content seconds were spent before its turn",
-  "home-0702-kit-beanbag": "the film's content seconds were spent before its turn",
-  "cast-0703-kit-s-paper-octopus": "the film's content seconds were spent before its turn",
+  "home-0702-tram-2": "the film's content seconds were spent before its turn",
+  "home-0702-kit-beanbag": "its place already holds its share of the film",
   "cast-0703-painting-with-the-watercolou": "the film's content seconds were spent before its turn",
-  "home-0703-baking": "the film's content seconds were spent before its turn",
+  "cast-0703-kit-s-paper-octopus": "its place already holds its share of the film",
+  "home-0703-baking": "its place already holds its share of the film",
   "cast-0703-remy-chewing-on-a-block": "the film's content seconds were spent before its turn",
-  "cast-0703-robin-in-the-hoodie": "the film's content seconds were spent before its turn",
-  "cast-0703-cutting-out-shapes-at-the-ta": "the film's content seconds were spent before its turn",
-  "cast-0703-charlie-and-remy-sharing-the": "the film's content seconds were spent before its turn",
+  "cast-0703-robin-in-the-hoodie": "its place already holds its share of the film",
+  "cast-0703-cutting-out-shapes-at-the-ta": "its place already holds its share of the film",
+  "cast-0703-charlie-and-remy-sharing-the": "its place already holds its share of the film",
   "home-0703-duden-00": "the film's content seconds were spent before its turn",
   "home-0703-duden-01": "the film's content seconds were spent before its turn",
   "home-0703-duden-02": "the film's content seconds were spent before its turn",
@@ -1266,19 +1316,18 @@
   "home-0703-duden-07": "the film's content seconds were spent before its turn",
   "home-0703-duden-08": "the film's content seconds were spent before its turn",
   "home-0703-duden-09": "the film's content seconds were spent before its turn",
-  "home-0703-duden-10": "the film's content seconds were spent before its turn",
-  "cast-0704-kit-digging-on-the-beach": "the film's content seconds were spent before its turn",
+  "cast-0704-kit-digging-on-the-beach": "its place already holds its share of the film",
   "cast-0704-remy-s-first-steps-on-the-sa": "the film's content seconds were spent before its turn",
   "cast-0704-remy-up-in-the-air": "the film's content seconds were spent before its turn",
   "home-0704-fountain": "the film's content seconds were spent before its turn",
   "cast-0704-charlie-with-the-flowers": "the film's content seconds were spent before its turn",
   "cast-0704-robin-in-the-tall-grass": "the film's content seconds were spent before its turn",
   "forest-0706-pat-02": "the film's content seconds were spent before its turn",
-  "forest-0706-pat-05": "the film's content seconds were spent before its turn",
   "forest-0706-pat-00": "the film's content seconds were spent before its turn",
+  "forest-0706-pat-05": "the film's content seconds were spent before its turn",
   "forest-0706-pat-06": "the film's content seconds were spent before its turn",
-  "forest-0706-pat-04": "the film's content seconds were spent before its turn",
   "forest-0706-pat-07": "the film's content seconds were spent before its turn",
+  "forest-0706-pat-04": "the film's content seconds were spent before its turn",
   "forest-0706-sonian-1": "the film's content seconds were spent before its turn",
   "forest-0706-sonian-2": "the film's content seconds were spent before its turn",
   "forest-0706-sonian-3": "the film's content seconds were spent before its turn",
@@ -1301,16 +1350,15 @@
   "cast-0708-alex-and-mo-pulling-faces": "the film's content seconds were spent before its turn",
   "cast-0708-kit-in-the-dungarees": "the film's content seconds were spent before its turn",
   "home-0708-ice-cream-bike": "the film's content seconds were spent before its turn",
-  "live-quiet-sunrise": "the film's content seconds were spent before its turn",
   "home-0709-cycle-path": "the film's content seconds were spent before its turn",
-  "live-fountain": "the film's content seconds were spent before its turn",
+  "live-fountain": "its place already holds its share of the film",
   "home-0709-atomium-00": "the film's content seconds were spent before its turn",
   "home-0709-atomium-01": "the film's content seconds were spent before its turn",
   "home-0709-atomium-02": "the film's content seconds were spent before its turn",
   "home-0709-atomium-05": "the film's content seconds were spent before its turn",
   "home-0709-atomium-06": "the film's content seconds were spent before its turn",
   "home-0709-atomium-07": "the film's content seconds were spent before its turn",
-  "live-ride-1": "the film's content seconds were spent before its turn",
+  "live-ride-1": "its place already holds its share of the film",
   "home-0710-botanique-0": "the film's content seconds were spent before its turn",
   "home-0710-botanique-1": "the film's content seconds were spent before its turn",
   "home-0710-botanique-2": "the film's content seconds were spent before its turn",
@@ -1338,58 +1386,57 @@
   "cast-0711-sparklers-in-the-garden": "the film's content seconds were spent before its turn",
   "forest-0706-tervuren-00": "the film's content seconds were spent before its turn",
   "forest-0706-tervuren-01": "the film's content seconds were spent before its turn",
-  "forest-0706-tervuren-02": "the film's content seconds were spent before its turn",
-  "forest-0706-tervuren-03": "the film's content seconds were spent before its turn",
-  "forest-0706-tervuren-05": "the film's content seconds were spent before its turn",
+  "forest-0706-tervuren-02": "its place already holds its share of the film",
+  "forest-0706-tervuren-03": "its place already holds its share of the film",
+  "forest-0706-tervuren-05": "its place already holds its share of the film",
   "cast-0707-lou-on-the-bench": "the film's content seconds were spent before its turn",
   "cast-0707-kit-and-the-neighbours-rabbi": "the film's content seconds were spent before its turn",
   "cast-0707-lou-by-the-hydrangeas": "the film's content seconds were spent before its turn",
   "cast-0707-lou-laughing-at-the-table": "the film's content seconds were spent before its turn",
   "cast-0707-lou-by-the-window": "the film's content seconds were spent before its turn",
-  "cast-0707-pat-in-his-reading-glasses": "the film's content seconds were spent before its turn",
   "cast-0707-pat-with-a-grandchild-on-his": "the film's content seconds were spent before its turn",
   "cast-0707-pat-with-the-old-camera": "the film's content seconds were spent before its turn",
   "home-0704-tervuren-station": "it does not stand on its own as a picture of its story",
   "home-0704-jazz": "it does not stand on its own as a picture of its story"
  },
  "period_evidence": [],
- "content_cap_seconds": 55.1,
+ "content_cap_seconds": 70.5,
  "duration_realization": {
   "requested_seconds": 60.0,
-  "content_budget_seconds": 55.1,
-  "selected_content_seconds": 55.0,
-  "shortfall_seconds": 0.1,
-  "near_target_tolerance_seconds": 8.27,
+  "content_budget_seconds": 70.5,
+  "selected_content_seconds": 70.5,
+  "shortfall_seconds": 0,
+  "near_target_tolerance_seconds": 10.57,
   "accepted_shortfall_fraction": 0.15,
-  "requested_picture_slots": 13,
+  "requested_picture_slots": 17,
   "status": "near_target"
  },
- "motion_shaves": 0,
+ "motion_shaves": 1,
  "motion_metrics": {
   "scope": "captured motion evidence",
   "new_motion_downloads": 0,
   "method": "median-flow-v1-12frames-320x240",
-  "candidate_carriers": 0,
-  "candidate_stills": 0,
-  "sampled_sources": 0,
+  "candidate_carriers": 1,
+  "candidate_stills": 1,
+  "sampled_sources": 1,
   "unsampled_stills": 0,
   "fetch_attempts": 0,
   "playback_cache_write_failures": 0,
-  "cache_hits": 0,
+  "cache_hits": 1,
   "outcome_replay_hits": 0,
   "download_bytes": 0,
   "unavailable_sources": 0,
   "decode_seconds": 0.0,
   "sample_limit_per_carrier": 3,
-  "wall_seconds": 0.0
+  "wall_seconds": 0.001
  },
  "final_duplicate_review": {
   "policy": "final-cached-hash-duplicates-v2",
   "scope": "cached preview hashes within one story or one day; no model comparison",
   "maximum_hash_distance": 6,
-  "pairs_compared": 22,
-  "input_carriers": 15,
-  "output_carriers": 15,
+  "pairs_compared": 41,
+  "input_carriers": 20,
+  "output_carriers": 20,
   "removals": [],
   "replaced_from": {},
   "kept_only_shots": [],
@@ -1399,23 +1446,24 @@
   "scene": {
    "similarity": 0.65,
    "window_days": 14,
-   "pairs_compared": 70,
+   "pairs_compared": 117,
    "unavailable": []
   },
   "status": "complete"
  },
  "thumbnail_metrics": {
-  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.0.0-numpy-2.4.2",
+  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.1.0-numpy-2.4.6",
   "hash_size": 8,
-  "requests": 1150,
-  "cache_hits": 1150,
+  "requests": 1184,
+  "cache_hits": 1184,
+  "memory_hits": 1184,
   "hashes_computed": 0,
   "unavailable": 0,
-  "preview_bytes": 54184074,
-  "wall_seconds": 0.12,
+  "preview_bytes": 57370268,
+  "wall_seconds": 0.241,
   "preview_acquisition": {
    "fetch_attempts": 0,
-   "cache_hits": 1122,
+   "cache_hits": 1124,
    "download_bytes": 0,
    "unavailable": 0,
    "fetch_seconds": 0.0,
@@ -1426,7 +1474,7 @@
   "anchors": 96,
   "picture_ladders_read": 0,
   "source_assets": 1129,
-  "selected_carriers": 15
+  "selected_carriers": 22
  },
  "semantic_reuse": "exact-request-gateway; parsed files are per-run audit only",
  "worthiness_review": {},
@@ -1442,7 +1490,7 @@
  },
  "shareability": {
   "audience": "family",
-  "checked": 15,
+  "checked": 20,
   "tightened": [],
   "substituted": [],
   "dropped": [],
@@ -1452,168 +1500,435 @@
   "check_policy": "all-captioned-carrier-members-v1",
   "verdicts": {
    "birthday-cake": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "forest-0706-pat-03": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0716-0196": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0721-0339": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
-   "birthday-cupcakes-2": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+   "cast-0701-charlie-laughing-at-somethin": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.003"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.003",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "home-0703-duden-10": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-superheroes": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "forest-0706-tervuren-04": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "cast-0707-pat-in-his-reading-glasses": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.002"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.002",
+    "finding": "none",
     "evidence_key": ""
    },
    "home-0707-park-1": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "home-0707-park-3": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "cast-0707-pat-and-lou-with-the-little": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "live-quiet-sunrise": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "cast-0710-charlie-and-robin-looking-up": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-clip-0712-0": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
-   "north-0718-0252": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+   "north-clip-0715-2": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
-   "north-clip-0718-3": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+   "north-0718-0286": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-clip-0723-4": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "north-clip-0727-5": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "north-0731-1002": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "cast-0708-climbing-the-fence": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "home-0707-park-4": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "home-0703-duden-01": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
+    "evidence_key": ""
+   },
+   "cast-0708-kit-in-the-dungarees": {
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
+    "parsed": true,
+    "missing_members": [],
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.001"
+    },
+    "exposure": null,
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.001",
+    "finding": "none",
     "evidence_key": ""
    }
   },
@@ -1622,670 +1937,661 @@
   "anchors_without_shareable_picture": [],
   "judgment_requests": 0
  },
+ "softness": {},
  "carrier_source_exclusions": {
   "policy": "screen-document-carrier-v1",
-  "sources": {
-   "north-0721-0361": "document-head:geographical_map",
-   "north-0721-0362": "document-head:geographical_map",
-   "north-0721-0363": "document-head:geographical_map"
-  },
-  "excluded_units_by_event": {
-   "E79": [
-    "north-0721-0361",
-    "north-0721-0362",
-    "north-0721-0363"
-   ]
-  }
+  "sources": {},
+  "excluded_units_by_event": {}
  },
  "lineage": {
   "episode_readings": [
    {
-    "group_id": "episode-v1-6084fdc25928068b24fb12c954d17bb37a12c0cb16b9eb3a55333b57dcd33ca3",
+    "group_id": "episode-v1-354d866894bc4eef5c499f39d54481782f34432de833cc75a0b08f7ab0ad4993",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b6822c36e9edcf377372ccc7a91ae3555d0b521c8a57be15fbd11042a9c53b0d",
+    "group_id": "episode-v1-6fea7fb85404bf37475dfb164dbd6bd24401f425b1cc605003dd9d127a319f4b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-49d7312f621ea4957e4f46cd3ab5ecc55e72d52b77c81feacb77066527d6788a",
+    "group_id": "episode-v1-29e2921a39a34442bd3481156b6740cc431d3c5b972789699242edf3dee15a21",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-40e440697e75ca8e0cf08c7493ad38b9f4aa32076b93660a5e52c145622d19de",
+    "group_id": "episode-v1-061ff3ababe5e1435f0f2e9b06bb66082885295466a7d4df853e3706a6f66c96",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-6490e1585c50fbc76f3bb2ae1f470a04600ffd2373e6d77d1388f4dc44d85822",
+    "group_id": "episode-v1-be70fe9d2c296af576b6a4146179c8693ff61d6d4d6f5f35563577a8da8fce40",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1136f060b13fe1f64d8255846f1c28d0dbf0dac246cd2772e34600234d7e6d6c",
+    "group_id": "episode-v1-31a748e7d736bdaf3b1cf7e56dc85aac1b6c1a175ab2b5a4ba51167300b37464",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-4ddadd3db5e1833500ec469c42ae45393358a03ac31d0ea31c122fa6c9f40038",
+    "group_id": "episode-v1-942cd1f7b260c22ec61511f3953f10dabbd9dd64be9c984fa68a1742cc84ee17",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-af8f183c48211896d8d80e1b516a346a2a42fbfdbc5bdb5d5a022baa37b138c1",
+    "group_id": "episode-v1-4f81cdfcc62cdca541f15cd7a853c0e186ff7ebc88a5533500892a81d8a6dc2f",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-2fb89ad809827c25d81fefe9ae747e3fef44017d5451450def063b9f1cc583d4",
+    "group_id": "episode-v1-0879157a6dfda227dcb7cf753ff99f35a7a3991f6ecd7dddcfc179562572da77",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-d1c836f88b17e85b81a41da1a57250d97e7e333e39bde2aa992a49ea7625c7b3",
+    "group_id": "episode-v1-935aaffcd40edd6ceebd0dc6aff5d9f31f8cefc390bb35fa4b68b1df55c3aec8",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-012d8821a16594460c6761f5972f8f2a7b20f2eb3121372f5566df3b1c1cf1a2",
+    "group_id": "episode-v1-2eda56e280c0eb4f4da181ba3733b79a8c584c613cff5f201669fcf2fa565522",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3893f179d587c69db15571b476fa6ebb6b1b673c486de5bafaa216cb30d0cc95",
+    "group_id": "episode-v1-e5b3e9060fa4e6b67b1ad60bc2e5b18eecd0277d054616a5d6b3524fa42e04a6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-7dfb9058913b5e0dc5612770eeb88184c5be7eb84cf1a2b5fd56e7c071a69dd9",
+    "group_id": "episode-v1-c961bb7e63fe152e0c83e2eb4fc9f497bf122a74666bf805f3fdd5ea00902c52",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-7743c77997b8fe7aa4c615df16aabcab6f7fdfe1319dd6b0670faf52eb959e36",
+    "group_id": "episode-v1-c06d962493a6421af02bb16040309f8836207aed0b35273334d7ca29ebaddde6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a943b2f81c6d92a1a21efc528005bf3e7ee09ce9da33299d9444c5e40bddf4ce",
+    "group_id": "episode-v1-7b006991ee7da0603258ebe40f3baccf4c281760eb1386d7a115a2b9f14e382d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-154fbfe4c9ddcc7e4f939c3c615bd8f7d61208c15e8a0f3e5c254145344d161d",
+    "group_id": "episode-v1-4f29c01238f1d70a0e48836aceebee43a015f4f883968b58a814cd0d429f597c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-2e9408bf9595fdde6d112c67268c27dd10958be76c2d27c1fa7a30992568a1ed",
+    "group_id": "episode-v1-dc974b4a4d4b3a9fa6df824c605dcc0f303dacf4b7800c983df6e89bc70f63fc",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-cecf0aefe74bbf6e4c0098559e9f4dc7ab60df1d4122cf60e7f2adf3809ad6c4",
+    "group_id": "episode-v1-28d6f408449c947634121b8413ca484f611a5754397db6deba2b4b9bc90cfd51",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-16137c40339e6d8e2e159399aba58d1f8fa4a969524824754988dee638f5c60c",
+    "group_id": "episode-v1-3ca35370b8352abd467636e22ed31332608f94b6f460be042d0535572e8ba41b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e824d9d9cfa9f429b5cb38aa2e0885ef366c2cec4dd408f9b4f6b4e849ce6d08",
+    "group_id": "episode-v1-08013e8f8450b23e2efb674931c2c678149b2d07a5e4d793490a73e1e68a71a0",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-0b8ba0719c05bfcbeb8e9a977ca9bb735090670c0e34986797abcbb68249fdf1",
+    "group_id": "episode-v1-d423ca350644c8b117d99125e751f1f82ea5a5f6d0b19c7c9a1d532eb3ad5177",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1c461a58c26ac7fd22812f317272ba13b02e1df86f8c5922ff5b47bc8a363a90",
+    "group_id": "episode-v1-2aafc965292bdadc4154293c60e4df9d8fa5faa95f3a5ded935dc8d8ac4e4570",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f0c619be25dfd820c64d0aa2b1afe6a9d2d2a6af79689cb03ba1d3e840c71d8d",
+    "group_id": "episode-v1-5f569f26debdd024be9520129a5e03f4a5efbcd20a26478dbc2002d809f3651c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3e16599ec339714b0081ad2cea51ffc45b74e37cf55e256dfe1694f83d04e22e",
+    "group_id": "episode-v1-b647d4c70d7ae73a2bcdfe3f7a64d03bf15a2bf2fcc994e994ec936ee395db59",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9f41fc0b5233fb03dce12d308d5522bfc7deedfddeb71fb5e6b7b2a0cce91679",
+    "group_id": "episode-v1-e86684569e2991c6e2d0f7fe79aeca36ac7a3ccf40cd477b64155f978d7d986c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b204dc533c34b71005e28a2018e5b3f3e87b4d39fb155acc2ac4f6a2e2c5eb84",
+    "group_id": "episode-v1-3895de02b3016f4c9783a068f81d52b124b4b496b03defe7bb4b3408b3a2e0e9",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-77de08e2806b9c24c28ada3adbe6c072840555ea0e59334bf4b3e5ea0cd4493e",
+    "group_id": "episode-v1-a00c8301f7086211906340f3b0b3edcfdf92f049ef2fff9ae28cebe6eacc0b97",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f37fac5a0402e31ad130fe43c0f1f7e609197fd7ba956ea674d895b607ba2431",
+    "group_id": "episode-v1-3e393beeb2179d3561df233782fb57b15ab8592fa385e367a23b286cbb5241c4",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-df208ba87912992955363da87b49feacc6770278b680d339cde322520546dc9e",
+    "group_id": "episode-v1-e42344869d49e0fbacd60b33dc72438518b0bcc135353dfa4a1f562df2a8b6cc",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f5d67029149458354e43e065da44dc6f97d727a35f0fc7265ee5e8113099bce4",
+    "group_id": "episode-v1-2d1d1a80b0125cab36ee61d19395c1786fbdcccd3e61dd529782b3feb023854a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-c43bc0bb19a328ac490376ee3a28c8ea7398ba6cbc34c7027aa78a6d4cc97e80",
+    "group_id": "episode-v1-0bf8f0edbcaeea8b91fa2f529ffbc3f9621e76e45c3713034e2cda3b96b10dc6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-d334d3664eb9adaeb0576ea8ab6aba04bae146fc06278da44b3c115aa47157db",
+    "group_id": "episode-v1-61df3d639e9be0a2e5ff0e40b452fceaf50ea18400125e221c4964851c0ebd57",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-56c7779251c9909849f3cf0fd169e7191d7e5fc621ebea42198a47bed5f27d95",
+    "group_id": "episode-v1-c40cea33e4ac64f0eb4aba9200d1bd0e14bbf3fe315bdbebf8721eedf4701161",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a7faa40abd96c1f4926b70ff6c27dfb5a3b36b83ad446ecf4beb376951148d8b",
+    "group_id": "episode-v1-95478d36b47c78669049fd3605797aae89094b96295345cd4435d08d1ef35283",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e4ba71cbf3d5aa88ae3bd266ac4a3e9b6e96debff37f34149909c9f0b4c607e3",
+    "group_id": "episode-v1-71dce0856338ea65bbce10d019b9db2885f888a4ab05bdad4ea7d3f9ffa962c9",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-90bcd95f1e33bb4b64029057b056b628671b4a6390c47494e40a3f37dfd283ad",
+    "group_id": "episode-v1-ebe1eeb9645b5d42c1ed584b7b3ff9513f22b214e4eeb598d95590b1c22ffa97",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e8cf89eddce1d0a10fcfdcf7d2c3ea10a3355ecabcbb290ed925949031d3b4a0",
+    "group_id": "episode-v1-9410dd7f31fd5e129126df8942e7d36aae45304bb6caa59195d89f8f10707d59",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-5aa4b7df48c1de82322f8e313e650dfeeaca1f1b031fdfdb3167b59a8b8b535d",
+    "group_id": "episode-v1-cb00ba6451d694573ce33c00a3dff34b2ffb14f23eb3264e66c01e30a37f6dee",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b9330c3df8227bdbcd965ff5cd4544d24923deea777809701d629b8cef267a2e",
+    "group_id": "episode-v1-d49dee9b57eddec87bcc70b8d1bb3a618a9a85cb4bd1507d2b6358b409656964",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-fcbf7f294f75669551fcd8e210a42f629985d497eb3c0edbfe5c4f0bc8417243",
+    "group_id": "episode-v1-61f8042e1168ef1d30b8eee9614842c8a30effd14781f0ae317171bee990d48a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e1ceb2d96dfba6de0b8b795551d4bec1e481eec72a9bb0bd136ed32d9c1e7245",
+    "group_id": "episode-v1-1e428d7aab9334031da9ef74d046bd7dd3cc08647cfe3889112021ae579d4bf2",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9af8cc3cfaa40fc86913a683aa6dba92001df560224502d4ee76c251a3d6dcbd",
+    "group_id": "episode-v1-660244801c0adc3888fa915f587434926d4cfc29546e2212aa2c334ef6f513ee",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9f385da8a0d1a9701971da551bad491d8683f8cd7902cae4cae5bf006fa05118",
+    "group_id": "episode-v1-a7cc2e80d065e818f9905daa6135d231dd2ab6a669b7cf091003edca754525ce",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1ad709975e66f123f7a8d2a69f76dc4b50899bc26e1d605df70710efb9a3eddd",
+    "group_id": "episode-v1-fbc781d882ece9d3aa1fd49552eaac1f4e475722689943a57df53452391e4913",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-25dff961a1066faa31abf55754d4524f6b2d033d4e0904f310327b6117bc7930",
+    "group_id": "episode-v1-256eb1c5340ca38a985261e39f76ef4d1ac73ddf6090423731dd6fc238f4a7e8",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-0ca495023f8db5a6203cbea6dd3b1849ae695ed6535a70ca77cf7106550a612b",
+    "group_id": "episode-v1-0c9d00d9f3383249f55c89a04f66b0baf941a872f98f6945c058574c42fbb544",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b15e6ab1e123a4e3566de93da8161ad71330526616227cf62693a7ca7f0dc70e",
+    "group_id": "episode-v1-c13612876d092e731f97c89d79c7a15e372d2bd8f5117c0472df463d12e38004",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f78d328855ae038b1229cefbca6d4768431b327593d7722a6e26c647e2c7f3cb",
+    "group_id": "episode-v1-8d01c236e8e1f14498b6b3b518efa71c0079d7cb8c8f1421e8861fff371497b6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-4bfdbac83f977ed456938619f80b6006420376774534d5404c7acaf7a349b07c",
+    "group_id": "episode-v1-25027f4211c4239c29a5ddf910d941cfdfd31b0b9fa9c81fd37e73b5f4bdf922",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-18519c1133bc22108ec5b89af9b8ce2fc88271678b95d7974d62d2f940f8a15e",
+    "group_id": "episode-v1-e0f8b1714a10851dca039f320a2337f3d9c4b2a30f819d1b3c3efff37f8fc0b2",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-bb674d008578746d6dc14149ac339ed1bc0a17ca358895ee319372f2ede16ac4",
+    "group_id": "episode-v1-74eb7a2057aa5e2de6c5f215b3084386f9344a7f2fce4e2a1d61c2fe7c615c9c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-490f4f694564ee9c2742c0c9cdf6fb2ad36dfcce1fe97a4e6515ed2e8f13dbbe",
+    "group_id": "episode-v1-6d82fa82f96312311343e63a2e163a164cd5f1c2dbeeebd07aed6b6cf2d857a6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b52b7dbea143f0ef61fcd559a6829741b2e03aba5454fd630d8898df7f2c35ed",
+    "group_id": "episode-v1-58eb3e8a1ca6e4a0cd4a81807d858d0f6b8b1a10536dde0d4d1213ac5a7b2382",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a97688eb0695a9e2abb23720c24fb88bd027945ddbd05908d8f39232a0337556",
+    "group_id": "episode-v1-dc0aec2ea5e31fe279db5be7dc508518568efa0daca9bbdbdc89d7fe32d7c67a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-98d32a06f086ed35239c1aa1888b9825496210740b8d91baae1db5ff0b17e441",
+    "group_id": "episode-v1-a407076e0e72259fbf224d3eacd7d58ad1f234aa9d7988d7b2b18c1105da82b5",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-bafd8d54eec8d362767e487f640a8d325efd48c07bf3b020e3e3befab7f53bae",
+    "group_id": "episode-v1-fdc8bc0eab0477c8691a01032fcaeb5d0bfcd66d21a3d0118e24d36805846125",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-584c9ab4dd777bb265094d65552b276c482f5190278c7ce0c027758b717bc3b9",
+    "group_id": "episode-v1-9721f1b62b4df5e2b2fbc6a62194255604808b62767d00cf970ce615220f0d9e",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-8eac0c8b63d4a2cc89dde81d21d928e2e384448fc1c4ced2b63fca11b591406d",
+    "group_id": "episode-v1-40720df77fefdc6c52f5e69d8d2827d4c3caa98e54ec5db7ba41e3b7dd1ad526",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-0623e15fdcbd07c70238bac0184cf9a448791e1907d5727d2addb62edb3de7e6",
+    "group_id": "episode-v1-2bb231cc5d5b7e3d6fc02bbc81beb779b312546f493b478e2db6318c67d19a5a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-62d2b8b53663f867ba97d9877c0b916abac181672a834d7d0d5ab85d0cd1a819",
+    "group_id": "episode-v1-fc6219bed4f4b2fbce6d8c00c53304b9b4292d4c8307a7e39ea3a8d7baa5118a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1aa279323790d898c25696f7086a4d89572b48528431d380248afb4b4ff38be3",
+    "group_id": "episode-v1-bcc77c90b99b869376fa65f09634ac7b37a78ae18adaf4dcc72a25510f7763c3",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-d8808ec7723e2369a080615aaafc2feb72d7a402171903186d80fa2472eb9176",
+    "group_id": "episode-v1-0840e9802781ece90158574a987e1a2d7e238e9be83df54d423b72968b4c901d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1bed7bf8b4f528d85fbe746e6d543fbe8da3b481afffcc6ca0680c5968ec5cf9",
+    "group_id": "episode-v1-3cb38dc0392f4e126960cad4ec1a8ac431e3ab8488d7eefae920988ecf48d14d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-2d5c6cf23cdbb355d4e074c986bfea6a3e09f42a212048e6ce7d90122df02344",
+    "group_id": "episode-v1-d7a141f14d21e3f2a0511eecb88ff05fe52cc1bb4824fc024ca481999bfae01c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e5f55e83b6732e4268c9a3a0ea889aaa0ff3993468f73d581c566ee03fb739a5",
+    "group_id": "episode-v1-cf57df35d553fcc79c3f6cc38d72eacac9f527b100155168bca14210e145dfa5",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-fd5b0a65a821b85328d887db5ff38dacf644c1a7bd9932fb71c6acc30a28113a",
+    "group_id": "episode-v1-0f6b9f2185a07a7c39c1dd7fba8f0e13ec95ce4900f73565dac440edbb9e1921",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-2444fba607d5e28a51802fd351190b9fbf139b544a87b7c89be309817b3bdb03",
+    "group_id": "episode-v1-b514426ec3cfebb529f6d7c1379a4940bb18746d27dea4ca8ad6e98d136cb332",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-de261cd7737415c7cccdefceb4f4115823f5367eeb28b72723aa28dd74703665",
+    "group_id": "episode-v1-b7e816690a295b8c86ad186287791964145109fbc51e4e83a7ede7a4da87cd64",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-51ede178c0ee489824c8fbda5f84e636864d59c94ec5c541e91bd7b1462b23ae",
+    "group_id": "episode-v1-3357e391ab300d517a2d20be62b8945b4a9f094fda9edf4ceabadc16f8026015",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-d80f06c57d2d2f5488531881b38608387adb7d54e654f5d7e240f3d85c556ac3",
+    "group_id": "episode-v1-ad46ca7e50769f3ba7b858dfcaa0fef164124a5e6c2b840253ef6480c4690122",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-536607e1e497cfea8b5b60eef13a51c5b6dc8828d0e5b190afa8a22c2aad5be8",
+    "group_id": "episode-v1-c1a587ac26ac73f48f747de1d21ef6488e2b46015e1dd67b5b9d2f34297d0519",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-87f22899c37bd9658375615807537b58bd44c7ab5847109d5ebfc8e61518b38a",
+    "group_id": "episode-v1-683bd17f632cd43a13de63a1b7aff72ec8e761cd3f5e10d0cc3e60482b88c6be",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-551a085ab4d1d7229c8c0f59c809a3fb92f315ff99d86d019b1d8c91a71f5208",
+    "group_id": "episode-v1-0f00b04ad7d08d4342cbfafaaab32f71e96cd050cb649c2242f4ecdd8e44863c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-dd386fbe929ca2e4c0d43993b95475f175b6863016e04bf8b6249da5d34387ba",
+    "group_id": "episode-v1-c39c05c96db54072503ef44a197a6b7deac90ac68a899bd80d4b486c526d34a2",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-ae305d5d042b490c38d0abc3e676e82509aa506675acb8e8c31482a864590fa5",
+    "group_id": "episode-v1-1df7e64cda665ac2cf3c1e8287d92a46664db4519945c77b1de9d75bcbfb112a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-c784eaab00e79d0258179676f19b2127a51e793f9c528d13462cc526db11b87a",
+    "group_id": "episode-v1-f3cb64d83c2f9cf431dedee2689c5043b358654a36c713c5a035edf6490a43e3",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9b913a10331acd74048336fa2933ac3a7f19adcf53f1d93e4c3adafa2887164c",
+    "group_id": "episode-v1-f45a1e040d50315fc97cfc5f8a222e6c22c61ca64851b53e44e58b6b022bed8f",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-23dc4cc0cd16ea82ac5437c3cc021727333bd753f0d3ff5a3a9bf414179fbad3",
+    "group_id": "episode-v1-e7139f8f5ab59f6727f6bbf4eedbc9247af2cf60047ada150a2867a069883e49",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3da9a1973f35a331f7360eab317a532b51510517e2b77e07611eab4a9e6da9b3",
+    "group_id": "episode-v1-e264648a1917266a371fd2c59b7bb5cbbf83bc34646221b7909e7477a3b6f1d8",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-92cc2dbd0037845d515a8dc06d382412c141200f73a86ff4c90e609d3be0e7e2",
+    "group_id": "episode-v1-5e88eced03bf1bd3ed0573bf33c2496031df73314c2310e1e35a73d6af5ec03b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1961949a089cf930924bf61282a04cc50ff2b93a78f25bc0f5027bd2190f39c8",
+    "group_id": "episode-v1-bd9ba63e20940ca031ae574c32f77fa643eccf398fa7ab22abad30ada2a8767d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-29cd62f5763cf97bae613464a0647573d5c083929520c7950092d3acd3acfc81",
+    "group_id": "episode-v1-19f52038161263bb58e810e9260d72b950c6519317c5d7d41776b42c4f998e4a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-34e5de0f4ca623c3bafa403c3722c169dcc6e790e345f5d4c72487f9c3237068",
+    "group_id": "episode-v1-e054661d32314426962151d5905c4dd6e7c82210c1203cd34daa916f98d09b65",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e98e59279f6a4c10193ca9010480dc4af1cc4a916893fad110deb247c5ee4b26",
+    "group_id": "episode-v1-1760c8b3da33487243bec2af403fd38ee6f236f272c908b76c465eb716695e4c",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-316c71331d919506fde380993a3d4ee68f6fdc5cddcc09bf865aef45d65aa1ee",
+    "group_id": "episode-v1-e7b0408873899d3db0ea853f6deae7328cf08d06f630bb07bc6b10873ab4550b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-93e28dfb4f1c76aae8af100e5985a7dd709368e6823ca3e6f1b4b01bf03f1fd0",
+    "group_id": "episode-v1-63bb79a4b0ca8757d4257be8b7269994eb939431e5337086b037f197986af2b0",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-0b1535a15e727a73233eaf5c80101502d86ff869fdb1f7315770f708f57f60db",
+    "group_id": "episode-v1-fb4d544368a04c41b913fc628ccf2d08fcded90c7665d1850579df68732af769",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-f706bc4dfae3070ab55e0d37d41c9df2d7886024799c07445310f7b8b6eee622",
+    "group_id": "episode-v1-697075f61bd192102f990fbf823f4a7258b4a778e121447da0ff73d58c438270",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-ec6048b74e638f6b9613027796b7d76c11d65164b7472a905bd0d066abe22764",
+    "group_id": "episode-v1-5ccedd2384e3a25b62f1b275614d8d7b71e89f230e1422371a0853f3c1afd5ad",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-81d5bbc9b0772cf8a424e943deca50ab9e22d5b5a238b09bb622a4a609943be9",
+    "group_id": "episode-v1-4e5e75006700ec4b121b97f851885ba560d949e8791a90b60b872cd6fffd63e4",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-98fe2cf9aadde0a3c0438df289c021de6771b13994bd6f9a0c3b16287477e3dc",
+    "group_id": "episode-v1-505c878cc11b60f9a649e8941f35aad80250ed1f04dfd6a22712d18b4ae5422d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-29329e52b686eb25dcd57daf1a1922bdef6c9f36a7719383787f5da41363fd3e",
+    "group_id": "episode-v1-efc22debd051911bd23959d25143aa1ac91f3874785cebece75fb392b573e457",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3d32265868ff603e5ae0e260144dd9ff7b40ec895d3692f82fd57336411b0e15",
+    "group_id": "episode-v1-2a2ad65538eec2995e6167ffde2c06157894983a0bfa369cb88d2bda0c8e127a",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-ccb6c325d316943ade3da345caffef6f3fa0a3b81a351392df35dcdb8c7ab709",
+    "group_id": "episode-v1-93cffa4dabac1ba663cc7dcc01a307e455eaa1e475298b1477495bc68a383094",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9f1e1dcd77628a2091e91ab893304ecc8f613e94971172b9fc5843221fe64f1a",
+    "group_id": "episode-v1-9632aac1ac942787cd2ce527892a49e74aec008ba0740908e3b42fd71c699a50",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-2a2370581eb613c477c6e4e9e36af9e8d959f83e04370f4457d408b92f74cee6",
+    "group_id": "episode-v1-6b7d3cf43bd8cb0af09770204aa236568ddc4575b8435da4c1eb69cc56e8b189",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-193ba37394c89e0fe06a924f0f609bcba7569bd5517148e48a1452a9a05ae1cf",
+    "group_id": "episode-v1-19bfd0d8cd07a773b691c26fdd4d9177ef994439724ea3d1cb3d5a1cad691760",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-c2a9113b32c7e6f622c67d065489b1ef508114038e588024099f6865be51fc17",
+    "group_id": "episode-v1-2bc8857ab5d68beefdb83f04c6bc019cc7966f8943e29b9865bd835bda8ee2e5",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-08fccb918feca7beb1d984ac94564788e952de3f66300cabe10e7e90855e5319",
+    "group_id": "episode-v1-39b1d47732ca699042b4b4ece588fee22cce116713865eb25064c380369d7ba3",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a1f207588a0287d08a68c866d60a41dbe17083a40d61aaa3f63560768fed3ffd",
+    "group_id": "episode-v1-a5d40d58aa41d30c4daa6d426e5f06d06610e374f94bd8d43246f01cc0d35a6d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-ae4be212e9319e852e051a09afd442bc15cce66a4a7ffe7be2469e04d1d9032f",
+    "group_id": "episode-v1-1a1f379d267b0e8632293440877018e66f77bcc49e8462a3a6e5c9454e3125a7",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-c28cbfd8764890e53a2db1235101d18efe9f9ee03d1ff3e3cff74c123845d603",
+    "group_id": "episode-v1-9fe7a970f890472d0fe07fa217c7aae937739845e157dcbb9d8f03b478184a47",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-475c2a752b089d46ed1b1232f209577e4247a4e1fa1e69b863e5debfdc6cdaa9",
+    "group_id": "episode-v1-355c6b2432d6221cc19ec12cedbdb0a44611738d04852bc8d9c9f59f7bedf5f4",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-21245408de8ead693145ecde73ca784598375753d06a71f178f009290c8796c7",
+    "group_id": "episode-v1-4aa51c77885fe256768e46e89a8d0e144b78c58b32f86642f5bb89c45fc2bc11",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-c8c982e4f9adc4751def4942cf659fdb1fb78b5be2243b1f0bc2a1188af7a0ea",
+    "group_id": "episode-v1-be5871c7aa59220d440b79d37f3159c8b566adfc81c351a850d713e2b64fb5a5",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a758592ce1c676be9b12d76f25e2f10cbab71474cddc8b8f2f03d29771819a5b",
+    "group_id": "episode-v1-9b026a1fddb9f222b67c8d3e79c80dc4e0c936af9a91de36d320978932f5c414",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-23ca5465e48f6f494d03c897deec8dbc073f24ecde47f5f699211c6f8cf81376",
+    "group_id": "episode-v1-c9ca4895ac1dd2f4e1d3a29edb212943f5b3521ed0073e64bb61802bfd1c68f4",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-e651ebfe947b6d38e4ab63e78328d18c2407f462666a5c1efdde44999fa086ff",
+    "group_id": "episode-v1-56afd1e9fdbfcd8cfc4d7abbe18721d6e121ecbdeb273dd1a13edc983b013046",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-49fb17d314ceffc46c40ca8f51727fadb93d86861e0d48d5573e15d250447888",
+    "group_id": "episode-v1-998466eb89728b41402c7f6553f8728d67ad8f8918cba2ebbfd0b20a5ea5156d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-9fbb085095a6792f14c6228e205e8c55daf06d90b634acb6dd8cf6d5860291d3",
+    "group_id": "episode-v1-04b4f773764c580eaba8d9ff07a8a8fed0812bdfa573038eee1bafa53085ec06",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-688e4e9c07efcd28a7e0ab3a02d1bdfc42028589acba37b10fc8c8ce9fdc3c69",
+    "group_id": "episode-v1-36ccf0d91f087c2724222706b819f0219db6e2147cc88ef4d812fc4c28fc8f52",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-d4811c91178e4e6bc2da7b4e4ca119e495c63b9698d8f4a0e1b978c19a33be98",
+    "group_id": "episode-v1-1044ece3b3b172bb31feb8e1b16d9f8969dc721002babc86f2e0c5da26e2d411",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-4c5921c2a79267158bc82ad9cfe6b55a845395189597b92a8c6b8f15582ecee3",
+    "group_id": "episode-v1-6892d64d882b5eac4200f65d4d4337eec2bd56e281b3272a2a8eeb82e5c09ffa",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-1bd22e3460deaa506805f2a5d25e00c549cb28ed57c4e29f0832da0b97fe59fe",
+    "group_id": "episode-v1-81de03ddca49200f10c3537f511da38167a92d02c797d30c19ba3aa68e94166d",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-5f9d6987aee5b35091b94e968fe5cead08c8a20dac94072d72792fdc80fa93cd",
+    "group_id": "episode-v1-03acaecd3244685f4544897dd03134ef7d5335e37e487c645afc5c0d3f7c9ca6",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-36a1687c3040b7bad9a0f7ac993fd1e9d3e75c861af06a2931c2389848ad7705",
+    "group_id": "episode-v1-02a712a151816bcdb44a9e3ebba69883cfde0dd40c95095267c3e11a03c27a59",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-5f2ed06aa456d7eb0b256eda27ad5b13271f074754b700d507ef1f442247e3c6",
+    "group_id": "episode-v1-15d92cc30e22201a5a44c1564bf1997ec31eec2c2a1005165346cf49435cb206",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3152a81730412aba58f69f2fd2d769e989b0333a06f10059b3eb69c225ca6111",
+    "group_id": "episode-v1-831fc83c8f4f28c047870322d29f870643284cef3902c557d762a357d29a14cd",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-ddeb53ee5d7516741bcda83770393f7bfe143f550d74c6b6bd806545b2b0b164",
+    "group_id": "episode-v1-c81a77703105404826267c347b38a5e6050c026a5cf1027800bc683d342cf3f9",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-53ada427b7d0991aec6616789835db6529bb745f14a511eab2e6eaf711951183",
+    "group_id": "episode-v1-44d57cc1ab6169c4143187b7fc91e9b67abb0b4a5faadf5fdb3b0eaf07331aff",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-763038a6308641d08dbb99e78f40e7fd31ac67ae219611801f3cfbda90ab8fbb",
+    "group_id": "episode-v1-92c8b5a5809a86d091bfae7af677e21590aa0a2897e3ad01a6c6673040e3894b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b324dec0567681df42ced08998c3d5563f8b2234a444d5dfd0aaca77211b2d5d",
+    "group_id": "episode-v1-ab64c2ca5d2433266537cb21be71c5090ddb2393fa4d35ccba234c65dc01472b",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-03aafae12c98106df78d6bf064fc283dfbe7b42618bc5c763061b9070730c794",
+    "group_id": "episode-v1-b998df1f468194ffa9978a6b71373e8ae56f8fbb3caf7d212c46c3534cf530ea",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a82947263e0a2081c4d34fe82ec4d438654458e3e6e57e412c81f7426a393b79",
+    "group_id": "episode-v1-335b55ba60dd5d076ab1bac7f09ec9e8de88b40be5150c0039b0c07c09194975",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-67ca276ae46a112a05c5aaa6530d7998e5b0e7ee9c99cfc958260b8c69df4aa8",
+    "group_id": "episode-v1-bf05e8e013df8d6506eba84167aa1eeff37316cf52190cdca5dff6f96c24dd83",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-b8bc62558259882b552cf525d00d26b6feea361423dd137252a70fd4e9bc3640",
+    "group_id": "episode-v1-29b9529ddca0a5ae77c30b9305b7c6856acab3b0a83686ea6a1521f498eab725",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-a84d1b6999b4df9bdc49222ec54e0065b8a8641648d787e20137f21efea25e28",
+    "group_id": "episode-v1-271b1acd2a4dae9f8869dc8edc3ce04ca00586cf4f2ef98f985c16bb10694b46",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-19531b8b8a3b28d5efbfc4bb6293bade73ab4bb3a2c5945c93e19b3f8694b3a1",
+    "group_id": "episode-v1-7186af499ee7c04f0e5088842ea3bfc023a81365f937c96667e2669ce3471a24",
     "producer_key": "",
     "evidence_key": ""
    }
   ],
-  "eligible_ids_sha256": "2c363cc8365cc3da174e52b29d92f2ab220fe34edaac0a3125d920dce86e9075",
+  "eligible_ids_sha256": "403f008ecc0d6ff784ddba90c9010b0af2f00e05c7b9dc5431394196ed9f5013",
   "sources": "conserved production workprint, no refetch",
   "render_policy": {
    "allow_live_motion": true
@@ -2394,7 +2700,7 @@
   "F02": "Outside home radius or the twelve usual cities",
   "F03": "Wednesday 2 July",
   "F04": "Outside home radius or the twelve usual cities",
-  "F05": "Forest",
+  "F05": "Forest - Vorst",
   "F06": "Outside home radius or the twelve usual cities",
   "F07": "Friday 4 July",
   "F08": "Close family recorded in people metadata",
@@ -2493,7 +2799,7 @@
   "Lou and Pat's visit",
   "Days at home, 1–6 July",
   "Days at home, 8–11 July",
-  "Vossem, 6–7 July",
+  "Tervuren, 6–7 July",
   "Tervuren, Friday 4 July"
  ],
  "threads": {
@@ -2503,7 +2809,7 @@
    "Lou and Pat's visit",
    "Days at home, 1–6 July",
    "Days at home, 8–11 July",
-   "Vossem, 6–7 July",
+   "Tervuren, 6–7 July",
    "Tervuren, Friday 4 July"
   ],
   "beats": [
@@ -2512,23 +2818,23 @@
    "Lou and Pat's visit",
    "Days at home, 1–6 July",
    "Days at home, 8–11 July",
-   "Vossem, 6–7 July",
+   "Tervuren, 6–7 July",
    "Tervuren, Friday 4 July"
   ],
   "memory_worthy": {},
   "synthesis": {
-   "thesis": "Kit's birthday, then Lou and Pat's visit, then The road north"
+   "thesis": ""
   }
  },
  "status": "selection-awaiting-owner-review-not-rendered",
  "intent_report": {
   "status": "ok",
   "requested_seconds": 60.0,
-  "usable_seconds": 55.0,
-  "shortfall_seconds": 5.0,
+  "usable_seconds": 70.5,
+  "shortfall_seconds": 0.0,
   "reason": null,
   "coverage": {
-   "scope": 15
+   "scope": 20
   },
   "violations": []
  },
@@ -2546,9 +2852,9 @@
   ]
  },
  "target_seconds": 60.0,
- "slots_total": 13,
- "cap_per_anchor": 15,
- "wall_sha256": "cf52e9bc36798f1cd8883b8258eadd9e023f5a313ed690af0aa85c381569d455",
+ "slots_total": 17,
+ "cap_per_anchor": 20,
+ "wall_sha256": "c7b11dd86532dbd9d8ef9afae35727e45b4b93aaf6e15b386db683ba032b4205",
  "families": {
   "rule": {
    "same_day": true,
@@ -2650,22 +2956,26 @@
    "beat": "The road north",
    "anchors": [
     "F32",
+    "F42",
     "F50",
-    "F58",
     "F59",
     "F68",
+    "F72",
+    "F83",
     "F96"
    ],
    "share": 0.0,
    "show": "The road north",
-   "budget": 6,
+   "budget": 8,
    "capacity": 153,
    "families": [
     "E38",
+    "E49",
     "E58",
-    "E69",
     "E70",
     "E79",
+    "E89",
+    "E110",
     "E128"
    ]
   },
@@ -2678,7 +2988,7 @@
    ],
    "share": 0.0,
    "show": "Kit's birthday",
-   "budget": 3,
+   "budget": 2,
    "capacity": 8,
    "families": [
     "E11",
@@ -2703,13 +3013,17 @@
    "chapter": "S04",
    "beat": "Days at home, 1–6 July",
    "anchors": [
+    "F02",
+    "F06",
     "F13"
    ],
    "share": 0.0,
    "show": "Days at home, 1–6 July",
-   "budget": 1,
+   "budget": 3,
    "capacity": 24,
    "families": [
+    "E02",
+    "E06",
     "E14"
    ]
   },
@@ -2717,28 +3031,32 @@
    "chapter": "S05",
    "beat": "Days at home, 8–11 July",
    "anchors": [
-    "F25"
+    "F18",
+    "F19"
    ],
    "share": 0.0,
    "show": "Days at home, 8–11 July",
-   "budget": 1,
+   "budget": 2,
    "capacity": 20,
    "families": [
-    "E31"
+    "E21",
+    "E25"
    ]
   },
   {
    "chapter": "S06",
-   "beat": "Vossem, 6–7 July",
+   "beat": "Tervuren, 6–7 July",
    "anchors": [
-    "F15"
+    "F15",
+    "F16"
    ],
    "share": 0.0,
-   "show": "Vossem, 6–7 July",
-   "budget": 1,
+   "show": "Tervuren, 6–7 July",
+   "budget": 2,
    "capacity": 6,
    "families": [
-    "E17"
+    "E17",
+    "E18"
    ]
   },
   {
@@ -2757,6 +3075,101 @@
  "anchor_records": [],
  "carriers": [
   {
+   "favourite": false,
+   "moment": "M005",
+   "taken": "2025-07-01T18:14:00+02:00",
+   "kind": "still",
+   "asset_id": "cast-0701-charlie-laughing-at-somethin",
+   "members": [
+    "cast-0701-charlie-laughing-at-somethin"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E02",
+   "anchor": "F02",
+   "chapter": 4,
+   "why": "Charlie",
+   "event_intention": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places",
+   "line": "2025-07-01 16:14+00:00 | with Charlie (partner of library owner; aged 38) | subject-framing:3 (14.11% of the frame, inside the frame, the largest face) | activity=posing, children=no, location=outdoor, people=one | resolution:500x333",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M005:cg",
+   "moment_alternatives": [],
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "cast-0701-charlie-laughing-at-somethin"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M016",
+   "taken": "2025-07-03T19:08:00+02:00",
+   "kind": "still",
+   "asset_id": "home-0703-duden-01",
+   "members": [
+    "home-0703-duden-01"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E06",
+   "anchor": "F06",
+   "chapter": 4,
+   "why": "Forest - Vorst",
+   "event_intention": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places",
+   "line": "2025-07-03 17:08+00:00 | at Forest - Vorst, Brussels Capital, Belgium | children=yes, location=outdoor, people=none | resolution:375x500",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "source:3ce54d91-ef70-4544-830d-4ca9ce602078",
+   "moment_alternatives": [],
+   "partner_of": "home-0703-duden-10",
+   "repeats": [],
+   "slot": [
+    "home-0703-duden-01",
+    "home-0703-duden-10"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M017",
+   "taken": "2025-07-03T20:10:00+02:00",
+   "kind": "still",
+   "asset_id": "home-0703-duden-10",
+   "members": [
+    "home-0703-duden-10"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E06",
+   "anchor": "F06",
+   "chapter": 4,
+   "why": "Forest - Vorst",
+   "event_intention": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places",
+   "line": "2025-07-03 18:10+00:00 | at Forest - Vorst, Brussels Capital, Belgium | activity=sightseeing, location=outdoor, people=none | resolution:375x500",
+   "story_episode": "S001",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M017:cg",
+   "moment_alternatives": [],
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "home-0703-duden-01",
+    "home-0703-duden-10"
+   ]
+  },
+  {
    "favourite": true,
    "moment": "M023",
    "taken": "2025-07-05T07:12:00+02:00",
@@ -2773,43 +3186,20 @@
    "event": "E11",
    "anchor": "F11",
    "chapter": 2,
-   "why": "Ixelles · starred",
+   "why": "Pentagon · starred",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 05:12+00:00 | at Ixelles, Brussels Capital, Belgium | activity=celebration, frame=lone_everyday_object, location=indoor, people=none | STARRED by the photographer | resolution:1280x853",
+   "line": "2025-07-05 05:12+00:00 | at Pentagon, Brussels Capital, Belgium | activity=celebration, frame=lone_everyday_object, location=indoor, people=none | STARRED by the photographer | resolution:1280x853",
    "story_episode": "S001-2025-07-05",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M023:cg",
    "moment_alternatives": [],
    "standing": 2,
-   "notable_record": "Cake with number 1 on top"
-  },
-  {
-   "favourite": false,
-   "moment": "M026",
-   "taken": "2025-07-05T08:27:00+02:00",
-   "kind": "still",
-   "asset_id": "birthday-cupcakes-2",
-   "members": [
-    "birthday-cupcakes-2"
+   "repeats": [],
+   "slot": [
+    "birthday-cake"
    ],
-   "video_ids": [],
-   "trim_points": [],
-   "seconds": 3.5,
-   "raw_seconds": null,
-   "residual": null,
-   "event": "E11",
-   "anchor": "F11",
-   "chapter": 2,
-   "why": "Ixelles",
-   "event_intention": "Kit turns five",
-   "line": "2025-07-05 06:27+00:00 | at Ixelles, Brussels Capital, Belgium | activity=eating-drinking, location=indoor, people=none | resolution:500x333",
-   "story_episode": "S001-2025-07-05",
-   "story_role": "central",
-   "story_weight": "major",
-   "depicted_moment": "M026:cg",
-   "moment_alternatives": [],
-   "standing": 1
+   "notable_record": "Celebration"
   },
   {
    "favourite": false,
@@ -2836,7 +3226,11 @@
    "story_weight": "major",
    "depicted_moment": "M027:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-superheroes"
+   ]
   },
   {
    "favourite": true,
@@ -2856,7 +3250,7 @@
    "anchor": "F13",
    "chapter": 4,
    "why": "Pat · starred · the only one with Pat",
-   "event_intention": "Ordinary days at home: Ganshoren, Strombeek-Bever, Schaerbeek and 3 more places",
+   "event_intention": "Ordinary days at home: Ganshoren, Laeken - Laken, Schaerbeek - Schaarbeek and 3 more places",
    "line": "2025-07-06 04:22+00:00 | with Pat (parent of library owner; aged 70) | subject-framing:3 (4.36% of the frame, inside the frame, the largest face) | activity=posing, children=no, location=outdoor, people=two | STARRED by the photographer | resolution:1280x851",
    "story_episode": "S001",
    "story_role": "supporting",
@@ -2865,7 +3259,11 @@
    "moment_alternatives": [
     "forest-0706-pat-02"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "forest-0706-pat-03"
+   ]
   },
   {
    "favourite": false,
@@ -2884,15 +3282,58 @@
    "event": "E17",
    "anchor": "F15",
    "chapter": 6,
-   "why": "Tervuren",
-   "event_intention": "Days out: Tervuren, Vossem",
+   "why": "a photo",
+   "event_intention": "Days out: Tervuren",
    "line": "2025-07-06 14:00+00:00 | at Tervuren, Flanders, Belgium | activity=sightseeing, location=outdoor, people=none | resolution:500x333",
    "story_episode": "S003",
    "story_role": "supporting",
    "story_weight": "minor",
    "depicted_moment": "M039:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "forest-0706-tervuren-04"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M041",
+   "taken": "2025-07-07T13:41:00+02:00",
+   "kind": "still",
+   "asset_id": "cast-0707-pat-in-his-reading-glasses",
+   "members": [
+    "cast-0707-pat-in-his-reading-glasses"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E18",
+   "anchor": "F16",
+   "chapter": 6,
+   "why": "Pat",
+   "event_intention": "Days out: Tervuren",
+   "line": "2025-07-07 11:41+00:00 | with Pat (parent of library owner; aged 70) | subject-framing:3 (39.10% of the frame, inside the frame, the largest face) | activity=posing, children=no, location=indoor, people=one | resolution:333x500",
+   "story_episode": "S003",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M041:cg",
+   "moment_alternatives": [
+    "cast-0707-kit-and-the-neighbours-rabbi",
+    "cast-0707-pat-with-a-grandchild-on-his",
+    "cast-0707-pat-with-the-old-camera",
+    "cast-0707-lou-laughing-at-the-table",
+    "cast-0707-lou-by-the-window",
+    "cast-0707-lou-on-the-bench",
+    "cast-0707-lou-by-the-hydrangeas"
+   ],
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "cast-0707-pat-in-his-reading-glasses"
+   ]
   },
   {
    "favourite": false,
@@ -2921,7 +3362,11 @@
    "moment_alternatives": [
     "home-0707-park-2"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "home-0707-park-1"
+   ]
   },
   {
    "favourite": false,
@@ -2950,7 +3395,11 @@
    "moment_alternatives": [
     "home-0707-park-4"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "home-0707-park-3"
+   ]
   },
   {
    "favourite": false,
@@ -2977,40 +3426,132 @@
    "story_weight": "major",
    "depicted_moment": "M044:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "cast-0707-pat-and-lou-with-the-little"
+   ]
   },
   {
    "favourite": false,
-   "moment": "M060",
-   "taken": "2025-07-10T17:36:00+02:00",
+   "moment": "M047",
+   "taken": "2025-07-08T16:01:00+02:00",
    "kind": "still",
-   "asset_id": "cast-0710-charlie-and-robin-looking-up",
+   "asset_id": "cast-0708-climbing-the-fence",
    "members": [
-    "cast-0710-charlie-and-robin-looking-up"
+    "cast-0708-climbing-the-fence"
    ],
    "video_ids": [],
    "trim_points": [],
    "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
-   "event": "E31",
-   "anchor": "F25",
+   "event": "E21",
+   "anchor": "F18",
    "chapter": 5,
-   "why": "Charlie and Robin · the only one with both",
-   "event_intention": "Ordinary days at home: Woluwe-Saint-Lambert, Strombeek-Bever, Saint-Josse-ten-Noode and 1 more places",
-   "line": "2025-07-10 15:36+00:00 | with Charlie (partner of library owner; aged 38); Robin (library owner (confirmed); aged 38) | subject-framing:2 (7.89% of the frame, at the frame's edge, the largest face) | activity=posing, children=yes, location=indoor, people=two | BLOWN OUT | resolution:500x333",
+   "why": "Kit",
+   "event_intention": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places",
+   "line": "2025-07-08 14:01+00:00 | with Kit (child of library owner; aged 5) | subject-framing:3 (0.98% of the frame, inside the frame, the largest face) | activity=playing, children=yes, location=outdoor, people=one | resolution:853x1280",
    "story_episode": "S004",
    "story_role": "supporting",
    "story_weight": "minor",
-   "depicted_moment": "M060:cg",
-   "moment_alternatives": [
-    "home-0710-sofa",
-    "cast-0710-kit-grinning",
-    "cast-0710-robin-holding-the-baby-up",
-    "cast-0710-charlie-among-the-seed-heads",
-    "cast-0710-charlie-at-the-edge-of-the-w"
+   "depicted_moment": "source:d7c7898b-0ee7-4bd7-84bc-75d3ea54aafa",
+   "moment_alternatives": [],
+   "repeats": [],
+   "slot": [
+    "cast-0708-climbing-the-fence",
+    "cast-0708-kit-in-the-dungarees"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M049",
+   "taken": "2025-07-08T19:36:13+02:00",
+   "kind": "still",
+   "asset_id": "cast-0708-kit-in-the-dungarees",
+   "members": [
+    "cast-0708-kit-in-the-dungarees"
    ],
-   "standing": 2
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E21",
+   "anchor": "F18",
+   "chapter": 5,
+   "why": "Kit",
+   "event_intention": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places",
+   "line": "2025-07-08 17:36+00:00 | with Kit (child of library owner; aged 5) | subject-framing:2 (11.28% of the frame, at the frame's edge, the largest face) | activity=posing, children=yes, location=outdoor, people=one | resolution:970x1280",
+   "story_episode": "S004",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "source:938e2746-4450-4057-82ce-2e18f620ff1c",
+   "moment_alternatives": [],
+   "partner_of": "cast-0708-climbing-the-fence",
+   "repeats": [],
+   "slot": [
+    "cast-0708-climbing-the-fence",
+    "cast-0708-kit-in-the-dungarees"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M051",
+   "taken": "2025-07-09T06:00:00+02:00",
+   "kind": "live-still",
+   "motion_candidate": true,
+   "motion_assessed": true,
+   "asset_id": "live-quiet-sunrise",
+   "members": [
+    "live-quiet-sunrise"
+   ],
+   "video_ids": [
+    "live-quiet-sunrise-motion"
+   ],
+   "trim_points": [
+    [
+     0.0,
+     3.0
+    ]
+   ],
+   "live_material": {
+    "version": "live-render-material-v1",
+    "source_entries": [
+     {
+      "still_id": "live-quiet-sunrise",
+      "video_id": "live-quiet-sunrise-motion",
+      "shutter_timestamp": 1752033600.0,
+      "start": 0.0,
+      "end": 3.0
+     }
+    ]
+   },
+   "seconds": 3.5,
+   "raw_seconds": 3.0,
+   "residual": 0.002,
+   "event": "E25",
+   "anchor": "F19",
+   "chapter": 5,
+   "why": "Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe · Live Photo",
+   "event_intention": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places",
+   "line": "2025-07-09 04:00+00:00 | LIVE PHOTO (renders as a still) | at Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Brussels Capital, Belgium | location=outdoor, people=none | resolution:375x500",
+   "story_episode": "S004",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M051:cg",
+   "moment_alternatives": [],
+   "standing": 2,
+   "motion_evidence": {
+    "method": "median-flow-v1-12frames-320x240",
+    "sampled": 1,
+    "available": 1,
+    "members": 1
+   },
+   "repeats": [],
+   "slot": [
+    "live-quiet-sunrise"
+   ]
   },
   {
    "favourite": false,
@@ -3025,16 +3566,15 @@
     "north-clip-0712-0"
    ],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": 5.0,
-   "residual": 2.564,
-   "motion_assessed": true,
-   "speech_regions": [],
+   "residual": null,
+   "motion_assessed": false,
    "event": "E38",
    "anchor": "F32",
    "chapter": 1,
    "why": "a video",
-   "event_intention": "20 days away, Gedser to Åmli",
+   "event_intention": "20 days away, Gedesby to Harstveit",
    "line": "2025-07-12 10:09+00:00 | VIDEO 5s raw | activity=posing, location=outdoor, people=none | resolution:1278x720 | duration:5.000s | motion:available",
    "story_episode": "S005",
    "story_role": "central",
@@ -3055,9 +3595,60 @@
     "north-0712-0015"
    ],
    "standing": 2,
+   "speech_regions": [],
    "has_music": false,
-   "start_time": 1.0,
+   "repeats": [],
+   "slot": [
+    "north-clip-0712-0"
+   ],
+   "start_time": 1.5,
    "end_time": 5.0
+  },
+  {
+   "favourite": false,
+   "moment": "M086",
+   "taken": "2025-07-15T17:26:00+02:00",
+   "kind": "video",
+   "asset_id": "north-clip-0715-2",
+   "members": [
+    "north-clip-0715-2"
+   ],
+   "video_ids": [
+    "north-clip-0715-2"
+   ],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": 5.0,
+   "residual": null,
+   "motion_assessed": false,
+   "event": "E49",
+   "anchor": "F42",
+   "chapter": 1,
+   "why": "a video",
+   "event_intention": "20 days away, Gedesby to Harstveit",
+   "line": "2025-07-15 15:26+00:00 | VIDEO 5s raw | location=outdoor, people=none | resolution:1278x720 | duration:5.000s | motion:available",
+   "story_episode": "S005",
+   "story_role": "central",
+   "story_weight": "major",
+   "depicted_moment": "M086:cg",
+   "moment_alternatives": [
+    "north-0715-0128",
+    "north-0715-0127",
+    "north-0715-0129",
+    "north-0715-0126",
+    "north-0715-0130",
+    "north-0715-0124",
+    "north-0715-0131"
+   ],
+   "standing": 2,
+   "speech_regions": [],
+   "has_music": false,
+   "repeats": [],
+   "slot": [
+    "north-clip-0715-2"
+   ],
+   "start_time": 0.0,
+   "end_time": 3.5
   },
   {
    "favourite": true,
@@ -3070,15 +3661,15 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E58",
    "anchor": "F50",
    "chapter": 1,
-   "why": "Honningsvåg · starred",
-   "event_intention": "20 days away, Gedser to Åmli",
-   "line": "2025-07-16 21:36+00:00 | at Honningsvåg, Finnmark, Norway | location=outdoor, people=none | STARRED by the photographer | resolution:1280x960",
+   "why": "Nordkapp · starred",
+   "event_intention": "20 days away, Gedesby to Harstveit",
+   "line": "2025-07-16 21:36+00:00 | at Nordkapp, Finnmark, Norway | location=outdoor, people=none | STARRED by the photographer | resolution:1280x960",
    "story_episode": "S005",
    "story_role": "central",
    "story_weight": "major",
@@ -3098,83 +3689,44 @@
     "north-0716-0194",
     "north-0716-0207"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0716-0196"
+   ]
   },
   {
    "favourite": false,
-   "moment": "M113",
-   "taken": "2025-07-18T13:42:38+02:00",
+   "moment": "M117",
+   "taken": "2025-07-18T20:11:41+02:00",
    "kind": "still",
-   "asset_id": "north-0718-0252",
+   "asset_id": "north-0718-0286",
    "members": [
-    "north-0718-0252"
+    "north-0718-0286"
    ],
    "video_ids": [],
    "trim_points": [],
    "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
-   "event": "E69",
-   "anchor": "F58",
-   "chapter": 1,
-   "why": "Burfjord",
-   "event_intention": "20 days away, Gedser to Åmli",
-   "line": "2025-07-18 11:42+00:00 | at Burfjord, Troms, Norway | location=outdoor, people=none | resolution:500x375",
-   "story_episode": "S005",
-   "story_role": "central",
-   "story_weight": "major",
-   "depicted_moment": "M113:cg",
-   "moment_alternatives": [],
-   "standing": 2
-  },
-  {
-   "favourite": false,
-   "moment": "M116",
-   "taken": "2025-07-18T19:40:00+02:00",
-   "kind": "video",
-   "asset_id": "north-clip-0718-3",
-   "members": [
-    "north-clip-0718-3"
-   ],
-   "video_ids": [
-    "north-clip-0718-3"
-   ],
-   "trim_points": [],
-   "seconds": 4.0,
-   "raw_seconds": 5.0,
-   "residual": 0.504,
-   "motion_assessed": true,
-   "speech_regions": [],
    "event": "E70",
    "anchor": "F59",
    "chapter": 1,
-   "why": "a video",
-   "event_intention": "20 days away, Gedser to Åmli",
-   "line": "2025-07-18 17:40+00:00 | VIDEO 5s raw | activity=sport-active, location=outdoor, people=none | resolution:720x1280 | duration:5.000s | motion:available",
+   "why": "Biertavárri - Birtavarre - Pirttavaara",
+   "event_intention": "20 days away, Gedesby to Harstveit",
+   "line": "2025-07-18 18:11+00:00 | at Biertavárri - Birtavarre - Pirttavaara, Troms, Norway | activity=posing, location=outdoor, people=none | resolution:500x375",
    "story_episode": "S005",
    "story_role": "central",
    "story_weight": "major",
-   "depicted_moment": "M116:cg",
+   "depicted_moment": "M117:cg",
    "moment_alternatives": [
-    "north-0718-0278",
-    "north-0718-0277",
-    "north-0718-0276",
-    "north-0718-0279",
-    "north-0718-0275",
-    "north-0718-0280",
-    "north-0718-0274",
-    "north-0718-0281",
-    "north-0718-0273",
-    "north-0718-0282",
-    "north-0718-0272",
-    "north-0718-0283",
-    "north-0718-0271",
-    "north-0718-0284"
+    "north-0718-0287"
    ],
    "standing": 2,
-   "has_music": false,
-   "start_time": 0.0,
-   "end_time": 4.0
+   "repeats": [],
+   "slot": [
+    "north-0718-0286"
+   ]
   },
   {
    "favourite": true,
@@ -3187,14 +3739,14 @@
    ],
    "video_ids": [],
    "trim_points": [],
-   "seconds": 4.0,
+   "seconds": 3.5,
    "raw_seconds": null,
    "residual": null,
    "event": "E79",
    "anchor": "F68",
    "chapter": 1,
    "why": "Reine · starred",
-   "event_intention": "20 days away, Gedser to Åmli",
+   "event_intention": "20 days away, Gedesby to Harstveit",
    "line": "2025-07-21 12:32+00:00 | at Reine, Nordland, Norway | activity=posing, location=outdoor, people=none | STARRED by the photographer | resolution:1280x854",
    "story_episode": "S005",
    "story_role": "central",
@@ -3204,7 +3756,102 @@
     "north-0721-0338",
     "north-0721-0337"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0721-0339"
+   ]
+  },
+  {
+   "favourite": false,
+   "moment": "M155",
+   "taken": "2025-07-23T09:10:00+02:00",
+   "kind": "video",
+   "asset_id": "north-clip-0723-4",
+   "members": [
+    "north-clip-0723-4"
+   ],
+   "video_ids": [
+    "north-clip-0723-4"
+   ],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": 5.0,
+   "residual": null,
+   "motion_assessed": false,
+   "event": "E89",
+   "anchor": "F72",
+   "chapter": 1,
+   "why": "a video",
+   "event_intention": "20 days away, Gedesby to Harstveit",
+   "line": "2025-07-23 07:10+00:00 | VIDEO 5s raw | activity=posing, children=no, location=outdoor, people=none | resolution:1278x720 | duration:5.000s | motion:available",
+   "story_episode": "S005",
+   "story_role": "central",
+   "story_weight": "major",
+   "depicted_moment": "M155:cg",
+   "moment_alternatives": [
+    "north-0723-0423",
+    "north-0723-0424",
+    "north-0723-0422"
+   ],
+   "standing": 2,
+   "speech_regions": [],
+   "has_music": false,
+   "repeats": [],
+   "slot": [
+    "north-clip-0723-4"
+   ],
+   "start_time": 0.0,
+   "end_time": 3.5
+  },
+  {
+   "favourite": false,
+   "moment": "M195",
+   "taken": "2025-07-27T12:30:00+02:00",
+   "kind": "video",
+   "asset_id": "north-clip-0727-5",
+   "members": [
+    "north-clip-0727-5"
+   ],
+   "video_ids": [
+    "north-clip-0727-5"
+   ],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": 5.0,
+   "residual": null,
+   "motion_assessed": false,
+   "event": "E110",
+   "anchor": "F83",
+   "chapter": 1,
+   "why": "a video · the sharpest of 11",
+   "event_intention": "20 days away, Gedesby to Harstveit",
+   "line": "2025-07-27 10:30+00:00 | VIDEO 5s raw | activity=sightseeing, location=outdoor, people=none | resolution:720x1280 | duration:5.000s | motion:available",
+   "story_episode": "S005",
+   "story_role": "central",
+   "story_weight": "major",
+   "depicted_moment": "M195:cg",
+   "moment_alternatives": [
+    "north-0727-0681",
+    "north-0727-0683",
+    "north-0727-0684",
+    "north-0727-0679",
+    "north-0727-0685",
+    "north-0727-0686",
+    "north-0727-0677",
+    "north-0727-0687",
+    "north-0727-0680",
+    "north-0727-0678"
+   ],
+   "standing": 2,
+   "speech_regions": [],
+   "has_music": false,
+   "repeats": [],
+   "slot": [
+    "north-clip-0727-5"
+   ],
+   "start_time": 0.0,
+   "end_time": 3.5
   },
   {
    "favourite": false,
@@ -3224,26 +3871,35 @@
    "anchor": "F96",
    "chapter": 1,
    "why": "a photo",
-   "event_intention": "20 days away, Gedser to Åmli",
+   "event_intention": "20 days away, Gedesby to Harstveit",
    "line": "2025-07-31 08:21+00:00 | activity=sightseeing, location=outdoor, people=none | resolution:500x334",
    "story_episode": "S005",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M222:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "north-0731-1002"
+   ]
   }
  ],
  "locations": {
+  "home-0703-duden-01": {
+   "latitude": 50.815163,
+   "longitude": 4.326532,
+   "location_name": "Forest - Vorst"
+  },
+  "home-0703-duden-10": {
+   "latitude": 50.81937,
+   "longitude": 4.333616,
+   "location_name": "Forest - Vorst"
+  },
   "birthday-cake": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
-  },
-  "birthday-cupcakes-2": {
-   "latitude": 50.8417,
-   "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   },
   "forest-0706-tervuren-04": {
    "latitude": 50.826378,
@@ -3260,15 +3916,20 @@
    "longitude": 4.325713,
    "location_name": "Jette"
   },
+  "live-quiet-sunrise": {
+   "latitude": 50.841377,
+   "longitude": 4.411663,
+   "location_name": "Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe"
+  },
   "north-0716-0196": {
    "latitude": 71.160256,
    "longitude": 25.786572,
-   "location_name": "Honningsvåg"
+   "location_name": "Nordkapp"
   },
-  "north-0718-0252": {
-   "latitude": 70.083139,
-   "longitude": 22.008311,
-   "location_name": "Burfjord"
+  "north-0718-0286": {
+   "latitude": 69.48185,
+   "longitude": 20.858194,
+   "location_name": "Biertavárri - Birtavarre - Pirttavaara"
   },
   "north-0721-0339": {
    "latitude": 67.934527,
@@ -3276,7 +3937,47 @@
    "location_name": "Reine"
   }
  },
- "cut_carriers": [],
+ "cut_carriers": [
+  {
+   "favourite": false,
+   "moment": "M060",
+   "taken": "2025-07-10T17:36:00+02:00",
+   "kind": "still",
+   "asset_id": "cast-0710-charlie-and-robin-looking-up",
+   "members": [
+    "cast-0710-charlie-and-robin-looking-up"
+   ],
+   "video_ids": [],
+   "trim_points": [],
+   "seconds": 3.5,
+   "raw_seconds": null,
+   "residual": null,
+   "event": "E31",
+   "anchor": "F25",
+   "chapter": 5,
+   "why": "Charlie and Robin · the only one with both",
+   "event_intention": "Ordinary days at home: Woluwe-Saint-Lambert - Sint-Lambrechts-Woluwe, Laeken - Laken, Saint-Josse-ten-Noode - Sint-Joost-ten-Node and 2 more places",
+   "line": "2025-07-10 15:36+00:00 | with Charlie (partner of library owner; aged 38); Robin (library owner (confirmed); aged 38) | subject-framing:2 (7.89% of the frame, at the frame's edge, the largest face) | activity=posing, children=yes, location=indoor, people=two | BLOWN OUT | resolution:500x333",
+   "story_episode": "S004",
+   "story_role": "supporting",
+   "story_weight": "minor",
+   "depicted_moment": "M060:cg",
+   "moment_alternatives": [
+    "home-0710-sofa",
+    "cast-0710-kit-grinning",
+    "cast-0710-robin-holding-the-baby-up",
+    "cast-0710-charlie-among-the-seed-heads",
+    "cast-0710-charlie-at-the-edge-of-the-w"
+   ],
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "cast-0710-charlie-and-robin-looking-up"
+   ],
+   "reason": "The model polish took it out",
+   "review_stage": "thin-polish"
+  }
+ ],
  "review": {
   "per_event": [],
   "cuts_order1": 0,
@@ -3305,8 +4006,8 @@
  "assembly_repair": {
   "status": "not_run",
   "asked": false,
-  "input_carriers": 15,
-  "output_carriers": 15,
+  "input_carriers": 20,
+  "output_carriers": 20,
   "shortfall_explanation": "",
   "examined": 0,
   "added": [],
@@ -3318,12 +4019,12 @@
  },
  "selection_stages": {
   "funded_picture_requests": 0,
-  "after_funded_acquisition": 15,
-  "before_shareability": 15,
-  "after_shareability": 15,
-  "before_picture_review": 15,
-  "after_final_duplicate_review": 15,
-  "after_unvouched_filler": 15
+  "after_funded_acquisition": 20,
+  "before_shareability": 20,
+  "after_shareability": 20,
+  "before_picture_review": 20,
+  "after_final_duplicate_review": 20,
+  "after_unvouched_filler": 20
  },
  "prior_plan": null,
  "review_proposed_assets": [],
@@ -3339,126 +4040,270 @@
   "events_ok": true
  },
  "reservoir_beats": [],
- "content_seconds": 55.0,
+ "content_seconds": 70.5,
  "llm_metrics": {
-  "llm_calls": 0,
+  "llm_calls": 40,
   "llm_cache_hits": 0,
-  "llm_prompt_tokens": 0,
-  "llm_cached_prompt_tokens": 0,
-  "llm_completion_tokens": 0,
+  "llm_prompt_tokens": 34509,
+  "llm_cached_prompt_tokens": 2873,
+  "llm_completion_tokens": 2465,
   "llm_truncated": 0,
-  "llm_wall_seconds": 0.0
+  "llm_wall_seconds": 66.229
  },
- "calls": [],
- "calls_by_stage": {},
+ "calls": [
+  {
+   "stage": "period-thesis",
+   "wall_seconds": 0.895,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete final JSON payload",
+   "json_fields": [
+    "thesis"
+   ]
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 1.353,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-hashed",
+   "wall_seconds": 2.014,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 1.557,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-hashed",
+   "wall_seconds": 1.192,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "story-pick-S004-R001-source",
+   "wall_seconds": 0.758,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 1.531,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  }
+ ],
+ "calls_by_stage": {
+  "period-thesis": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 0.895
+  },
+  "thesis-fit": {
+   "asked": 5,
+   "cache_hits": 0,
+   "wall_seconds": 7.647
+  },
+  "story-pick": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 0.758
+  }
+ },
  "pixels_seen_by_text_model": false,
  "episode_reading_health": {
   "status": "complete",
   "unavailable_episodes": 0,
+  "remembered_refusals": 0,
   "episodes": [
    {
-    "group_id": "episode-v1-012d8821a16594460c6761f5972f8f2a7b20f2eb3121372f5566df3b1c1cf1a2",
+    "group_id": "episode-v1-6fea7fb85404bf37475dfb164dbd6bd24401f425b1cc605003dd9d127a319f4b",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-31a748e7d736bdaf3b1cf7e56dc85aac1b6c1a175ab2b5a4ba51167300b37464",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-7dfb9058913b5e0dc5612770eeb88184c5be7eb84cf1a2b5fd56e7c071a69dd9",
+    "group_id": "episode-v1-2eda56e280c0eb4f4da181ba3733b79a8c584c613cff5f201669fcf2fa565522",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-154fbfe4c9ddcc7e4f939c3c615bd8f7d61208c15e8a0f3e5c254145344d161d",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-cecf0aefe74bbf6e4c0098559e9f4dc7ab60df1d4122cf60e7f2adf3809ad6c4",
+    "group_id": "episode-v1-c961bb7e63fe152e0c83e2eb4fc9f497bf122a74666bf805f3fdd5ea00902c52",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-16137c40339e6d8e2e159399aba58d1f8fa4a969524824754988dee638f5c60c",
+    "group_id": "episode-v1-4f29c01238f1d70a0e48836aceebee43a015f4f883968b58a814cd0d429f597c",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-f5d67029149458354e43e065da44dc6f97d727a35f0fc7265ee5e8113099bce4",
+    "group_id": "episode-v1-dc974b4a4d4b3a9fa6df824c605dcc0f303dacf4b7800c983df6e89bc70f63fc",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-e8cf89eddce1d0a10fcfdcf7d2c3ea10a3355ecabcbb290ed925949031d3b4a0",
+    "group_id": "episode-v1-28d6f408449c947634121b8413ca484f611a5754397db6deba2b4b9bc90cfd51",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-584c9ab4dd777bb265094d65552b276c482f5190278c7ce0c027758b717bc3b9",
+    "group_id": "episode-v1-3ca35370b8352abd467636e22ed31332608f94b6f460be042d0535572e8ba41b",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-de261cd7737415c7cccdefceb4f4115823f5367eeb28b72723aa28dd74703665",
+    "group_id": "episode-v1-b647d4c70d7ae73a2bcdfe3f7a64d03bf15a2bf2fcc994e994ec936ee395db59",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-51ede178c0ee489824c8fbda5f84e636864d59c94ec5c541e91bd7b1462b23ae",
+    "group_id": "episode-v1-2d1d1a80b0125cab36ee61d19395c1786fbdcccd3e61dd529782b3feb023854a",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-23dc4cc0cd16ea82ac5437c3cc021727333bd753f0d3ff5a3a9bf414179fbad3",
+    "group_id": "episode-v1-9410dd7f31fd5e129126df8942e7d36aae45304bb6caa59195d89f8f10707d59",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-19531b8b8a3b28d5efbfc4bb6293bade73ab4bb3a2c5945c93e19b3f8694b3a1",
+    "group_id": "episode-v1-8d01c236e8e1f14498b6b3b518efa71c0079d7cb8c8f1421e8861fff371497b6",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-9721f1b62b4df5e2b2fbc6a62194255604808b62767d00cf970ce615220f0d9e",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-3357e391ab300d517a2d20be62b8945b4a9f094fda9edf4ceabadc16f8026015",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-e7139f8f5ab59f6727f6bbf4eedbc9247af2cf60047ada150a2867a069883e49",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-697075f61bd192102f990fbf823f4a7258b4a778e121447da0ff73d58c438270",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-998466eb89728b41402c7f6553f8728d67ad8f8918cba2ebbfd0b20a5ea5156d",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
+   },
+   {
+    "group_id": "episode-v1-7186af499ee7c04f0e5088842ea3bfc023a81365f937c96667e2669ce3471a24",
+    "producer_key": "",
+    "evidence_key": "",
+    "status": "read",
+    "reason": null,
+    "cache_hit": false,
+    "remembered_refusal": false
    }
   ]
  }

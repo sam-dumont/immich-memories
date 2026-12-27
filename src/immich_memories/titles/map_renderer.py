@@ -11,9 +11,10 @@ import logging
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
-from staticmap import CircleMarker, StaticMap
+from staticmap import CircleMarker
 
 from immich_memories.titles.line_breaking import wrap_lines
+from immich_memories.titles.map_tiles import CachedStaticMap, tile_cache
 from immich_memories.titles.text_layout import shrink_to_width
 
 logger = logging.getLogger(__name__)
@@ -96,10 +97,10 @@ def _render_base_map(
     width: int,
     height: int,
     map_style: str = DEFAULT_MAP_STYLE,
-) -> tuple[Image.Image, StaticMap | None]:
-    """Render map tiles with big location pins. Returns (image, StaticMap)."""
+) -> tuple[Image.Image, CachedStaticMap | None]:
+    """Render map tiles with big location pins. Returns (image, map)."""
     url_template = MAP_STYLES.get(map_style, MAP_STYLES[DEFAULT_MAP_STYLE])
-    m = StaticMap(width, height, url_template=url_template)
+    m = CachedStaticMap(width, height, url_template=url_template)
 
     for lat, lon in locations:
         m.add_marker(CircleMarker((lon, lat), _PIN_OUTLINE_COLOR, _PIN_OUTLINE_SIZE))
@@ -111,6 +112,9 @@ def _render_base_map(
         logger.warning("Map tile fetch failed, using solid background: %s", e)
         image = Image.new("RGB", (width, height), color=(40, 50, 60))
         return image, None
+    finally:
+        # A host that failed this card is asked again for the next one.
+        tile_cache.release()
 
     if image.size != (width, height):
         image = image.resize((width, height))
@@ -122,7 +126,7 @@ def _draw_pin_labels(
     image: Image.Image,
     locations: list[tuple[float, float]],
     names: list[str],
-    sm: StaticMap,
+    sm: CachedStaticMap,
 ) -> None:
     """Draw city name labels next to each pin, blended with the map."""
     if not locations or not names:
@@ -148,7 +152,7 @@ def _draw_pin_labels(
     image.paste(composited.convert("RGB"))
 
 
-def _geo_to_pixel(lat: float, lon: float, sm: StaticMap) -> tuple[int, int]:
+def _geo_to_pixel(lat: float, lon: float, sm: CachedStaticMap) -> tuple[int, int]:
     """Convert (lat, lon) to pixel coordinates using staticmap internals."""
     from staticmap.staticmap import _lat_to_y, _lon_to_x
 

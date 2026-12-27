@@ -1,6 +1,6 @@
 {
- "title": "Kit and Robin in 2025",
- "title_source": "model",
+ "title": "Robin & Kit \u00b7 2025",
+ "title_source": "fallback",
  "memory_type": "multi_person",
  "arguments": [
   "--memory-type",
@@ -12,5 +12,5 @@
   "--year",
   "2025"
  ],
- "seconds": 20
+ "seconds": 109
 }

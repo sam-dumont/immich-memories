@@ -1,25 +1,25 @@
 {
  "render_timing": {
   "policy": {
-   "target_seconds": 45.0,
+   "target_seconds": 40.0,
    "memory_type": "special_day",
-   "title_settings_json": "{\"divider_mode\":\"none\",\"enabled\":true,\"ending_duration\":7.0,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
+   "title_settings_json": "{\"divider_mode\":\"none\",\"enabled\":true,\"ending_duration\":2.5,\"month_divider_duration\":2.0,\"month_divider_threshold\":2,\"show_location_cards\":true,\"show_month_dividers\":false,\"title_duration\":3.5}",
    "transition": "smart",
    "transition_duration": 0.5,
    "version": "editorial-timing-overlap-v2"
   },
   "timeline": {
-   "target_duration": 45.0,
-   "content_budget": 38.1,
-   "title_budget": 9.0,
+   "target_duration": 40.0,
+   "content_budget": 36.0,
+   "title_budget": 6.0,
    "title_duration": 3.5,
-   "ending_duration": 5.5,
+   "ending_duration": 2.5,
    "divider_duration": 2.0,
    "max_dividers": 0,
    "divider_policy": "capped",
    "eligible_dividers": 0,
    "soft_max_duration": null,
-   "transition_budget": 2.0999999999999996,
+   "transition_budget": 2.0,
    "divider_month_keys": null
   },
   "source_ids": [
@@ -29,12 +29,13 @@
    "birthday-stairs",
    "birthday-sofa-film"
   ],
-  "sha256": "66865d393946085938fa476a9b8d60e1f61edafece19bc3a6887bbbcb9bae9ac"
+  "sha256": "ce9ca9e5520bb8ebc5f4a0e2d2d622ad2e767e15bc0188a10d1e20e7ae5598d2"
  },
+ "orientation": "landscape",
  "story": {
   "version": "story-first-selection-v7-prepared-candidates",
   "slots": 10,
-  "thesis": "Kit's birthday",
+  "thesis": "",
   "priorities": [],
   "episodes": [
    {
@@ -76,7 +77,7 @@
      "2025-07-05"
     ],
     "places": [
-     "Ixelles"
+     "Pentagon"
     ],
     "trip": null
    }
@@ -95,16 +96,16 @@
   "birthday-kitchen": "it does not stand on its own as a picture of its story",
   "birthday-decorating": "it does not stand on its own as a picture of its story",
   "birthday-cupcakes-1": "it does not stand on its own as a picture of its story",
-  "birthday-dancing": "it is not its own shot: a moment earns one shot for every 5 distinct pictures, or one every five minutes"
+  "birthday-dancing": "it repeats a picture already in the cut"
  },
  "period_evidence": [],
- "content_cap_seconds": 38.1,
+ "content_cap_seconds": 36.0,
  "duration_realization": {
-  "requested_seconds": 45.0,
-  "content_budget_seconds": 38.1,
+  "requested_seconds": 40.0,
+  "content_budget_seconds": 36.0,
   "selected_content_seconds": 20.5,
-  "shortfall_seconds": 17.6,
-  "near_target_tolerance_seconds": 5.71,
+  "shortfall_seconds": 15.5,
+  "near_target_tolerance_seconds": 5.4,
   "accepted_shortfall_fraction": 0.15,
   "requested_picture_slots": 9,
   "status": "editorial_shortfall"
@@ -150,13 +151,14 @@
   "status": "complete"
  },
  "thumbnail_metrics": {
-  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.0.0-numpy-2.4.2",
+  "method": "thumbnail-ahash-v1-bgr-gray-area-opencv-5.1.0-numpy-2.4.6",
   "hash_size": 8,
-  "requests": 19,
-  "cache_hits": 19,
+  "requests": 24,
+  "cache_hits": 24,
+  "memory_hits": 24,
   "hashes_computed": 0,
   "unavailable": 0,
-  "preview_bytes": 2742579,
+  "preview_bytes": 3501378,
   "wall_seconds": 0.003,
   "preview_acquisition": {
    "fetch_attempts": 0,
@@ -197,58 +199,93 @@
   "check_policy": "all-captioned-carrier-members-v1",
   "verdicts": {
    "birthday-cake": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-cupcakes-2": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-superheroes": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-stairs": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.002"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.002",
+    "finding": "none",
     "evidence_key": ""
    },
    "birthday-sofa-film": {
-    "policy": "audience-rules-v1-detector-heads-and-flags",
-    "verdict": "family_only",
+    "policy": "audience-evidence-v17-every-finding-needs-its-activity",
+    "verdict": "share",
     "parsed": true,
     "missing_members": [],
-    "activity": null,
+    "activity": {
+     "scope": "activity-content",
+     "parsed": true,
+     "finding": "none",
+     "verdict": "share",
+     "why": "laya hold p=0.000"
+    },
     "exposure": null,
-    "finding": "unread_private_activity",
-    "why": "no detector head objected, but no description was read to clear it",
+    "activity_asked_in_batch": true,
+    "why": "laya hold p=0.000",
+    "finding": "none",
     "evidence_key": ""
    }
   },
@@ -257,6 +294,7 @@
   "anchors_without_shareable_picture": [],
   "judgment_requests": 0
  },
+ "softness": {},
  "carrier_source_exclusions": {
   "policy": "screen-document-carrier-v1",
   "sources": {},
@@ -265,27 +303,27 @@
  "lineage": {
   "episode_readings": [
    {
-    "group_id": "episode-v1-d1c836f88b17e85b81a41da1a57250d97e7e333e39bde2aa992a49ea7625c7b3",
+    "group_id": "episode-v1-935aaffcd40edd6ceebd0dc6aff5d9f31f8cefc390bb35fa4b68b1df55c3aec8",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-012d8821a16594460c6761f5972f8f2a7b20f2eb3121372f5566df3b1c1cf1a2",
+    "group_id": "episode-v1-2eda56e280c0eb4f4da181ba3733b79a8c584c613cff5f201669fcf2fa565522",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": ""
    },
    {
-    "group_id": "episode-v1-3893f179d587c69db15571b476fa6ebb6b1b673c486de5bafaa216cb30d0cc95",
+    "group_id": "episode-v1-e5b3e9060fa4e6b67b1ad60bc2e5b18eecd0277d054616a5d6b3524fa42e04a6",
     "producer_key": "",
     "evidence_key": ""
    }
   ],
-  "eligible_ids_sha256": "ed933a8b712c7ae1a28d6829c7697a4ef7c4977e294f2ea3096e5591785105d5",
+  "eligible_ids_sha256": "9d9e2e408bdea4d50d830bc4487296ae6fa8042c394ed9bfccd3092884b0fb6d",
   "sources": "conserved production workprint, no refetch",
   "render_policy": {
    "allow_live_motion": true
@@ -297,9 +335,9 @@
   "F03": 0
  },
  "worthy_reasons": {
-  "F01": "Ixelles",
-  "F02": "Ixelles",
-  "F03": "Ixelles"
+  "F01": "Pentagon",
+  "F02": "Pentagon",
+  "F03": "Pentagon"
  },
  "beats": [
   "Kit's birthday"
@@ -313,15 +351,15 @@
   ],
   "memory_worthy": {},
   "synthesis": {
-   "thesis": "Kit's birthday"
+   "thesis": ""
   }
  },
  "status": "selection-awaiting-owner-review-not-rendered",
  "intent_report": {
   "status": "ok",
-  "requested_seconds": 45.0,
+  "requested_seconds": 40.0,
   "usable_seconds": 20.5,
-  "shortfall_seconds": 24.5,
+  "shortfall_seconds": 19.5,
   "reason": null,
   "coverage": {
    "scope": 5
@@ -341,10 +379,10 @@
    "2025-07-05"
   ]
  },
- "target_seconds": 45.0,
+ "target_seconds": 40.0,
  "slots_total": 9,
- "cap_per_anchor": 11,
- "wall_sha256": "3bcbf5a1dada234ec72886f0492115b5ff3c068a407c8cdbbb7c588a45434e46",
+ "cap_per_anchor": 10,
+ "wall_sha256": "8fd051f15ff24b1bc71635e96f049aa16532bfe97a57c4b797b69d606313e227",
  "families": {
   "rule": {
    "same_day": true,
@@ -405,16 +443,20 @@
    "event": "E02",
    "anchor": "F02",
    "chapter": 1,
-   "why": "Ixelles · starred",
+   "why": "Pentagon · starred",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 05:12+00:00 | at Ixelles, Brussels Capital, Belgium | activity=celebration, frame=lone_everyday_object, location=indoor, people=none | STARRED by the photographer | resolution:1280x853",
+   "line": "2025-07-05 05:12+00:00 | at Pentagon, Brussels Capital, Belgium | activity=celebration, frame=lone_everyday_object, location=indoor, people=none | STARRED by the photographer | resolution:1280x853",
    "story_episode": "S001",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M002:cg",
    "moment_alternatives": [],
    "standing": 2,
-   "notable_record": "Cake with number 1 on top"
+   "repeats": [],
+   "slot": [
+    "birthday-cake"
+   ],
+   "notable_record": "Celebration"
   },
   {
    "favourite": false,
@@ -433,15 +475,20 @@
    "event": "E02",
    "anchor": "F02",
    "chapter": 1,
-   "why": "Ixelles",
+   "why": "Pentagon",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 06:27+00:00 | at Ixelles, Brussels Capital, Belgium | activity=eating-drinking, location=indoor, people=none | resolution:500x333",
+   "line": "2025-07-05 06:27+00:00 | at Pentagon, Brussels Capital, Belgium | activity=eating-drinking, location=indoor, people=none | resolution:500x333",
    "story_episode": "S001",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M005:cg",
    "moment_alternatives": [],
-   "standing": 1
+   "standing": 1,
+   "repeats": [],
+   "slot": [
+    "birthday-cupcakes-2"
+   ],
+   "notable_record": "Happy Birthday Party Cake"
   },
   {
    "favourite": false,
@@ -468,7 +515,11 @@
    "story_weight": "major",
    "depicted_moment": "M006:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-superheroes"
+   ]
   },
   {
    "favourite": false,
@@ -487,15 +538,19 @@
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
-   "why": "Kit at Ixelles",
+   "why": "Kit at Pentagon",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 14:51+00:00 | at Ixelles, Brussels Capital, Belgium | with Kit (child of library owner; aged 5) | subject-framing:3 (0.24% of the frame, inside the frame, the largest face) | activity=posing, children=yes, location=indoor, people=small-group | resolution:1280x852",
+   "line": "2025-07-05 14:51+00:00 | at Pentagon, Brussels Capital, Belgium | with Kit (child of library owner; aged 5) | subject-framing:3 (0.24% of the frame, inside the frame, the largest face) | activity=posing, children=yes, location=indoor, people=small-group | resolution:1280x852",
    "story_episode": "S001",
    "story_role": "central",
    "story_weight": "major",
    "depicted_moment": "M007:cg",
    "moment_alternatives": [],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-stairs"
+   ]
   },
   {
    "favourite": false,
@@ -514,9 +569,9 @@
    "event": "E03",
    "anchor": "F03",
    "chapter": 1,
-   "why": "Charlie, Kit and Robin at Ixelles · the only one with a person",
+   "why": "Charlie, Kit and Robin at Pentagon · the only one with a person",
    "event_intention": "Kit turns five",
-   "line": "2025-07-05 17:25+00:00 | at Ixelles, Brussels Capital, Belgium | with Charlie (partner of library owner; aged 38); Kit (child of library owner; aged 5); Robin (library owner (confirmed); aged 38) | subject-framing:3 (0.90% of the frame, inside the frame, the largest face) | children=yes, location=indoor, people=small-group | resolution:1280x853",
+   "line": "2025-07-05 17:25+00:00 | at Pentagon, Brussels Capital, Belgium | with Charlie (partner of library owner; aged 38); Kit (child of library owner; aged 5); Robin (library owner (confirmed); aged 38) | subject-framing:3 (0.90% of the frame, inside the frame, the largest face) | children=yes, location=indoor, people=small-group | resolution:1280x853",
    "story_episode": "S001",
    "story_role": "central",
    "story_weight": "major",
@@ -524,29 +579,33 @@
    "moment_alternatives": [
     "birthday-dancing"
    ],
-   "standing": 2
+   "standing": 2,
+   "repeats": [],
+   "slot": [
+    "birthday-sofa-film"
+   ]
   }
  ],
  "locations": {
   "birthday-cake": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   },
   "birthday-cupcakes-2": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   },
   "birthday-stairs": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   },
   "birthday-sofa-film": {
    "latitude": 50.8417,
    "longitude": 4.3624,
-   "location_name": "Ixelles"
+   "location_name": "Pentagon"
   }
  },
  "cut_carriers": [],
@@ -614,44 +673,79 @@
  "reservoir_beats": [],
  "content_seconds": 20.5,
  "llm_metrics": {
-  "llm_calls": 0,
+  "llm_calls": 6,
   "llm_cache_hits": 0,
-  "llm_prompt_tokens": 0,
-  "llm_cached_prompt_tokens": 0,
-  "llm_completion_tokens": 0,
+  "llm_prompt_tokens": 3694,
+  "llm_cached_prompt_tokens": 60,
+  "llm_completion_tokens": 467,
   "llm_truncated": 0,
-  "llm_wall_seconds": 0.0
+  "llm_wall_seconds": 10.31
  },
- "calls": [],
- "calls_by_stage": {},
+ "calls": [
+  {
+   "stage": "period-thesis",
+   "wall_seconds": 0.5,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete final JSON payload",
+   "json_fields": [
+    "thesis"
+   ]
+  },
+  {
+   "stage": "thesis-fit-1-source",
+   "wall_seconds": 0.839,
+   "warning": null,
+   "cache_hit": false,
+   "judgment_key": "",
+   "response_contract": "complete transport"
+  }
+ ],
+ "calls_by_stage": {
+  "period-thesis": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 0.5
+  },
+  "thesis-fit": {
+   "asked": 1,
+   "cache_hits": 0,
+   "wall_seconds": 0.839
+  }
+ },
  "pixels_seen_by_text_model": false,
  "episode_reading_health": {
   "status": "complete",
   "unavailable_episodes": 0,
+  "remembered_refusals": 0,
   "episodes": [
    {
-    "group_id": "episode-v1-012d8821a16594460c6761f5972f8f2a7b20f2eb3121372f5566df3b1c1cf1a2",
+    "group_id": "episode-v1-2eda56e280c0eb4f4da181ba3733b79a8c584c613cff5f201669fcf2fa565522",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-80990b55610358739c34deac0c2b6dd4b08757959db9d867652ccf4718d73d64",
+    "group_id": "episode-v1-e97423f6ad1db8faefa1808ee334d85d2a5988897d0ea46a289df3137dc75ccb",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    },
    {
-    "group_id": "episode-v1-3893f179d587c69db15571b476fa6ebb6b1b673c486de5bafaa216cb30d0cc95",
+    "group_id": "episode-v1-e5b3e9060fa4e6b67b1ad60bc2e5b18eecd0277d054616a5d6b3524fa42e04a6",
     "producer_key": "",
     "evidence_key": "",
     "status": "read",
     "reason": null,
-    "cache_hit": true
+    "cache_hit": false,
+    "remembered_refusal": false
    }
   ]
  }

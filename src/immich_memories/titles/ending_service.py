@@ -25,9 +25,14 @@ from .styles import TitleStyle
 logger = logging.getLogger(__name__)
 
 # The blur runs on a copy this many times smaller: it holds no detail to lose.
-_BLUR_DOWNSCALE = 8
+BLUR_DOWNSCALE = 8
 # The GPU renderer's blur: a radius of a tenth of the height, three sigmas wide.
 BLUR_RADIUS_SHARE = 0.10
+
+
+def blur_sigma(height: int) -> float:
+    """The GPU renderer's blur for this height, on the copy that is `BLUR_DOWNSCALE` smaller."""
+    return max(1, int(height * BLUR_RADIUS_SHARE)) / 3 / BLUR_DOWNSCALE
 
 
 def _moving_picture(borrowed: float, duration: float) -> str:
@@ -91,8 +96,8 @@ class EndingService:
         neutral = 512
         if not ten_bit:
             luma, neutral = luma // 4, neutral // 4
-        sigma = max(1, int(height * BLUR_RADIUS_SHARE)) / 3 / _BLUR_DOWNSCALE
-        small = (max(2, width // _BLUR_DOWNSCALE), max(2, height // _BLUR_DOWNSCALE))
+        sigma = blur_sigma(height)
+        small = (max(2, width // BLUR_DOWNSCALE), max(2, height // BLUR_DOWNSCALE))
         output_path.parent.mkdir(parents=True, exist_ok=True)
         size = (width, height)
         # WHY every stream carries the film's tags: scale converts between two that differ,

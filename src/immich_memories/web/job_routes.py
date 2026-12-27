@@ -35,7 +35,7 @@ from immich_memories.operations.run_index import attempt_dir_for_run, run_id_for
 from immich_memories.progress_text import Stage, heading, words
 from immich_memories.tracking import RunDatabase
 from immich_memories.tracking.phase_forecast import forecast_at
-from immich_memories.web.brief import CutBrief
+from immich_memories.web.brief import CutBrief, asked_sentence
 from immich_memories.web.dependencies import current_config
 from immich_memories.web.empty_cut import empty_cut_of, unfinished_period_of
 from immich_memories.web.film_downloads import (
@@ -323,6 +323,7 @@ class ShownCommand(BaseModel):
 @router.post("/cuts/command", response_model=ShownCommand)
 def cut_command(brief: CutBrief) -> ShownCommand:
     """The command this brief stands for, as the page offers it to copy."""
+    brief.refuse_empty_ask()
     return ShownCommand(command=brief.shown_command())
 
 
@@ -331,6 +332,7 @@ def _start_cut(
 ) -> JobView | JSONResponse:
     from uuid import uuid4
 
+    brief.refuse_empty_ask()
     job_id = uuid4().hex
     output = config.cache.cache_path / "web-jobs" / f"web-{job_id}.mp4"
     # `--ask`'s own progress file, in the progress folder beside --output (never among the
@@ -391,7 +393,7 @@ def ask_availability(config: Annotated[Config, Depends(current_config)]) -> AskA
 
 
 class AskRequest(BaseModel):
-    sentence: str = Field(min_length=1, max_length=500)
+    sentence: str = Field(max_length=500)
     # The accounts the page has chosen (`CutBrief.accounts`): a preview must scope its pool
     # the same way the film it is previewing will (#2044), or the preview can show pictures
     # the eventual film's own accounts would never have counted.
@@ -413,9 +415,7 @@ def start_ask_preview(
 
     if config.tier != "full":
         raise HTTPException(422, _NEEDS_MODEL_TIER)
-    sentence = request.sentence.strip()
-    if not sentence:
-        raise HTTPException(422, "Describe the film you want.")
+    sentence = asked_sentence(request.sentence)
     job_id = uuid4().hex
     trace_file = runner.progress_path(job_id)
     config_flag = config_flag_path()

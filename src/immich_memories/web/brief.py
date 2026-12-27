@@ -12,6 +12,7 @@ from datetime import date
 from pathlib import Path
 from typing import Literal
 
+from fastapi import HTTPException
 from pydantic import BaseModel
 
 _VALUED = (
@@ -40,6 +41,16 @@ _VALUED = (
     "ask",
 )
 _REPEATED = (("person", "--person"), ("include_asset", "--include"), ("exclude_asset", "--exclude"))
+
+
+def asked_sentence(typed: str) -> str:
+    """The sentence as the CLI will read it; one with no words is refused with a 422."""
+    from immich_memories.free_text.request_text import EmptyRequest, request_text
+
+    try:
+        return request_text(typed)
+    except EmptyRequest as error:
+        raise HTTPException(422, str(error)) from error
 
 
 class CutBrief(BaseModel):
@@ -81,6 +92,11 @@ class CutBrief(BaseModel):
     exclude_asset: list[str] = []
     # A film in a sentence (`--ask`): the whole scope, so it comes with no scope field.
     ask: str | None = None
+
+    def refuse_empty_ask(self) -> None:
+        """Refuse an `ask` with no words before a job starts: it would film the whole library."""
+        if self.ask is not None:
+            asked_sentence(self.ask)
 
     def flags(self) -> list[str]:
         """This brief's `generate` flags, one per filled field; a preview reuses them (#2044)."""

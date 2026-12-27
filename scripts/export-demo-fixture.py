@@ -20,7 +20,6 @@ cannot be told its shape in a constant: a re-cut moves every one of them.
 from __future__ import annotations
 
 import json
-import re
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -31,7 +30,7 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tests.e2e import fake_editorial  # noqa: E402
-from tests.e2e.fake_immich import ALBUMS, TIMELINE_ASSETS  # noqa: E402
+from tests.e2e.fake_immich import TIMELINE_ASSETS  # noqa: E402
 from tests.e2e.fake_library import (  # noqa: E402
     BY_ID,
     CARRIERS,
@@ -76,11 +75,6 @@ _UNRECORDED = "not in the recorded cut"
 ALTERNATIVES_PER_SHOT = 3
 WEIGHT_RANK = {"dominant": 0, "major": 1, "minor": 2, "glimpse": 3}
 
-# How often the film is sampled when looking for the end of its pictures. The
-# ending card is several seconds long, so twice a second is far finer than the
-# answer needs and still one decode of the file.
-FILM_SAMPLE_FPS = 2
-
 
 def _still(picture) -> str:
     """The picture the demo draws for this one: a clip is drawn as a frame from it.
@@ -104,28 +98,6 @@ def _still(picture) -> str:
     return f"library/{poster}"
 
 
-def _suggestion_facts() -> dict[str, object]:
-    """What `auto suggest` counts on the fake Immich: the album's own row, and Kit's July days.
-
-    The album detector reads Immich's `assetCount` and its first and last day; the person
-    detector counts the person's pictures per local day (`material.person_days_in`).
-    """
-    album = ALBUMS[0]
-    kit_days: dict[str, int] = {}
-    for asset in TIMELINE_ASSETS:
-        day = asset["localDateTime"][:10]
-        if day[:7] == f"{YEAR}-{MONTH:02d}" and "person-kit" in {p["id"] for p in asset["people"]}:
-            kit_days[day] = kit_days.get(day, 0) + 1
-    return {
-        "album_name": album["albumName"],
-        "album_pictures": album["assetCount"],
-        "album_first": album["startDate"][:10],
-        "album_last": album["endDate"][:10],
-        "kit_pictures": sum(kit_days.values()),
-        "kit_days": len(kit_days),
-    }
-
-
 def _taken_label(taken_at: str) -> str:
     return f"{MONTHS[int(taken_at[5:7]) - 1]} {taken_at[8:10]} {taken_at[11:16]}"
 
@@ -140,6 +112,7 @@ class Cut:
     story_of: dict[str, str]  # asset id -> story title
     reason_of: dict[str, str]  # asset id -> why it is in the cut
     alternatives: dict[str, list[str]]  # asset id -> other pictures of its moment
+    own_seconds: dict[str, float]  # asset id -> the length the cut gave it, joins and pairs aside
     stories: list[dict]
     board: Storyboard
     left_out: dict[str, str]  # asset id -> why the run left it out
@@ -182,6 +155,7 @@ def _scripted_cut() -> Cut:
         story_of={p.asset_id: STORY_OF[p.asset_id].title for p in CARRIERS},
         reason_of={p.asset_id: p.caption for p in CARRIERS},
         alternatives={p.asset_id: fake_editorial._siblings(p) for p in CARRIERS},
+        own_seconds={p.asset_id: p.seconds for p in CARRIERS},
         stories=[
             {"title": story.title, "weight": story.weight, "purpose": story.purpose}
             for story in STORIES
@@ -228,6 +202,7 @@ def _recorded_cut(recorded: dict) -> Cut:
             ]
             for c in carriers
         },
+        own_seconds={c["asset_id"]: c["seconds"] for c in carriers},
         stories=[
             {"title": e["title"], "weight": e["weight"], "purpose": e["purpose"]} for e in stories
         ],
@@ -251,44 +226,8 @@ def _outcome(picture, cut: Cut, timecodes: dict[str, str]) -> str:
     return f"Left out at {stage_words(DROP_STAGE)}: {reason}"
 
 
-def _edge_energy() -> list[tuple[float, float]]:
-    """Per-sample sharpness of the film, as (seconds, energy).
-
-    `edgedetect` reads a flat 0 on the film's blurred ending card and 8 to 12 on
-    a photograph, which is what makes the end of the pictures findable rather
-    than guessable.
-    """
-    probe = subprocess.run(  # noqa: S603
-        [
-            "ffmpeg",
-            "-nostdin",
-            "-v",
-            "error",
-            "-i",
-            str(FILM),
-            "-vf",
-            f"fps={FILM_SAMPLE_FPS},edgedetect=mode=wires,signalstats,"
-            "metadata=print:key=lavfi.signalstats.YAVG:file=-",
-            "-f",
-            "null",
-            "-",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
-    samples = re.findall(r"pts_time:([0-9.]+)\s*\nlavfi\.signalstats\.YAVG=([0-9.]+)", probe)
-    return [(float(time), float(energy)) for time, energy in samples]
-
-
 def _film_facts() -> dict[str, object]:
-    """What the demo's last scene needs to know about the film it plays.
-
-    `OutputPreviewScene` plays the film's closing seconds and must stop on a
-    photograph: the film ends on a blurred card, and a demo that ends on mush is
-    the README's first impression. Both numbers move on every re-cut, so both
-    are measured here rather than typed there.
-    """
+    """How long the film the demo plays runs, and its size."""
     duration = float(
         subprocess.run(  # noqa: S603
             [
@@ -306,14 +245,8 @@ def _film_facts() -> dict[str, object]:
             text=True,
         ).stdout.strip()
     )
-    samples = _edge_energy()
-    energies = sorted(energy for _, energy in samples)
-    picture_level = energies[len(energies) // 2]
-    sharp = [time for time, energy in samples if energy >= picture_level / 2]
     return {
         "seconds": round(duration, 2),
-        # The last sample still showing a photograph, not the crossfade into the card.
-        "pictures_end": round(max(sharp), 2),
         # The UI's own rounding, from `_format_file_size` in ui/pages/_step4_generate.py.
         "size": f"{FILM.stat().st_size / 1_048_576:.0f} MB",
     }
@@ -330,6 +263,7 @@ def _shots(cut: Cut) -> list[dict]:
             "day": picture.taken_at[:10],
             "motion": picture.is_video,
             "seconds": round(timed[picture.asset_id].seconds, 2),
+            "own": cut.own_seconds[picture.asset_id],
             "start": timed[picture.asset_id].start,
             "story": cut.story_of[picture.asset_id],
             "reason": cut.reason_of[picture.asset_id],
@@ -374,7 +308,6 @@ def main() -> None:
     videos = sum(1 for picture in LIBRARY if picture.is_video)
     stories = cut.stories
     film = _film_facts()
-    suggestions = _suggestion_facts()
     body = "\n".join(
         [
             "// Generated by scripts/export-demo-fixture.py from tests/e2e/fake_library.py, the",
@@ -385,7 +318,10 @@ def main() -> None:
             "  picture: string;",
             "  day: string;",
             "  motion: boolean;",
+            "  /** On screen, its joins and its shared screen counted. */",
             "  seconds: number;",
+            "  /** What the cut gave it: the number on its card. */",
+            "  own: number;",
             "  start: number;",
             "  story: string;",
             "  reason: string;",
@@ -422,13 +358,6 @@ def main() -> None:
             f"export const POOL_TOTAL = {len(LIBRARY)};",
             f"export const POOL_VIDEOS = {videos};",
             f"export const POOL_PAGE = {POOL_PAGE};",
-            "/** What the suggestions page counts: the album's own row and Kit's pictures in the month. */",
-            f"export const ALBUM_NAME = {json.dumps(suggestions['album_name'])};",
-            f"export const ALBUM_PICTURES = {suggestions['album_pictures']};",
-            f"export const ALBUM_FIRST = {json.dumps(suggestions['album_first'])};",
-            f"export const ALBUM_LAST = {json.dumps(suggestions['album_last'])};",
-            f"export const KIT_PICTURES = {suggestions['kit_pictures']};",
-            f"export const KIT_DAYS = {suggestions['kit_days']};",
             f"export const REQUEST_SECONDS = {cut.request_seconds};",
             f"export const CUT_COUNT = {len(shots)};",
             f"export const CUT_SECONDS = {cut.cut_seconds};",
@@ -442,8 +371,6 @@ def main() -> None:
             "",
             "/** How long output-preview.mp4 runs, measured. */",
             f"export const FILM_SECONDS = {film['seconds']};",
-            "/** The last second of it that still shows a photograph, before the ending card. */",
-            f"export const FILM_PICTURES_END = {film['pictures_end']};",
             "/** Its size, in the words the completion page prints. */",
             f"export const FILM_SIZE = {json.dumps(film['size'])};",
             "",
@@ -456,7 +383,7 @@ def main() -> None:
     OUT.write_text(body)
     print(
         f"wrote {OUT.relative_to(OUT.parents[3])}: {len(shots)} shots, {len(pool)} pool cards, "
-        f"film {film['seconds']}s with pictures to {film['pictures_end']}s ({film['size']})"
+        f"film {film['seconds']}s ({film['size']})"
     )
 
 

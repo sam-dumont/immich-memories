@@ -58,14 +58,16 @@ all the phases left in that job; the percentage below it belongs to the current 
 run may not have an overall estimate yet. [Film progress and recovery](../run/film-progress.md)
 explains the counts, estimates and what happens after a lost connection.
 
-For a failed job, read the log shown below its status. A full disk can leave the status stale
+A failed job gives its reason in your language when the app knows it, with the log folded under **Log**.
+Without a known reason, the log is open below the status. A full disk can leave the status stale
 and the log incomplete. [Free space or expand the volume](../run/maintenance/storage-backups.md#full-disk-during-preparation),
 then reload the page and retry the request. Completed preparation facts remain in the store.
 
 A film of a period that is not over yet (this year, this month, an end date still ahead) is
 refused, and the page says from which day it can be made. To make it now, tick **Make it anyway**
 under that message and press **Cut** again; the film stops at today. The box starts unticked
-every time and covers only the next cut. Rendering that run asks again the same way, and so does
+every time, covers only the next cut, and belongs to the request that was refused: change any part
+of the form and it goes away. After a reload, the form comes back filled in with the refused request. Rendering that run asks again the same way, and so does
 **Describe the film in your own words**: when its preview refuses a period still running, the
 same box appears under the verdict, and **Make the film** shows up once it is ticked.
 
@@ -94,7 +96,7 @@ Immich delivery. Missing `asset.delete` leaves the previous version in Immich an
 
 ## Find a finished film
 
-**Runs** lists cuts and renders newest first. Open a run to review the cut, render another version or play its film.
+**Runs** lists cuts and renders newest first. A film made from an album carries the album's name, also when the album is a trip. Open a run to review the cut, render another version or play its film.
 
 The run's details, at the bottom of its page, give the film's path, whether it went to Immich and how long each phase took.
 

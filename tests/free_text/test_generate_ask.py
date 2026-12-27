@@ -14,9 +14,8 @@ from typing import Any
 import pytest
 from click.testing import CliRunner, Result
 
-from immich_memories.analysis.captions.contract import DESCRIPTION_SOURCE
 from immich_memories.analysis.preparation.acquire import PreparationResult
-from immich_memories.api.models import Asset, MetadataSearchResult
+from immich_memories.api.models import Asset
 from immich_memories.api.permissions import READ_PERMISSIONS, ApiKeyCapabilities
 from immich_memories.config.models.editorial import EditorialConfig
 from immich_memories.db import open_store
@@ -25,6 +24,7 @@ from immich_memories.preflight import CheckResult, CheckStatus
 from immich_memories.store.editorial_preparation import remember_assets
 from tests.annotation_rows import add_rows
 from tests.free_text.banked import QuestionAsker
+from tests.free_text.prepared_store import bank_prepared
 
 EDITORIAL = EditorialConfig()
 # A healthy preflight read for the caption service: every `ask` fixture test stubs the
@@ -51,80 +51,6 @@ SHOTS = [(f"cat-{n}", FIRST + timedelta(days=40 * n), "A black cat is sleeping")
 SHOTS += [(f"dog-{n}", FIRST + timedelta(days=n), "A dog on a beach") for n in range(5)]
 
 
-def _library() -> None:
-    store = open_store()
-    add_rows(
-        store,
-        "annotation_assets",
-        *({"asset_id": i, "taken_at": at.isoformat(), "media_kind": "photo"} for i, at, _ in SHOTS),
-    )
-    ids = [i for i, _, _ in SHOTS]
-    add_rows(
-        store,
-        "descriptions",
-        *(
-            {
-                "asset_id": i,
-                "model": EDITORIAL.description_model,
-                "text": c,
-                "source": DESCRIPTION_SOURCE,
-            }
-            for i, _, c in SHOTS
-        ),
-    )
-    # Every other fact a first pass banks, so the window reads as prepared (#3204).
-    add_rows(
-        store,
-        "description_fields",
-        *(
-            {
-                "asset_id": i,
-                "model": EDITORIAL.description_model,
-                "field": "setting",
-                "value": "a park",
-            }
-            for i in ids
-        ),
-    )
-    add_rows(
-        store,
-        "head_facts",
-        *(
-            {"asset_id": i, "head": head, "version": version, "label": label, "confidence": 0.9}
-            for i in ids
-            for head, version in EDITORIAL.head_versions.items()
-            # The document head names the picture's kind; the pool keeps photographs.
-            for label in ["photograph" if head == "doc_docling" else "no"]
-        ),
-    )
-    pixels = EDITORIAL.pixel_producer_key
-    add_rows(
-        store,
-        "pixel_facts_thresholds",
-        {"name": "sharpness_p10", "value": 10.0, "producer_key": pixels, "n": 1},
-    )
-    add_rows(
-        store,
-        "pixel_facts",
-        *(
-            {
-                "asset_id": i,
-                "producer_key": pixels,
-                "sharpness": 50.0,
-                "brightness": 120.0,
-                "contrast": 40.0,
-                "dark_fraction": 0.1,
-                "bright_fraction": 0.1,
-            }
-            for i in ids
-        ),
-    )
-    # These rows stand in for a real `prepare`, which is the only path that ever confirms
-    # this (#2044); without it a fresh store defaults to the safe, account-scoped read and
-    # every test below would need a household-capable fake client just to run `--ask`.
-    remember_assets(store, [])
-
-
 def _asset(asset_id: str, at: datetime) -> Asset:
     return Asset(
         id=asset_id,
@@ -147,6 +73,9 @@ class _ReadableKey:
     def require_read_permissions(self) -> None:
         self.get_key_capabilities().require_read()
 
+    def ride_out_outages(self, _watch) -> None:
+        """The run sets its one client to wait for an Immich that restarts."""
+
     def remember_windows(self) -> None:
         """A run's client reads each window once; this fake answers every read the same."""
 
@@ -161,27 +90,15 @@ def _camera_asset(asset_id: str, at: datetime) -> Asset:
 
 
 class _InventedImmich(_ReadableKey):
-    """WHY: replaces the Immich HTTP API; it answers for the invented library and counts calls."""
+    """WHY: replaces the Immich HTTP API; it answers for the invented library."""
 
     def __init__(self) -> None:
-        self.calls = 0
         # Pictures Immich holds that the store has never synced: discovered only by
         # the window-check's own fetch, never by a cheaper read of what is banked.
         self.unsynced_camera_shots: list[tuple[str, datetime]] = []
 
-    def search_metadata(self, *, page, size, taken_after, taken_before, **_filters):
-        self.calls += 1
-        inside = [
-            _asset(shot, taken) for shot, taken, _ in SHOTS if taken_after <= taken <= taken_before
-        ]
-        items = inside[(page - 1) * size : page * size]
-        more = page * size < len(inside)
-        return MetadataSearchResult.model_validate(
-            {"assets": {"items": items, "total": len(items), "nextPage": "2" if more else None}}
-        )
-
     def get_asset(self, asset_id: str) -> Asset:
-        raise AssertionError(f"one read per picture ({asset_id}): read the pool in pages")
+        raise AssertionError(f"one read per picture ({asset_id}): read the pool's window")
 
     # `--ask` checks the request's window is prepared before it reads it (#2045). None of
     # the invented library's own pictures carries camera EXIF, so the admission pass drops
@@ -228,7 +145,7 @@ def ask(tmp_path: Path, lexicon: WordNetLexicon, monkeypatch: pytest.MonkeyPatch
     """Run `generate --ask` through argv against an invented library."""
     from immich_memories.cli import main
 
-    _library()
+    bank_prepared(SHOTS)
     # The config directory is made under the home directory: a throwaway one here.
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     # WHY: the pinned WordNet corpus is a model download; this one holds the test's words.
@@ -330,6 +247,24 @@ def test_a_film_runs_report_carries_the_rules_its_pool_met(
     assert "cat-3" not in reported.stdout
 
 
+def test_the_rule_preview_compares_no_pixels_as_the_film_does_not(
+    ask, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The film's source pass folds copies by name and time alone; a preview that also compared
+    cached previews could drop a forwarded copy the film keeps."""
+    read: list[str] = []
+    # WHY: stands in for the preview cache on disk, to see whether anything reads it.
+    monkeypatch.setattr(
+        "immich_memories.analysis.sources.thumbnail_prefetch.cached_preview_bytes",
+        lambda _cache, asset_id: read.append(asset_id),
+    )
+
+    result = ask("--ask", "our cat along the years", "--dry-run")
+
+    assert "14 of 14 pictures pass" in result.output
+    assert read == []
+
+
 def test_a_dry_run_shows_which_rules_would_drop_pool_pictures(ask, tmp_path: Path) -> None:
     import json
 
@@ -347,8 +282,6 @@ def test_a_dry_run_shows_which_rules_would_drop_pool_pictures(ask, tmp_path: Pat
     held = next(line for line in result.output.splitlines() if "held for review: 1" in line)
     assert " id-" in held and "cat-3" not in result.output.split("RULES", 1)[1]
     assert "decided while cutting: who sees it" in result.output
-    # The 14-picture pool is one page of Immich's search, not 14 single reads.
-    assert ask.immich.calls == 1
     rules = json.loads(kept.read_text())["rules"]
     assert (rules["checked"], rules["passed"]) == (14, 13)
     assert [(d["rule"], d["count"], d["examples"]) for d in rules["drops"]] == [
@@ -368,6 +301,28 @@ def test_a_flag_the_sentence_already_says_is_refused(ask) -> None:
 
     assert result.exit_code == 2
     assert "--ask is the whole scope; drop --year" in result.output
+
+
+@pytest.mark.parametrize("typed", ["", "   ", "\n\t"])
+def test_a_request_with_no_words_is_refused_not_filmed_as_the_whole_library(
+    ask, monkeypatch: pytest.MonkeyPatch, typed: str
+) -> None:
+    filmed: list[dict[str, Any]] = []
+    # WHY: the album run reads Immich and renders; that it never starts is under test.
+    monkeypatch.setattr(
+        "immich_memories.cli._album_generation.handle_album_generation",
+        lambda **kwargs: filmed.append(kwargs),
+    )
+    wordless = {
+        **ANSWERS,
+        "Split the owner's request": {"who": [], "when": [], "where": [], "what": []},
+    }
+
+    result = ask("--ask", typed, "--no-render", answers=wordless)
+
+    assert filmed == []
+    assert result.exit_code == 2, result.output
+    assert "Describe the film you want." in result.output
 
 
 def test_the_pool_is_handed_to_the_engine_as_an_album_of_its_subject(
@@ -406,6 +361,35 @@ def test_a_request_the_library_cannot_show_makes_no_film_and_says_why(ask) -> No
     assert result.exit_code == 0, result.output
     assert "VERDICT  not possible: nothing left after subject" in result.output
     assert "Not possible, no film" in result.output
+
+
+def test_time_words_nobody_could_date_are_named_and_make_no_film(ask, tmp_path: Path) -> None:
+    storm = {
+        **ANSWERS,
+        "Split the owner's request": {
+            **ANSWERS["Split the owner's request"],
+            "when": ["the day before"],
+        },
+        "time_words gave no dates": lambda schema: {
+            "reason": "banked",
+            "choice": next(
+                option
+                for option in schema["properties"]["choice"]["enum"]
+                if option.startswith("a particular time")
+            ),
+        },
+    }
+    kept = tmp_path / "ask.json"
+    sentence = "our cat the day before"
+
+    preview = ask("--ask", sentence, "--dry-run", "--ask-trace", str(kept), answers=storm)
+    film = ask("--ask", sentence, answers=storm)
+
+    assert (preview.exit_code, film.exit_code) == (0, 0), preview.output + film.output
+    record = json.loads(kept.read_text())
+    assert (record["verdict"], record["pool"]["pictures"]) == ("not possible", 0)
+    assert '"the day before" says when' in record["why"]
+    assert 'Not possible, no film: "the day before" says when' in film.output
 
 
 class _RecordingImmich(_ReadableKey):

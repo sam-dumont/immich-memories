@@ -20,6 +20,7 @@ import sqlalchemy as sa
 from immich_memories.config.models.editorial import EditorialConfig
 from immich_memories.db import Store, from_db
 from immich_memories.db.tables import annotation_assets
+from immich_memories.people.childhood import child_until
 from immich_memories.people.context import PersonPromptContext, load_people_prompt_context
 from immich_memories.store.asset_annotations import (
     AssetAnnotationFactRepository,
@@ -37,6 +38,16 @@ class LibraryPerson:
     name: str
     role: str | None
     birth_date: date | None
+    # What else says how old they are: their first picture's month, and their own links.
+    first_month: str | None = None
+    links: tuple[str, ...] = ()
+
+    @property
+    def child_until(self) -> date | None:
+        """The day they stop being a child; None when nothing says they were one."""
+        return child_until(
+            self.birth_date, self.role, first_month=self.first_month, links=self.links
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,7 +141,12 @@ def _person(context: PersonPromptContext) -> LibraryPerson:
     except ValueError:
         born = None
     return LibraryPerson(
-        person_id=context.person_ids[0], name=context.name, role=context.role, birth_date=born
+        person_id=context.person_ids[0],
+        name=context.name,
+        role=context.role,
+        birth_date=born,
+        first_month=context.first_month,
+        links=tuple(link.kind for link in context.relationships),
     )
 
 

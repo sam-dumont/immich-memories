@@ -17,7 +17,7 @@ from immich_memories.operational_warnings import worded_for
 from immich_memories.operations.film_labelling import label_for_run
 from immich_memories.operations.local_output_cleanup import remove_after_confirmed_upload
 from immich_memories.tracking import RunDatabase
-from immich_memories.web.dependencies import current_config
+from immich_memories.web.dependencies import UiLocale, current_config
 from immich_memories.web.film_files import local_film
 from immich_memories.web.render_capabilities import CapabilitiesReader, immich_render_capabilities
 
@@ -66,6 +66,7 @@ def upload_finished_film(
     *,
     missing_upload: tuple[str, ...],
     client: Any,
+    locale: str | None = None,
 ) -> UploadedFilm:
     """Upload the run's film on disk, record the asset on the run, then remove the local film.
 
@@ -98,7 +99,7 @@ def upload_finished_film(
         label=label_for_run(config, record, store=db.store),
     )
     asset_id = result.get("asset_id")
-    warnings = [worded_for(config, str(w)) for w in result.get("warnings", [])]
+    warnings = [worded_for(config, str(w), locale) for w in result.get("warnings", [])]
     if result.get("delivery_complete") is False or not asset_id:
         raise UploadRefused(
             "; ".join(warnings) or "Immich did not accept the upload; the local film is kept.",
@@ -139,9 +140,15 @@ def upload_run_film(
     config: Annotated[Config, Depends(current_config)],
     read_missing: Annotated[CapabilitiesReader, Depends(immich_render_capabilities)],
     open_client: Annotated[ClientOpener, Depends(immich_opener)],
+    locale: UiLocale,
 ) -> UploadedFilm:
     """Upload this run's existing film, optionally into an album, under the render-time key check."""
     with immich_step("upload", UploadRefused), open_client() as client:
         return upload_finished_film(
-            config, run_id, request.album, missing_upload=read_missing(), client=client
+            config,
+            run_id,
+            request.album,
+            missing_upload=read_missing(),
+            client=client,
+            locale=locale,
         )

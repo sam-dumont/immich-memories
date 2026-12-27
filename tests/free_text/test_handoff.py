@@ -212,3 +212,24 @@ def test_an_empty_pool_without_a_dated_day_with_pictures_makes_no_film(
     )
 
     assert film.route == "none"
+
+
+@pytest.mark.parametrize("gone", [{"excluded": ("cars",)}, {"excluded_person_ids": ("p-di",)}])
+@pytest.mark.parametrize("day_is", ["found", "dated"])
+def test_a_request_that_leaves_something_out_is_never_a_special_day(
+    gone: dict[str, Any], day_is: str
+) -> None:
+    """The special-day product films its day whole: only the pool carries what is left out."""
+    day = date(2031, 6, 9)
+    found = {"day": day} if day_is == "found" else {}
+    pool = _pool(_picture("w1", "2031-06-09"), one_occasion=True, **found, **gone)
+    when = WhenLink(start=day, end=day) if day_is == "dated" else None
+
+    # WHY: stands in for the model server; an empty bank fails any question asked.
+    film = film_for(_ask("our wedding", pool, when=when), BankedAsker(), events_on=_no_events)
+
+    assert (film.route, film.asset_ids) == ("pool", ("w1",))
+    assert (film.excluded, film.excluded_person_ids) == (
+        gone.get("excluded", ()),
+        gone.get("excluded_person_ids", ()),
+    )

@@ -21,4 +21,5 @@ __all__ = [
     "scope",
     "subject_sharpness",
     "thumbnail_hashes",
+    "unreadable",
 ]

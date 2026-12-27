@@ -16,6 +16,7 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.event_detectors import DAYS_AFTER_A_TRIP
+from immich_memories.automation.reasons import Reason, because
 
 # album:{first}:{last}::{album id}:{pictures the film was made from}
 _FILMED_KEY = re.compile(r"^album:[^:]*:[^:]*::(?P<id>[^:]+):(?P<count>\d+)$")
@@ -26,13 +27,14 @@ _MANUAL_SPAN = re.compile(
 )
 
 
-def _trip_waits(trip: Span | None, filmed_as_trip: bool, today: date) -> str | None:
+def _trip_waits(trip: Span | None, today: date) -> Reason | None:
     """Why an album that is a trip isn't proposed tonight, or None."""
-    if filmed_as_trip:
-        return "the trip an album holds already has a film"
     if trip is not None and (today - trip[1]).days < DAYS_AFTER_A_TRIP:
-        return f"a trip waits {DAYS_AFTER_A_TRIP} days after it ends"
+        return because("a trip waits {days} days after it ends", days=DAYS_AFTER_A_TRIP)
     return None
+
+
+_NOTHING_READ = AlbumTrips()
 
 
 class AlbumDetector:
@@ -54,68 +56,79 @@ class AlbumDetector:
         today: date,
         *,
         include_shared: bool,
-        trips: AlbumTrips | None = None,
+        trips: AlbumTrips = _NOTHING_READ,
     ) -> Detection:
         """``albums`` are Immich's raw rows; ``user_id`` says which of them are yours.
 
         ``trips`` says which of them are a trip: one is proposed as the trip it is, a week
-        after it ends as any trip is, and not at all once its journey has a film.
+        after it ends as any trip is. An album whose journey or pictures already have a film is
+        left out, under whatever name.
         """
-        trips = trips or AlbumTrips()
         filmed = _filmed_sizes(generated_keys)
-        manual_spans = {
-            (match["first"], match["last"])
-            for key in generated_keys
-            if (match := _MANUAL_SPAN.fullmatch(key))
-        }
+        manual_spans = _hand_made_spans(generated_keys)
         candidates = []
-        collections = 0
-        skipped: set[str] = set()
+        collections = doubles = 0
+        skipped: set[Reason] = set()
         for album in albums:
             if not include_shared and not _is_mine(album, user_id):
-                skipped.add("shared albums are excluded")
+                skipped.add(because("shared albums are excluded"))
                 continue
             count = album.get("assetCount") or 0
             dates = _span(album, today)
             if (dates[1] - dates[0]).days > self.MAX_SPAN_DAYS:
                 collections += count >= self.MIN_NEW
-                skipped.add("albums span more than six months")
+                skipped.add(because("albums span more than six months"))
                 continue
             before = filmed.get(album["id"])
             trip = trips.by_album.get(album["id"])
-            if before is None and (dates[0].isoformat(), dates[1].isoformat()) in manual_spans:
+            new = before is None
+            if new and dates in manual_spans:
                 # Made by hand, which keeps no id and no size: take it as filmed at this size.
-                skipped.add("albums already have hand-made films")
+                skipped.add(because("albums already have hand-made films"))
             elif not self._worth_a_film(count, before):
                 skipped.add(self._too_small(before))
-            elif waits := _trip_waits(
-                trip,
-                before is None and trips.album_already_filmed(album["id"], dates),
-                today,
-            ):
+            elif new and trips.album_already_filmed(album["id"], dates):
+                doubles += 1
+            elif waits := _trip_waits(trip, today):
                 skipped.add(waits)
             else:
                 candidates.append(self._candidate(album, count, *dates, before, trip))
-        return Detection(candidates, self._notes(bool(candidates), collections, skipped))
+        return Detection(candidates, self._notes(bool(candidates), collections, doubles, skipped))
 
     @staticmethod
-    def _notes(has_candidates: bool, collections: int, skipped: set[str]) -> tuple[str, ...]:
+    def _notes(
+        has_candidates: bool, collections: int, doubles: int, skipped: set[Reason]
+    ) -> tuple[str, ...]:
         notes: tuple[str, ...] = (
             (
-                f"Left out {collections} album(s) that span more than six months: a collection, not a moment",
+                because(
+                    "Left out {count} album(s) that span more than six months: a collection, not a moment",
+                    count=collections,
+                ),
             )
             if collections
             else ()
         )
-        if not has_candidates:
-            reason = "; ".join(sorted(skipped)) if skipped else "the library has no albums"
-            notes += (f"No album film: {reason}",)
+        if doubles:
+            notes += (
+                because(
+                    "Left out {count} album(s): a film already shows the same days and pictures",
+                    count=doubles,
+                ),
+            )
+        if not has_candidates and (skipped or not doubles):
+            reasons = tuple(sorted(skipped)) or (because("the library has no albums"),)
+            notes += (because("No album film: {reasons}", reasons=reasons),)
         return notes
 
-    def _too_small(self, filmed_at: int | None) -> str:
+    def _too_small(self, filmed_at: int | None) -> Reason:
         if filmed_at is None:
-            return f"new albums need {self.MIN_NEW} pictures"
-        return f"filmed albums need {self.MIN_GROWTH} more pictures and {self.GROWTH_RATIO:g} times their previous size"
+            return because("new albums need {count} pictures", count=self.MIN_NEW)
+        return because(
+            "filmed albums need {count} more pictures and {ratio} times their previous size",
+            count=self.MIN_GROWTH,
+            ratio=f"{self.GROWTH_RATIO:g}",
+        )
 
     def _worth_a_film(self, count: int, filmed_at: int | None) -> bool:
         if filmed_at is None:
@@ -132,12 +145,6 @@ class AlbumDetector:
         trip: Span | None,
     ) -> MemoryCandidate:
         name = album.get("albumName") or "Unnamed album"
-        kind = f", a {(trip[1] - trip[0]).days + 1}-day trip" if trip else ""
-        reason = (
-            f"Album '{name}'{kind}{',' if kind else ''} has grown from {filmed_at} to {count} pictures"
-            if filmed_at is not None
-            else f"New album '{name}'{kind}, {count} pictures, never filmed"
-        )
         start, end = trip or (first, last)
         return MemoryCandidate(
             memory_type="album" if trip is None else "trip",
@@ -150,10 +157,49 @@ class AlbumDetector:
                 "album", first, last, discriminator=f"{album['id']}:{count}"
             ),
             score=self.BASE_SCORE,
-            reason=reason,
+            reason=_why(name, count, filmed_at, trip),
             asset_count=count,
             extra_params={"album_id": album["id"]},
         )
+
+
+def _why(name: str, count: int, filmed_at: int | None, trip: Span | None) -> Reason:
+    """The album's name, what it holds and, when it has a film, the size it had then."""
+    if trip is None:
+        if filmed_at is None:
+            return because(
+                "New album '{album}', {count} pictures, never filmed", album=name, count=count
+            )
+        return because(
+            "Album '{album}' has grown from {before} to {count} pictures",
+            album=name,
+            before=filmed_at,
+            count=count,
+        )
+    days = (trip[1] - trip[0]).days + 1
+    if filmed_at is None:
+        return because(
+            "New album '{album}', a {days}-day trip, {count} pictures, never filmed",
+            album=name,
+            days=days,
+            count=count,
+        )
+    return because(
+        "Album '{album}', a {days}-day trip, has grown from {before} to {count} pictures",
+        album=name,
+        days=days,
+        before=filmed_at,
+        count=count,
+    )
+
+
+def _hand_made_spans(generated_keys: Collection[str]) -> set[tuple[date, date]]:
+    """First and last day of each album a film was made of by hand, as its key keeps them."""
+    return {
+        (date.fromisoformat(match["first"]), date.fromisoformat(match["last"]))
+        for key in generated_keys
+        if (match := _MANUAL_SPAN.fullmatch(key))
+    }
 
 
 def _filmed_sizes(generated_keys: Collection[str]) -> dict[str, int]:

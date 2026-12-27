@@ -129,3 +129,103 @@ def test_runs_story_of_a_film_prints_the_revision_it_was_rendered_from(tmp_path)
 
     assert "1 picture," in story("20260913_080000_film")
     assert "2 pictures" in story("20260913_070000_kept")
+
+
+def test_a_finished_film_is_read_at_the_times_it_was_rendered_with(tmp_path):
+    """`runs story`, `runs why`, the review page and the pool name the film's own times."""
+    from unittest.mock import patch
+
+    from click.testing import CliRunner
+
+    from immich_memories.cli import main
+    from immich_memories.db import open_store
+    from immich_memories.tracking import RunDatabase
+    from tests.web_api_fixtures import api_client, config_in, save_run, selection_trace
+
+    run_id = "20260913_080000_ab12"
+    config = config_in(tmp_path)
+    save_run(
+        config,
+        run_id,
+        trace=selection_trace(),
+        output_path=str(tmp_path / "videos" / "june.mp4"),
+        output_duration_seconds=66.9,
+    )
+    db = RunDatabase(open_store(config))
+    db.record_shot_times(run_id, {"garden-1": (3.5, 4.2), "lake-1": (61.0, 3.4)})
+
+    def runs(*args: str) -> str:
+        # WHY: the CLI group loads the user's real config directory on startup.
+        with (
+            patch("immich_memories.cli.init_config_dir"),
+            patch("immich_memories.cli.get_config", return_value=config),
+            patch("immich_memories.config.get_config", return_value=config),
+        ):
+            return CliRunner().invoke(main, ["runs", *args], catch_exceptions=False).output
+
+    story = runs("story", run_id)
+    assert "1:06 of film" in story and "about" not in story.splitlines()[1]
+    assert "0:03" in story and "1:01" in story
+    assert "in the cut at 1:01" in runs("why", "lake-1", "--run", run_id)
+
+    cut = api_client(config).get(f"/api/v1/runs/{run_id}/cut").json()
+    assert cut["film_seconds"] == 66.9
+    assert [(shot["start"], shot["seconds"]) for shot in cut["shots"]] == [(3.5, 4.2), (61.0, 3.4)]
+
+
+def test_the_review_page_of_a_revisions_film_keeps_the_cut_it_edits(tmp_path):
+    """A film of an edited cut plays other shots: the cut under review isn't re-timed by it."""
+    from immich_memories.db import open_store
+    from immich_memories.operations.film_storyboard import cut_storyboard, run_storyboard
+    from immich_memories.operations.storyboard import read_storyboard
+    from immich_memories.store.owner_edits import keep_owner_edits
+    from immich_memories.tracking import RunDatabase
+    from tests.web_api_fixtures import config_in, save_run
+
+    config = config_in(tmp_path)
+    store = open_store(config)
+    film = tmp_path / "videos" / "june.mp4"
+    attempt = save_run(config, "r1", output_path=str(film), output_duration_seconds=20.0)
+    keep_owner_edits(
+        store, {"edit_id": "e1", "removed_asset_ids": ["garden-1"]}, film=film, attempt=attempt
+    )
+    RunDatabase(store).record_shot_times("r1", {"lake-1": (3.5, 4.0)})
+    run = RunDatabase(store).get_run("r1")
+
+    assert cut_storyboard(store, run, attempt) == read_storyboard(attempt)
+    board = run_storyboard(store, run, attempt)
+    assert board is not None
+    assert [(shot.asset_id, shot.start) for shot in board.shots] == [("lake-1", 3.5)]
+
+
+def test_a_trips_estimate_is_given_the_maps_and_home_the_render_is_given(tmp_path: Path) -> None:
+    """The plan never recorded `network.map_tiles` or the home base; the estimate asks for them."""
+    from immich_memories.config.loader import Config
+    from immich_memories.operations.film_storyboard import title_extras_of
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    config = Config()
+    config.network.map_tiles = True
+    config.title_screens.map_move_min_seconds = 5.0
+    config.title_screens.map_move_max_seconds = 9.0
+    write_cut_titles(
+        tmp_path,
+        title=None,
+        subtitle=None,
+        source=None,
+        preset_params={
+            "home_lat": 50.85,
+            "home_lon": 4.35,
+            "home_radius_km": 20.0,
+            "location_name": "Testville",
+            "trip_start": datetime(2024, 6, 8),
+            "trip_end": datetime(2024, 6, 22),
+        },
+    )
+
+    extras = title_extras_of(config, tmp_path)
+
+    assert extras["map_tiles"] is True
+    assert (extras["map_move"].min_seconds, extras["map_move"].max_seconds) == (5.0, 9.0)
+    assert (extras["home_lat"], extras["home_lon"], extras["home_radius_km"]) == (50.85, 4.35, 20.0)
+    assert extras["trip_title_text"]

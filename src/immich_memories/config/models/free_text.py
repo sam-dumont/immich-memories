@@ -12,6 +12,12 @@ WORDNET_URL = (
     "https://raw.githubusercontent.com/nltk/nltk_data/"
     "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/wordnet.zip"
 )
+# The same file of the same commit through jsDelivr, asked only when the first host is busy or
+# unreachable; the SHA-256 pin holds for both (checked byte for byte when this was added).
+WORDNET_MIRROR_URL = (
+    "https://cdn.jsdelivr.net/gh/nltk/nltk_data@"
+    "550b6625bcef1f2abff2ff770a5a0d272c9c6b2a/packages/corpora/wordnet.zip"
+)
 
 
 class FreeTextConfig(BaseModel):

@@ -36,6 +36,56 @@ line to the run log. It is off by default because it is a call to GitHub; the
 
 ## From 1.1 to 1.2.0
 
+### Back up the store first: 1.1 can't open it afterwards
+
+1.2.0 adds a column to the store, for the time each shot plays in a finished film. The app does it by
+itself the first time it opens the store, and nothing you have is rewritten. But 1.1.2 and older, and
+the 1.2.0 candidates up to rc.3, don't start on that store: they stop with `Can't locate revision
+identified by '0020_run_shot_times'`.
+
+The app makes no backup by itself, so make one before you upgrade:
+
+```bash
+immich-memories store backup
+```
+
+Going back to 1.1 means restoring that backup ([Rollback](#rollback)). What you made since then is
+lost from the store; the films themselves stay where they are.
+
+### Automatic films come in a new order
+
+If automation is on, expect other films than before, from the first night. What has its time now still
+comes first: last month, a birthday, the season that just ended. After that:
+
+- a special day or a holiday comes once a week at most. A holiday film is made 5 to 10 days after the
+  holiday, or not at all; it could come up to a year late;
+- On This Day comes once a week. It used to come about every fourth night;
+- every other night goes to the fullest film still waiting, however old. The first one can be a trip
+  from ten years ago;
+- a film expected to run under 45 seconds waits for a night with nothing bigger, and one of 5 minutes
+  or more comes once a week.
+
+`auto suggest` and the Suggestions page list the new order, with what gave each film its place. There
+is nothing to set. See [How it picks one memory](../../make/automate.md#how-it-picks-one-memory).
+
+### Titles write the day first
+
+An English title now says "21 July", like the captions already did, where On This Day and special days
+said "July 21". A holiday you give as a date also changes in German, Czech, Spanish, Portuguese,
+Japanese, Chinese and Korean, to the way that language writes a day. File names don't change, and
+films you already have keep their title.
+
+### `runs story` gives the film's own times
+
+For a film made from 1.2.0 on, `runs story`, `runs why` and the run page show when each shot really
+plays, with the maps, the shared screens and the cuts moved onto the beat counted. The times used to
+be an estimate, 7 seconds off at the end of a one-minute film and well over a minute off on a trip with maps.
+`runs story` writes "about" only when it has no recorded times: a cut you haven't rendered, or a film
+from before.
+
+If a script reads the output of the command line: an error, a warning or a hint now stays on one line
+when it goes to a pipe or a file, where it was broken at 80 columns.
+
 ### Films are dated by what they are about
 
 An uploaded film used to carry the date of its newest clip, so an On This Day film made this
@@ -117,6 +167,19 @@ work every night. `advanced.automation.prepare_hours` sets the window, and `0` s
 its film as before. A film or request you start meanwhile stops it. See
 [After the film](../../make/automate.md#after-the-film-preparing-the-rest-of-the-library).
 
+### Automation skips a film that comes out too thin
+
+A scheduled run used to make whatever its candidate gave, down to two photos in 16 seconds. It now
+checks the cut before rendering: one that shows less than half of what its film type aims for is
+not made (30 seconds is always enough), and the run tries its next candidate, up to three. If all
+three are too thin, there is no film that day and the run says so. A candidate passed over sits out
+for 7 days. `auto run`, `auto status` and the log give the reason.
+
+A film you ask for yourself, with `generate`, in the web UI or with **Run this suggestion**, is made
+however short it comes out. If you follow `/api/trigger` by its `attempt_id`: that is the first
+candidate's. It ends `skipped` when the cut is too thin, and the next candidate runs under a new id.
+See [When a film comes out too thin](../../make/automate.md#when-a-film-comes-out-too-thin).
+
 ### An album of a trip is filmed as a trip
 
 `generate --from-album` on an album that holds one trip now makes a trip film of it: map, stops, chapters.
@@ -133,6 +196,31 @@ A picture whose preview couldn't be decoded, or whose facts couldn't be measured
 stop the whole run. It now leaves the film with its reason, the way a missing preview already did,
 and the film is made without it. The run's warnings and the output of `prepare` say how many and
 why. Immich, a caption service or a model that can't be reached still stops the run.
+
+### A film waits for an Immich that restarts
+
+A run used to skip each download that failed for 45 seconds, so an Immich restart in the middle of a
+render gave a shorter film and exit code 0. It now waits up to 15 minutes for Immich. If shots are
+still missing after that, a film you asked for is finished, exits 0 and says how many. A film
+automation chose is not kept or uploaded: `generate` exits 1, the attempt ends `failed`, and the
+next night can try it again. See
+[When Immich restarts during a film](../../make/automate.md#when-immich-restarts-during-a-film).
+An automatic run that begins while Immich is away waits for it the same way before it picks its film.
+
+### SIGTERM during a render ends the run as cancelled
+
+`generate` used to die on the spot when it got SIGTERM during a render, and its run was later marked
+`interrupted`. It now ends the run as `cancelled`, exits 1 and uploads nothing, like `runs render`
+already did. If a script or a service manager stops it, expect exit code 1. A stop during the upload
+leaves the finished film on disk with its upload pending. Before the render, while the pictures are
+being chosen, nothing changes.
+
+### Privacy mode blurs large videos properly
+
+`--privacy-mode` blurred a video before scaling it to the film, so one larger than the film, such as a
+4K video in a 1080p film, came out with about half the blur of a photo or less, and could keep
+recognisable shapes. Films made before 1.2.0 have this. If you shared one, look at it again; to replace
+it, render its cut again with `runs render --privacy-mode`.
 
 ### Portrait shots share the screen
 
@@ -180,8 +268,10 @@ See [The user survey](../survey.md).
 ### The bundled music library is music-v5
 
 The bundled library is now `music-v5`: 79 tracks made with ACE Music V1 Flash, 30 of them about
-4 minutes long. On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The
-Docker image already has it, which makes the image about 80 MB bigger than in 1.1.
+4 minutes long. A film of up to about 83 seconds plays a short track, a longer one a long track.
+On a pip install, `immich-memories models fetch` downloads it once, 200 MB. The Docker image
+already has it. That, the Intel drivers on amd64 and the rest of the release make the image a bigger
+download than 1.1.2: about 140 MB more on amd64, 105 MB on arm64 (compressed layers).
 
 Nothing downloads until you run that command. A `music-v4` library that a 1.2.0 candidate or a
 nightly installed keeps playing until then, offline included, and its folder is safe to delete

@@ -21,7 +21,7 @@ from immich_memories.automation.catalogue import (
     save_catalogue,
     without_rows_on,
 )
-from immich_memories.cli._helpers import console, print_error, print_success
+from immich_memories.cli._helpers import console, print_error, print_line, print_success
 
 if TYPE_CHECKING:
     from immich_memories.analysis.special_days.occasion import Born
@@ -123,7 +123,7 @@ def _register_due(main: click.Group) -> None:
         stale = sum(1 for entry in entries if not judged_by_this_build(entry))
         print_success(f"{len(entries)} days in the catalogue, checked against {when}")
         if stale:
-            console.print(
+            print_line(
                 f"[yellow]{stale} of them were judged by an older scan. "
                 f"discover-days --replace --since YYYY --until YYYY re-asks a period.[/yellow]"
             )
@@ -195,7 +195,7 @@ def _print_anniversary(entry: DiscoveredDay, years: int) -> None:
         line += f"  [dim]{entry.active_hours}h[/dim]"
     console.print(line)
     if entry.event_id is not None:
-        console.print(f"                --event-id {entry.event_id}")
+        print_line(f"                --event-id {entry.event_id}")
     if entry.subtitle:
         console.print(f"                {entry.subtitle}")
 
@@ -220,7 +220,7 @@ def _write_catalogue(found: list[dict], *, rescan: bool) -> None:
     and called it a success.
     """
     if not found and not rescan and load_catalogue():
-        console.print(
+        print_line(
             "[yellow]Found nothing; leaving the catalogue as it was. "
             "Pass --rescan to replace it.[/yellow]"
         )
@@ -258,13 +258,13 @@ def _carried_forward(
     # Counted in days, as `days-due` and the closing line count them: the year markers and the
     # unjudged days are rows too, and counting rows made kept + found miss the total.
     days_outside = len(entries_from(outside))
-    console.print(
+    print_line(
         f"[yellow]--replace: re-scanning {since}-{until} and replacing the "
         f"{len(entries_from(existing)) - days_outside} special day(s) those years hold; "
         f"{days_outside} special day(s) outside the period are kept.[/yellow]"
     )
     if held := len(entries_from(kept)) - days_outside:
-        console.print(
+        print_line(
             f"[yellow]--replace with no text model: {held} event day(s) of {since}-{until} "
             "are kept as they were, since only a model can judge events again. A birth or a "
             "birthday the scan finds on one of their days replaces that row.[/yellow]"

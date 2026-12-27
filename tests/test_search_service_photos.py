@@ -125,3 +125,22 @@ class TestGetPhotosForDateRange:
         call_kwargs = service.search_metadata.call_args.kwargs
         assert call_kwargs["person_ids"] == ["person-abc"]
         assert len(result) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "fetch",
+    ["get_photos_for_date_range", "get_live_photos_for_date_range"],
+)
+async def test_a_list_of_one_person_means_that_person(fetch):
+    """One id used to be dropped, and the search answered with everybody's pictures."""
+    service = SearchService(AsyncMock())
+    # WHY: Immich's metadata search; what matters is who it is asked for.
+    service.search_metadata = AsyncMock(
+        return_value=MetadataSearchResult(assets={"items": []}, nextPage=None)
+    )
+    year = DateRange(start=datetime(2024, 1, 1, tzinfo=UTC), end=datetime(2024, 12, 31, tzinfo=UTC))
+
+    await getattr(service, fetch)(year, person_ids=["person-abc"])
+
+    assert service.search_metadata.call_args.kwargs["person_ids"] == ["person-abc"]

@@ -64,6 +64,22 @@ def test_suggestions_page_offers_the_discovered_candidates(
     expect(page.get_by_text("No on this day film:", exact=False)).to_be_visible()
 
 
+@pytest.mark.feature("web.suggestions")
+def test_suggestion_reasons_are_in_the_page_language(
+    browser, launch_app_url, stand_in_the_next_year
+):
+    with browser.new_context(locale="fr-FR") as french:
+        page = french.new_page()
+        page.goto(f"{launch_app_url}/app/suggestions")
+        run = page.get_by_role("button", name="Lancer cette suggestion")
+        expect(run.first).to_be_visible(timeout=60_000)
+        page.locator("summary").last.click()
+        expect(page.get_by_text("Pas de film", exact=False).first).to_be_visible()
+        said = page.locator("main").inner_text()
+        for english in ("assets", "film:", "never generated", "most featured", "retrying"):
+            assert english not in said
+
+
 def test_runs_page_reads_the_existing_database(page, launch_app_url, launch_workspace):
     from datetime import datetime
 
@@ -173,11 +189,17 @@ def test_variety_rejections_and_all_sidebar_destinations(
 ):
     from datetime import datetime, timedelta
 
+    from immich_memories.automation.models import AutoOutcome
+    from immich_memories.automation.state_store import AutomationStateStore
     from immich_memories.tracking import RunDatabase
     from immich_memories.tracking.models import RunMetadata
 
     db = RunDatabase(launch_workspace.store())
-    stamp = datetime.now() + timedelta(seconds=1)
+    # Only a film a nightly attempt made on its own holds the next one back, and two days ago
+    # it is past the daily cooldown, which the session's other tests share.
+    attempts = AutomationStateStore(launch_workspace.store())
+    nightly = attempts.start_attempt("fixture night")
+    stamp = datetime.now() - timedelta(days=2)
     db.save_run(
         RunMetadata(
             run_id="fixture-variety",
@@ -186,7 +208,11 @@ def test_variety_rejections_and_all_sidebar_destinations(
             status="completed",
             source="auto",
             memory_category="person_spotlight",
+            automation_attempt_id=nightly.id,
         )
+    )
+    attempts.finish_attempt(
+        nightly.id, AutoOutcome.COMPLETED, "fixture film", run_id="fixture-variety"
     )
     # The page shows the last discovery at once and polls for the fresh one, so an earlier test's
     # skipped list is on screen straight away. Wait for the discovery that read this run.

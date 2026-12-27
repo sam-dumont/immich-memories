@@ -143,6 +143,8 @@ class PreparationResult:
     # evidence is damaged, with the reason, one entry each. They leave the film like an
     # unservable source instead of failing the whole run.
     dropped_sources: Mapping[str, str] = field(default_factory=dict)
+    # Clips whose `detector_frames:` failure is the clip's own (a 404, a damaged file).
+    unreadable_clips: tuple[str, ...] = ()
 
     @property
     def complete(self) -> bool:
@@ -276,6 +278,7 @@ class _Acquisition:
     # them (a bad picture drops, never the film). A producer that could not be reached
     # stays in `failures` and still stops the run.
     dropped: dict[str, str] = field(default_factory=dict)
+    unreadable_clips: set[str] = field(default_factory=set)
     # The run's own sources. An attached clip read on the side is not one: when it cannot
     # be read, its still stays in the film and the clip is a named, non-blocking failure.
     sources: frozenset[str] = frozenset()
@@ -338,6 +341,7 @@ class _Acquisition:
             unservable_sources=dict(sorted(self.unservable.items())),
             transfer_by_stage=self.transfers(),
             dropped_sources=dict(sorted(self.dropped.items())),
+            unreadable_clips=tuple(sorted(self.unreadable_clips)),
         )
 
     @contextmanager

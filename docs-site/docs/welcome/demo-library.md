@@ -33,7 +33,7 @@ They are real photographs from [Wikimedia Commons](https://commons.wikimedia.org
 
 ## The sample films
 
-The films on [Choose a film](../make/memory-types.mdx) were made once, for real: the Full tier with a local model, against a real Immich holding this library. Their decisions are kept in the repository, so the docs and the demos replay what the product chose instead of running a model again. Because the faces don't recur and the trip has no people in it, these films are thinner than the ones your own library will make.
+The films on [Choose a film](../make/memory-types.mdx) were made once, for real: the Full tier with a local model and a song generated for each film, against a real Immich holding this library. Their decisions are kept in the repository, so the docs and the demos replay what the product chose instead of running a model again. Because the faces don't recur and the trip has no people in it, these films are thinner than the ones your own library will make.
 
 ## Why a thousand pictures
 

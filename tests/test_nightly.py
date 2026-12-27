@@ -13,8 +13,8 @@ from pathlib import Path
 import pytest
 import yaml
 from scripts.nightly import (
-    inference_changed,
-    inference_sources,
+    image_version_problems,
+    image_versions,
     last_nightly_commit,
     last_nightly_tag,
     nightly_notes,
@@ -52,27 +52,21 @@ def _step(job, name):
 
 
 def test_a_day_without_commits_builds_nothing():
-    decision = plan(head=HEAD, previous=HEAD, changed=[], sources=["src/"], force=False)
+    decision = plan(head=HEAD, previous=HEAD, force=False)
     assert decision.build is False
     assert "nothing" in decision.reason.lower()
 
 
 def test_new_commits_on_main_build():
-    decision = plan(head=HEAD, previous=PREVIOUS, changed=["docs/x.md"], sources=[], force=False)
-    assert decision.build is True
+    assert plan(head=HEAD, previous=PREVIOUS, force=False).build is True
 
 
 def test_the_first_nightly_builds_everything():
-    decision = plan(head=HEAD, previous=None, changed=[], sources=["src/"], force=False)
-    assert decision.build is True
-    assert decision.inference is True
+    assert plan(head=HEAD, previous=None, force=False).build is True
 
 
 def test_on_demand_forces_a_build_of_an_unchanged_main():
-    decision = plan(head=HEAD, previous=HEAD, changed=[], sources=["src/"], force=True)
-    assert decision.build is True
-    # Forcing rebuilds the app; the inference images still follow their own sources.
-    assert decision.inference is False
+    assert plan(head=HEAD, previous=HEAD, force=True).build is True
 
 
 def test_the_marker_is_the_commit_named_by_the_published_release():
@@ -100,46 +94,77 @@ def test_the_dev_docs_read_the_nightly_tag_from_its_notes():
     assert last_nightly_tag("Commit: " + HEAD) is None
 
 
-# --- did what the inference image builds from change? -------------------------------
+# --- do the images of a nightly report the nightly's version? ---------------------
+
+VERSION = "1.2.0rc4.dev20261226"
 
 
-def test_inference_sources_come_from_the_dockerfile_copies():
-    sources = inference_sources((ROOT / "docker/Dockerfile.inference").read_text())
-    assert "services/inference" in sources
-    assert "src/" in sources
-    assert "uv.lock" in sources
-    assert "docker/demucs-*-requirements.txt" in sources
-    # A COPY --from another stage reads no repository file.
-    assert "/app" not in sources
-    assert "docker/Dockerfile.inference" in sources
+def _config(version):
+    labels = {} if version is None else {"org.opencontainers.image.version": version}
+    return {"architecture": "amd64", "config": {"Labels": labels}}
 
 
-@pytest.mark.parametrize(
-    ("changed", "expected"),
-    [
-        (["services/inference/immich_memories_inference/server.py"], True),
-        (["src/immich_memories/cli/__init__.py"], True),
-        (["uv.lock"], True),
-        (["docker/demucs-cpu-requirements.txt"], True),
-        (["docker/Dockerfile.inference"], True),
-        (["docker/check-ffmpeg.sh"], True),
-        (["docs-site/docs/index.md", "tests/test_x.py", ".github/workflows/ci.yml"], False),
-        (["docker/Dockerfile"], False),
-        (["services/inference-extra/readme.md"], False),
-        ([], False),
-    ],
-)
-def test_inference_rebuilds_only_when_its_inputs_changed(changed, expected):
-    sources = inference_sources((ROOT / "docker/Dockerfile.inference").read_text())
-    assert inference_changed(changed, sources) is expected
+def test_a_multi_platform_image_reports_every_platform():
+    inspected = {"linux/amd64": _config("1"), "linux/arm64": _config("2")}
+    assert image_versions(inspected) == ["1", "2"]
 
 
-def test_unchanged_inference_inputs_keep_the_previous_images():
-    decision = plan(
-        head=HEAD, previous=PREVIOUS, changed=["README.md"], sources=["src/"], force=False
+def test_a_single_platform_image_is_its_own_config():
+    assert image_versions(_config("1")) == ["1"]
+
+
+def test_images_of_one_version_pass():
+    inspected = {
+        "app": {"linux/amd64": _config(VERSION), "linux/arm64": _config(VERSION)},
+        "inference-cuda": _config(VERSION),
+    }
+    assert image_version_problems(VERSION, inspected) == []
+
+
+def test_an_inference_image_left_on_the_previous_version_is_named():
+    previous = "1.2.0rc3.dev20261220"
+    inspected = {"app": _config(VERSION), "inference": _config(previous)}
+
+    problems = image_version_problems(VERSION, inspected)
+
+    assert problems == [f"inference reports {previous}, not {VERSION}"]
+
+
+@pytest.mark.parametrize("missing", [{}, _config(None)])
+def test_an_image_without_a_version_label_fails(missing):
+    assert image_version_problems(VERSION, {"inference": missing}) != []
+
+
+def test_one_platform_on_another_version_fails_the_whole_image():
+    inspected = {"app": {"linux/amd64": _config(VERSION), "linux/arm64": _config("old")}}
+    assert len(image_version_problems(VERSION, inspected)) == 1
+
+
+def test_check_images_fails_the_command_when_an_image_differs(tmp_path):
+    # WHY: docker is faked as the registry; the command and its exit status are the subject.
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    docker = bin_dir / "docker"
+    docker.write_text(
+        '#!/bin/sh\ncase "$*" in\n'
+        f"  *old*) printf '%s' '{json.dumps(_config('older'))}';;\n"
+        f"  *) printf '%s' '{json.dumps(_config(VERSION))}';;\nesac\n"
     )
-    assert decision.build is True
-    assert decision.inference is False
+    docker.chmod(0o700)
+
+    def run(*images):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "scripts/nightly.py"), "check-images", VERSION, *images],
+            env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    assert run("app:tag", "inference:tag").returncode == 0
+    failed = run("app:tag", "inference:old")
+    assert failed.returncode == 1
+    assert f"inference:old reports older, not {VERSION}" in failed.stderr
 
 
 # --- the version a nightly reports --------------------------------------------------
@@ -209,7 +234,6 @@ def test_plan_command_writes_github_outputs(tmp_path):
     assert result.returncode == 0, result.stderr
     assert dict(line.split("=", 1) for line in output.read_text().splitlines()) == {
         "build": "true",
-        "inference": "false",
         "version": "1.0.1.dev20261011",
         "tag": "nightly-20261011",
         "previous": previous,
@@ -240,7 +264,6 @@ def test_the_nightly_decides_then_calls_the_release_process():
         "channel": "nightly",
         "nightly_version": "${{ needs.decide.outputs.version }}",
         "nightly_tag": "${{ needs.decide.outputs.tag }}",
-        "rebuild_inference": "${{ needs.decide.outputs.inference == 'true' }}",
     }
     # Nothing is built here: no job besides the decision has steps of its own.
     assert "steps" not in call
@@ -251,7 +274,7 @@ def test_the_release_can_be_called_with_every_dispatch_input_and_the_nightly_one
     dispatch = set(triggers["workflow_dispatch"]["inputs"])
     call = triggers["workflow_call"]["inputs"]
     assert dispatch <= set(call)
-    assert {"nightly_version", "nightly_tag", "rebuild_inference"} <= set(call)
+    assert {"nightly_version", "nightly_tag"} <= set(call)
     assert call["channel"]["default"] == "stable"
     # A dispatch offers stable and rc; only nightly.yml, after its check, runs a nightly.
     assert triggers["workflow_dispatch"]["inputs"]["channel"]["options"] == ["stable", "rc"]
@@ -316,17 +339,23 @@ def test_a_nightly_has_no_approval_environment():
     assert "production-major" in environment
 
 
-def test_inference_images_rebuild_only_when_the_nightly_says_so():
+def test_every_nightly_rebuilds_the_inference_images():
+    """Each carries the nightly's dev version; a retag would keep the last one (#3214)."""
+    workflow = yaml.safe_dump(release_workflow()["jobs"])
+    assert "rebuild_inference" not in workflow
+    assert "rebuild_inference" not in yaml.safe_dump(nightly_workflow())
+    assert "skipped" not in release_workflow()["jobs"]["inference-manifest"]["if"]
+    assert "skipped" not in release_workflow()["jobs"]["docker-manifest"]["if"]
+
+
+def test_the_nightly_publishes_nothing_while_its_images_disagree_on_the_version():
     jobs = release_workflow()["jobs"]
-    assert (
-        "(inputs.channel != 'nightly' || inputs.rebuild_inference)" in jobs["inference-build"]["if"]
-    )
-    for name in ("inference-manifest", "docker-manifest"):
-        condition = " ".join(jobs[name]["if"].split())
-        assert (
-            "(inputs.channel == 'nightly' && !inputs.rebuild_inference && "
-            "needs.inference-build.result == 'skipped')" in condition
-        ), name
+    step = _step("deployment-bundle", "Check the nightly's images carry its version")
+    assert step["if"] == NIGHTLY
+    assert "scripts/nightly.py check-images" in step["run"]
+    assert '"$image/inference:$TAG-cuda"' in step["run"]
+    assert "deployment-bundle" in jobs["release"]["needs"]
+    assert "needs.deployment-bundle.result == 'success'" in jobs["release"]["if"]
 
 
 def _name_the_nightly(tmp_path, **overrides):
@@ -519,8 +548,7 @@ def test_the_app_manifest_tags_nightly_and_the_day_and_never_latest(tmp_path):
     assert "1.0.1.dev20261011" not in lines[0]
 
 
-@pytest.mark.parametrize("rebuilt", ["true", "false"])
-def test_the_inference_manifests_tag_nightly_and_the_day_and_never_latest(tmp_path, rebuilt):
+def test_the_inference_manifests_tag_nightly_and_the_day_and_never_latest(tmp_path):
     digests = tmp_path / "digests"
     for folder, digest in [("inference-digests-cpu-0", "2"), ("inference-digests-cuda-2", "3")]:
         (digests / folder).mkdir(parents=True)
@@ -529,19 +557,12 @@ def test_the_inference_manifests_tag_nightly_and_the_day_and_never_latest(tmp_pa
     lines = _run_manifest_step(
         tmp_path,
         "inference-manifest",
-        {"IMAGE": image, "INFERENCE_ONLY": "false", "REBUILT": rebuilt},
+        {"IMAGE": image, "INFERENCE_ONLY": "false"},
     )
     text = "\n".join(lines)
     assert len(lines) == 2  # cpu, cuda
     assert f"{image}:nightly-20261011 " in text
     assert f"{image}:nightly-20261011-cuda" in text
     assert ":latest" not in text
-    if rebuilt == "true":
-        assert f"-t {image}:nightly " in text
-        assert f"-t {image}:nightly-cuda " in text
-    else:
-        # The previous nightly's inference images get today's date, unchanged.
-        assert lines == [
-            f"buildx imagetools create -t {image}:nightly-20261011 {image}:nightly",
-            f"buildx imagetools create -t {image}:nightly-20261011-cuda {image}:nightly-cuda",
-        ]
+    assert f"-t {image}:nightly " in text
+    assert f"-t {image}:nightly-cuda " in text

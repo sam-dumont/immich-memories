@@ -62,6 +62,25 @@ A verified first run covers installation and a playable film through that route.
 such as the native macOS scheduler, have their own checks in the linked transcript. Older partial
 rows below a verified route describe different setups, not a lower status for the tested route.
 
+## The same film on five machines
+
+One month film of 58 seconds, made on each machine with v1.2.0-rc.3: 1080x1920, 60 fps, HEVC 10-bit
+HDR. All five finished it. These runs check the encoder and the film, not the install steps, so the
+rows above keep the release they were installed with.
+
+| Machine | Encoder | Time |
+|---|---|---:|
+| Apple Silicon Mac | `hevc_videotoolbox` | 119 s |
+| Render worker on an NVIDIA T1000 | `hevc_nvenc` | 247 s |
+| Intel UHD 770 | `hevc_vaapi` | 382 s |
+| Linux, CPU only | `libx265` | 691 s |
+| NAS with a Celeron J4125, CPU only | `libx265` | 1,683 s, 3.1 GB of memory at its peak |
+
+Not tested on 1.2.0: a Mac with 16 GB, and films over 10 minutes, apart from one of 10:17.
+
+A NAS with no usable GPU takes 28 minutes for that minute of HDR film. 1080p SDR at 30 fps is much
+lighter: [Measure your setup](../better/measured.md) has those numbers.
+
 ## What each route needs
 
 | Route | Infrastructure and budgets | Reader |

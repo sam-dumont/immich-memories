@@ -86,6 +86,17 @@ class CatalogueStore:
         ]
         bank_rows(self._store, library_overviews, rows, keys=("node_key",), update=())
 
+    def forget_month(self, key: str) -> None:
+        """Drop a month account a fuller reading replaced, and the year copied from it alone.
+
+        Which of two accounts is read goes by size, so the older one could still be chosen.
+        """
+        t = library_overviews
+        with self._store.begin() as connection:
+            connection.execute(
+                sa.delete(t).where(sa.or_(t.c.node_key == key, t.c.children == json.dumps([key])))
+            )
+
 
 def _account(row: sa.Row) -> LibraryAccount:
     return LibraryAccount(

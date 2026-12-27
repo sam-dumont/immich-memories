@@ -1,74 +1,68 @@
 Sharing: family
-Run 20261013_135842_fc36: 67 pictures, 4:02 of pictures and video, about 3:51 of
+Run 20261225_091238_d308: 60 pictures, 3:29 of pictures and video, about 3:54 of
 film
-  The road north
 
   July 2025
-   0:03  2025-07-12  photo     3 s  The road north: Gedser
-   0:06  2025-07-12  photo   3.5 s  The road north: Idestrup
-   0:09  2025-07-12  photo   3.5 s  The road north: Store Damme
-   0:12  2025-07-12  video     5 s  The road north: a video
-   0:17  2025-07-13  photo   3.5 s  The road north: Gränna
-   0:20  2025-07-13  photo   3.5 s  The road north: Gränna
-   0:23  2025-07-13  photo   3.5 s  The road north: Gränna
-   0:26  2025-07-13  photo   3.5 s  The road north: Hagby
-   0:29  2025-07-14  photo   3.5 s  The road north: Hagby
-   0:33  2025-07-14  photo   3.5 s  The road north: Hagby
-   0:36  2025-07-14  photo   3.5 s  The road north: Älvkarleby
-   0:39  2025-07-14  video     5 s  The road north: a video
-   0:44  2025-07-14  photo   3.5 s  The road north: Skutskär
-   0:47  2025-07-14  photo   3.5 s  The road north: Ramvik
-   0:50  2025-07-15  video     5 s  The road north: a video
-   0:55  2025-07-15  photo   3.5 s  The road north: Muonio
-   0:58  2025-07-16  photo   3.5 s  The road north: a photo
-   1:02  2025-07-16  photo   3.5 s  The road north: a photo
-   1:05  2025-07-16  photo   3.5 s  The road north: a photo
-   1:08  2025-07-16  photo   3.5 s  The road north: a photo
-   1:11  2025-07-16  photo   3.5 s  The road north: Honningsvåg · starred
-   1:14  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:17  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:20  2025-07-17  photo   3.5 s  The road north: Honningsvåg · the sharpest 
-of 6
-   1:23  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:27  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:30  2025-07-18  photo   3.5 s  The road north: Norway
-   1:33  2025-07-18  photo   3.5 s  The road north: a photo
-   1:36  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   1:39  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   1:42  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   1:46  2025-07-18  photo   3.5 s  The road north: Ivgobahta
-   1:49  2025-07-19  photo   3.5 s  The road north: Tromsø
-   1:52  2025-07-19  photo   3.5 s  The road north: Borkenes
-   1:55  2025-07-20  photo   3.5 s  The road north: Kabelvåg
-   1:58  2025-07-20  photo   3.5 s  The road north: Kabelvåg · the sharpest of 7
-   2:02  2025-07-21  photo   3.5 s  The road north: Leknes
-   2:05  2025-07-21  photo     4 s  The road north: Reine · starred
-   2:08  2025-07-21  photo   3.5 s  The road north: Reine
-   2:11  2025-07-21  photo   3.5 s  The road north: Reine
-   2:15  2025-07-22  photo   3.5 s  The road north: Reine
-   2:18  2025-07-22  photo   3.5 s  The road north: Reine
-   2:21  2025-07-22  photo   3.5 s  The road north: a photo
-   2:24  2025-07-22  photo   3.5 s  The road north: Reine
-   2:28  2025-07-23  photo   3.5 s  The road north: Gravdal
-   2:31  2025-07-23  photo   3.5 s  The road north: Sørland
-   2:34  2025-07-23  photo   3.5 s  The road north: Sørland
-   2:37  2025-07-24  photo   3.5 s  The road north: a photo · the sharpest of 10
-   2:40  2025-07-24  photo   3.5 s  The road north: Bodø
-   2:43  2025-07-24  photo   3.5 s  The road north: a photo
-   2:47  2025-07-25  photo   3.5 s  The road north: Norway
-   2:50  2025-07-26  photo   3.5 s  The road north: Rensvik
-   2:53  2025-07-27  video     5 s  The road north: a video · the sharpest of 11
-   2:58  2025-07-27  photo   3.5 s  The road north: Elnesvågen
-   3:01  2025-07-27  photo   3.5 s  The road north: a photo
-   3:04  2025-07-28  photo   3.5 s  The road north: Ålesund
-   3:07  2025-07-28  photo   3.5 s  The road north: Ålesund
-   3:10  2025-07-29  photo   3.5 s  The road north: Stordal · the sharpest of 6
-   3:14  2025-07-29  photo   3.5 s  The road north: Stranda
-   3:17  2025-07-29  photo   3.5 s  The road north: Stranda
-   3:20  2025-07-29  photo   3.5 s  The road north: Stranda
-   3:23  2025-07-29  photo   3.5 s  The road north: a photo · the sharpest of 3
-   3:26  2025-07-29  photo   3.5 s  The road north: Stryn · the sharpest of 4
-   3:30  2025-07-29  photo   3.5 s  The road north: a photo
-   3:33  2025-07-30  photo   3.5 s  The road north: Treungen
-   3:36  2025-07-30  video     5 s  The road north: a video
-   3:40  2025-07-31  photo   3.5 s  The road north: a photo
+   0:03  2025-07-12  photo   3.5 s  The road north: Gedesby
+   0:08  2025-07-12  photo   3.5 s  The road north: Idestrup
+   0:11  2025-07-12  photo   3.5 s  The road north: Damsholte
+   0:14  2025-07-12  video     5 s  The road north: a video
+   0:21  2025-07-13  photo   3.5 s  The road north: Gränna
+   0:24  2025-07-13  photo  5.47 s  The road north: Gränna
+   0:24  2025-07-13  photo  5.47 s  The road north: Gränna
+   0:31  2025-07-14  photo   3.5 s  The road north: Balingsta
+   0:34  2025-07-14  photo   3.5 s  The road north: Balingsta
+   0:40  2025-07-14  photo   3.5 s  The road north: Sågarbo
+   0:43  2025-07-14  photo  6.38 s  The road north: a stack of rocks on a rocky 
+beach, Sågarbo
+   0:43  2025-07-14  photo  6.38 s  The road north: Sågarbo
+   0:49  2025-07-14  photo   3.5 s  The road north: Sågarbo
+   0:55  2025-07-14  photo   3.5 s  The road north: Nora
+   0:58  2025-07-14  photo   3.5 s  The road north: Nora
+   1:03  2025-07-15  photo   3.5 s  The road north: Bjuröklubb
+   1:06  2025-07-15  photo   3.5 s  The road north: Bjuröklubb
+   1:09  2025-07-15  video     5 s  The road north: a video
+   1:16  2025-07-15  photo   3.5 s  The road north: Muonio
+   1:19  2025-07-16  photo   3.5 s  The road north: a photo
+   1:24  2025-07-16  photo   3.5 s  The road north: Repvåg - Reiffváhki
+   1:27  2025-07-16  photo   3.5 s  The road north: Repvåg - Reiffváhki
+   1:33  2025-07-16  photo   3.5 s  The road north: Nordkapp · starred
+   1:35  2025-07-17  photo   3.5 s  The road north: Nordkapp
+   1:41  2025-07-18  photo   3.5 s  The road north: Alta
+   1:46  2025-07-18  photo  6.57 s  The road north: a scenic view of a lush 
+forest with a winding dirt path leading to a waterfall…
+   1:46  2025-07-18  photo  6.57 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   1:52  2025-07-18  photo   3.5 s  The road north: Storfjord
+   1:57  2025-07-20  photo   3.5 s  The road north: Henningsvær
+   2:00  2025-07-20  photo   3.5 s  The road north: Henningsvær
+   2:03  2025-07-20  photo   3.5 s  The road north: Vågan
+   2:09  2025-07-21  photo     4 s  The road north: Reine · starred
+   2:12  2025-07-21  photo  7.07 s  The road north: Reine
+   2:12  2025-07-21  photo  7.07 s  The road north: Reine
+   2:19  2025-07-22  photo   3.5 s  The road north: a photo
+   2:24  2025-07-22  photo  5.47 s  The road north: Moskenes
+   2:24  2025-07-22  photo  5.47 s  The road north: Å
+   2:31  2025-07-23  photo   3.5 s  The road north: Gravdal
+   2:34  2025-07-23  video     5 s  The road north: a video
+   2:38  2025-07-24  photo   3.5 s  The road north: a photo
+   2:43  2025-07-24  photo  6.57 s  The road north: Bodø
+   2:43  2025-07-24  photo  6.57 s  The road north: Bodø
+   2:49  2025-07-24  photo   3.5 s  The road north: a photo
+   2:55  2025-07-25  photo   3.5 s  The road north: Rana
+   3:00  2025-07-25  photo   3.5 s  The road north: Steinkjer
+   3:06  2025-07-26  photo   3.5 s  The road north: Gløsvåg
+   3:09  2025-07-26  photo   3.5 s  The road north: Kristiansund
+   3:14  2025-07-27  photo   3.5 s  The road north: Hustadvika
+   3:17  2025-07-27  video   6.7 s  The road north: a video
+   3:17  2025-07-27  photo   6.7 s  The road north: Hustadvika
+   3:23  2025-07-27  photo   3.5 s  The road north: a photo
+   3:26  2025-07-28  photo   3.5 s  The road north: Slinningen
+   3:29  2025-07-28  photo   3.5 s  The road north: Slinningen
+   3:31  2025-07-29  photo   3.5 s  The road north: Stordal · the sharpest of 6
+   3:34  2025-07-29  photo   3.5 s  The road north: Stranda
+   3:37  2025-07-29  photo   3.5 s  The road north: Olden
+   3:40  2025-07-29  photo   3.5 s  The road north: a photo
+   3:43  2025-07-30  photo   3.5 s  The road north: Lærdalsøyri
+   3:46  2025-07-30  photo   3.5 s  The road north: Kyrkjebygda
+   3:48  2025-07-31  photo     3 s  The road north: a photo

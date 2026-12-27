@@ -38,6 +38,7 @@ ALL_JOBS = {
     "unit",
     "package",
     "launch",
+    "launch_postgres",
     "immich",
     "render_worker",
     "extras",
@@ -128,7 +129,7 @@ def test_the_fakes_the_seeding_and_the_gate_suites_run_the_gate(ci_scope, path):
 def test_a_web_client_change_runs_the_browser_suites_on_one_cell(ci_scope):
     running = _running(ci_scope, ["web/src/lib/RenderPanel.svelte"])
 
-    assert running == {"unit", "package", "launch", "immich"}
+    assert running == {"unit", "package", "launch", "launch_postgres", "immich"}
 
 
 def test_a_web_route_change_runs_the_browser_suites(ci_scope):
@@ -136,6 +137,29 @@ def test_a_web_route_change_runs_the_browser_suites(ci_scope):
 
     assert {"launch", "immich", "unit", "python"} <= running
     assert "render_worker" not in running
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "web/src/lib/SettingsEditor.svelte",
+        "src/immich_memories/web/settings.py",
+        "src/immich_memories/settings_store.py",
+        "src/immich_memories/settings_edit.py",
+        "src/immich_memories/config/loader.py",
+        "tests/e2e/test_web_features.py",
+        "src/immich_memories/store/vote_banks.py",
+    ],
+)
+def test_a_page_a_setting_or_a_browser_test_runs_the_launch_check_on_both_stores(ci_scope, path):
+    # A settings test that only fails on PostgreSQL reached main from a green pull request.
+    assert {"launch", "launch_postgres"} <= _running(ci_scope, [path])
+
+
+def test_the_launch_check_reads_its_own_store_scope():
+    job = yaml_load(WORKFLOWS / "ci.yml")["jobs"]["launch-check"]
+
+    assert "needs.changes.outputs.launch_postgres ==" in job["strategy"]["matrix"]["database"]
 
 
 @pytest.mark.parametrize("path", ["scripts/shard_tests.py", "tests/shard_durations.json"])

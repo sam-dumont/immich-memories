@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import itertools
 import logging
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from functools import partial
@@ -15,6 +15,7 @@ from immich_memories.analysis.sources.person_resolution import (
     store_people,
 )
 from immich_memories.api.accounts import AccountUnavailable, OpenAccount, open_accounts
+from immich_memories.api.outage import OutageWatch
 from immich_memories.automation.album_trips import without_doubles
 from immich_memories.automation.calendar_detectors import birthday_film_windows
 from immich_memories.automation.candidate_scorer import score_and_rank
@@ -81,19 +82,6 @@ class MemoryHistoryReader(Protocol):
     """Small durable-history read seam required to avoid repeating a memory."""
 
     def get_generated_memory_keys(self) -> set[str]: ...
-
-    def get_last_run_of_type(
-        self,
-        memory_type: str,
-        source: str | None = None,
-        exclude_categories: Sequence[str] = (),
-    ) -> RunMetadata | None: ...
-
-    def get_last_run_of_category(
-        self,
-        memory_category: str,
-        source: str | None = None,
-    ) -> RunMetadata | None: ...
 
 
 class FailureStreakReader(Protocol):
@@ -163,39 +151,6 @@ def _trailing_year_range(today: date) -> DateRange:
         start=datetime.combine(start_day, datetime.min.time()),
         end=datetime.combine(today, datetime.max.time()),
     )
-
-
-# Categories that render as another type's film but keep a cooldown of their own.
-_OWN_COOLDOWN = (CandidateCategory.BACKFILL.value, CandidateCategory.PERSON_MONTHLY.value)
-
-
-def _build_last_runs_by_type(db: MemoryHistoryReader) -> dict[str, date]:
-    """Query DB for the most recent completed run date per memory type."""
-    result: dict[str, date] = {}
-    for mem_type in (
-        "monthly_highlights",
-        "year_in_review",
-        "person_spotlight",
-        "trip",
-        "multi_person",
-        "special_day",
-        "season",
-        "holiday",
-        "album",
-    ):
-        run = db.get_last_run_of_type(mem_type, source="auto", exclude_categories=_OWN_COOLDOWN)
-        if run and run.created_at:
-            result[mem_type] = (run.completed_at or run.created_at).date()
-    # Backfill and the per-person months render as monthly_highlights: only the category
-    # keeps their cooldown apart from the monthly's, both ways.
-    for mem_type, category in (
-        ("monthly_backfill", "backfill"),
-        ("person_monthly", "person_monthly"),
-    ):
-        run = db.get_last_run_of_category(category, source="auto")
-        if run and run.created_at:
-            result[mem_type] = (run.completed_at or run.created_at).date()
-    return result
 
 
 def _compute_upcoming_birthday_ids(people: list, today: date, lookahead_days: int = 7) -> set[str]:
@@ -373,15 +328,18 @@ class CandidateDiscovery:
         *,
         limit: int | None,
         recent_auto_runs: list[RunMetadata],
+        outage_watch: OutageWatch | None = None,
     ) -> DiscoveryResult:
-        """Detect, score, and rank memory candidates from the Immich library."""
+        """Detect, score, and rank memory candidates from the Immich library.
+
+        ``outage_watch`` makes the reads wait for an Immich that is away.
+        """
         auto_cfg = self._config.automation
         generated_keys = completed_memory_key_aliases(self._runs.get_generated_memory_keys())
-        last_runs = _build_last_runs_by_type(self._runs)
         today = date.today()
 
         store = open_store(self._config)
-        snapshot = self._library_snapshot(auto_cfg, today, store, generated_keys)
+        snapshot = self._library_snapshot(auto_cfg, today, store, generated_keys, outage_watch)
         notes: list[str] = []
 
         all_candidates = _run_all_detectors(
@@ -415,12 +373,7 @@ class CandidateDiscovery:
             recent_auto_runs,
             today,
         )
-        ranked = score_and_rank(
-            variety_decision.eligible,
-            generated_keys,
-            today,
-            last_runs,
-        )
+        ranked = score_and_rank(variety_decision.eligible, today)
         _attach_accounts(ranked, tuple(auto_cfg.accounts))
         return DiscoveryResult(
             candidates=ranked[:limit],
@@ -435,6 +388,7 @@ class CandidateDiscovery:
         today: date,
         store: Any,
         generated_keys: Collection[str] = (),
+        outage_watch: OutageWatch | None = None,
     ) -> _LibrarySnapshot:
         """Collect every selected account's read in one session (#1500 slice 10).
 
@@ -468,7 +422,7 @@ class CandidateDiscovery:
         )
 
         try:
-            opened = open_accounts(self._config.immich, accounts)
+            opened = open_accounts(self._config.immich, accounts, outage_watch=outage_watch)
         except AccountUnavailable as exc:
             raise ImmichDiscoveryError(str(exc)) from exc
 

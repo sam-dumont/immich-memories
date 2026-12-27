@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 import threading
-from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 from immich_memories.automation.candidates import DEFAULT_SUGGESTION_LIMIT
 from immich_memories.automation.failure_backoff import backoff_label
 from immich_memories.automation.lease import AutomationAlreadyRunningError
 from immich_memories.automation.models import AutoOutcome
+from immich_memories.automation.reasons import Day, Reason, Value
 from immich_memories.automation.runner import AutoRunner
 from immich_memories.automation.state_store import AutomationStateStore
 from immich_memories.config.loader import Config, loaded_config_file
@@ -21,37 +21,12 @@ from immich_memories.db import open_store
 from immich_memories.tracking import RunDatabase
 from immich_memories.web.answer_cache import AnswerCache, Cached
 from immich_memories.web.dependencies import answers, current_config
+from immich_memories.web.schemas import ReasonDay, ReasonText, Skipped, Suggestion, Suggestions
 
 router = APIRouter(prefix="/api/v1", tags=["suggestions"])
 
 # The attempt's reason, so a run somebody clicked for is not read as a nightly wake.
 SUGGESTION_REASON = "web suggestion"
-
-
-class Suggestion(BaseModel):
-    memory_key: str
-    memory_type: str
-    category: str
-    reason: str
-    person_names: list[str]
-    date_range_start: str
-    date_range_end: str
-    asset_count: int
-
-
-class Skipped(BaseModel):
-    label: str
-    rule: str
-
-
-class Suggestions(BaseModel):
-    candidates: list[Suggestion]
-    skipped: list[Skipped]
-    notes: list[str] = Field(default_factory=list)
-    error: str | None
-    # When this list was worked out, and whether a fresher one is being worked out now.
-    computed_at: datetime | None = None
-    refreshing: bool = False
 
 
 class RunSuggestion(BaseModel):
@@ -72,15 +47,34 @@ def automation(config: Annotated[Config, Depends(current_config)]) -> Any:
     return AutoRunner(config, config_path=loaded_config_file())
 
 
+def reason_text(text: str) -> ReasonText:
+    """What the client translates: the reason's template and values, or a plain text as it is."""
+    if not isinstance(text, Reason):
+        return ReasonText(template=text)
+    return ReasonText(
+        template=text.template, params={name: _sent(value) for name, value in text.params.items()}
+    )
+
+
+def _sent(value: Value) -> int | str | ReasonDay | list[ReasonText]:
+    if isinstance(value, tuple):
+        return [reason_text(item) for item in value]
+    if isinstance(value, Reason):
+        return [reason_text(value)]
+    return ReasonDay(day=value.day, style=value.style) if isinstance(value, Day) else value
+
+
+def _skipped(label: str, rule: str) -> Skipped:
+    return Skipped(
+        label=label, rule=rule, label_text=reason_text(label), rule_text=reason_text(rule)
+    )
+
+
 def _discover(runner: Any) -> Suggestions:
     found = runner.suggest(limit=DEFAULT_SUGGESTION_LIMIT) or []
     skipped = [
-        Skipped(label=item.candidate.reason, rule=item.rule)
-        for item in runner.last_variety_decision.rejected
-    ] + [
-        Skipped(label=backoff_label(key), rule=reason)
-        for key, reason in runner.last_backoff_skips.items()
-    ]
+        _skipped(item.candidate.reason, item.rule) for item in runner.last_variety_decision.rejected
+    ] + [_skipped(backoff_label(key), reason) for key, reason in runner.last_backoff_skips.items()]
     return Suggestions(
         candidates=[
             Suggestion(
@@ -88,6 +82,7 @@ def _discover(runner: Any) -> Suggestions:
                 memory_type=c.memory_type,
                 category=c.category.value,
                 reason=c.reason,
+                reason_text=reason_text(c.reason),
                 person_names=list(c.person_names),
                 date_range_start=c.date_range_start.isoformat(),
                 date_range_end=c.date_range_end.isoformat(),
@@ -97,6 +92,7 @@ def _discover(runner: Any) -> Suggestions:
         ],
         skipped=skipped,
         notes=list(runner.last_notes),
+        note_texts=[reason_text(note) for note in runner.last_notes],
         error=runner.last_suggest_status.error,
     )
 

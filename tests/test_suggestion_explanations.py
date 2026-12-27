@@ -48,7 +48,9 @@ def test_every_enabled_detector_explains_an_empty_library(monkeypatch, enabled):
     account = OpenAccount(
         "primary", client, UserInfo(id="owner", email="owner@example.test"), ResolvedApiVersion.V3
     )
-    monkeypatch.setattr(candidate_discovery, "open_accounts", lambda *_args: {"primary": account})
+    monkeypatch.setattr(
+        candidate_discovery, "open_accounts", lambda *_args, **_watch: {"primary": account}
+    )
     # WHY: country lookup normally calls the remote geodata service.
     monkeypatch.setattr(candidate_discovery, "known_home_country", lambda _config: None)
     store = open_store(config)
@@ -170,7 +172,9 @@ def test_human_backoff_labels_omit_internal_identifiers(monkeypatch, tmp_path):
     assert "internal-album-id" not in printed.output
     assert "internal-album-id" not in str(body["skipped"])
     assert "Album" in printed.output and "2030-05-01" in printed.output
-    assert body["skipped"] == [{"label": "Album: 2030-05-01 to 2030-05-05", "rule": "failed twice"}]
+    assert [(row["label"], row["rule"]) for row in body["skipped"]] == [
+        ("Album: 2030-05-01 to 2030-05-05", "failed twice")
+    ]
 
 
 def test_person_month_does_not_call_an_empty_older_month_already_filmed():

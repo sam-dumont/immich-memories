@@ -11,7 +11,8 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from immich_memories.pinned_models import PinnedModel, fetch_pinned_model
+from immich_memories.pinned_download import fetch_pinned_model
+from immich_memories.pinned_models import PinnedModel
 
 logger = logging.getLogger(__name__)
 

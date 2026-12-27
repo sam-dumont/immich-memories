@@ -106,7 +106,7 @@ def test_a_face_on_a_carrier_breaks_a_no_people_rule_whatever_its_caption_says()
 
 
 def test_a_face_alone_never_breaks_an_exclusion_of_one_kind_of_people():
-    # A face does not say whose: "no children" is judged by the caption alone.
+    # A face does not say whose: "no children" needs the face of a known child, or the caption.
     intent = _intent(["children"])
     carriers = [
         CarrierView("adult", DAY, "track", 4.0, caption="A pier over calm water", face=True)

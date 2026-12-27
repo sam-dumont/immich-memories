@@ -45,7 +45,9 @@ class HeldSeparator:
     async def separate_stems(self, audio_path, output_dir, progress_callback=None):
         self.calls += 1
         self.started.set()
-        self.release.wait(10)
+        # WHY no timeout: the test sets `release` itself (in a finally), and a clock here let a
+        # slow runner finish the first separation before the second request arrived.
+        self.release.wait()
         paths = {}
         for name in ("drums", "bass", "other", "vocals"):
             paths[name] = output_dir / f"{name}.wav"
@@ -134,10 +136,12 @@ async def test_a_second_separation_while_one_runs_is_told_to_retry(tmp_path):
         first = asyncio.create_task(
             client.post("/audio/stems", files={"file": ("a.wav", b"audio")})
         )
-        assert await asyncio.to_thread(separator.started.wait, 10)
-
-        second = await client.post("/audio/stems", files={"file": ("b.wav", b"audio")})
-        separator.release.set()
+        try:
+            # The wait is for the event, not a budget: the generous bound only stops a hang.
+            assert await asyncio.to_thread(separator.started.wait, 120)
+            second = await client.post("/audio/stems", files={"file": ("b.wav", b"audio")})
+        finally:
+            separator.release.set()
         finished = await first
 
     assert second.status_code == 429

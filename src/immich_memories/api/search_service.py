@@ -10,6 +10,7 @@ from immich_memories.api.models import (
     Asset,
     AssetType,
     MetadataSearchResult,
+    Place,
     TimeBucket,
 )
 from immich_memories.timeperiod import within
@@ -29,7 +30,7 @@ _DATE_RANGE_PAGE_SIZE = 1000
 # calendar time on the picture's own clock, the one Immich's timeline files it under (#2355).
 # Every zone is within 14 h of UTC, so a calendar window is asked for 14 h wider each side and
 # the pictures whose own clock falls outside it are dropped.
-_FURTHEST_ZONE = timedelta(hours=14)
+FURTHEST_ZONE = timedelta(hours=14)
 
 
 def _calendar_bound(value: date | datetime | None, *, end: bool) -> datetime | None:
@@ -89,6 +90,7 @@ class SearchService:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         """Search assets by metadata; `ocr` keeps those whose recognised text holds it."""
         payload: dict = {
@@ -107,15 +109,14 @@ class SearchService:
         after_clock = _calendar_bound(taken_after, end=False)
         before_clock = _calendar_bound(taken_before, end=True)
         if taken_after:
-            padded = None if after_clock is None else after_clock - _FURTHEST_ZONE
+            padded = None if after_clock is None else after_clock - FURTHEST_ZONE
             payload["takenAfter"] = _api_datetime(padded or taken_after)
         if taken_before:
-            padded = None if before_clock is None else before_clock + _FURTHEST_ZONE
+            padded = None if before_clock is None else before_clock + FURTHEST_ZONE
             payload["takenBefore"] = _api_datetime(padded or taken_before, inclusive_end=True)
         if updated_after:
             payload["updatedAfter"] = _api_datetime(updated_after)
-        if ocr:
-            payload["ocr"] = ocr
+        payload |= {name: said for name, said in (("ocr", ocr), ("model", camera_model)) if said}
 
         data = await self._request("POST", "/search/metadata", json=payload)
         result = MetadataSearchResult(**data)
@@ -127,6 +128,12 @@ class SearchService:
                 if within(asset.local_taken_at, after_clock, before_clock)
             ]
         return result
+
+    async def search_places(self, name: str) -> list[Place]:
+        """Places whose name looks like this one, from Immich's own list: nothing is asked of
+        the internet."""
+        rows = await self._request("GET", "/search/places", params={"name": name})
+        return [Place(**row) for row in rows] if isinstance(rows, list) else []
 
     async def count_assets_with_people(
         self,
@@ -336,7 +343,7 @@ class SearchService:
         person_ids: list[str] | None = None,
     ) -> list[Asset]:
         """Get Live Photo IMAGE assets, optionally filtered by person(s)."""
-        if person_ids and len(person_ids) >= 2:
+        if person_ids:
             return await _assets_holding_every_person(
                 lambda pid: self._get_live_photos_single_person(date_range, progress_callback, pid),
                 person_ids,
@@ -363,7 +370,7 @@ class SearchService:
         Several people means the photos holding all of them, matching how
         videos answer the same question.
         """
-        if person_ids and len(person_ids) >= 2:
+        if person_ids:
             return await _assets_holding_every_person(
                 lambda pid: self._get_photos_single_person(date_range, progress_callback, pid),
                 person_ids,

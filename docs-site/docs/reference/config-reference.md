@@ -192,7 +192,7 @@ advanced:
       - "Screenshot*"
       - "img-*-wa[0-9][0-9][0-9][0-9]*"
       - "vid-*-wa[0-9][0-9][0-9][0-9]*"
-    exclude_stills_without_camera_exif: true   # a photo naming no camera was received, not shot
+    exclude_stills_without_camera_exif: true   # special-day scan only: a photo naming no camera never makes a day
     max_source_video_seconds: 300  # Exclude longer source videos on Immich metadata, before download (0 disables)
     forwarded_copies_when_short: false  # Let forwarded copies fill gaps in the film's camera timeline
 
@@ -206,9 +206,14 @@ advanced:
 ```
 
 The filename globs exclude matching source media before preparation. Replacing the list replaces
-all defaults; `[]` disables that filter. `exclude_stills_without_camera_exif` excludes photos
-whose EXIF names no camera; videos are exempt. Set it to `false` for exported originals that lost
-camera metadata. These filters apply before selection, so a model cannot bring excluded media back.
+all defaults; `[]` disables that filter. These filters apply before selection, so a model cannot bring excluded media back.
+
+`exclude_stills_without_camera_exif` only counts in the special-day scan, where a photo whose EXIF names
+no camera never makes a day. Set it to `false` when your library is exported originals that lost their
+camera metadata. It changes nothing for the pictures a film may use: there the
+[size rule](./selection-internals/pixel-evidence.md#files-without-a-camera) decides, and `true` or `false`
+gives the same film (unless you still set the deprecated `analysis.min_source_short_side` to `0`, which turns
+that rule off). To let every file of one film in, use `generate --accept-any-provenance`.
 
 `forwarded_copies_when_short` is off by default. Turn it on and a picture refused only as a
 forwarded copy or saved image (a messaging export with no camera behind it) can fill a gap in the
@@ -834,7 +839,7 @@ trips:
 
 ## Outside calls
 
-Every switch here is off. A run with both off reaches your Immich server, the endpoints you
+Every switch here is off. A run with all of them off reaches your Immich server, the endpoints you
 wrote down yourself, and nothing else.
 
 ```yaml
@@ -842,6 +847,7 @@ network:
   geocoding: false        # nominatim.openstreetmap.org
   geocoding_url: ""       # a self-hosted Nominatim instead of the public one
   map_tiles: false        # server.arcgisonline.com (World Imagery)
+  event_search: "off"     # or duckduckgo: html.duckduckgo.com, then the pages it finds
 ```
 
 | Key | What it sends | What you get |
@@ -849,6 +855,7 @@ network:
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
 | `map_tiles` | tile coordinates covering the trip area and your home base | the trip fly-over, the static trip map, and a satellite background behind location cards |
+| `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport the pictures show, and event words and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one
 step that does ([Fonts](../run/privacy.md#fonts)). `preflight` prints a row

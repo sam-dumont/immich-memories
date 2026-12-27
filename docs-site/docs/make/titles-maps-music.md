@@ -19,10 +19,10 @@ app titles a film by what it is and when, in the film's language. No model write
 | Several people | every first name, whether you picked them by name, group or expression: "Kit, Pat & Lou · 2025", with the same span of years when you gave no dates |
 | A birthday | whose it is and the year being celebrated: "Kit's birthday · 2026" |
 | A holiday | its own name and the years the cut shows: "Assomption · 2015–2026" |
-| On this day | the day and its span of years: "October 15 · 2012–2025" |
-| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("June 24, 2021") |
+| On this day | the day and its span of years: "15 October · 2012–2025" |
+| A special day | its occasion: "Naissance de Kit", "Kit's birthday", or what the reader named the event; with no title in the film's language, the holiday it fell on ("Christmas · 2021") or its date ("24 June 2021") |
 
-A title too wide for one line breaks at its "·", and the dot goes: "October 15" over "2012–2025".
+A title too wide for one line breaks at its "·", and the dot goes: "15 October" over "2012–2025".
 
 Nothing goes under the title unless you type a subtitle, or turn on `title_screens.llm_titles`
 (experimental, off by default). Then an optional [text reader](../better/reader.md) writes a few
@@ -117,7 +117,7 @@ The music is chosen or made before the film is drawn, so the joins can land on i
 - a video can only run longer, by up to 150 ms of footage past the part the cut chose, and only when its file has that footage;
 - title screens, dividers, location cards, maps and Live Photos never move.
 
-The beat is read from the track itself and followed from start to end, over every loop of a bundled track. The kick and the snare place it, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. It follows a song that slowly speeds up or slows down. A passage without drums leaves only its own joins alone. On a fade, the middle of the fade lands on the beat. The film's length moves by at most one beat in total. Nothing changes a fade into a cut or a cut into a fade: only the timing moves. A track without a clear beat (a solo piano, a held drone, a rock or drum and bass track whose drums don't say which of two beats is the beat) leaves every join where the cut put it, and so does music from [ACE-Step](../better/music.md#ace-step-on-a-mac), which is deprecated. The render log says how many joins landed, for example `Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s`.
+The beat is read from the track itself and followed from start to end, over every loop of a bundled track. The kick and the snare place it, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. It follows a song that slowly speeds up or slows down. A passage without drums leaves only its own joins alone. In a song of several minutes, so does a stretch whose drums point to another beat than the rest of the song. On a fade, the middle of the fade lands on the beat. The film's length moves by at most one beat in total. Nothing changes a fade into a cut or a cut into a fade: only the timing moves. A track without a clear beat (a solo piano, a held drone, a rock or drum and bass track whose drums don't say which of two beats is the beat) leaves every join where the cut put it, and so does music from [ACE-Step](../better/music.md#ace-step-on-a-mac), which is deprecated. The render log says how many joins landed, for example `Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s`.
 
 ## Styles
 
@@ -180,6 +180,28 @@ already named by its own pictures is not replaced by a broader label from the tr
 point. The [output reference](../reference/output-rendering.md) has the exact distances and
 shares.
 
+## Races, festivals and other events
+
+A film of one outing is titled after its event when the pictures say which one it was: "Ålesund
+Night Trail · 2025". The app reads the text Immich found on signs (Immich 2.2 or later). One clear
+sign is enough to ask you "Was this ...?", and so is a start or finish sign that names two places. The
+name goes in a film without asking when at least three of your own pictures carry it, over more than ten
+minutes, or when a [search](../run/privacy.md#event-search) proves it. A banner alone never names an
+event, and a friend's forwarded picture is no proof you were there. The name goes in
+the title. In a longer film it takes the town's place in the caption of the event's pictures.
+Trips, albums, people and calendar periods keep their own titles.
+
+A name counts for the whole outing: pictures close in time and place belong to it,
+the dinner afterwards doesn't. The name is kept in the store, so later films read it from there.
+
+The finished film's page has an **Event** field. Correct the name there, clear it, or take out a
+picture that isn't part of it. When the app isn't sure, it asks "Was this ...?" and leaves the
+name out of every film until you say yes. Your answer is never overwritten. Render the film again
+to use it.
+
+When the signs don't settle it, the app can [look it up](../run/privacy.md#event-search). That is
+off by default.
+
 ## The map fly-over
 
 Trip maps are off by default. Enable them when you want an animated route and are comfortable requesting satellite tiles from an outside provider:
@@ -205,7 +227,7 @@ For the same choice on the CLI, add `--no-original-audio` to `generate` or `runs
 immich-memories runs render RUN_ID --no-original-audio --music ~/Music/track.mp3
 ```
 
-Automatic uses a bundled track by default: 79 AI-generated tracks (49 of about 90 seconds, 30 of about 4 minutes) in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (200 MB, checked against a pinned SHA-256), and a film never downloads music. A film of up to about 83 seconds plays one of the short tracks, a longer one a long track. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) makes an original track instead (ACE Music V1 Flash where the host can run it) and enables **Preview a track** so you can listen first. A generator that fails, or a host that can run no music model, falls back to a bundled track and leaves a warning.
+Automatic uses a bundled track by default: 79 AI-generated tracks (49 of about 90 seconds, 30 of about 4 minutes) in five moods (calm, tender, nostalgic, happy, energetic) and styles from piano and lo-fi to downtempo, neo-soul, trip-hop, post-rock, funk, city pop and drum and bass. They were made with ACE Music V1 Flash and ship under MIT-style terms with one extra condition: you may not use them to train or improve an AI model. The archive carries its own `LICENSE-MUSIC`. The Docker image has them built in; on a pip install, `immich-memories models fetch` downloads them once (200 MB, checked against a pinned SHA-256), and a film never downloads music. A film of up to about 83 seconds plays one of the short tracks, a longer one a long track. Without them a film plays the smaller set of 28 shorter tracks that ships with the `music` extra. `models fetch` skips the download when `audio.no_music` is on. A configured [music generator](../better/music.md) makes an original track instead (ACE Music V1 Flash where the host can run it) and enables **Preview a track** so you can listen first. **Automatic** makes a new track when the film renders, so press **Use this track** to get the one you heard; the line under the player says which music the film will play. A generator that fails, or a host that can run no music model, falls back to a bundled track and leaves a warning.
 
 ### Your own music folder
 

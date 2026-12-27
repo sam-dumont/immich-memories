@@ -25,19 +25,16 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date
 
-from babel import Locale
-from babel.dates import format_date, format_skeleton, get_day_names
+from babel.dates import get_day_names
 
 from immich_memories.i18n import (
-    babel_locale,
     elide_french,
+    film_babel_locale,
     film_text,
     film_text_n,
     month_name_forms,
+    written_day,
 )
-
-# Babel's own English is American ("July 6"); the English film text writes the day first.
-_ENGLISH_DATES = "en_GB"
 
 
 def story_text(key: str, locale: str, **values: object) -> str:
@@ -52,18 +49,6 @@ def story_text_n(key: str, n: int, locale: str, **values: object) -> str:
     return elide_french(text) if locale == "fr" else text
 
 
-def _cldr(locale: str) -> Locale:
-    return babel_locale(_ENGLISH_DATES if locale == "en" else locale)
-
-
-def _day_of_month(when: date, locale: str, *, year: bool = False) -> str:
-    """ "6 July", "6 juillet", "6. Juli", "7月6日": the day and its month, written in full;
-    with its year ("6 July 2025") for a film over several years."""
-    if year:
-        return format_date(when, "long", locale=_cldr(locale))
-    return format_skeleton("MMMMd", when, locale=_cldr(locale))
-
-
 def _capital(text: str) -> str:
     return text[:1].upper() + text[1:]
 
@@ -75,9 +60,9 @@ def day_label(day: str, locale: str, *, year: bool = False) -> str:
     August" and "Saturday 15 August" were otherwise two days of no particular year.
     """
     when = date.fromisoformat(day)
-    weekday = get_day_names("wide", "format", _cldr(locale))[when.weekday()]
+    weekday = get_day_names("wide", "format", film_babel_locale(locale))[when.weekday()]
     return story_text(
-        "story.weekday_date", locale, weekday=weekday, date=_day_of_month(when, locale, year=year)
+        "story.weekday_date", locale, weekday=weekday, date=written_day(when, locale, year=year)
     )
 
 
@@ -89,13 +74,13 @@ def span_label(first: str, last: str, locale: str, *, year: bool = False) -> str
     """
     start, end = date.fromisoformat(first), date.fromisoformat(last)
     if start == end:
-        return _day_of_month(start, locale, year=year)
+        return written_day(start, locale, year=year)
     if year or start.year != end.year:
         return story_text(
             "story.span",
             locale,
-            first=_day_of_month(start, locale, year=True),
-            last=_day_of_month(end, locale, year=True),
+            first=written_day(start, locale, year=True),
+            last=written_day(end, locale, year=True),
         )
     if start.month == end.month:
         month = month_name_forms(end.month, locale)["month_of"]
@@ -103,7 +88,7 @@ def span_label(first: str, last: str, locale: str, *, year: bool = False) -> str
             "story.span_same_month", locale, start=start.day, end=end.day, month=month
         )
     return story_text(
-        "story.span", locale, first=_day_of_month(start, locale), last=_day_of_month(end, locale)
+        "story.span", locale, first=written_day(start, locale), last=written_day(end, locale)
     )
 
 

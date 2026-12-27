@@ -55,7 +55,7 @@ def test_exclusions_travel_from_ask_to_the_editorial_brief(subject, kind, person
         name=SUBJECT,
         ref="ask-abc123",
         asset_ids=film.asset_ids,
-        window=film.window,
+        assets=(),
         excluded=film.excluded,
         excluded_person_ids=film.excluded_person_ids,
     )

@@ -13,7 +13,7 @@ filter, as Immich's does.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from unittest.mock import patch
 
@@ -186,8 +186,8 @@ def test_household_automation_counts_each_picture_once_for_its_owner(tmp_path, l
         auto_cfg=AutomationConfig(
             detect_albums=False, detect_person_monthly=False, extra_holidays=["08-15: Party"]
         ),
-        # The summer just ended and the party a few weeks ago: both films are due.
-        today=date(2025, 9, 3),
+        # A week after the party, while its film is due.
+        today=date(2025, 8, 22),
         hemisphere="north",
         country=None,
         generated_keys=(),
@@ -195,12 +195,15 @@ def test_household_automation_counts_each_picture_once_for_its_owner(tmp_path, l
         close_ids=(),
         birth_dates=lambda _account, _people: {},
     )
+    # The summer's film is due once the summer is over.
+    in_september = replace(plan, today=date(2025, 9, 3))
     reads = ExtraReads()
-    for name in ("primary", "partner"):
-        with _client(name) as client:
-            read_account_extras(
-                client, name, f"user-{name}", [], {}, plan, name == "primary", reads
-            )
+    for due in (plan, in_september):
+        for name in ("primary", "partner"):
+            with _client(name) as client:
+                read_account_extras(
+                    client, name, f"user-{name}", [], {}, due, name == "primary", reads
+                )
 
     assert reads.notes == []
     assert reads.holiday_days[(date(2025, 8, 13), date(2025, 8, 17))] == {date(2025, 8, 15): 3}

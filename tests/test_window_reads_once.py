@@ -8,9 +8,10 @@ client remembers what each window held; a client that never asked to remember re
 from __future__ import annotations
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 
 from immich_memories.api.immich import SyncImmichClient
 from immich_memories.timeperiod import DateRange
@@ -88,3 +89,99 @@ def test_a_remembered_window_hands_back_a_list_the_caller_may_change():
         client.get_photos_for_date_range(_WINDOW).clear()
 
         assert len(client.get_photos_for_date_range(_WINDOW)) == 1
+
+
+def _spread_library():
+    """Sixty pictures twelve hours apart on three clocks, answered by instant as Immich does."""
+    first = datetime(2025, 6, 20, 1, tzinfo=UTC)
+    rows = []
+    for n in range(60):
+        taken = first + timedelta(hours=12 * n)
+        clock = taken + timedelta(hours=(-11, 0, 13)[n % 3])
+        rows.append(
+            {
+                "id": f"9a1c1f0e-0000-4000-8000-0000000000{n:02d}",
+                "type": "IMAGE",
+                "fileCreatedAt": taken.isoformat(),
+                "localDateTime": clock.isoformat(),
+                "fileModifiedAt": taken.isoformat(),
+                "updatedAt": taken.isoformat(),
+                "originalFileName": f"IMG_{n}.JPG",
+            }
+        )
+    listed: list[str] = []
+
+    def serve(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        after, before = (datetime.fromisoformat(body[k]) for k in ("takenAfter", "takenBefore"))
+        items = [r for r in rows if after <= datetime.fromisoformat(r["fileCreatedAt"]) <= before]
+        items.sort(key=lambda row: row["fileCreatedAt"], reverse=True)
+        listed.extend(row["id"] for row in items)
+        return httpx.Response(200, json={"assets": {"items": items, "nextPage": None}})
+
+    return serve, listed
+
+
+def _clock(month: int, day: int, hour: int = 0) -> datetime:
+    return datetime(2025, month, day, hour)
+
+
+def _instant(month: int, day: int, hour: int = 0) -> datetime:
+    return datetime(2025, month, day, hour, tzinfo=UTC)
+
+
+@pytest.mark.parametrize("held", [(_clock, 6, 25, 7, 10), (_instant, 6, 25, 7, 10)])
+@pytest.mark.parametrize(
+    "asked",
+    [
+        pytest.param((_clock, 6, 28, 7, 5), id="inside, by the clock"),
+        pytest.param((_instant, 6, 28, 7, 5), id="inside, by the instant"),
+        pytest.param((_clock, 6, 25, 7, 10), id="the same days by the clock"),
+        pytest.param((_instant, 6, 25, 7, 10), id="the same days by the instant"),
+        pytest.param((_clock, 6, 20, 7, 1), id="starting before"),
+        pytest.param((_instant, 7, 1, 7, 18), id="ending after"),
+        pytest.param((_clock, 6, 20, 7, 18), id="around it"),
+        pytest.param((_instant, 7, 14, 7, 18), id="outside"),
+    ],
+)
+def test_a_window_answered_from_another_holds_what_immich_would_list(held, asked):
+    serve, _listed = _spread_library()
+
+    def window(shape) -> DateRange:
+        bound, *days = shape
+        return DateRange(bound(*days[:2]), bound(*days[2:]))
+
+    with _client(ImmichWire(serve)) as fresh:
+        expected = fresh.get_photos_for_date_range(window(asked))
+    with _client(ImmichWire(serve)) as client:
+        client.remember_windows()
+        client.get_photos_for_date_range(window(held))
+        answered = client.get_photos_for_date_range(window(asked))
+
+    assert expected
+    assert answered == expected
+
+
+def test_a_window_inside_one_already_read_asks_immich_nothing():
+    serve, listed = _spread_library()
+    with _client(ImmichWire(serve)) as client:
+        client.remember_windows()
+        client.get_photos_for_date_range(DateRange(_clock(6, 20), _clock(7, 20)))
+        before = len(listed)
+
+        client.get_photos_for_date_range(DateRange(_instant(6, 25), _instant(7, 5)))
+
+    assert len(listed) == before
+
+
+def test_a_window_that_sticks_out_reads_only_the_part_that_does():
+    serve, listed = _spread_library()
+    with _client(ImmichWire(serve)) as client:
+        client.remember_windows()
+        client.get_photos_for_date_range(DateRange(_instant(6, 25), _instant(7, 5)))
+        listed.clear()
+
+        client.get_photos_for_date_range(DateRange(_instant(6, 25), _instant(7, 8)))
+
+    # Three days of two pictures, and the one on the seam.
+    assert len(listed) <= 7

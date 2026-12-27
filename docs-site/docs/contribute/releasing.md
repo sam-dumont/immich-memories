@@ -56,7 +56,7 @@ ran in full, as for every release. It publishes:
 |---|---|
 | Version | a dev version after the last release, `1.0.1.devYYYYMMDD` after `1.0.0`, `1.0.0rc9.devYYYYMMDD` after `1.0.0-rc.8`, shown by `immich-memories --version` |
 | App image | `:nightly` and `:nightly-YYYYMMDD`, amd64 and arm64 |
-| Inference images | `:nightly`, `:nightly-YYYYMMDD` and their `-cuda` twins, rebuilt only when something the inference image copies in changed; otherwise the previous nightly's images get the new date tag |
+| Inference images | `:nightly`, `:nightly-YYYYMMDD` and their `-cuda` twins, rebuilt every night, so they carry the nightly's own version; the nightly fails before it publishes when an image reports another one |
 | GitHub release | one prerelease named `nightly` on the `nightly` tag, replaced each run, never "Latest". Wheel, sdist, provenance, Compose files pinned to `nightly-YYYYMMDD`, deployment bundle, `installation.json`, `SHA256SUMS` |
 | PyPI, `latest`, `v*` tags | never touched |
 | Docs site | `/dev/` |
@@ -188,10 +188,13 @@ Before 1.0 the candidate is the release, and its docs keep being finished on mai
 hide every one of those until the next candidate, so it follows main until the first 1.x final.
 
 The three trees share large media. A static file over 256 KB whose bytes match the stable ref's
-copy is linked from the root tree, and the `/next/` or `/dev/` copy is dropped at assembly; a
-file that differs keeps its own copy. Media components resolve paths with `useMediaUrl`, not
-`useBaseUrl`, so they pick the shared copy. The deploy prints each tree's size and fails when the
-whole site passes 900 MB, under the 1 GB Pages limit.
+copy is linked from the root tree, and the `/next/` or `/dev/` copy is dropped at assembly. Films
+remade since the final are not in the root tree, so `/dev/` links the copy in `/next/` instead. A
+file that differs from both keeps its own copy. Media components resolve paths with `useMediaUrl`,
+not `useBaseUrl`, so they pick the shared copy. The deploy prints each tree's size and fails when the
+whole site passes 900 MB, under the 1 GB Pages limit. A full set of films is about 350 MB, so
+two different sets fit and three don't. Films remade a second time between two finals fail the
+deploy until a candidate carries them.
 
 The files people copy from `main` (the Unraid template, the Compose files, `example.env`, the
 README download recipe, the Kubernetes and Terraform image tags) name the last published release,

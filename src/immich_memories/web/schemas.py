@@ -28,6 +28,8 @@ class RunSummary(BaseModel):
     memory_type: str | None
     # Every person the run was about, as given; empty for a run about nobody in particular.
     people: list[str]
+    # The Immich album the film was made from, one that is a trip included.
+    album_name: str | None = None
     date_range_start: date | None
     date_range_end: date | None
     preview_asset_ids: list[str]
@@ -78,6 +80,8 @@ class Alternative(BaseModel):
     asset_id: str
     facts: str
     fate: str
+    # The same outcome as the catalogue's message and values, for the client to word.
+    fate_text: ReasonText | None = None
 
 
 class CutShot(BaseModel):
@@ -175,6 +179,32 @@ class RunDetail(RunSummary):
     child_output: bool
 
 
+class RunEvent(BaseModel):
+    """The race, festival or fair a one-outing film shows."""
+
+    # Empty when the film shows more than one outing.
+    days: list[date]
+    # In the film, or going to be when it is rendered again.
+    name: str | None = None
+    # "Was this ...?": names only the owner can settle, none of them used in a film.
+    choices: list[str] = []
+    source: Literal["signs", "search", "another_year", "owner"] | None = None
+    page: str | None = None
+    # Whether anything is kept: no name and no choice then means nothing was found.
+    looked: bool = False
+    # The film's pictures that belong to the event.
+    pictures: list[str] = []
+
+
+class EventChange(BaseModel):
+    """The owner's word on a film's event: a name, none for no event, a picture that is not of
+    it, or `again`."""
+
+    name: str | None = Field(default=None, max_length=80)
+    not_of_it: str | None = Field(default=None, max_length=64)
+    again: bool = False
+
+
 class RevisionEdits(BaseModel):
     """What the owner changed: removals and swaps name the cut's shots, additions its pool."""
 
@@ -198,6 +228,7 @@ class Hold(BaseModel):
 
     decision: str | None
     reasons: list[str]
+    reason_texts: list[ReasonText] = []
     can_clear: bool
 
 
@@ -210,6 +241,7 @@ class PoolItem(BaseModel):
     # False when the editor never received it (outside this memory's material): a tick can't reach it.
     reachable: bool
     fate: str
+    fate_text: ReasonText | None = None
     hold: Hold
 
 
@@ -515,6 +547,9 @@ class UnfinishedPeriod(BaseModel):
 
     label: str
     ready_on: date
+    # The period itself, for a page to write in its own language; `label` is English.
+    start: date | None = None
+    end: date | None = None
 
 
 class AskPreview(BaseModel):
@@ -677,3 +712,50 @@ class JobView(Job):
     empty_cut: EmptyCut | None = None
     # Set for a failed cut or render refused because its period is not over yet.
     unfinished_period: UnfinishedPeriod | None = None
+
+
+class ReasonDay(BaseModel):
+    """A date inside a reason; `style` is how much of it is said."""
+
+    day: date
+    style: Literal["date", "month", "month_name", "day_of_year"]
+
+
+class ReasonText(BaseModel):
+    """A reason as the interface catalogue's message and its values, for the client to word."""
+
+    template: str
+    # A list is reasons said one after the other, or one name the catalogue may have.
+    params: dict[str, int | str | ReasonDay | list[ReasonText]] = {}
+
+
+class Suggestion(BaseModel):
+    memory_key: str
+    memory_type: str
+    category: str
+    # The English sentence; `reason_text` is the same one to translate. None in an answer kept
+    # from before it was sent.
+    reason: str
+    reason_text: ReasonText | None = None
+    person_names: list[str]
+    date_range_start: str
+    date_range_end: str
+    asset_count: int
+
+
+class Skipped(BaseModel):
+    label: str
+    rule: str
+    label_text: ReasonText | None = None
+    rule_text: ReasonText | None = None
+
+
+class Suggestions(BaseModel):
+    candidates: list[Suggestion]
+    skipped: list[Skipped]
+    notes: list[str] = Field(default_factory=list)
+    note_texts: list[ReasonText] = Field(default_factory=list)
+    error: str | None
+    # When this list was worked out, and whether a fresher one is being worked out now.
+    computed_at: datetime | None = None
+    refreshing: bool = False

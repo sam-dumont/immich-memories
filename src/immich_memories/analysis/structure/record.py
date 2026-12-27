@@ -21,10 +21,14 @@ from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS, hold_floo
 from immich_memories.analysis.film.contract import StructurePlanningResult
 from immich_memories.analysis.film.intent_validation import CarrierView, validate_intent
 from immich_memories.analysis.places.names import shown_city
+from immich_memories.analysis.reading.people_identities import EditorialPeople
 from immich_memories.analysis.selection.completion import ACCEPTED_SHORTFALL_FRACTION
 from immich_memories.analysis.selection.story_planner import story_plan_fields
 from immich_memories.analysis.selection.story_time import StoryTime, story_of
-from immich_memories.analysis.sources.person_presence import present_on_assets
+from immich_memories.analysis.sources.person_presence import (
+    children_on_assets,
+    present_on_assets,
+)
 from immich_memories.api.models import Asset
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.operations.call_families import calls_by_family
@@ -299,6 +303,24 @@ def _shows_a_face(asset: Asset | None) -> bool:
     return asset is not None and bool(asset.people or asset.faces)
 
 
+def _shows_a_child(
+    carriers: Sequence[Mapping[str, Any]],
+    assets: Mapping[str, Asset],
+    people: EditorialPeople,
+    face_accounts: Mapping[str, str],
+) -> frozenset[str]:
+    """Every carrier with the recognised face of someone who was a child on its day."""
+    days = {x["asset_id"]: datetime.fromisoformat(x["taken"]).date() for x in carriers}
+    held = [assets[asset_id] for asset_id in days if asset_id in assets]
+    until = {
+        person.id: end
+        for asset in held
+        for person in asset.people
+        if (fact := people.fact_for_person_id(person.id)) and (end := fact.child_until)
+    }
+    return children_on_assets(held, days, until, face_accounts=face_accounts)
+
+
 def _contract_check(
     intent,
     outcome: PlanOutcome,
@@ -311,10 +333,14 @@ def _contract_check(
     face_accounts: Mapping[str, str],
     annotations: Mapping[str, str] | None = None,
     excluded_person_ids: Sequence[str] = (),
+    people: EditorialPeople | None = None,
 ):
     """D09/D14: judge the plan's shape against the contract; sparse material is reported, never padded."""
     carrier_ids = [x["asset_id"] for x in outcome.carriers]
     captions = annotations or {}
+    children = (
+        _shows_a_child(outcome.carriers, assets, people, face_accounts) if people else frozenset()
+    )
     report = validate_intent(
         intent,
         carriers=[
@@ -325,6 +351,7 @@ def _contract_check(
                 float(x["seconds"]),
                 caption=captions.get(x["asset_id"]),
                 face=_shows_a_face(assets.get(x["asset_id"])),
+                child=x["asset_id"] in children,
             )
             for x in outcome.carriers
             # A partner shares a screen already counted, and adds no time to the film.
@@ -618,6 +645,7 @@ def build_result(source, ports, facts: PlanFacts, outcome: PlanOutcome) -> Struc
         face_accounts=source.case.face_accounts,
         annotations=source.annotations,
         excluded_person_ids=source.case.excluded_person_ids,
+        people=source.people,
     )
     plan = _plan_dict(source, ports, facts, outcome, judged)
     return StructurePlanningResult(

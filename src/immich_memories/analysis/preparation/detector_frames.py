@@ -29,6 +29,7 @@ from pathlib import Path
 import httpx
 
 from immich_memories.analysis.preparation.detectors import MARQO_HEAD
+from immich_memories.analysis.preparation.previews import preview_refused
 from immich_memories.api.models import Asset
 from immich_memories.processing.playback_keyframes import sample_keyframes
 
@@ -108,11 +109,13 @@ class DetectorFrames:
         timed: Callable[[str, int], AbstractContextManager[None]],
         offset: int = 0,
         total: int | None = None,
+        unreadable: set[str] | None = None,
     ) -> Iterator[dict[str, list[Path]]]:
         """Frames on disk for each clip among ``asset_ids``, for as long as the block runs.
 
         A clip that cannot be read leaves no entry and is named in ``failures``: its
-        source falls back to the one preview rather than being banked as unread.
+        source falls back to the one preview rather than being banked as unread. One whose
+        own playback is the cause (a 404, a damaged file) is added to ``unreadable`` too.
         """
         wanted = [asset_id for asset_id in asset_ids if asset_id in self.clip_ids]
         if not wanted:
@@ -122,21 +125,26 @@ class DetectorFrames:
             prefix="immich-detector-frames-", dir=self._scratch_root
         ) as directory:
             paths: dict[str, list[Path]] = {}
+            settled = unreadable if unreadable is not None else set()
             with timed(STAGE, len(wanted)):
                 report(STAGE, offset, len(wanted) if total is None else total)
                 for index, asset_id in enumerate(wanted, 1):
                     check()
-                    self._sample(asset_id, Path(directory), paths, failures)
+                    if not self._sample(asset_id, Path(directory), paths, failures):
+                        settled.add(asset_id)
                     report(STAGE, offset + index, len(wanted) if total is None else total)
             yield paths
 
     def _sample(
         self, asset_id: str, directory: Path, paths: dict[str, list[Path]], failures: dict[str, str]
-    ) -> None:
+    ) -> bool:
+        """Read one clip's frames; False when the clip itself, not its server, is why it can't."""
         try:
             paths[asset_id] = self._write(asset_id, directory / asset_id)
         except (httpx.HTTPError, OSError, subprocess.SubprocessError, ValueError) as exc:
             failures[f"{STAGE}:{asset_id}"] = f"{type(exc).__name__}: {exc}"
+            return not (isinstance(exc, ValueError) or preview_refused(exc))
+        return True
 
     def _write(self, asset_id: str, workdir: Path) -> list[Path]:
         if self._read is None:  # pragma: no cover - video_ids is empty without a reader

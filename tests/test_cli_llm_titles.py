@@ -50,7 +50,7 @@ def _clip_in(city: str) -> VideoClipInfo:
 
 _RANGE = DateRange(start=datetime(2025, 7, 1), end=datetime(2025, 7, 14))
 # What a special day that began on `_RANGE`'s first day is called when nothing names it.
-_ITS_DATE = "July 1, 2025"
+_ITS_DATE = "1 July 2025"
 _ITS_DATE_IN_FRENCH = "1 juillet 2025"
 
 

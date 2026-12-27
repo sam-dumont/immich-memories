@@ -25,7 +25,7 @@ from operator import itemgetter
 from pathlib import Path
 
 from babel import Locale
-from babel.dates import format_date, get_month_names
+from babel.dates import format_date, format_skeleton, get_month_names
 from babel.lists import format_list
 
 # Film-text languages, as the config spells them.
@@ -99,12 +99,17 @@ def babel_locale(code: str) -> Locale:
         return Locale.parse(DEFAULT_LOCALE)
 
 
+def film_babel_locale(code: str) -> Locale:
+    """The Babel locale the film's own words follow: English film text is British."""
+    # Babel's plain "en" is American: "July 21", and a comma before the last "and".
+    return babel_locale("en_GB" if code == "en" else code)
+
+
 def spoken_list(names: Sequence[str], locale: str) -> str:
     """Names as a sentence says them: "Pat", "Pat and Lou", "Pat, Lou and Remy" ("et", "und")."""
     if len(names) <= 1:
         return "".join(names)
-    # British English, like the English film text: no comma before the last "and".
-    return format_list(list(names), locale=babel_locale("en_GB" if locale == "en" else locale))
+    return format_list(list(names), locale=film_babel_locale(locale))
 
 
 def _supported(code: str) -> str:
@@ -222,12 +227,20 @@ def get_month_name(month: int, locale_code: str = "en") -> str:
     return month_name_forms(month, locale_code)["month"]
 
 
-def full_date(when: date, locale_code: str = "en") -> str:
-    """A calendar date written whole: "June 24, 2021", "24 juin 2021", "2021年6月24日".
+def written_day(when: date, locale_code: str = "en", *, year: bool = False) -> str:
+    """A day as every title, story name and caption of a film writes it.
 
-    English puts the month first, as an "on this day" title does ("December 23"). Russian's narrow no-break space becomes a plain one, which every title font draws.
+    "21 July", "21. Juli", "21 de julio", "7月21日"; with `year`, "21 July 2025". The order
+    and the small words are CLDR's for the language.
     """
-    return format_date(when, "long", locale=babel_locale(locale_code)).replace("\u202f", " ")
+    where = film_babel_locale(locale_code)
+    text = (
+        format_date(when, "long", locale=where)
+        if year
+        else format_skeleton("MMMMd", when, locale=where)
+    )
+    # Russian's no-break spaces have no glyph in some title and caption fonts.
+    return text.replace("\u202f", " ").replace("\xa0", " ")
 
 
 def get_ordinal(n: int, locale_code: str = "en") -> str:

@@ -26,7 +26,8 @@ request checks its own period first: the dates it parsed, or the whole library f
 years". It counts the facts a film's first pass needs (captions, model facts, pixel facts) and
 prepares the pictures that still lack one. Video frames and Live Photo clips wait for the film, which
 reads only the ones it picks; the nightly preparation reads the rest. A person film or a computed selection (a trip, someone's first or last picture) reads
-faces and GPS, never a caption, so it is never affected by this.
+faces and GPS, never a caption, so it is not affected by this unless it leaves out something only a
+caption shows ("no cars").
 
 Preview first, on the CLI or in the web UI: a preview only checks and warns, it never
 prepares anything. **Make the film** stays on even when the window needs preparing; that
@@ -68,7 +69,7 @@ In the web UI, open **Describe the film in your own words** under the memory typ
 the translated people, dates, places and subject. Check the pool: a plausible sentence does not
 guarantee the right pictures. The preview's verdict is one of five: **possible** (enough
 pictures, the film is made), **thin** (fewer, a short film is made and the run says why),
-**not possible** (the pool is empty), **needs preparation** (the window above) or **not yet**.
+**not possible** (the pool is empty, or it couldn't tell when you meant), **needs preparation** (the window above) or **not yet**.
 A sentence about a period that is not over yet ("this year") is **not yet**: no film until 3 days
 after it ends. Tick **Make it anyway** under the verdict to make that one film now, ending today
 (`--allow-unfinished-period` on the command line). When it looks right:
@@ -83,6 +84,8 @@ This saves an actual cut for review. Render it from **Runs**, or use [`runs rend
 
 The sentence becomes filters over facts and captions already prepared from your library. Those filters build a pool; the normal editor chooses shots from it. An empty pool makes no film, unless your sentence dates one occasion to a single day that has pictures ("the birth of my son"): that day is the film.
 
+A single occasion ("our wedding") is filmed as its [special day](./memory-types.mdx) when your library agrees it happened once. "A sunset over the sea" on 20 different days is a film of all of them.
+
 The pool only holds pictures the run's accounts can see. In a [household setup](../run/multi-account.mdx), a plain ask reads your primary account only. Add `--accounts primary,partner`, or select both accounts in the web UI, to search both libraries.
 
 The title comes from a model that reads your request as the occasion, written in the film's
@@ -90,11 +93,41 @@ configured language ([titles and languages](../reference/output-rendering.md#lan
 is not necessarily the language you typed the sentence in, and it is never the raw sentence
 itself. With no model, or one that refuses, the title falls back to the dated template.
 
+## Saying when
+
+A year, a month, a season or someone's age all work. "This winter" and "last summer" are one
+season; "the lake in summer" is every summer you have, and only the summers. A season here follows the
+calendar (summer is 21 June to 22 September), while a season film keeps its three whole months. The
+exact days are in [Seasons, months and years](../reference/sentence-parser.md#seasons-months-and-years).
+
+If you name a time it can't date ("the day before the storm"), there is no film: the preview quotes
+the words it didn't get. Write a year, a month or a season instead.
+
+## Saying who
+
+A name or a role from your people registry works in every supported language: "my son", "mon fils"
+and "min son" are the same person. If nobody has that role or name, there is no film and the preview
+says so ("nobody in your people has the role daughter"). Add the role in your people, or use a name
+it knows.
+
+## Saying what
+
+Every word a photo can show counts: "the city at night" needs a city and a night in the caption,
+"sunset on the beach" needs both. When no picture shows all of it, there is no film and the preview
+says what it found instead ("none of the 14 pictures of horses also show beach"). With only a few,
+you get a short film. It never fills up with pictures of half your sentence. A word your captions
+can't tell is named in the preview, because it filtered nothing.
+
+"Our trip in 2024" is the pictures you took away from home that year, and "our mountain trip" is
+its mountains.
+
 ## Leaving things out
 
-"No", "without" and their equivalent in your language exclude rather than require: "landscapes, no humans" drops any picture with a face or a person in its caption (faces nobody had read yet get read from Immich on the spot; a stranger no detector or caption caught can still slip through), "sans les enfants" drops children without requiring them. The word after a negation can take its case form: "без публики" and "bez publiczności" both leave the audience out. A named person works the same way: "without Alex" drops Alex's own pictures. Mix a request freely: "with the kids, no rain" keeps the kids filter and drops nothing about rain, since each clause of your sentence is read on its own.
+Whatever you leave out stays out of every kind of film a sentence can become. "No", "without" and their equivalent in your language exclude rather than require: "landscapes, no humans" drops any picture with a face or a person in its caption (faces nobody had read yet get read from Immich on the spot; a stranger no detector or caption caught can still slip through), "sans les enfants" drops children without requiring them. The word after a negation can take its case form: "без публики" and "bez publiczności" both leave the audience out. A named person works the same way: "without Alex" drops Alex's own pictures. Things work the same way: "Christmas without the dog", "der Flohmarkt ohne Autos". It goes by the caption, so a dog the caption doesn't mention can slip through. Mix a request freely: "with the kids, no rain" keeps the kids and drops the rain, since each clause of your sentence is read on its own.
 
 "Only" narrows a company word to the kind you named: "only the performers" keeps musicians, singers, dancers and the rest of that cast, and drops shots of the audience alone. A stage shot with the crowd in it is still a performer shot, so it stays. The exclusion travels with the film all the way to the final cut, so a picture that slipped past the pool filter still gets caught and reported.
+
+A request with no words in it is refused: `--ask ""` would mean your whole library.
 
 The sentence supplies the scope, so do not combine `--ask` with `--year`, `--person` or an album scope. For a predictable date or person film, use [the normal film chooser](./memory-types.mdx).
 

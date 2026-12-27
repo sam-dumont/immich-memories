@@ -191,7 +191,7 @@ class TestAModelServiceThatIsDown:
         config.llm.model = "a-text-model"
         asked: list[str] = []
 
-        def unread(_client, _config, month: str) -> MonthReading:
+        def unread(_client, _config, month: str, _left_out) -> MonthReading:
             asked.append(month)
             return MonthReading.DOWN
 
@@ -229,7 +229,9 @@ class TestReadings:
             ports=ports(
                 pictures,
                 Preparation(annotation_store(), clock),
-                bank_readings=lambda _c, _cfg, month: read.append(month) or MonthReading.BANKED,
+                bank_readings=lambda _c, _cfg, month, _out: (
+                    read.append(month) or MonthReading.BANKED
+                ),
             ),
         ).run()
 
@@ -480,14 +482,19 @@ def test_a_picture_immich_will_not_serve_does_not_end_the_fill(small_batches):
         return PreparationResult(
             requested=1,
             missing_by_producer={"pixel": ("2026-12-00",)},
-            failures={"preview:2026-12-00": "not served"},
+            failures={},
             unservable_sources={"2026-12-00": "not served"},
         )
 
     report = _fill(pictures, prepare, clock)
 
     assert banks.asked == ["2026-12-00", "2026-11-01", "2026-11-00"]
-    assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 2, 1)
+    assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 2, 0)
+    assert report.unreadable == 1
+    assert report.line() == (
+        "Library preparation: 2 pictures prepared, 0 left, 1 can't be read "
+        "(went through the whole library)"
+    )
 
 
 class TestLivePhotoClips:
@@ -532,7 +539,7 @@ class TestLivePhotoClips:
         version = models_tier().editorial.active_head_versions[MARQO_HEAD]
         assert not heads_missing_for(store, ["clip-live"], MARQO_HEAD, version)
 
-    def test_a_clip_immich_will_not_serve_leaves_it_owed_without_ending_the_fill(self):
+    def test_a_clip_immich_will_not_serve_is_counted_apart_without_ending_the_fill(self):
         from immich_memories.analysis.preparation.acquire import PreparationResult
 
         pictures = self._library()
@@ -548,4 +555,5 @@ class TestLivePhotoClips:
 
         report = self._fill(pictures, store, clock, refused)
 
-        assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 0, 1)
+        assert (report.ended, report.prepared, report.remaining) == (FillEnd.DONE, 0, 0)
+        assert report.unreadable == 1

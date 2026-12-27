@@ -89,9 +89,7 @@ def test_all_skips_what_already_matches_and_reports_every_outcome():
             "asset-one": RelabelOutcome(RelabelStatus.WRITTEN),
             "asset-two": RelabelOutcome(RelabelStatus.UNCHANGED),
             "asset-three": RelabelOutcome(RelabelStatus.ASSET_GONE),
-            "asset-four": RelabelOutcome(
-                RelabelStatus.WRITTEN, warnings=("the film's tags did not stay",)
-            ),
+            "asset-four": RelabelOutcome(RelabelStatus.WRITTEN, warnings=("warn.tags_not_kept",)),
         }
     )
 
@@ -101,7 +99,7 @@ def test_all_skips_what_already_matches_and_reports_every_outcome():
     assert "20261002_090000_bbbb: unchanged" in out
     assert "20261003_090000_cccc: asset gone from Immich" in out
     assert "20261001_090000_aaaa: written" in out
-    assert "the film's tags did not stay" in out
+    assert "uploaded film's tags did not stay" in out
     assert result.exit_code == 1  # a label that did not stay is not a success
 
 

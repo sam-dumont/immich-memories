@@ -9,6 +9,7 @@ Usage (from the nightly workflow):
     python3 scripts/nightly.py plan [--date YYYYMMDD]   # writes GITHUB_OUTPUT
     python3 scripts/nightly.py last-commit             # prints the marker, or nothing
     python3 scripts/nightly.py notes VERSION COMMIT TAG
+    python3 scripts/nightly.py check-images VERSION IMAGE...   # fails when a label differs
 """
 
 from __future__ import annotations
@@ -21,8 +22,6 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from fnmatch import fnmatch
-from pathlib import Path
 
 try:  # run as a script, `scripts/` is on the path; imported by tests, it is a package
     from release_analyze import sort_version_tags
@@ -30,10 +29,9 @@ except ModuleNotFoundError:
     from scripts.release_analyze import sort_version_tags
 
 RELEASE = "nightly"
-INFERENCE_DOCKERFILE = "docker/Dockerfile.inference"
 _MARKER = re.compile(r"(?m)^Commit: ([0-9a-f]{40})\s*$")
 _IMAGE_TAG = re.compile(r"immich-memories:(nightly-\d{8})\b")
-_BIND_MOUNT = re.compile(r"--mount=type=bind,source=([^,\s]+)")
+VERSION_LABEL = "org.opencontainers.image.version"
 _TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$")
 
 
@@ -42,7 +40,6 @@ class NightlyPlan:
     """What tonight's run builds, and why."""
 
     build: bool
-    inference: bool
     reason: str
 
 
@@ -76,47 +73,44 @@ def nightly_version(tags: list[str], day: str) -> str:
     return f"{major}.{minor}.{int(patch) + 1}.dev{day}"
 
 
-def inference_sources(dockerfile: str) -> list[str]:
-    """The repository paths the inference image is built from: its COPY lines and mounted scripts."""
-    sources = [INFERENCE_DOCKERFILE, ".dockerignore"]
-    sources.extend(sorted(set(_BIND_MOUNT.findall(dockerfile))))
-    for line in dockerfile.splitlines():
-        words = line.split()
-        if not words or words[0].upper() not in {"COPY", "ADD"}:
-            continue
-        flags = [word for word in words[1:] if word.startswith("--")]
-        if any(flag.startswith("--from") for flag in flags):
-            continue
-        paths = [word for word in words[1:] if not word.startswith("--")]
-        sources.extend(path.removeprefix("./") for path in paths[:-1])
-    return sources
+def plan(*, head: str, previous: str | None, force: bool) -> NightlyPlan:
+    """Build when main moved since the last nightly, or when asked to.
 
-
-def inference_changed(changed: list[str], sources: list[str]) -> bool:
-    """True when any changed path is, or sits under, something the image copies in."""
-
-    def matches(path: str, source: str) -> bool:
-        if source.endswith("/"):
-            return path.startswith(source)
-        if any(char in source for char in "*?["):
-            return fnmatch(path, source)
-        return path == source or path.startswith(f"{source}/")
-
-    return any(matches(path, source) for path in changed for source in sources)
-
-
-def plan(
-    *, head: str, previous: str | None, changed: list[str], sources: list[str], force: bool
-) -> NightlyPlan:
-    """Build when main moved since the last nightly, or when asked to."""
+    Every build makes every image, the inference ones included: each carries the nightly's
+    own dev version, and the render worker refuses an app whose version differs (#3214).
+    """
     if previous is None:
-        return NightlyPlan(True, True, "No published nightly yet: building everything.")
-    inference = inference_changed(changed, sources)
+        return NightlyPlan(True, "No published nightly yet: building everything.")
     if previous != head:
-        return NightlyPlan(True, inference, f"main moved since the nightly of {previous[:12]}.")
+        return NightlyPlan(True, f"main moved since the nightly of {previous[:12]}.")
     if force:
-        return NightlyPlan(True, False, "Nothing new on main; building anyway on request.")
-    return NightlyPlan(False, False, f"Nothing new on main since {head[:12]}; nothing to publish.")
+        return NightlyPlan(True, "Nothing new on main; building anyway on request.")
+    return NightlyPlan(False, f"Nothing new on main since {head[:12]}; nothing to publish.")
+
+
+def image_versions(inspected: dict) -> list[str | None]:
+    """The version label of every platform in `imagetools inspect --format '{{json .Image}}'`.
+
+    A multi-platform image answers with one config per platform; a single-platform one with
+    the config itself. A platform without the label counts as None, so it can never pass.
+    """
+    configs = [inspected] if "config" in inspected else list(inspected.values())
+    return [(config.get("config") or {}).get("Labels", {}).get(VERSION_LABEL) for config in configs]
+
+
+def image_version_problems(version: str, inspected: dict[str, dict]) -> list[str]:
+    """One line per image that does not report `version`; empty when they all do.
+
+    The render worker refuses an app of another version, so a nightly whose app and
+    inference images disagree must not publish (#3214).
+    """
+    problems = []
+    for image, config in inspected.items():
+        found = image_versions(config)
+        if not found or any(label != version for label in found):
+            shown = ", ".join(sorted({str(label) for label in found})) or "no platform"
+            problems.append(f"{image} reports {shown}, not {version}")
+    return problems
 
 
 def nightly_notes(version: str, commit: str, tag: str) -> str:
@@ -173,15 +167,7 @@ def _plan_command(day: str) -> int:
     # A marker the checkout cannot see (a rewritten history) counts as no marker.
     if previous is not None and not _known(previous):
         previous = None
-    changed = _git("diff", "--name-only", previous, head).splitlines() if previous else []
-    sources = inference_sources(Path(INFERENCE_DOCKERFILE).read_text(encoding="utf-8"))
-    decision = plan(
-        head=head,
-        previous=previous,
-        changed=changed,
-        sources=sources,
-        force=os.environ.get("FORCE") == "true",
-    )
+    decision = plan(head=head, previous=previous, force=os.environ.get("FORCE") == "true")
     print(decision.reason, file=sys.stderr)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -190,13 +176,27 @@ def _plan_command(day: str) -> int:
     _write_outputs(
         {
             "build": str(decision.build).lower(),
-            "inference": str(decision.inference).lower(),
             "version": nightly_version(_git("tag", "--list", "v*").splitlines(), day),
             "tag": f"nightly-{day}",
             "previous": previous or "",
         }
     )
     return 0
+
+
+def _inspect_image(image: str) -> dict:
+    out = subprocess.check_output(
+        ["docker", "buildx", "imagetools", "inspect", image, "--format", "{{json .Image}}"],
+        text=True,
+    )
+    return json.loads(out)
+
+
+def _check_images_command(version: str, images: list[str]) -> int:
+    problems = image_version_problems(version, {image: _inspect_image(image) for image in images})
+    for problem in problems:
+        print(f"::error::{problem}", file=sys.stderr)
+    return 1 if problems else 0
 
 
 def main() -> int:
@@ -210,6 +210,9 @@ def main() -> int:
     notes.add_argument("version")
     notes.add_argument("commit")
     notes.add_argument("tag")
+    check = commands.add_parser("check-images")
+    check.add_argument("version")
+    check.add_argument("images", nargs="+")
     args = parser.parse_args()
     if args.command == "plan":
         return _plan_command(args.date)
@@ -219,6 +222,8 @@ def main() -> int:
     if args.command == "last-tag":
         print(last_nightly_tag(_published_body()) or "")
         return 0
+    if args.command == "check-images":
+        return _check_images_command(args.version, args.images)
     print(nightly_notes(args.version, args.commit, args.tag), end="")
     return 0
 

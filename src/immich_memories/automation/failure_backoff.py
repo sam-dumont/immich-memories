@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from operator import itemgetter
 from typing import TYPE_CHECKING
 
 from immich_memories.automation.candidates import memory_identity
 from immich_memories.automation.models import DECLINED_REASON
+from immich_memories.automation.reasons import Day, Reason, because, named
 from immich_memories.automation.state_store import FailureStreak
 from immich_memories.memory_types.factory import list_memory_types
 
@@ -58,19 +59,21 @@ def suppressed_keys(
     for key, streak in streaks.items():
         if streak.declined and streak.last_failed_at is not None:
             if now - streak.last_failed_at < _MAX_WINDOW:
-                suppressed[key] = f"{_why_declined(streak)}, retrying after 7d"
+                suppressed[key] = because(
+                    "{reason}, retrying after 7d", reason=_why_declined(streak)
+                )
             continue
         window = backoff_window(streak.count)
         if window is None or streak.last_failed_at is None:
             continue
         if now - streak.last_failed_at < window:
-            suppressed[key] = f"failed {streak.count}x, retrying after {_describe(window)}"
+            suppressed[key] = _retrying(streak.count, window)
     return suppressed
 
 
-def _why_declined(streak: FailureStreak) -> str:
+def _why_declined(streak: FailureStreak) -> Reason:
     """The decline's own reason when it gave one, else that there was nothing to film."""
-    return streak.reason if ": " in streak.reason else DECLINED_REASON
+    return named(streak.reason if ": " in streak.reason else DECLINED_REASON)
 
 
 def recently_declined(
@@ -88,9 +91,11 @@ def recently_declined(
     return [(key, streak) for key, streak, _when in waiting]
 
 
-def _describe(window: timedelta) -> str:
+def _retrying(failures: int, window: timedelta) -> Reason:
     hours = int(window.total_seconds() // 3600)
-    return f"{hours}h" if hours < 48 else f"{hours // 24}d"
+    if hours < 48:
+        return because("failed {count}x, retrying after {hours}h", count=failures, hours=hours)
+    return because("failed {count}x, retrying after {days}d", count=failures, days=hours // 24)
 
 
 def drop_backed_off(
@@ -117,10 +122,15 @@ def drop_backed_off(
     return survivors, suppressed
 
 
-def backoff_label(memory_key: str) -> str:
+def backoff_label(memory_key: str) -> Reason:
     """Name a waiting film without showing account, album or person identifiers."""
     names = {item["type"]: item["name"] for item in list_memory_types()}
     names["album"] = "Album"
     kind = names.get(memory_key.partition(":")[0], "Memory")
-    days = re.findall(r"\d{4}-\d{2}-\d{2}", memory_key)[:2]
-    return f"{kind}: {' to '.join(days)}" if days else kind
+    film = named(kind, "Special day" if kind == "Special Day" else kind)
+    days = [Day(date.fromisoformat(day)) for day in re.findall(r"\d{4}-\d{2}-\d{2}", memory_key)]
+    if not days:
+        return film
+    if len(days) == 1:
+        return because("{film}: {day}", film=film, day=days[0])
+    return because("{film}: {start} to {end}", film=film, start=days[0], end=days[1])

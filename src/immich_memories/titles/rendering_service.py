@@ -19,10 +19,11 @@ import numpy as np
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hdr_utilities import get_hdr_conversion_filter
 from immich_memories.tracking.timing import expected_fallback_level
 
+from .behind_text import TEXT_VIGNETTE, film_transfer_blur, still_behind_text
 from .cpu_video import create_title_video
+from .ending_service import BLUR_RADIUS_SHARE
 from .styles import TitleStyle
 
 if TYPE_CHECKING:
@@ -206,6 +207,7 @@ class RenderingService:
                 fade_to_white=fade_to_white,
                 frame_progress=frame_progress,
             )
+        frame_transfer = HdrTransfer.NONE
         # Keep the CPU background still: moving it makes NAS software encoding costly.
         if background_image is None and content_clip_path is not None:
             background_image = self._extract_blurred_frame(
@@ -215,6 +217,8 @@ class RenderingService:
                 encoding_plan.target_transfer,
                 last_frame=content_continues,
             )
+            if background_image is not None:
+                frame_transfer = encoding_plan.target_transfer
 
         return create_title_video(
             title=title,
@@ -228,6 +232,7 @@ class RenderingService:
             animated_background=animated_background,
             fade_from_white=fade_from_white,
             background_image=background_image,
+            frame_transfer=frame_transfer,
             encoding_plan=encoding_plan,
             fade_to_white=fade_to_white,
             fade_color=self.config.fade_color,
@@ -299,14 +304,14 @@ class RenderingService:
             # Blur radius for animated deblur (renderer ramps it from heavy→zero)
             # WHY: blur scales with resolution — 10% of height gives consistent
             # dreamlike effect at any resolution. 1080p=108, 4K=216.
-            blur_radius=int(height * 0.10) if slowmo_reader is not None else 20,
+            blur_radius=int(height * BLUR_RADIUS_SHARE) if slowmo_reader is not None else 20,
             # Bokeh belongs behind a title's text; an ending is the picture and nothing else.
             enable_bokeh=not is_ending,
             # Animated background — disable gradient animation for content-backed
             gradient_rotation=0.0 if has_content else (10.0 if animated_background else 0.0),
             color_pulse_amount=0.0 if has_content else (0.03 if animated_background else 0.0),
             vignette_pulse=0.0 if has_content else (0.05 if animated_background else 0.0),
-            vignette_strength=0.15 if has_content else 0.3,
+            vignette_strength=TEXT_VIGNETTE if has_content else 0.3,
             is_birthday=is_birthday,
             reverse_blur=is_ending,
         )
@@ -338,12 +343,15 @@ class RenderingService:
         *,
         last_frame: bool = False,
     ) -> np.ndarray | None:
-        """Extract a frame of the pre-render in the SDR title working space.
+        """Extract a blurred frame of the pre-render, darkened for text, in its own transfer.
 
         The first frame by default, which is where an ending's source starts.
         `last_frame` takes the final one instead: an opening's source is the
         clip's borrowed first second, and the clip resumes right after its last
         frame, so a still of frame zero made the cut skip that second forward.
+
+        WHY an HDR frame stays HDR: tone-mapped to SDR, darkened there and converted back,
+        it opened the film far darker than the GPU renderer, which works on these values.
 
         Falls back to None if extraction fails (caller uses gradient instead).
         """
@@ -351,16 +359,14 @@ class RenderingService:
             # The title pre-render is already positioned at the selected
             # content. Frame zero exists even for the 0.5-second ending source;
             # frame 30 does not at either 30 or 60 fps.
-            filters: list[str] = []
-            if source_transfer is not HdrTransfer.NONE:
-                conversion = get_hdr_conversion_filter(
-                    source_transfer.value,
-                    "sdr",
-                    source_primaries="bt2020",
-                    required=True,
-                ).removeprefix(",")
-                filters.append(conversion)
-            filters.extend([f"scale={width}:{height}", "gblur=sigma=30"])
+            hdr = source_transfer is not HdrTransfer.NONE
+            columns, rows = width, height
+            layout, pixel = "rgb24", np.dtype(np.uint8)
+            filters = [f"scale={width}:{height}", "gblur=sigma=30"]
+            if hdr:
+                # Every frame of the tail is held in memory: small until one is kept.
+                columns, rows, filters = film_transfer_blur(width, height)
+                layout, pixel = "rgb48le", np.dtype("<u2")
 
             # WHY a short tail rather than one frame for the last: FFmpeg only
             # knows a frame was the last once the stream ends, so decode the
@@ -380,20 +386,22 @@ class RenderingService:
                         "-f",
                         "rawvideo",
                         "-pix_fmt",
-                        "rgb24",
+                        layout,
                         "pipe:1",
                     ]
                 ),  # fmt: skip
                 text=False,
             )
-            frame_size = height * width * 3
+            frame_size = rows * columns * 3 * pixel.itemsize
             if result.returncode != 0 or len(result.stdout) < frame_size:
                 return None
 
-            frame = np.frombuffer(result.stdout[-frame_size:], dtype=np.uint8).reshape(
-                height, width, 3
+            frame = np.frombuffer(result.stdout[-frame_size:], dtype=pixel).reshape(
+                rows, columns, 3
             )
-            # Darken to 40% so white text pops (same as the GPU path)
+            if hdr:
+                return still_behind_text(frame.astype(np.float32) / 65535.0, width, height)
+            # Darken to 40% so white text pops
             return frame.astype(np.float32) / 255.0 * 0.4
         except (OSError, subprocess.SubprocessError, ValueError) as e:
             logger.debug(f"Failed to extract blurred frame for PIL fallback: {e}")

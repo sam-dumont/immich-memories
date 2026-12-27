@@ -46,7 +46,8 @@ end up in no shot. The seat fixes that on every tier (`structure/family_seat.py`
   starred frame. If admission refuses it, the next eligible frame gets its chance.
 - **Whose place.** Added when the film has a slot and the time for one more shot. Otherwise it
   replaces the weakest shot of that story, or else the film's weakest shot in a story that keeps
-  another one. A favourite, another seat, or someone's only close-family shot is never displaced.
+  another one. A favourite, another seat, or someone's only close-family shot is never displaced. In
+  a film that shows every year, neither is a year's only shot, except by a frame of the same year.
 
 The seat survives the passes after it. The duplicate review never removes a close family member's
 only shot: of two look-alikes, the other one leaves, and a refill must still show them. When
@@ -232,23 +233,32 @@ No tier asks a model to compare two pictures.
    finished-cut's own scene print check below: a frame that would only be removed there is never
    added here either.
 4. **Over the finished cut** (`review_cut_by_cached_hashes`):
-   - a preview hash within 6 bits, inside the same story or the same day;
+   - a preview hash within 6 bits, inside the same story or the same day. More than 10 minutes apart
+     the scene print below has to agree too, at a cosine of 0.90: the hash is only light and dark, and two different
+     views under one grey sky share it. Without a scene print the hash decides alone;
    - a scene print (the pooled DINOv2 vector of the preview, banked in `scene-prints.sqlite`) at a
      cosine of 0.65 or more, within 14 days, across stories. That catches the same trail at dusk
      shot twice from different spots, which produces different hashes. On one day it only counts inside
      one moment (10 minutes): a scene print says what kind of scene a picture is, and a concert or
      a wedding is one kind all day, so two sets hours apart are two moments of the event, not a
-     repeat. Two favourites are the same scene only within 2 days of each other: the same pose in
-     the same place on consecutive days is one moment you starred twice, and further apart it is
-     two moments.
+     repeat, starred or not. On different days two favourites are the same scene only within 2 days
+     of each other: the same pose in the same place on consecutive days is one moment you starred
+     twice, and further apart it is two moments.
 
 Which frame stays: one passed with `generate --include`, then the favourite, then the one that moves (a video before a Live
 Photo), then a close family member's only shot, then (between two favourites) the one with more
 faces Immich found and then the sharper, then the earlier one. A moving frame is never a
 repeat of a still. A scene repeat leaves even when no distinct replacement remains and the film
 is short of its requested duration. Its slot goes to an eligible refill when there is one.
-The one limit for two starred twins: a twin never leaves unreplaced when the film would then hold no shot at all,
-the only point where it makes no film. The record names each such pair under `collapsed_favourites`. Every
+When the review leaves the film more than 15% short of its length, each slot it emptied is offered
+once more, to further frames of the same story (`structure/freed_slots.py`): five minutes from every
+shot, through the same gates, and nothing the review would call a repeat. A film about one event is
+offered them until it reaches its length, since that length counts only shots it can find. A person
+film skips this, since it never shows a second frame of a moment.
+In a film that shows every year, a repeat that is a year's only shot leaves only for another picture
+of that year; without one the film can hold, it stays, starred twin or not. Apart from that, a starred
+twin stays unreplaced only when the film would otherwise hold no shot at all, the only point where it
+makes no film. The record names each such pair under `collapsed_favourites`. Every
 replacement passes the family-viewing gate first. The `final_duplicate_review` record lists each
 removal, the distance or cosine behind it, and who kept the slot.
 
@@ -267,4 +277,6 @@ the last pass the cut is read once against all of them (`structure/cut_invariant
 6. the cut is in capture order.
 
 It changes nothing and asks nothing. Each broken promise is a warning in the log, naming the pass
-that last touched the picture, and a row in the run record. `runs show` prints the count.
+that last touched the picture, and a row in the run record. `runs show` prints the count. The draft a
+model refines is checked the same way, but what only the draft broke is a line in the log, not a
+warning of the run.

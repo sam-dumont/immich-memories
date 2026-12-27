@@ -23,12 +23,12 @@ import { CUT_CONTENT_BUDGET } from "../fixture";
 
 // The render panel's heading, from the top of the page (below the saved bar and the revision).
 // The numbers are a four-row sheet's; a shorter cut moves the panel up by the rows it lacks.
-export const RENDER_Y = 1416 - BELOW_SHEET_SHIFT;
+export const RENDER_Y = 1452 - BELOW_SHEET_SHIFT;
 const FORM_Y = RENDER_Y + 32;
-const PANEL_SCROLL = 1306 - BELOW_SHEET_SHIFT;
-const BUTTON_SCROLL = 1688 - BELOW_SHEET_SHIFT;
+const PANEL_SCROLL = 1342 - BELOW_SHEET_SHIFT;
+const BUTTON_SCROLL = 1724 - BELOW_SHEET_SHIFT;
 // Once the form is gone the page is shorter, and the browser pulls the scroll back with it.
-export const JOB_SCROLL = 860 - BELOW_SHEET_SHIFT;
+export const JOB_SCROLL = 896 - BELOW_SHEET_SHIFT;
 
 const OPEN_SELECT = 38;
 const PICK_REVISION = 64;

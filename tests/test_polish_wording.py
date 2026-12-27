@@ -92,6 +92,6 @@ def test_a_long_saved_path_is_never_split_across_lines_without_a_terminal(monkey
     # WHY: a pipe has no terminal; Rich guesses 80 columns there, which is what wrapped the path.
     monkeypatch.setattr(_helpers, "console", Console(file=out, width=80, force_terminal=False))
 
-    _helpers.print_success(saved_path_line(long_path), highlight=False, soft_wrap=True)
+    _helpers.print_success(saved_path_line(long_path), highlight=False)
 
     assert f"  {long_path}\n" in out.getvalue()

@@ -11,6 +11,8 @@ import copy
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
+from immich_memories.free_text.facts import PICTURE_WORDS
+from immich_memories.free_text.function_words import is_function_word
 from immich_memories.free_text.handoff import Film, verdict_of
 from immich_memories.free_text.library import LibraryPerson
 from immich_memories.free_text.linking import Reason
@@ -43,14 +45,16 @@ def trace_blocks(
     """The trace's parts in order, each head with its lines; a part with nothing to say is left out."""
     translation, pool = ask.translation, ask.pool
     path = " -> ".join(f"{step.name} {step.kept}" for step in pool.funnel)
+    gone = translation.left_out.reason
     steps = [f"{step.name}: {step.reason.line()}" for step in pool.funnel]
     occasion = [f"one occasion? {pool.occasion.line()}"] if pool.occasion else []
     blocks = [
-        ("READING", _reading(translation.reading)),
+        ("READING", [*_reading(translation.reading), *_unread(translation)]),
         ("WHO", _said(translation.who.reasons) or ["nothing said -> anyone"]),
         ("WHEN", _said(translation.when.reasons)),
         ("WHERE", _said(translation.where.reasons)),
         ("WHAT", _said(translation.subject.reasons)),
+        ("LEFT OUT", [gone.line()] if gone else []),
         ("FACTS", list(translation.facts.reasons)),
         ("POOL", [path, *steps, *occasion]),
         ("RULES", rules.lines() if rules else []),
@@ -74,6 +78,7 @@ def trace_record(
     preview, the verdict. `preparation` is the warning a preview shows before any picture is
     prepared (#2045); it is None when the window needed nothing done."""
     blocks = trace_blocks(ask, film=film, rules=rules)
+    when = ask.translation.when
     return {
         "request": ask.request,
         "blocks": [{"head": head, "lines": said} for head, said in blocks],
@@ -83,7 +88,12 @@ def trace_record(
         "why": ask.pool.why,
         "film": {"route": film.route, "line": film.line(), "outcome": film.reason.outcome},
         "unfinished_period": (
-            {"label": film.unfinished[0], "ready_on": film.unfinished[1].isoformat()}
+            {
+                "label": film.unfinished[0],
+                "ready_on": film.unfinished[1].isoformat(),
+                "start": when.start.isoformat() if when.start else None,
+                "end": when.end.isoformat() if when.end else None,
+            }
             if film.unfinished
             else None
         ),
@@ -106,6 +116,20 @@ def _reading(reading: Reading) -> list[str]:
         for n, answer in enumerate(reading.answers, 1)
     ]
     return [f"{_READ_RULE} -> {agreed}", *answers]
+
+
+def _unread(translation: Translation) -> list[str]:
+    """The words no part took, said so that none is lost in silence, nor guessed at."""
+    reading = translation.reading
+    taken = {word for part in PARTS for span in getattr(reading, part) for word in words_of(span)}
+    # What is asked away was taken out of the reading before it was linked.
+    taken |= set(words_of(translation.left_out.removed)) | translation.who.words
+    left = [
+        word
+        for word in dict.fromkeys(words_of(reading.request))
+        if word not in taken and word not in PICTURE_WORDS and not is_function_word(word)
+    ]
+    return [f'your words "{", ".join(left)}" -> nothing (no part took them)'] if left else []
 
 
 def _parts(said: Mapping[str, Sequence[str]]) -> str:
@@ -190,11 +214,17 @@ def _spec(translation: Translation, names: Sequence[str]) -> dict[str, object]:
     when = translation.when
     return {
         "people": [{"value": name} for name in names],
-        "when": {"value": f"{when.start or 'any time'} to {when.end or 'open'}"},
+        "when": {"value": when.said()},
         "where": {"value": translation.where.scope},
         "subject": [{"word": word} for word in translation.subject.main],
         "alongside": [{"word": word} for word in translation.subject.also],
-        "words": [{"word": word} for word in translation.subject.words],
+        "words": [
+            {"word": word}
+            for word in (
+                *translation.subject.words,
+                *(asked.word for asked in translation.subject.shown),
+            )
+        ],
     }
 
 

@@ -11,6 +11,13 @@ from typing import Any, Literal
 from immich_memories.operations.phases import OperationalPhase
 
 
+def shot_times_of(recorded: dict[str, Any] | None) -> dict[str, tuple[float, float]] | None:
+    """The recorded start and hold of each shot, as JSON keeps them (a pair is a list there)."""
+    if recorded is None:
+        return None
+    return {asset_id: (float(start), float(held)) for asset_id, (start, held) in recorded.items()}
+
+
 def normalize_memory_people(people: tuple[str, ...] | list[str]) -> tuple[str, ...]:
     """Canonicalize person identities for automation variety comparisons."""
     return tuple(" ".join(person.split()).casefold() for person in people)
@@ -194,6 +201,8 @@ class RunMetadata:
     title_source: str | None = None
     # Seconds of content, titles and map extra in the rendered film (FilmTimeline.as_dict).
     film_timeline: dict[str, float] | None = None
+    # When each shot starts in the rendered film and how long it holds, by asset id.
+    shot_times: dict[str, tuple[float, float]] | None = None
 
     # System info
     system_info: SystemInfo | None = None
@@ -259,6 +268,7 @@ class RunMetadata:
             "warnings": self.warnings,
             "title_source": self.title_source,
             "film_timeline": self.film_timeline,
+            "shot_times": self.shot_times,
             "clips_analyzed": self.clips_analyzed,
             "clips_selected": self.clips_selected,
             "errors_count": self.errors_count,
@@ -315,6 +325,7 @@ class RunMetadata:
             warnings=list(data.get("warnings") or []),
             title_source=data.get("title_source"),
             film_timeline=data.get("film_timeline"),
+            shot_times=shot_times_of(data.get("shot_times")),
             clips_analyzed=data.get("clips_analyzed", 0),
             clips_selected=data.get("clips_selected", 0),
             errors_count=data.get("errors_count", 0),

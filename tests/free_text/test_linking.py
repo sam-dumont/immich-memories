@@ -17,10 +17,10 @@ from immich_memories.free_text.linking import (
     WhoLink,
     link_when,
     link_where,
-    link_who,
     time_cut,
 )
-from tests.free_text.banked import BankedAsker
+from immich_memories.free_text.people import link_who
+from tests.free_text.banked import LEFT_TO_DATES, NO_SEASON, BankedAsker
 
 OWNER = LibraryPerson("p-owner", "Ada Example", None, date(1990, 6, 15))
 PARTNER = LibraryPerson("p-partner", "Bo Example", "partner", date(1991, 2, 1))
@@ -80,9 +80,14 @@ def test_my_son_links_the_person_whose_role_is_child_and_dates_the_birth(
         "age_from": 0,
         "age_to": 0,
     }
-    # WHY: stands in for the model server; the age gate says no in each of the three orders of asking, then
-    # the dates question is answered from the birth date.
-    asker = BankedAsker(*[not_an_age] * 3, {"date_from": "2020-03-10", "date_to": "2020-03-10"})
+    # WHY: stands in for the model server; the age gate says no in each of the three orders of asking, no
+    # season is named, then the dates question is answered from the birth date.
+    asker = BankedAsker(
+        *[not_an_age] * 3,
+        NO_SEASON,
+        LEFT_TO_DATES,
+        {"date_from": "2020-03-10", "date_to": "2020-03-10"},
+    )
     when = link_when(
         "the birth of my son", ("the birth of my son",), who, household, asker, today=TODAY
     )
@@ -195,7 +200,8 @@ def test_mixed_clauses_do_not_let_one_negation_invert_another(lexicon: Lexicon) 
         ("avec les enfants", "pas de pluie"),
         STRANGERS,
         lexicon,
-        _unasked(),
+        # WHY: stands in for the model server, which puts the rain in English: nobody.
+        BankedAsker({"english": "rain"}),
     )
     kids_not_teens = link_who(
         "les enfants mais pas les ados",
@@ -498,8 +504,11 @@ def test_time_words_that_are_no_age_are_dated_by_the_model_from_the_facts() -> N
         "age_from": 0,
         "age_to": 0,
     }
-    # WHY: stands in for the model server; the age gate says no, then the dates are banked.
-    asker = BankedAsker(not_an_age, {"date_from": "2016-03-01", "date_to": None})
+    # WHY: stands in for the model server; the age gate says no, no season is named,
+    # then the dates are banked.
+    asker = BankedAsker(
+        not_an_age, NO_SEASON, LEFT_TO_DATES, {"date_from": "2016-03-01", "date_to": None}
+    )
 
     when = link_when(
         "our house since we moved in",
@@ -511,7 +520,7 @@ def test_time_words_that_are_no_age_are_dated_by_the_model_from_the_facts() -> N
     )
 
     assert (when.start, when.end) == (date(2016, 3, 1), None)
-    dates_question = asker.questions[1][0]
+    dates_question = asker.questions[-1][0]
     assert '"today": "2026-01-01"' in dates_question
 
 
@@ -524,12 +533,14 @@ def test_nothing_said_about_time_asks_nothing_and_is_any_time() -> None:
 
 def test_years_written_in_the_request_are_found_by_pattern_and_dated() -> None:
     # WHY: stands in for the model server; a valid-shaped but impossible day is read as no bound.
-    asker = BankedAsker({"date_from": "2014-01-01", "date_to": "2024-02-30"})
+    asker = BankedAsker(
+        NO_SEASON, LEFT_TO_DATES, {"date_from": "2014-01-01", "date_to": "2024-02-30"}
+    )
 
     when = link_when("black cat 2014-2024", (), WhoLink(), HOUSEHOLD, asker, today=TODAY)
 
     assert (when.start, when.end) == (date(2014, 1, 1), None)
-    assert '"years_in_request": ["2014", "2024"]' in asker.questions[0][0]
+    assert '"years_in_request": ["2014", "2024"]' in asker.questions[-1][0]
 
 
 def test_an_age_stands_when_both_orders_of_two_people_read_it_alike() -> None:
@@ -545,7 +556,9 @@ def test_an_age_stands_when_both_orders_of_two_people_read_it_alike() -> None:
     # WHY: stands in for the model server; two people give two orders of asking.
     agreed = BankedAsker(son_at_two, son_at_two)
     # WHY: as above; the orders disagree, so the dates question is asked instead.
-    split = BankedAsker(son_at_two, owner_at_two, {"date_from": None, "date_to": None})
+    split = BankedAsker(
+        son_at_two, owner_at_two, NO_SEASON, LEFT_TO_DATES, {"date_from": None, "date_to": None}
+    )
 
     when = link_when("my son at two", ("at two",), two, HOUSEHOLD, agreed, today=TODAY)
     unsure = link_when("my son at two", ("at two",), two, HOUSEHOLD, split, today=TODAY)
@@ -644,6 +657,6 @@ def test_unreadable_dates_cannot_remove_a_requested_time_filter():
             ("2030",),
             WhoLink(),
             Household({}),
-            BankedAsker(None, None),
+            BankedAsker(NO_SEASON, LEFT_TO_DATES, None, None),
             today=TODAY,
         )

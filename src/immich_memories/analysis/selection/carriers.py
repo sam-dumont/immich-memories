@@ -130,7 +130,9 @@ class CarrierAdmission:
         content_tolerance_seconds: float = 0.0,
         screen: ScreenTime | None = None,
         day_first: DayFirst | None = None,
+        event_look: Callable[[str], str | None] | None = None,
     ) -> None:
+        self.event_look = event_look
         # The depth fill's own stop condition (#2083): seconds of distinct material against
         # the film's real content budget, not a picture count. None keeps the slot count the
         # only bound, for callers (and tests) that never sized a budget in seconds.

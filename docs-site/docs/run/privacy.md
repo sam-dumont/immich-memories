@@ -31,18 +31,19 @@ your own hardware or outside your network.
 | Inference service | Previews and sampled frames for classification; generated WAV music for stem separation |
 | Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch |
 | Geocoding/maps | Rounded coordinates or map tile requests |
+| Event search | The date, up to three places away from home, the sport, and event words and distances read on signs; then requests for the public pages found |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |
 | Notifications | Run outcome/details, optionally a thumbnail |
 | Traces (`OTEL_EXPORTER_OTLP_ENDPOINT`) | Spans of each run to your collector: stage timings, and for dropped clips their asset id and file name; people's names, free text, prompts and replies only with content capture on ([details](./reference/privacy-egress.md)) |
 | OIDC | The usual login flow to your provider |
 | Update check | One anonymous request for GitHub's public release list: no version, install id or setting |
 | User survey | Nothing from the app. Only if you open its link and press Send: your answers and rough setup, no IP address |
-| Model, music and font downloads | Requests for pinned files from Hugging Face and GitHub; no library data |
+| Model, music and font downloads | Requests for pinned files from Hugging Face and GitHub (a font or the WordNet corpus from jsDelivr when GitHub is busy); no library data |
 
 The reader is disabled by default. Enable it with `llm.enabled: true`, blank `base_url` and `openai-compatible` or `ollama` for an owned local reader;
 a remote URL or hosted provider preset sends text to that endpoint. Configuring a reader does
 not enable image captions. Check the [full request inventory](reference/privacy-egress.md) for exact
-hosts, switches and defaults. `preflight` names enabled geocoding/map destinations; that list
+hosts, switches and defaults. `preflight` names enabled geocoding, map and event search destinations; that list
 does not cover every outside endpoint. Its service checks also send authenticated probes.
 
 ## What Immich sees
@@ -96,6 +97,46 @@ its local name instead of an English fallback.
 Map tiles come from ArcGIS World Imagery for trip maps and location-card backgrounds. Requests
 reveal the area, including home base. With tiles off, ordinary title/location cards still work.
 [Maps and titles](../make/titles-maps-music.md) explains the result.
+
+## Event search
+
+Off by default:
+
+```yaml
+network:
+  event_search: "off"   # or duckduckgo
+```
+
+With `duckduckgo`, a film of one outing whose signs don't settle its
+[event](../make/titles-maps-music.md#races-festivals-and-other-events) asks DuckDuckGo's plain HTML
+page, `html.duckduckgo.com`, without a key or an account. **DuckDuckGo asks programs not to use
+that page, its terms are unclear on it, and it can stop working any day.** The app gives its own
+name and version, asks one question at a time and stops for a day when it is refused. It never
+pretends to be a browser.
+
+A question holds:
+
+- the date;
+- up to three places: the towns the pictures were taken in, and the places a start or finish sign
+  names when two pictures show them;
+- the sport (running, cycling or hiking), when the captions of several pictures clearly show one;
+- up to three event words or distances printed on the signs, such as "trail" or "20 km".
+
+Never sent: names of people, the captions, the other words on a sign, pictures, file names,
+coordinates, the time of day, how far you went, or your home town and anything within about 3 km of
+home. Without a home base the app can't tell what is home, so it doesn't ask. It also needs a language model
+([`llm`](./config-file.md)), which gets the search results and the same facts plus the hour the
+outing started; a hosted model gets them too.
+
+The app then reads up to four of the public pages found. Their owners see your IP address and the
+app's name. A page counts only when it holds the name, the day and the town close together, and it
+names a film only when a sign agrees: it carries the name's own words, or, when no name can be read
+on the signs, at least the kind of event. Otherwise it becomes a question on the film's page.
+
+Each outing is searched once. The answer is kept in the store, "nothing found" included: that is
+asked again after four weeks for a recent outing, then after a year, three times in all. New event
+words on a sign, or **Look again** on the film's page, ask sooner. One film searches at most three
+outings, and a day at most twenty.
 
 ## Update check
 

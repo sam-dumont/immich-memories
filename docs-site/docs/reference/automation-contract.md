@@ -122,13 +122,13 @@ The per-attempt transcript under the cache is always readable by its owner: see 
 
 ## How it picks one memory
 
-Fifteen detectors propose candidates, hard rotation rules reject some, the rest are scored, and the top one is
-made. The score ranks memories against each other and never touches which pictures go in a film. That is
+Fifteen detectors propose candidates, hard rotation rules reject some, the rest are put in order, and the top one
+is made. The score only says that order and never touches which pictures go in a film. That is
 the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 
 | Detector | Proposes | Score |
 |---|---|---|
-| Yearly | past years with content, after 15 January | 0.8, 10 % off per year of age, floor 0.24 |
+| Yearly | past years with content, after 15 January | 0.8 |
 | Birthday | a person whose birthday was 3 to 60 days ago, with at least 50 pictures on 3 days in the film's windows | 0.75 × [closeness](#closeness) × their pictures against the busiest person's (floor 0.5) |
 | Monthly | the latest completed month, from 3 days after it ends, if not made yet | 0.7, and it never looks further back |
 | Activity burst | a month, once it has ended, with more than 2× the rolling 12-month average | 0.7 once over the threshold |
@@ -139,31 +139,53 @@ the editor's job: see [How it chooses](../how-it-chooses/overview.md).
 | Special day | a catalogued day whose anniversary is within 3 days, from either side. One that falls on a holiday (the same days the Holiday row covers) waits for the date. The count is the pictures a film may use today: on the timeline, not forwarded, each picture once | 0.8, ×1.0 for a decade, ×0.85 for a half-decade, ×0.6 otherwise |
 | Saved group | last year's film of each [saved group](../run/multi-account.mdx#saved-groups), once | 0.65 × the group's average closeness, counted as multi-person |
 | Season | the season that just ended, from 3 to 30 days after its end, once per season-year. At least 40 pictures on 6 days. Needs the home base: without one there is no hemisphere and no season film | 0.6 |
-| Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 3 days after its window ends (5 days after the holiday), up to a year back, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
+| Holiday | Christmas, New Year's Day, Easter, a holiday of the home base's country, or one you list in `extra_holidays`, from 5 to 10 days after the holiday, so it comes on time or not at all, and only when your pictures show you kept it: in at least 3 years, the day holds 10 pictures or more and at least twice the median of the 4 days around it. The date alone never qualifies. The film reads every year back to 30. Once per holiday-year, however many years a film of it was made over | 0.6 × (0.5 + 0.5 × years the day stood out, up to 5 / 5) |
 | Album | one of your albums never filmed (20 pictures or more), or one that grew by 30 pictures and to 1.5× the size it had at its last film. Albums spanning more than six months (a phone's Recents, Favorites, Live Photos) are left out. Shared albums only with `include_shared_albums`. [An album that is a trip](film-types.mdx#an-album-that-is-a-trip) is proposed as a trip, 7 days after the trip ends, and follows the trip rules below | 0.55 |
-| Backfill | a month of this year or last with 20 pictures or more and no film, newest first. The latest completed month is the monthly detector's | 0.35 |
+| Backfill | a month of this year or last with 20 pictures or more and no film: newest first within the last 12 months, then the fullest. One too small for 45 seconds of film comes after the others. The latest completed month is the monthly detector's | 0.35 |
 | Person month | the last completed month of each close person, at least 15 pictures on 4 days. The two months before it are backfill | 0.6, and 0.35 for the two earlier months |
 
-Then, in order: a 1.2× boost for a memory that does not exist yet, recency (linear decay over 365 days from
-when the memory is timely, floor 0.5), content richness (up to 30 % of the score, log scale), and a same-type
-cooldown (0.3× for 7 days, 0.7× for 30 days). Per-type caps: 3 per type, 1 for on-this-day, special day,
+Each candidate then gets one of five places, and the places come in this order:
+
+1. **First, while it is recent**: last month, a birthday, the season that just ended.
+2. **Now, it can't wait**: a special day or a holiday, at most one of the two in 7 days.
+3. **Once a week**: On This Day, when none was made in the last 7 days.
+4. **What can wait**: everything else.
+5. **Short films**: anything expected to run under 45 seconds, for a night with nothing bigger.
+
+Within a place, the detector's score counts for more the longer the film will be, up to two minutes, and the better
+its pictures fill that kind of film. A year with 200 pictures from one party ranks far below a full one. The expected length is a guess from what the
+detector knows: the length this kind of film aims for, or less when the pictures can't carry it, at about a second
+of film per picture, half that for a single day and three quarters of one for a special day, up to 50 seconds. On 34 films of a real library it was 7 % off in the middle, and
+25 of them were within a third. The cut decides the real length.
+
+A memory that was never filmed is worth as much ten years on. Age only costs points (linear over 365 days, floor
+0.5) for what is tied to a date: last month, a birthday, a season, a holiday, a special day and On This Day.
+
+A night offers at most 3 candidates per type, 1 for on-this-day, special day,
 season, holiday, album, backfill and person month, 2 for multi-person. Backfill and person months render as a
-monthly film, but each has a category, a cap and a cooldown of its own, so they never use up the monthly's.
+monthly film, but each has a category and a cap of its own, so they never use up the monthly's.
 
 The rotation rules are hard. If every candidate is rejected the run is skipped; nothing relaxes a rule to get
 another video out:
 
 - a monthly review cannot run twice in the same calendar month (backfill and person months are not monthly reviews, so a month film of either does not count); the monthly detector proposes only the latest completed month, while activity bursts can propose months from the trailing year;
-- the previous category cannot repeat, except backfill, which fills quiet nights and may follow itself (anything fresher still outscores it);
+- the previous category cannot repeat, except backfill, which fills quiet nights and may follow itself (anything fuller still outscores it);
 - a category cannot appear more than twice in the last six completed automatic runs, except backfill, which runs every quiet night;
-- a person cannot come back if they were in either of the last two person runs.
+- On This Day comes once in 7 days;
+- a special day or a holiday comes once in 7 days, the two counted together;
+- On This Day and one of those don't come on neighbouring nights, unless it is the last night the special day or holiday can be made;
+- a film expected to run 5 minutes or more comes once in 7 days, except a birthday;
+- a person cannot come back if they were in either of the last two person runs, except for their birthday.
+
+Only films automation made on its own count here. One you made by hand, with `--force` or with **Run this
+suggestion**, holds nothing back.
 
 Nothing is proposed for a period that is not over: a month, season, holiday or birthday waits 3 days after its last day (the same rule `generate` refuses an unfinished period with), a year until 15 January, and a trip 7 days after coming home, so the phone has uploaded. Automation never makes a film of an unfinished period: `--allow-unfinished-period` is for a person asking for one film.
 Trips need `trips.homebase_latitude` and `trips.homebase_longitude` (see
 [Home and people](../get-started/who-is-who.md)). Special days come from the catalogue `discover-days`
 writes. A birth date you gave the people store wins over the one Immich holds. Automation passes that resolved month and day explicitly to `generate --birthday`, including a leap-day birthday.
 
-`auto suggest` prints eligible candidates in rank order with their reasons, then why a detector proposed
+`auto suggest` prints eligible candidates in rank order with their reasons and what gave each its place, then why a detector proposed
 nothing where it could have: no home base for a season, a birthday under 50 pictures, a close person with
 too little last month, albums left out for spanning more than six months. It also names failure-backoff
 skips. It does not list candidates the rotation rules rejected: `auto status` shows those.
@@ -193,9 +215,11 @@ same memory as the one `auto` would propose, so it is not proposed again. An alb
 by the album's dates, and an automatic one carries the album's picture count, so the album comes back only after it
 grows again.
 
-A trip and an album of it are one memory. Once either has a film, the other isn't proposed, and when both
-could be, the album wins because you named it. Two journeys are the same when they share at least half the
-days of the longer one, so a weekend's album doesn't stand in for three weeks away. Asking for either
+A trip and an album of it are one memory, and so are two albums of the same trip. Once one has a film, the others
+aren't proposed, and when several could be, the album wins because you named it. Two journeys are the same when they share at least half the
+days of the longer one, so a weekend's album doesn't stand in for three weeks away. For albums that are no trip the
+pictures decide: an album isn't proposed when at least half of its pictures are in another album that has its film.
+Two albums of the same weekend with different pictures both get one. `auto suggest` says how many it left out. Asking for one
 yourself always makes the film. To tell, automation reads up to 20 albums a night, newest first, and
 remembers the answer until the album changes; one it hasn't read yet goes by its dates.
 
@@ -267,18 +291,22 @@ else.
 <Diagram name="state-scheduled-attempt" headline="Every attempt ends one of four ways, and the lock always comes back." />
 The outcomes are `skipped`, `dry_run`, `completed` and `failed`. The first three exit 0, `failed` exits 1.
 
+A film that lost shots because Immich [stayed away for more than 15 minutes](../make/automate.md#when-immich-restarts-during-a-film)
+ends `failed`. The reason starts with the count ("3 of 16 shots are missing from this film"), nothing is
+uploaded, and it neither counts as made nor starts the cooldown.
+
 Quiet output is a stable JSON object with `runtime` as its first key: `auto run --quiet` turns
 logging off and prints it as one line. Key a wrapper on `outcome`; `action` is `generation` or
 `delivery_retry`.
 
 `passed_over` lists the candidates this run tried and left (`category`, `memory_key`, `reason`). In
-`auto status --json` it lists every one still sitting out, with `at` for when.
+`auto status --json` it lists every one still sitting out, with `at` for when. `lost_shots` says what an Immich outage cost a film you picked with `--candidate`.
 
 An attempt killed mid-run reads `failed`, reason `interrupted: …`, as described
 [above](#docker-switch-on-the-built-in-timer).
 
 ```json
-{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": [], "passed_over": [], "library_fill": null}
+{"runtime": {"version": "<running version>", "checkout": null, "commit": null, "upstream": null, "commits_behind": null, "stale": false}, "outcome": "dry_run", "action": "generation", "reason": "dry run", "candidate_key": "trip:2026-07-02:2026-07-09:", "category": "trip", "run_id": null, "error": null, "output_path": null, "recent_categories": ["monthly_review", "birthday"], "rejections": [], "passed_over": [], "library_fill": null, "lost_shots": []}
 ```
 
 ### Library preparation after the film
@@ -295,12 +323,16 @@ until preparation ends.
 Quiet output and `auto status --json` carry it under `library_fill`, `null` when nothing ran:
 
 ```json
-"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "readings": 3, "readings_remaining": 41, "readings_skipped": 0, "reached": "2026-09"}
+"library_fill": {"started_at": "2026-12-20T02:41:07+00:00", "finished_at": "2026-12-20T06:00:01+00:00", "deadline": "2026-12-20T06:00:00+00:00", "ended": "deadline", "prepared": 2140, "remaining": 6311, "unreadable": 3, "readings": 3, "readings_remaining": 41, "readings_skipped": 0, "reached": "2026-09"}
 ```
 
 `ended` is `done`, `deadline`, `yielded` (a film started), `endpoint unreachable` or `error`. `prepared` and
 `remaining` count pictures; a Live Photo whose clip nothing has read yet counts as unprepared. `remaining` is
-`null` when it stopped before it had counted the whole library. `readings_skipped` counts the months whose
+`null` when it stopped before it had counted the whole library. `unreadable` counts, apart from `remaining`,
+the pictures this run tried and can't read: Immich answers 404 for the preview or for a Live Photo's clip, or
+the file doesn't decode. They're tried again every run but don't hold back their month's reading, which is
+made without them and made again once they can be read. A timeout, a 5xx, a refused key or a model's failure
+leaves the picture in `remaining`, and its month waits. `readings_skipped` counts the months whose
 reading failed: each is logged with the error's type and where it was raised, stays in `readings_remaining`
 for the next run, and the older months go on. A month with nothing to read, or whose every episode the
 model answered without a usable reading, is done and isn't asked again. `endpoint unreachable` means
@@ -426,6 +458,10 @@ A caller that sends no `Origin` header (curl, a CronJob, Home Assistant) needs n
 until it ends `completed`, `failed`, `skipped` or `dry_run`. `run` is null until the attempt has a run,
 then holds `run_id`, `status`, `created_at`, `completed_at`, `last_phase`, `output_duration_seconds`,
 `delivery_status` and `immich_asset_id`. An unknown id gets **404**.
+
+The `202` never waits for Immich. When Immich is restarting, the accepted run
+[waits up to 15 minutes](../make/automate.md#when-immich-restarts-during-a-film): `state` stays `running`,
+`phase` stays `discovery`, and a second call gets **409**.
 
 Add `?force=true` for a film you're asking for by hand:
 

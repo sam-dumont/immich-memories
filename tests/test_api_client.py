@@ -14,13 +14,13 @@ import httpx
 import pytest
 
 from immich_memories.api.compatibility import ResolvedApiVersion
+from immich_memories.api.error_response import parse_error_response
 from immich_memories.api.immich import (
     ImmichAPIError,
     ImmichAuthError,
     ImmichClient,
     ImmichNotFoundError,
     SyncImmichClient,
-    parse_error_response,
 )
 from immich_memories.api.models import MetadataSearchResult
 from immich_memories.timeperiod import DateRange

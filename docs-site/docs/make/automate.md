@@ -71,7 +71,9 @@ A film prepares only the pictures it needs. Once the day's film is done (or the 
 
 It keeps no bookmark. At the deadline it finishes the picture in flight and stops; the next night reads the store, sees what is still unprepared and carries on from there. A film or a request you start in the meantime wins: preparation stops as soon as it sees it, and that film prepares what it needs itself. Preparation never counts toward the cooldown, and a model service that doesn't answer ends it for the night with a log line, never failing the film. A month or a picture that fails for another reason is logged and left for the next night, and the older ones go on.
 
-`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose. `auto run` prints what it prepared and what is left, and `auto status` shows the last night's numbers. To run it once by hand, with no film and no upload:
+Some pictures can't be read at all: Immich answers 404 for the preview or for a Live Photo's clip, or the file is damaged. They're counted apart ("3 can't be read") and the log names a few of them so you can look them up in Immich. Their month still gets its readings, without them. Every night tries them again, and once you've repaired one its month is read again with it.
+
+`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose. `auto run` prints what it prepared, what is left and what can't be read, and `auto status` shows the last night's numbers. To run it once by hand, with no film and no upload:
 
 ```bash
 immich-memories prepare --library --hours 2
@@ -79,11 +81,13 @@ immich-memories prepare --library --hours 2
 
 ## How it picks one memory
 
-It ranks suitable memories and avoids repeating the same category or person too often. That choice selects the subject; the normal editor still chooses the shots. Trips wait until after you are home and birthdays wait a little for phone uploads. A catalogued special day comes up within three days of its anniversary, and its reason names the date ("5 years ago on 14 June") unless the anniversary is today. When that date is a holiday that is still ahead, like Christmas, it waits for it. A person is only suggested when they have pictures in the period the film would read (last year for a spotlight), and the count shown is for that period, not their lifetime.
+What has its time now comes first: last month, a birthday, the season that just ended. Then a special day or a holiday, one a week at most, since it can't come later. On This Day comes once a week. Every other night goes to the fullest film still waiting, so an unfilmed trip from ten years ago counts as much as last summer's. A film that would run under 45 seconds only comes when nothing bigger waits, and one of 5 minutes or more once a week. A holiday film comes 5 to 10 days after the holiday or not at all. The same category or person doesn't come back too often, and the same trip isn't filmed twice under two album names.
+
+That choice selects the subject; the normal editor still chooses the shots. Trips wait until after you are home and birthdays wait a little for phone uploads. A catalogued special day comes up within three days of its anniversary, and its reason names the date ("5 years ago on 14 June") unless the anniversary is today. When that date is a holiday that is still ahead, like Christmas, it waits for it. A person is only suggested when they have pictures in the period the film would read (last year for a spotlight), and the count shown is for that period, not their lifetime.
 
 Besides those, it can propose the season that just ended, a holiday your pictures show you keep (the day stands out from the days around it in at least three years), across every year you photographed it, a new or grown album (as a trip, when [that is what it holds](../reference/film-types.mdx#an-album-that-is-a-trip)), and months that never got a film. It films the last month of each person close to you, and weighs birthdays and spotlights by how close each person is, so a trip outranks the birthday of someone who isn't close to you. Each is a switch under `automation:` in the [config reference](../reference/config-reference.md#automation); the [automation reference](../reference/automation-contract.md#how-it-picks-one-memory) lists the thresholds. A season needs your home base, since the hemisphere comes from it.
 
-<ThemedScreenshot name="suggestions" alt="Suggestions: the most recent month and a new album never filmed, each with Check eligibility and Run this suggestion, and why the others were skipped" />
+<ThemedScreenshot name="suggestions" alt="Suggestions: the most recent month with its 1,131 pictures, Check eligibility and Run this suggestion, and a closed list of why the others were skipped" />
 
 ### When a film comes out too thin
 
@@ -165,6 +169,21 @@ immich:
 
 This also sets the app's **Open in Immich** links. `auth.public_url` is a separate setting for the
 Immich Memories app itself.
+
+## When Immich restarts during a film
+
+A film that is being made waits for an Immich that stops answering, up to 15 minutes, and goes on where it was when it comes back. The progress line, the job panel and `auto status` show the wait. A node reboot takes 6 to 7 minutes here, so a nightly restart costs time and no shots.
+
+If Immich is still away after 15 minutes:
+
+- while the pictures are being chosen, the run stops. What it prepared is kept.
+- during the render of a film automation chose, a film with shots missing is not kept and not uploaded. The attempt ends `failed`, the notification says how many shots were missing, and the next night can try that film again.
+- during the render of a film you asked for, the film is finished without them. The end of the command, the run's page and the notification say how many shots are missing; so do `runs show` and `runs story`. Render the cut again once Immich is back to get them all.
+- during the upload, the film stays on disk and the next run uploads it.
+
+One file Immich can't serve is not an outage: that shot leaves the film, and the film is made.
+
+The start of an automatic run waits the same way. If Immich is restarting when the nightly begins, the run waits up to 15 minutes, then checks the connection and picks its film. If Immich isn't back by then, the attempt ends `failed`, nothing counts as made and the next night tries again. Only an address that has answered automation before is waited for: a mistyped one, or a refused key, still fails at once. So do `preflight`, `auto suggest` and `auto run --dry-run`.
 
 ## Trigger it over HTTP
 

@@ -36,6 +36,7 @@ from immich_memories.processing.hdr_utilities import (
     get_hdr_conversion_filter,
 )
 from immich_memories.processing.memory_budget import available_cpus
+from immich_memories.processing.privacy_blur import privacy_blur_filter
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.split_edits import SAMPLE_RATE
 from immich_memories.security import validate_video_path
@@ -296,28 +297,29 @@ class ClipEncoder:
         common_suffix: str,
         audio_filter: str,
     ) -> str:
-        # WHY: frosted glass effect — blur + noise texture + smooth.
-        # Cinematic look, not surveillance. Scales with shorter dimension.
-        privacy_filter = ""
-        if self.settings.privacy_mode and not clip.is_title_screen:
-            short_side = min(target_w, target_h)
-            sigma = int(short_side * 0.035)
-            privacy_filter = f"gblur=sigma={sigma},noise=alls=15:allf=t,gblur=sigma=10,"
+        fitted = f"scale={target_w}:{target_h}:force_original_aspect_ratio=decrease:flags=lanczos"
+        private = self.settings.privacy_mode and not clip.is_title_screen
+        frosted = f"{privacy_blur_filter(target_w, target_h)}," if private else ""
 
         if self.settings.scale_mode == "blur" and not clip.is_title_screen:
+            # The privacy blur runs once, on the picture at its size in the film, and the
+            # background is that blurred picture enlarged: nothing unblurred gets behind it.
+            source, sharp = (
+                (f"{fitted},{frosted}split[bg][scaled];", "")
+                if private
+                else ("split[bg][fg];", f"[fg]{fitted}[scaled];")
+            )
             return (
-                f"[0:v]{rotation_filter}{privacy_filter}setpts=PTS-STARTPTS,split[bg][fg];"
+                f"[0:v]{rotation_filter}setpts=PTS-STARTPTS,{source}"
                 f"[bg]scale={target_w}:{target_h}:force_original_aspect_ratio=increase:flags=fast_bilinear,"
                 f"crop={target_w}:{target_h},boxblur=luma_radius=150:chroma_radius=150:luma_power=3:chroma_power=3[blurred];"
-                f"[fg]scale={target_w}:{target_h}:force_original_aspect_ratio=decrease:flags=lanczos[scaled];"
+                f"{sharp}"
                 f"[blurred][scaled]overlay=(W-w)/2:(H-h)/2,{common_suffix}[vout];"
                 f"{audio_filter}"
             )
 
         video_filter = (
-            f"{rotation_filter}{privacy_filter}setpts=PTS-STARTPTS,"
-            f"scale={target_w}:{target_h}:"
-            f"force_original_aspect_ratio=decrease:flags=lanczos,"
+            f"{rotation_filter}setpts=PTS-STARTPTS,{fitted},{frosted}"
             f"pad={target_w}:{target_h}:(ow-iw)/2:(oh-ih)/2:black,"
             f"{common_suffix}"
         )

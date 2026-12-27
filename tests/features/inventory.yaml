@@ -155,6 +155,8 @@ features:
       - tests/test_unfinished_period.py::TestTheCommandLine::test_the_override_makes_this_one_film_and_says_so
       - tests/test_unfinished_period.py::test_a_re_render_asks_again
       - tests/e2e/test_unfinished_period.py::test_create_and_render_make_a_period_not_over_only_when_asked_each_time
+      - tests/e2e/test_unfinished_period.py::test_make_it_anyway_never_reaches_another_film
+      - tests/e2e/test_unfinished_period.py::test_the_refused_form_comes_back_only_into_a_form_nobody_touched
       - tests/e2e/test_unfinished_period.py::test_the_free_text_panel_makes_a_period_not_over_only_when_asked
   - id: selection.accept-any-provenance
     promise: "--accept-any-provenance keeps forwarded and re-encoded media for one memory, while date, person and privacy boundaries still apply."
@@ -416,6 +418,8 @@ features:
       - tests/test_library_fill.py::TestOrder::test_newest_month_first_then_back_in_time_newest_picture_first
       - tests/test_library_fill.py::TestLivePhotoClips::test_a_live_photo_whose_clip_nobody_read_is_prepared_and_counted
       - tests/store/test_library_fill_resume.py::test_a_second_night_resumes_where_the_first_stopped
+      - tests/test_library_fill_months.py::test_a_month_is_read_without_a_picture_immich_answers_404_for
+      - tests/test_library_fill_months.py::test_a_library_of_every_awkward_month_is_walked_to_its_oldest
   - id: special-days.discover
     promise: "discover-days builds the special-days catalogue from --since to --until, resumes by default, and --replace rescans a year."
     doc: make/cli/discover-days.md#build-the-catalogue
@@ -609,6 +613,14 @@ features:
     doc: make/titles-maps-music.md#when-a-model-names-the-film
     covers: ["cli:generate --llm-title"]
     status: "lane_only: needs a configured model reader"
+  - id: titles.event-name
+    promise: "A film of one race or festival is titled with the event's name when its pictures' signs give it, or an opt-in search proves it; what was found is kept, and a later film captions the event's other pictures without asking again."
+    doc: make/titles-maps-music.md#races-festivals-and-other-events
+    tests:
+      - tests/integration/features/test_event_names.py::test_a_race_is_named_from_its_signs_and_a_later_film_captions_a_picture_without_one
+      - tests/integration/features/test_event_names.py::test_a_name_is_searched_once_and_the_next_film_needs_no_network
+      - tests/integration/features/test_event_names.py::test_a_name_corrected_in_the_web_app_is_the_next_render_s_title
+      - tests/integration/features/test_event_names.py::test_two_places_on_a_start_sign_are_looked_up_and_name_the_film
   - id: titles.locale
     promise: "Titles render in title_screens.locale; auto follows the host's language variables."
     doc: make/titles-maps-music.md#titles-and-language
@@ -716,6 +728,7 @@ features:
     covers: ["cli:generate --privacy-mode"]
     tests:
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_blurs_every_picture_in_the_encoded_film
+      - tests/integration/features/test_privacy_and_immich.py::test_a_4k_video_is_blurred_as_much_as_the_photos_around_it
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_scrambles_speech_into_a_low_murmur
       - tests/integration/features/test_privacy_and_immich.py::test_privacy_mode_moves_the_places_the_film_names
   # Split from privacy.privacy-mode: the fixture library's scripted editor titles films by date,
@@ -1069,7 +1082,7 @@ features:
     doc: reference/automation-contract.md#how-it-picks-one-memory
     covers: ["detector:BackfillDetector"]
     tests:
-      - tests/features/test_automation_detectors.py::test_the_newest_unfilmed_month_with_20_pictures_is_backfilled
+      - tests/features/test_automation_detectors.py::test_the_fullest_unfilmed_month_with_20_pictures_is_backfilled
       - tests/features/test_automation_detectors.py::test_last_year_is_backfilled_and_the_year_before_is_not
       - tests/features/test_automation_detectors.py::test_a_month_that_has_its_film_is_not_backfilled
   - id: detector.person-month
@@ -1416,6 +1429,7 @@ features:
     covers: ["web:suggestions"]
     tests:
       - tests/e2e/test_automation_pages.py::test_suggestions_page_offers_the_discovered_candidates
+      - tests/e2e/test_automation_pages.py::test_suggestion_reasons_are_in_the_page_language
       - tests/e2e/test_automation_pages.py::test_choose_generate_and_read_the_same_automatic_run
       - tests/e2e/test_web_features.py::test_suggestions_come_back_at_once_and_check_eligibility_makes_no_film
   - id: web.report-buttons
@@ -1734,8 +1748,7 @@ features:
       - tests/test_auto_day_run.py::TestTheTimersOwnCooldownSkip::test_the_day_is_made_once_the_cooldown_ends
       - tests/test_auto_small_fixes.py::TestNotifications::test_one_dead_url_does_not_silence_the_working_one
       - tests/test_auto_small_fixes.py::TestNotifications::test_yesterdays_failure_does_not_swallow_todays_notice
-      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsKeepTheirOwnCooldown::test_a_busy_month_film_yesterday_still_lowers_it
-      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsKeepTheirOwnCooldown::test_a_missed_or_person_month_yesterday_leaves_the_monthly_score_alone
+      - tests/test_auto_small_fixes.py::TestOtherMonthFilmsLeaveTheMonthlyAlone::test_a_missed_or_person_month_yesterday_leaves_the_monthly_score_alone
   - id: security.health-ready-detail
     promise: "/health/ready never shows automation detail to a page reached through DNS rebinding when auth is off."
     doc: run/maintenance/health-logs-cache.md#health-endpoints
@@ -1822,3 +1835,17 @@ features:
       - tests/test_first_run_wording.py::test_preflight_help_lists_each_check_on_its_own_line
       - tests/test_first_run_wording.py::test_ui_help_says_dash_h_is_host
       - tests/test_read_only_commands_leave_no_scratch.py::test_reading_runs_creates_no_scratch_in_the_home
+  - id: render.outlives-immich-restart
+    promise: "A film waits up to 15 minutes for an Immich that restarts; past that, an asked film says how many shots are missing and an automatic one is not kept."
+    doc: make/automate.md#when-immich-restarts-during-a-film
+    tests:
+      - tests/test_render_outlives_immich.py::test_a_restart_costs_the_film_nothing_and_the_wait_shows
+      - tests/test_render_outlives_immich.py::test_a_film_somebody_asked_for_is_finished_and_says_what_is_missing
+      - tests/test_render_outlives_immich.py::test_a_film_automation_chose_is_not_made_with_shots_missing
+      - tests/test_render_outlives_immich.py::test_one_bad_file_drops_its_shot_and_never_the_film
+      - tests/test_automatic_film_lost_shots.py::test_the_night_fails_by_name_and_the_next_one_may_try_the_same_film
+  - id: automation.start-outlives-immich-restart
+    promise: "An automatic run that begins while Immich restarts waits up to 15 minutes for it, then picks its film."
+    doc: make/automate.md#when-immich-restarts-during-a-film
+    tests:
+      - tests/test_automation_start_outage.py::test_the_night_waits_and_then_chooses

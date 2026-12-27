@@ -1,65 +1,69 @@
 Sharing: family
-Run 20261013_140004_ab49: 58 pictures, 3:23 of pictures and video, about 3:38 of
+Run 20261225_090119_b550: 58 pictures, 3:18 of pictures and video, about 3:42 of
 film
-  The road north
 
   July 2025
-   0:03  2025-07-12  photo   3.5 s  The road north: Store Damme
-   0:07  2025-07-12  photo   3.5 s  The road north: Stege
-   0:11  2025-07-12  video   3.5 s  The road north: a video
-   0:15  2025-07-12  photo   3.5 s  The road north: Copenhagen
-   0:19  2025-07-12  photo   3.5 s  The road north: Charlie at Copenhagen
-   0:23  2025-07-13  photo   3.5 s  The road north: Gränna
+   0:03  2025-07-12  photo   3.5 s  The road north: Damsholte
+   0:08  2025-07-12  photo   3.5 s  The road north: Busene
+   0:12  2025-07-12  video   3.5 s  The road north: a video
+   0:17  2025-07-12  photo   3.5 s  The road north: Ballonparken
+   0:20  2025-07-12  photo   3.5 s  The road north: Charlie at Ballonparken
    0:26  2025-07-13  photo   3.5 s  The road north: Gränna
-   0:31  2025-07-13  photo   3.5 s  The road north: Hagby
-   0:35  2025-07-14  photo   3.5 s  The road north: Älvkarleby
-   0:39  2025-07-14  photo   3.5 s  The road north: Skutskär
-   0:42  2025-07-14  photo   3.5 s  The road north: Skutskär
-   0:45  2025-07-14  photo   3.5 s  The road north: Skutskär
-   0:48  2025-07-14  photo   3.5 s  The road north: Skutskär
-   0:52  2025-07-14  photo   3.5 s  The road north: Ramvik
-   0:56  2025-07-14  photo   3.5 s  The road north: Ramvik
-   1:00  2025-07-15  photo   3.5 s  The road north: Lövånger
-   1:03  2025-07-15  video   3.5 s  The road north: a video
-   1:08  2025-07-15  photo   3.5 s  The road north: Kolari
-   1:12  2025-07-15  photo   3.5 s  The road north: Muonio
-   1:16  2025-07-16  photo   3.5 s  The road north: a photo
-   1:20  2025-07-16  photo   3.5 s  The road north: Honningsvåg
-   1:23  2025-07-16  photo   3.5 s  The road north: Honningsvåg · starred
-   1:27  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:30  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:33  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:36  2025-07-17  photo   3.5 s  The road north: Honningsvåg
-   1:39  2025-07-18  photo   3.5 s  The road north: Norway
-   1:44  2025-07-18  photo   3.5 s  The road north: Burfjord
-   1:47  2025-07-18  photo   3.5 s  The road north: Burfjord
-   1:52  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   1:55  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   1:58  2025-07-18  photo   3.5 s  The road north: Olderdalen
-   2:03  2025-07-19  photo   3.5 s  The road north: Tromsø
-   2:07  2025-07-19  photo   3.5 s  The road north: Borkenes
-   2:12  2025-07-20  photo   3.5 s  The road north: Kabelvåg · the sharpest of 
-10
-   2:15  2025-07-20  photo   3.5 s  The road north: Kabelvåg · the sharpest of 6
-   2:20  2025-07-21  photo   3.5 s  The road north: Reine · starred
-   2:23  2025-07-21  photo   3.5 s  The road north: Reine
-   2:26  2025-07-21  photo   3.5 s  The road north: Reine
-   2:29  2025-07-21  photo   3.5 s  The road north: Reine
-   2:33  2025-07-22  photo   3.5 s  The road north: Reine
-   2:36  2025-07-22  photo   3.5 s  The road north: Reine
-   2:39  2025-07-22  photo   3.5 s  The road north: Reine
-   2:43  2025-07-23  photo   3.5 s  The road north: Gravdal
-   2:46  2025-07-23  photo   3.5 s  The road north: Reine
-   2:49  2025-07-23  photo   3.5 s  The road north: Sørland
-   2:53  2025-07-23  photo   3.5 s  The road north: Sørland
-   2:56  2025-07-24  photo   3.5 s  The road north: Bodø
-   2:59  2025-07-24  photo   3.5 s  The road north: Bodø
-   3:02  2025-07-25  photo   3.5 s  The road north: Steinkjer
-   3:06  2025-07-26  photo   3.5 s  The road north: Rensvik
-   3:09  2025-07-27  photo   3.5 s  The road north: Elnesvågen
-   3:12  2025-07-27  photo   3.5 s  The road north: Elnesvågen
-   3:15  2025-07-27  video   3.5 s  The road north: a video
-   3:18  2025-07-27  photo   3.5 s  The road north: Aukra
-   3:21  2025-07-28  photo   3.5 s  The road north: Ålesund
-   3:24  2025-07-28  photo     4 s  The road north: Ålesund
-   3:28  2025-07-30  video     3 s  The road north: a video
+   0:29  2025-07-13  photo   3.5 s  The road north: Gränna
+   0:32  2025-07-13  photo   3.5 s  The road north: Gränna
+   0:35  2025-07-13  photo   3.5 s  The road north: Gränna
+   0:41  2025-07-13  photo   3.5 s  The road north: Johannesberg
+   0:46  2025-07-14  photo   3.5 s  The road north: Balingsta
+   0:52  2025-07-14  photo   3.5 s  The road north: Älvkarleby kommun
+   0:55  2025-07-14  video   3.5 s  The road north: a video
+   0:58  2025-07-14  photo   3.5 s  The road north: Sågarbo
+   1:03  2025-07-14  photo  5.47 s  The road north: Nora
+   1:03  2025-07-14  photo  5.47 s  The road north: Nora
+   1:10  2025-07-15  photo   3.5 s  The road north: Bjuröklubb
+   1:13  2025-07-15  video   3.5 s  The road north: a video
+   1:18  2025-07-15  photo   3.5 s  The road north: Muonio
+   1:24  2025-07-16  photo   3.5 s  The road north: Repvåg - Reiffváhki
+   1:29  2025-07-16  photo   3.5 s  The road north: Nordkapp · starred
+   1:32  2025-07-17  photo   3.5 s  The road north: Nordkapp
+   1:35  2025-07-17  photo   3.5 s  The road north: Nordkapp · the sharpest of 6
+   1:40  2025-07-18  photo   3.5 s  The road north: Kvænangen
+   1:46  2025-07-18  photo   3.5 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   1:49  2025-07-18  photo  6.38 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   1:49  2025-07-18  photo  6.38 s  The road north: a tranquil river flowing 
+through a lush forest
+   1:55  2025-07-18  photo   3.5 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   1:58  2025-07-18  photo   3.5 s  The road north: Biertavárri - Birtavarre - 
+Pirttavaara
+   2:04  2025-07-20  photo   3.5 s  The road north: Henningsvær
+   2:07  2025-07-20  photo   3.5 s  The road north: Vågan
+   2:12  2025-07-21  photo   3.5 s  The road north: Leknes
+   2:18  2025-07-21  photo   3.5 s  The road north: Reine · starred
+   2:21  2025-07-21  photo   3.5 s  The road north: Napp
+   2:26  2025-07-22  photo   3.5 s  The road north: Å
+   2:29  2025-07-22  photo  5.47 s  The road north: Moskenes
+   2:29  2025-07-22  photo  5.47 s  The road north: Å
+   2:37  2025-07-23  photo   3.5 s  The road north: Gravdal
+   2:40  2025-07-23  video   3.5 s  The road north: a video
+   2:45  2025-07-24  photo   3.5 s  The road north: Sørland
+   2:48  2025-07-24  photo  6.57 s  The road north: Bodø
+   2:48  2025-07-24  photo  6.57 s  The road north: Bodø
+   2:54  2025-07-25  photo   3.5 s  The road north: Rana
+   2:57  2025-07-25  photo   3.5 s  The road north: Namsskogan
+   2:59  2025-07-26  photo   3.5 s  The road north: Gløsvåg
+   3:02  2025-07-26  photo   3.5 s  The road north: Kristiansund
+   3:05  2025-07-26  photo   3.5 s  The road north: Groravika · the sharpest of 
+13
+   3:08  2025-07-27  photo   3.5 s  The road north: Hustadvika
+   3:11  2025-07-27  video     4 s  The road north: a video
+   3:14  2025-07-27  photo   3.5 s  The road north: Hollingen
+   3:17  2025-07-28  photo   3.5 s  The road north: Slinningen
+   3:20  2025-07-28  photo   3.5 s  The road north: Slinningen
+   3:23  2025-07-28  photo   3.5 s  The road north: Slinningen
+   3:25  2025-07-29  photo   3.5 s  The road north: Fjord
+   3:28  2025-07-29  photo   3.5 s  The road north: Stranda
+   3:31  2025-07-29  photo   3.5 s  The road north: Utvik · the sharpest of 4
+   3:34  2025-07-30  photo   3.5 s  The road north: Lærdal
+   3:37  2025-07-30  video     3 s  The road north: a video

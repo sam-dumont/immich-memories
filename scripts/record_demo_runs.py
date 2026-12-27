@@ -27,6 +27,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,9 @@ from tests.features.cli_harness import UserHome, basic_config  # noqa: E402
 
 RECORDINGS = ROOT / "tests" / "e2e" / "fixtures" / "recordings"
 FILMS = ROOT / "docs-site" / "static" / "demo" / "films"
+CAPTIONS = "http://127.0.0.1:8092/v1"
+# What the docs site serves of a film at most; map fly-overs make a trip three times that.
+FILM_BYTES = 50 * 1000 * 1000
 ATTEMPT_FILES = (
     "plan.private.json",
     "selection-trace.private.json",
@@ -88,6 +92,12 @@ def _home(root: Path, state: dict[str, Any], llm: dict[str, Any]) -> UserHome:
     config["tier"] = "full"
     config["llm"] = llm
     config["output"].update(resolution="720p", quality="medium")
+    # The caption server the Apple Silicon setup starts, as in `record_tier_example.py`.
+    config["advanced"]["editorial"] = {"preparation": {"caption_base_url": CAPTIONS}}
+    # One ACE Music V1 Flash song a film (`make install-flash`).
+    config["advanced"]["ace_step"] = {"enabled": True, "mode": "lib", "model_variant": "flash"}
+    # The trip and the album fly over their map: satellite tiles and place names.
+    config["network"] = {"map_tiles": True, "geocoding": True}
     home.write_config(config)
     _models_into(root)
     _birth_dates_into(state)
@@ -138,6 +148,9 @@ def _env(home: Path) -> dict[str, str]:
     env = dict(os.environ)
     # Model weights stay where the operator's own runs downloaded them.
     env.setdefault("HF_HOME", str(Path.home() / ".cache" / "huggingface"))
+    env.setdefault(
+        "ACEMUSIC_MODELS_DIR", str(Path.home() / ".local" / "share" / "acemusic" / "models")
+    )
     env["HOME"] = str(home)
     return env
 
@@ -175,6 +188,32 @@ def _attempt_dir(home: Path, since: float) -> Path:
     if not plans:
         raise SystemExit("the run wrote no editorial plan")
     return max(plans, key=lambda p: p.stat().st_mtime).parent
+
+
+def web_copy(film: Path, target: Path, limit: int = FILM_BYTES) -> None:
+    """The film as it is, or encoded again (two passes, same frames) when it is over `limit`."""
+    if film.stat().st_size <= limit:
+        shutil.copy2(film, target)
+        return
+    seconds = float(
+        subprocess.run(  # noqa: S603
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+             str(film)],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    )  # fmt: skip
+    bits = int(limit * 8 * 0.95 / seconds) - 128_000
+    with tempfile.TemporaryDirectory() as scratch:
+        # The fly-over is worth a high peak: a tight cap breaks its zoom into blocks.
+        video = ["ffmpeg", "-y", "-v", "error", "-i", str(film), "-c:v", "libx264",
+                 "-preset", "slow", "-b:v", str(bits), "-maxrate", str(bits * 8),
+                 "-bufsize", str(bits * 16), "-pix_fmt", "yuv420p",
+                 "-passlogfile", str(Path(scratch) / "encode")]  # fmt: skip
+        first = [*video, "-pass", "1", "-an", "-f", "null", os.devnull]
+        second = [*video, "-pass", "2", "-c:a", "aac", "-b:a", "128k",
+                  "-movflags", "+faststart", str(target)]  # fmt: skip
+        for command in (first, second):
+            subprocess.run(command, check=True)  # noqa: S603
 
 
 def record(name: str, home: UserHome, state: dict[str, Any], log: Path) -> dict[str, Any]:
@@ -219,7 +258,7 @@ def record(name: str, home: UserHome, state: dict[str, Any], log: Path) -> dict[
     films = sorted(home.videos.rglob("*.mp4"), key=lambda p: p.stat().st_mtime)
     FILMS.mkdir(parents=True, exist_ok=True)
     if films and films[-1].stat().st_mtime >= started:
-        shutil.copy2(films[-1], FILMS / f"{name}.mp4")
+        web_copy(films[-1], FILMS / f"{name}.mp4")
     title = _TITLE.search(output)
     meta = {
         "title": (title["single"] or title["double"]) if title else None,

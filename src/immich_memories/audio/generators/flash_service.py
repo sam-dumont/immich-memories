@@ -369,7 +369,8 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(job.audio_path.stat().st_size))
         self.end_headers()
         with job.audio_path.open("rb") as handle:
-            shutil.copyfileobj(handle, self.wfile)
+            # The id in the URL only looks the job up; its folder comes from mkdtemp.
+            shutil.copyfileobj(handle, self.wfile)  # nosemgrep: tainted-path-traversal-stdlib
 
     def do_POST(self) -> None:  # noqa: V105
         if not self._authorised():

@@ -14,9 +14,11 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+import sqlalchemy as sa
 
 from immich_memories.analysis.captions.contract import DESCRIPTION_MODEL
 from immich_memories.analysis.preparation.acquire import PreparationResult
+from immich_memories.analysis.preparation.previews import PREVIEW_UNAVAILABLE
 from immich_memories.api.immich import ImmichAPIError, ImmichStoppedAnswering
 from immich_memories.api.models import AssetType, ExifInfo, ServerInfo
 from immich_memories.automation.library_fill import (
@@ -24,7 +26,9 @@ from immich_memories.automation.library_fill import (
     FillReport,
     LibraryFill,
 )
+from immich_memories.automation.month_omissions import MonthOmissions
 from immich_memories.automation.month_readings import MonthReading, bank_month_readings
+from immich_memories.db.tables import library_overviews
 from immich_memories.store.library_catalogue import CatalogueStore
 from tests.annotation_rows import add_rows, annotation_store
 from tests.library_fill_fakes import (
@@ -179,11 +183,21 @@ def test_a_month_whose_account_never_comes_is_skipped_and_the_older_one_is_read(
 
 def test_the_summary_says_how_many_months_were_skipped():
     report = FillReport(
-        START, START, START, FillEnd.DEADLINE, 12, 30, 3, 41, reached="2026-09", readings_skipped=2
+        START,
+        START,
+        START,
+        FillEnd.DEADLINE,
+        12,
+        30,
+        3,
+        41,
+        reached="2026-09",
+        readings_skipped=2,
+        unreadable=4,
     )
 
     assert report.line() == (
-        "Library preparation: 12 pictures prepared, 30 left; 3 month readings banked, 41 to go, "
+        "Library preparation: 12 pictures prepared, 30 left, 4 can't be read; 3 month readings banked, 41 to go, "
         "2 skipped on an error (stopped at the deadline, back to 2026-09)"
     )
     assert FillReport.from_dict(report.to_dict()) == report
@@ -191,9 +205,10 @@ def test_the_summary_says_how_many_months_were_skipped():
 
 def test_a_report_kept_before_months_were_skipped_still_reads():
     kept = FillReport(START, START, START, FillEnd.DONE, 1, 0).to_dict()
-    del kept["readings_skipped"]
+    del kept["readings_skipped"], kept["unreadable"]
 
-    assert FillReport.from_dict(kept).readings_skipped == 0
+    read = FillReport.from_dict(kept)
+    assert (read.readings_skipped, read.unreadable) == (0, 0)
 
 
 def _http_error(status: int) -> httpx.HTTPStatusError:
@@ -229,7 +244,7 @@ def test_a_text_model_down_on_the_last_month_left_is_reported():
 def test_immich_going_away_ends_the_night():
     asked: list[str] = []
 
-    def bank(_client, _config, month: str) -> MonthReading:
+    def bank(_client, _config, month: str, _left_out) -> MonthReading:
         asked.append(month)
         raise ImmichStoppedAnswering("gone")
 
@@ -363,3 +378,120 @@ def test_previews_failing_because_immich_is_down_end_the_night():
     report = _night(pictures, prepare=prepare)
 
     assert (report.ended, asked) == (FillEnd.ENDPOINT, ["pic-1"])
+
+
+class _Unreadable:
+    """A preparation that banks every picture but the ones Immich answers 404 for."""
+
+    def __init__(self, *refused: str) -> None:
+        self.refused = set(refused)
+        self.asked: list[str] = []
+        self._banks = Preparation(annotation_store(), Clock())
+
+    def __call__(self, client, config, assets):
+        self.asked += [a.id for a in assets]
+        self._banks(client, config, [a for a in assets if a.id not in self.refused])
+        gone = {a.id: PREVIEW_UNAVAILABLE for a in assets if a.id in self.refused}
+        return PreparationResult(
+            requested=len(assets), missing_by_producer={}, failures={}, unservable_sources=gone
+        )
+
+
+def _accounts(month: str) -> list[str]:
+    t = library_overviews
+    with annotation_store().connect() as connection:
+        rows = connection.execute(
+            sa.select(t.c.node_key).where(t.c.kind == "month", t.c.period == month)
+        )
+        return [str(key) for key in rows.scalars()]
+
+
+@pytest.mark.feature("prepare.library")
+def test_a_month_is_read_without_a_picture_immich_answers_404_for():
+    pictures = _camera_pictures({"2026-10": 1, "2026-11": 3})
+    prepare = _Unreadable("pic-2")
+
+    first = _night(pictures, prepare=prepare)
+
+    assert (first.ended, first.prepared, first.remaining, first.unreadable) == (
+        FillEnd.DONE,
+        3,
+        0,
+        1,
+    )
+    assert (first.readings, first.readings_remaining) == (2, 0)
+    account = _account("2026-11")
+    assert account is not None and len(account.children) == 2
+
+    # Tried again the next night, and nothing is asked of the text model for it.
+    again, model = _Unreadable("pic-2"), TextModel()
+    second = _night(pictures, model, prepare=again)
+
+    assert (again.asked, model.asked) == (["pic-2"], [])
+    assert (second.readings, second.readings_remaining, second.unreadable) == (0, 0, 1)
+
+
+def test_a_picture_repaired_in_immich_gets_its_month_read_again_once():
+    pictures = _camera_pictures({"2026-11": 3})
+    _night(pictures, prepare=_Unreadable("pic-2"))
+    [without] = _accounts("2026-11")
+
+    repaired = _night(pictures)
+
+    assert (repaired.prepared, repaired.unreadable, repaired.readings) == (1, 0, 1)
+    account = _account("2026-11")
+    assert account is not None and len(account.children) == 3
+    # The account written without it is gone, so nothing can read it back.
+    assert _accounts("2026-11") == [account.key] and account.key != without
+
+    model = TextModel()
+    after = _night(pictures, model)
+    assert (after.readings, after.readings_remaining, model.asked) == (0, 0, [])
+
+
+def test_a_picture_a_film_prepared_in_between_gets_its_month_read_again():
+    pictures = _camera_pictures({"2026-11": 3})
+    _night(pictures, prepare=_Unreadable("pic-2"))
+    film = Preparation(annotation_store(), Clock())
+    film(None, _with_reader(), pictures)
+
+    repaired = _night(pictures, prepare=film)
+
+    assert repaired.readings == 1
+    account = _account("2026-11")
+    assert account is not None and len(account.children) == 3
+
+
+def test_a_month_read_again_that_the_model_refuses_is_not_asked_for_ever():
+    pictures = _camera_pictures({"2026-11": 1})
+    _night(pictures, prepare=_Unreadable())
+    MonthOmissions(annotation_store()).settle("2026-11", account="old", left_out=["pic-0"])
+    _label("pic-0", "doc_docling", "logo")
+
+    _night(pictures)
+
+    assert MonthOmissions(annotation_store()).pictures("2026-11") == frozenset()
+
+
+def test_a_month_of_nothing_but_a_picture_that_cannot_be_read_waits_for_it():
+    pictures = _camera_pictures({"2026-10": 1, "2026-11": 1})
+    model = TextModel()
+
+    report = _night(pictures, model, prepare=_Unreadable("pic-1"))
+
+    assert (report.ended, report.unreadable, model.asked) == (FillEnd.DONE, 1, ["episode"])
+    assert _account("2026-11") is None
+
+    assert _night(pictures).readings == 1
+    assert _account("2026-11") is not None
+
+
+def test_a_month_with_nothing_to_read_asks_the_model_nothing_on_later_nights():
+    pictures = _camera_pictures({"2026-11": 1})
+    _label("pic-0", "doc_docling", "logo")
+    _night(pictures)
+    model = TextModel()
+
+    second = _night(pictures, model)
+
+    assert (second.ended, second.readings_remaining, model.asked) == (FillEnd.DONE, 0, [])

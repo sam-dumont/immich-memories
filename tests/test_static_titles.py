@@ -82,7 +82,7 @@ TYPED = {
                 (date(2019, 12, 25), date(2025, 12, 25)), "Christmas · 2019–2025",
                 "Noël · 2019–2025"),
     "on_this_day": (date(2004, 10, 14), date(2025, 10, 14), {}, (),
-                    (date(2012, 10, 14), date(2025, 10, 14)), "October 14 · 2012–2025",
+                    (date(2012, 10, 14), date(2025, 10, 14)), "14 October · 2012–2025",
                     "14 octobre · 2012–2025"),
 }  # fmt: skip
 _MEMORY_TYPE = {"birthday": "person_spotlight", "birthdays": "person_spotlight",

@@ -8,11 +8,15 @@ the requested length rather than out of the pictures, and is reported as such.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
 from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.join_policy import overlap_frames, overlap_seconds
+
+# When each shot starts in a film and how long it is on screen, by asset id.
+ShotTimes = dict[str, tuple[float, float]]
 
 
 @dataclass(frozen=True)
@@ -53,6 +57,37 @@ def _regular_seconds(clip: AssemblyClip, title_settings: Any) -> float | None:
     if clip.asset_id.startswith("location_"):
         return float(title_settings.month_divider_duration)
     return None
+
+
+def lay_out(
+    clips: Sequence[AssemblyClip],
+    transitions: Sequence[str],
+    fade_seconds: float,
+    fps: float | None = None,
+) -> tuple[ShotTimes, float]:
+    """When each shot of a composed sequence plays, and the film's length.
+
+    The preview of a cut and the record of a rendered film are both laid out here. With
+    ``fps`` the clips and joins count whole frames, as the assembler plays them. Shots on
+    one shared screen share its start and its time.
+    """
+    times: ShotTimes = {}
+    start = 0.0
+    fade_frames = int(fade_seconds * fps) if fps else 0
+    for index, clip in enumerate(clips):
+        held = int(clip.duration * fps) / fps if fps else clip.duration
+        if not clip.is_title_screen:
+            for shot in clip.cells or (clip,):
+                times[shot.asset_id] = (start, held)
+        start += held
+        if index < len(transitions):
+            kind = transitions[index]
+            start -= (
+                overlap_frames(kind, fade_frames) / fps
+                if fps
+                else overlap_seconds(kind, fade_seconds)
+            )
+    return times, max(0.0, start)
 
 
 def shots_shown(clips: Iterable[AssemblyClip]) -> int:

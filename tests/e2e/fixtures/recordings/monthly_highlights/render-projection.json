@@ -1,30 +1,45 @@
 {
  "format": "editorial-source-rendering-v1",
  "selected_ids": [
+  "cast-0701-charlie-laughing-at-somethin",
+  "home-0703-duden-01",
+  "home-0703-duden-10",
   "birthday-cake",
-  "birthday-cupcakes-2",
   "birthday-superheroes",
   "forest-0706-pat-03",
   "forest-0706-tervuren-04",
+  "cast-0707-pat-in-his-reading-glasses",
   "home-0707-park-1",
   "home-0707-park-3",
   "cast-0707-pat-and-lou-with-the-little",
-  "cast-0710-charlie-and-robin-looking-up",
+  "cast-0708-climbing-the-fence",
+  "cast-0708-kit-in-the-dungarees",
+  "live-quiet-sunrise",
   "north-clip-0712-0",
+  "north-clip-0715-2",
   "north-0716-0196",
-  "north-0718-0252",
-  "north-clip-0718-3",
+  "north-0718-0286",
   "north-0721-0339",
+  "north-clip-0723-4",
+  "north-clip-0727-5",
   "north-0731-1002"
  ],
  "adjustments": [],
  "allow_live_motion": true,
  "intervals": {
-  "birthday-cake": [
+  "cast-0701-charlie-laughing-at-somethin": [
    0.0,
    3.5
   ],
-  "birthday-cupcakes-2": [
+  "home-0703-duden-01": [
+   0.0,
+   3.5
+  ],
+  "home-0703-duden-10": [
+   0.0,
+   3.5
+  ],
+  "birthday-cake": [
    0.0,
    3.5
   ],
@@ -40,6 +55,10 @@
    0.0,
    3.5
   ],
+  "cast-0707-pat-in-his-reading-glasses": [
+   0.0,
+   3.5
+  ],
   "home-0707-park-1": [
    0.0,
    3.5
@@ -52,29 +71,45 @@
    0.0,
    3.5
   ],
-  "cast-0710-charlie-and-robin-looking-up": [
+  "cast-0708-climbing-the-fence": [
+   0.0,
+   3.5
+  ],
+  "cast-0708-kit-in-the-dungarees": [
+   0.0,
+   3.5
+  ],
+  "live-quiet-sunrise": [
    0.0,
    3.5
   ],
   "north-clip-0712-0": [
-   1.0,
+   1.5,
    5.0
   ],
-  "north-0716-0196": [
-   0.0,
-   4.0
-  ],
-  "north-0718-0252": [
+  "north-clip-0715-2": [
    0.0,
    3.5
   ],
-  "north-clip-0718-3": [
+  "north-0716-0196": [
    0.0,
-   4.0
+   3.5
+  ],
+  "north-0718-0286": [
+   0.0,
+   3.5
   ],
   "north-0721-0339": [
    0.0,
-   4.0
+   3.5
+  ],
+  "north-clip-0723-4": [
+   0.0,
+   3.5
+  ],
+  "north-clip-0727-5": [
+   0.0,
+   3.5
   ],
   "north-0731-1002": [
    0.0,

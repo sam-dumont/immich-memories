@@ -12,9 +12,10 @@ HOP = 512
 HOPS_PER_SECOND = RATE / HOP
 
 
-def hop_spectra(mono: np.ndarray, window: int) -> Iterator[np.ndarray]:
-    """The power spectrum of the ``window`` samples from each hop, in blocks of hops."""
-    windows = np.lib.stride_tricks.sliding_window_view(mono.astype(np.float32), window)[::HOP]
+def hop_spectra(mono: np.ndarray, window: int, every: int = 1) -> Iterator[np.ndarray]:
+    """The power spectrum of the ``window`` samples from one hop in ``every``, in blocks."""
+    samples = np.lib.stride_tricks.sliding_window_view(mono.astype(np.float32), window)
+    windows = samples[:: every * HOP]
     taper = np.hanning(window).astype(np.float32)
     for at in range(0, len(windows), 1024):
         yield np.square(np.abs(np.fft.rfft(windows[at : at + 1024] * taper, axis=1)))

@@ -28,6 +28,7 @@ from immich_memories.automation.material import (
     person_days_in,
     pictures_in,
 )
+from immich_memories.automation.reasons import Reason, because, named
 from immich_memories.automation.season_holiday_detectors import HolidayDetector, SeasonDetector
 from immich_memories.automation.special_day_detector import SpecialDayDue
 from immich_memories.config.loader import Config
@@ -114,7 +115,7 @@ def read_account_extras(
             None,
         )
     if cfg.detect_albums and primary:
-        albums = _guard("the albums", partial(_albums_of, client), into.notes)
+        albums = _guard(named("the albums", "Album"), partial(_albums_of, client), into.notes)
         into.albums, into.user_id = albums or [], user_id
     if cfg.detect_person_monthly:
         guarded_detector(
@@ -143,11 +144,10 @@ def read_trip_albums(
     plan: ExtraPlan,
     into: ExtraReads,
 ) -> None:
-    """Say in ``into`` which albums are trips, so an album and a trip film are never doubles.
+    """Say in ``into`` which albums are trips or repeat a film, so no film is made twice.
 
-    Reads the albums automation would propose and the filmed ones of the last year, the only
-    ones a trip proposal could double, a few new ones a night (`album_trips.MAX_READS`).
-    Without albums or a home base it asks Immich for nothing.
+    Reads the albums automation would propose and the filmed ones they could double, a few new
+    ones a night (`album_trips.MAX_READS`). Without albums it asks Immich for nothing.
     """
     into.album_trips = guarded_detector(
         "album trip",
@@ -164,10 +164,13 @@ def _album_trips(
     reads: ExtraReads,
 ) -> AlbumTrips:
     auto_cfg = config.automation
-    if config.trips.home is None:
-        return AlbumTrips()
     albums = reads.albums
-    if not auto_cfg.detect_albums and auto_cfg.detect_trips and album_films(plan.generated_keys):
+    if (
+        config.trips.home is not None
+        and not auto_cfg.detect_albums
+        and auto_cfg.detect_trips
+        and album_films(plan.generated_keys)
+    ):
         # A film made of an album still counts while automation proposes none.
         albums = _albums_of(client)
     due = AlbumDetector().detect(
@@ -204,7 +207,7 @@ def _read_special_days(client: Any, user_id: str | None, plan: ExtraPlan, into: 
         return
     for due in plan.special_days:
         counted = _guard(
-            "a special day's pictures",
+            named("a special day's pictures", "Special day"),
             partial(plan.usable_pictures, client, due, user_id),
             into.notes,
         )
@@ -218,7 +221,7 @@ def _read_season(client: Any, user_id: str | None, plan: ExtraPlan, into: ExtraR
     due = SeasonDetector().due(plan.today, plan.hemisphere, plan.generated_keys)
     if due is not None:
         counted = _guard(
-            "the season's pictures",
+            named("the season's pictures", "Season"),
             lambda: days_in([client], due.window, owner_id=user_id),
             into.notes,
         )
@@ -247,14 +250,14 @@ def _read_holidays(
             if months is not None and not _month_holds_pictures(months, window):
                 continue
             on_the_day = _guard(
-                "a holiday's pictures",
+                named("a holiday's pictures", "Holiday"),
                 partial(pictures_in, [client], (day, day), owner_id=user_id),
                 into.notes,
             )
             if not on_the_day:
                 continue
             counted = _guard(
-                "a holiday's pictures",
+                named("a holiday's pictures", "Holiday"),
                 partial(days_in, [client], window, owner_id=user_id),
                 into.notes,
             )
@@ -276,7 +279,7 @@ def _read_person_months(
             continue
         canonical = plan.canon.get((account, person.id), person.id)
         counted = _guard(
-            "a close person's pictures",
+            named("a close person's pictures", "Person month"),
             partial(person_days_in, [(client, person.id)], window),
             into.notes,
         )
@@ -302,7 +305,7 @@ def _read_birthday_days(
         canonical = plan.canon.get((account, person.id), person.id)
         for window in windows:
             counted = _guard(
-                "a birthday's pictures",
+                named("a birthday's pictures", "Person Spotlight"),
                 partial(_person_days_in_range, client, person.id, window),
                 into.notes,
             )
@@ -334,12 +337,16 @@ def _sum_days(into: dict[date, int], more: Mapping[date, int]) -> None:
     into.update(counted)
 
 
-def _guard(what: str, read: Callable[[], _T], notes: list[str]) -> _T | None:
+def _guard(what: Reason, read: Callable[[], _T], notes: list[str]) -> _T | None:
     try:
         return read()
     except Exception as exc:  # WHY: one unanswered question must not end the nightly run
         logger.warning("Could not read %s: %s", what, exc)
         notes.append(
-            f"Could not read {what} from Immich ({type(exc).__name__}); that detector skipped"
+            because(
+                "Could not read {what} from Immich ({error}); that detector skipped",
+                what=what,
+                error=type(exc).__name__,
+            )
         )
         return None

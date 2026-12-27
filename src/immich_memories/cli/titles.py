@@ -10,7 +10,7 @@ import click
 from rich.table import Table
 
 from immich_memories.cli._flags import output_path
-from immich_memories.cli._helpers import console, print_error, print_info, print_success
+from immich_memories.cli._helpers import console, print_error, print_info, print_line, print_success
 from immich_memories.i18n import SUPPORTED_LOCALES
 
 
@@ -307,7 +307,8 @@ def register_titles_commands(main: click.Group) -> None:
         Five OFL-1.1 families and Noto Sans (Latin, Greek, Cyrillic, Vietnamese)
         ship inside the wheel. `--install` adds the Noto faces for every other
         script a title can hold (Arabic, Hebrew, Indic, Thai, CJK and more) from
-        raw.githubusercontent.com, each file checked against a pinned SHA-256.
+        raw.githubusercontent.com, or cdn.jsdelivr.net when that host is busy or
+        unreachable, each file checked against a pinned SHA-256.
         It is the only step that downloads a font; a render never does. The
         Docker image runs it at build time.
         """
@@ -346,4 +347,4 @@ def _print_font_table() -> None:
     console.print(table)
     console.print(f"[dim]Script fonts: {folder}[/dim]")
     if missing:
-        console.print("Run [cyan]immich-memories titles fonts --install[/cyan] to add them")
+        print_line("Run [cyan]immich-memories titles fonts --install[/cyan] to add them")

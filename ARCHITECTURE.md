@@ -511,7 +511,7 @@ missing read rights as errors; upload/delete limits and unrestricted keys are wa
 
 **TitleScreenGenerator** (titles/generator.py) composes 3 services:
 - `RenderingService` (rendering_service.py): GPU/CPU renderer selection, video creation
-  - `cpu_video.py`: rasterizes text once; FFmpeg slides/scales/fades the cropped text over a still background on CPU-only/NAS hosts
+  - `cpu_video.py`: rasterizes text once; FFmpeg slides/scales/fades the cropped text over a still background on CPU-only/NAS hosts; over an HDR clip it draws in the film's transfer, in ten bits
 - `EndingService` (ending_service.py): the ending drawn by FFmpeg, without a rendering GPU
 - `ending_reader.py`: the last clip's end, streamed to the GPU renderer at the pace of `ending_timing`
 - `TripService` (trip_service.py): trip map and location card screens
@@ -616,6 +616,8 @@ these helper modules:
 - `processing/dated_values.py`: JSON tagging that brings preset dates and instants back as such,
   for the saved cut's titles and the worker request
 - `generate_timeline.py`: final-duration validation and content budget guards
+- `generate_lost_shots.py`: the render's wait for an Immich that goes away (`api/outage.py`), and
+  the count of the shots it cost; a film automation chose is refused with any missing
 - `generate_delivery.py`: Immich upload of a finished artifact + delivered/pending/failed run state
 - `ending_timing.py`: all of the ending's timing: its length, what it plays on from the last clip, its blur and fade curves, and when the clips stop ducking the music
 - `delivery_timestamp.py`: the instant a film is filed under (`upload.film_date`: what it is about, or when it was made), and the container tag and movie header carrying it
@@ -665,7 +667,12 @@ src/immich_memories/
 ├── api/                        # Immich server communication
 │   ├── immich.py               # ImmichClient (composes 5 services)
 │   ├── search_service.py       # SearchService: video search, time buckets
+│   ├── remembered_windows.py   # RememberedWindows: a run's client reads each stretch of the timeline once;
+│   │                           # a window inside one already read asks nothing, one sticking out its edges
 │   ├── all_assets_service.py   # AllAssetsService: type-agnostic queries
+│   ├── error_response.py       # What an unsuccessful Immich response says
+│   ├── outage.py               # OutageWatch: one shared wait per run for an Immich that is away
+│   ├── request_round.py        # RequestRound: one round of a request's attempts
 │   ├── asset_service.py        # AssetService: asset/video download
 │   ├── person_service.py       # PersonService: person/face operations
 │   ├── album_service.py        # AlbumService: album operations
@@ -735,6 +742,7 @@ src/immich_memories/
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
 │   │   ├── finishing.py        # The passes a settled cut goes through, and the run they mutate.
 │   │   ├── framing.py          # Decisions the structure planner makes about what the film is of, before and around selection.
+│   │   ├── freed_slots.py      # One more round for the slots the final duplicate review emptied, from the same story
 │   │   ├── owner_required.py   # Admit the pictures the owner ticked after seeing a cut.
 │   │   ├── people_condition.py # Apply the fetch's own people-condition rule once, to the whole pool, before planning.
 │   │   ├── picture_ladders.py  # How much picture depth a playable duration can carry.
@@ -895,6 +903,7 @@ src/immich_memories/
 │   │   ├── pixels.py           # The accepted pixel-facts-v1 recipe (its JPEG quality is deliberately 85).
 │   │   ├── prepared_captions.py # Read prepared captions for text consumers outside the selection reader.
 │   │   ├── previews.py         # The preview every preparation stage reads: fetched once, verified, and cached.
+│   │   ├── unreadable.py       # Which pictures of a pass can't be read for good (404, damaged file), not for a service
 │   │   ├── remote.py           # Resume remote classification from the same missing-facts ledger as local work.
 │   │   ├── remote_facts.py     # HTTP transport for the same frozen facts the in-process producers bank.
 │   │   ├── remote_frames.py    # Remote readings of sampled frames, banked only after a complete clip answer.
@@ -983,6 +992,16 @@ src/immich_memories/
 │   │   ├── trace.py            # Per-stage funnel record: what each filter received and let through
 │   │   ├── validation.py       # Source admission; `film_may_use` lets the CLI size a film and count a birthday's history on what admission keeps
 │   │   └── visual_atlas.py     # Local visual evidence that can be reused across editorial contact sheets.
+│   ├── events/                 # Which race, festival or fair an outing was.
+│   │   ├── film.py             # A film's pictures as outings, their cameras and home, put to `recognise`; the film's event title
+│   │   ├── finder.py           # The search loop: code asks, the reader points at a result, a fetched page decides
+│   │   ├── groups.py           # Outings on top of corpus/moment_grouping: split at home, merged and ended by their signs
+│   │   ├── proof.py            # Whether a page holds the name, this day and the place close together
+│   │   ├── recognise.py        # Signs, then another year, then the search: proven, a question, or nothing
+│   │   ├── records.py          # `findings` in the store: events, their pictures, when to search again, pauses
+│   │   ├── search.py           # DuckDuckGo without a key, and a public page as text
+│   │   ├── signs.py            # One clean name on several pictures' signs
+│   │   └── words.py            # Event words, towns in several languages, distances
 │   ├── places/                 # Where pictures were taken: place names, home, and the trips away from it.
 │   │   ├── familiar.py         # Coordinate validation shared by place matching and home detection.
 │   │   ├── geocoder.py         # Opt-in Nominatim: city/village names per ~1 km cell, cached in the store
@@ -1056,7 +1075,7 @@ src/immich_memories/
 │   ├── screen_fill.py          # An automatic orientation: the one in which the cut's pictures fill more of the screen, by seconds and the look's own crops
 │   ├── output_contract.py      # metadata probe, render-bounded full decode check, atomic publish
 │   ├── timeline_budget.py      # plan_timeline(): pure planning of content + title-screen timeline
-│   ├── film_timeline.py        # measure_film_timeline(): content + regular title seconds + map extra on top
+│   ├── film_timeline.py        # measure_film_timeline(): content + title + map seconds; lay_out(): each shot's start and hold, for the preview and the rendered film
 │   ├── map_move_timing.py      # MapMoveTiming: 6-8 s map moves by distance, eased flight + 2 s still hold
 │   ├── location_card_route.py  # location_card_moves(): when a trip card appears and where it flies from
 │   ├── title_inserter.py       # TitleInserter: title screen concatenation
@@ -1064,6 +1083,7 @@ src/immich_memories/
 │   ├── title_divider_planner.py # TitleDividerPlanner: month/year/location divider cards
 │   ├── audio_mixer_service.py  # AudioMixerService: background music mixing
 │   ├── privacy_audio.py        # Privacy mode audio processing (lowpass filter)
+│   ├── privacy_blur.py         # The frosted-glass filter privacy mode puts on a picture at film size
 │   ├── clip_caption.py         # The per-clip date/place caption: text and geometry, no decoding
 │   ├── caption_image.py        # Captions drawtext cannot draw (non-Latin scripts), rendered with the title fonts
 │   ├── frame_sampling.py       # One cached still-frame sampler for title colours and previews
@@ -1107,6 +1127,7 @@ src/immich_memories/
 │   ├── track_tempo.py          # Measure a bundled track's tempo (numpy onset autocorrelation, no librosa)
 │   ├── beat_grid.py            # Tempo for the generator; the beats of a music bed, for cuts on the beat
 │   ├── steady_beat.py          # A song's beat grid: tempo level, slow tempo drift, and kick and snare to place the beat
+│   ├── bar_start.py            # Which half of a bar the chords and the bass open on, for a song with a clear beat
 │   ├── audio_hops.py           # The hops and spectra both beat readers share
 │   ├── mastering.py            # Loudness + high-shelf pass so a generated track sits under video
 │   └── generators/             # Music generation backends
@@ -1146,6 +1167,7 @@ src/immich_memories/
 │   ├── cpu_video.py            # CPU/NAS still backgrounds, FFmpeg text movement/fades and plan-owned encoding
 │   ├── encoding.py             # Title video encoding
 │   ├── text_builder.py         # Text layout & positioning
+│   ├── behind_text.py          # Blur, darkening and vignette of footage behind title text, for both renderers
 │   ├── content_background.py   # Content-aware background generation
 │   ├── motion_interpolation.py # Optical-flow in-between frames for the opening's slow-motion deblur
 │   ├── renderer_pil.py         # PIL-based renderer
@@ -1227,10 +1249,11 @@ src/immich_memories/
 │   ├── _run_timeline.py        # The run's timeline: selection budget, then the settled plan
 │   ├── _asset_fetch.py         # What a memory asks Immich for: videos, Live Photos, stills
 │   ├── _album_generation.py    # Album mode: an Immich album is the candidate pool; a CuratedPool
-│   │                           # (generate --ask) is read by asset id in its place;
+│   │                           # (generate --ask) brings the pictures its request read (`pool_assets`);
 │   │                           # an album that is one trip runs as a trip over its own pictures
 │   ├── _ask_generation.py      # generate --ask: model tier required, translate against the store,
-│   │                           # print + save the trace, then a RunScope (pool as album, or special day)
+│   │                           # print + save the trace, then a RunScope (pool as album, or special day);
+│   │                           # one timeline read serves the preparation check, rule preview and cut
 │   ├── runs_render.py          # `runs render`: a saved cut or revision → generate_saved_cut
 │   ├── runs_upload.py          # `runs upload`: send a finished run's film to Immich, no new render
 │   ├── runs_album.py           # `runs album`, `generate --create-album`: a saved cut as an Immich album
@@ -1328,7 +1351,9 @@ src/immich_memories/
 │   │                           # (geocoded_places: opt-in reverse-geocode answers per cell;
 │   │                           # 0007_geocoded_places); timing.py (run_spans, run_diagnostics;
 │   │                           # 0007_timing). Both 0007s grew from 0006_banks; the empty
-│   │                           # 0008_merge_timing_geocoded joins them into one head
+│   │                           # 0008_merge_timing_geocoded joins them into one head; findings.py (findings,
+│   │                           # finding_pictures, search_limits: recognised events with their
+│   │                           # pictures, and search pauses; 0021_findings)
 │   ├── legacy_import.py        # ImportOutcome: what one domain's import_legacy(store, home) did; the
 │   │                           # `legacy_import` records in store_meta (read_/write_import_record)
 │   ├── inventory.py            # row_counts, present_counts, recorded_revisions, digests: order-free,
@@ -1406,6 +1431,7 @@ src/immich_memories/
 │   ├── account_ids.py          # A person's ids: one flat list (primary account) or one list per account
 │   ├── transfer.py             # people export/import (validated, ids kept) and import_legacy(people.yaml)
 │   ├── evidence_graph.py       # ~/.immich-memories/people-graph.json: scan measurements, a derived file
+│   ├── childhood.py            # child_until(): the day somebody stops being a child, by birth date or role
 │   ├── expression_window.py    # The earliest day a people condition can hold, from birth dates
 │   ├── kinship.py              # suggest_relationships(): what the confirmed tree implies (grandparents,
 │   │                           # aunts/uncles, cousins, in-laws, shared-parent siblings), with the chain;
@@ -1422,7 +1448,7 @@ src/immich_memories/
 │
 ├── free_text/                  # A film asked for in a sentence (#1436, experimental; design in
 │   │                           # docs/designs/free-text-memories.md, user page docs-site/docs/make/free-text.md). Only reading.py and the
-│   │                           # model's picks in linking.py, subject.py and pool_questions.py reach an LLM
+│   │                           # model's picks in people.py, linking.py, calendar.py, subject.py and pool_questions.py reach an LLM
 │   ├── __init__.py             # The package API (the pool, the reading and the CLI build on it)
 │   ├── lexicon.py              # Lexicon Protocol; load_wordnet(): the pinned WordNet 3.0 zip that
 │   │                           # `models fetch` writes (free_text.wordnet), digest-checked, read through
@@ -1430,6 +1456,8 @@ src/immich_memories/
 │   │                           # young people, time periods, roles through their kinds, verb bases,
 │   │                           # adjectives, derived nouns, relatives() (own kinds/parts, inherited parts),
 │   │                           # synonyms() (the first sense's other everyday names)
+│   ├── request_text.py         # request_text(): a request with no words is refused, one rule for the
+│   │                           # CLI and the web client
 │   ├── answer_contract.py      # Prompt field types/limits and validate free-text replies before voting
 │   ├── reading.py              # read_request(): the model picks who/when/where/what from an enum of the
 │   │                           # request's own n-grams, 3 field orders, 2-of-3 token votes, where+what
@@ -1437,7 +1465,7 @@ src/immich_memories/
 │   │                           # (a list, 2-of-3 per option); Asker Protocol and WireAsker
 │   │                           # (llm.query.query_llm with the answer's json_schema, through the async
 │   │                           # bridge so it also answers under a running loop)
-│   ├── translate.py            # translate(): reading -> link_who -> link_when -> build_subject ->
+│   ├── translate.py            # translate(): reading -> link_who -> read_left_out -> link_when -> build_subject ->
 │   │                           # link_where (Subject.heads) -> link_facts -> build_pool, as an Ask
 │   │                           # (Translation + Pool); household_of(): people file, owner, homes
 │   ├── handoff.py              # film_for(): "not possible" -> no film, before any route, unless the
@@ -1447,7 +1475,8 @@ src/immich_memories/
 │   │                           # start-only date, the model's voted "one day or longer") -> special day,
 │   │                           # the model picking between the catalogue's occasions that day; a
 │   │                           # multi-day window is never one day; else the pool as the film's whole
-│   │                           # reach with the request as written subject
+│   │                           # reach with the request as written subject. Anyone or anything left out
+│   │                           # always makes it the pool: no other route carries an exclusion
 │   ├── rule_preview.py         # preview_rules(): a dry run asks the editor's rules about the pool
 │   │                           # before render, through the run's own functions (source pass, screen
 │   │                           # gate, never_auto, carrier sources, video frames); count + hashed ids
@@ -1462,6 +1491,7 @@ src/immich_memories/
 │   │                           # admitting stage and pick; missing words read/offered/picked/in the pool
 │   ├── printed.py              # ImmichPrintedText: the PrintedText port on Immich's /search/metadata
 │   │                           # `ocr` filter (the store banks no OCR text)
+│   ├── faceless.py             # faceless(): the pictures with no detected face, through the FaceReader port
 │   ├── face_reads.py           # ImmichFaceReader: the pool's FaceReader port on Immich's faces endpoint,
 │   │                           # for a "no people" request's pictures no preparation read faces for;
 │   │                           # banked with remember_faces, so each picture is read once (#2327)
@@ -1476,8 +1506,13 @@ src/immich_memories/
 │   │                           # head no caption writes, or with a word neither captions nor WordNet
 │   │                           # know, is put in English by the reader first; the grammar reads that
 │   │                           # (Subject.written keeps the words as written). Subject.heads and
-│   │                           # .written feed link_where; subject_kind()
+│   │                           # .written feed link_where; the parts that touch are read whole, so
+│   │                           # "at night" filed under when still narrows; subject_kind()
 │   │                           # (the model's place/animal/thing/activity vote)
+│   ├── companions.py           # What a picture must show beside the head noun (Subject.shown): a noun after
+│   │                           # a preposition always, one before a noun or a time of day when captions
+│   │                           # say it (else `unsaid`, named in the verdict); trips, dates, homes,
+│   │                           # people never. pool._beside() keeps the captions showing all of them
 │   ├── pool.py                 # build_pool(Translation, LibraryView, ...): the funnel, each Step keeps a
 │   │                           # count and a Reason: when; who (a face on the picture itself, strict per
 │   │                           # picture, #1954);
@@ -1489,26 +1524,39 @@ src/immich_memories/
 │   │                           # other names, minus left-out); company from captions. Verdict possible /
 │   │                           # thin (<12) / not possible, naming the filter that emptied it. No model
 │   │                           # looks at a picture
-│   ├── pool_questions.py       # Text-only votes the pool asks, each gated by grammar: left_out (only what
-│   │                           # follows a negation), other_names (WordNet synonyms + caption subject-slot
+│   ├── pool_questions.py       # Text-only votes the pool asks, each gated by grammar: other_names (WordNet
+│   │                           # synonyms + caption subject-slot
 │   │                           # words the model picks, for a thing only; quality carried; the pool counts
 │   │                           # them only as a caption's subject), one_particular_place (GPS required),
 │   │                           # printed_words (for OCR; never a where, people or negation word),
-│   │                           # one_occasion (a plural is many)
+│   │                           # one_occasion (a plural is many; facts.occasion_day then checks the library)
+│   ├── exclusions.py           # What a request leaves out besides people, in any spaced locale: left_out()
+│   │                           # (the model picks from what follows a negation), put in English; taken out of
+│   │                           # the reading before the subject, place and facts; dropped on every route
 │   ├── scopes.py               # in_place(): at a home (150 m), home of the picture's time, near it (home
 │   │                           # radius), or trips detected per home; no GPS stays unless one place
 │   ├── preparation_scope.py    # place_filter(): the window's pictures the home scopes can keep, by the
 │   │                           # pool's own test, so --ask prepares only those (#2749)
-│   ├── linking.py              # Code links the spans: link_who (I = the owner for dates, never a face;
-│   │                           # we adds the partner; names/roles need faces; plural people = company),
-│   │                           # link_when (an age read as numbers, calendar in code; dates question only
+│   ├── people.py               # link_who(): I = the owner for dates, never a face; we adds the partner;
+│   │                           # names/roles need faces; plural people = company; a who-span in another
+│   │                           # language is put in English first. Someone nobody has is
+│   │                           # WhoLink.unplaced, and the request makes no film (pool.nobody_pool)
+│   ├── function_words.py       # The words every reader passes by ("just", "this", an article): no
+│   │                           # subject, printed word or exclusion
+│   ├── linking.py              # Code links the spans: link_when (an age read as numbers, calendar in code; dates question only
 │   │                           # with time words, years or people), link_where (one voted place per
 │   │                           # phrase beyond the subject's nouns, widest of several), time_cut; each
 │   │                           # decision keeps a Reason for the trace
+│   ├── calendar.py             # named_span(): the season, month or bare year the model reads, dated by code.
+│   │                           # A season is the calendar's (21 June to 22 September), not the season
+│   │                           # film's three months; YearlyDays = the same days of every year.
+│   │                           # meaning_of_undated(): any time, a look, or a time nobody could date
+│   │                           # (linking's settle_undated then makes the request "not possible")
 │   ├── library.py              # read_library(): per picture, Immich's date/media kind/places/GPS from
 │   │                           # annotation_assets, and the configured producers' caption, doc_docling
 │   │                           # label, sharpness and people-file faces via AssetAnnotationFactRepository
-│   ├── grammar.py              # Caption grammar: is_about (the subject up to the first verb), is_thing
+│   ├── grammar.py              # Caption grammar: is_about (the subject up to the first verb, and what a
+│   │                           # vase, a pile or a field holds), is_thing
 │   │                           # (WordNet's noun file), free_tier (captions about the subject),
 │   │                           # subject_head (the caption subject's head noun)
 │   ├── facts.py                # link_facts(): request words -> places, picture kinds, the sharpness line,
@@ -1521,7 +1569,8 @@ src/immich_memories/
 ├── automation/                 # Smart automation (auto suggest/run)
 │   ├── __init__.py             # Public API re-exports
 │   ├── candidates.py           # Memory candidate detection
-│   ├── candidate_scorer.py     # Candidate scoring & ranking
+│   ├── candidate_scorer.py     # Tonight's order: what is timely, a day that can't wait, On This Day weekly, the fullest film, short ones last
+│   ├── expected_length.py      # Guesses a candidate's film length from its dates and picture count
 │   ├── candidate_discovery.py  # CandidateDiscovery: one library snapshot -> ranked candidates and detector notes
 │   ├── event_detectors.py      # Event-based detectors (activity bursts)
 │   ├── calendar_detectors.py   # Calendar-based detectors (monthly, yearly)
@@ -1537,6 +1586,8 @@ src/immich_memories/
 │   ├── extra_detectors.py      # Runs the five new detectors over one snapshot
 │   ├── special_day_material.py # How many pictures of a due special day a film may use, read by its admission rules
 │   ├── special_day_scan.py     # Scheduled scan for days with an occasion (skips trips, holidays), titled per occasion
+│   ├── reasons.py              # because(): an English reason that keeps its template and values, which
+│   │                           # web/src/lib/reasons.ts words in the interface language
 │   ├── variety.py              # Cadence and rotation rules for candidates
 │   ├── failure_backoff.py      # Failure waits and readable labels for skipped films
 │   ├── models.py               # Typed values returned/persisted by automation
@@ -1549,6 +1600,8 @@ src/immich_memories/
 │   ├── library_fill.py         # After the scheduled film: prepare unprepared pictures newest first until
 │   │                           # automation.prepare_hours; yields to a live run, resumes from the store
 │   ├── month_readings.py       # One month's readings for the fill: banked, settled, later, or the model down
+│   ├── month_omissions.py      # Pictures a month was read without because they can't be read, so it is read again after
+│   ├── start_outage.py         # The start's wait for an Immich that restarts, shared by check and choice
 │   ├── last_trigger.py         # Per-host stamp of the last POST /api/trigger, for auto status
 │   ├── status.py               # Cooldown gate + read-only AutomationStatus contract
 │   ├── delivery_retry.py       # Durable state for one pending delivery retry
@@ -1581,7 +1634,7 @@ src/immich_memories/
 │   ├── album_stills.py         # Photos-only album: each video as one still of its shot, stacked under it, reused
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
-│   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits it was rendered with
+│   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits and the shot times (pipeline_runs.shot_times) it was rendered with
 │   ├── story_view.py           # The stories a cut tells, heaviest first, from plan.private.json
 │   ├── picture_holds.py         # What holds a picture + the owner's decision, for the pool, storyboard and CLI
 │   ├── caption_origins.py      # One picture's caption origin, and the run's distinct-origin line
@@ -1591,6 +1644,8 @@ src/immich_memories/
 ├── planning/                   # Media-aware duration planning
 │   ├── auto_duration.py        # decide_memory_duration(): Auto length fitted to discovered media, CLI and UI;
 │   │                           # a day's capacity is its distinct shots (`distinct_shots.py`), no flat per-day cap
+│   ├── event_shots.py          # How many shots one event holds: close pictures count when their thumbhash differs
+│   ├── one_event.py            # is_one_event(): a special day, or an album of one day or two in a row
 │   ├── distinct_shots.py       # is_new_shot()/distinct_shots(): the one rule for a further frame counting as
 │   │                           # its own shot, shared by auto_duration's capacity and the depth fill's admission
 │   └── memory_length.py        # default_duration_for_type(): the length a memory type asks for, one resolver for every surface
@@ -1644,6 +1699,7 @@ src/immich_memories/
 ├── generate_settings.py        # Assembly/title settings, assembler creation, music, upload call
 ├── generate_timeline.py        # Final-duration validation + content budget guards
 ├── pinned_models.py            # One digest-pinned artifact table: `models fetch` and the inference service both read it
+├── pinned_download.py          # The one download of a pinned file (models, music, fonts): retries, font and WordNet mirror, redirects, digest
 ├── model_bundle.py             # Bake all CUDA small-model weights into an immutable image directory
 ├── filename_builder.py         # Output filename generation
 ├── timeperiod.py               # Date range utilities
@@ -1874,9 +1930,9 @@ volume preserves private scratch permissions; Terraform sets the same policy.
 - **Real-Immich gate**: `make test-immich-gate` (`tests/integration/immich_gate/`: compose file, `seed.py`, `media.py`) runs on every PR against Immich v2 and v3 in Docker, each with the store on SQLite and on PostgreSQL (`IMMICH_GATE_DATABASE`; `.github/workflows/immich-gate.yml`, required check `Immich Gate`); the pinned images (the throwaway `postgres:16` included) ride in the Actions cache per version, filled once by the workflow's images job (`scripts/immich_gate_images.sh`, `make immich-gate-cache-key`/`immich-gate-fetch`/`immich-gate-save`); every pull retries a registry's 5xx through `scripts/docker_pull.sh`.
 - **Launch check per backend**: `make launch-check-ci` (SQLite) and `make launch-check-ci-postgres` (each launch workspace gets its own schema in `IMMICH_MEMORIES_E2E_DATABASE_URL`); CI job `Hermetic Launch Check (sqlite|postgresql)`. `scripts/with_throwaway_postgres.sh` starts the throwaway `postgres:16` for this, `make test-store` and the gate.
 - **Container e2e**: `make test-container` (`tests/container/`, marker `container`) builds the image and runs it from `docker-compose.yml` on a legacy volume: first-start import and `store import --verify`, `store backup`/`restore` in the image, the trigger API called by the CronJob's curl. `CONTAINER_E2E_DATABASE=postgresql` switches on the compose file's PostgreSQL example; CI job `Container E2E (sqlite|postgresql)`.
-- **Docs tracks**: `scripts/docs_release.py` picks a ref per track from the published releases: stable at the root (the newest 1.x final, or the newest release before one exists), the newest newer candidate at `/next`, the latest nightly's commit at `/dev`. `docs.yml` builds each tree from its ref and publishes them as one Pages artifact on every release, nightly or manual deploy. Large static media identical to the stable ref's is linked from the root tree (`scripts/docs_shared_media.py`, `useMediaUrl`), and the assembly fails above 900 MB.
+- **Docs tracks**: `scripts/docs_release.py` picks a ref per track from the published releases: stable at the root (the newest 1.x final, or the newest release before one exists), the newest newer candidate at `/next`, the latest nightly's commit at `/dev`. `docs.yml` builds each tree from its ref and publishes them as one Pages artifact on every release, nightly or manual deploy. Large static media identical to the stable ref's is linked from the root tree, and `/dev` links the candidate's copy of what was remade since (`scripts/docs_shared_media.py`, `useMediaUrl`), and the assembly fails above 900 MB.
 - **Nightly**: `nightly.yml` builds `main` daily when `scripts/nightly.py` finds commits since the commit named by the rolling `nightly` prerelease. It then calls `release.yml` with channel `nightly`: the same jobs as a release, with `if:` conditions for what a nightly skips (the approval environment, the version tag, PyPI) and what it does instead (`nightly` image tags, the `nightly` git tag, the rolling prerelease); `image-maintenance.yml` prunes `nightly-YYYYMMDD` image versions after 14 days (`scripts/prune_nightly_images.py`).
-- **CI scope**: `scripts/ci_scope.py` (`make ci-scope`) sorts a pull request's diff into one output per heavy job (unit, package, launch, immich, render worker, extras, store, container, docs); each job in `ci.yml` and `immich-gate.yml` reads its output in its `if:`. Build files, workflows and unknown paths run everything; a push to `main`, the release and the nightly (which call both workflows) are never scoped. Required checks are the rollups `CI Success` and `Immich Gate`.
+- **CI scope**: `scripts/ci_scope.py` (`make ci-scope`) sorts a pull request's diff into one output per heavy job (unit, package, launch, its PostgreSQL legs, immich, render worker, extras, store, container, docs); each job in `ci.yml` and `immich-gate.yml` reads its output in its `if:`. Build files, workflows and unknown paths run everything; a push to `main`, the release and the nightly (which call both workflows) are never scoped. Required checks are the rollups `CI Success` and `Immich Gate`.
 - **Pre-commit**: gates run when a staged file is one of their inputs; `scripts/hook_scope.py` (`make hook-tests`) runs the unit tests the change can affect, from a per-test coverage map in the shared git directory, and the whole suite when unsure. `make ci` or `HOOK_FULL=1` runs everything
 
 The web sidebar links Memory, Suggestions, Runs and Settings. Every action in the client is the

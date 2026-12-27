@@ -19,8 +19,10 @@ from immich_memories.analysis.audience.questions import exposure_flagged
 from immich_memories.analysis.audience.shareability import SHAREABLE, owner_cleared_ids
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS
 from immich_memories.analysis.film.contract import StructurePlanningInput
+from immich_memories.analysis.film.intent import voiced_era_of
 from immich_memories.analysis.lookahead import Lookahead
 from immich_memories.analysis.selection.picture_admission import PictureAdmission
+from immich_memories.analysis.selection.trim import sole_era_shots
 from immich_memories.analysis.stories.banked_facts import (
     BankedFacts,
     withheld_by_bank,
@@ -69,6 +71,8 @@ class FamilySeatInputs:
     admits: Callable[[Mapping[str, Any], Sequence[Mapping[str, Any]]], bool] = _admit
     # Prepares frames ahead of the walk that tries them one by one (`Lookahead`).
     prepare: Callable[[Sequence[Mapping[str, Any]]], object] | None = None
+    # The partition a film promises a voice to (`voiced_era_of`), None when it promises none.
+    era_of: Callable[[str], str | None] | None = None
 
 
 def seat_close_family(
@@ -79,9 +83,10 @@ def seat_close_family(
     A seat is appended when the film has room; otherwise it replaces the weakest non-favourite
     of its own story, and when that story holds no shot to give up, the weakest non-favourite of
     a story that keeps another shot. A favourite is never displaced, nor the only shot of another
-    close family member. Only pictures the film could show count toward what someone is owed: a
-    person whose every picture is refused as a carrier is owed nothing, and the record says so,
-    as it does for a person with no frame that clears the story's bar, or no seat to take.
+    close family member, nor a promised year's only shot by a frame of another year. Only pictures
+    the film could show count toward what someone is owed: a person whose every picture is
+    refused as a carrier is owed nothing, and the record says so, as it does for a person with
+    no frame that clears the story's bar, or no seat to take.
     """
     everyone = {
         asset: inputs.close_family(inputs.line_of(asset)) for asset in dict.fromkeys(inputs.scope)
@@ -165,7 +170,10 @@ def _place(key, best, film, inputs) -> dict | None:
             film.append(seat)
             return {"story": key, "asset_id": best["asset_id"], "placed": "appended"}
         return None
-    victim = _weakest_replaceable(key, film, inputs) or _weakest_anywhere(film, inputs)
+    voices = _other_voices(best, film, inputs)
+    victim = _weakest_replaceable(key, film, inputs, voices) or _weakest_anywhere(
+        film, inputs, voices
+    )
     if victim is not None and inputs.admits(seat, [c for c in film if c is not victim]):
         film[film.index(victim)] = seat
         return {
@@ -177,19 +185,37 @@ def _place(key, best, film, inputs) -> dict | None:
     return None
 
 
-def _weakest_anywhere(film: list[dict], inputs: FamilySeatInputs) -> dict | None:
+def _other_voices(best: dict, film: list[dict], inputs: FamilySeatInputs) -> frozenset[str]:
+    """The only shots of the partitions the film promises a voice to, but for the new frame's
+    own: it speaks for that one itself."""
+    if inputs.era_of is None:
+        return frozenset()
+    own = inputs.era_of(str(best["taken"]))
+    return frozenset(
+        asset for asset, era in sole_era_shots(film, inputs.era_of).items() if era != own
+    )
+
+
+def _weakest_anywhere(
+    film: list[dict], inputs: FamilySeatInputs, voices: frozenset[str]
+) -> dict | None:
     """The film's weakest replaceable carrier among the stories that keep another shot."""
     shots = Counter(c.get("story_episode") for c in film)
     return _weakest_replaceable(
-        None, [c for c in film if shots[c.get("story_episode")] > 1], inputs, whole=film
+        None, [c for c in film if shots[c.get("story_episode")] > 1], inputs, voices, whole=film
     )
 
 
 def _weakest_replaceable(
-    key: str | None, film: list[dict], inputs: FamilySeatInputs, whole: list[dict] | None = None
+    key: str | None,
+    film: list[dict],
+    inputs: FamilySeatInputs,
+    voices: frozenset[str],
+    whole: list[dict] | None = None,
 ) -> dict | None:
     """The story's weakest carrier (any story's when `key` is None) that is neither a
-    favourite nor someone's only shot in the `whole` film."""
+    favourite, nor someone's only shot in the `whole` film, nor one of the years' only shots
+    in `voices`."""
     whole = film if whole is None else whole
     victims = [
         c
@@ -197,6 +223,7 @@ def _weakest_replaceable(
         if (key is None or c.get("story_episode") == key)
         and not c.get("favourite")
         and not c.get("family_seat")
+        and c["asset_id"] not in voices
         and not any(
             _shots_of(other, whole, inputs) == 1
             for other in inputs.close_family(inputs.line_of(c["asset_id"]))
@@ -294,6 +321,7 @@ def seat_in_film(
             close_family=film_close_family(source),
             admits=lambda row, cut: admission.admits(row, cut=cut, tier_of={}) is None,
             prepare=admission.prepare,
+            era_of=voiced_era_of(source.intent),
         ),
     )
     record("family-seat", audit)

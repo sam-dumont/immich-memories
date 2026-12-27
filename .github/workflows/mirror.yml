@@ -45,6 +45,14 @@ on:
 permissions:
   contents: read
 
+# One mirror run at a time, in the order the pushes came. Two merges seconds apart both
+# force-pushed the mirror's main, and GitHub refused the second ("cannot lock ref").
+# `queue: max` keeps every waiting run: each commit still gets its GPU status.
+concurrency:
+  group: mirror
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   mirror:
     name: Mirror & Trigger GPU Tests
@@ -52,7 +60,7 @@ jobs:
     if: github.repository_id == '1174219883'
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2
         with:
           egress-policy: audit
 
@@ -85,7 +93,7 @@ jobs:
 
       - name: Mint a mirror token
         id: mirror-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -123,7 +131,7 @@ jobs:
 
       - name: Mint a status token
         id: status-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           client-id: ${{ vars.CI_APP_CLIENT_ID }}
           private-key: ${{ secrets.CI_APP_PRIVATE_KEY }}
@@ -135,11 +143,20 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.status-token.outputs.token }}
           SHA: ${{ steps.target.outputs.sha }}
+        # Posting the same pending status twice changes nothing, so a reply GitHub cut short is
+        # asked for again. The dispatch below starts a run each time and is sent once.
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --method POST \
-            -f state=pending -f 'context=Integration (GPU)' \
-            -f 'description=Waiting for GPU runner...' \
-            -f target_url=https://github.com/sam-dumont/immich-memories-ci/actions
+          for attempt in 1 2 3; do
+            if gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" --method POST \
+              -f state=pending -f 'context=Integration (GPU)' \
+              -f 'description=Waiting for GPU runner...' \
+              -f target_url=https://github.com/sam-dumont/immich-memories-ci/actions; then
+              exit 0
+            fi
+            echo "::warning::The pending status was not confirmed (attempt $attempt of 3)"
+            sleep 5
+          done
+          exit 1
 
       - name: Trigger integration tests
         env:

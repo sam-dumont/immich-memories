@@ -5,8 +5,7 @@
   "birthday-stairs",
   "birthday-sofa-film",
   "cast-0707-kit-and-the-neighbours-rabbi",
-  "cast-0708-climbing-the-fence",
-  "home-0710-sofa"
+  "cast-0708-climbing-the-fence"
  ],
  "adjustments": [],
  "allow_live_motion": true,
@@ -28,10 +27,6 @@
    4.0
   ],
   "cast-0708-climbing-the-fence": [
-   0.0,
-   4.0
-  ],
-  "home-0710-sofa": [
    0.0,
    4.5
   ]

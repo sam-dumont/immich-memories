@@ -68,6 +68,34 @@ def test_each_run_names_every_person_it_was_about(client, config):
     }
 
 
+@pytest.mark.parametrize("memory_type", ["album", "trip"])
+def test_a_film_made_from_an_album_names_it_even_when_the_album_is_a_trip(
+    client, config, memory_type
+):
+    from immich_memories.operations.run_index import attempt_dir_for_run
+    from immich_memories.processing.render_inputs import write_cut_titles
+
+    run_id = "20260913_080000_road"
+    save_run(config, run_id, cut=True, memory_type=memory_type)
+    write_cut_titles(
+        attempt_dir_for_run(run_id, store=open_store(config)),
+        title=None,
+        subtitle=None,
+        source=None,
+        preset_params={"album_id": "album-1", "album_name": "The road north"},
+    )
+
+    assert client.get("/api/v1/runs").json()["runs"][0]["album_name"] == "The road north"
+    run = client.get(f"/api/v1/runs/{run_id}").json()
+    assert (run["memory_type"], run["album_name"]) == (memory_type, "The road north")
+
+
+def test_a_run_not_made_from_an_album_names_none(client, config):
+    save_run(config, "20260913_080000_trip", cut=True, memory_type="trip")
+
+    assert client.get("/api/v1/runs").json()["runs"][0]["album_name"] is None
+
+
 def _jpeg(px: int) -> bytes:
     from io import BytesIO
 
@@ -233,3 +261,43 @@ def test_the_picker_offers_every_interface_language_in_its_own_name(client):
         < names.index("Français")
     )
     assert names.index("Svenska") < names.index("Русский") < names.index("日本語")
+
+
+def _run_with_a_warning(config: Config, film_language: str) -> str:
+    from immich_memories.operational_warnings import coded
+
+    config.title_screens.locale = film_language
+    warning = coded("selection_short", selected="59.0", requested="120.0", budget="98.5")
+    save_run(config, "20260913_080000_cccc", cut=False, warnings=[warning])
+    return "/api/v1/runs/20260913_080000_cccc"
+
+
+def _warning(client: TestClient, path: str, **headers: str) -> str:
+    return client.get(path, headers=headers).json()["warnings"][0]
+
+
+def test_a_french_page_reads_an_english_films_warning_in_french(client, config):
+    path = _run_with_a_warning(config, "en")
+
+    assert "Sélection" not in _warning(client, path, **{"accept-language": "fr"})
+    assert _warning(client, path, **{"accept-language": "fr"}).startswith("59.0 s de photos")
+
+
+def test_an_english_page_reads_a_french_films_warning_in_english(client, config):
+    path = _run_with_a_warning(config, "fr")
+
+    assert _warning(client, path, **{"accept-language": "en"}).startswith("Selected 59.0s")
+
+
+def test_the_language_the_viewer_chose_beats_the_browsers(client, config):
+    path = _run_with_a_warning(config, "en")
+
+    headers = {"accept-language": "en", "x-ui-language": "fr"}
+
+    assert _warning(client, path, **headers).startswith("59.0 s de photos")
+
+
+def test_a_caller_that_names_no_language_gets_the_films(client, config):
+    path = _run_with_a_warning(config, "fr")
+
+    assert _warning(client, path).startswith("59.0 s de photos")

@@ -15,12 +15,19 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, timedelta
 
-from immich_memories.free_text import negation
+from immich_memories.free_text.calendar import (
+    ANY_TIME,
+    PARTICULAR,
+    YearlyDays,
+    meaning_of_undated,
+    named_span,
+)
 from immich_memories.free_text.homes import Home
 from immich_memories.free_text.lexicon import Lexicon
 from immich_memories.free_text.library import LibraryPerson
 from immich_memories.free_text.reading import (
     Asker,
+    Reading,
     ask_again_if_cut,
     choose,
     object_schema,
@@ -34,9 +41,6 @@ from immich_memories.free_text.reading import (
 FIRST_PERSON = frozenset(
     {"i", "me", "my", "mine", "myself", "we", "us", "our", "ours", "ourselves"}
 )
-# "We" is the owner and their partner: "our wedding" is the two of them.
-_WE = frozenset({"we", "us", "our", "ours", "ourselves"})
-_PARTNER_ROLE = "partner"
 
 _AGE = """The request says when its photos were taken (time_words). Does it give that time as a
 person's age (is_age)? Then give the youngest and the oldest age it means and whose age it is.
@@ -69,7 +73,7 @@ PREPOSITIONS = (GLUE - _ARTICLES) | _TIME_PREPOSITIONS
 # Nested scopes, narrowest first: several phrases give the widest one.
 _NESTED = ("home", "home_at_time", "near_home", "anywhere")
 
-_WHICH_PERSON = "Which of these people does the owner's request mean? Pick one. Return JSON."
+FILTERS_NOTHING = "any time: these words filter nothing"
 
 
 @dataclass(frozen=True)
@@ -93,6 +97,8 @@ class Household:
     people: Mapping[str, LibraryPerson]
     owner_id: str | None = None
     homes: tuple[Home, ...] = ()
+    # Which months a season name means: "north" or "south".
+    hemisphere: str = "north"
 
     @property
     def owner(self) -> LibraryPerson | None:
@@ -120,334 +126,34 @@ class WhoLink:
     absent_company: str | None = None
     # "only the performers": `company` is required and excludes anyone else of that kind.
     company_only: bool = False
+    # The anchors a possessive only names ("my son" says whose son): not in the pictures.
+    only_whose: tuple[str, ...] = ()
+    # Why each someone the request names was found nobody ("nobody in your people has the
+    # role daughter"). Never dropped: the film would be of anyone.
+    unplaced: tuple[str, ...] = ()
+    # The same for someone asked away: only a caption's words can leave them out.
+    unproven: tuple[str, ...] = ()
+    # Words for people who are no one of the owner's ("cyclists"): a caption must name them.
+    described: tuple[str, ...] = ()
+    # The request's own words that say who, wanted or asked away.
+    words: frozenset[str] = frozenset()
     reasons: tuple[Reason, ...] = ()
 
+    @property
+    def nobody(self) -> bool:
+        """Whether the request is about someone and none of them is known."""
+        return bool(self.unplaced) and not self.present
 
-def _fold(text: str) -> str:
+    @property
+    def leaves_out(self) -> bool:
+        """Whether the request asks anyone away, by name or by kind."""
+        return bool(self.absent_present or self.absent_company)
+
+
+def fold(text: str) -> str:
+    """The text lower-case and without its accents, as names are compared."""
     decomposed = unicodedata.normalize("NFKD", text.lower())
     return "".join(c for c in decomposed if not unicodedata.combining(c))
-
-
-def link_who(
-    request: str,
-    who: Sequence[str],
-    household: Household,
-    lexicon: Lexicon,
-    asker: Asker,
-) -> WhoLink:
-    """The people a request names, by grammar and the people file, never by the model's guess.
-
-    First-person words anywhere in the request ("our wedding" reads as a what) are the owner,
-    and "we" adds the partner by role. In the who spans, a name or a people-file role
-    requires that person's face; a curated word for people asks for company ("children",
-    "teens", "performers"), per supported locale. Negation on a clause of its own
-    ("no humans", "sans les enfants") turns a required name or company into an absent one,
-    never the other way; a double negation ("not without the kids") cancels back to
-    required (#2061). The model only picks between people one word fits.
-    """
-    people = household.people
-    anchors, reasons = _speakers(set(words_of(request)), household, lexicon)
-    present: list[str] = []
-    absent_present: list[str] = []
-    company: str | None = None
-    absent_company: str | None = None
-    company_only = False
-    for span in who:
-        found, span_absent, span_company, span_reasons = _people_in(
-            request, _with_its_negation(request, span), people, lexicon, asker
-        )
-        present += found
-        absent_present += span_absent
-        company = company or span_company.required
-        absent_company = absent_company or span_company.absent
-        company_only = company_only or (
-            span_company.exclusive and span_company.required is not None
-        )
-        reasons += span_reasons
-    present = list(dict.fromkeys(present))
-    # The reader does not always put a negated company phrase, or "only", in `who` (#2061
-    # round 3): either is as likely to land in `what`, or to be dropped from every span.
-    # Negation and "only" are read over the whole request too, filling only what the spans
-    # left empty. This must never turn an ordinary word elsewhere in the request into a
-    # REQUIRED company (round 4): "my son's band concerts" has no negation or "only" at
-    # all, and reading "band" as a required company there emptied its own pool. A required
-    # company from the whole text is adopted only together with its own "only": negation
-    # alone can still fill `absent`, since absence carries no such risk.
-    whole = _company_in_text(request, lexicon)
-    if whole.exclusive:
-        company = company or whole.required
-    absent_company = absent_company or whole.absent
-    company_only = company_only or (whole.exclusive and company is not None)
-    return WhoLink(
-        present=tuple(present),
-        absent_present=tuple(dict.fromkeys(absent_present)),
-        anchors=tuple(dict.fromkeys(anchors + present)),
-        company=company,
-        absent_company=absent_company,
-        company_only=company_only,
-        reasons=tuple(reasons),
-    )
-
-
-def _speakers(
-    said: set[str], household: Household, lexicon: Lexicon
-) -> tuple[list[str], list[Reason]]:
-    """The people "I" and "we" anchor: the owner, and the partner by role in the people file."""
-    owner = household.owner
-    anchors: list[str] = []
-    reasons: list[Reason] = []
-    first_person = sorted(said & FIRST_PERSON)
-    if first_person and owner:
-        anchors.append(owner.person_id)
-        reasons.append(
-            Reason(
-                ", ".join(first_person),
-                "first person: dates and homes only, no face needed (you usually hold the camera)",
-                f"you ({owner.name})",
-            )
-        )
-    if said & _WE:
-        partners = [
-            person
-            for person in household.people.values()
-            if person.role and lexicon.names_role(person.role, _PARTNER_ROLE)
-        ]
-        anchors += [person.person_id for person in partners]
-        if partners:
-            reasons.append(
-                Reason(
-                    ", ".join(sorted(said & _WE)),
-                    "we: you and your partner, by the role in your people file",
-                    ", ".join(person.name for person in partners),
-                )
-            )
-    return anchors, reasons
-
-
-def _with_its_negation(request: str, span: str) -> str:
-    """The span with the negation markers the request says right before it (#2138).
-
-    The reader picks "les enfants" out of "la plage sans les enfants" and leaves "sans"
-    behind; read alone, the span would require the children the request asks away.
-    """
-    said = words_of(negation.elide(request))
-    words = words_of(negation.elide(span))
-    for start in range(len(said) - len(words) + 1):
-        if words and said[start : start + len(words)] == words:
-            before = start
-            while before > 0 and negation.is_negation(said[before - 1]):
-                before -= 1
-            return " ".join(said[before : start + len(words)])
-    return span
-
-
-def _company_in_text(text: str, lexicon: Lexicon) -> _SpanCompany:
-    """Company and negation read over a whole request, with no face-naming at stake: used
-    only as a fallback for what the who spans missed (#2061). Reuses `_scan_clause` with no
-    people to name, so a name anywhere in the request can never be matched by this pass."""
-    if negation.cjk_locale_of(text) is not None:
-        negated, exclusive, kind = negation.cjk_company(text)
-        if not kind:
-            return _SpanCompany()
-        return replace(_company_reason(text, kind, negated=negated)[0], exclusive=exclusive)
-    company = _SpanCompany()
-    for clause in negation.clauses(text):
-        company = _scan_clause(clause, text, {}, lexicon, _NO_ASKER, [], [], [], company)
-    return company
-
-
-class _NoAsker:
-    """Never reached: `_scan_clause` only asks when a name matched two or more people,
-    which an empty people mapping can never do."""
-
-    def ask(self, prompt: str, schema: Mapping[str, object], *, max_tokens: int) -> None:
-        raise AssertionError("the whole-text company fallback names nobody to ask about")
-
-
-_NO_ASKER = _NoAsker()
-
-
-@dataclass(frozen=True)
-class _SpanCompany:
-    """What one who-span said about company, no one in particular."""
-
-    required: str | None = None
-    absent: str | None = None
-    exclusive: bool = False
-
-
-def _people_in(
-    request: str,
-    span: str,
-    people: Mapping[str, LibraryPerson],
-    lexicon: Lexicon,
-    asker: Asker,
-) -> tuple[list[str], list[str], _SpanCompany, list[Reason]]:
-    """Who one who-span names, clause by clause, so a mixed request ("with the kids, no rain")
-    never lets one clause's negation invert another's (#2061)."""
-    found: list[str] = []
-    absent: list[str] = []
-    company = _SpanCompany()
-    reasons: list[Reason] = []
-    if negation.cjk_locale_of(span) is not None:
-        negated, exclusive, kind = negation.cjk_company(span)
-        if kind:
-            company, reason = _company_reason(span, kind, negated=negated)
-            company = replace(company, exclusive=exclusive)
-            reasons.append(reason)
-        return found, absent, company, reasons
-    for clause in negation.clauses(span):
-        company = _scan_clause(
-            clause, request, people, lexicon, asker, found, absent, reasons, company
-        )
-    return found, absent, company, reasons
-
-
-def _scan_clause(
-    clause: negation.Clause,
-    request: str,
-    people: Mapping[str, LibraryPerson],
-    lexicon: Lexicon,
-    asker: Asker,
-    found: list[str],
-    absent: list[str],
-    reasons: list[Reason],
-    company: _SpanCompany,
-) -> _SpanCompany:
-    tokens = [token.removesuffix("'s").removesuffix("’s") for token in clause.words]
-    for index, token in enumerate(tokens):
-        if token in FIRST_PERSON or negation.is_skip_word(token):
-            continue
-        # Negation scopes forward from where it is said, not back over the words already
-        # read ("kids not wearing hats" keeps the kids: "not" negates "wearing hats", said
-        # after "kids", never the company word that came before it) (#2061).
-        negated_here = clause.negated_at(index) or negation.is_self_negating(token)
-        named, rule = _matches(" ".join(tokens[index : index + 2]), token, people, lexicon)
-        if named:
-            _record_named(request, named, rule, token, negated_here, found, absent, reasons, asker)
-            continue
-        kind = negation.request_kind_of(token, negated=negated_here)
-        if _carves_out_of_everyone(token, kind, negated_here, tokens):
-            reasons.append(_no_one_to_carve_out(token))
-            continue
-        # Required and absent are independent slots: each word's own negation decides which
-        # one it fills, so an earlier word filling one never blocks the other (#2061).
-        slot_free = company.absent is None if negated_here else company.required is None
-        if kind and slot_free:
-            filled, reason = _company_reason(token, kind, negated=negated_here)
-            company = replace(
-                company,
-                required=filled.required or company.required,
-                absent=filled.absent or company.absent,
-            )
-            reasons.append(reason)
-    return replace(company, exclusive=company.exclusive or clause.exclusive)
-
-
-def _carves_out_of_everyone(
-    token: str, kind: str | None, negated: bool, tokens: Sequence[str]
-) -> bool:
-    """A relation said against "everyone" ("everyone except grandpa") is one person, not no
-    people: the people file did not name them, so it must not turn into an absence of
-    everyone that cancels the required company (#2072)."""
-    return (
-        negated
-        and kind == "people"
-        and negation.is_specific_relation(token)
-        and any(negation.is_everyone(other) for other in tokens)
-    )
-
-
-def _no_one_to_carve_out(token: str) -> Reason:
-    return Reason(
-        token,
-        "a relation said against everyone, and no one in your people file has that role",
-        "no one excluded",
-    )
-
-
-def _record_named(
-    request: str,
-    named: list[LibraryPerson],
-    rule: str,
-    token: str,
-    negated: bool,
-    found: list[str],
-    absent: list[str],
-    reasons: list[Reason],
-    asker: Asker,
-) -> None:
-    if len(named) > 1:
-        picked, votes = _which(request, named, asker)
-        rule += f"; {len(named)} fit, the model picked {picked.name} ({_tally(votes)})"
-        named = [picked]
-    ids = [person.person_id for person in named]
-    names = ", ".join(person.name for person in named)
-    if negated:
-        absent.extend(ids)
-        reasons.append(Reason(token, f"{rule}: negated, excluded by their own face", names))
-    else:
-        found.extend(ids)
-        reasons.append(
-            Reason(token, f"{rule}: recognised faces required, on the picture itself", names)
-        )
-
-
-def _company_reason(token: str, kind: str, *, negated: bool) -> tuple[_SpanCompany, Reason]:
-    if negated:
-        reason = Reason(
-            token,
-            f"negated: a word for {kind}, asked away",
-            f"{kind} must be ABSENT from the photos",
-        )
-        return _SpanCompany(absent=kind), reason
-    reason = Reason(
-        token,
-        f"a plural word for {kind}; a caption naming {kind} shows it",
-        f"{kind} must be in the photos, no one in particular",
-    )
-    return _SpanCompany(required=kind), reason
-
-
-def _matches(
-    pair: str, token: str, people: Mapping[str, LibraryPerson], lexicon: Lexicon
-) -> tuple[list[LibraryPerson], str]:
-    named = _named(pair, token, people)
-    if named:
-        return named, "a name in your people file"
-    # Only a singular noun names a role: a plural of people asks for company instead.
-    if lexicon.noun_base(token) != token:
-        return [], ""
-    roles = [p for p in people.values() if p.role and lexicon.names_role(token, p.role)]
-    return roles, "a role in your people file"
-
-
-def _named(pair: str, token: str, people: Mapping[str, LibraryPerson]) -> list[LibraryPerson]:
-    full = [person for person in people.values() if _fold(person.name) == _fold(pair)]
-    if full:
-        return full
-    return [
-        person
-        for person in people.values()
-        if person.name.split() and _fold(person.name.split()[0]) == _fold(token)
-    ]
-
-
-def _which(
-    request: str, candidates: Sequence[LibraryPerson], asker: Asker
-) -> tuple[LibraryPerson, Counter[str]]:
-    labels = {
-        f"{person.name} ({person.role})" if person.role else person.name: person
-        for person in candidates
-    }
-    picked, votes = choose(asker, _WHICH_PERSON, {"owner_request": request}, list(labels))
-    return labels[picked], Counter({labels[label].name: n for label, n in votes.items()})
-
-
-def _tally(votes: Counter[str]) -> str:
-    if not votes:
-        return "no majority: the first option"
-    return ", ".join(f"{option} {count}/3" for option, count in votes.most_common())
 
 
 @dataclass(frozen=True)
@@ -457,6 +163,31 @@ class WhenLink:
     start: date | None = None
     end: date | None = None
     reasons: tuple[Reason, ...] = ()
+    # "The lake in summer": only these days, of every year inside the bounds; None is all.
+    yearly: YearlyDays | None = None
+    # Time words that mean a particular time nothing could date: no film can answer them.
+    unread: str = ""
+
+    @property
+    def dated(self) -> bool:
+        """Whether the request's time words set any date filter."""
+        return bool(self.start or self.end or self.yearly)
+
+    def holds(self, day: date) -> bool:
+        """Whether a picture taken that day is inside the request's dates."""
+        return (
+            (self.start is None or day >= self.start)
+            and (self.end is None or day <= self.end)
+            and (self.yearly is None or self.yearly.holds(day))
+        )
+
+    def said(self) -> str:
+        """The dates as the trace and the report print them."""
+        bounds = f"{self.start or 'any time'} to {self.end or 'open'}"
+        if self.yearly is None:
+            return bounds
+        days = self.yearly.said()
+        return f"{days}, {bounds}" if self.start or self.end else f"{days} of every year"
 
 
 def link_when(
@@ -467,8 +198,9 @@ def link_when(
     asker: Asker,
     *,
     today: date,
+    lexicon: Lexicon | None = None,
 ) -> WhenLink:
-    """The request's dates: an age read by the model as numbers with the calendar in code, or
+    """The request's dates: an age or a season read by the model with the calendar in code, or
     the model dating the request from the facts given; nothing said, nothing asked.
 
     The model wrote two years for a decade when it did the calendar itself, so it only reads
@@ -491,10 +223,67 @@ def link_when(
     years = sorted(set(_YEAR.findall(request)))
     if not (when or years or who.present):
         return WhenLink(reasons=(Reason("", "no time words, years or people to date", "any time"),))
-    start, end = _dates(request, when, years, anchors, household, asker, today)
+
+    def ask_dates() -> tuple[date | None, date | None]:
+        return _dates(request, when, years, anchors, household, asker, today)
+
+    # Asked even of a lone year: the reading may leave "autumn" of "autumn 2021" to the subject.
+    # A holiday is a day of its year: the dates question reads it.
+    if (when or years) and not _names_a_feast(when, lexicon):
+        span = named_span(
+            request,
+            when or years,
+            [int(year) for year in years],
+            asker,
+            today=today,
+            hemisphere=household.hemisphere,
+            year_of=lambda: [start.year] if (start := ask_dates()[0]) else [],
+        )
+        if span is not None:
+            dated = WhenLink(span.start, span.end, yearly=span.yearly)
+            return replace(dated, reasons=(Reason(said or years[0], span.rule, dated.said()),))
+    start, end = ask_dates()
     rule = "the model dated it from the facts given (births, moving-in dates, years you wrote)"
     outcome = f"{start or 'any time'} to {end or 'open'}"
     return WhenLink(start, end, (Reason(said, rule, outcome),))
+
+
+def _names_a_feast(when: Sequence[str], lexicon: Lexicon | None) -> bool:
+    return lexicon is not None and any(
+        lexicon.is_feast(word) for span in when for word in words_of(span)
+    )
+
+
+def settle_undated(when: WhenLink, reading: Reading, asker: Asker) -> WhenLink:
+    """What becomes of time words that gave no dates: never dropped without a word.
+
+    Words the subject also holds ("our wedding", "foggy days") are looked for there. The others
+    are asked about: "along the years" is any time and "at dusk" is a look, both filmed from any
+    time and said so; a particular time nobody could date is `unread`, and makes no film.
+    """
+    if when.dated:
+        return when
+    shown = {word for span in reading.what for word in words_of(span)}
+    words = [span for span in reading.when if not set(words_of(span)) <= shown]
+    if not reading.when:
+        # A year on the page with no dates is as unread as any other time words.
+        words = sorted(set(_YEAR.findall(reading.request)))
+        if words:
+            return _unread(when, " | ".join(words), "a year the model gave no dates for")
+    if not words:
+        return when
+    said = " | ".join(words)
+    meaning, votes = meaning_of_undated(reading.request, words, asker)
+    rule = f"no dates; the model read them as {meaning.split(':')[0]} ({votes}/3)"
+    if meaning == PARTICULAR:
+        return _unread(when, said, rule)
+    outcome = "any time" if meaning == ANY_TIME else FILTERS_NOTHING
+    return replace(when, reasons=(*when.reasons, Reason(said, rule, outcome)))
+
+
+def _unread(when: WhenLink, said: str, rule: str) -> WhenLink:
+    reason = Reason(said, rule, "not understood, so no film")
+    return replace(when, unread=said, reasons=(*when.reasons, reason))
 
 
 def _age(
@@ -665,6 +454,8 @@ def link_where(
     subject_heads: Collection[str],
     household: Household,
     asker: Asker,
+    *,
+    whose: Sequence[str] = (),
 ) -> WhereLink:
     """Where the request's photos were taken: one voted place per phrase, several combined.
 
@@ -672,11 +463,16 @@ def link_where(
     says no place: the beaches are the subject). Each remaining phrase is one choice between
     the places code built from the homes, voted three times; several phrases are their union,
     so nested places give the widest and home with away gives anywhere. Nothing said is
-    anywhere, asked of no one.
+    anywhere, asked of no one. `whose` are phrases asked whole because they say whose place it
+    is ("in our garden").
     """
-    said = " | ".join(where)
+    said = " | ".join(where or whose)
     heads = {head.lower() for head in subject_heads}
     phrases = [phrase for span in where if (phrase := _beyond_subject(span, heads))]
+    # "At home" and the request's own "home" are one phrase, asked once.
+    said_words = {word for phrase in phrases for word in words_of(phrase)} | GLUE
+    also = [phrase for phrase in whose if not set(words_of(phrase)) <= said_words]
+    phrases = list(dict.fromkeys((*phrases, *also)))
     if not phrases:
         rule = "nothing beyond the subject's own nouns" if where else "no place words"
         return WhereLink(reasons=(Reason(said, rule, "anywhere"),))
@@ -693,7 +489,7 @@ def link_where(
     chosen = [options[option] for option, _ in picks]
     scope, home = _union(chosen)
     asked = "; ".join(
-        f'"{phrase}": {option.split(":")[0]} ({_tally(votes)})'
+        f'"{phrase}": {option.split(":")[0]} ({tally(votes)})'
         for phrase, (option, votes) in zip(phrases, picks, strict=True)
     )
     return WhereLink(scope, home, (Reason(said, f"the model picked, per phrase: {asked}", scope),))
@@ -713,3 +509,10 @@ def _union(chosen: Sequence[tuple[str, Home | None]]) -> tuple[str, Home | None]
     widest = max(scopes, key=_NESTED.index)
     # Two particular homes are wider than either: the home of each photo's time.
     return ("home_at_time", None) if widest == "home" else (widest, None)
+
+
+def tally(votes: Counter[str]) -> str:
+    """The votes of a choice, as the trace prints them."""
+    if not votes:
+        return "no majority: the first option"
+    return ", ".join(f"{option} {count}/3" for option, count in votes.most_common())

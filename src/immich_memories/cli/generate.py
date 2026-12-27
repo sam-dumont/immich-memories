@@ -67,6 +67,7 @@ from immich_memories.cli.run_people import (
     run_accounts,
     run_client,
     run_windows,
+    serve_one_run,
 )
 from immich_memories.cli.unfinished_period import check_unfinished_period
 from immich_memories.memory_types.date_builders import (
@@ -517,7 +518,7 @@ def register_generate_commands(main: click.Group) -> None:
                     record_connected_system()
                     # Discovery and the editor read the same windows; this client serves
                     # this one run, so each window is read from Immich once (#2711).
-                    client.remember_windows()
+                    serve_one_run(client)
                     # Album flow: the album is the pool, so branch before discovery
                     if from_album:
                         from immich_memories.cli._album_generation import (

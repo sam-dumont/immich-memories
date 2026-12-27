@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Protocol
 
 from immich_memories.processing.encoding_plan import EncodingPlan
+from immich_memories.processing.film_timeline import ShotTimes
 from immich_memories.processing.output_contract import OutputProbe
 from immich_memories_render_worker.models import RenderRequest
 
@@ -18,10 +19,14 @@ class RenderArtifact:
     # The assembler is the only place the final sequence and its transitions
     # coexist, so a caller mixing music later cannot work these out itself.
     music_mute_windows: list[tuple[float, float]] | None = None
+    # When each shot starts in the film and how long it holds, by asset id.
+    shot_times: ShotTimes = field(default_factory=dict)
     clips: tuple[dict, ...] = ()
     degradations: tuple[str, ...] = field(default=())
     # The encoder family the film actually used, after any fallback from a dead pin.
     backend: str | None = None
+    # Shots an Immich outage left with less than was chosen (a burst as its still).
+    shots_lessened: int = 0
 
 
 class Renderer(Protocol):

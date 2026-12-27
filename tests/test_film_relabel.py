@@ -127,7 +127,7 @@ class FakeImmich:
         }
 
 
-def _relabeler(immich: FakeImmich, *permissions: str) -> FilmRelabeler:
+def relabeler(immich: FakeImmich, *permissions: str) -> FilmRelabeler:
     capabilities = ApiKeyCapabilities(frozenset(permissions or {"all"}))
     api_version = AsyncMock(return_value=ResolvedApiVersion.V3)
     caps = AsyncMock(return_value=capabilities)
@@ -143,7 +143,7 @@ def _no_waiting(monkeypatch):
 async def test_a_film_with_no_label_gets_the_description_and_tags():
     immich = FakeImmich()
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.WRITTEN
     assert outcome.warnings == ()
@@ -157,7 +157,7 @@ async def test_a_film_whose_description_reads_null_gets_its_label():
     """Immich 4 documents an asset's description as nullable; 5 sends null for none."""
     immich = FakeImmich(description=None)
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.WRITTEN
     assert immich.description == LABEL.description
@@ -168,7 +168,7 @@ async def test_a_film_whose_description_reads_null_gets_its_label():
 async def test_an_old_format_label_loses_its_stale_tags_and_user_tags_stay():
     immich = FakeImmich(tags=(PROVENANCE, *OLD_TAGS, *USER_TAGS), description="old title")
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.WRITTEN
     assert set(outcome.removed) == {
@@ -186,7 +186,7 @@ async def test_an_old_format_label_loses_its_stale_tags_and_user_tags_stay():
 async def test_a_label_that_already_matches_writes_nothing():
     immich = FakeImmich(tags=(PROVENANCE, *LABEL.tags, *USER_TAGS), description=LABEL.description)
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.UNCHANGED
     assert [c for c in immich.calls if c[0] != "GET"] == []
@@ -197,7 +197,7 @@ async def test_film_tags_turned_off_drops_the_old_type_year_and_story_tags():
     immich = FakeImmich(tags=(PROVENANCE, *LABEL.tags, "immich-memories/story/Old trip"))
     provenance_only = FilmLabel(description=LABEL.description, tags=LABEL.tags[:2])
 
-    outcome = await _relabeler(immich).relabel(ASSET, provenance_only, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, provenance_only, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.WRITTEN
     assert immich.tags == {PROVENANCE, *LABEL.tags[:2]}
@@ -207,7 +207,7 @@ async def test_film_tags_turned_off_drops_the_old_type_year_and_story_tags():
 async def test_a_film_gone_from_immich_is_refused_and_nothing_is_written():
     immich = FakeImmich(gone=True)
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.ASSET_GONE
     assert [c for c in immich.calls if c[0] != "GET"] == []
@@ -219,7 +219,7 @@ async def test_a_key_without_the_rights_is_refused_naming_them(lacking):
     immich = FakeImmich(tags=(PROVENANCE, *OLD_TAGS))
     rights = {"tag.create", "tag.asset", "asset.update", "asset.read"} - {lacking}
 
-    outcome = await _relabeler(immich, *rights).relabel(ASSET, LABEL, waits=UploadWaits())
+    outcome = await relabeler(immich, *rights).relabel(ASSET, LABEL, waits=UploadWaits())
 
     assert outcome.status is RelabelStatus.RIGHTS_MISSING
     assert lacking in outcome.detail
@@ -234,7 +234,7 @@ async def test_a_long_films_slow_reread_does_not_take_the_new_label_back():
         tags=(PROVENANCE, *OLD_TAGS), description="old title", rereads_after=(40, 6)
     )
 
-    outcome = await _relabeler(immich).relabel(ASSET, LABEL, waits=upload_waits(1_000_000_000))
+    outcome = await relabeler(immich).relabel(ASSET, LABEL, waits=upload_waits(1_000_000_000))
     immich.gets += 1_000  # every re-read Immich queued has landed by now
     await immich("GET", f"/assets/{ASSET}")
 
@@ -251,7 +251,7 @@ async def test_an_old_film_with_no_read_stamp_is_not_reported_as_not_kept():
     # whose exif never carried a modify date must not wait a quarter of an hour, nor misreport.
     immich = FakeImmich(modify_date=None)
 
-    outcome = await _relabeler(immich).relabel(
+    outcome = await relabeler(immich).relabel(
         ASSET, LABEL, waits=UploadWaits(read_polls=1800, quiet_polls=4)
     )
 

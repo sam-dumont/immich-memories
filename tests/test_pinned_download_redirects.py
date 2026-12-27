@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from immich_memories.pinned_models import fetch_pinned_model
+from immich_memories.pinned_download import fetch_pinned_model
 from immich_memories.titles import script_fonts
 
 _BODY = b"synthetic pinned artifact"

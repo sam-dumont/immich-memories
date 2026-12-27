@@ -100,14 +100,22 @@ class _WatchedRequester:
         yield from self._inner.iter_independent(lambda _inner, item: work(self, item), items)
 
 
-def bank_month_readings(client, config: Config, month: str) -> MonthReading:
-    """Bank one month's episode readings and account, as `prepare --overviews` does."""
+def bank_month_readings(
+    client, config: Config, month: str, left_out: Mapping[str, str]
+) -> MonthReading:
+    """Bank one month's episode readings and account, as `prepare --overviews` does.
+
+    `left_out` names the pictures that can't be read, with the reason: the month is read
+    without them, and the store remembers it so the fill reads it again once they can be.
+    """
     from immich_memories.analysis.preparation.scope import eligible_source
     from immich_memories.analysis.runtime.period_accounts import (
         catalogue_prepared_window,
         catalogue_requester,
     )
     from immich_memories.analysis.sources.album_index import ALBUM_MEMBERS_NAME, RunAlbumNames
+    from immich_memories.automation.month_omissions import MonthOmissions
+    from immich_memories.db import open_store
 
     scope, sources, assets = eligible_source(client, config, [month_window(month)])
     if not assets:
@@ -118,6 +126,7 @@ def bank_month_readings(client, config: Config, month: str) -> MonthReading:
             sources,
             scope=scope,
             config=config,
+            unservable=left_out,
             albums=RunAlbumNames(client, memo_path=config.cache.cache_path / ALBUM_MEMBERS_NAME),
             requester=asked,
             client=client,
@@ -128,6 +137,10 @@ def bank_month_readings(client, config: Config, month: str) -> MonthReading:
         raise
     if asked.down:
         return MonthReading.DOWN
-    if catalogue.months:
-        return MonthReading.BANKED
-    return MonthReading.LATER if asked.failed else MonthReading.SETTLED
+    if not catalogue.months and asked.failed:
+        return MonthReading.LATER
+    account = catalogue.months.get(month)
+    MonthOmissions(open_store(config)).settle(
+        month, account=account.key if account else None, left_out=left_out
+    )
+    return MonthReading.BANKED if catalogue.months else MonthReading.SETTLED

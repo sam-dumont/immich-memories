@@ -186,3 +186,34 @@ def test_pool_probe_keeps_only_requested_black_cats(monkeypatch, lexicon):
     result = run_case(next(case for case in checks if case.name == "free-text matching pool"))
     assert result.valid, result.quality
     assert result.calls >= 3
+
+
+def test_people_probe_requires_the_family_word(monkeypatch, lexicon):
+    from immich_memories.conformance import lexical_cases as module
+
+    # WHY: replace only public dictionary data and provider HTTP.
+    monkeypatch.setattr(module, "load_wordnet", lambda _: lexicon)
+    english = {"said": "my son"}
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": json.dumps({"english": english["said"]})},
+                    }
+                ],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+            },
+        )
+    )
+    monkeypatch.setattr(httpx.AsyncClient, "_transport_for_url", lambda *_: transport)
+    checks = lexical_cases(
+        LLMConfig(enabled=True, model="fixture", base_url="http://localhost:43210/v1")
+    )
+    probe = next(case for case in checks if case.name == "free-text people in English")
+
+    assert run_case(probe).valid
+    english["said"] = "my friend"
+    assert not run_case(probe).valid

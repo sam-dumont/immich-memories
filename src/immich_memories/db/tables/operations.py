@@ -65,6 +65,8 @@ pipeline_runs = Table(
     Column("title_source", String(), nullable=True),
     # Seconds of content, of titles at their regular cost, and of map time on top.
     Column("film_timeline", JSON, nullable=True),
+    # Each shot's start and hold in the rendered film, by asset id; NULL on older rows.
+    Column("shot_times", JSON, nullable=True),
     # Every person the run was about, as given; NULL on rows older than the column.
     Column("person_names", JSON, nullable=True),
     # The release that made the run, as uploaded films are tagged; NULL on older rows.

@@ -572,7 +572,7 @@ def test_pending_retry_preflight_failure_stops_before_upload_or_suggest(
     assert result.output_path == Path(pending.output_path or "")
     assert result.error is not None
     assert "retry-api-key" not in result.error
-    preflight.assert_called_once_with(runner.config)
+    preflight.assert_called_once_with(runner.config, outage_watch=None)
     client_factory.assert_not_called()
     suggest.assert_not_called()
     attempt = runner.state.get_last_attempt()

@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime
@@ -26,6 +27,7 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
 )
 from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still_floor
+from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
 from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
     RulesDraft,
@@ -33,6 +35,7 @@ from immich_memories.analysis.film.contract import (
     StructurePlanningInput,
     StructurePlanningResult,
 )
+from immich_memories.analysis.film.intent import voiced_era_of
 from immich_memories.analysis.film.lines import strangers_only
 from immich_memories.analysis.film.material import (
     Material,
@@ -45,12 +48,17 @@ from immich_memories.analysis.film.material import (
 from immich_memories.analysis.llm import metrics as llm_metrics
 from immich_memories.analysis.selection.candidates import story_candidates
 from immich_memories.analysis.selection.final_hash_review import (
+    Voices,
     hash_repeat_relation,
     scene_pair_relation,
 )
 from immich_memories.analysis.selection.lookalike import hash_pair_relation
 from immich_memories.analysis.selection.picture_admission import picture_admission, shows_life
-from immich_memories.analysis.selection.replacement_pool import alternatives_pool, period_rows
+from immich_memories.analysis.selection.replacement_pool import (
+    alternatives_pool,
+    partition_pictures,
+    period_rows,
+)
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_planner import select_story_first
@@ -68,6 +76,7 @@ from immich_memories.analysis.structure.cut_invariants import check_finished_cut
 from immich_memories.analysis.structure.family_seat import FilmSeatSource, seat_in_film
 from immich_memories.analysis.structure.film_summary import summarise_the_film
 from immich_memories.analysis.structure.finishing import (
+    EXPORT_NO_VOICE,
     PlanRun,
     admit_retained_originals,
     announce_count,
@@ -77,6 +86,7 @@ from immich_memories.analysis.structure.finishing import (
     final_duplicate_review,
     frame_quality_of,
     record_slot_repeats,
+    refill_after_the_review,
     replacement_offers,
     resolve_motion_and_timing,
     seat_again_after_review,
@@ -95,6 +105,7 @@ from immich_memories.analysis.structure.framing import (
 from immich_memories.analysis.structure.framing import (
     evidence_partitions as evidence_partitions_of,
 )
+from immich_memories.analysis.structure.freed_slots import further_frames
 from immich_memories.analysis.structure.owner_required import admit_owner_required
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
@@ -117,6 +128,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
 from immich_memories.analysis.structure.waiting_moments import fill_free_time
 from immich_memories.config.tiers import nas_draft_config
 from immich_memories.photos.burst_dedup import BurstDeduplicator
+from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.editorial_timing import bind_editorial_timeline
 from immich_memories.progress_text import Stage
 from immich_memories.security import write_secret_file
@@ -408,7 +420,7 @@ def _select(
         banked=banked,
         looks_alike=hash_pair_relation(ports.thumbnail_hash),
         scene_alike=scene_pair_relation(ports.scene_print) if ports.scene_print else None,
-        capacity_hash_alike=hash_repeat_relation(ports.thumbnail_hash),
+        capacity_hash_alike=hash_repeat_relation(ports.thumbnail_hash, ports.scene_print),
         screen=run.screen,
     )
     run.carriers = list(selection.carriers)
@@ -501,19 +513,14 @@ def _select(
         if partition_limit is not None
         else None
     )
+    era_of = voiced_era_of(source.intent)
+    refills = partial(_refills_for_the_cut, run, selection, material, wall, partition_of_taken)
     final_duplicate_review(
         run,
         ports,
-        replacements_for=replacement_offers(
-            alternatives_pool(
-                selection,
-                material.units,
-                wall.anchor_label,
-                include_elsewhere=True,
-                partition_of=partition_of_taken,
-                cut_carriers=run.carriers,
-            )
-        ),
+        # Any year may refill a repeat, except one that is a promised year's only shot.
+        replacements_for=refills(None),
+        voices=Voices.promised(era_of, refills(era_of)),
         prior=source.prior_plan,
         prior_assets=prior_assets,
         owner_required=source.owner_required_asset_ids,
@@ -523,23 +530,16 @@ def _select(
         frame_quality=frame_quality_of(source),
         requested_seconds=source.case.target_seconds,
     )
-    run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
-    announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)
-    demote_edited_exports(
+    refill_after_the_review(
         run,
         ports,
-        replacements_for=replacement_offers(
-            alternatives_pool(
-                selection,
-                material.units,
-                wall.anchor_label,
-                include_elsewhere=True,
-                partition_of=partition_of_taken,
-                cut_carriers=run.carriers,
-            )
-        ),
+        frames_for=further_frames(source.intent, selection, material, wall, partition_of_taken),
         admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+        one_event=_event_look(source) is not None,
     )
+    run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
+    announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)
+    _demote_saved_clips(run, source, ports, selection, material, wall, gates, refills(era_of))
     if ports.rules is not None:
         # The last removal pass, so no replacement pass can bring a removed filler's like back in.
         # A polished film runs it too: the polish refines the no-model film, and must not keep
@@ -554,10 +554,13 @@ def _select(
             cut,
             record=lambda _name, audit: record_story("family-seat-after-review", audit),
         ),
+        era_of=era_of,
     )
     record_story("picture-admission", {"checks": gates.decisions})
     admit_retained_originals(run, source, material.builder)
     run.row_of = period_rows(selection, material.units, wall.anchor_label)
+    # A draft waits for the film itself, unless it has no shot: refinement would never see it.
+    is_the_film = finished or not run.carriers
     softness = (
         fill_free_time(
             run,
@@ -570,11 +573,20 @@ def _select(
             partition_of=partition_of_taken,
             limit=partition_limit,
         )
-        # A draft waits for the film itself, unless it has no shot: refinement would never see it.
-        if finished or not run.carriers
+        if is_the_film
         else {}
     )
-    check_finished_cut(source, selection, material, run, gate, banked, share_log, record_story)
+    check_finished_cut(
+        source,
+        selection,
+        material,
+        run,
+        gate,
+        banked,
+        share_log,
+        record_story,
+        finished=is_the_film,
+    )
     summarise_the_film(source, ports, selection, run.carriers, record=record_story)
     run.refuses_beside = gates.refuses_beside
     return PlanOutcome(
@@ -597,6 +609,58 @@ def _select(
         carriers_at_selection=carriers_at_selection,
         softness=softness,
     )
+
+
+def _demote_saved_clips(run: PlanRun, source, ports, selection, material, wall, gates, offers):
+    """Suspected edited exports give way to real footage, and never speak for a promised year:
+    the years left without a shot are logged on the selection, as the draft logs its own."""
+    era_of = voiced_era_of(source.intent)
+    of_the_era = {}
+    if era_of is not None:
+        of_the_era["pictures_of_era"] = partition_pictures(
+            selection,
+            material.units,
+            wall.anchor_label,
+            era_of=era_of,
+            every_story=source.intent.occurrence_is_subject or source.intent.pool_is_subject,
+            marked=lambda asset: disqualifies_as_lone_carrier(selection.lines.get(asset, "")),
+        )
+    silenced = demote_edited_exports(
+        run,
+        ports,
+        replacements_for=offers,
+        admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+        era_of=era_of,
+        owner_required=source.owner_required_asset_ids,
+        **of_the_era,
+    )
+    selection.leave_out(silenced, EXPORT_NO_VOICE)
+
+
+def _refills_for_the_cut(
+    run: PlanRun, selection, material: Material, wall: Wall, partition_of, era_of
+):
+    """What may take a slot of the cut as it stands: any partition's pictures, or with `era_of`
+    only those of the partition the slot speaks for."""
+    return replacement_offers(
+        alternatives_pool(
+            selection,
+            material.units,
+            wall.anchor_label,
+            include_elsewhere=True,
+            partition_of=partition_of,
+            cut_carriers=run.carriers,
+            era_of=era_of,
+        )
+    )
+
+
+def _event_look(source) -> Callable[[str], str | None] | None:
+    """A picture's thumbhash, when the film is about one event."""
+    days = {asset.local_taken_at.date() for asset in source.assets.values()}
+    if not is_one_event(source.case.product, days):
+        return None
+    return lambda asset_id: source.assets[asset_id].thumbhash
 
 
 def _story_selection(
@@ -695,6 +759,7 @@ def _story_selection(
         pool_is_subject=source.intent.pool_is_subject,
         occurrence_is_subject=source.intent.occurrence_is_subject,
         story_shares=source.intent.story_shares,
+        event_look=_event_look(source),
         partition_of=lambda taken: (
             part.key
             if (part := source.intent.partition_for(datetime.fromisoformat(taken).date()))

@@ -16,17 +16,17 @@ import click
 
 from immich_memories.analysis.audience.review_list import review_note
 from immich_memories.analysis.corpus.trace import ClipStory
-from immich_memories.cli._helpers import console, print_error
+from immich_memories.cli._helpers import console, print_error, print_line
+from immich_memories.cli.lost_shots import print_lost_shots
 from immich_memories.db import open_store
 from immich_memories.operations.candidate_fates import read_trace
 from immich_memories.operations.caption_origins import caption_origin_note
 from immich_memories.operations.editorial_attempt import window_origin_note
-from immich_memories.operations.film_storyboard import film_edits_of_run, film_storyboard
+from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.run_index import attempt_dir_for_run, sharing_line
 from immich_memories.operations.storyboard import (
     Storyboard,
-    read_storyboard,
     short_story_title,
     storyboard_lines,
 )
@@ -147,12 +147,6 @@ def _review_edit_note(config, attempt: Path, asset_id: str) -> str:
     return f"Your review: {'; '.join(notes)}." if notes else ""
 
 
-def _film_edits(db, run_id: str, attempt: Path) -> dict | None:
-    """The review edits a film run was rendered with; None for a cut or a film of the cut."""
-    run = db.get_run(run_id)
-    return film_edits_of_run(db.store, run, attempt) if run is not None else None
-
-
 def _wrapped(text: str, columns: int) -> str:
     return textwrap.fill(
         text, width=max(columns, 20), initial_indent="  ", subsequent_indent="    "
@@ -181,8 +175,16 @@ def register_reading_commands(runs: click.Group) -> None:
             print_error(str(exc))
             sys.exit(1)
         console.print(sharing_line(attempt), highlight=False)
-        board = film_storyboard(attempt, _film_edits(db, resolved, attempt))
+        board = storyboard_of(
+            db.store,
+            resolved,
+            attempt,
+            title_extras=title_extras_of(config, attempt) if attempt else None,
+        )
         console.print(storyboard_text(resolved, board), highlight=False)
+        # The path of an attempt directory names no run.
+        if run := db.get_run(resolved):
+            print_lost_shots(run.warnings)
 
     @runs.command("why")
     @click.argument("asset_id")
@@ -203,8 +205,13 @@ def register_reading_commands(runs: click.Group) -> None:
         if trace is None:
             print_error(f"Run {resolved} left no decision log; it predates this version.")
             sys.exit(1)
-        console.print(
-            why_text(asset_id, trace.story_of(asset_id), read_storyboard(attempt)), highlight=False
+        print_line(
+            why_text(
+                asset_id,
+                trace.story_of(asset_id),
+                storyboard_of(db.store, resolved, attempt),
+            ),
+            highlight=False,
         )
         from immich_memories.audio.music_brief import music_brief_note
         from immich_memories.audio.text_mood import music_mood_note
@@ -219,4 +226,4 @@ def register_reading_commands(runs: click.Group) -> None:
             _owner_note(config, asset_id),
         )
         for note in filter(None, notes):
-            console.print(note, highlight=False, markup=False)
+            print_line(note, highlight=False, markup=False)

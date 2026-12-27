@@ -228,7 +228,7 @@ returns 422.
 `plan_digest`, `worker_id`, `state`, `phase`, `progress`, `message`, `error`,
 `submitted_at`, `started_at`, `finished_at`, and once a film exists `encoder`,
 `encoding_plan`, `probe`, `render_metrics`, `clips`, `music_mute_windows`,
-`degradations` and `backend`, the encoder family the film used (the app records
+`shot_times` (each shot's start and hold in the film, in seconds), `degradations` and `backend`, the encoder family the film used (the app records
 it in its run history). States are `queued`, `running`, `ready`, `failed` and
 `consumed`. Messages and failures redact the Immich key. Feed `encoding_plan`
 back into `publish_validated_output` to re-run the same three gates on the bytes

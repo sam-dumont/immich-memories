@@ -1500,3 +1500,60 @@ def test_no_stack_read_permission_keeps_todays_behaviour() -> None:
     )
 
     assert set(prepared.candidate_ids) == {"edit", "original"}
+
+
+def test_a_pool_of_thousands_never_holds_its_preview_bytes() -> None:
+    """A free-text request on a big library killed an 8 GiB container: every preview was kept."""
+    import io
+    import tracemalloc
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.linear_gradient("L").convert("RGB").save(buffer, format="JPEG")
+    preview = buffer.getvalue()
+    padding = 300_000
+    pool = [
+        make_asset(
+            f"camera-{number}",
+            file_created_at=datetime(2024, 2, 8, tzinfo=UTC) + timedelta(minutes=number),
+            original_file_name=f"IMG_{number}.HEIC",
+        )
+        for number in range(3000)
+    ]
+    # Forwarded copies of the first pictures, so the copy check has previews to read.
+    pool += [
+        make_asset(
+            f"forwarded-{number}",
+            file_created_at=pool[number].file_created_at,
+            original_file_name=f"{number:08x}-c7d5-4a25-a0c9-7b1e2f3a4b5c.jpg",
+        )
+        for number in range(200)
+    ]
+    for asset in pool:
+        forwarded = asset.id.startswith("forwarded")
+        asset.type = AssetType.IMAGE
+        asset.width, asset.height = (1536, 2048) if forwarded else (3024, 4032)
+    read: list[str] = []
+
+    def cached_preview(asset: Asset) -> bytes:
+        read.append(asset.id)
+        return preview + bytes(padding)
+
+    tracemalloc.start()
+    try:
+        prepared = prepare_editorial_source(
+            EditorialSelectionRequest(scope=SourceScope()),
+            # WHY: the preview cache is the boundary; each read is a fresh copy, as from disk.
+            EditorialDependencies(source_fetcher=lambda _scope: pool, preview_jpeg=cached_preview),
+            group=False,
+        )
+        _held, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    assert len(prepared.candidate_ids) == 3000
+    assert set(prepared.excluded_ids) == {f"forwarded-{number}" for number in range(200)}
+    # Only the copy check looks at pixels, and only at files sharing a second.
+    assert len(set(read)) == 400
+    assert peak < 200 * padding

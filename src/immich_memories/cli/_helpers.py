@@ -76,6 +76,15 @@ def described_error(error: BaseException) -> str:
     return f"{named} with no message" + (f", during {stage.stage_label}" if stage else "")
 
 
+def print_line(message: str, *, highlight: bool = True, markup: bool = True) -> None:
+    """Print one line whole, however long: the terminal wraps it, never Rich.
+
+    Down a pipe (a job the web page shows, automation reading its child) Rich breaks lines at
+    80 columns, and a command to copy or a path came out in two pieces.
+    """
+    console.print(message, highlight=highlight, markup=markup, soft_wrap=True)
+
+
 def print_error(message: str) -> None:
     """Print an error message."""
     display = _active_display.get()
@@ -84,7 +93,7 @@ def print_error(message: str) -> None:
     elif _quiet_mode.get():
         _logger.error(message)
     else:
-        console.print(f"[red]Error:[/red] {message}")
+        print_line(f"[red]Error:[/red] {message}")
 
 
 def print_warning(message: str) -> None:
@@ -95,15 +104,14 @@ def print_warning(message: str) -> None:
     elif _quiet_mode.get():
         _logger.warning(message)
     else:
-        console.print(f"[yellow]Warning:[/yellow] {message}")
+        print_line(f"[yellow]Warning:[/yellow] {message}")
 
 
-def print_success(message: str, *, highlight: bool = True, soft_wrap: bool = False) -> None:
+def print_success(message: str, *, highlight: bool = True) -> None:
     """Print a success message.
 
     ``highlight=False`` keeps Rich from colouring paths and numbers inside the
-    message: a saved-file path painted magenta reads as an error. ``soft_wrap`` keeps a path
-    whole when output goes to a pipe, where Rich would otherwise break it at 80 columns.
+    message: a saved-file path painted magenta reads as an error.
     """
     display = _active_display.get()
     if display is not None:
@@ -113,23 +121,18 @@ def print_success(message: str, *, highlight: bool = True, soft_wrap: bool = Fal
         # would print; CodeQL mistakes the home-directory prefix for credentials.
         _logger.info(message)  # codeql[py/clear-text-logging-sensitive-data]
     else:
-        console.print(f"[green]\u2713[/green] {message}", highlight=highlight, soft_wrap=soft_wrap)
+        print_line(f"[green]\u2713[/green] {message}", highlight=highlight)
 
 
-def print_info(message: str, *, soft_wrap: bool = False) -> None:
-    """Print an info message.
-
-    ``soft_wrap`` is for a line a reader down the pipe must get back whole (automation's
-    own substring match on its stdout, #1954): Rich wraps at its guessed width even
-    without a terminal, splitting one long line across several before it reaches them.
-    """
+def print_info(message: str) -> None:
+    """Print an info message."""
     display = _active_display.get()
     if display is not None:
         display.print_message(f"[blue]\u2139[/blue] {message}")
     elif _quiet_mode.get():
         _logger.info(message)
     else:
-        console.print(f"[blue]\u2139[/blue] {message}", soft_wrap=soft_wrap)
+        print_line(f"[blue]\u2139[/blue] {message}")
 
 
 def refuse_blocked_host(config: Config, *, output_directory: Path | None) -> None:

@@ -12,7 +12,7 @@ import { Mdi } from "./Mdi";
 
 /**
  * web/src/routes/+layout.svelte: @immich/ui's AppShell with the app's own mark
- * (the movie-open-star icon and its name, never Immich's logo), the language
+ * (the movie-open-star icon and its name, never Immich's logo), the music credit, the language
  * select, demo mode and the theme switch in the header, and five destinations
  * in the sidebar.
  */
@@ -67,6 +67,7 @@ export const AppShell: React.FC<Props> = ({ active, children, scroll = 0 }) => (
         Immich Memories
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 14, color: UI.gray600 }}>ACE Music</span>
         <div
           style={{
             display: "flex",

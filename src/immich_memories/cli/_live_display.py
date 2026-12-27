@@ -294,7 +294,7 @@ class LiveDisplay:
                 # WHY: console.print() during a Live context prints
                 # permanently above the Live renderable — it scrolls
                 # up and stays, keeping the Live area small.
-                self._console.print(Text.from_markup(message))
+                self._console.print(Text.from_markup(message), soft_wrap=True)
             self._refresh()
 
     def stop(self) -> None:

@@ -23,6 +23,7 @@ from immich_memories.analysis.audience.verdicts import (
     CARRIER_RULE_SOURCE,
     AudienceBank,
 )
+from immich_memories.automation.reasons import Reason, because, named
 from immich_memories.db import Store, open_store
 from immich_memories.store import owner_decisions
 from immich_memories.store.owner_decisions import NEVER_USE, clearance_for, is_clearance
@@ -34,6 +35,7 @@ _CLEARED_FOR = {
     "cleared_just_us": "for just us",
 }
 
+# A hold's reasons are reasons: English for the terminal, template and values for the web client.
 _DETECTOR = "a nudity detector flagged it"
 _CLIP = "a nudity detector flagged its motion clip"
 _FINDING_WORDS = {
@@ -52,7 +54,7 @@ class PictureHold:
 
     asset_id: str
     decision: str | None
-    reasons: tuple[str, ...]
+    reasons: tuple[Reason, ...]
     # A detector flagged the picture or its clip: the hold only the owner may clear.
     detector: bool
 
@@ -70,6 +72,10 @@ class PictureHold:
             cleared = f"You cleared its hold {_CLEARED_FOR[str(self.decision)]}"
             return f"{cleared} ({held})." if held else f"{cleared}."
         return f"Held: {held}." if held else ""
+
+
+def never_used_by(source: str) -> Reason:
+    return because("marked never to be used by {source}", source=source)
 
 
 def store_of(config: Any) -> Store:
@@ -97,7 +103,7 @@ def read(
     for asset_id in ids:
         reasons, detector = _reasons(asset_id, motion.get(asset_id), heads, bank)
         if asset_id in flags:
-            reasons.append(f"marked never to be used by {flags[asset_id]}")
+            reasons.append(never_used_by(flags[asset_id]))
         out[asset_id] = PictureHold(asset_id, decided.get(asset_id), tuple(reasons), detector)
     return out
 
@@ -107,18 +113,22 @@ def _reasons(
     clip_id: str | None,
     heads: Mapping[str, Mapping[str, str]],
     bank: AudienceBank,
-) -> tuple[list[str], bool]:
-    reasons = []
+) -> tuple[list[Reason], bool]:
+    reasons: list[Reason] = []
     if exposure_flagged(heads.get(asset_id, {})):
-        reasons.append(_DETECTOR)
+        reasons.append(named(_DETECTOR))
     if clip_id and exposure_flagged(heads.get(clip_id, {})):
-        reasons.append(_CLIP)
+        reasons.append(named(_CLIP))
     detector = bool(reasons)
     banked = bank.held(asset_id)
     # A carrier rule (a screen, a document) says what a picture is, not who may see it.
     if banked is not None and banked.get("policy") != CARRIER_RULE_SOURCE:
         finding = str(banked.get("finding") or "")
-        words = _FINDING_WORDS.get(finding, f"the family-viewing check held it ({finding})")
+        words = (
+            named(_FINDING_WORDS[finding])
+            if finding in _FINDING_WORDS
+            else because("the family-viewing check held it ({finding})", finding=finding)
+        )
         detector = detector or words in (_DETECTOR, _CLIP)
         if words not in reasons:
             reasons.append(words)

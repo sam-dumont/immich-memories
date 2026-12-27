@@ -46,9 +46,6 @@ msgstr "{season} {year}"
 msgid "title.season_year_span"
 msgstr "{season} {start_year}-{end_year}"
 
-msgid "title.on_this_day"
-msgstr "{day} {month_lc}"
-
 msgid "title.on_this_day_subtitle"
 msgstr "Genom åren"
 
@@ -251,6 +248,9 @@ msgstr "den uppladdade filmens beskrivning blev inte kvar"
 msgid "warning.tags_not_kept"
 msgstr "den uppladdade filmens taggar blev inte kvar"
 
+msgid "warning.tag_not_removed"
+msgstr "taggen {tag} togs bort men kom tillbaka"
+
 msgid "warning.gave_up"
 msgstr "Gav upp leveransen till Immich efter {attempts} försök: {detail}"
 
@@ -274,6 +274,12 @@ msgstr "Den färdiga filmen är {actual} s mot en budget på {budget} s ({over} 
 
 msgid "warning.worker_length_off"
 msgstr "Renderingsarbetarens film är {actual} s mot de planerade {expected} s ({delta} s)"
+
+msgid "warning.shots_missing"
+msgstr "{count} av {planned} tagningar saknas i den här filmen: Immich slutade svara medan de hämtades och kom inte tillbaka i tid"
+
+msgid "warning.shots_lessened"
+msgstr "{count} av {planned} tagningar visas som stillbild eller utan en del: Immich slutade svara medan de hämtades och kom inte tillbaka i tid"
 
 msgid "warning.optional_music_failed"
 msgstr "Valfri musik misslyckades: {detail}"

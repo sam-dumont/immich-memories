@@ -1,72 +1,82 @@
 {
  "format": "editorial-source-rendering-v1",
  "selected_ids": [
-  "cast-0701-remy-in-the-grass",
-  "cast-0703-painting-with-the-watercolou",
+  "home-0701-ganshoren",
+  "cast-0701-charlie-laughing-at-somethin",
   "cast-0704-kit-digging-on-the-beach",
   "cast-0704-remy-s-first-steps-on-the-sa",
+  "cast-0704-remy-up-in-the-air",
   "cast-0704-charlie-with-the-flowers",
   "birthday-cake",
-  "birthday-cupcakes-2",
   "birthday-superheroes",
+  "birthday-stairs",
   "birthday-sofa-film",
   "forest-0706-pat-03",
   "forest-0706-picnic",
-  "forest-0706-tervuren-04",
-  "forest-0706-tervuren-05",
-  "cast-0707-pat-with-a-grandchild-on-his",
+  "forest-0706-tervuren-00",
+  "cast-0707-pat-in-his-reading-glasses",
+  "home-0707-park-1",
+  "home-0707-park-3",
   "cast-0707-pat-and-lou-with-the-little",
   "cast-0708-jo-by-the-fireplace",
-  "home-0708-saint-lambert",
-  "cast-0708-climbing-the-fence",
-  "cast-0708-alex-with-the-football",
-  "cast-0708-jo-twirling-in-the-dress",
-  "cast-0710-kit-reading-on-the-rug",
+  "cast-0708-alex-and-mo-with-their-schoo",
+  "home-0709-atomium-02",
+  "home-0711-sunrise",
+  "home-0711-flour-mill",
   "north-0712-0003",
-  "north-0712-0005",
   "trip-0712-cargo-bike",
   "trip-0712-bike-harbour",
-  "north-0713-0018",
-  "north-0713-0023",
+  "north-0713-0016",
   "north-0713-0039",
-  "north-0714-0054",
+  "north-0714-0044",
+  "north-0714-0049",
   "north-clip-0714-1",
-  "north-0714-0063",
-  "north-0714-0068",
+  "north-0714-0086",
+  "north-0714-0088",
   "north-clip-0715-2",
+  "north-0715-0133",
+  "north-0715-0137",
+  "north-0716-0148",
+  "north-0716-0160",
   "north-0716-0196",
-  "north-0717-0208",
-  "north-0717-0225",
-  "north-0718-0248",
-  "north-0718-0272",
-  "north-0718-0284",
-  "north-0720-0331",
-  "north-0721-0336",
+  "north-0717-0212",
+  "north-0718-0263",
+  "north-0718-0271",
+  "north-0718-0277",
+  "north-0718-0278",
+  "north-0718-0282",
+  "north-0718-0291",
+  "north-0719-0296",
   "north-0721-0339",
-  "north-0721-0374",
-  "north-0721-0395",
+  "north-0721-0364",
+  "north-0721-0390",
+  "north-0722-0400",
+  "north-0722-0413",
   "north-0722-0414",
+  "north-0723-0422",
+  "north-0723-0423",
   "north-clip-0723-4",
-  "north-0723-0437",
-  "north-0723-0463",
+  "north-0723-0449",
+  "north-0723-0466",
+  "north-0723-0474",
+  "trip-0723-beach-bucket",
   "north-0724-0526",
-  "north-0726-0584",
+  "north-0726-0597",
+  "north-0727-0674",
+  "north-clip-0727-5",
   "north-0728-0748",
-  "north-0729-0921",
-  "north-0730-0950",
-  "north-0730-0951",
+  "north-0728-0847",
   "north-0730-0956",
-  "north-clip-0730-6",
-  "north-0731-1002"
+  "north-clip-0730-6"
  ],
  "adjustments": [],
  "allow_live_motion": true,
  "intervals": {
-  "cast-0701-remy-in-the-grass": [
+  "home-0701-ganshoren": [
    0.0,
    3.5
   ],
-  "cast-0703-painting-with-the-watercolou": [
+  "cast-0701-charlie-laughing-at-somethin": [
    0.0,
    3.5
   ],
@@ -78,6 +88,10 @@
    0.0,
    3.5
   ],
+  "cast-0704-remy-up-in-the-air": [
+   0.0,
+   3.5
+  ],
   "cast-0704-charlie-with-the-flowers": [
    0.0,
    3.5
@@ -86,11 +100,11 @@
    0.0,
    3.5
   ],
-  "birthday-cupcakes-2": [
+  "birthday-superheroes": [
    0.0,
    3.5
   ],
-  "birthday-superheroes": [
+  "birthday-stairs": [
    0.0,
    3.5
   ],
@@ -100,21 +114,25 @@
   ],
   "forest-0706-pat-03": [
    0.0,
-   3.5
+   4.0
   ],
   "forest-0706-picnic": [
    0.0,
    3.5
   ],
-  "forest-0706-tervuren-04": [
+  "forest-0706-tervuren-00": [
    0.0,
    3.5
   ],
-  "forest-0706-tervuren-05": [
+  "cast-0707-pat-in-his-reading-glasses": [
    0.0,
    3.5
   ],
-  "cast-0707-pat-with-a-grandchild-on-his": [
+  "home-0707-park-1": [
+   0.0,
+   3.5
+  ],
+  "home-0707-park-3": [
    0.0,
    3.5
   ],
@@ -126,31 +144,23 @@
    0.0,
    3.5
   ],
-  "home-0708-saint-lambert": [
+  "cast-0708-alex-and-mo-with-their-schoo": [
    0.0,
    3.5
   ],
-  "cast-0708-climbing-the-fence": [
+  "home-0709-atomium-02": [
    0.0,
    3.5
   ],
-  "cast-0708-alex-with-the-football": [
+  "home-0711-sunrise": [
    0.0,
    3.5
   ],
-  "cast-0708-jo-twirling-in-the-dress": [
-   0.0,
-   3.5
-  ],
-  "cast-0710-kit-reading-on-the-rug": [
+  "home-0711-flour-mill": [
    0.0,
    3.5
   ],
   "north-0712-0003": [
-   0.0,
-   3.5
-  ],
-  "north-0712-0005": [
    0.0,
    3.5
   ],
@@ -160,13 +170,9 @@
   ],
   "trip-0712-bike-harbour": [
    0.0,
-   4.0
-  ],
-  "north-0713-0018": [
-   0.0,
    3.5
   ],
-  "north-0713-0023": [
+  "north-0713-0016": [
    0.0,
    3.5
   ],
@@ -174,55 +180,79 @@
    0.0,
    3.5
   ],
-  "north-0714-0054": [
+  "north-0714-0044": [
+   0.0,
+   3.5
+  ],
+  "north-0714-0049": [
    0.0,
    3.5
   ],
   "north-clip-0714-1": [
    0.0,
-   4.0
+   3.5
   ],
-  "north-0714-0063": [
+  "north-0714-0086": [
    0.0,
    3.5
   ],
-  "north-0714-0068": [
+  "north-0714-0088": [
    0.0,
    3.5
   ],
   "north-clip-0715-2": [
    0.0,
-   4.0
+   3.5
+  ],
+  "north-0715-0133": [
+   0.0,
+   3.5
+  ],
+  "north-0715-0137": [
+   0.0,
+   3.5
+  ],
+  "north-0716-0148": [
+   0.0,
+   3.5
+  ],
+  "north-0716-0160": [
+   0.0,
+   3.5
   ],
   "north-0716-0196": [
    0.0,
    4.0
   ],
-  "north-0717-0208": [
+  "north-0717-0212": [
    0.0,
    3.5
   ],
-  "north-0717-0225": [
+  "north-0718-0263": [
    0.0,
    3.5
   ],
-  "north-0718-0248": [
+  "north-0718-0271": [
    0.0,
    3.5
   ],
-  "north-0718-0272": [
+  "north-0718-0277": [
    0.0,
    3.5
   ],
-  "north-0718-0284": [
+  "north-0718-0278": [
    0.0,
    3.5
   ],
-  "north-0720-0331": [
+  "north-0718-0282": [
    0.0,
    3.5
   ],
-  "north-0721-0336": [
+  "north-0718-0291": [
+   0.0,
+   3.5
+  ],
+  "north-0719-0296": [
    0.0,
    3.5
   ],
@@ -230,11 +260,19 @@
    0.0,
    4.0
   ],
-  "north-0721-0374": [
+  "north-0721-0364": [
    0.0,
    3.5
   ],
-  "north-0721-0395": [
+  "north-0721-0390": [
+   0.0,
+   3.5
+  ],
+  "north-0722-0400": [
+   0.0,
+   3.5
+  ],
+  "north-0722-0413": [
    0.0,
    3.5
   ],
@@ -242,15 +280,31 @@
    0.0,
    3.5
   ],
-  "north-clip-0723-4": [
-   0.0,
-   4.0
-  ],
-  "north-0723-0437": [
+  "north-0723-0422": [
    0.0,
    3.5
   ],
-  "north-0723-0463": [
+  "north-0723-0423": [
+   0.0,
+   3.5
+  ],
+  "north-clip-0723-4": [
+   0.0,
+   3.5
+  ],
+  "north-0723-0449": [
+   0.0,
+   3.5
+  ],
+  "north-0723-0466": [
+   0.0,
+   3.5
+  ],
+  "north-0723-0474": [
+   0.0,
+   3.5
+  ],
+  "trip-0723-beach-bucket": [
    0.0,
    3.5
   ],
@@ -258,23 +312,23 @@
    0.0,
    3.5
   ],
-  "north-0726-0584": [
+  "north-0726-0597": [
    0.0,
    3.5
+  ],
+  "north-0727-0674": [
+   0.0,
+   3.5
+  ],
+  "north-clip-0727-5": [
+   0.0,
+   4.0
   ],
   "north-0728-0748": [
    0.0,
    3.5
   ],
-  "north-0729-0921": [
-   0.0,
-   3.5
-  ],
-  "north-0730-0950": [
-   0.0,
-   3.5
-  ],
-  "north-0730-0951": [
+  "north-0728-0847": [
    0.0,
    3.5
   ],
@@ -283,10 +337,6 @@
    3.5
   ],
   "north-clip-0730-6": [
-   0.0,
-   4.0
-  ],
-  "north-0731-1002": [
    0.0,
    4.0
   ]

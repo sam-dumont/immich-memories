@@ -2,7 +2,10 @@
   // This file is not used in compilation. It is here just for a nice editor experience.
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
-    "baseUrl": ".",
+    // TypeScript 6 deprecates baseUrl, which the base config still sets. Without it, the base
+    // config's "@site" path would resolve in node_modules, so it is repeated here.
+    "baseUrl": null,
+    "paths": { "@site/*": ["./*"] },
     "allowImportingTsExtensions": true
   },
   // The demo is a separate project, checked by make demo-ui-check.

@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 
 __all__ = [
     "film_hemisphere",
+    "has_an_event_title",
     "holiday_title",
     "resolve_film_title",
     "special_day_title",
@@ -196,14 +197,14 @@ def special_day_title(
     day = (preset_params or {}).get("day") or start
     if memory_type != "special_day" or day is None:
         return None
-    from immich_memories.i18n import full_date
+    from immich_memories.i18n import written_day
     from immich_memories.memory_types.holiday_params import holiday_name_on
 
     day = day.date() if isinstance(day, datetime) else day
     locale = resolve_film_locale(config.title_screens.locale)
     if holiday := holiday_name_on(day, config, locale):
         return f"{holiday} · {day.year}", TitleSource.OCCASION
-    return full_date(day, locale), TitleSource.FALLBACK
+    return written_day(day, locale, year=True), TitleSource.FALLBACK
 
 
 def occasion_title(occasion: Occasion, *, locale: str, first_names: bool = True) -> str:
@@ -302,6 +303,39 @@ def _asks_the_model(
     return memory_type in PEOPLE_MEMORY_TYPES or memory_type in OCCASION_MEMORY_TYPES
 
 
+def has_an_event_title(memory_type: str | None) -> bool:
+    """Whether a film of this type may be named after its event: not one of a period or people,
+    and not a trip or an album, which have names of their own."""
+    from immich_memories.titles.title_routing import STATIC_TITLE_MEMORY_TYPES
+
+    return memory_type not in STATIC_TITLE_MEMORY_TYPES | {"trip", "album"}
+
+
+def _titled_by_its_event(
+    event: Callable[[], str | None] | None,
+    title_override: str | None,
+    subtitle_override: str | None,
+    *,
+    memory_type: str | None,
+    memory_preset_params: dict | None,
+) -> tuple[str, str | None, TitleSource] | None:
+    """The race or festival a one-outing film shows, by its own name; else None.
+
+    A name somebody typed stands. The catalogue's title does not: a model wrote it from the
+    pictures' captions, and the event's name was read on its signs.
+    """
+    params = memory_preset_params or {}
+    typed = title_override and (
+        override_source(title_override, memory_type, params) is not TitleSource.OCCASION
+    )
+    if event is None or typed or not has_an_event_title(memory_type):
+        return None
+    if not (title := event()):
+        return None
+    subtitle = None if subtitle_override == params.get("subtitle") else subtitle_override
+    return title, subtitle, TitleSource.EVENT
+
+
 def _years_in(clips: list[Any]) -> set[int]:
     """The years the selected pictures were taken in, as the film's dates read them."""
     taken = (getattr(getattr(c, "asset", None), "local_taken_at", None) for c in clips)
@@ -386,6 +420,7 @@ def resolve_film_title(
     stories: FilmStories | None = None,
     ask: Callable[..., Any] = _ask_the_llm,
     subtitle_reader: Callable[[], SubtitleJudge] | None = None,
+    event: Callable[[], str | None] | None = None,
 ) -> tuple[str | None, str | None, TitleSource | None]:
     """Return the (title, subtitle, source) the run should use.
 
@@ -398,7 +433,9 @@ def resolve_film_title(
     ``stories`` are the cut's own, read from its plan: what the model may name a
     special day, or its subtitle, after. ``subtitle_reader`` makes the reader a
     typed film's subtitle is asked of (`film_subtitle.subtitle_reader`); without
-    one, a typed film has only the subtitle typed.
+    one, a typed film has only the subtitle typed. ``event`` works out the race or
+    festival a film of one outing shows (`analysis.events.film`), asked only when no title
+    was typed and the film is not of a period, people, an album or a trip.
 
     A special day's catalogue title travels through this same ``title_override``
     slot (see ``title_source.override_source``). A birth or a birthday is named
@@ -419,6 +456,15 @@ def resolve_film_title(
         first_names=config.title_screens.use_first_name_only if config.title_screens else True,
     ):
         return named
+
+    if at_an_event := _titled_by_its_event(
+        event,
+        title_override,
+        subtitle_override,
+        memory_type=memory_type,
+        memory_preset_params=memory_preset_params,
+    ):
+        return at_an_event
 
     if _is_a_catalogue_subtitle_in_another_language(
         subtitle_override, memory_type, memory_preset_params, locale

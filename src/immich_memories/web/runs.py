@@ -14,9 +14,10 @@ from immich_memories.operational_warnings import worded_for
 from immich_memories.operations.auto_output import output_log_path
 from immich_memories.operations.run_index import attempt_dir_for_run
 from immich_memories.operations.storyboard import read_storyboard
+from immich_memories.processing.render_inputs import read_cut_titles
 from immich_memories.tracking import RunDatabase
 from immich_memories.tracking.models import RunMetadata
-from immich_memories.web.dependencies import current_config
+from immich_memories.web.dependencies import UiLocale, current_config
 from immich_memories.web.film_files import local_film
 from immich_memories.web.schemas import PhaseTiming, RunDetail, RunPage, RunSummary
 
@@ -27,10 +28,17 @@ router = APIRouter(prefix="/api/v1/runs", tags=["runs"])
 _PREVIEW_SHOTS = 8
 
 
-def _preview(config: Config, run_id: str) -> list[str]:
-    attempt = attempt_dir_for_run(run_id, store=open_store(config))
+def _preview(attempt: Path | None) -> list[str]:
     board = read_storyboard(attempt) if attempt else None
     return [shot.asset_id for shot in board.shots[:_PREVIEW_SHOTS]] if board else []
+
+
+def _album_name(attempt: Path | None) -> str | None:
+    """The album the cut was made from. The run keeps its film type alone, which is a trip's
+    when the album is one; the cut keeps the album's name beside its titles."""
+    kept = read_cut_titles(attempt) if attempt else None
+    name = kept.preset_params.get("album_name") if kept else None
+    return name if isinstance(name, str) and name else None
 
 
 def _film_available(record: RunMetadata) -> bool:
@@ -44,6 +52,7 @@ def _film_available(record: RunMetadata) -> bool:
 
 
 def _summary(config: Config, record: RunMetadata) -> RunSummary:
+    attempt = attempt_dir_for_run(record.run_id, store=open_store(config))
     return RunSummary(
         run_id=record.run_id,
         status=record.status,
@@ -51,9 +60,10 @@ def _summary(config: Config, record: RunMetadata) -> RunSummary:
         created_at=record.created_at,
         memory_type=record.memory_type,
         people=list(record.people),
+        album_name=_album_name(attempt),
         date_range_start=record.date_range_start,
         date_range_end=record.date_range_end,
-        preview_asset_ids=_preview(config, record.run_id),
+        preview_asset_ids=_preview(attempt),
         film=bool(record.output_path),
         film_available=_film_available(record),
     )
@@ -99,7 +109,9 @@ def _record(config: Config, run_id: str) -> RunMetadata:
 
 
 @router.get("/{run_id}", response_model=RunDetail)
-def read_run(run_id: str, config: Annotated[Config, Depends(current_config)]) -> RunDetail:
+def read_run(
+    run_id: str, config: Annotated[Config, Depends(current_config)], locale: UiLocale
+) -> RunDetail:
     """One run as `runs show` reads it: outcome, output, delivery, warnings and phase timings."""
     record = _record(config, run_id)
     summary = _summary(config, record)
@@ -108,12 +120,14 @@ def read_run(run_id: str, config: Annotated[Config, Depends(current_config)]) ->
         completed_at=record.completed_at,
         output_path=record.output_path,
         delivery_status=record.delivery_status.value,
-        delivery_error=worded_for(config, record.delivery_error) if record.delivery_error else None,
+        delivery_error=worded_for(config, record.delivery_error, locale)
+        if record.delivery_error
+        else None,
         immich_asset_id=record.immich_asset_id,
         immich_asset_url=config.immich.asset_url(record.immich_asset_id),
         immich_album_id=record.immich_album_id,
         immich_album_url=config.immich.album_url(record.immich_album_id),
-        warnings=[worded_for(config, warning) for warning in record.warnings],
+        warnings=[worded_for(config, warning, locale) for warning in record.warnings],
         phases=[
             PhaseTiming(
                 name=phase.phase_name,

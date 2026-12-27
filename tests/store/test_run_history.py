@@ -84,7 +84,6 @@ def test_completion_order_ranks_by_when_a_run_finished(store):
     ordered = db.list_runs(status="completed", order_by_completion=True)
 
     assert [r.run_id for r in ordered] == ["started-first", "started-later"]
-    assert db.get_last_run_of_type("monthly_highlights") is None
     with pytest.raises(ValueError, match="order_by_completion"):
         db.list_runs(order_by_completion=True)
 
@@ -249,31 +248,3 @@ def test_a_free_form_run_label_of_any_length_is_kept(store):
     assert run is not None
     assert run.source == label
     assert run.memory_key == "k:" + "x" * 900
-
-
-def test_the_last_run_of_a_category_is_told_apart_from_its_memory_type(store):
-    db = RunDatabase(store)
-    db.save_run(
-        _run(
-            "monthly",
-            0,
-            memory_type="monthly_highlights",
-            memory_category="monthly_review",
-            source="auto",
-            status="completed",
-        )
-    )
-    db.save_run(
-        _run(
-            "backfill",
-            10,
-            memory_type="monthly_highlights",
-            memory_category="backfill",
-            source="auto",
-            status="completed",
-        )
-    )
-
-    assert db.get_last_run_of_category("monthly_review", source="auto").run_id == "monthly"
-    assert db.get_last_run_of_category("backfill", source="auto").run_id == "backfill"
-    assert db.get_last_run_of_category("person_monthly", source="auto") is None

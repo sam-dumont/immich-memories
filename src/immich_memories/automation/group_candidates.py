@@ -20,6 +20,7 @@ from immich_memories.automation.candidates import (
     make_memory_key,
 )
 from immich_memories.automation.closeness import group_weight
+from immich_memories.automation.reasons import because
 from immich_memories.config.loader import Config
 from immich_memories.people.groups import SavedGroup
 
@@ -65,9 +66,13 @@ class GroupCandidateDetector:
             if mem_key in generated_keys:
                 continue
 
-            reason = f"Saved group '{group.label}'"
-            if asset_count:
-                reason += f", {asset_count} assets"
+            reason = (
+                because(
+                    "Saved group '{group}', {count} assets", group=group.label, count=asset_count
+                )
+                if asset_count
+                else because("Saved group '{group}'", group=group.label)
+            )
 
             candidates.append(
                 MemoryCandidate(
@@ -88,5 +93,5 @@ class GroupCandidateDetector:
         return explain_empty(
             candidates,
             notes,
-            "No group film: no saved group has an unfilmed year with pictures",
+            because("No group film: no saved group has an unfilmed year with pictures"),
         )

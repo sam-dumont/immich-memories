@@ -1,7 +1,7 @@
 """Decoding one clip into normalized frames for the streaming assembler.
 
 Kept apart from the assembler because this is the source half of the pipe: it
-owns the per-clip FFmpeg filter chain (rotation, privacy blur, fit/blur fill,
+owns the per-clip FFmpeg filter chain (rotation, fit/blur fill, privacy blur,
 HDR transfer, captions) and hands back raw frames plus the clip's audio. The
 assembler only consumes the frames.
 """
@@ -37,6 +37,7 @@ from immich_memories.processing.hdr_utilities import (
     resolve_clip_hdr,
 )
 from immich_memories.processing.memory_budget import assembly_decoder_threads, available_cpus
+from immich_memories.processing.privacy_blur import privacy_blur_filter
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.render_control import owned_child
 
@@ -187,26 +188,35 @@ class FrameDecoder:
         return chain + "[_blurred]"
 
     def _fill_filters(self) -> list[str]:
-        """Scale to the canvas and fill what the source leaves uncovered."""
+        """Scale to the canvas and fill what the source leaves uncovered.
+
+        Privacy's frosted glass goes on the picture right after it is scaled, before any
+        fill: bars stay clean, and a blur fill enlarges a picture already blurred.
+        """
+        frosted = self._frosted_filters()
+        fitted = (
+            f"scale={self._width}:{self._height}:force_original_aspect_ratio=decrease:flags=lanczos"
+        )
         if self._covers_canvas():
             # WHY (#1527): a source with the canvas's exact shape scales to fill it,
             # so a blur fill would sit entirely under it: at 4K that background cost
             # about 5 s of CPU and 130 MB per clip for pixels nobody sees.
             self._use_filter_complex = False
-            return [f"scale={self._width}:{self._height}:flags=lanczos"]
+            return [f"scale={self._width}:{self._height}:flags=lanczos", *frosted]
         if self._scale_mode == "cover":
             # A shared slot's cell (#2468): the picture fills it, cropped about its centre.
             self._use_filter_complex = False
             return [
                 f"scale={self._width}:{self._height}:force_original_aspect_ratio=increase:flags=lanczos",
                 f"crop={self._width}:{self._height}",
+                *frosted,
             ]
         if self._scale_mode == "blur":
             # WHY: Blur background fills the entire frame with a blurred, zoomed version
             # of the source, then overlays the sharp scaled version centered on top.
             # Uses split to avoid re-reading the source.
             # When privacy blur is active, skip the extra sigma=30 on the background
-            # because the frame is already blurred — adding more makes it unrecognizable.
+            # because the picture is already blurred — adding more makes it unrecognizable.
             # WHY (#1527): overlay composites in 8-bit yuv420 unless told otherwise,
             # which rounded every HDR frame with a blur fill to multiples of 4.
             overlay_format = ":format=yuv420p10" if self._ten_bit else ""
@@ -218,10 +228,13 @@ class FrameDecoder:
             # libplacebo 0, blur fill + format + libplacebo 109.
             pinned = "yuv420p10le" if self._ten_bit else "yuv420p"
             self._use_filter_complex = True
+            layers = (
+                [fitted, *frosted, "split[_bg][_sharp]", self._blur_background()]
+                if frosted
+                else ["split[_bg][_fg]", self._blur_background(), f"[_fg]{fitted}[_sharp]"]
+            )
             return [
-                "split[_bg][_fg]",
-                self._blur_background(),
-                f"[_fg]scale={self._width}:{self._height}:force_original_aspect_ratio=decrease:flags=lanczos[_sharp]",
+                *layers,
                 f"[_blurred][_sharp]overlay=(W-w)/2:(H-h)/2{overlay_format}",
                 f"format={pinned}",
             ]
@@ -230,12 +243,13 @@ class FrameDecoder:
         # "blur" lands here — which is why no such mode is offered.
         self._use_filter_complex = False
         return [
-            f"scale={self._width}:{self._height}:force_original_aspect_ratio=decrease:flags=lanczos",
+            fitted,
+            *frosted,
             f"pad={self._width}:{self._height}:(ow-iw)/2:(oh-ih)/2:black",
         ]
 
     def _leading_filters(self) -> list[str]:
-        """Repack, rotation, privacy blur, the PTS reset and a trimmed head."""
+        """Repack, rotation, the PTS reset and a trimmed head."""
         parts: list[str] = []
         if self._hardware_decode is not None:
             parts.append(f"format={self._hardware_decode[1]}")
@@ -248,22 +262,27 @@ class FrameDecoder:
         elif self._rotation == 270:
             parts.append("transpose=2")
 
-        # WHY: frosted glass effect — gaussian blur + noise texture + smooth.
-        # Looks cinematic/artistic rather than surveillance-like pixelation.
-        # Scales with shorter dimension so portrait/landscape match.
-        if self._privacy_blur:
-            short_side = min(self._width, self._height)
-            sigma = int(short_side * 0.035)
-            parts.append(f"gblur=sigma={sigma},noise=alls=15:allf=t,gblur=sigma=10")
-
         # PTS reset — critical for multi-clip concat
         parts.append("setpts=PTS-STARTPTS")
-        if self._from_seconds > 0:
-            # WHY (#2709): the frames kept are the ones a whole decode gives. Timestamps
-            # are not reset after the trim, so the frame-rate filter still places every
-            # later frame on the grid it had; only the earlier frames skip the work.
-            parts.append(f"trim=start={self._from_seconds:.6f}")
+        if not self._privacy_blur:
+            parts.extend(self._head_trim())
         return parts
+
+    def _head_trim(self) -> list[str]:
+        # WHY (#2709): the frames kept are the ones a whole decode gives. Timestamps
+        # are not reset after the trim, so the frame-rate filter still places every
+        # later frame on the grid it had; only the earlier frames skip the work.
+        return [f"trim=start={self._from_seconds:.6f}"] if self._from_seconds > 0 else []
+
+    def _frosted_filters(self) -> list[str]:
+        """Privacy's blur for the scaled picture, or nothing.
+
+        A trimmed head goes after it: the noise is drawn frame by frame, so dropping
+        frames first would give the kept ones another texture than a whole decode's.
+        """
+        if not self._privacy_blur:
+            return []
+        return [privacy_blur_filter(self._width, self._height), *self._head_trim()]
 
     @property
     def _ten_bit(self) -> bool:
@@ -714,7 +733,7 @@ def make_decoder(
     source_size, source_frame_rate = _source_properties(clip.path, probe_cache)
     capabilities = getattr(ctx, "decode_capabilities", None)
     privacy_blur = privacy_mode and not is_title
-    # Privacy's frosted glass and a forced turn are shaped at source size, on the CPU.
+    # Privacy's frosted glass and a forced turn are made on the CPU.
     gpu_graph = (
         None
         if privacy_blur or rotation

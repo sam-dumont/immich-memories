@@ -16,6 +16,7 @@ from immich_memories.config.loader import Config
 from immich_memories.config.models.resources import ImmichConfig
 from immich_memories.db import open_store
 from immich_memories.free_text import preparation as prep
+from immich_memories.free_text.calendar import YearlyDays
 from immich_memories.free_text.library import LibraryView
 from immich_memories.free_text.linking import WhenLink
 from immich_memories.free_text.preparation import (
@@ -208,6 +209,26 @@ def test_live_progress_reaches_the_watcher_through_the_public_seam(
     assert fractions[0] == 0.0  # the warning
     assert any(0.0 < fraction < 1.0 for fraction in fractions[1:-1])  # live
     assert fractions[-1] == 1.0  # the completion line
+
+
+def test_a_season_of_every_year_prepares_only_its_own_days(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The library is searched whole, but no picture outside the season is captioned for it."""
+    from tests.household_fake import PRIMARY_KEY, FakeHousehold, immich_config, picture
+
+    # WHY: replaces the Immich HTTP API; every picture of this library is taken in June.
+    FakeHousehold(library={PRIMARY_KEY: [picture("p-cat", "primary", 1, ())]}).install(monkeypatch)
+    config = Config()
+    config.immich = ImmichConfig(**immich_config())
+
+    def owed(days: YearlyDays) -> int:
+        with AccessBoundClient(config.immich) as client:
+            window = WhenLink(date(2025, 1, 1), date(2025, 12, 31), yearly=days)
+            ready = prep.assess(client, config, open_store(), window, today=date(2026, 1, 1))
+        return len(ready.missing)
+
+    assert (owed(YearlyDays((6, 1), (6, 30))), owed(YearlyDays((12, 21), (3, 19)))) == (1, 0)
 
 
 def test_an_unreachable_caption_service_fails_clearly_before_touching_a_picture(

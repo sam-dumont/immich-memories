@@ -8,14 +8,16 @@ import re
 import subprocess
 import threading
 import time
+import unicodedata
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
 from datetime import datetime
 from email import policy
 from email.parser import BytesParser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, Self
 from urllib.parse import parse_qs, urlsplit
 
@@ -388,6 +390,7 @@ def _assets_for_search(
         and wanted_people <= {person["id"] for person in asset["people"]}
         and (not wanted_albums or (ALBUM_ID in wanted_albums and asset["id"] in ALBUM_ASSETS))
         and _reads((by_id or _BY_ID).get(asset["id"]), payload.get("ocr"))
+        and payload.get("model") in (None, (asset.get("exifInfo") or {}).get("model"))
     ]
 
 
@@ -429,6 +432,19 @@ def _faces_payload(picture: Picture) -> list[dict[str, Any]]:
         }
         for index, name in enumerate(picture.people)
     ]
+
+
+# Immich's own place list, which its search answers from.
+PLACES = (
+    {"name": "Ålesund", "latitude": 62.47, "longitude": 6.15, "admin1name": "Møre og Romsdal"},
+    {"name": "Bergen", "latitude": 60.39, "longitude": 5.32, "admin1name": "Vestland"},
+)
+
+
+def _bare(name: str) -> str:
+    """A name without its accents, as Immich compares them."""
+    split = unicodedata.normalize("NFKD", name)
+    return "".join(c for c in split if not unicodedata.combining(c)).casefold()
 
 
 def _ocr_payload(picture: Picture) -> list[dict[str, Any]]:
@@ -533,6 +549,7 @@ class FakeImmichServer:
         port: int = 0,
         media_of: FakeImmichServer | None = None,
         held: tuple[Picture, ...] = (),
+        signs: Mapping[str, str] = MappingProxyType({}),
     ) -> Self:
         """Start the service, by default on an operating-system-selected localhost port.
 
@@ -546,6 +563,8 @@ class FakeImmichServer:
 
         `held` adds pictures the shared library leaves out (`fake_library.HELD_PICTURES`):
         this service alone serves them, drawn into its own media folder.
+
+        `signs` is what this service's OCR reads on library pictures, by asset id.
         """
         root.mkdir(parents=True, exist_ok=True)
         if media_of is not None:
@@ -580,6 +599,7 @@ class FakeImmichServer:
                 held,
                 faces,
                 made_albums,
+                signs,
             ),
         )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -986,6 +1006,7 @@ def _handler_type(
     held: tuple[Picture, ...] = (),
     faces: dict[str, Path] | None = None,
     made_albums: dict[str, dict[str, Any]] | None = None,
+    signs: Mapping[str, str] = MappingProxyType({}),
 ) -> type[BaseHTTPRequestHandler]:
     upload_lock = threading.Lock()
     faces = faces or {}
@@ -993,6 +1014,7 @@ def _handler_type(
     # The primary account's pictures on this service: the library and any held ones.
     held_assets = tuple(_asset_payload(picture) for picture in held)
     by_id = _BY_ID | {picture.asset_id: picture for picture in held}
+    by_id |= {asset_id: replace(by_id[asset_id], ocr=text) for asset_id, text in signs.items()}
 
     def searched(partner: bool, payload: dict[str, Any]) -> tuple[dict[str, Any], ...]:
         """What a metadata search looks through: v3 adds the hidden Live clips, unless asked
@@ -1101,6 +1123,10 @@ def _handler_type(
                     else [_person_payload(name, birth_dates) for name in CAST]
                 )
                 self._send_json(200, {"people": people, "total": len(people), "hidden": 0})
+                return
+            if path == "/api/search/places":
+                wanted = query.get("name", [""])[0].casefold()
+                self._send_json(200, [place for place in PLACES if wanted == _bare(place["name"])])
                 return
             if path == "/api/search/person":
                 # Immich matches the start of any word of the name, case aside.

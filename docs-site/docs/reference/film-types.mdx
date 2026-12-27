@@ -20,11 +20,11 @@ picture facts prepared locally (dates, places, faces, favourites and context hea
 | `on_this_day` | today's date in every earlier year | 45 s | a few years of library |
 | `holiday` | one recurring date across several years | 60 s | a few years of library |
 | `trip` | one trip found from GPS | 30 s + 10 s an active day | GPS on your pictures, and a home base |
-| `album` | one Immich album | 30 s + 10 s an active day | an album |
+| `album` | one Immich album | 30 s + 10 s an active day, more for a busy event | an album |
 | `special_days.detection` | one day the library says something happened on | as long as its distinct shots allow, up to 3 min | nothing, or the `discover-days` catalogue |
 
 Every type except a trip, an album and a special day opens on a title the app writes from what
-the film is and when: "Kit · July 2025", "Christmas · 2019–2025", "October 14 · 2012–2025". See
+the film is and when: "Kit · July 2025", "Christmas · 2019–2025", "14 October · 2012–2025". See
 [where the title came from](output-rendering.md#where-the-title-came-from).
 
 Two setup steps make every type better: a home base, so the editor can tell a week away from a week at
@@ -48,7 +48,15 @@ padding. The run record says what set the length:
 
 A trip and an album count active days: 30 s plus 10 s a day, held between 60 s and 5 min. A special
 day runs as long as its distinct shots allow, up to 3 min, with at least 30 s of pictures on top of
-its title and ending. Twelve one-minute months don't make a twelve-minute year: the year has its own
+its title and ending.
+
+A special day and an album of one day (or of two days in a row, unless it's a trip) are one event, and
+an event is busy for minutes at a time. There, a picture taken less than five minutes after another also
+counts when it looks clearly different: up to 4 in five minutes and 8 in an hour. The look is the
+thumbhash Immich sends with every picture, so nothing is downloaded, and the same view all afternoon
+adds nothing. An event's film can run up to 3 min and is never shorter than the rule above gives.
+
+Twelve one-minute months don't make a twelve-minute year: the year has its own
 ten-minute target. How the editor spends those seconds is in
 [Length, quiet weeks and filler](../how-it-chooses/length-and-filler.md).
 

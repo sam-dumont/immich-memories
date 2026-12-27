@@ -20,17 +20,20 @@ from immich_memories.api.models import (
     MetadataSearchResult,
     PeopleAccess,
     Person,
+    Place,
     ServerInfo,
     Stack,
     TimeBucket,
     UserInfo,
 )
 from immich_memories.api.permissions import ApiKeyCapabilities
+from immich_memories.api.remembered_windows import RememberedWindows
 from immich_memories.api.upload_fields import UploadWaits
 
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from immich_memories.api.outage import OutageWatch
     from immich_memories.timeperiod import DateRange
 
 
@@ -43,7 +46,7 @@ class SyncImmichClient:
         self._async_client = ImmichClient(*args, **kwargs)
         self._loop: asyncio.AbstractEventLoop | None = None
         self._loop_lock = threading.Lock()
-        self._windows: dict[tuple[Any, ...], list[Asset]] | None = None
+        self._windows: dict[tuple[Any, ...], RememberedWindows] | None = None
 
     @property
     def base_url(self) -> str:
@@ -85,31 +88,49 @@ class SyncImmichClient:
             return pool.submit(self._drive, coro).result()
 
     def remember_windows(self) -> None:
-        """Read each date window's videos and photos from Immich once for this client's life.
+        """Read each stretch of Immich's timeline once for this client's life.
 
         For a client that serves one run: discovery and the editor read the same windows,
-        and nothing the run reads can change in between (#2711). A long-lived client must
-        not call this, or it would keep answering with what a window held when first read.
+        a sentence's request reads its period and then the days inside it, and nothing the
+        run reads can change in between (#2711). A long-lived client must not call this, or
+        it would keep answering with what a window held when first read.
         """
         if self._windows is None:
             self._windows = {}
 
-    def _window(self, key: tuple[Any, ...], read: Callable[[], list[Asset]]) -> list[Asset]:
+    def _window(
+        self,
+        kind: tuple[Any, ...],
+        date_range: DateRange,
+        read: Callable[[DateRange], list[Asset]],
+    ) -> list[Asset]:
         if self._windows is None:
-            return read()
-        if key not in self._windows:
-            self._windows[key] = read()
-        return self._windows[key].copy()
+            return read(date_range)
+        return self._windows.setdefault(kind, RememberedWindows()).read(date_range, read)
+
+    @property
+    def outage_watch(self) -> OutageWatch | None:
+        return self._async_client.outage_watch
+
+    def ride_out_outages(self, watch: OutageWatch | None) -> None:
+        """Wait on ``watch`` when Immich goes away, on this client and its later siblings.
+
+        For a client that serves one run. None goes back to failing after a request's own
+        retries, which is what a page or a check wants.
+        """
+        self._async_client.ride_out_outages(watch)
 
     def sibling(self) -> SyncImmichClient:
         """A client for another thread: the same server, key and API version, its own
         connections and loop, so the two never queue behind each other."""
-        return SyncImmichClient(
+        sibling = SyncImmichClient(
             base_url=self.base_url,
             api_key=self.api_key,
             timeout=self.timeout,
             api_version=self._async_client.api_version_policy,
         )
+        sibling.ride_out_outages(self.outage_watch)
+        return sibling
 
     def close(self) -> None:
         """Close the client and its event loop."""
@@ -164,6 +185,9 @@ class SyncImmichClient:
 
     def get_person_by_name(self, name: str) -> Person | None:
         return self._run(self._async_client.get_person_by_name(name))
+
+    def search_places(self, name: str) -> list[Place]:
+        return self._run(self._async_client.search_places(name))
 
     def search_people_by_name(self, name: str) -> list[Person]:
         """People whose name Immich's person search matches (`PersonService`)."""
@@ -240,6 +264,7 @@ class SyncImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return self._run(
             self._async_client.search_metadata(
@@ -251,6 +276,7 @@ class SyncImmichClient:
                 page=page,
                 size=size,
                 ocr=ocr,
+                camera_model=camera_model,
             )
         )
 
@@ -282,14 +308,14 @@ class SyncImmichClient:
         date_range: DateRange,
         progress_callback: Callable[[int, int], None] | None = None,
     ) -> list[Asset]:
-        def read() -> list[Asset]:
+        def read(window: DateRange) -> list[Asset]:
             return self._run(
-                self._async_client.get_videos_for_date_range(date_range, progress_callback)
+                self._async_client.get_videos_for_date_range(window, progress_callback)
             )
 
         if progress_callback is not None:
-            return read()
-        return self._window(("videos", date_range), read)
+            return read(date_range)
+        return self._window(("videos",), date_range, read)
 
     def get_assets_for_date_range(
         self,
@@ -335,16 +361,16 @@ class SyncImmichClient:
         person_id: str | None = None,
         person_ids: list[str] | None = None,
     ) -> list[Asset]:
-        def read() -> list[Asset]:
+        def read(window: DateRange) -> list[Asset]:
             return self._run(
                 self._async_client.get_photos_for_date_range(
-                    date_range, progress_callback, person_id=person_id, person_ids=person_ids
+                    window, progress_callback, person_id=person_id, person_ids=person_ids
                 )
             )
 
         if progress_callback is not None:
-            return read()
-        return self._window(("photos", date_range, person_id, tuple(person_ids or ())), read)
+            return read(date_range)
+        return self._window(("photos", person_id, tuple(person_ids or ())), date_range, read)
 
     def get_assets_for_person_and_date_range(
         self,

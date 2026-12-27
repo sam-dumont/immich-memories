@@ -1007,9 +1007,34 @@ class TestFrameDecoderFilterChain:
             Path("/fake.mp4"), width=1920, height=1080, fps=30, privacy_blur=True
         )
         vf = decoder._build_vf()
-        # min(1920,1080) * 0.04 = 43, frosted glass chain
+        # 3.5% of the film's shorter side, frosted glass chain
         assert "gblur=sigma=37" in vf
         assert "noise=alls=15" in vf
+
+    @pytest.mark.parametrize("source_size", [None, (3840, 2160), (2160, 3840)])
+    @pytest.mark.parametrize("scale_mode", ["blur", "fit", "cover"])
+    def test_privacy_blur_is_counted_in_film_pixels(self, source_size, scale_mode) -> None:
+        """The blur meets the picture at its size in the film, whether or not a probe
+        read the source's, and before a fill or a trimmed head."""
+        from pathlib import Path
+
+        from immich_memories.processing.streaming_frame_decoder import FrameDecoder
+
+        vf = FrameDecoder(
+            Path("/fake.mp4"),
+            width=1920,
+            height=1080,
+            fps=30,
+            privacy_blur=True,
+            source_size=source_size,
+            scale_mode=scale_mode,
+            from_seconds=2.0,
+        )._build_vf()
+
+        assert vf.count("gblur=sigma=37") == 1
+        assert vf.index("scale=1920:1080") < vf.index("gblur=sigma=37") < vf.index("trim=start")
+        for fill in ("pad=", "split["):
+            assert fill not in vf[: vf.index("gblur=sigma=37")]
 
     def test_exact_transfer_conversion_is_applied_before_rawvideo_pipe(self) -> None:
         """Per-source transfer normalization must happen before frame blending."""

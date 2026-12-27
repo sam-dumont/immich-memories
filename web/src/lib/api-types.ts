@@ -1058,6 +1058,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Run Event
+         * @description What is known of the event this film shows. No days: this film is not of one outing.
+         */
+        get: operations["read_run_event_api_v1_runs__run_id__event_get"];
+        put?: never;
+        /**
+         * Change Run Event
+         * @description Keep the owner's name for the film's event, no name for no event, take one picture out of
+         *     it, or forget what is known so the next film works it out again. No film is made here.
+         */
+        post: operations["change_run_event_api_v1_runs__run_id__event_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/film": {
         parameters: {
             query?: never;
@@ -1628,6 +1653,7 @@ export interface components {
             facts: string;
             /** Fate */
             fate: string;
+            fate_text?: components["schemas"]["ReasonText"] | null;
         };
         /** AskAvailability */
         AskAvailability: {
@@ -1996,6 +2022,22 @@ export interface components {
             /** Found */
             found: number;
         };
+        /**
+         * EventChange
+         * @description The owner's word on a film's event: a name, none for no event, a picture that is not of
+         *     it, or `again`.
+         */
+        EventChange: {
+            /**
+             * Again
+             * @default false
+             */
+            again: boolean;
+            /** Name */
+            name?: string | null;
+            /** Not Of It */
+            not_of_it?: string | null;
+        };
         /** FamilyTree */
         FamilyTree: {
             /** Couples */
@@ -2041,6 +2083,11 @@ export interface components {
             can_clear: boolean;
             /** Decision */
             decision: string | null;
+            /**
+             * Reason Texts
+             * @default []
+             */
+            reason_texts: components["schemas"]["ReasonText"][];
             /** Reasons */
             reasons: string[];
         };
@@ -2467,6 +2514,7 @@ export interface components {
             asset_id: string;
             /** Fate */
             fate: string;
+            fate_text?: components["schemas"]["ReasonText"] | null;
             /** Favourite */
             favourite: boolean;
             hold: components["schemas"]["Hold"];
@@ -2498,6 +2546,37 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "warning" | "error" | "skipped";
+        };
+        /**
+         * ReasonDay
+         * @description A date inside a reason; `style` is how much of it is said.
+         */
+        ReasonDay: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Style
+             * @enum {string}
+             */
+            style: "date" | "month" | "month_name" | "day_of_year";
+        };
+        /**
+         * ReasonText
+         * @description A reason as the interface catalogue's message and its values, for the client to word.
+         */
+        ReasonText: {
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: number | string | components["schemas"]["ReasonDay"] | components["schemas"]["ReasonText"][];
+            };
+            /** Template */
+            template: string;
         };
         /**
          * RelabelAnswer
@@ -2797,6 +2876,8 @@ export interface components {
         };
         /** RunDetail */
         RunDetail: {
+            /** Album Name */
+            album_name?: string | null;
             /** Child Output */
             child_output: boolean;
             /** Clips Selected */
@@ -2846,6 +2927,35 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /**
+         * RunEvent
+         * @description The race, festival or fair a one-outing film shows.
+         */
+        RunEvent: {
+            /**
+             * Choices
+             * @default []
+             */
+            choices: string[];
+            /** Days */
+            days: string[];
+            /**
+             * Looked
+             * @default false
+             */
+            looked: boolean;
+            /** Name */
+            name?: string | null;
+            /** Page */
+            page?: string | null;
+            /**
+             * Pictures
+             * @default []
+             */
+            pictures: string[];
+            /** Source */
+            source?: ("signs" | "search" | "another_year" | "owner") | null;
+        };
         /** RunPage */
         RunPage: {
             /** Next Offset */
@@ -2865,6 +2975,8 @@ export interface components {
         };
         /** RunSummary */
         RunSummary: {
+            /** Album Name */
+            album_name?: string | null;
             /** Created At */
             created_at: string;
             /** Date Range End */
@@ -3054,8 +3166,10 @@ export interface components {
         Skipped: {
             /** Label */
             label: string;
+            label_text?: components["schemas"]["ReasonText"] | null;
             /** Rule */
             rule: string;
+            rule_text?: components["schemas"]["ReasonText"] | null;
         };
         /** SpecialDay */
         SpecialDay: {
@@ -3150,6 +3264,7 @@ export interface components {
             person_names: string[];
             /** Reason */
             reason: string;
+            reason_text?: components["schemas"]["ReasonText"] | null;
         };
         /** Suggestions */
         Suggestions: {
@@ -3159,6 +3274,8 @@ export interface components {
             computed_at?: string | null;
             /** Error */
             error: string | null;
+            /** Note Texts */
+            note_texts?: components["schemas"]["ReasonText"][];
             /** Notes */
             notes?: string[];
             /**
@@ -3286,6 +3403,8 @@ export interface components {
          * @description A film refused because its period is not over: which period, and when it will be.
          */
         UnfinishedPeriod: {
+            /** End */
+            end?: string | null;
             /** Label */
             label: string;
             /**
@@ -3293,6 +3412,8 @@ export interface components {
              * Format: date
              */
             ready_on: string;
+            /** Start */
+            start?: string | null;
         };
         /**
          * UpdateStatus
@@ -4835,7 +4956,10 @@ export interface operations {
     read_run_api_v1_runs__run_id__get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };
@@ -4987,6 +5111,72 @@ export interface operations {
             };
         };
     };
+    read_run_event_api_v1_runs__run_id__event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_run_event_api_v1_runs__run_id__event_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     film_api_v1_runs__run_id__film_get: {
         parameters: {
             query?: never;
@@ -5019,7 +5209,10 @@ export interface operations {
     relabel_run_film_api_v1_runs__run_id__label_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };
@@ -5335,7 +5528,10 @@ export interface operations {
     upload_run_film_api_v1_runs__run_id__upload_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "accept-language"?: string;
+                "x-ui-language"?: string;
+            };
             path: {
                 run_id: string;
             };

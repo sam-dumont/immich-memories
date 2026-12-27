@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import cv2
+import httpx
 import numpy as np
 
 from immich_memories.analysis.facts.framing_target import picture_faces
@@ -168,7 +169,8 @@ def render_single_photo(
             longitude=asset.exif_info.longitude if asset.exif_info else None,
             location_name=clip_location_name(asset.exif_info),
         )
-    except (ImmichAPIError, OSError, subprocess.SubprocessError, ValueError) as e:
+    except (ImmichAPIError, httpx.HTTPError, OSError, subprocess.SubprocessError, ValueError) as e:
+        # A download streams, so Immich's 404 for it arrives as httpx's own error.
         logger.warning(f"Failed to render photo {asset.id}: {e}")
         return None
 

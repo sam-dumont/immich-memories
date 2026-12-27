@@ -12,6 +12,7 @@ from immich_memories.processing.clip_encoder import encoder_args_for_plan
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.hdr_utilities import (
     RGB_TO_BT709_TV,
+    WHITE_10BIT,
     get_colorspace_filter,
     get_hdr_conversion_filter,
 )
@@ -34,6 +35,20 @@ def standalone_title_encoding_plan() -> EncodingPlan:
 def title_encoder_args(plan: EncodingPlan) -> list[str]:
     """Build title-video FFmpeg arguments from an already-resolved plan."""
     return encoder_args_for_plan(plan)
+
+
+def frames_in_film_transfer(plan: EncodingPlan, frame_transfer: HdrTransfer) -> bool:
+    """Whether title frames already hold the film's HDR values.
+
+    They do when they are drawn over a clip's pre-render, and then nothing converts them:
+    `title_color_filter` is for frames drawn in SDR.
+    """
+    return plan.hdr and frame_transfer is plan.target_transfer
+
+
+def white_share(transfer: HdrTransfer) -> float:
+    """Reference white as a share of an HDR transfer's full RGB scale."""
+    return (WHITE_10BIT[transfer.value] - 64) / (940 - 64)
 
 
 def title_color_filter(plan: EncodingPlan, *, rgb_input: bool = True) -> str:

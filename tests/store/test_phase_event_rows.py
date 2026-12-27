@@ -83,6 +83,7 @@ def test_events_written_by_an_older_version_stay_readable_after_the_upgrade(stor
         row = run_to_row(RunMetadata(run_id="old-run", created_at=datetime.now(UTC)))
         # The row as that version wrote it: a column added after 0015 is not in its table yet.
         row.pop("immich_album_id")
+        row.pop("shot_times")
         connection.execute(sa.insert(pipeline_runs), [row | {"phase_events": old}])
         for attempt_id, events in (("old-attempt", old), ("quiet-attempt", [])):
             connection.execute(

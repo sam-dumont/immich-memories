@@ -21,6 +21,7 @@ test('page content keeps punctuation and Unicode, without interpreting markup', 
     <meta name="description" content="Read &quot;été&quot;, &#39;music&#39;, and &lt;sample&gt;.">
     <meta property="og:image" content="https://example.test/img/social/music.png">
     </head>`);
+  assert.ok(metadata);
   assert.equal(metadata.title, 'Titles & music');
   assert.equal(metadata.description, `Read "été", 'music', and <sample>.`);
   assert.equal(readPageMetadata('<meta http-equiv="refresh" content="0; url=/docs/">'), null);
@@ -44,10 +45,14 @@ test('different topics produce complete, distinct 1200 by 630 PNG cards', async 
 test('media previews use article content, never the navigation logo', () => {
   const head = '<head><meta property="og:title" content="A film"><meta property="og:image" content="https://example.test/img/social/film.png"></head>';
   const withVideo = readPageMetadata(`${head}<nav><img src="/img/logo.png"></nav><article><video poster="/demo/film.jpg"></video><img src="/img/screenshot.png"></article>`);
+  assert.ok(withVideo);
   assert.equal(withVideo.media, '/demo/film.jpg');
   const withScreenshot = readPageMetadata(`${head}<article><img src="/img/screenshots/cut.png"></article>`);
+  assert.ok(withScreenshot);
   assert.equal(withScreenshot.media, '/img/screenshots/cut.png');
-  assert.equal(readPageMetadata(head).media, undefined);
+  const withoutMedia = readPageMetadata(head);
+  assert.ok(withoutMedia);
+  assert.equal(withoutMedia.media, undefined);
 });
 
 

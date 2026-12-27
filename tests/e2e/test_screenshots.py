@@ -205,7 +205,9 @@ def test_capture_memory_walkthrough(
 
     page.wait_for_url("**/app/runs/**", timeout=240_000)
     thesis, kept = active_cut()
-    expect(page.get_by_text(thesis)).to_be_visible()
+    # A run with the default titles writes no summary, and the page then shows none.
+    if thesis:
+        expect(page.get_by_text(thesis)).to_be_visible()
     expect(contact_sheet(page)).to_have_count(len(kept))
     _save(page, d, _name("memory-story", theme))
     page.get_by_role("radio", name="Stories").click()
@@ -263,13 +265,13 @@ def test_capture_memory_walkthrough(
     panel.get_by_label("What to render").select_option(label="Revision 1")
     render(page, resolution="720p")
     expect(the_film(page)).to_be_visible(timeout=600_000)
-    _show_the_film_at(page, 19.5, d)
+    _show_the_film_at(page, 10.0, d)
     _to_top(panel)
     _save(page, d, _name("memory-export", theme))
 
 
 def _show_the_film_at(page: Page, seconds: float, scratch: Path) -> None:
-    """Put a frame of the rendered film in the page's player, the birthday candles the demo
+    """Put a frame of the rendered film in the page's player, the birthday cake the demo
     shows too.
 
     WHY: Playwright's Chromium ships without an H.264 decoder, so the player reads the film's

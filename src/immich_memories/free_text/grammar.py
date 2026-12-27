@@ -16,7 +16,8 @@ from immich_memories.free_text.lexicon import Lexicon
 # tense verbs are listed because a small captioner writes "A child rides a toy car".
 _SUBJECT_ENDS = re.compile(
     r"\b(is|are|was|were|sits|sit|sitting|stands|standing|lies|lying|lays|laying|rests|resting|"
-    r"with|on|in|at|near|next|inside|under|behind|beside|by|against|holding|holds|filled|"
+    r"with|on|in|at|near|next|inside|under|behind|beside|by|against|over|above|below|across|"
+    r"along|among|between|during|holding|holds|filled|"
     r"displays|displayed|shows|showing|parked|driving|riding|walking|covered|surrounded|"
     r"featuring|that|which|while|as|from|into|through|rides|drives|plays|walks|runs|looks|hugs|"
     r"carries|pushes|pulls|eats|drinks|sleeps|jumps|climbs|poses|smiles|waves|hangs|leans|"
@@ -47,6 +48,13 @@ _TRAILING = frozenset(
         "here",
     }
 )
+# "A vase of", "a bowl full of", "a basket filled with": what it holds comes next.
+_HOLDS = re.compile(
+    r"(?P<holder>(?:[a-z'-]+ ){0,3}?[a-z]+) (?P<how>of|with|(?:filled|full|overflowing)(?: of| with)|"
+    r"holding|containing) (?P<held>.+)"
+)
+# A picture of the thing, not the thing: "a vase with flowers painted on it".
+_DEPICTED = re.compile(r"\b(painted|printed|drawn|embroidered|patterned|pattern|on it|on them)\b")
 # Words that hold what the caption is about: "a group of cyclists" is cyclists.
 _COLLECTIVES = frozenset(
     {
@@ -145,17 +153,41 @@ def _stems(text: str) -> set[str]:
     return {_stem(w) for w in _WORD.findall(text.lower())}
 
 
-def is_about(caption: str | None, phrases: Iterable[str], excluded: Iterable[str] = ()) -> bool:
+def _held(caption: str, lexicon: Lexicon) -> list[str]:
+    """What the caption's subject only holds or gathers: "a vase of red flowers" shows flowers,
+    "a statue of a horse" no horse. Empty when its subject is a thing of its own."""
+    found = _HOLDS.match(caption.lower())
+    if found is None or _DEPICTED.search(caption.lower()):
+        return []
+    holder = _WORD.findall(found["holder"])[-1:]
+    # "A field of poppies" is poppies; "a field with a barn" is a field.
+    if not holder or not lexicon.holds_things(holder[0], found["how"]):
+        return []
+    return _subject_words(found["held"])
+
+
+def is_about(
+    caption: str | None,
+    phrases: Iterable[str],
+    excluded: Iterable[str] = (),
+    lexicon: Lexicon | None = None,
+) -> bool:
     """Whether one of the phrases is the caption's grammatical subject.
 
     A phrase's last word must be the subject's head and its other words must sit in the
     subject: "black cat" needs both, and "a car seat" is a seat, not a car. A possessive
     keeps its owner: "a car's dashboard" is about the car too. An excluded phrase whose words
-    all sit in the subject rules the caption out ("toy cars" and "a red toy car").
+    all sit in the subject rules the caption out ("toy cars" and "a red toy car"). With a
+    `lexicon`, what a vase, a pile or a field holds is the subject too.
     """
-    words = _subject_words(caption or "")
-    if not words:
-        return False
+    phrases, excluded = list(phrases), list(excluded)
+    subjects = [_subject_words(caption or "")]
+    if lexicon is not None:
+        subjects.append(_held(caption or "", lexicon))
+    return any(_names(words, phrases, excluded) for words in subjects if words)
+
+
+def _names(words: Sequence[str], phrases: Sequence[str], excluded: Sequence[str]) -> bool:
     owners = {_stem(w.removesuffix("'s")) for w in words if w.endswith("'s")}
     head = _stem(words[-1].removesuffix("'s"))
     held = {_stem(w.removesuffix("'s")) for w in words}
@@ -183,6 +215,9 @@ def is_thing(phrase: str, lexicon: Lexicon) -> bool:
     words = _WORD.findall(phrase.lower())
     if not words:
         return True
+    if lexicon.is_ground(words[-1]):
+        # WordNet files a garden and a kitchen under artifacts; people are in them.
+        return False
     found = lexicon.noun_file(words[-1])
     return (found is None and not lexicon.is_adjective(words[-1])) or found in _THING_FILES
 
@@ -220,5 +255,5 @@ def free_tier(
         picture
         for picture in pictures
         if picture.caption
-        and (is_about(picture.caption, things, excluded) or in_scene(picture.caption))
+        and (is_about(picture.caption, things, excluded, lexicon) or in_scene(picture.caption))
     ]

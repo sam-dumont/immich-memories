@@ -14,7 +14,7 @@ def test_on_this_day_opening_is_one_day_across_years():
     start, end = date(2020, 6, 15), date(2024, 6, 15)
     selection = infer_selection_type(memory_type="on_this_day", start_date=start, end_date=end)
     title = generate_title(selection, start_date=start, end_date=end)
-    assert (title.main_title, title.subtitle) == ("June 15", "Through the Years")
+    assert (title.main_title, title.subtitle) == ("15 June", "Through the Years")
 
 
 def test_holiday_opening_names_the_occasion(tmp_path):
@@ -69,9 +69,9 @@ def _on_this_day_span(day: date):
 @pytest.mark.parametrize(
     ("locale", "day", "named"),
     [
-        ("en", date(2026, 10, 15), "October 15"),
+        ("en", date(2026, 10, 15), "15 October"),
         ("fr", date(2026, 10, 15), "15 octobre"),
-        ("en", date(2026, 11, 1), "November 1"),
+        ("en", date(2026, 11, 1), "1 November"),
         ("fr", date(2026, 11, 1), "1 novembre"),
         ("fr", date(2027, 1, 1), "1 janvier"),
     ],

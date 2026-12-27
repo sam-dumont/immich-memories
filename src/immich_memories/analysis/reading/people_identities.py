@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from types import MappingProxyType
 
+from immich_memories.people.childhood import child_until
 from immich_memories.people.context import PersonPromptContext
 from immich_memories.people.relationships import CLOSE_FAMILY_KINDS, owner_role, reciprocal_kind
 
@@ -36,6 +38,16 @@ class EditorialPersonFact:
     relationship_current: bool
     owner_relationship_kinds: tuple[str, ...]
     links: tuple[EditorialPersonLink, ...]
+
+    @property
+    def child_until(self) -> date | None:
+        """The day they stop being a child; None when nothing says they were one."""
+        try:
+            born = date.fromisoformat(self.birth_date) if self.birth_date else None
+        except ValueError:
+            born = None
+        kinds = tuple(link.kind for link in self.links)
+        return child_until(born, self.role, first_month=self.first_month, links=kinds)
 
 
 @dataclass(frozen=True, slots=True, repr=False)

@@ -19,8 +19,9 @@ from __future__ import annotations
 import struct
 import subprocess
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from statistics import median
@@ -221,6 +222,30 @@ def _span(read: _Reader, head: bytes, at: int, length: int) -> bytes:
     return head[at : at + length] if at + length <= len(head) else read(at, length)
 
 
+@contextmanager
+def _damage_named() -> Iterator[None]:
+    """A truncated index as the ValueError every other unreadable playback raises."""
+    try:
+        yield
+    except (struct.error, IndexError) as error:
+        raise ValueError("damaged MP4 index") from error
+
+
+def _with_video(moovs: Sequence[bytes]) -> bytes:
+    """The first index that describes a video track, as FFmpeg reads it.
+
+    Some phone clips carry a second, nearly empty ``moov``. When none has a video track, the
+    first is answered and the caller says what it lacks.
+    """
+    for moov in moovs:
+        try:
+            _media(moov, b"vide")
+        except (ValueError, struct.error, IndexError):
+            continue
+        return moov
+    return moovs[0]
+
+
 def _index(read: _Reader) -> tuple[dict[int, bytes], bytes]:
     """What a local copy needs before any frame: every top-level box but the media payload.
 
@@ -229,7 +254,8 @@ def _index(read: _Reader) -> tuple[dict[int, bytes], bytes]:
     """
     head = read(0, HEAD_BYTES)
     pieces: dict[int, bytes] = {}
-    moov, at = b"", 0
+    moovs: list[bytes] = []
+    at = 0
     for _ in range(MAX_TOP_LEVEL_BOXES):
         if at >= read.total:
             break
@@ -237,11 +263,11 @@ def _index(read: _Reader) -> tuple[dict[int, bytes], bytes]:
         whole = kind != b"mdat" and size <= MAX_INDEX_BYTES
         pieces[at] = _span(read, head, at, size if whole else header)
         if kind == b"moov":
-            moov = pieces[at][header:]
+            moovs.append(pieces[at][header:])
         at += max(size, header)
-    if not moov:
+    if not any(moovs):
         raise ValueError("playback has no MP4 index")
-    return pieces, moov
+    return pieces, _with_video(moovs)
 
 
 def _chosen(keyframes: tuple[Keyframe, ...], duration: float, count: int) -> list[Keyframe]:
@@ -308,8 +334,9 @@ def sample_keyframes(read: ReadRange, *, count: int, width: int, workdir: Path) 
     playback is not an MP4 this can index, or when the frames do not decode one for one.
     """
     reader = _Reader(read)
-    pieces, moov = _index(reader)
-    index = keyframes_of(moov)
+    with _damage_named():
+        pieces, moov = _index(reader)
+        index = keyframes_of(moov)
     keyframes, duration = index.keyframes, index.duration
     copy = workdir / "playback.mp4"
     if len(keyframes) < 2 and reader.total <= WHOLE_CLIP_LIMIT:
@@ -352,10 +379,12 @@ class PlaybackIndex:
     def __init__(self, read: ReadRange) -> None:
         self._reader = _Reader(read)
         self._lock = threading.Lock()
-        self._pieces, moov = _index(self._reader)
-        self._video = _track(moov)
+        with _damage_named():
+            self._pieces, moov = _index(self._reader)
+            self._video = _track(moov)
         try:
-            self._audio: _Track | None = _track(moov, b"soun")
+            with _damage_named():
+                self._audio: _Track | None = _track(moov, b"soun")
         except ValueError:
             self._audio = None
 

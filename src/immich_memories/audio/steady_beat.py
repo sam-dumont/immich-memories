@@ -10,6 +10,14 @@ two things are left to settle:
 * which of its sixteenths is the beat: the kick opens the bar and the snare answers on two and
   four. The whole song is folded into two bars, and the sixteenth where that pattern stands out
   is the beat. Hats, guitars and pianos, which play between the beats as loudly, have no say.
+  Folded, a long song's many fills and changes blur into one another, so where the fold is close
+  its stretches are asked one by one, and most of them must point to that same sixteenth.
+  Where claps sound on both eighths the snare band can't tell them apart, and a stomp that
+  lands behind its clap is read further after it (`_ask_a_late_kick`).
+
+The beats are the drums' alone. Which of them opens the bar may move by half a bar when the
+song's chords and bass agree that it does (`bar_start`). They are only asked where the song has a
+clear beat.
 
 A song without a steady beat, or whose drums fit two places as well, is told apart, and the
 film's cuts leave it alone (`beat_grid.beats_in`).
@@ -22,6 +30,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from immich_memories.audio.audio_hops import HOPS_PER_SECOND, RATE, hop_spectra
+from immich_memories.audio.bar_start import bar_by_harmony
 
 # Where a cut feels the beat: one octave, so a song has one answer.
 _SLOWEST, _FASTEST = 80.0, 160.0
@@ -29,6 +38,8 @@ _KICK_HZ = (30.0, 120.0)
 # The snare's rattle, above most melodies and below the hats.
 _SNARE_HZ = (2500.0, 5500.0)
 _WINDOW = 2048
+# A drum is read this many hops around its sixteenth.
+_REACH = 2
 _CENTRE_HOPS = 3
 # Two bars of sixteenths.
 _STEPS = 32
@@ -46,6 +57,12 @@ _CLEAR_PASSAGE = 5.0
 # How much better the beat's place must fit than the off-beat. Fast rock and drum and bass, with
 # drums as loud on both, measured 1.0 to 1.25: a cut there is as likely off the beat as on it.
 _STANDS_OUT = 1.25
+# A long song's stretches, of this many times two bars, each place the beat on their own. This many
+# must stand out by themselves, and this share of those agree. A ten-minute pop song measured 15 of
+# 18; rock whose drums fit two places at most 7 of 12, drum and bass 4 of 5.
+_STRETCH = 4
+_LEAST_STRETCHES = 12
+_AGREE = 0.75
 
 
 @dataclass(frozen=True)
@@ -65,16 +82,27 @@ def beat_grid_of(mono: np.ndarray, attacks: np.ndarray) -> BeatGrid:
     period = _period(attacks)
     turns = _turns(attacks, period)
     sixteenths = _sixteenths(attacks, turns)
-    opening, stands_out = _bar_opening(
-        *(_two_bars(_heard(band, sixteenths, 2)) for band in _drums(mono))
-    )
+    kick, snare = _drums(mono)
+    kicks, snares = (_heard(band, sixteenths, _REACH) for band in (kick, snare))
+    opening, stands_out, elsewhere = _reading(kicks, snares)
+    if stands_out:
+        # Half a sixteenth, in hops: any later and a hit is nearer the next one.
+        late = _heard(kick, sixteenths, _REACH, round(period / 8))
+        opening, stands_out, elsewhere = _ask_a_late_kick(
+            late, snares, (opening, stands_out, elsewhere)
+        )
     beats = sixteenths[opening % 4 :: 4]
     clarity = _clarity(attacks, turns)
     clear = np.zeros(beats.size, dtype=bool)
     if stands_out and np.median(clarity) >= _CLEAR_SONG:
         stretch = np.minimum((beats * clarity.size / attacks.size).astype(int), clarity.size - 1)
-        clear = clarity[stretch] >= _CLEAR_PASSAGE
-    return BeatGrid(beats, float(np.median(np.diff(beats))), opening // 4 % 4, clear)
+        clear = (clarity[stretch] >= _CLEAR_PASSAGE) & ~elsewhere[opening % 4 :: 4]
+    beat = float(np.median(np.diff(beats)))
+    downbeat = opening // 4 % 4
+    if clear.any():
+        # Chords are weighed beat by beat, so only where the beat is heard.
+        downbeat = bar_by_harmony(mono, beats, beat, downbeat)
+    return BeatGrid(beats, beat, downbeat, clear)
 
 
 def _clarity(attacks: np.ndarray, turns: np.ndarray) -> np.ndarray:
@@ -144,9 +172,12 @@ def _sixteenths(attacks: np.ndarray, turns: np.ndarray) -> np.ndarray:
     return grid(float(max(shifts, key=lambda shift: _heard(attacks, grid(shift)).mean())))
 
 
-def _heard(envelope: np.ndarray, hops: np.ndarray, reach: int = 0) -> np.ndarray:
-    """The envelope at each of ``hops``: its highest within ``reach``."""
-    around = np.round(hops).astype(int)[:, None] + np.arange(-reach, reach + 1)
+def _heard(
+    envelope: np.ndarray, hops: np.ndarray, reach: int = 0, after: int | None = None
+) -> np.ndarray:
+    """The envelope at each of ``hops``: its highest from ``reach`` before to ``after`` it."""
+    last = reach if after is None else after
+    around = np.round(hops).astype(int)[:, None] + np.arange(-reach, last + 1)
     return envelope[np.clip(around, 0, envelope.size - 1)].max(axis=1)
 
 
@@ -176,6 +207,67 @@ def _bar_opening(kicks: np.ndarray, snares: np.ndarray) -> tuple[int, bool]:
     eighths = 0 if both[::2].sum() >= both[1::2].sum() else 1
     (second, _), (first, opening) = sorted((best[eighths], best[eighths + 2]))
     return opening, first >= _STANDS_OUT * second
+
+
+def _reading(kicks: np.ndarray, snares: np.ndarray) -> tuple[int, bool, np.ndarray]:
+    """What the drums, heard at each sixteenth, say of the beat.
+
+    The sixteenth a bar opens on, whether it stands out, and the sixteenths of the stretches
+    that clearly point elsewhere. The whole song is asked first, its stretches when that is close.
+    """
+    opening, stands_out = _bar_opening(_two_bars(kicks), _two_bars(snares))
+    elsewhere = np.zeros(kicks.size, dtype=bool)
+    if not stands_out:
+        stands_out, elsewhere = _stretches_agree(kicks, snares, opening % 4)
+    return opening, stands_out, elsewhere
+
+
+def _ask_a_late_kick(
+    late_kicks: np.ndarray, snares: np.ndarray, reading: tuple[int, bool, np.ndarray]
+) -> tuple[int, bool, np.ndarray]:
+    """``reading`` again with the kick heard late, when the claps can't say.
+
+    The grid follows sharp attacks, so it sits on a clap. A kick or stomp that lands behind
+    the clap, or builds slowly, peaks after the reach a drum is read with and counts for
+    neither eighth: claps alone then pick one, as likely the wrong one. ``late_kicks`` reads
+    each kick further after its sixteenth. Only where the snare band does not favour the
+    chosen eighth and that kick clearly favours the other does it answer instead, asked of
+    the whole song and of its stretches as before.
+    """
+    chosen, other = reading[0] % 4, (reading[0] + 2) % 4
+    claps, kicks = _two_bars(snares), _two_bars(late_kicks)
+    if claps[chosen::4].sum() > _STANDS_OUT * claps[other::4].sum():
+        return reading
+    if kicks[other::4].sum() < _STANDS_OUT * kicks[chosen::4].sum():
+        return reading
+    moved = _reading(late_kicks, snares)
+    # Two readings that still disagree leave the song without a clear beat.
+    return moved if moved[0] % 4 == other else (reading[0], False, reading[2])
+
+
+def _stretches_agree(kicks: np.ndarray, snares: np.ndarray, place: int) -> tuple[bool, np.ndarray]:
+    """Whether a long song's stretches put the beat on ``place`` one by one, and where not.
+
+    The kick and the snare must each lean to that eighth too: where one contradicts the other,
+    stretches can agree on the wrong one all song long. The second answer marks the sixteenths
+    of each stretch that clearly points elsewhere.
+    """
+    size = _STRETCH * _STEPS
+    elsewhere = np.zeros(kicks.size, dtype=bool)
+    agree = differ = 0
+    for start in range(0, kicks.size - size + 1, size):
+        kick, snare = (band[start : start + size] for band in (kicks, snares))
+        opening, stands_out = _bar_opening(_two_bars(kick), _two_bars(snare))
+        if not stands_out or not (kick.any() or snare.any()):
+            continue
+        if opening % 4 == place:
+            agree += 1
+        else:
+            differ += 1
+            elsewhere[start : start + size] = True
+    told = agree + differ
+    lean = all(band[place::4].sum() > band[(place + 2) % 4 :: 4].sum() for band in (kicks, snares))
+    return lean and told >= _LEAST_STRETCHES and agree >= _AGREE * told, elsewhere
 
 
 def _two_bars(heard: np.ndarray) -> np.ndarray:

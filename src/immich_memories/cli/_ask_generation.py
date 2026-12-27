@@ -25,6 +25,7 @@ from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.cli._album_generation import CuratedPool
 from immich_memories.cli._helpers import print_info, refuse_blocked_host
 from immich_memories.cli.progress_file import worded, write_progress
+from immich_memories.cli.run_people import serve_one_run
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.free_text.account_scope import (
     AccountScope,
@@ -52,11 +53,13 @@ from immich_memories.free_text.preparation import (
 from immich_memories.free_text.preparation_scope import PlaceFilter
 from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.free_text.reading import RequestUnreadable, WireAsker
+from immich_memories.free_text.request_text import EmptyRequest, request_text
 from immich_memories.free_text.trace import explain, pool_counts, save_with_run, trace_record
 from immich_memories.free_text.translate import household_of, translate
 from immich_memories.security import write_secret_file
 
 if TYPE_CHECKING:
+    from immich_memories.api.models import Asset
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.config.loader import Config
     from immich_memories.db import Store
@@ -117,6 +120,14 @@ class RunScope:
         )
 
 
+@dataclass(frozen=True)
+class AskedFilm:
+    """The film a sentence asks for, and its pool's pictures as Immich listed them."""
+
+    film: Film
+    pool_assets: tuple[Asset, ...] = ()
+
+
 def scope_of_ask(
     ctx: click.Context,
     config: Config,
@@ -131,7 +142,8 @@ def scope_of_ask(
 ) -> RunScope:
     """The run's scope: as typed without `--ask`, else the one its sentence asks for.
 
-    Flags the sentence already says are refused. A dry run, or a sentence the library
+    A sentence with no words is refused: it would film the whole library. So are flags the
+    sentence already says. A dry run, or a sentence the library
     cannot show, ends the command after the trace: there is nothing to film. `progress_file`
     carries an unprepared window's warning to a watcher such as the web client. `accounts`
     is the run's chosen household accounts (#2044): the pool only ever names a picture they
@@ -139,6 +151,10 @@ def scope_of_ask(
     """
     if request is None:
         return typed
+    try:
+        request = request_text(request)
+    except EmptyRequest as error:
+        raise click.UsageError(f"--ask has no words in it. {error}") from error
     given = [
         f"--{name.replace('_', '-')}"
         for name in _SCOPE_FLAGS
@@ -146,7 +162,7 @@ def scope_of_ask(
     ]
     if given:
         raise click.UsageError(f"--ask is the whole scope; drop {', '.join(given)}")
-    film = translate_ask(
+    asked = translate_ask(
         config,
         request,
         dry_run=dry_run,
@@ -155,8 +171,9 @@ def scope_of_ask(
         accounts=accounts,
         allow_unfinished_period=allow_unfinished_period,
     )
-    if film is None:
+    if asked is None:
         sys.exit(0)
+    film = asked.film
     # A requested film keeps forwarded pictures: a club's photos arrive by group chat.
     if film.route == "special_day":
         return RunScope(
@@ -172,7 +189,7 @@ def scope_of_ask(
         name=request,
         ref=ref,
         asset_ids=film.asset_ids,
-        window=film.window,
+        assets=asked.pool_assets,
         excluded=film.excluded,
         excluded_person_ids=film.excluded_person_ids,
     )
@@ -188,8 +205,12 @@ def translate_ask(
     progress_file: Path | None = None,
     accounts: Sequence[str] = (),
     allow_unfinished_period: bool = False,
-) -> Film | None:
+) -> AskedFilm | None:
     """Translate the sentence and print its trace; the film to make, or None for no film.
+
+    Immich's timeline is read once: the request's client remembers what it has read, so the
+    check for unprepared pictures, the rule preview and the cut see the same pictures. The
+    client, and what it remembers, ends with the request.
 
     A dry run stops after the trace and the pool's counts. A request the library cannot
     show is no film, and the trace says why. `trace_file` keeps the same as JSON. `accounts`
@@ -226,6 +247,7 @@ def translate_ask(
             else ()
         )
         with _ask_client(config, scope_accounts) as client:
+            serve_one_run(client)
             scope = resolve_account_scope(client, scope_accounts, view.pictures, store)
             view = LibraryView(
                 pictures=visible_pictures(view.pictures, scope),
@@ -277,7 +299,8 @@ def translate_ask(
             )
             # What the rules would drop from the pool: shown by a dry run, kept with a film
             # run so its report says which rules its pictures met.
-            rules = _rule_preview(client, config, store, film)
+            listed = _listed_pool(client, film)
+            rules = _rule_preview(client, config, store, film, listed)
     except (WordNetUnavailable, LibraryUnavailable, PreparationFailed) as error:
         raise click.ClickException(str(error)) from error
     except RequestUnreadable as error:
@@ -304,40 +327,43 @@ def translate_ask(
     if film.route == "none":
         print_info(f"Not possible, no film: {film.reason.outcome}")
         return None
-    return film
+    return AskedFilm(film, listed)
+
+
+def _listed_pool(client: SyncImmichClient, film: Film) -> tuple[Asset, ...]:
+    """The pool's pictures Immich lists; none for a film that has no pool."""
+    from immich_memories.cli._album_generation import pool_assets
+
+    if film.route != "pool" or film.window is None:
+        return ()
+    return pool_assets(client, film.asset_ids, film.window)
 
 
 def _rule_preview(
-    client: SyncImmichClient, config: Config, store: Store, film: Film
+    client: SyncImmichClient,
+    config: Config,
+    store: Store,
+    film: Film,
+    listed: tuple[Asset, ...],
 ) -> RulePreview | None:
     """The editor's rules asked about the pool before render, on the run's own source and lines.
 
     Only a pool is previewed: the special day reads its own day, and no film has no pool.
     """
     from immich_memories.analysis.runtime.evidence import AnnotationReadings
-    from immich_memories.analysis.sources.thumbnail_prefetch import cached_preview_bytes
+    from immich_memories.analysis.sources.album import split_album_assets
     from immich_memories.analysis.sources.window_context import library_source_scope
-    from immich_memories.cache.thumbnail_cache import ThumbnailCache
-    from immich_memories.cli._album_generation import pool_media
     from immich_memories.free_text.rule_preview import preview_rules
     from immich_memories.people.context import load_people_prompt_context
 
-    if film.route != "pool" or film.window is None:
-        return None
-    media = pool_media(
-        client,
-        film.asset_ids,
-        config,
-        window=film.window,
+    media = split_album_assets(
+        list(listed),
+        config=config,
         use_live_photos=config.analysis.include_live_photos,
         use_photos=config.photos.enabled,
     )
     if media.date_range is None:
         return None
-    thumbnails = ThumbnailCache(
-        cache_dir=config.cache.cache_path / "thumbnails",
-        max_size_mb=config.cache.thumbnail_cache_max_size_mb,
-    )
     sources = [*media.videos, *media.photos]
     return preview_rules(
         sources,
@@ -349,7 +375,6 @@ def _rule_preview(
             store=store, config=config, people=load_people_prompt_context(include_derived=True)
         ),
         audience=level_of(config.defaults.sharing),
-        preview_jpeg=lambda asset: cached_preview_bytes(thumbnails, asset.id),
         client=client,
     )
 

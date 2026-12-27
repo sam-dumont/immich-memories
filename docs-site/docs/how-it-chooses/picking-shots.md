@@ -21,7 +21,7 @@ Detected speech can extend the cut to a pause, up to twelve seconds. A run of "s
 
 A Live Photo plays as motion when its clip, stitched with nearby Live Photos or its own, lasts at least 2.5 seconds, moves and keeps its subject in view. Otherwise its still plays in that slot, and the same happens when its motion won't decode at render time. See [Photos and Live Photos](../make/photos-and-live-photos.md).
 
-A bad file costs a shot, never the film. A video that won't decode at render time leaves the film, which runs that many seconds shorter, and a picture whose preview Immich no longer has is skipped.
+A bad file costs a shot, never the film. A video that won't decode at render time leaves the film, which runs that many seconds shorter, and a picture whose preview Immich no longer has is skipped. An Immich that is away for a few minutes is not a bad file: the run [waits for it](../make/automate.md#when-immich-restarts-during-a-film).
 
 A finger over the edge of the lens (a skin-toned, out-of-focus blob touching the border) is a warning, never a drop. The check runs on photos and on videos while the period is prepared. A flagged picture loses to a clean shot of the same moment, a flagged favourite still wins its moment, and a moment with only a flagged picture to show still gets shown. On a video it moves the cut, never the clip: when the picture decides where to cut, of two equally busy stretches the one with fewer flagged seconds plays. When the whole clip is flagged, the cut lands where it would have without the check.
 

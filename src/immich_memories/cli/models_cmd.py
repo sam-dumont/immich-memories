@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import urllib.error
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qsl, unquote, urlsplit
 
 import click
@@ -11,7 +12,7 @@ import click
 from immich_memories.analysis.preparation.detectors import DETECTOR_SNAPSHOTS
 from immich_memories.model_acquisition import acquisition_plan
 from immich_memories.music_library import install_music_v5
-from immich_memories.pinned_models import fetch_pinned_model
+from immich_memories.pinned_download import fetch_pinned_model
 from immich_memories.security import sanitize_error_message
 
 
@@ -54,6 +55,7 @@ def register_models_commands(cli_group: click.Group) -> None:
                 sha256=item.artifact.sha256,
                 force=force,
                 max_bytes=item.max_bytes,
+                mirror=item.mirror,
             )
         if not detectors:
             return
@@ -75,14 +77,20 @@ def _fetch_pinned(
     force: bool,
     max_bytes: int | None = None,
     unpack: bool = False,
+    mirror: str | None = None,
 ) -> None:
-    limit = {} if max_bytes is None else {"max_bytes": max_bytes}
+    limit: dict[str, Any] = {} if max_bytes is None else {"max_bytes": max_bytes}
     try:
         if unpack:
             outcome = install_music_v5(destination, url=url, sha256=sha256, force=force, **limit)
         else:
             outcome = fetch_pinned_model(
-                url=url, destination=destination, sha256=sha256, force=force, **limit
+                url=url,
+                destination=destination,
+                sha256=sha256,
+                force=force,
+                mirror=mirror,
+                **limit,
             )
     except (OSError, ValueError, urllib.error.URLError) as exc:
         click.echo(f"{label}: {_safe_download_error(exc, url)}")

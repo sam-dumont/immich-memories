@@ -30,6 +30,8 @@ LEXNAMES = (
     "noun.substance",
     "noun.time",
     "noun.body",
+    "noun.object",
+    "noun.group",
     "verb.motion",
     "verb.social",
     "verb.creation",

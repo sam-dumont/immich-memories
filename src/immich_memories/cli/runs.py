@@ -12,6 +12,7 @@ from rich.table import Table
 
 from immich_memories.cli._helpers import console, print_error, print_info, print_success
 from immich_memories.cli._runs_reading import register_reading_commands
+from immich_memories.cli.lost_shots import print_lost_shots
 from immich_memories.cli.runs_album import register_album_command
 from immich_memories.cli.runs_label import register_label_command
 from immich_memories.cli.runs_render import register_render_command
@@ -375,6 +376,7 @@ def _show_run(run_id: str) -> None:
     console.print()
 
     _print_run_details_table(run, format_duration, get_config().immich)
+    print_lost_shots(run.warnings)
     _print_cut_checks(db.store, run.run_id)
     _print_sharing(db.store, run.run_id)
 

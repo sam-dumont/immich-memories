@@ -9,7 +9,7 @@ from typing import Any
 import click
 
 from immich_memories.api.person_expression import PersonExpression
-from immich_memories.cli._helpers import console, print_error, print_success
+from immich_memories.cli._helpers import console, print_error, print_line, print_success
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.db import open_store
 from immich_memories.people.account_ids import entry_ids, ids_by_account
@@ -194,7 +194,7 @@ def _register_show(people: click.Group) -> None:
         document = load_document(store)
         entries = people_entries(document)
         if not entries:
-            console.print(
+            print_line(
                 "[yellow]No people in the store yet — run 'immich-memories people scan'.[/yellow]"
             )
             return
@@ -400,7 +400,7 @@ def _register_group(people: click.Group) -> None:
         """List every saved group and its expression."""
         saved = list_groups(open_store())
         if not saved:
-            console.print("[yellow]No saved groups yet — `people group add` makes one.[/yellow]")
+            print_line("[yellow]No saved groups yet — `people group add` makes one.[/yellow]")
             return
         for entry in saved:
             console.print(f"  [bold]{entry.label}[/bold]  {entry.expression.display_label}")
@@ -486,7 +486,7 @@ def _tier_counts(tiers: Iterable[str]) -> dict[str, int]:
 
 def _print_owner(owner: dict[str, Any] | None) -> None:
     if not owner:
-        console.print("[yellow]No owner identified — pass --owner to name them.[/yellow]")
+        print_line("[yellow]No owner identified — pass --owner to name them.[/yellow]")
         return
     how = _HOW_THE_OWNER_WAS_FOUND.get(str(owner.get("identified")), "unknown")
     console.print(f"  owner: [bold]{owner.get('name')}[/bold] [dim]({how})[/dim]")

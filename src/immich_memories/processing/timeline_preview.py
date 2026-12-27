@@ -13,7 +13,7 @@ from immich_memories.processing.assembly_config import (
     transition_type,
 )
 from immich_memories.processing.assembly_engine import decide_transitions
-from immich_memories.processing.film_timeline import measure_film_timeline
+from immich_memories.processing.film_timeline import ShotTimes, lay_out, measure_film_timeline
 from immich_memories.processing.join_policy import fit_joins, overlap_seconds
 from immich_memories.processing.shot_layout import SharedSlot, grouped
 from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
@@ -102,7 +102,14 @@ def _composed(
     """The sequence assembly will compose, and the title settings the plan sized it with."""
     total = sum(clip.duration for clip in clips)
     ratio = min(1.0, plan.content_budget / total) if total > 0 else 1.0
-    content = [replace(clip, duration=clip.duration * ratio) for clip in clips]
+    content = [
+        replace(
+            clip,
+            duration=clip.duration * ratio,
+            cells=tuple(replace(cell, duration=cell.duration * ratio) for cell in clip.cells),
+        )
+        for clip in clips
+    ]
     settings = replace(
         titles,
         title_duration=plan.title_duration,
@@ -130,6 +137,13 @@ def _sharing(
         else replace(group[0], duration=max(c.duration for c in group), cells=tuple(group))
         for group in grouped(clips, shared_slots)
     ]
+
+
+def seconds_on_screen(
+    clips: list[AssemblyClip], shared_slots: Sequence[Sequence[str]] = ()
+) -> float:
+    """The seconds these shots hold: shots that share a slot count once, as in the render."""
+    return sum(clip.duration for clip in _sharing(clips, shared_slots))
 
 
 def _slots_at_length(
@@ -173,7 +187,7 @@ def preview_timeline(
     transition: str,
     transition_duration: float,
     shared_slots: Sequence[Sequence[str]] = (),
-) -> tuple[dict[str, tuple[float, float]], float]:
+) -> tuple[ShotTimes, float]:
     """Content starts and holds, plus film length, using the assembler's boundary policy.
 
     Shots that share a slot share its start and hold.
@@ -185,16 +199,7 @@ def preview_timeline(
         transition_duration,
     )
     sequence = _slots_at_length(sequence, transitions, transition_duration)
-    positions = {}
-    start = 0.0
-    for index, clip in enumerate(sequence):
-        if not clip.is_title_screen:
-            for shot in clip.cells or (clip,):
-                positions[shot.asset_id] = (start, clip.duration)
-        start += clip.duration
-        if index < len(transitions):
-            start -= overlap_seconds(transitions[index], transition_duration)
-    return positions, max(0.0, start)
+    return lay_out(sequence, transitions, transition_duration)
 
 
 def film_sequence(
