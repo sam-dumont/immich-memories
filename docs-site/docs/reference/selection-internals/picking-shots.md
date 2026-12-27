@@ -234,7 +234,7 @@ A video with no camera make in its metadata and a file name no phone, camera, ac
 writes is read as a suspected edited export: an app's render with a speedometer burnt in, a clip from
 an editor, a download. It's demoted, never refused, on every tier. It ranks below every other picture
 of its moment, holds 3.5 s at most, never opens the film, and gives its slot to other footage of the
-story when the duplicate review finds some. `runs why` names the pass. A star clears the suspicion.
+story when the duplicate review finds some. `runs why` names the pass. A star or `generate --include` clears the suspicion.
 A film that promises every year a shot only takes the replacement from the same year. A suspected
 export is never a year's only shot: nothing the app reads tells a recorded video game from a clip a
 relative sent. Any picture of that year that passes the usual checks takes its place, whatever its
