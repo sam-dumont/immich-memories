@@ -4761,3 +4761,134 @@ msgstr "~{amount} over in deze fase"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "‘Doorgestuurde en gedownloade media accepteren’ onder Lengte en beelden houdt ze."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Activiteiten die er al waren: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Map toevoegen"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Trackbestanden toevoegen"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Kan niet worden geopend: controleer de rechten"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Beschadigd of onvolledig"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Verwijderen"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Dit bestand definitief verwijderen?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "{name} verwijderen"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Bestand verwijderd"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Bestand {number} van {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Toegevoegde bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Bestanden die je naar deze map kopieert, worden ook gevonden:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Verwerkte bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Bestanden boven de limiet, niet gelezen: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Overgeslagen bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Nog te lezen bestanden: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"GPX-, TCX- en FIT-bestanden van een horloge, een fietscomputer of een telefoon. Ze blijven "
+"ongewijzigd op je server tot je ze verwijdert."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Virtuele of binnentraining: de plaatsen zijn niet echt"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Daar zitten geen GPX-, TCX- of FIT-bestanden in"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Bevat geen posities met een tijd"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Nog geen trackbestanden."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Geen GPX-, TCX- of FIT-bestand"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Zelfde activiteit als een ander bestand, niet gebruikt"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "De app kan deze map niet helemaal openen. Controleer de eigenaar en de rechten."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Het bestand kon niet worden verwijderd"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "De map is vol"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "De trackbestanden konden niet worden weergegeven."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Het uploaden is mislukt"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Te groot"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Trackbestanden"

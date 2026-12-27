@@ -4732,3 +4732,134 @@ msgstr "v této fázi zbývá asi {amount}"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "„Přijímat přeposlaná a stažená média“ v části Délka a snímky je ponechá."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "Aktivity, které už tu jsou: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "Přidat složku"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "Přidat soubory tras"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "Nelze otevřít: zkontrolujte oprávnění"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "Poškozený nebo neúplný"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "Smazat"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "Smazat tento soubor natrvalo?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "Smazat {name}"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "Soubor smazán"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "Soubor {number} z {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "Přidané soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "Najdou se i soubory zkopírované do této složky:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "Zpracované soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "Soubory nad limit, nepřečtené: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "Přeskočené soubory: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "Soubory, které zbývá přečíst: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr ""
+"Soubory GPX, TCX a FIT z hodinek, cyklopočítače nebo telefonu. Zůstávají beze změny na vašem "
+"serveru, dokud je nesmažete."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "Virtuální jízda nebo jízda uvnitř: místa nejsou skutečná"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "Nejsou tam žádné soubory GPX, TCX ani FIT"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "Neobsahuje polohy s časem"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "Zatím žádné soubory tras."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "Není to soubor GPX, TCX ani FIT"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "Stejná aktivita jako v jiném souboru, nepoužívá se"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "Aplikace nemůže otevřít celou tuto složku. Zkontrolujte vlastníka a oprávnění."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "Soubor se nepodařilo smazat"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "Složka je plná"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "Seznam souborů tras se nepodařilo načíst."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "Nahrávání se nezdařilo"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "Příliš velký"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "Soubory tras"

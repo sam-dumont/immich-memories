@@ -4655,3 +4655,132 @@ msgstr "이 단계에 약 {amount} 남음"
 msgid "“Accept forwarded and downloaded media” in Length and pictures keeps them."
 msgstr "'길이와 소재'의 '전달되거나 다운로드된 미디어 허용'을 켜면 남습니다."
 
+#: web/lib/TrackFiles.svelte:102
+#, python-brace-format
+msgid "Activities already there: {count}"
+msgstr "이미 있는 활동: {count}"
+
+#: web/lib/TrackFiles.svelte:132 web/lib/TrackFiles.svelte:134
+msgid "Add a folder"
+msgstr "폴더 추가"
+
+#: web/lib/TrackFiles.svelte:131 web/lib/TrackFiles.svelte:133
+msgid "Add track files"
+msgstr "트랙 파일 추가"
+
+#: web/lib/TrackFiles.svelte:20
+msgid "Can't be opened: check its permissions"
+msgstr "열 수 없음: 권한을 확인하세요"
+
+#: web/lib/TrackFiles.svelte:17
+msgid "Damaged or incomplete"
+msgstr "손상되었거나 불완전함"
+
+#: web/lib/TrackFiles.svelte:172 web/lib/TrackFiles.svelte:176
+msgid "Delete"
+msgstr "삭제"
+
+#: web/lib/TrackFiles.svelte:171
+msgid "Delete this file for good?"
+msgstr "이 파일을 완전히 삭제할까요?"
+
+#: web/lib/TrackFiles.svelte:176
+#, python-brace-format
+msgid "Delete {name}"
+msgstr "{name} 삭제"
+
+#: web/lib/TrackFiles.svelte:116
+msgid "File deleted"
+msgstr "파일을 삭제했습니다"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "File {number} of {count}"
+msgstr "파일 {number} / {count}"
+
+#: web/lib/TrackFiles.svelte:101
+#, python-brace-format
+msgid "Files added: {count}"
+msgstr "추가한 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:129
+msgid "Files copied into this folder are found too:"
+msgstr "이 폴더에 복사한 파일도 찾습니다:"
+
+#: web/lib/TrackFiles.svelte:78
+#, python-brace-format
+msgid "Files done: {count}"
+msgstr "처리한 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:155
+#, python-brace-format
+msgid "Files past the limit, not read: {count}"
+msgstr "한도를 넘어 읽지 않은 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:103
+#, python-brace-format
+msgid "Files skipped: {count}"
+msgstr "건너뛴 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:154
+#, python-brace-format
+msgid "Files still to be read: {count}"
+msgstr "아직 읽지 않은 파일: {count}"
+
+#: web/lib/TrackFiles.svelte:128
+msgid ""
+"GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
+"unchanged, until you delete them."
+msgstr "시계, 자전거 컴퓨터 또는 휴대전화의 GPX, TCX, FIT 파일입니다. 삭제할 때까지 변경 없이 서버에 남습니다."
+
+#: web/lib/TrackFiles.svelte:19
+msgid "Indoor or virtual ride: its places are not real"
+msgstr "실내 또는 가상 라이딩: 실제 장소가 아님"
+
+#: web/lib/TrackFiles.svelte:104
+msgid "No GPX, TCX or FIT files in there"
+msgstr "거기에는 GPX, TCX, FIT 파일이 없습니다"
+
+#: web/lib/TrackFiles.svelte:18
+msgid "No positions with a time in it"
+msgstr "시간이 있는 위치가 없음"
+
+#: web/lib/TrackFiles.svelte:182
+msgid "No track files yet."
+msgstr "아직 트랙 파일이 없습니다."
+
+#: web/lib/TrackFiles.svelte:15
+msgid "Not a GPX, TCX or FIT file"
+msgstr "GPX, TCX 또는 FIT 파일이 아님"
+
+#: web/lib/TrackFiles.svelte:166
+msgid "Same activity as another file, not used"
+msgstr "다른 파일과 같은 활동이라 사용하지 않음"
+
+#: web/lib/TrackFiles.svelte:22
+msgid "The app can't open all of this folder. Check who owns it and its permissions."
+msgstr "이 폴더의 일부를 열 수 없습니다. 소유자와 권한을 확인하세요."
+
+#: web/lib/TrackFiles.svelte:117
+msgid "The file could not be deleted"
+msgstr "파일을 삭제하지 못했습니다"
+
+#: web/lib/TrackFiles.svelte:21
+msgid "The folder is full"
+msgstr "폴더가 가득 찼습니다"
+
+#: web/lib/TrackFiles.svelte:151
+msgid "The track files could not be listed."
+msgstr "트랙 파일 목록을 표시하지 못했습니다."
+
+#: web/lib/TrackFiles.svelte:56
+msgid "The upload failed"
+msgstr "업로드하지 못했습니다"
+
+#: web/lib/TrackFiles.svelte:16
+msgid "Too large"
+msgstr "너무 큼"
+
+#: web/lib/TrackFiles.svelte:126 web/lib/TrackFiles.svelte:127
+msgid "Track files"
+msgstr "트랙 파일"
