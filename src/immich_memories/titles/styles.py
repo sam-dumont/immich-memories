@@ -25,6 +25,8 @@ class TitleStyle:
     title_size_ratio: float = 0.14  # Relative to screen height (0.08 - 0.15)
     subtitle_size_ratio: float = 0.75  # Relative to title size
     text_transform: Literal["none", "uppercase", "capitalize"] = "none"
+    # Share of the width kept clear on each side; None for what `safe_zones` asks.
+    side_margin: float | None = None
 
     # Colors
     text_color: str = "#FFFFFF"

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import logging
 import random
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.card_joins import StandingWords
 
 from .cpu_video import create_title_video as create_cpu_title_video
-from .cpu_video import standing_words
+from .cpu_video import in_one_size, standing_words
 from .encoding import (  # noqa: F401
     ORIENTATION_RESOLUTIONS,
     get_resolution_for_orientation,
@@ -392,6 +392,12 @@ class TitleScreenGenerator:
         return CardWords(
             location_name, None, style, location_card_stem(location_name), "location_card"
         )
+
+    def in_one_size(self, cards: Sequence[CardWords]) -> list[CardWords]:
+        """The cards with letters of one size, the one that fits the longest of them."""
+        titles = [(words.title, words.style) for words in cards]
+        styles = in_one_size(titles, self.config.output_resolution)
+        return [replace(card, style=style) for card, style in zip(cards, styles, strict=True)]
 
     def generate_picture_card(
         self, words: CardWords, backdrop: Iterator[np.ndarray]

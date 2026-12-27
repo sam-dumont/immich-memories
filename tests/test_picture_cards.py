@@ -4,16 +4,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from immich_memories.i18n import SUPPORTED_LOCALES
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.picture_cards import PictureCards
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
+from immich_memories.titles.cpu_video import standing_words
 from immich_memories.titles.generator import (
     GeneratedScreen,
     TitleScreenConfig,
     TitleScreenGenerator,
 )
+from immich_memories.titles.renderer_pil import RenderSettings, TitleRenderer
 
 
 class _Generator(TitleScreenGenerator):
@@ -111,3 +115,67 @@ def test_every_card_says_when_it_is_drawn(tmp_path):
     _film(tmp_path, _Backdrops(), progress=lambda share, message: said.append((share, message)))
     assert [share for share, _ in said] == [0.0, 0.5]
     assert len({message for _, message in said}) == 2
+
+
+def _letters(tmp_path, monkeypatch, locale, months, size=(1080, 1920)):
+    """How large the words of each card are drawn, by what they say."""
+    drawn = {}
+
+    def noted(title, subtitle, style, **how):
+        settings = RenderSettings(how["width"], how["height"], animated_background=False)
+        drawn[title] = TitleRenderer(style, settings, heaviest=True).fitted_size(title)
+        return how["output_path"]
+
+    monkeypatch.setattr("immich_memories.titles.generator.create_cpu_title_video", noted)
+    config = TitleScreenConfig(locale=locale, resolution_width=size[0], resolution_height=size[1])
+    cards = PictureCards(TitleScreenGenerator(config, output_dir=tmp_path), _Backdrops())
+    clips = [
+        AssemblyClip(Path(f"{m}.mp4"), 3.0, date=f"2024-{m:02d}-05", asset_id=f"shot{m}")
+        for m in months
+    ]
+    planner = TitleDividerPlanner(cards, TitleScreenSettings(divider_mode="month"))
+    cards.drawn(planner.select_divider_strategy(clips, None, False))
+    return drawn
+
+
+@pytest.mark.parametrize("locale", SUPPORTED_LOCALES)
+def test_all_the_months_of_a_film_have_letters_of_one_size(tmp_path, monkeypatch, locale):
+    every = _letters(tmp_path, monkeypatch, locale, range(1, 13))
+
+    assert len(every) == 11
+    assert len(set(every.values())) == 1
+
+
+def test_the_longest_month_decides_how_large_they_are(tmp_path, monkeypatch):
+    film = _letters(tmp_path, monkeypatch, "fr", (1, 6, 7, 12))
+    alone = _letters(tmp_path, monkeypatch, "fr", (1, 12))
+
+    assert film["Décembre 2024"] == alone["Décembre 2024"]
+    assert film["Juin 2024"] == film["Décembre 2024"]
+
+
+def test_a_film_with_short_months_keeps_them_large(tmp_path, monkeypatch):
+    short = _letters(tmp_path, monkeypatch, "fr", (1, 6, 8))
+    long = _letters(tmp_path, monkeypatch, "fr", (1, 6, 12))
+
+    assert short["Juin 2024"] > long["Juin 2024"]
+
+
+def test_the_longest_month_takes_most_of_an_upright_film(tmp_path, monkeypatch):
+    size = _letters(tmp_path, monkeypatch, "fr", (1, 6, 12))["Décembre 2024"]
+    generator = TitleScreenGenerator(
+        TitleScreenConfig(locale="fr", resolution_width=1080, resolution_height=1920),
+        output_dir=tmp_path,
+    )
+    [december] = generator.in_one_size([generator.month_words(12, 2024, False)])
+    words = standing_words(december.title, None, december.style, (1080, 1920), hdr=False)
+    across = np.flatnonzero((words._plate[..., 3] > 250).any(axis=0))
+
+    assert 0.83 < (across[-1] - across[0]) / 1080 < 0.86
+    assert size == 111
+
+
+def test_a_wide_film_keeps_its_months_as_large_as_the_style_says(tmp_path, monkeypatch):
+    every = _letters(tmp_path, monkeypatch, "fr", range(1, 13), size=(1920, 1080))
+
+    assert set(every.values()) == {108}
