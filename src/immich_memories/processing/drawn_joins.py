@@ -122,21 +122,17 @@ class PlayedJoin:
 
 def played_join(join: DrawnJoin, canvas: Canvas) -> PlayedJoin | None:
     """The join on a film of this shape, or None where it has no place: the cut stays plain."""
-    if join.effect not in _DRAWINGS:
-        return None
     try:
-        options = _options_here(join, canvas)
-        if options is None:
-            return None
-        drawing = _DRAWINGS[join.effect](canvas, options)
-    except (KeyError, TypeError, ValueError):  # WHY: read from a file, which may be damaged
-        logger.warning("A join between two shots could not be read; they cut plainly instead")
+        drawing = _DRAWINGS[join.effect](canvas, _options_here(join, canvas))
+    except Exception:  # WHY: a join is worth no film: read from a file, which may be damaged
+        logger.warning("A join between two shots could not be prepared; they cut plainly instead")
+        logger.debug("A join could not be prepared", exc_info=True)
         return None
     return PlayedJoin(drawing, *join_frames_around(join.effect, canvas.fps), canvas.fps)
 
 
-def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any] | None:
-    """The join's options with its spot on this frame, or None without one."""
+def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any]:
+    """The join's options with its spot on this frame. Raises when the faces leave it none."""
     options = dict(join.options)
     if join.effect not in {COLOUR, INSET}:
         return options
@@ -147,4 +143,6 @@ def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any] | None:
         if join.effect == COLOUR
         else card_spot(*where, side)
     )
-    return None if at is None else options | {"at": at}
+    if at is None:
+        raise ValueError("The faces leave no room for this join")
+    return options | {"at": at}

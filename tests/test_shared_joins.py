@@ -102,12 +102,13 @@ def test_a_film_whose_joins_were_chosen_as_smart_gets_none_drawn():
         (ANY, {"moving": True}, {WHIP, PUNCH}),
         (replace(ANY, faces=None), {}, {WHIP, PUNCH, COLOUR}),
         (replace(ANY, faces=EVERYWHERE), {}, {WHIP, PUNCH, COLOUR}),
+        (replace(ANY, faces=((0.05, 0.0, 0.95, 1.0),)), {}, {WHIP, PUNCH}),
         (DULL, {}, set()),
         (None, {}, set()),
     ],
     ids=[
         "everything fits", "nothing goes on", "too dark for a fast move", "too soft to open",
-        "videos", "faces unknown", "faces everywhere", "nothing fits", "no preview",
+        "videos", "faces unknown", "faces everywhere", "a face that fills it", "nothing fits", "no preview",
     ],
 )  # fmt: skip
 def test_a_join_only_stands_between_shots_that_fit_it(look, shot, kinds):

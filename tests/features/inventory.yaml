@@ -141,6 +141,7 @@ features:
       - tests/integration/features/test_shared_joins.py::test_joins_beside_a_card_a_pair_and_a_video_are_drawn
       - tests/integration/features/test_shared_joins.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
       - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
+      - tests/integration/features/test_shared_joins.py::test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts
       - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
   - id: cut.include-exclude
     promise: "--include keeps a picture in the cut and --exclude leaves one out, whatever the editor would decide."

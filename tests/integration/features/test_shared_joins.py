@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.dynamic.units import JOIN, Unit
-from immich_memories.processing.drawn_joins import DRAWN_JOINS, PUNCH, WHIP
+from immich_memories.processing.drawn_joins import COLOUR, DRAWN_JOINS, INSET, PUNCH, WHIP
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import (
@@ -77,6 +77,28 @@ _NOWHERE = """
 from immich_memories.analysis.dynamic import step
 
 step._MAKERS = ()
+"""
+
+# WHY: no picture of the library is a close-up. This face covers over half of every photo.
+_CLOSE_UPS = """
+from dataclasses import replace
+
+from immich_memories.analysis.dynamic.looks import look_of
+from immich_memories.analysis.runtime import backend
+
+
+def _close_up(preview, _faces, caption):
+    seen = look_of(preview, ((0.05, 0.02, 0.95, 0.98),), caption)
+    return seen and replace(seen, sharpness=200.0)
+
+
+backend.look_of = _close_up
+"""
+# A plan from before the planner asked for a free spot.
+_PLANNED_ALL_THE_SAME = """
+from immich_memories.analysis.dynamic.shared_joins import SharedJoins
+
+SharedJoins._has_room = lambda *_asked: True
 """
 
 # A dive and a swing turn on the cut itself; the other two let the next picture in before it.
@@ -196,6 +218,25 @@ def test_the_app_finds_a_join_by_itself_and_the_film_shows_it(
     )
 
     _assert_every_join_is_drawn(film)
+
+
+@pytest.mark.feature("render.shared-joins")
+def test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts(
+    tmp_path, library, outbound_trap: OutboundTrap
+):
+    asked = (*_YEAR, "--duration", "75")
+    env = outbound_trap.env()
+    planned = make_film(tmp_path / "planned", library, *asked, effects=_CLOSE_UPS, env=env)
+    assert not {unit.effect for unit in planned.plan.units} & {COLOUR, INSET}
+    assert "could not be prepared" not in planned.result.output
+
+    old = _CLOSE_UPS + _PLANNED_ALL_THE_SAME
+    film = make_film(tmp_path / "old", library, *asked, effects=old, env=env)
+    on_faces = [unit for unit in film.plan.units if unit.effect in {COLOUR, INSET}]
+    assert on_faces
+    assert film.result.output.count("could not be prepared") == len(on_faces)
+    seen = _seen(film, on_faces)
+    assert seen and not any(join.drawn for join in seen), seen
 
 
 @pytest.mark.feature("render.shared-joins")
