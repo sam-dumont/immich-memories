@@ -430,6 +430,7 @@ class TestDetectHardwareAcceleration:
                 "immich_memories.processing.hardware_detection._detect_nvidia", return_value=None
             ),
             patch("immich_memories.processing.hardware_detection._detect_apple", return_value=None),
+            patch("immich_memories.processing.hardware_detection._detect_rkmpp", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_qsv", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_vaapi", return_value=None),
         ):
@@ -449,6 +450,7 @@ class TestDetectHardwareAcceleration:
                 return_value=nvidia_caps,
             ),
             patch("immich_memories.processing.hardware_detection._detect_apple", return_value=None),
+            patch("immich_memories.processing.hardware_detection._detect_rkmpp", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_qsv", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_vaapi", return_value=None),
         ):
@@ -665,6 +667,7 @@ class TestAFailedProbeIsRetried:
         with (
             patch("immich_memories.processing.hardware_detection._detect_nvidia", busy_then_free),
             patch("immich_memories.processing.hardware_detection._detect_apple", return_value=None),
+            patch("immich_memories.processing.hardware_detection._detect_rkmpp", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_qsv", return_value=None),
             patch("immich_memories.processing.hardware_detection._detect_vaapi", return_value=None),
         ):

@@ -217,6 +217,20 @@ def _detect_qsv() -> HWAccelCapabilities | None:
     return caps
 
 
+def _detect_rkmpp() -> HWAccelCapabilities | None:
+    """Detect the Rockchip video encoder (Linux on ARM64, FFmpeg built with rkmpp).
+
+    Encode only, and H.264 only: the RK3588 encoder is 8-bit, so an H.265 film, which
+    may be 10-bit HDR, stays on libx265.
+    """
+    if platform.system() != "Linux" or not check_ffmpeg_encoder("h264_rkmpp"):
+        return None
+
+    caps = HWAccelCapabilities(backend=HWAccelBackend.RKMPP, device_name="Rockchip MPP")
+    caps.supports_h264_encode = probe_ffmpeg_encode(["-c:v", "h264_rkmpp"])
+    return caps
+
+
 def _detectors() -> tuple[
     tuple[str, HWAccelBackend, Callable[[], HWAccelCapabilities | None]], ...
 ]:
@@ -228,6 +242,7 @@ def _detectors() -> tuple[
     return (
         ("NVIDIA", HWAccelBackend.NVIDIA, _detect_nvidia),
         ("Apple", HWAccelBackend.APPLE, _detect_apple),
+        ("Rockchip MPP", HWAccelBackend.RKMPP, _detect_rkmpp),
         ("Intel QSV", HWAccelBackend.QSV, _detect_qsv),
         ("VAAPI", HWAccelBackend.VAAPI, _detect_vaapi),
     )

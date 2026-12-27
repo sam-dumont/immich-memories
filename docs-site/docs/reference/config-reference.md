@@ -400,12 +400,12 @@ minutes apart at most), so fifteen shots of the same jump do not become fifteen 
 advanced:
   hardware:
     enabled: true                  # false = CPU encoding, no GPU probing at all
-    backend: "auto"                # auto, none, nvidia, apple, vaapi, qsv
+    backend: "auto"                # auto, none, nvidia, apple, vaapi, qsv, rkmpp
     encoder_preset: "balanced"     # fast, balanced, quality
     gpu_decode: true               # Hardware video decoding
 ```
 
-`auto` detects the backend (NVIDIA NVENC → Apple VideoToolbox → Intel QSV → VAAPI, first hit wins).
+`auto` detects the backend (NVIDIA NVENC → Apple VideoToolbox → Rockchip rkmpp → Intel QSV → VAAPI, first hit wins).
 `hardware.enabled: false` or `hardware.backend: none` forces software rendering. On multi-GPU Linux hosts pick the card with
 `CUDA_VISIBLE_DEVICES` / `NVIDIA_VISIBLE_DEVICES`.
 

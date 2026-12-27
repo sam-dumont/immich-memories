@@ -50,6 +50,7 @@ and changes the speed preset. Output size depends on the pictures, motion and en
 | `h264_vaapi` and `h264_qsv` | QP 20 | QP 22 |
 | `h264_nvenc` | QP 20 | QP 24 |
 | `hevc_nvenc` | QP 18 | QP 20 |
+| `h264_rkmpp` | QP 19 | QP 24 |
 | `hevc_videotoolbox` | `-q:v` 65 | `-q:v` 55 |
 
 Hardware encoding reduces CPU work, but does not promise the same file size as software.

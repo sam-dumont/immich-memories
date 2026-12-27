@@ -8,8 +8,8 @@ calibrated to reproduce *that picture*, not to copy that number.
 
 Each family is pinned by two measured anchors — its setting at the `high` target
 and at the `balanced` target — and interpolated between them. There is
-deliberately no shared offset: the six measured families need their own slopes
-(+1.00, +0.67, +0.33, +0.67, +0.33 and -1.67 per reference CRF step), so any single
+deliberately no shared offset: the seven measured families need their own
+slopes (+1.00, +0.67, +0.33, +0.67, +0.33, +0.83 and -1.67 per reference CRF step), so any single
 constant would silently give each encoder a different picture. That is what the
 previous mapping did, and before it three of the five families got no
 rate-control flag at all and the driver decided.
@@ -72,6 +72,11 @@ _BALANCED_REFERENCE_CRF = 24
 #                  11.7 Mbps, QP 20 -> 0.98933 at 9.2, QP 24 -> 0.98623 at 5.6,
 #                  against libx265 CRF 18 -> 0.98986 at 6.0. QP 18 is the first
 #                  setting past the high target; QP 16 buys +0.0008 for 27% more.
+#   h264_rkmpp     RK3588, `-rc_mode CQP`, on one 38 s 1080x1920 SDR film against a
+#                  near-lossless render of it: QP 18 -> 0.99346, QP 20 -> 0.99192,
+#                  QP 22 -> 0.99021, QP 24 -> 0.98796 at 7.5 Mbps, against libx265
+#                  CRF 18 -> 0.99269 and CRF 24 -> 0.98799 at 2.7. The high anchor
+#                  is read between QP 18 and 20. QP 24 also passed a look by eye.
 #   videotoolbox   Apple Silicon: q 65 -> 0.99060 at 13.2 Mbps, q 55 -> 0.98366
 #                  at 6.5. About 2.9x the bits of libx265 for the same picture,
 #                  the steepest tax of the three, and still worth taking —
@@ -84,6 +89,7 @@ _CALIBRATION: dict[str, tuple[int, int]] = {
     "qsv": (20, 22),
     "nvenc": (20, 24),
     "hevc_nvenc": (18, 20),
+    "rkmpp": (19, 24),
     "videotoolbox": (65, 55),
 }
 
@@ -122,6 +128,8 @@ def quality_args(encoder: str, crf: int) -> list[str]:
         return ["-rc_mode", "CQP", "-qp", str(_calibrated("vaapi", crf))]
     if encoder.endswith("_qsv"):
         return ["-global_quality", str(_calibrated(_DERIVED_FROM_VAAPI, crf))]
+    if encoder.endswith("_rkmpp"):
+        return ["-rc_mode", "CQP", "-qp_init", str(_calibrated("rkmpp", crf))]
     if encoder.endswith("_nvenc"):
         family = "hevc_nvenc" if encoder == "hevc_nvenc" else "nvenc"
         return ["-rc", "constqp", "-qp", str(_calibrated(family, crf))]

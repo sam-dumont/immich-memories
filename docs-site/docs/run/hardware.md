@@ -75,6 +75,7 @@ and one back costs more than the blend itself.
 | NVIDIA on Linux | NVENC | Driver, container toolkit and video capability |
 | Intel integrated GPU | Quick Sync / VA-API | `/dev/dri` plus its render group |
 | AMD on Linux | VA-API | `/dev/dri`, render group and Mesa driver |
+| Rockchip RK3588 | rkmpp (H.264 only) | An FFmpeg built with rkmpp, `/dev/mpp_service` and `/dev/dri` |
 | CPU | libx264 / libx265 | Always the fallback |
 
 Normally leave probing on auto. To force a backend:
@@ -82,13 +83,13 @@ Normally leave probing on auto. To force a backend:
 ```yaml
 advanced:
   hardware:
-    backend: nvidia # auto, none, apple, vaapi or qsv also accepted
+    backend: nvidia # auto, none, apple, vaapi, qsv or rkmpp also accepted
     encoder_preset: balanced
 ```
 
 A pinned backend is the only one probed while it works. If it can't encode here, say Quick Sync
 on an image without its runtime, the film still uses the GPU: the app falls back to the first
-other backend that encodes (NVIDIA, then Apple, then Quick Sync, then VA-API), logs it once, and
+other backend that encodes (NVIDIA, then Apple, then Rockchip, then Quick Sync, then VA-API), logs it once, and
 `preflight` shows a warning naming the pin and the backend in use. It drops to the CPU only when no
 hardware backend works. `preflight`, `immich-memories hardware` and the run record all name the
 backend the film actually uses.

@@ -27,6 +27,7 @@ class HWAccelBackend(StrEnum):
     APPLE = "apple"  # VideoToolbox (Metal)
     VAAPI = "vaapi"  # Video Acceleration API (Linux)
     QSV = "qsv"  # Intel Quick Sync Video
+    RKMPP = "rkmpp"  # Rockchip Media Process Platform (RK3588 and relatives)
 
 
 @dataclass
@@ -414,6 +415,15 @@ def get_ffmpeg_encoder(
         HWAccelBackend.APPLE: ["-allow_sw", "1"],
     }
 
+    # rkmpp has no speed preset to pass, and reads frames from system memory, so it
+    # needs neither a preset flag nor an upload filter.
+    if (
+        capabilities.backend == HWAccelBackend.RKMPP
+        and codec == "h264"
+        and capabilities.supports_h264_encode
+    ):
+        return "h264_rkmpp", []
+
     key = (capabilities.backend, codec)
     entry = _ENCODER_TABLE.get(key)
 
@@ -492,6 +502,7 @@ _FAST_ENCODERS: dict[HWAccelBackend, str] = {
     HWAccelBackend.NVIDIA: "h264_nvenc",
     HWAccelBackend.VAAPI: "h264_vaapi",
     HWAccelBackend.QSV: "h264_qsv",
+    HWAccelBackend.RKMPP: "h264_rkmpp",
 }
 _SOFTWARE_FAST_ARGS = ["-c:v", "libx264", "-preset", "ultrafast", "-crf", str(_FAST_CRF)]
 
