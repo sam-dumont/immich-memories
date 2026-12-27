@@ -32,6 +32,10 @@ Every day here is the picture's own day: its local time, the clock Immich's time
 UTC. A New Year's Eve party in Los Angeles stays in its year. A picture with no local time falls
 back to UTC.
 
+A video that was exported or sent through a messaging app often keeps only UTC, and Immich shows that
+as its local time. Such a video takes the zone of the nearest picture that has one, up to 12 hours
+away (`api/video_clock.py`). With none that close it stays on UTC.
+
 "Away" is more than 10 km from `trips.homebase_latitude` / `homebase_longitude`
 (`places/home_radius.py`). Without a home base nothing is away, so a three-week holiday arrives
 as three weekly stories. Setting it is step one of [Home and people](../../get-started/who-is-who.md).
