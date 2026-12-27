@@ -1,0 +1,151 @@
+"""What one unit must hold on its own: enough time for what it shows, and pictures in their place."""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, time, timedelta
+
+from immich_memories.analysis.clips.budget import MIN_MOTION_SECONDS
+from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.timing import (
+    LEAST_EXTRA_SECONDS,
+    LEAST_MEMBER_SECONDS,
+    ROUNDING,
+)
+from immich_memories.analysis.dynamic.units import RUN, Need, Unit
+from immich_memories.processing.join_policy import parse_taken_at
+
+__all__ = [
+    "check_dates",
+    "check_moments",
+    "check_one_side_of_cards",
+    "need_of",
+    "shot_seconds",
+    "wall_clock",
+    "whole_need",
+]
+
+
+def shot_seconds(unit: Unit, shot: CutShot, shortest_photo: float) -> tuple[float, float]:
+    """How long the unit shows its shot, and the shortest it may be made."""
+    seconds = shot.seconds if unit.seconds is None else unit.seconds
+    speed = 1.0 if unit.speed is None else unit.speed
+    shortest = min(shot.seconds, MIN_MOTION_SECONDS if shot.moving else shortest_photo)
+    if not shortest - ROUNDING <= seconds <= shot.seconds + ROUNDING:
+        raise ValueError("A shot lasts longer than the cut gave it, or too short to see")
+    if not math.isfinite(speed) or speed <= 0 or (speed != 1 and not shot.moving):
+        raise ValueError("Only a moving shot has a speed")
+    if seconds * speed > shot.seconds + ROUNDING:
+        raise ValueError("A shot plays past the part of its source the cut chose")
+    return seconds, shortest
+
+
+def need_of(unit: Unit, beat_seconds: float) -> Need:
+    """What the unit needs with the pictures it has now."""
+    need = next((need for need in unit.needs if need.pictures == len(unit.pictures)), None)
+    if need is None:
+        raise ValueError("The group has no layout for this many pictures")
+    if not (math.isfinite(need.comfortable) and 0 < need.least <= need.comfortable):
+        raise ValueError("The group's length isn't one a film can have")
+    shown = LEAST_MEMBER_SECONDS * len(unit.chosen) + LEAST_EXTRA_SECONDS * len(unit.extra)
+    if need.least * beat_seconds < shown - ROUNDING:
+        raise ValueError("The group goes by too fast for the pictures it shows")
+    return need
+
+
+def whole_need(unit: Unit) -> Need:
+    """The need its moments are counted in: the one for all its pictures, lost ones included."""
+    if not unit.needs:
+        raise ValueError("The group doesn't say how long it needs")
+    return max(unit.needs, key=lambda need: need.pictures)
+
+
+def check_moments(unit: Unit, beat_seconds: float) -> None:
+    """Every moment falls inside the unit, and a chosen picture stays once it is in."""
+    whole = whole_need(unit)
+    end = whole.comfortable if unit.leaves is None else unit.leaves
+    entries = [row.enters for row in unit.pictures if row.enters is not None]
+    if any(not 0 <= at <= whole.comfortable for at in (*entries, end)):
+        raise ValueError("A moment of the group falls outside it")
+    if unit.kind == RUN and entries != sorted(entries):
+        raise ValueError("A run shows its pictures one after the other")
+    beat_at_least = beat_seconds * whole.least / whole.comfortable
+    entering = [row for row in unit.pictures if row.enters is not None]
+    until = [*entries[1:], end] if unit.kind == RUN and entries else [end] * len(entries)
+    for row, start, leaves in zip(entering, entries, until, strict=True):
+        if row.role == "chosen":
+            seen = (leaves - start) * beat_at_least
+            if seen < LEAST_MEMBER_SECONDS - ROUNDING:
+                raise ValueError("A picture the film chose is gone before anyone sees it")
+
+
+def check_one_side_of_cards(cut: SettledCut, start: int, end: int) -> None:
+    """A card inside a group would come after pictures it announces, or go with them."""
+    if any(shot.card for shot in cut.shots[start + 1 : end]):
+        raise ValueError("A group stands on both sides of a card")
+
+
+def wall_clock(taken_at: object) -> datetime | None:
+    """A capture time as its own clock showed it, the one the film's cards and days follow."""
+    parsed = parse_taken_at(taken_at)
+    return None if parsed is None else parsed.replace(tzinfo=None)
+
+
+def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: bool = False) -> None:
+    """The unit's extra pictures were taken where the film is when it shows them.
+
+    The unit holds the shots from `start` up to `end`; with none, it stands before `start`, or
+    right `after` the shot before that. An extra picture without a date can't be placed.
+    """
+    earliest, latest = _span(cut, start, end, after)
+    for row in unit.pictures:
+        if row.role == "chosen":
+            continue
+        taken = wall_clock(row.taken_at)
+        if taken is None:
+            raise ValueError("Nobody knows when an extra picture was taken")
+        if not earliest <= taken <= latest:
+            raise ValueError("An extra picture is from another part of the film")
+
+
+def _span(cut: SettledCut, start: int, end: int, after: bool) -> tuple[datetime, datetime]:
+    """The dates between the film's shot or card before the unit, and the one after it."""
+    shots = cut.shots
+    first, last = (start - 1, start - 1) if after else (start, max(end - 1, start))
+    before = shots[first - 1] if first else None
+    if after:
+        earliest = _taken(shots[first])
+    elif before is None or shots[first].card:
+        earliest = _opens(shots[first])
+    else:
+        earliest = _taken(before)
+    if start == end and not after:
+        return earliest, _taken(shots[start])
+    following = shots[last + 1] if last + 1 < len(shots) else None
+    if following is None:
+        return earliest, datetime.combine(_taken(shots[last]), time.max)
+    if following.card is None:
+        return earliest, _taken(following)
+    # A place card has no date of its own: past the last picture before it, nobody can tell.
+    by_date = following.card.startswith(("month_divider_", "year_divider_"))
+    opens = _opens(following) - timedelta(microseconds=1) if by_date else _taken(shots[last])
+    return earliest, opens
+
+
+def _taken(shot: CutShot) -> datetime:
+    if shot.taken_at is None:
+        raise ValueError("Nobody knows where the film is when the group shows")
+    return shot.taken_at
+
+
+def _opens(shot: CutShot) -> datetime:
+    """When the part of the film that starts with this shot starts: its card's month or year, the
+    first picture of its place, or the film's first day."""
+    taken = _taken(shot)
+    day = datetime.combine(taken, time.min)
+    card = shot.card or ""
+    if card.startswith("month_divider_"):
+        return day.replace(day=1)
+    if card.startswith("year_divider_"):
+        return day.replace(month=1, day=1)
+    return taken if card else day

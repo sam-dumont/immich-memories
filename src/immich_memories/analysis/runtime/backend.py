@@ -19,6 +19,8 @@ from immich_memories.analysis.clips.budget import RESIDUAL_MIN
 from immich_memories.analysis.clips.motion_facts import production_motion_resolver
 from immich_memories.analysis.corpus.collages import preview_collage_check
 from immich_memories.analysis.corpus.trace import Trace
+from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
     StructurePlanningInput,
@@ -59,6 +61,7 @@ from immich_memories.analysis.runtime.ports import (
 )
 from immich_memories.analysis.sources.thumbnail_prefetch import cached_preview_bytes
 from immich_memories.analysis.stories.event_story import PrintedNear
+from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
 )
@@ -217,6 +220,30 @@ class ProductionPostCardBackend:
             )
         return self._ports.structure_planner(source, effects)
 
+    def dynamic_step(self, result: StructurePlanningResult) -> DynamicStep | None:
+        """What plans this film's effects over its settled cut; None with effects off.
+
+        The makers are built and asked first. The film looks for extra pictures only when one
+        of them uses any, and keeps what it found on its plan.
+        """
+        run = self._context
+        film = FilmContext(
+            run.artifact_dir,
+            run.product,
+            run.date_ranges,
+            run.people,
+            result.plan.get("orientation"),
+        )
+        step = self._ports.dynamic_step(self._config, film)
+        in_mind = None if step is None else step.extra_pictures
+        if step is None or in_mind is None or result.look_beside is None:
+            return step
+        with ExitStack() as resources:
+            found = result.look_beside(in_mind, lambda asked: self._effects(asked, resources))
+        result.plan[GROUP_MATERIAL] = found.as_record()
+        result.write(run.artifact_dir)
+        return replace(step, material=found)
+
     def _effects(self, source, resources):
         effects = (
             self._ports.structure_ports_factory(source)
@@ -290,7 +317,9 @@ class ProductionPostCardBackend:
 
     def _apply_runtime_policy(self, source: StructurePlanningInput) -> StructurePlanningInput:
         source = replace(
-            source, audience=self._context.audience, film_screen=self._context.film_screen
+            source,
+            audience=self._context.audience,
+            film_screen=self._context.film_screen,
         )
         if self._context.render_timing is not None:
             if (
@@ -318,7 +347,7 @@ class ProductionPostCardBackend:
         resolve_windows, resolve_speech = production_cut_resolvers(source, resources=resources)
         demanded_previews = (
             DemandedPreviewReader(
-                self._thumbnail_cache, self._fetch_preview, allowed_ids=_moment_members(source)
+                self._thumbnail_cache, self._fetch_preview, allowed_ids=_previewed(source)
             )
             if self.allow_live_motion is not None and self._fetch_preview is not None
             else None
@@ -655,6 +684,13 @@ def _unread_facts(
 
 def _moment_members(source: StructurePlanningInput) -> set[str]:
     return set(chain.from_iterable(source.moment_asset_ids.values()))
+
+
+def _previewed(source: StructurePlanningInput) -> set[str]:
+    """The pictures whose preview this edit may read: those it can choose, and where groups ask
+    for extra pictures, every picture whose facts it holds."""
+    beside = source.annotations if source.extra_pictures is not None else ()
+    return _moment_members(source).union(beside)
 
 
 def _write_visual_requests(artifact_dir: Path, trace: Trace, request_start: int) -> None:

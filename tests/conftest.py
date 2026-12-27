@@ -977,3 +977,9 @@ def _ace_step_host_runs_xl(monkeypatch):
 
     monkeypatch.setattr(ace_step_music_path, "measure_host", lambda: HostMemory(unified_gib=128.0))
     monkeypatch.setattr(ace_step_music_path, "server_model", lambda _url: "acestep-v15-xl-turbo")
+
+
+@pytest.fixture
+def effects_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every config this test makes has effects switched on, whatever the default is."""
+    monkeypatch.setenv("IMMICH_MEMORIES_EFFECTS__ENABLED", "true")

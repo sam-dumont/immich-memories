@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from immich_memories.analysis.selection.story_planner import StorySelection
     from immich_memories.analysis.stories.event_story import PrintedNear
     from immich_memories.analysis.stories.rule_reader import RuleStructureReader
+    from immich_memories.analysis.structure.group_material import GroupMaterial
     from immich_memories.db import Store
     from immich_memories.photos.burst_dedup import BurstDeduplicator
 
@@ -191,6 +192,9 @@ class StructurePlanningInput:
     # moment emptied of every violating candidate pass with nothing selectable, while a
     # freshly captured source still demands every moment hold something.
     allow_empty_moments: bool = False
+    # Set for the look beside a finished film (`StructurePlanningResult.look_beside`): the
+    # pictures its effects have in mind, often none. None while a film is being selected.
+    extra_pictures: tuple[str, ...] | None = None
 
     @property
     def bank_store(self) -> Store:
@@ -299,6 +303,10 @@ class StructurePlannerPorts:
     subject_reading: Callable[[Asset], str] | None = None
 
 
+# Opens the readers an edit uses, for one source.
+OpenPorts = Callable[[StructurePlanningInput], StructurePlannerPorts]
+
+
 @dataclass(frozen=True)
 class StructurePlanningResult:
     plan: dict[str, Any]
@@ -306,6 +314,9 @@ class StructurePlanningResult:
     selection_sheet: str
     summary: dict[str, Any]
     draft: RulesDraft | None = None
+    # Finds what groups can be made of around this finished film. It takes the pictures the
+    # effects have in mind, and what opens the readers again: the film's own are closed by then.
+    look_beside: Callable[[tuple[str, ...], OpenPorts], GroupMaterial] | None = None
 
     def write(self, output: Path) -> None:
         """Keep the same private artifacts for product runs and sealed evaluations."""

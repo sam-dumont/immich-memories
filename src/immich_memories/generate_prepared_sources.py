@@ -95,6 +95,8 @@ _UNREAD_SECTIONS: dict[str, Any] = {
     "triage": True,
     "free_text": True,
     "network": True,
+    # Decides what is added once the shots are prepared.
+    "effects": True,
     # Where the film is written, not what any source looks like.
     "output": {"directory", "min_free_space_gb"},
 }

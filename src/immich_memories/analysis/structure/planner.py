@@ -18,10 +18,8 @@ from functools import partial
 from itertools import chain
 from operator import itemgetter
 
-from immich_memories.analysis.audience.exposure_chains import ExposureChains
 from immich_memories.analysis.audience.review_list import write_for_cut
 from immich_memories.analysis.audience.shareability import FAMILY, SHAREABLE
-from immich_memories.analysis.audience.tiers import audience_check_for
 from immich_memories.analysis.audience.verdicts import (
     AudienceBank,
     AudienceGate,
@@ -30,6 +28,7 @@ from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still
 from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
 from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
+    OpenPorts,
     RulesDraft,
     StructurePlannerPorts,
     StructurePlanningInput,
@@ -43,7 +42,6 @@ from immich_memories.analysis.film.material import (
     build_material,
     hold_the_ends,
     read_wall,
-    refresh_candidates,
 )
 from immich_memories.analysis.llm import metrics as llm_metrics
 from immich_memories.analysis.selection.candidates import story_candidates
@@ -73,7 +71,9 @@ from immich_memories.analysis.stories.rule_quality import rule_representative_ra
 from immich_memories.analysis.stories.rule_reader import NoModelJudge, RuleStructureReader
 from immich_memories.analysis.stories.trips import detect_film_trips
 from immich_memories.analysis.structure.cut_invariants import check_finished_cut
+from immich_memories.analysis.structure.extra_pictures import group_material
 from immich_memories.analysis.structure.family_seat import FilmSeatSource, seat_in_film
+from immich_memories.analysis.structure.film_gate import film_gate
 from immich_memories.analysis.structure.film_summary import summarise_the_film
 from immich_memories.analysis.structure.finishing import (
     EXPORT_NO_VOICE,
@@ -106,6 +106,7 @@ from immich_memories.analysis.structure.framing import (
     evidence_partitions as evidence_partitions_of,
 )
 from immich_memories.analysis.structure.freed_slots import further_frames
+from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.analysis.structure.owner_required import admit_owner_required
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
@@ -325,7 +326,16 @@ def _plan_structure(
     )
     if narrowed.excluded:
         result = with_people_condition_exclusion(result, narrowed.excluded)
-    return result
+    if not finished or not run.carriers:
+        return result
+
+    def look_beside(offered: tuple[str, ...], open_ports: OpenPorts) -> GroupMaterial:
+        asked = replace(source, extra_pictures=offered)
+        # What reads a picture's missing facts belongs to this film, and holds nothing open.
+        opened = replace(open_ports(asked), prepare_candidates=ports.prepare_candidates)
+        return group_material(run.carriers, asked, opened, material, wall.moment_of_asset, library)
+
+    return replace(result, look_beside=look_beside)
 
 
 def _timing_binding(source: StructurePlanningInput, run: PlanRun) -> dict:
@@ -366,30 +376,8 @@ def _select(
             json.dumps(payload, ensure_ascii=False, separators=(",", ":"), default=str),
         )
 
-    audience_tier = source.config.editorial.preparation.tier
-    chains = ExposureChains(source.assets, source.audience_annotations, source.companion_detectors)
-
-    gate = AudienceGate(
-        ports.judge,
-        audience=source.audience,
-        annotations=source.audience_annotations,
-        flag_rows=source.shareability_flags,
-        lines=source.annotations,
-        bank_path=audit_dir / "shareability.private.json",
-        library=library,
-        check_audience=audience_check_for(
-            audience_tier,
-            strict_sharing=source.config.editorial.strict_sharing and source.audience == SHAREABLE,
-            local_reader=ports.laya is not None,
-        ),
-        chains=chains,
-        companion_heads=source.companion_detectors,
-        activity_reader=ports.laya.activity_answers if ports.laya else None,
-        prepare_candidates=partial(refresh_candidates, source, ports, material, chains)
-        if ports.prepare_candidates
-        else None,
-        ocr_text_of=ports.document_ocr_text,
-        protected=source.owner_required_asset_ids,
+    gate = film_gate(
+        source, ports, material, library, bank_path=audit_dir / "shareability.private.json"
     )
     tier, worth_reason, marker = worthiness_gate(
         source,

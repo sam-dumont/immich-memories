@@ -407,6 +407,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
     from immich_memories.preflight_accounts import check_extra_accounts
     from immich_memories.preflight_compute import check_inference_compute, inference_gpu_available
     from immich_memories.preflight_config_keys import check_unknown_config_keys
+    from immich_memories.preflight_effects import check_effects
     from immich_memories.preflight_homebase import check_homebase
     from immich_memories.preflight_immich import check_immich
     from immich_memories.preflight_laya import check_laya
@@ -450,6 +451,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
         *output_directory_rows(config),
         check_notifications(config),
         check_render_worker(config),
+        check_effects(config),
         check_music(config),
         check_hardware(inference_gpu, config.hardware.backend),
         check_inference_compute(config),

@@ -15,7 +15,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from immich_memories.processing.assembly_config import AssemblyClip, AssemblySettings
+from immich_memories.processing.assembly_config import (
+    AssemblyClip,
+    AssemblySettings,
+    TransitionType,
+)
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.film_timeline import FilmTimeline
 from immich_memories.processing.streaming_frame_decoder import ClipGaveNoFrames
@@ -229,6 +233,66 @@ def test_the_run_cut_no_longer_lists_a_dropped_source() -> None:
     assert settings.film_timeline == FilmTimeline(7.5, 3.0, 0.0)
 
 
+def _drawn_unit(tmp_path: Path) -> tuple[AssemblyClip, list[AssemblyClip]]:
+    shots = _clips(tmp_path, "two", "three")
+    path = tmp_path / "wall.mp4"
+    path.write_bytes(b"\x00" * 64)
+    unit = AssemblyClip(
+        path, 5.0, asset_id="two", is_photo=True, cells=tuple(shots), instead=tuple(shots)
+    )
+    return unit, shots
+
+
+def test_a_drawn_unit_without_frames_plays_its_own_shots(tmp_path, caplog) -> None:
+    from immich_memories.generate_render import with_stand_ins, without_undecodable_clips
+
+    engine, settings = _engine(tmp_path, predecided_transitions=["fade", "cut"])
+    settings.film_timeline = FilmTimeline(11.0, 0.0, 0.0)
+    [one] = _clips(tmp_path, "one")
+    [four] = _clips(tmp_path, "four")
+    unit, shots = _drawn_unit(tmp_path)
+    assemble, calls = _dies_once(1)
+
+    # WHY: the engine's retry is under test; the encode itself is not.
+    with (
+        patch(
+            "immich_memories.processing.assembly_engine.streaming_assemble_full",
+            side_effect=assemble,
+        ),
+        caplog.at_level(logging.WARNING),
+    ):
+        engine.assemble_scalable([one, unit, four], tmp_path / "memory.mp4")
+
+    assert calls[1]["clips"] == [one, *shots, four]
+    assert len(calls[1]["transitions"]) == 3
+    assert (calls[1]["transitions"][0], calls[1]["transitions"][-1]) == ("fade", "cut")
+    assert "its shots play plainly" in caplog.text
+    # The run's record lists what played, and no shot counts as dropped.
+    recorded = without_undecodable_clips(with_stand_ins([one, unit, four], settings), settings)
+    assert recorded == [one, *shots, four]
+    assert settings.film_timeline == FilmTimeline(12.0, 0.0, 0.0)
+
+
+def test_a_dead_unit_of_extra_pictures_costs_the_cut_nothing(tmp_path) -> None:
+    from immich_memories.generate_render import with_stand_ins, without_undecodable_clips
+
+    engine, settings = _engine(tmp_path)
+    one, faces, two = _clips(tmp_path, "one", "unit-x", "two")
+    faces.extra = True
+    assemble, calls = _dies_once(1)
+
+    # WHY: the engine's retry is under test; the encode itself is not.
+    with patch(
+        "immich_memories.processing.assembly_engine.streaming_assemble_full",
+        side_effect=assemble,
+    ):
+        engine.assemble_scalable([one, faces, two], tmp_path / "memory.mp4")
+
+    assert calls[1]["clips"] == [one, two]
+    clips = without_undecodable_clips(with_stand_ins([one, faces, two], settings), settings)
+    assert clips == [one, two]
+
+
 @pytest.mark.usefixtures("filter_this_ffmpeg_lacks")
 def test_a_film_with_a_clip_that_gives_no_frame_comes_out_shorter(tmp_path: Path) -> None:
     import json
@@ -260,3 +324,28 @@ def test_a_film_with_a_clip_that_gives_no_frame_comes_out_shorter(tmp_path: Path
     # Two one-second clips, less at most one fade: the broken one is not held for its second.
     assert 1.6 < float(json.loads(probe.stdout)["format"]["duration"]) < 2.2
     assert [clip.asset_id for clip in settings.undecodable_clips] == ["broken"]
+
+
+@pytest.mark.usefixtures("filter_this_ffmpeg_lacks")
+def test_a_film_with_a_broken_drawn_unit_shows_the_shots_it_stood_for(tmp_path: Path) -> None:
+    from immich_memories.processing.probe_cache import ProbeCache
+    from immich_memories.processing.video_assembler import VideoAssembler
+
+    shots = [
+        AssemblyClip(path=_tiny_clip(tmp_path / f"{name}.mp4"), duration=1.0, asset_id=name)
+        for name in ("a", "b", "c")
+    ]
+    broken = _tiny_clip(tmp_path / "broken.mp4")
+    unit = AssemblyClip(broken, 1.0, asset_id="b", instead=tuple(shots[1:]))
+    settings = AssemblySettings(
+        encoding_plan=_h264_plan(),
+        auto_resolution=False,
+        target_resolution=(160, 120),
+        transition=TransitionType.CUT,
+    )
+
+    film = VideoAssembler(settings).assemble([shots[0], unit], tmp_path / "film.mp4")
+
+    assert ProbeCache().get(film).duration_seconds == pytest.approx(3.0, abs=0.2)
+    assert settings.undecodable_clips == []
+    assert list(settings.undrawn) == ["b"]

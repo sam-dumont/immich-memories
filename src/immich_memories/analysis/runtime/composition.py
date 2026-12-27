@@ -18,6 +18,7 @@ from immich_memories.analysis.corpus.admission import (
 )
 from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.corpus.trace import Trace
+from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.judgments.text_artifacts import TextPromptArtifacts
 from immich_memories.analysis.judgments.text_gateway import (
     SyncTextPromptRequester,
@@ -41,9 +42,11 @@ from immich_memories.analysis.runtime.evidence import (
 )
 from immich_memories.analysis.runtime.film_preparation import FilmPreparation
 from immich_memories.analysis.runtime.film_reach import film_reach
+from immich_memories.analysis.runtime.group_counts import count_extra_pictures
 from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
+from immich_memories.analysis.runtime.settled_cut import settled_cut
 from immich_memories.analysis.runtime.source_route import (
     CutSettled,
     EditorialSourcePlan,
@@ -72,6 +75,7 @@ from immich_memories.analysis.stories.rule_episodes import (
     EpisodeReader,
     RuleEpisodeReader,
 )
+from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.api.person_expression import PersonExpression
@@ -291,6 +295,14 @@ def _projected_rendering(
     )
     if on_settled is not None:
         _tell_settled(on_settled, projected.plan, backend._context.artifact_dir)
+    if projected.render_timing:
+        # The cut is settled. What a maker reads of it is made before this line.
+        dynamic = keep_dynamic_plan(
+            lambda: backend.dynamic_step(result),
+            lambda: settled_cut(result.plan["carriers"], projected, config.photos.duration),
+            backend._context.artifact_dir,
+        )
+        count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
 
 
