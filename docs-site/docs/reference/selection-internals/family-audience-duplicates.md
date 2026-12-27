@@ -233,7 +233,9 @@ No tier asks a model to compare two pictures.
    finished-cut's own scene print check below: a frame that would only be removed there is never
    added here either.
 4. **Over the finished cut** (`review_cut_by_cached_hashes`):
-   - a preview hash within 6 bits, inside the same story or the same day;
+   - a preview hash within 6 bits, inside the same story or the same day. More than 10 minutes apart
+     the scene print below has to agree too, at a cosine of 0.90: the hash is only light and dark, and two different
+     views under one grey sky share it. Without a scene print the hash decides alone;
    - a scene print (the pooled DINOv2 vector of the preview, banked in `scene-prints.sqlite`) at a
      cosine of 0.65 or more, within 14 days, across stories. That catches the same trail at dusk
      shot twice from different spots, which produces different hashes. On one day it only counts inside
