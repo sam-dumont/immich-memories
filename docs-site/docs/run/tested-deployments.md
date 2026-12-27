@@ -28,19 +28,19 @@ updates in place rather than piling up history.
 
 | Platform | Install method | Release verified | Hardware | Tier reached | Status | Notes |
 |---|---|---|---|---|---|---|
-| Linux x86-64 | [Basic Compose](./docker.md) | v1.0.0-rc.8 candidate | Intel Xeon E3-1240 v6, Docker-in-Docker, 4 GiB app limit | Basic | Verified candidate | Fresh app volume, supplied image archive; album and month films, software H.264; recovered from a 15-second connection outage; [transcript][candidate-runs] |
-| Synology | [SSH + Compose](reference/synology-operations.md#sshcompose-installation-from-published-files) | v1.0.0-rc.8 candidate | DS423+, Intel J4125, 4 GiB app limit, software H.264 | Basic | Verified candidate | Fresh app volume, supplied image archive; authenticated UI album and CLI month films; restart and download checks; [transcript][candidate-runs] |
+| Linux x86-64 | [Basic Compose](./docker.md) | v1.0.0-rc.8 candidate; render only on v1.2.0-rc.5 | Intel Xeon E3-1240 v6, Docker-in-Docker, 4 GiB app limit | Basic | Verified candidate | Fresh app volume, supplied image archive; album and month films, software H.264; recovered from a 15-second connection outage; [transcript][candidate-runs]. On v1.2.0-rc.5 the app image rendered a [finished cut](#the-same-film-on-five-machines) in software, in a Kubernetes pod: the Compose install was not repeated |
+| Synology | [SSH + Compose](reference/synology-operations.md#sshcompose-installation-from-published-files) | v1.0.0-rc.8 candidate; render only on v1.2.0-rc.5 | DS423+, Intel J4125, 4 GiB app limit, software H.264 | Basic | Verified candidate | Fresh app volume, supplied image archive; authenticated UI album and CLI month films; restart and download checks; [transcript][candidate-runs]. On v1.2.0-rc.5 the app image, pinned by digest, rendered a [finished cut](#the-same-film-on-five-machines) on the DS423+: the install steps were not repeated |
 | Synology | [Container Manager GUI](./platforms/synology.md) | n/a | any Synology, software encoding | Basic | Documented, untested | Project and folder dialogs inspected; creating and starting the app through the GUI is untested |
 | Unraid | [GUI template](./platforms/unraid.md) | n/a | any x86-64, software encoding | Basic | Documented, untested | [Report your results](https://github.com/sam-dumont/immich-memories/issues) |
 | TrueNAS | [Custom app](./platforms/truenas.md) | n/a | any x86-64, software encoding | Basic | Documented, untested | [Report your results](https://github.com/sam-dumont/immich-memories/issues) |
 | Linux ARM64 | [Compose](./docker.md) | v1.1.0 | GitHub ARM64 runner, software encoding | Basic | Partial | The published image made a film on native ARM64 through the [Umbrel package][umbrel-run]; the Compose route itself hasn't been run end to end. GPU overlays need CUDA and don't apply here |
 | Umbrel (umbrelOS 2.0.1) | [Community app store package][umbrel-package] | v1.1.0 | GitHub AMD64 and ARM64 runners, software encoding | Basic | Verified first run | Third-party package, maintained by its packager. Fresh umbrelOS host, published image pinned by digest, real Immich server, 30-second film with sound from a 24-photo album; the film and the saved connection survive a stop and start; [CI run][umbrel-run] |
 | Apple Silicon | [Docker Desktop](./offline.md) | v0.103.0 | M-series, software H.264 | Basic | Partial | Isolated runtime, not a public-image pull |
-| Apple Silicon | [Native uv/pip](./uv-pip.md) | v1.0.0-rc.8 candidate | M5 Max, 128 GB; M2 Pro, 16 GB; VideoToolbox | Basic | Verified candidate | Supplied wheel, warm upgrades of isolated installs; album and month films on both Macs; [transcript][candidate-runs] |
+| Apple Silicon | [Native uv/pip](./uv-pip.md) | v1.0.0-rc.8 candidate; render only on v1.2.0-rc.5 | M5 Max, 128 GB; M2 Pro, 16 GB; VideoToolbox | Basic | Verified candidate | Supplied wheel, warm upgrades of isolated installs; album and month films on both Macs; [transcript][candidate-runs]. On v1.2.0-rc.5 the M5 Max rendered a [finished cut](#the-same-film-on-five-machines) from a nightly wheel in a fresh environment; the M2 Pro was not run again |
 | Intel Mac | [Native uv/pip, reduced](./uv-pip.md#intel-mac) | every release and nightly | GitHub macOS 15 Intel runner | Basic | Partial | The wheel installs with `[music,auth]`, starts, and preflight names the reduced install; no film is rendered there |
 | Intel Mac | [Docker Desktop](./docker.md) | n/a | any Intel Mac, CPU rendering (Docker Desktop passes no GPU through) | Basic | Documented, untested | Every feature. [Report your results](https://github.com/sam-dumont/immich-memories/issues) |
 | Kubernetes (RKE2) | [Generated manifests, GPU](./kubernetes.md#generated-tier-setup) | v1.0.0-rc.8 candidate | NVIDIA T1000 8 GB, shared GPU | GPU | Verified candidate | Fresh namespace, app and inference images pinned by digest; GPU inference, NVENC, CUDA titles; album and month films; [transcript][candidate-runs] |
-| Kubernetes | [Independently managed services](reference/kubernetes-operations.md#set-the-preparation-tier) | v1.0.0-rc.8 | NVIDIA T1000 8 GB | Full | Verified upgrade | Published app and CUDA images pinned by digest; automatic film, upload and public delivery link checked. Custom probes needed the [dedicated health endpoints](./maintenance/upgrading.md) |
+| Kubernetes | [Independently managed services](reference/kubernetes-operations.md#set-the-preparation-tier) | v1.0.0-rc.8; warm upgrade and films on v1.2.0-rc.5 | NVIDIA T1000 8 GB | Full | Verified upgrade | Published app and CUDA images pinned by digest; automatic film, upload and public delivery link checked. Custom probes needed the [dedicated health endpoints](./maintenance/upgrading.md). The published images and the Full tier are the v1.0.0-rc.8 result. On v1.2.0-rc.5: a warm upgrade of an existing install on PostgreSQL, store migration included; three films rendered without upload (map tiles, a looping library song, privacy mode); one automatic film chosen, rendered on the T1000 and delivered, 43.8 seconds of film in 3.5 minutes |
 | NAS app | [Standalone Docker GPU worker](../better/gpu-render.md) | n/a | n/a | GPU | Documented, untested | Kubernetes worker route is verified; Docker worker is not |
 | NAS app | [Kubernetes GPU worker](./kubernetes.md) | v0.103.0 | NVIDIA T1000 8 GB | GPU | Partial | Worker routing needed a fix before the film completed |
 | Basic | [Prepared models, blocked internet](./offline.md) | v0.103.0 | Docker and Kubernetes | Basic | Partial | Isolated runtime and full decode passed; release-download path not separately checked |
@@ -58,23 +58,31 @@ The candidate rows cover unpublished artifacts built for acceptance. They do not
 release download or a cold install where a warm upgrade was used. The [published-artifact first
 runs][first-runs] were on v1.0.0-rc.7.
 
+A row that names two releases keeps the status its install earned on the first one. The
+v1.2.0-rc.5 checks ran on a build with the same product code as that candidate (one test file
+differs).
+
 A verified first run covers installation and a playable film through that route. Separate features,
 such as the native macOS scheduler, have their own checks in the linked transcript. Older partial
 rows below a verified route describe different setups, not a lower status for the tested route.
 
 ## The same film on five machines
 
-One month film of 58 seconds, made on each machine with v1.2.0-rc.3: 1080x1920, 60 fps, HEVC 10-bit
-HDR. All five finished it. These runs check the encoder and the film, not the install steps, so the
-rows above keep the release they were installed with.
+One finished cut of 58 seconds and 16 shots, with a stored song, rendered on each machine with
+v1.2.0-rc.5: 1080p, 60 fps, HDR. All five finished it. Choosing the pictures, making the music and
+uploading were not part of these runs, and neither were the install steps, so the rows above keep
+the release they were installed with.
 
 | Machine | Encoder | Time |
 |---|---|---:|
-| Apple Silicon Mac | `hevc_videotoolbox` | 119 s |
-| Render worker on an NVIDIA T1000 | `hevc_nvenc` | 247 s |
-| Intel UHD 770 | `hevc_vaapi` | 382 s |
-| Linux, CPU only | `libx265` | 691 s |
-| NAS with a Celeron J4125, CPU only | `libx265` | 1,683 s, 3.1 GB of memory at its peak |
+| Apple Silicon Mac | `hevc_videotoolbox` | about 100 s |
+| Render worker on an NVIDIA T1000 | `hevc_nvenc` | 217 s |
+| Intel UHD 770 | `hevc_vaapi` | 354 s |
+| Linux, CPU only | `libx265` | 692 s |
+| NAS with a Celeron J4125, CPU only | `libx265` | 1,694 s, 3.2 GB of memory at its peak |
+
+The Linux time is with the machine to itself: sharing it with another heavy job doubled it to
+1,387 s.
 
 Not tested on 1.2.0: a Mac with 16 GB, and films over 10 minutes, apart from one of 10:17.
 
