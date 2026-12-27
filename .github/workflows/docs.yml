@@ -156,11 +156,13 @@ jobs:
           "
 
       # Large static media whose bytes match the stable ref's are linked from the
-      # stable tree, and the assembly drops this track's copy.
-      - name: List media shared with stable
+      # stable tree, and the assembly drops this track's copy. Dev does the same with
+      # the candidate's for media remade since stable.
+      - name: List media shared with other tracks
         if: matrix.track != 'stable'
         env:
           STABLE: ${{ matrix.stable }}
+          DOCS_NEXT_REF: ${{ matrix.next }}
         run: |
           python3 scripts/docs_shared_media.py select --stable-ref "$STABLE" > "$RUNNER_TEMP/shared-media.json" \
             || echo '[]' > "$RUNNER_TEMP/shared-media.json"
@@ -208,7 +210,7 @@ jobs:
       - name: Place each track at its path
         env:
           TRACKS: ${{ needs.plan.outputs.tracks }}
-        # Drops the copies a track shares with stable and prints each track's size.
+        # Drops the copies a track shares with another and prints each track's size.
         # Pages refuses sites over 1 GB; fail here, with headroom, instead.
         run: |
           python3 scripts/docs_shared_media.py assemble --tracks "$TRACKS" \
