@@ -331,6 +331,11 @@ class DepthFill:
             [(_instant(c["taken"]), look(c["asset_id"])) for c in self._host.carriers],
         )
 
+    def _is_own_picture(self, row: dict) -> bool:
+        """A starred picture of an event is its own shot unless the film already shows it."""
+        own = row.get("own_picture")
+        return own is not None and all(c.get("own_picture") != own for c in self._host.carriers)
+
     def _is_distinct_shot(self, s, row: dict, choice: Any) -> bool:
         """Depth only ever adds a frame that is its own shot (#2083): the shared distinct-shot
         rule against every kept frame of the same capture group, and that the final review's
@@ -345,6 +350,7 @@ class DepthFill:
             is_new_shot(row, kept_in_moment)
             or is_own_beat(row, kept_in_moment, self._moment_sequence(s, choice))
             or self._is_event_shot(row)
+            or self._is_own_picture(row)
         ):
             return False
         # The look-alike question stays story-scoped, as it always was: an unchecked
