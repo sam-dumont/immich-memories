@@ -243,6 +243,9 @@ def test_a_scan_that_runs_out_of_time_says_what_waits_and_the_next_goes_on(libra
     assert (len(listing.tracks), listing.waiting) == (2, 2)
     library.scan(until=time.monotonic() - 1)
     assert library.kept.listing().waiting == 2
+    # That scan left its look at the folder under way; until it ends, the next one skips the folder.
+    if (left := looking._LEFT_BEHIND.get(str(mount))) is not None:
+        assert left.done.wait(10)
     library.scan()
     assert (len(library.kept.listing().tracks), len(parsed)) == (4, 4)
 

@@ -63,7 +63,8 @@ def test_a_file_is_added_listed_and_deleted(client, library):
 def test_the_answer_says_no_position(client):
     added = upload(client, gpx(ride(hours=2)))
 
-    assert "-30" not in added.text and "origin" not in client.get("/api/v1/tracks").text
+    # With its dot: the answer names the folder, and pytest numbers those (`pytest-3004`).
+    assert "-30." not in added.text and "origin" not in client.get("/api/v1/tracks").text
 
 
 def test_the_same_activity_in_another_format_is_not_written_again(client, library):
