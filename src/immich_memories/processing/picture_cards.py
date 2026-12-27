@@ -46,6 +46,8 @@ _STAGES = {
     "year_divider": Stage.RENDER_YEAR_CARD,
     "location_card": Stage.RENDER_LOCATION_CARD,
 }
+# Their names are all about as long. One long village name would shrink every other place's.
+_ONE_SIZE = frozenset({"month_divider", "year_divider"})
 # Read back this far for a shot's last picture.
 _LAST_PICTURE_SECONDS = 0.5
 # A picture's white in the copies a card keeps of the shots beside it.
@@ -240,6 +242,10 @@ class PictureCards:
         if not places:
             return drawn
         kind = self._blanks[sequence[places[0]].path].screen_type
+        if kind in _ONE_SIZE:
+            blanks = [sequence[index].path for index in places]
+            alike = self._generator.in_one_size([self._blanks[path] for path in blanks])
+            self._blanks |= zip(blanks, alike, strict=True)
         steps = CardProgress(progress, _STAGES[kind], len(places))
         for number, index in enumerate(places):
             steps.card(number)

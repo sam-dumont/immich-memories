@@ -14,6 +14,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 
@@ -242,6 +243,23 @@ class TitleRenderer:
     # Text Rendering (from TextRenderingMixin)
     # =========================================================================
 
+    def fitted_size(self, title: str) -> int:
+        """How large the title's letters are drawn: the style's size, or what its line fits at."""
+        styled = int(self.settings.height * self.style.title_size_ratio)
+        return int(self._fitted(self._apply_text_transform(title), self._get_font(styled))[0].size)
+
+    def _fitted(self, text: str, font) -> tuple[Any, TextMetrics]:
+        """The font, made smaller until the text stands inside the frame's margins."""
+        share = self.style.side_margin
+        if share is None:
+            share = safe_margin_ratio(self.settings.width, self.settings.height)
+        margin = int(self.settings.width * share)
+        metrics = self._get_text_metrics(text, font)
+        while metrics.width > self.settings.width - 2 * margin and font.size > 20:
+            font = self._get_font(int(font.size * 0.95))
+            metrics = self._get_text_metrics(text, font)
+        return font, metrics
+
     def _render_text_element(
         self,
         frame: Image.Image,
@@ -257,18 +275,7 @@ class TitleRenderer:
         if opacity <= 0:
             return frame
 
-        safe_margin_percent = safe_margin_ratio(self.settings.width, self.settings.height)
-        safe_margin_x = int(self.settings.width * safe_margin_percent)
-        max_text_width = self.settings.width - (2 * safe_margin_x)
-
-        metrics = self._get_text_metrics(text, font)
-
-        current_font = font
-        while metrics.width > max_text_width and current_font.size > 20:
-            new_size = int(current_font.size * 0.95)
-            current_font = self._get_font(new_size)
-            metrics = self._get_text_metrics(text, current_font)
-        font = current_font
+        font, metrics = self._fitted(text, font)
 
         x = (self.settings.width - metrics.width) // 2
         y = self._calculate_y_position(metrics.height, is_title, has_subtitle)
@@ -278,13 +285,7 @@ class TitleRenderer:
 
         scale = animation.get("scale", 1.0)
         if scale != 1.0:
-            scaled_font = self._get_font(int(font.size * scale))
-            font = scaled_font
-            metrics = self._get_text_metrics(text, font)
-            while metrics.width > max_text_width and font.size > 20:
-                new_size = int(font.size * 0.95)
-                font = self._get_font(new_size)
-                metrics = self._get_text_metrics(text, font)
+            font, metrics = self._fitted(text, self._get_font(int(font.size * scale)))
             x = (self.settings.width - metrics.width) // 2
             y = self._calculate_y_position(metrics.height, is_title, has_subtitle)
 

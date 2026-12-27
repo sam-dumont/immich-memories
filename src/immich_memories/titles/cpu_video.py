@@ -6,7 +6,8 @@ import logging
 import math
 import tempfile
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import replace
 from itertools import chain
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -44,6 +45,9 @@ _SHADOW_BLUR, _SHADOW_OPACITY = 0.013, 0.45
 
 # WHY 4:2:0 and not RGB: ten-bit RGB is a format FFmpeg's overlay doesn't have.
 _FILM_LAYOUT = "yuv420p10le"
+# The longest month takes 85% of the width, so the short ones stay large in the same size. On an
+# upright film its last letters can be under the buttons of a social app.
+_ONE_SIZE_MARGIN = 0.07
 _RGB_TO_FILM = "scale=in_range=full:out_color_matrix=bt2020:out_range=tv"
 
 
@@ -122,6 +126,27 @@ def standing_words(
         for whole, own, off in zip(size, plate.size, off_centre, strict=True)
     )
     return StandingWords(np.asarray(plate), (left, top))
+
+
+def in_one_size(cards: Sequence[tuple[str, TitleStyle]], size: tuple[int, int]) -> list[TitleStyle]:
+    """The styles of these titles, with letters small enough for the longest of them.
+
+    What stands under a title keeps the size it had."""
+    settings = RenderSettings(*size, animated_background=False)
+    wide = [(title, replace(style, side_margin=_ONE_SIZE_MARGIN)) for title, style in cards]
+    fitted = min(
+        TitleRenderer(style, settings, heaviest=True).fitted_size(title) for title, style in wide
+    )
+    # Half a pixel up: the renderer rounds the share down again.
+    share = (fitted + 0.5) / size[1]
+    return [
+        replace(
+            style,
+            title_size_ratio=share,
+            subtitle_size_ratio=style.subtitle_size_ratio * style.title_size_ratio / share,
+        )
+        for _, style in wide
+    ]
 
 
 def _moving_input(backdrop: Iterator[np.ndarray], fps: float) -> tuple[list[str], Iterator[bytes]]:

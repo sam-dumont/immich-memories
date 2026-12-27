@@ -654,9 +654,9 @@ features:
     tests:
       - tests/integration/features/test_cards_over_pictures.py::test_month_cards_lie_over_the_pictures_beside_them
       - tests/integration/features/test_cards_over_pictures.py::test_a_face_never_mixes_with_the_next_one
-      - tests/integration/features/test_cards_over_pictures.py::test_a_film_that_cuts_straight_still_goes_softly_into_each_card
+      - tests/integration/features/test_cards_in_straight_films.py::test_a_film_that_cuts_straight_still_goes_softly_into_each_card
       - tests/integration/features/test_cards_over_pictures.py::test_a_photo_makes_one_move_from_its_first_frame_to_its_last_whatever_lies_over_it
-      - tests/integration/features/test_cards_over_pictures.py::test_place_cards_of_a_trip_lie_over_its_pictures
+      - tests/integration/features/test_cards_in_straight_films.py::test_place_cards_of_a_trip_lie_over_its_pictures
   - id: captions.date-place
     promise: "Date and place captions are on by default; --add-date and --add-place turn them off, and place captions show a city only when it changes."
     doc: make/titles-maps-music.md#date-and-place-captions
