@@ -86,6 +86,7 @@ from immich_memories.analysis.structure.finishing import (
     final_duplicate_review,
     frame_quality_of,
     record_slot_repeats,
+    refill_after_the_review,
     replacement_offers,
     resolve_motion_and_timing,
     seat_again_after_review,
@@ -104,6 +105,7 @@ from immich_memories.analysis.structure.framing import (
 from immich_memories.analysis.structure.framing import (
     evidence_partitions as evidence_partitions_of,
 )
+from immich_memories.analysis.structure.freed_slots import further_frames
 from immich_memories.analysis.structure.owner_required import admit_owner_required
 from immich_memories.analysis.structure.people_condition import (
     exclude_people_condition_violators,
@@ -527,6 +529,13 @@ def _select(
         prepare=gates.prepare,
         frame_quality=frame_quality_of(source),
         requested_seconds=source.case.target_seconds,
+    )
+    refill_after_the_review(
+        run,
+        ports,
+        frames_for=further_frames(source.intent, selection, material, wall, partition_of_taken),
+        admits=lambda row, cut: gates.admits(row, cut=cut, tier_of={}) is None,
+        one_event=_event_look(source) is not None,
     )
     run.selection_stages["after_final_duplicate_review"] = len(run.carriers)
     announce_count(len(run.carriers), Stage.CUT_COUNT_DUPLICATES)

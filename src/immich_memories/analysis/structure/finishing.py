@@ -34,7 +34,10 @@ from immich_memories.analysis.film.contract import (
 from immich_memories.analysis.film.intent import voiced_era_of
 from immich_memories.analysis.film.intent_validation import MIN_CARRIERS
 from immich_memories.analysis.film.material import Material, UnitBuilder, Wall
-from immich_memories.analysis.selection.completion import RetainedMotion
+from immich_memories.analysis.selection.completion import (
+    ACCEPTED_SHORTFALL_FRACTION,
+    RetainedMotion,
+)
 from immich_memories.analysis.selection.final_hash_review import (
     Admits,
     Voices,
@@ -46,6 +49,7 @@ from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.analysis.selection.story_time import StoryTime
 from immich_memories.analysis.selection.trim import sole_era_shots, trim_to_timing_budget
 from immich_memories.analysis.structure.carrier_projection import retire_unprojectable
+from immich_memories.analysis.structure.freed_slots import refill_freed_slots
 from immich_memories.analysis.structure.record import shave_content_duration
 from immich_memories.analysis.structure.story_recuts import shorter_cuts
 from immich_memories.analysis.structure.unvouched_filler import (
@@ -413,7 +417,8 @@ def final_duplicate_review(
     voices: Voices | None = None,
 ) -> None:
     """Audit the completed film, including later contributions and the actual
-    resolved render kinds. Nothing may refill a removed duplicate afterward.
+    resolved render kinds. A removed duplicate never comes back; `refill_after_the_review`
+    may give its slot to a frame that shows something new.
 
     A close family member's only shot never leaves: the review keeps it ahead of its
     look-alike. Every refill passes shared candidate admission against the actual cut,
@@ -485,6 +490,54 @@ def final_duplicate_review(
         run.final_duplicates[name] = [
             row for row in run.final_duplicates[name] if row["asset_id"] not in back
         ]
+
+
+def refill_after_the_review(
+    run: PlanRun,
+    ports: StructurePlannerPorts,
+    *,
+    frames_for: Callable[[Mapping[str, Any]], Sequence[dict]],
+    admits: Admits,
+    one_event: bool,
+) -> None:
+    """Offer the slots the review emptied, once, to further frames of the stories that lost
+    them (`structure.freed_slots`). A picture any pass took out stays out, and so does one with
+    no cached preview: nothing could say whether it repeats the film."""
+    gone = {row["asset_id"] for row in run.cut_carriers}
+    removals = {row["asset_id"]: row for row in run.final_duplicates.get("removals", ())}
+    freed = [
+        carrier
+        for carrier in run.cut_carriers
+        if carrier["asset_id"] in removals and "replacement" not in removals[carrier["asset_id"]]
+    ]
+    seated = refill_freed_slots(
+        run.carriers,
+        freed,
+        frames_for=lambda lost: [
+            row
+            for row in frames_for(lost)
+            if row["asset_id"] not in gone and ports.thumbnail_hash(row["asset_id"])
+        ],
+        admits=admits,
+        seconds_of=run.screen.seconds,
+        budget=run.final_content_cap,
+        # As the selection fills it (`story_planner`): an event's film goes up to its length.
+        tolerance=0.0 if one_event else ACCEPTED_SHORTFALL_FRACTION,
+    )
+    if not seated:
+        return
+    run.carriers = sorted([*run.carriers, *seated.values()], key=itemgetter("taken"))
+    _settle_replacements(
+        run,
+        ports,
+        {row["asset_id"]: None for row in seated.values()},
+        stage="final-duplicates",
+        era_of=None,
+    )
+    shown = {carrier["asset_id"] for carrier in run.carriers}
+    for lost, row in seated.items():
+        if row["asset_id"] in shown:
+            removals[lost]["replacement"] = row["asset_id"]
 
 
 EXPORT_REPLACED = (

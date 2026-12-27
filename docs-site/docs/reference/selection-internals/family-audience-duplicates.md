@@ -250,6 +250,11 @@ Photo), then a close family member's only shot, then (between two favourites) th
 faces Immich found and then the sharper, then the earlier one. A moving frame is never a
 repeat of a still. A scene repeat leaves even when no distinct replacement remains and the film
 is short of its requested duration. Its slot goes to an eligible refill when there is one.
+When the review leaves the film more than 15% short of its length, each slot it emptied is offered
+once more, to further frames of the same story (`structure/freed_slots.py`): five minutes from every
+shot, through the same gates, and nothing the review would call a repeat. A film about one event is
+offered them until it reaches its length, since that length counts only shots it can find. A person
+film skips this, since it never shows a second frame of a moment.
 In a film that shows every year, a repeat that is a year's only shot leaves only for another picture
 of that year; without one the film can hold, it stays, starred twin or not. Apart from that, a starred
 twin stays unreplaced only when the film would otherwise hold no shot at all, the only point where it

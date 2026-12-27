@@ -742,6 +742,7 @@ src/immich_memories/
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
 │   │   ├── finishing.py        # The passes a settled cut goes through, and the run they mutate.
 │   │   ├── framing.py          # Decisions the structure planner makes about what the film is of, before and around selection.
+│   │   ├── freed_slots.py      # One more round for the slots the final duplicate review emptied, from the same story
 │   │   ├── owner_required.py   # Admit the pictures the owner ticked after seeing a cut.
 │   │   ├── people_condition.py # Apply the fetch's own people-condition rule once, to the whole pool, before planning.
 │   │   ├── picture_ladders.py  # How much picture depth a playable duration can carry.
