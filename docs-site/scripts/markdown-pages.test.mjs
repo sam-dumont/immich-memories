@@ -26,7 +26,7 @@ function mp4(seconds) {
 }
 
 function render(source, components = siteComponents({siteDir, version: 'development'})) {
-  const {resolveLink, staticUrl} = linkResolver({siteDir, origin, baseUrl: base, routes, docs, sharedMedia: ['img/shared.png'], stableBaseUrl: '/immich-memories/'});
+  const {resolveLink, staticUrl} = linkResolver({siteDir, origin, baseUrl: base, routes, docs, sharedMedia: {'img/shared.png': '/immich-memories/'}});
   return pageMarkdown(source, {
     file: docs[0].file, title: 'On a NAS', htmlUrl: `${origin}${base}docs/run/nas/`, resolveLink, staticUrl,
     readStatic: path => (path.endsWith('.mp4') ? mp4(12) : undefined), components,

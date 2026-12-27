@@ -11,13 +11,14 @@ import {docsTrack, trackPath} from './scripts/docs-track.mjs';
 const docsVersion = resolveDocsVersion();
 
 const track = docsTrack();
-const stableBaseUrl = '/immich-memories/';
-const baseUrl = `${stableBaseUrl}${trackPath(track)}`;
-// Static media with the same bytes as the stable ref's, listed by
-// scripts/docs_shared_media.py; useMediaUrl links those from the stable tree.
-const sharedMedia: string[] = track !== 'stable' && process.env.DOCS_SHARED_MEDIA_FILE
-  ? JSON.parse(readFileSync(process.env.DOCS_SHARED_MEDIA_FILE, 'utf8'))
-  : [];
+const trackBaseUrl = (name: string) => `/immich-memories/${trackPath(name)}`;
+const baseUrl = trackBaseUrl(track);
+// Static media another track serves with the same bytes, listed by
+// scripts/docs_shared_media.py as path and track; useMediaUrl links that copy.
+const sharedMedia: Record<string, string> = track !== 'stable' && process.env.DOCS_SHARED_MEDIA_FILE
+  ? Object.fromEntries(Object.entries<string>(JSON.parse(readFileSync(process.env.DOCS_SHARED_MEDIA_FILE, 'utf8')))
+    .map(([path, holder]) => [path, trackBaseUrl(holder)]))
+  : {};
 
 // The release candidate and development tracks say which docs they are, and link back.
 const trackBanner = {
@@ -28,7 +29,7 @@ const trackBanner = {
 const config: Config = {
   title: 'Immich Memories',
   tagline: productTagline,
-  customFields: {version: docsVersion, sharedMedia, stableBaseUrl},
+  customFields: {version: docsVersion, sharedMedia},
   favicon: 'img/favicon.png',
   trailingSlash: true,
   // Only the canonical root docs belong in search; /next and /dev duplicate them.
