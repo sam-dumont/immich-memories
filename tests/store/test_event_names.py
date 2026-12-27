@@ -6,7 +6,9 @@ reader are the fakes; grouping, reading signs, proof and the store are the produ
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+import logging
+import time
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
@@ -85,6 +87,15 @@ def immich_with(signs: dict[str, str] | None = None, *, version: tuple[int, int]
     return client
 
 
+class _Trickle(httpx.SyncByteStream):
+    """A server that sends a byte now and then, for far longer than a film may wait."""
+
+    def __iter__(self) -> Iterator[bytes]:
+        for _ in range(500):
+            time.sleep(0.02)
+            yield b"."
+
+
 @dataclass
 class Web:
     """A search site and the pages it finds. Counts every question."""
@@ -93,8 +104,12 @@ class Web:
     status: int = 200
     said: str = "Oakford Trail"
     asked: list[str] = field(default_factory=list)
+    # The kind of request whose answer trickles in.
+    slow: str | None = None
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        if request.method == self.slow:
+            return httpx.Response(200, headers={"content-type": "text/html"}, stream=_Trickle())
         if request.method == "POST":
             self.asked.append(request.content.decode())
             return httpx.Response(self.status, text=self._results())
@@ -121,7 +136,9 @@ def web(monkeypatch: pytest.MonkeyPatch) -> Web:
     )
     monkeypatch.setattr("immich_memories.analysis.events.search.is_public", lambda _url: True)
     monkeypatch.setattr(
-        events, "read_page", lambda c, url: events_read_page(c, url, allowed=lambda _u: True)
+        events,
+        "read_page",
+        lambda c, url, **more: events_read_page(c, url, allowed=lambda _u: True, **more),
     )
     # WHY: the reader is a language model; it copies the first result, as asked.
     monkeypatch.setattr(events, "ask_the_reader", lambda *_: '{"events": ["Oakford Trail"]}')
@@ -428,6 +445,91 @@ def test_a_refusal_is_not_nothing_and_stops_every_later_search(store, searching,
     other = START + timedelta(days=40)
     title(store, searching, immich_with(), [picture("other", 0, start=other)])
     assert len(web.asked) == 1
+
+
+# --- a search that brought nothing --------------------------------------------------------
+
+
+@pytest.fixture
+def warned(caplog):
+    """The warnings of the films made so far: what a run's report shows."""
+    caplog.set_level(logging.WARNING, logger=events.__name__)
+    return lambda: [r.getMessage() for r in caplog.records if r.name == events.__name__]
+
+
+@pytest.mark.parametrize("slow", ["POST", "GET"])
+def test_a_server_that_trickles_costs_the_film_its_event_and_little_time(
+    store, searching, web, warned, monkeypatch, slow
+):
+    # WHY: the real minute, and the pause between questions, are too long for a test.
+    monkeypatch.setattr(events, "_LOOKUP_SECONDS", 0.5)
+    monkeypatch.setattr(events, "_ANSWER_SECONDS", 0.2)
+    monkeypatch.setattr("immich_memories.analysis.events.search._SECONDS_BETWEEN", 0.0)
+    web.slow = slow
+    started = time.monotonic()
+
+    assert title(store, searching, banners("race-04", said="TRAIL"), race()) is None
+
+    assert time.monotonic() - started < 5
+    # A page that can't be read is not a search without an answer.
+    assert len(warned()) == (1 if slow == "POST" else 0)
+
+
+@pytest.mark.parametrize(
+    ("why", "said"),
+    [
+        ("no home", "home base"),
+        ("no reader", "language model"),
+        ("refused", "refused"),
+        ("old immich", "text on pictures"),
+    ],
+)
+def test_a_film_says_once_why_its_search_brought_nothing(
+    store, searching, web, warned, monkeypatch, why, said
+):
+    immich = banners("race-04", said="TRAIL")
+    if why == "no home":
+        # WHY: the town's name comes from a service on the internet.
+        monkeypatch.setattr(events, "home_town", lambda _config: None)
+    elif why == "no reader":
+        searching.llm.enabled = False
+    elif why == "refused":
+        web.status = 429
+    else:
+        immich = immich_with(version=(2, 1))
+    next_day = [picture(f"day2-{i}", 1440 + i * 10) for i in range(4)]
+
+    assert title(store, searching, immich, [*race(), *next_day]) is None
+
+    (warning,) = warned()
+    assert said in warning
+    assert "Oakford" not in warning
+    # The next film of these pictures has no event either, and says so too.
+    title(store, searching, immich, [*race(), *next_day])
+    assert len(warned()) == 2
+
+
+@pytest.mark.parametrize("why", ["off", "named by its signs", "cleared by the owner", "not found"])
+def test_a_film_that_misses_no_answer_says_nothing(store, searching, web, warned, why):
+    immich = banners("race-04", said="TRAIL")
+    if why == "off":
+        searching.network.event_search = "off"
+        searching.llm.enabled = False
+    elif why == "named by its signs":
+        searching.llm.enabled = False
+        immich = banners("race-00", "race-04", "race-08")
+    elif why == "cleared by the owner":
+        title(store, searching, immich, race())
+        event = events_by_picture(store, ["race-00"])["race-00"]
+        span = event.starts_at, event.ends_at
+        name_by_owner(store, event, None, [p.id for p in race()], span)
+        searching.llm.enabled = False
+    else:
+        web.pages.clear()
+
+    title(store, searching, immich, race())
+
+    assert warned() == []
 
 
 def test_only_public_facts_are_sent(store, searching, web):

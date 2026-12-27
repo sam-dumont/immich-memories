@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
+import time
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -9,6 +12,7 @@ from pathlib import Path
 import httpx
 import pytest
 
+from immich_memories.analysis.events.film import ask_the_reader
 from immich_memories.analysis.events.finder import Outing, find_event
 from immich_memories.analysis.events.proof import proves
 from immich_memories.analysis.events.recognise import event_title, tidy
@@ -364,6 +368,67 @@ def test_a_page_that_redirects_inside_is_not_followed():
 
     assert page is None
     assert asked == ["https://a.example/"]
+
+
+class _Trickle(httpx.SyncByteStream):
+    """A server that never stops answering, one byte at a time: no single read is ever late."""
+
+    def __init__(self) -> None:
+        self.sent = 0
+
+    def __iter__(self) -> Iterator[bytes]:
+        for self.sent in range(1, 200):
+            time.sleep(0.02)
+            yield b"."
+
+
+def test_a_page_that_trickles_is_given_up_at_its_time():
+    body = _Trickle()
+    web = _web(lambda _r: httpx.Response(200, headers={"content-type": "text/html"}, stream=body))
+
+    page = read_page(
+        web, "https://a.example/", until=time.monotonic() + 0.1, allowed=lambda _url: True
+    )
+
+    assert page is None
+    assert body.sent < 50
+
+
+def test_a_search_that_trickles_is_no_answer_at_its_time():
+    body = _Trickle()
+    web = _web(lambda _r: httpx.Response(200, stream=body))
+
+    with pytest.raises(SearchUnavailable):
+        DuckDuckGo(web, until=time.monotonic() + 0.1).search("anything", "gb-en")
+
+    assert body.sent < 50
+
+
+def test_no_question_is_sent_after_the_time_is_up():
+    asked: list[httpx.Request] = []
+    search = DuckDuckGo(
+        _web(lambda r: asked.append(r) or httpx.Response(200)), until=time.monotonic() - 1
+    )
+
+    with pytest.raises(SearchUnavailable):
+        search.search("anything", "gb-en")
+
+    assert asked == []
+
+
+def test_a_reader_that_never_ends_is_no_answer_at_its_time(monkeypatch):
+    async def never(*_args, **_options) -> str:
+        await asyncio.sleep(30)
+        return "{}"
+
+    # WHY: the reader is a language model on another machine.
+    monkeypatch.setattr("immich_memories.analysis.llm.query.query_llm", never)
+    started = time.monotonic()
+
+    with pytest.raises(SearchUnavailable):
+        ask_the_reader(Config(), "which event?", 0.1)
+
+    assert time.monotonic() - started < 10
 
 
 def test_a_page_is_its_title_and_text():

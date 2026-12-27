@@ -14,7 +14,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from operator import itemgetter
-from typing import TYPE_CHECKING, Any, TypeVar
+from typing import TYPE_CHECKING, Any
 
 import httpx
 from babel.languages import get_official_languages
@@ -63,7 +63,6 @@ if TYPE_CHECKING:
     from immich_memories.db import Store
 
 logger = logging.getLogger(__name__)
-_Answer = TypeVar("_Answer")
 
 # A camera the household uses took pictures on this many different days.
 _HOUSEHOLD_CAMERA_DAYS = 20
@@ -112,12 +111,26 @@ def event_of_film(
     if not is_one_outing(days):
         return None
     around = [a for item in pool if (a := _asset(item)) and a.local_taken_at.date() in days]
+    unasked: list[str] = []
     try:
-        _work_out({a.id: a for a in (*shown, *around)}, config=config, client=client, store=store)
+        _work_out(
+            {a.id: a for a in (*shown, *around)},
+            config=config,
+            client=client,
+            store=store,
+            unasked=unasked,
+        )
     except Exception as error:  # noqa: BLE001 - WHY: a title fact must not fail the whole run
         logger.warning("The film's event was not worked out: %s", type(error).__name__)
         return None
-    return event_in_store({asset.id: asset.local_taken_at.date() for asset in shown}, store)[1]
+    by_owner, title = event_in_store(
+        {asset.id: asset.local_taken_at.date() for asset in shown}, store
+    )
+    if unasked and title is None and not by_owner:
+        # Once a film, and only for one it leaves without a name: the search is on, so its owner
+        # expects one.
+        logger.warning("The event search gave this film no answer: %s", unasked[0])
+    return title
 
 
 def is_one_outing(days: Collection[date]) -> bool:
@@ -143,13 +156,17 @@ def event_in_store(shown: Mapping[str, date], store: Store) -> tuple[bool, str |
     return by_owner, event_title(next(iter(named.values())), {day.year for day in days})
 
 
-def _work_out(assets: Mapping[str, Asset], *, config: Config, client: Any, store: Store) -> None:
+def _work_out(
+    assets: Mapping[str, Asset], *, config: Config, client: Any, store: Store, unasked: list[str]
+) -> None:
+    """Works out the events of these pictures. `unasked` gets why a search that is switched on
+    could not be made or gave no answer."""
     signs = _Signs(client, _household_people(store))
-    lookup = _lookup_for(config, store)
+    lookup = _lookup_for(config, store, unasked)
     point = home_of(config.trips)
     home = _Home(*point, home_town(config) if lookup else None) if point else None
     if lookup and (home is None or home.town is None):
-        logger.info("The event lookup needs a home base Immich can name; no search is made")
+        unasked.append("it needs a home base Immich can name")
         lookup = None
     outings = outings_in(
         assets.values(),
@@ -158,6 +175,8 @@ def _work_out(assets: Mapping[str, Asset], *, config: Config, client: Any, store
     )
     unsettled = [left for outing in outings if (left := _still_open(store, outing, lookup))]
     if not signs.can_be_read:
+        if lookup:
+            unasked.append("this Immich doesn't give the text on pictures")
         return
     groups = [
         _group(outing, signs, home if lookup else None, store)
@@ -415,20 +434,24 @@ def _household_people(store: Store) -> set[str]:
     }
 
 
-def _lookup_for(config: Config, store: Store) -> Lookup | None:
-    """The search and the reader as one question, or None while either is off."""
+def _lookup_for(config: Config, store: Store, unasked: list[str]) -> Lookup | None:
+    """The search and the reader as one question, or None while either is off. `unasked` gets why
+    a question had no answer."""
     provider = config.network.event_search
     if provider == "off":
         return None
     if not (config.llm.enabled and config.llm.model):
-        logger.info("The event lookup needs a language model; no search is made")
+        unasked.append("it needs a language model")
         return None
     asked = 0
     until: float | None = None
 
     def find(outing: Outing) -> Finding | None:
         nonlocal asked, until
-        if asked >= _SEARCHED_A_FILM or not may_search(store, provider, now_db()):
+        if asked >= _SEARCHED_A_FILM:
+            return None
+        if not may_search(store, provider, now_db()):
+            unasked.append("it asks nothing more for now")
             return None
         asked += 1
         until = until or time.monotonic() + _LOOKUP_SECONDS
@@ -436,6 +459,7 @@ def _lookup_for(config: Config, store: Store) -> Lookup | None:
             return _find(outing, config, until)
         except SearchUnavailable as error:
             pause(store, provider, now_db() + error.pause)
+            unasked.append(str(error))
             raise
 
     return Lookup(provider, find)
@@ -445,33 +469,44 @@ def _find(outing: Outing, config: Config, until: float) -> Finding:
     with httpx.Client(timeout=_ANSWER_SECONDS, headers={"User-Agent": USER_AGENT}) as client:
         finding = find_event(
             outing,
-            search=DuckDuckGo(client),
-            read=lambda url: _in_time(until, lambda: read_page(client, url)),
-            ask=lambda prompt: _in_time(until, lambda: ask_the_reader(config, prompt)),
+            search=DuckDuckGo(client, until=until),
+            # One slow page is a page that can't be read; the others may still prove the name.
+            read=lambda url: read_page(client, url, until=_at_most(_ANSWER_SECONDS, until)),
+            ask=lambda prompt: ask_the_reader(config, prompt, _left(until)),
         )
     if finding.name:
         finding.name = tidy(finding.name, outing.towns)
     return finding
 
 
-def _in_time(until: float, act: Callable[[], _Answer]) -> _Answer:
-    if time.monotonic() > until:
+def _at_most(seconds: float, until: float) -> float:
+    """The end of one step of a lookup that ends at `until`."""
+    return time.monotonic() + min(seconds, _left(until))
+
+
+def _left(until: float) -> float:
+    left = until - time.monotonic()
+    if left <= 0:
         raise SearchUnavailable("it took too long")
-    return act()
+    return left
 
 
-def ask_the_reader(config: Config, prompt: str) -> str:
+def ask_the_reader(config: Config, prompt: str, seconds: float) -> str:
+    """The reader's answer, its retries included in `seconds`."""
     from immich_memories.analysis.llm.query import query_llm
 
     try:
         return asyncio.run(
-            query_llm(
-                prompt,
-                config.llm,
-                temperature=0.0,
-                max_tokens=300,
-                timeout_seconds=int(_LOOKUP_SECONDS),
-                response_format={"type": "json_object"},
+            asyncio.wait_for(
+                query_llm(
+                    prompt,
+                    config.llm,
+                    temperature=0.0,
+                    max_tokens=300,
+                    timeout_seconds=int(_LOOKUP_SECONDS),
+                    response_format={"type": "json_object"},
+                ),
+                seconds,
             )
         )
     except Exception as error:  # noqa: BLE001 - WHY: no reader is no answer, whatever broke

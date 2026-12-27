@@ -9,7 +9,7 @@ import json
 import threading
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs
@@ -20,7 +20,7 @@ class EventWeb:
     url: str
     event: str
     page: str
-    # The search site: "answers", "refuses" or is "slow".
+    # The search site: "answers", "refuses", is "slow" or "trickles".
     search: str = "answers"
     questions: list[str] = field(default_factory=list)
 
@@ -40,6 +40,9 @@ def event_web(event: str, page: str) -> Iterator[EventWeb]:
             if web.search == "refuses":
                 self._send("anomaly-modal", "text/html", 202)
                 return
+            if web.search == "trickles":
+                self._trickle()
+                return
             if web.search == "slow":
                 time.sleep(15)
             self._send(
@@ -50,6 +53,16 @@ def event_web(event: str, page: str) -> Iterator[EventWeb]:
 
         def do_GET(self) -> None:  # noqa: N802 -- the name http.server calls
             self._send(f"<html><body><p>{web.page}</p></body></html>", "text/html")
+
+        def _trickle(self) -> None:
+            """A byte now and then for ten minutes: no single read of it is ever late."""
+            self.send_response(200)
+            self.end_headers()
+            with suppress(OSError):  # The client hung up, as it should.
+                for _ in range(1200):
+                    self.wfile.write(b".")
+                    self.wfile.flush()
+                    time.sleep(0.5)
 
         def _send(self, text: str, kind: str, status: int = 200) -> None:
             body = text.encode()
