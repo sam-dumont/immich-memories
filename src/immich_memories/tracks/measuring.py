@@ -8,6 +8,7 @@ on a calmer line, and where the two differ nobody can say which is right.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -81,6 +82,12 @@ def way_of(line: Line, *, walked: bool, total: float | None = None) -> Way:
         not total and missing <= _MISSING and differs <= (_DIFFERS_ON_FOOT if walked else _DIFFERS)
     )
     return Way(metres, Source.LINE if sure else Source.DOUBTFUL)
+
+
+def together(sources: Iterable[Source]) -> Source:
+    """Who says how long several ways are together: the least certain of them."""
+    found = set(sources)
+    return next((each for each in (Source.DOUBTFUL, Source.LINE) if each in found), Source.DEVICE)
 
 
 def _middles(values: Floats) -> Floats:

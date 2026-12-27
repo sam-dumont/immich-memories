@@ -196,6 +196,26 @@ class RunReport:
         return output.getvalue()
 
 
+def _sections_there(
+    diagnostics: dict, privacy: ReportPrivacy, include_flagged_captions: bool
+) -> dict[str, Any]:
+    """The sections that only some runs have; a run without them has no empty ones."""
+    sections: dict[str, Any] = {}
+    # What a music generator was asked for (`audio.music_brief`); absent for library music.
+    if music := diagnostics.get("music"):
+        sections["music"] = music
+    if tracks := diagnostics.get("tracks"):
+        # Counts and reason codes; which files, when and where stay out of the report.
+        sections["tracks"] = tracks
+    if free_text := diagnostics.get("free_text"):
+        from immich_memories.tracking.report_request import request_section
+
+        sections["free_text"] = request_section(
+            free_text, privacy, include_captions=include_flagged_captions
+        )
+    return sections
+
+
 def build_report(
     run: RunMetadata,
     collected: Collector,
@@ -285,13 +305,5 @@ def build_report(
         "logs": collected.logs,
         "log_counts": diagnostics.get("log_counts", {}),
     }
-    # What a music generator was asked for (`audio.music_brief`); absent for library music.
-    if music := diagnostics.get("music"):
-        data["music"] = music
-    if free_text := diagnostics.get("free_text"):
-        from immich_memories.tracking.report_request import request_section
-
-        data["free_text"] = request_section(
-            free_text, privacy, include_captions=include_flagged_captions
-        )
+    data |= _sections_there(diagnostics, privacy, include_flagged_captions)
     return RunReport(privacy.clean(data))

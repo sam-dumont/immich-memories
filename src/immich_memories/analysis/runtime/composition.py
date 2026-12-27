@@ -45,6 +45,7 @@ from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
 from immich_memories.analysis.runtime.source_route import (
+    CutSettled,
     EditorialSourcePlan,
     metadata_demand,
     project_source_rendering,
@@ -254,6 +255,7 @@ def _projected_rendering(
     config: Config,
     backend: ProductionPostCardBackend,
     include_live_photos: bool,
+    on_settled: CutSettled | None = None,
 ) -> EditorialSourcePlan:
     """Re-time the chosen carriers and record the exact intervals the renderer will use."""
     projected = project_source_rendering(
@@ -287,7 +289,16 @@ def _projected_rendering(
             indent=2,
         ),
     )
+    if on_settled is not None:
+        _tell_settled(on_settled, projected.plan, backend._context.artifact_dir)
     return projected
+
+
+def _tell_settled(on_settled: CutSettled, plan: EditorialPlan, folder: Path) -> None:
+    try:
+        on_settled(frozenset(plan.selected_asset_ids), folder)
+    except Exception as error:  # WHY: what is added to a cut never costs the cut itself
+        logger.warning("An addition to the cut failed: %s", type(error).__name__)
 
 
 class RuntimeEditorialPlanner:
@@ -357,6 +368,7 @@ class RuntimeEditorialPlanner:
         include_live_photos: bool = True,
         hdr_only: bool = False,
         on_stage: Callable[[StageUpdate], None] | None = None,
+        on_settled: CutSettled | None = None,
     ) -> EditorialSourcePlan:
         """Keep a durable attempt and isolate artifacts before doing any source work."""
         from immich_memories.operations.editorial_attempt import EditorialAttempt
@@ -401,6 +413,7 @@ class RuntimeEditorialPlanner:
                     include_live_photos=include_live_photos,
                     hdr_only=hdr_only,
                     on_stage=stage,
+                    on_settled=on_settled,
                 )
                 structure = self._backend.last_structure_result
                 drops = admission_drops(trace)
@@ -424,6 +437,7 @@ class RuntimeEditorialPlanner:
         include_live_photos: bool = True,
         hdr_only: bool = False,
         on_stage: Callable[[StageUpdate], None] | None = None,
+        on_settled: CutSettled | None = None,
     ) -> EditorialSourcePlan:
         """Read canonical evidence directly; never fall back to subjective pool analysis."""
         if self._config is None or self._backend is None:
@@ -481,6 +495,7 @@ class RuntimeEditorialPlanner:
                 config=config,
                 backend=backend,
                 include_live_photos=include_live_photos,
+                on_settled=on_settled,
             )
         finally:
             backend.allow_live_motion = previous_live_motion

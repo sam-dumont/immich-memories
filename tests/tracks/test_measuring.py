@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from immich_memories.tracks.line import Line
-from immich_memories.tracks.measuring import Source, way_of
+from immich_memories.tracks.measuring import Source, together, way_of
 from immich_memories.tracks.reading import read_track
 from tests.tracks.synthetic import LAT, LON, METRES_PER_DEGREE, START, Fix, fit, gpx, ride, tcx
 
@@ -82,6 +82,12 @@ def test_a_hole_leaves_the_length_in_doubt_unless_the_device_knows():
 
     assert way_of(line, walked=True).source is Source.DOUBTFUL
     assert way_of(line, walked=True, total=10_900).source is Source.DEVICE
+
+
+def test_ways_together_are_as_certain_as_the_least_certain():
+    assert together([Source.DEVICE, Source.DEVICE]) is Source.DEVICE
+    assert together([Source.DEVICE, Source.LINE]) is Source.LINE
+    assert together([Source.LINE, Source.DOUBTFUL, Source.DEVICE]) is Source.DOUBTFUL
 
 
 @pytest.mark.parametrize("write", [fit, tcx, gpx])

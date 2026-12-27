@@ -112,7 +112,17 @@ def test_every_source_route_keeps_live_motion_in_the_saved_cut(tmp_path, product
         source_pool=pool,
         ports=ports,
     )
-    result = planner.plan_source(pool.selectable, trace=Trace(), include_live_photos=True)
+    settled = []
+
+    def add_to_the_cut(shown, folder):
+        settled.append((shown, folder, (folder / "render-projection.private.json").is_file()))
+        raise OSError("a private path")
+
+    result = planner.plan_source(
+        pool.selectable, trace=Trace(), include_live_photos=True, on_settled=add_to_the_cut
+    )
+    # Told once, with the cut already kept; and its failure costs the cut nothing.
+    assert settled == [(frozenset({still.id}), planner.last_attempt_directory, True)]
     saved = json.loads((planner.last_attempt_directory / "plan.private.json").read_text())
     assert [(row["asset_id"], row["kind"]) for row in saved["carriers"]] == [
         (still.id, "live-motion")
