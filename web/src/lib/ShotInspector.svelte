@@ -102,6 +102,7 @@
 
   <section class="flex flex-col gap-1">
     <h3 class="text-xs font-semibold tracking-wide text-gray-600 uppercase dark:text-gray-400">{t('Why this picture')}</h3>
+    {#if shot.together}<p class="text-sm text-gray-600 dark:text-gray-400">{t('Shown with {count} other pictures', { count: shot.together })}</p>{/if}
     <p>{shot.reason || (added ? t('You added it from the pool.') : t('No reason recorded for this picture.'))}</p>
   </section>
 

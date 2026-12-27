@@ -73,6 +73,12 @@ settings or as `--transition`. That goes for `smart` too: if your config file sa
 Versions before 1.0 wrote every default into `config.yaml`, so that line may be there without you
 having typed it. Delete it to get the straight cuts and the new joins.
 
+### With effects, films can show groups of pictures
+
+Upright films can have walls and mosaics: many pictures on one screen, around a photo of the cut
+([Walls and mosaics](../../make/photos-and-live-photos.md#walls-and-mosaics)). With them, a film can run
+up to 8 % longer. A cut made before the upgrade renders as it did.
+
 ### Titles and cards go through the pictures, not through white
 
 `title_screens.fade_color` is now `blur` by default. With effects on, the title, the month, year and

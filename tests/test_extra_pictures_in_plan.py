@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from immich_memories.analysis.dynamic import step
+from immich_memories.analysis.dynamic.many_pictures import many_pictures
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import Need, Picture, Unit
@@ -23,8 +24,10 @@ from immich_memories.analysis.structure.group_material import (
     GroupMaterial,
 )
 from immich_memories.config.loader import Config
+from immich_memories.processing import memory_budget
 from immich_memories.processing.editorial_timing import build_editorial_timing_policy
 from immich_memories.processing.render_inputs import RENDER_INPUTS_FILE
+from immich_memories.processing.shot_layout import FilmScreen
 from immich_memories.tracking.timing import collecting
 from tests import test_editorial_selected_preparation
 from tests.test_dynamic_film import _library
@@ -152,9 +155,9 @@ class Asking(Grouping):
         yield Unit("run", pictures, "wall", at="after", anchor=before, needs=(Need(1, 4, 6),))
 
 
-def photographs(calls):
+def photographs(calls, *rest):
     """The usual synthetic facts, with every picture read as a photograph."""
-    ports = successful_ports(calls)
+    ports = successful_ports(calls, *rest)
 
     def detectors(**kwargs):
         done = ports.detectors(**kwargs)
@@ -172,7 +175,7 @@ def photographs(calls):
     return replace(ports, detectors=detectors)
 
 
-def made(directory, monkeypatch, tier, *makers):
+def made(directory, monkeypatch, tier, *makers, **context):
     """A film through the whole runtime, and the makers that were built for it."""
     built = []
 
@@ -194,6 +197,7 @@ def made(directory, monkeypatch, tier, *makers):
             render_timing=build_editorial_timing_policy(
                 config=Config(), target_seconds=60, memory_type="monthly_highlights"
             ),
+            **context,
         )  # fmt: skip
     [inputs] = directory.glob(f"artifacts/**/{RENDER_INPUTS_FILE}")
     return inputs.parent, built, collected.diagnostics.get("extra_pictures")
@@ -238,3 +242,25 @@ def test_a_search_that_cannot_start_leaves_the_film_as_it_is(tmp_path, monkeypat
     assert everything(asked) == everything(plain)
     assert read_dynamic_plan(asked) is None
     assert "it is made without them" in caplog.text
+
+
+@pytest.mark.parametrize(("gigabytes", "groups"), [(4, False), (8, True)])
+def test_a_4k_film_plans_its_groups_only_where_there_is_memory_to_draw_them(
+    tmp_path, monkeypatch, gigabytes, groups
+):
+    limits = tmp_path / "cgroup"
+    limits.mkdir()
+    (limits / "memory.max").write_text(str(gigabytes * 2**30))
+    # WHY: the memory limit is the machine's.
+    monkeypatch.setattr(memory_budget, "_CGROUP", limits)
+    monkeypatch.setattr(memory_budget, "_physical_ram", lambda: 64 * 2**30)
+
+    screen = FilmScreen((2160, 3840), "blur")
+    directory, [maker], looked = made(
+        tmp_path, monkeypatch, "gpu", many_pictures, film_screen=screen
+    )
+
+    assert (maker is not None) == groups
+    # Nor does the film look for pictures it has no use for.
+    assert (looked is not None) == groups
+    assert read_dynamic_plan(directory) is not None

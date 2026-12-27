@@ -721,6 +721,28 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_while_it_is_on_screen
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
+  - id: photos.groups
+    promise: "With effects on, a film with enough pictures shows some it left out on a wall or in a mosaic around its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
+    doc: make/photos-and-live-photos.md#walls-and-mosaics
+    tests:
+      - tests/integration/features/test_groups_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
+      - tests/integration/features/test_groups_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
+      - tests/integration/features/test_groups_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between
+      - tests/integration/features/test_groups_in_a_film.py::test_shots_that_share_a_screen_still_do_in_a_film_with_groups
+      - tests/integration/features/test_groups_beside_others.py::test_a_video_plays_on_right_before_a_group
+      - tests/integration/features/test_groups_beside_others.py::test_a_group_plays_right_after_a_trips_card
+      - tests/integration/features/test_groups_beside_others.py::test_the_pictures_of_a_group_come_in_on_the_beat_of_the_song
+      - tests/integration/features/test_groups_left_out.py::test_a_film_has_groups_without_a_graphics_chip_or_a_model_that_answers
+      - tests/integration/features/test_groups_left_out.py::test_pictures_nobody_checked_are_in_no_group
+      - tests/integration/features/test_groups_left_out.py::test_a_group_that_cannot_be_drawn_leaves_its_photos_in_the_film
+      - tests/integration/features/test_groups_in_a_film.py::test_a_joined_cut_is_never_a_groups_own
+      - tests/integration/features/test_groups_in_a_film.py::test_a_saved_film_shows_its_groups_again
+      - tests/integration/features/test_groups_beside_others.py::test_a_replaced_shot_beside_a_group_leaves_the_group_in_the_film
+      - tests/integration/features/test_groups_in_a_film.py::test_a_group_whose_own_photo_was_replaced_gives_way_to_plain_shots
+      - tests/integration/features/test_groups_left_out.py::test_the_chosen_tier_decides_whether_a_heavy_effect_is_in_the_film
+      - tests/integration/features/test_groups_in_a_film.py::test_with_effects_off_every_shot_plays_on_its_own
+      - tests/integration/features/test_groups_left_out.py::test_without_the_memory_for_a_group_the_film_is_made_of_plain_shots
+      - tests/integration/photos/test_group_drawing_real.py::test_a_wall_opens_on_the_films_own_photo_and_a_mosaic_ends_on_it
   - id: photos.edited-version
     promise: "A photo edited in Immich's editor plays in its edited version, and selection judges that version."
     doc: make/photos-and-live-photos.md#ken-burns-and-where-the-pan-lands

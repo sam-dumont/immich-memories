@@ -1206,6 +1206,11 @@
           "taken": {
             "title": "Taken",
             "type": "string"
+          },
+          "together": {
+            "default": 0,
+            "title": "Together",
+            "type": "integer"
           }
         },
         "required": [

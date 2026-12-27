@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:06+0100\n"
+"POT-Creation-Date: 2026-12-27 14:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -250,7 +250,7 @@ msgstr "Erlaubte Hosts"
 msgid "Also show the {count} pictures outside this memory"
 msgstr "Auch die {count} Bilder außerhalb dieser Erinnerung zeigen"
 
-#: web/lib/ShotInspector.svelte:184
+#: web/lib/ShotInspector.svelte:185
 msgid "Alternatives considered"
 msgstr "Berücksichtigte Alternativen"
 
@@ -423,7 +423,7 @@ msgstr "Unschärfe der Bilder"
 msgid "Blurred background"
 msgstr "Unscharfer Hintergrund"
 
-#: web/lib/ShotInspector.svelte:156
+#: web/lib/ShotInspector.svelte:157
 msgid "Browse the whole pool"
 msgstr "Alle verfügbaren Medien ansehen"
 
@@ -488,7 +488,7 @@ msgstr "Anbieter für Bildunterschriften"
 msgid "Caption timeout (seconds)"
 msgstr "Timeout für Bildunterschriften (Sekunden)"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "Captions were read; the rules chose this cut."
 msgstr "Die Beschreibungen wurden gelesen; die Regeln haben diesen Schnitt ausgewählt."
 
@@ -683,7 +683,7 @@ msgstr "Verbinde deinen Immich-Server in den Einstellungen"
 msgid "Connected as: {name}"
 msgstr "Verbunden als: {name}"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Considered by the model"
 msgstr "Vom Modell erwogen"
 
@@ -1065,7 +1065,7 @@ msgstr "Effekte"
 msgid "Elegant minimal"
 msgstr "Elegant und schlicht"
 
-#: web/lib/ShotInspector.svelte:129
+#: web/lib/ShotInspector.svelte:130
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "Wählbar, als diese Aufnahme gewählt wurde. Öffne eines zum Vergleichen."
 
@@ -1481,7 +1481,7 @@ msgstr "Host"
 msgid "How it read your words"
 msgstr "Wie deine Anfrage verstanden wurde"
 
-#: web/lib/ShotInspector.svelte:117
+#: web/lib/ShotInspector.svelte:118
 msgid "How the rules got here"
 msgstr "Wie die Regeln zu dieser Auswahl geführt haben"
 
@@ -1564,7 +1564,7 @@ msgstr "Wichtig"
 msgid "In a folder the app only reads"
 msgstr "In einem Ordner, den die App nur liest"
 
-#: web/lib/ShotInspector.svelte:145
+#: web/lib/ShotInspector.svelte:146
 msgid "In the cut"
 msgstr "Im Schnitt"
 
@@ -1647,12 +1647,12 @@ msgstr "Originalton behalten"
 msgid "Keep the original"
 msgstr "Original behalten"
 
-#: web/lib/ShotInspector.svelte:120
+#: web/lib/ShotInspector.svelte:121
 #, python-brace-format
 msgid "Kept at {stage}"
 msgstr "Behalten bei {stage}"
 
-#: web/lib/ShotInspector.svelte:175
+#: web/lib/ShotInspector.svelte:176
 msgid "Kept because"
 msgstr "Beibehalten, weil"
 
@@ -1694,7 +1694,7 @@ msgstr "Laya-Checkpoint"
 msgid "Laya checkpoint URL"
 msgstr "Laya-Checkpoint-URL"
 
-#: web/lib/reasons.ts:145
+#: web/lib/reasons.ts:146
 #, python-brace-format
 msgid "Left out at {stage}: {reason}"
 msgstr "Ausgeschieden bei {stage}: {reason}"
@@ -1943,7 +1943,7 @@ msgstr "Modellprüfungen nicht angefordert"
 msgid "Model downloads failed to start."
 msgstr "Der Download der Modelle konnte nicht gestartet werden."
 
-#: web/lib/ShotInspector.svelte:161
+#: web/lib/ShotInspector.svelte:162
 msgid "Model polish"
 msgstr "Feinschliff durch das Modell"
 
@@ -1951,7 +1951,7 @@ msgstr "Feinschliff durch das Modell"
 msgid "Model status could not be checked."
 msgstr "Der Modellstatus konnte nicht geprüft werden."
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Model suggestion"
 msgstr "Vorschlag des Modells"
 
@@ -2181,7 +2181,7 @@ msgstr ""
 "Kein Film eines verpassten Monats: kein älterer Monat ohne Film aus diesem oder dem letzten "
 "Jahr hat {count} Bilder"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "No model read this cut: the rules chose every picture."
 msgstr ""
 "Dieser Schnitt wurde ausschließlich nach Auswahlregeln erstellt, ohne Analyse durch ein "
@@ -2223,7 +2223,7 @@ msgstr ""
 msgid "No on this day film: today's film already exists"
 msgstr "Kein Film „An diesem Tag“: der heutige existiert schon"
 
-#: web/lib/ShotInspector.svelte:180
+#: web/lib/ShotInspector.svelte:181
 msgid "No outcome recorded."
 msgstr "Kein Ergebnis aufgezeichnet."
 
@@ -2269,11 +2269,11 @@ msgstr "Keine Bilder entsprechen diesem Filter."
 msgid "No positions with a time in it"
 msgstr "Enthält keine Positionen mit Uhrzeit"
 
-#: web/lib/reasons.ts:148
+#: web/lib/reasons.ts:149
 msgid "No reason recorded"
 msgstr "Kein Grund festgehalten"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "No reason recorded for this picture."
 msgstr "Für dieses Bild wurde kein Grund aufgezeichnet."
 
@@ -2417,7 +2417,7 @@ msgstr "Keine GPX-, TCX- oder FIT-Datei"
 msgid "Not applied to a film you asked for"
 msgstr "Gilt nicht für einen Film, den du angefragt hast"
 
-#: web/lib/reasons.ts:149
+#: web/lib/reasons.ts:150
 msgid "Not in this cut's pool"
 msgstr "Nicht im Material dieses Schnitts"
 
@@ -2551,15 +2551,15 @@ msgstr "Ausrichtung"
 msgid "Other files of pictures already in the pool: {n}"
 msgstr "Weitere Dateien von Bildern, die schon in der Auswahl sind: {n}"
 
-#: web/lib/ShotInspector.svelte:136 web/lib/ShotInspector.svelte:148
+#: web/lib/ShotInspector.svelte:137 web/lib/ShotInspector.svelte:149
 msgid "Other picture of this moment"
 msgstr "Weiteres Bild dieses Moments"
 
-#: web/lib/ShotInspector.svelte:128 web/lib/ShotInspector.svelte:130
+#: web/lib/ShotInspector.svelte:129 web/lib/ShotInspector.svelte:131
 msgid "Other pictures of this moment"
 msgstr "Weitere Bilder dieses Moments"
 
-#: web/lib/reasons.ts:150
+#: web/lib/reasons.ts:151
 msgid "Outcome not recorded for this cut"
 msgstr "Für diesen Schnitt wurde kein Ergebnis festgehalten"
 
@@ -2577,7 +2577,7 @@ msgstr "Außerhalb des Albums, der Bibliothek oder des Orts, die der Film verlan
 msgid "Outside the film’s dates: {n}"
 msgstr "Außerhalb der Daten des Films: {n}"
 
-#: web/lib/reasons.ts:147
+#: web/lib/reasons.ts:148
 #, python-brace-format
 msgid "Outside this memory: kept by {stage}, never offered to the editor"
 msgstr "Außerhalb dieser Erinnerung: bei {stage} behalten, dem Editor nie vorgelegt"
@@ -2599,7 +2599,7 @@ msgstr "Zu entfernende Parameter"
 msgid "Parameters without thinking"
 msgstr "Parameter ohne Denkmodus"
 
-#: web/lib/ShotInspector.svelte:119
+#: web/lib/ShotInspector.svelte:120
 #, python-brace-format
 msgid "Passed {stages}"
 msgstr "Bestanden: {stages}"
@@ -2663,7 +2663,7 @@ msgstr "Nur Fotos"
 msgid "Pick the people"
 msgstr "Personen auswählen"
 
-#: web/lib/ShotInspector.svelte:110
+#: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "Bildbeschreibung"
 
@@ -2877,7 +2877,7 @@ msgstr "Inhalt jedes Videos analysieren"
 msgid "Reading your sentence"
 msgstr "Dein Satz wird gelesen"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Recorded alternative"
 msgstr "Aufgezeichnete Alternative"
 
@@ -3233,6 +3233,16 @@ msgstr "Monatstrenner anzeigen"
 msgid "Show more"
 msgstr "Mehr anzeigen"
 
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Shown with other pictures of the cut at {time}"
+msgstr "Zusammen mit anderen Bildern des Schnitts bei {time} gezeigt"
+
+#: web/lib/ShotInspector.svelte:105
+#, python-brace-format
+msgid "Shown with {count} other pictures"
+msgstr "Zusammen mit {count} anderen Bildern gezeigt"
+
 #: web/lib/JobPanel.svelte:100 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
 #: web/routes/login/+page.svelte:72
 msgid "Sign in"
@@ -3585,7 +3595,7 @@ msgstr "Die letzte Prüfung endete mit einem Fehler. Das Serverprotokoll nennt i
 msgid "The local film was removed: Immich holds it now."
 msgstr "Der lokale Film wurde entfernt: Immich hat ihn jetzt."
 
-#: web/lib/ShotInspector.svelte:165
+#: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
 msgstr "Das Modell hatte zu diesem Bild nichts zu sagen."
 
@@ -3610,7 +3620,7 @@ msgstr "Die Musik wird beim Rendern ausgewählt."
 msgid "The people registry: who is close, their roles, and how they relate."
 msgstr "Das Personenregister: wer nahesteht, welche Rollen sie haben und wie sie zueinander stehen."
 
-#: web/lib/ShotInspector.svelte:169
+#: web/lib/ShotInspector.svelte:170
 msgid "The picture it replaced"
 msgstr "Das ersetzte Bild"
 
@@ -3850,7 +3860,7 @@ msgstr "Einschalten"
 msgid "Turned on. Cut again to use them."
 msgstr "Eingeschaltet. Schneide erneut, um sie zu verwenden."
 
-#: web/lib/reasons.ts:146
+#: web/lib/reasons.ts:147
 #, python-brace-format
 msgid "Undecided at {stage}: {reason}"
 msgstr "Unentschieden bei {stage}: {reason}"
@@ -3941,7 +3951,7 @@ msgstr "Sprachmodell verwenden"
 msgid "Use this folder"
 msgstr "Diesen Ordner verwenden"
 
-#: web/lib/ShotInspector.svelte:153
+#: web/lib/ShotInspector.svelte:154
 msgid "Use this picture instead"
 msgstr "Stattdessen dieses Bild verwenden"
 
@@ -4119,7 +4129,7 @@ msgstr "Warum andere Vorschläge übersprungen wurden"
 msgid "Why the cut is empty"
 msgstr "Warum der Schnitt leer ist"
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Why the model replaced the other picture"
 msgstr "Warum das Modell das andere Bild ersetzt hat"
 
@@ -4176,7 +4186,7 @@ msgstr "Anzahl der Jahre"
 msgid "Yes"
 msgstr "Ja"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "You added it from the pool."
 msgstr "Du hast es aus den verfügbaren Medien hinzugefügt."
 
@@ -4215,11 +4225,11 @@ msgstr "Deine Sitzung ist abgelaufen. Melde dich erneut an, um den Auftragsstatu
 msgid "a guess: the longest span and the most pictures"
 msgstr "eine Vermutung: der längste Zeitraum und die meisten Bilder"
 
-#: web/lib/reasons.ts:154
+#: web/lib/reasons.ts:155
 msgid "a nudity detector flagged it"
 msgstr "ein Nacktheitsdetektor hat es markiert"
 
-#: web/lib/reasons.ts:155
+#: web/lib/reasons.ts:156
 msgid "a nudity detector flagged its motion clip"
 msgstr "ein Nacktheitsdetektor hat den Bewegungsclip markiert"
 
@@ -4250,7 +4260,7 @@ msgstr "Alben umfassen mehr als sechs Monate"
 msgid "all of them together"
 msgstr "alle zusammen"
 
-#: web/lib/reasons.ts:159
+#: web/lib/reasons.ts:160
 msgid "an older reading saw someone uncovered"
 msgstr "eine ältere Auswertung sah jemanden unbekleidet"
 
@@ -4359,19 +4369,19 @@ msgstr "unterbrochen: der Prozess endete, bevor er fertig war"
 msgid "it matches the Immich account name"
 msgstr "passt zum Namen des Immich-Kontos"
 
-#: web/lib/reasons.ts:156
+#: web/lib/reasons.ts:157
 msgid "its caption describes a person wearing only underwear"
 msgstr "seine Beschreibung nennt eine Person nur in Unterwäsche"
 
-#: web/lib/reasons.ts:158
+#: web/lib/reasons.ts:159
 msgid "its caption names a private moment"
 msgstr "seine Beschreibung nennt einen privaten Moment"
 
-#: web/lib/reasons.ts:151
+#: web/lib/reasons.ts:152
 msgid "kept by every pass, not used in the plan"
 msgstr "von jeder Prüfung behalten, im Plan nicht verwendet"
 
-#: web/lib/reasons.ts:152
+#: web/lib/reasons.ts:153
 #, python-brace-format
 msgid "marked never to be used by {source}"
 msgstr "von {source} als „nie verwenden“ markiert"
@@ -4380,7 +4390,7 @@ msgstr "von {source} als „nie verwenden“ markiert"
 msgid "married to"
 msgstr "verheiratet mit"
 
-#: web/lib/reasons.ts:157
+#: web/lib/reasons.ts:158
 msgid "most of the pictures taken around it are flagged for nudity"
 msgstr "die meisten Bilder aus ihrer Umgebung sind wegen Nacktheit markiert"
 
@@ -4481,32 +4491,32 @@ msgstr "Sohn von"
 msgid "starting"
 msgstr "wird gestartet"
 
-#: web/lib/reasons.ts:173
+#: web/lib/reasons.ts:174
 msgid "the cull"
 msgstr "die Auslese"
 
-#: web/lib/reasons.ts:163
+#: web/lib/reasons.ts:164
 msgid "the duplicate review"
 msgstr "die Dublettenprüfung"
 
-#: web/lib/reasons.ts:164
+#: web/lib/reasons.ts:165
 msgid "the edited-export check"
 msgstr "die Prüfung bearbeiteter Exporte"
 
-#: web/lib/reasons.ts:161
+#: web/lib/reasons.ts:162
 msgid "the family-viewing check"
 msgstr "die Familientauglichkeitsprüfung"
 
-#: web/lib/reasons.ts:153
+#: web/lib/reasons.ts:154
 #, python-brace-format
 msgid "the family-viewing check held it ({finding})"
 msgstr "die Familientauglichkeitsprüfung hat es zurückgehalten ({finding})"
 
-#: web/lib/reasons.ts:176
+#: web/lib/reasons.ts:177
 msgid "the final cut"
 msgstr "der finale Schnitt"
 
-#: web/lib/reasons.ts:174
+#: web/lib/reasons.ts:175
 msgid "the first cull"
 msgstr "die erste Auslese"
 
@@ -4514,51 +4524,51 @@ msgstr "die erste Auslese"
 msgid "the library has no albums"
 msgstr "die Bibliothek hat keine Alben"
 
-#: web/lib/reasons.ts:168
+#: web/lib/reasons.ts:169
 msgid "the memory-worthy read"
 msgstr "die Prüfung auf Erinnerungswürdigkeit"
 
-#: web/lib/reasons.ts:167
+#: web/lib/reasons.ts:168
 msgid "the owner's tick"
 msgstr "das Häkchen des Besitzers"
 
-#: web/lib/reasons.ts:166
+#: web/lib/reasons.ts:167
 msgid "the owner's tick, after the family-viewing check"
 msgstr "das Häkchen des Besitzers, nach der Familientauglichkeitsprüfung"
 
-#: web/lib/reasons.ts:170
+#: web/lib/reasons.ts:171
 msgid "the period read"
 msgstr "die Zeitraum-Prüfung"
 
-#: web/lib/reasons.ts:165
+#: web/lib/reasons.ts:166
 msgid "the picture review"
 msgstr "die Bildprüfung"
 
-#: web/lib/reasons.ts:172
+#: web/lib/reasons.ts:173
 msgid "the recurring-activity question"
 msgstr "die Frage nach wiederkehrenden Aktivitäten"
 
-#: web/lib/reasons.ts:162
+#: web/lib/reasons.ts:163
 msgid "the shareability check"
 msgstr "die Teilbarkeitsprüfung"
 
-#: web/lib/reasons.ts:175
+#: web/lib/reasons.ts:176
 msgid "the source check"
 msgstr "die Quellenprüfung"
 
-#: web/lib/reasons.ts:169
+#: web/lib/reasons.ts:170
 msgid "the standing read"
 msgstr "die Prüfung der Bedeutung"
 
-#: web/lib/reasons.ts:171
+#: web/lib/reasons.ts:172
 msgid "the story weighing"
 msgstr "die Gewichtung der Geschichten"
 
-#: web/lib/reasons.ts:178
+#: web/lib/reasons.ts:179
 msgid "the structure pass"
 msgstr "der Strukturdurchlauf"
 
-#: web/lib/reasons.ts:177
+#: web/lib/reasons.ts:178
 msgid "the timing trim"
 msgstr "die Zeitkürzung"
 

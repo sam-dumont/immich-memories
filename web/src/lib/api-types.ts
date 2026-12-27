@@ -2086,6 +2086,11 @@ export interface components {
             story_title: string;
             /** Taken */
             taken: string;
+            /**
+             * Together
+             * @default 0
+             */
+            together: number;
         };
         /** Decision */
         Decision: {

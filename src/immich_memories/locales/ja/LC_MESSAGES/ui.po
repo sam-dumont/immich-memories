@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:06+0100\n"
+"POT-Creation-Date: 2026-12-27 14:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -248,7 +248,7 @@ msgstr "許可するホスト"
 msgid "Also show the {count} pictures outside this memory"
 msgstr "この思い出の対象外の素材 {count} 件も表示"
 
-#: web/lib/ShotInspector.svelte:184
+#: web/lib/ShotInspector.svelte:185
 msgid "Alternatives considered"
 msgstr "検討された代替候補"
 
@@ -417,7 +417,7 @@ msgstr "写真のぼかし"
 msgid "Blurred background"
 msgstr "ぼかした背景"
 
-#: web/lib/ShotInspector.svelte:156
+#: web/lib/ShotInspector.svelte:157
 msgid "Browse the whole pool"
 msgstr "候補の素材をすべて見る"
 
@@ -482,7 +482,7 @@ msgstr "キャプションのプロバイダー"
 msgid "Caption timeout (seconds)"
 msgstr "キャプションのタイムアウト（秒）"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "Captions were read; the rules chose this cut."
 msgstr "説明文を読み取り、ルールに基づいてこのカットを選びました。"
 
@@ -675,7 +675,7 @@ msgstr "設定で Immich サーバーに接続してください"
 msgid "Connected as: {name}"
 msgstr "{name} として接続中"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Considered by the model"
 msgstr "モデルが検討"
 
@@ -1048,7 +1048,7 @@ msgstr "エフェクト"
 msgid "Elegant minimal"
 msgstr "上品でシンプル"
 
-#: web/lib/ShotInspector.svelte:129
+#: web/lib/ShotInspector.svelte:130
 msgid "Eligible when this shot was chosen. Open one to compare."
 msgstr "このショットが選ばれた時点で候補でした。開いて比較できます。"
 
@@ -1454,7 +1454,7 @@ msgstr "ホスト"
 msgid "How it read your words"
 msgstr "リクエストの解釈"
 
-#: web/lib/ShotInspector.svelte:117
+#: web/lib/ShotInspector.svelte:118
 msgid "How the rules got here"
 msgstr "ルールによる選別の流れ"
 
@@ -1535,7 +1535,7 @@ msgstr "重要"
 msgid "In a folder the app only reads"
 msgstr "アプリが読み取るだけのフォルダー内"
 
-#: web/lib/ShotInspector.svelte:145
+#: web/lib/ShotInspector.svelte:146
 msgid "In the cut"
 msgstr "編集に使用"
 
@@ -1618,12 +1618,12 @@ msgstr "元の音声を残す"
 msgid "Keep the original"
 msgstr "元のままにする"
 
-#: web/lib/ShotInspector.svelte:120
+#: web/lib/ShotInspector.svelte:121
 #, python-brace-format
 msgid "Kept at {stage}"
 msgstr "{stage}で残されました"
 
-#: web/lib/ShotInspector.svelte:175
+#: web/lib/ShotInspector.svelte:176
 msgid "Kept because"
 msgstr "残された理由"
 
@@ -1665,7 +1665,7 @@ msgstr "Layaチェックポイント"
 msgid "Laya checkpoint URL"
 msgstr "LayaチェックポイントURL"
 
-#: web/lib/reasons.ts:145
+#: web/lib/reasons.ts:146
 #, python-brace-format
 msgid "Left out at {stage}: {reason}"
 msgstr "{stage}で除外: {reason}"
@@ -1912,7 +1912,7 @@ msgstr "モデルによる確認は要求されていません"
 msgid "Model downloads failed to start."
 msgstr "モデルのダウンロードを開始できませんでした。"
 
-#: web/lib/ShotInspector.svelte:161
+#: web/lib/ShotInspector.svelte:162
 msgid "Model polish"
 msgstr "モデルによる仕上げ"
 
@@ -1920,7 +1920,7 @@ msgstr "モデルによる仕上げ"
 msgid "Model status could not be checked."
 msgstr "モデルの状態を確認できませんでした。"
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Model suggestion"
 msgstr "モデルの提案"
 
@@ -2136,7 +2136,7 @@ msgstr "祝日のムービーなし: {years} 年以上で目立つムービー�
 msgid "No missed month film: no older unfilmed month from this year or last has {count} pictures"
 msgstr "作り忘れた月のムービーなし: 今年と昨年のムービー未作成の過去の月に、素材が {count} 件ある月はありません"
 
-#: web/lib/ShotInspector.svelte:163
+#: web/lib/ShotInspector.svelte:164
 msgid "No model read this cut: the rules chose every picture."
 msgstr "この編集は選別ルールだけで行いました。モデルによる分析はしていません。"
 
@@ -2174,7 +2174,7 @@ msgstr "「この日の思い出」のムービーなし: この月の素材が�
 msgid "No on this day film: today's film already exists"
 msgstr "「この日の思い出」のムービーなし: 今日のムービーはすでにあります"
 
-#: web/lib/ShotInspector.svelte:180
+#: web/lib/ShotInspector.svelte:181
 msgid "No outcome recorded."
 msgstr "結果の記録がありません。"
 
@@ -2218,11 +2218,11 @@ msgstr "このフィルターに一致する素材はありません。"
 msgid "No positions with a time in it"
 msgstr "時刻付きの位置情報がありません"
 
-#: web/lib/reasons.ts:148
+#: web/lib/reasons.ts:149
 msgid "No reason recorded"
 msgstr "理由は記録されていません"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "No reason recorded for this picture."
 msgstr "この素材を選んだ理由の記録がありません。"
 
@@ -2355,7 +2355,7 @@ msgstr "GPX、TCX、FIT ファイルではありません"
 msgid "Not applied to a film you asked for"
 msgstr "リクエストして作るムービーには適用されません"
 
-#: web/lib/reasons.ts:149
+#: web/lib/reasons.ts:150
 msgid "Not in this cut's pool"
 msgstr "このカットの素材にありません"
 
@@ -2487,15 +2487,15 @@ msgstr "向き"
 msgid "Other files of pictures already in the pool: {n}"
 msgstr "すでに選択に含まれている素材の別ファイル: {n}"
 
-#: web/lib/ShotInspector.svelte:136 web/lib/ShotInspector.svelte:148
+#: web/lib/ShotInspector.svelte:137 web/lib/ShotInspector.svelte:149
 msgid "Other picture of this moment"
 msgstr "この瞬間のほかの素材"
 
-#: web/lib/ShotInspector.svelte:128 web/lib/ShotInspector.svelte:130
+#: web/lib/ShotInspector.svelte:129 web/lib/ShotInspector.svelte:131
 msgid "Other pictures of this moment"
 msgstr "この瞬間のほかの素材"
 
-#: web/lib/reasons.ts:150
+#: web/lib/reasons.ts:151
 msgid "Outcome not recorded for this cut"
 msgstr "このカットの結果は記録されていません"
 
@@ -2513,7 +2513,7 @@ msgstr "映画が指定したアルバム・ライブラリ・場所の外: {n}"
 msgid "Outside the film’s dates: {n}"
 msgstr "映画の期間外: {n}"
 
-#: web/lib/reasons.ts:147
+#: web/lib/reasons.ts:148
 #, python-brace-format
 msgid "Outside this memory: kept by {stage}, never offered to the editor"
 msgstr "この思い出の対象外: {stage}では残りましたが、エディターには渡されませんでした"
@@ -2535,7 +2535,7 @@ msgstr "除外するパラメーター"
 msgid "Parameters without thinking"
 msgstr "思考なしのパラメーター"
 
-#: web/lib/ShotInspector.svelte:119
+#: web/lib/ShotInspector.svelte:120
 #, python-brace-format
 msgid "Passed {stages}"
 msgstr "{stages}を通過"
@@ -2599,7 +2599,7 @@ msgstr "写真のみ"
 msgid "Pick the people"
 msgstr "人物を選ぶ"
 
-#: web/lib/ShotInspector.svelte:110
+#: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "写真の説明"
 
@@ -2813,7 +2813,7 @@ msgstr "各動画の内容を解析中"
 msgid "Reading your sentence"
 msgstr "入力した文を読み取り中"
 
-#: web/lib/ShotInspector.svelte:179
+#: web/lib/ShotInspector.svelte:180
 msgid "Recorded alternative"
 msgstr "記録された代替候補"
 
@@ -3167,6 +3167,16 @@ msgstr "月の区切りを表示"
 msgid "Show more"
 msgstr "もっと見る"
 
+#: web/lib/reasons.ts:145
+#, python-brace-format
+msgid "Shown with other pictures of the cut at {time}"
+msgstr "カットの {time} にほかの画像と一緒に表示"
+
+#: web/lib/ShotInspector.svelte:105
+#, python-brace-format
+msgid "Shown with {count} other pictures"
+msgstr "ほかの {count} 枚の画像と一緒に表示"
+
 #: web/lib/JobPanel.svelte:100 web/routes/login/+page.svelte:46 web/routes/login/+page.svelte:58
 #: web/routes/login/+page.svelte:72
 msgid "Sign in"
@@ -3510,7 +3520,7 @@ msgstr "前回の確認はエラーで終了しました。詳細はサーバー
 msgid "The local film was removed: Immich holds it now."
 msgstr "ローカルのフィルムを削除しました。現在は Immich に保存されています。"
 
-#: web/lib/ShotInspector.svelte:165
+#: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
 msgstr "モデルはこの素材について何も記録していません。"
 
@@ -3532,7 +3542,7 @@ msgstr "音楽はムービーのレンダリング時に選ばれます。"
 msgid "The people registry: who is close, their roles, and how they relate."
 msgstr "人物レジストリ: 誰が身近か、その役割、互いの関係。"
 
-#: web/lib/ShotInspector.svelte:169
+#: web/lib/ShotInspector.svelte:170
 msgid "The picture it replaced"
 msgstr "置き換えられた素材"
 
@@ -3766,7 +3776,7 @@ msgstr "オンにする"
 msgid "Turned on. Cut again to use them."
 msgstr "オンにしました。もう一度編集すると使われます。"
 
-#: web/lib/reasons.ts:146
+#: web/lib/reasons.ts:147
 #, python-brace-format
 msgid "Undecided at {stage}: {reason}"
 msgstr "{stage}で未決定: {reason}"
@@ -3853,7 +3863,7 @@ msgstr "言語モデルを使う"
 msgid "Use this folder"
 msgstr "このフォルダーを使う"
 
-#: web/lib/ShotInspector.svelte:153
+#: web/lib/ShotInspector.svelte:154
 msgid "Use this picture instead"
 msgstr "代わりにこの素材を使う"
 
@@ -4025,7 +4035,7 @@ msgstr "ほかの提案が除外された理由"
 msgid "Why the cut is empty"
 msgstr "編集が空になった理由"
 
-#: web/lib/ShotInspector.svelte:172
+#: web/lib/ShotInspector.svelte:173
 msgid "Why the model replaced the other picture"
 msgstr "モデルがもう一方の素材を置き換えた理由"
 
@@ -4082,7 +4092,7 @@ msgstr "対象とする年数"
 msgid "Yes"
 msgstr "はい"
 
-#: web/lib/ShotInspector.svelte:105
+#: web/lib/ShotInspector.svelte:106
 msgid "You added it from the pool."
 msgstr "候補の素材からあなたが追加しました。"
 
@@ -4117,11 +4127,11 @@ msgstr "セッションの有効期限が切れました。ジョブの状態を
 msgid "a guess: the longest span and the most pictures"
 msgstr "推測: 最も長い期間と最も多い素材"
 
-#: web/lib/reasons.ts:154
+#: web/lib/reasons.ts:155
 msgid "a nudity detector flagged it"
 msgstr "ヌード検出器が反応しました"
 
-#: web/lib/reasons.ts:155
+#: web/lib/reasons.ts:156
 msgid "a nudity detector flagged its motion clip"
 msgstr "ヌード検出器がそのモーションクリップに反応しました"
 
@@ -4152,7 +4162,7 @@ msgstr "6 か月を超えるアルバムがあります"
 msgid "all of them together"
 msgstr "全員一緒"
 
-#: web/lib/reasons.ts:159
+#: web/lib/reasons.ts:160
 msgid "an older reading saw someone uncovered"
 msgstr "以前の読み取りで、肌の露出した人が見つかりました"
 
@@ -4259,19 +4269,19 @@ msgstr "中断: 完了前に処理が停止しました"
 msgid "it matches the Immich account name"
 msgstr "Immichのアカウント名と一致"
 
-#: web/lib/reasons.ts:156
+#: web/lib/reasons.ts:157
 msgid "its caption describes a person wearing only underwear"
 msgstr "キャプションに下着姿の人物が書かれています"
 
-#: web/lib/reasons.ts:158
+#: web/lib/reasons.ts:159
 msgid "its caption names a private moment"
 msgstr "キャプションにプライベートな場面が書かれています"
 
-#: web/lib/reasons.ts:151
+#: web/lib/reasons.ts:152
 msgid "kept by every pass, not used in the plan"
 msgstr "すべての工程で残りましたが、プランでは使われませんでした"
 
-#: web/lib/reasons.ts:152
+#: web/lib/reasons.ts:153
 #, python-brace-format
 msgid "marked never to be used by {source}"
 msgstr "{source}により「使用しない」に設定されています"
@@ -4280,7 +4290,7 @@ msgstr "{source}により「使用しない」に設定されています"
 msgid "married to"
 msgstr "次の人と結婚"
 
-#: web/lib/reasons.ts:157
+#: web/lib/reasons.ts:158
 msgid "most of the pictures taken around it are flagged for nudity"
 msgstr "前後に撮られた写真の大半がヌードとして検出されています"
 
@@ -4381,32 +4391,32 @@ msgstr "次の人の息子"
 msgid "starting"
 msgstr "開始中"
 
-#: web/lib/reasons.ts:173
+#: web/lib/reasons.ts:174
 msgid "the cull"
 msgstr "選別"
 
-#: web/lib/reasons.ts:163
+#: web/lib/reasons.ts:164
 msgid "the duplicate review"
 msgstr "重複チェック"
 
-#: web/lib/reasons.ts:164
+#: web/lib/reasons.ts:165
 msgid "the edited-export check"
 msgstr "編集済み書き出しのチェック"
 
-#: web/lib/reasons.ts:161
+#: web/lib/reasons.ts:162
 msgid "the family-viewing check"
 msgstr "家族向け視聴チェック"
 
-#: web/lib/reasons.ts:153
+#: web/lib/reasons.ts:154
 #, python-brace-format
 msgid "the family-viewing check held it ({finding})"
 msgstr "家族向け視聴チェックで保留されました（{finding}）"
 
-#: web/lib/reasons.ts:176
+#: web/lib/reasons.ts:177
 msgid "the final cut"
 msgstr "最終カット"
 
-#: web/lib/reasons.ts:174
+#: web/lib/reasons.ts:175
 msgid "the first cull"
 msgstr "最初の選別"
 
@@ -4414,51 +4424,51 @@ msgstr "最初の選別"
 msgid "the library has no albums"
 msgstr "ライブラリにアルバムがありません"
 
-#: web/lib/reasons.ts:168
+#: web/lib/reasons.ts:169
 msgid "the memory-worthy read"
 msgstr "思い出に値するかの判定"
 
-#: web/lib/reasons.ts:167
+#: web/lib/reasons.ts:168
 msgid "the owner's tick"
 msgstr "オーナーのチェック"
 
-#: web/lib/reasons.ts:166
+#: web/lib/reasons.ts:167
 msgid "the owner's tick, after the family-viewing check"
 msgstr "オーナーのチェック（家族向け視聴チェックの後）"
 
-#: web/lib/reasons.ts:170
+#: web/lib/reasons.ts:171
 msgid "the period read"
 msgstr "期間の判定"
 
-#: web/lib/reasons.ts:165
+#: web/lib/reasons.ts:166
 msgid "the picture review"
 msgstr "写真レビュー"
 
-#: web/lib/reasons.ts:172
+#: web/lib/reasons.ts:173
 msgid "the recurring-activity question"
 msgstr "繰り返し行う活動の判定"
 
-#: web/lib/reasons.ts:162
+#: web/lib/reasons.ts:163
 msgid "the shareability check"
 msgstr "共有できるかのチェック"
 
-#: web/lib/reasons.ts:175
+#: web/lib/reasons.ts:176
 msgid "the source check"
 msgstr "ソースのチェック"
 
-#: web/lib/reasons.ts:169
+#: web/lib/reasons.ts:170
 msgid "the standing read"
 msgstr "重要度の判定"
 
-#: web/lib/reasons.ts:171
+#: web/lib/reasons.ts:172
 msgid "the story weighing"
 msgstr "ストーリーの重み付け"
 
-#: web/lib/reasons.ts:178
+#: web/lib/reasons.ts:179
 msgid "the structure pass"
 msgstr "構成パス"
 
-#: web/lib/reasons.ts:177
+#: web/lib/reasons.ts:178
 msgid "the timing trim"
 msgstr "タイミング調整"
 

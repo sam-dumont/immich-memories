@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from collections.abc import Collection, Iterator
+from collections.abc import Collection, Iterable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -526,7 +526,6 @@ def _stream_render_to_mp4(
         film_transfer=film_transfer,
     )
     plan = color.plan
-    encoder_args = encoder_args_for_plan(plan, frame_size=(target_w, target_h))
     try:
         layers, pix_fmt, vf = _frame_source(img, color, params, (target_w, target_h), scale_mode)
     except RuntimeError as exc:
@@ -539,10 +538,40 @@ def _stream_render_to_mp4(
         )  # fmt: skip
         return
 
-    def _frames() -> Iterator[memoryview]:
-        for frame in move_frames(layers, params):
-            # Each frame is a fresh C-contiguous array the renderer never touches again,
-            # so FFmpeg can read it in place instead of from a copy.
+    encode_rgb_frames(
+        move_frames(layers, params),
+        output_path,
+        plan,
+        pix_fmt=pix_fmt,
+        vf=vf,
+        size=(target_w, target_h),
+        fps=params.fps,
+        seconds=params.duration,
+    )
+
+
+def encode_rgb_frames(
+    frames: Iterable[np.ndarray],
+    output_path: Path,
+    plan: EncodingPlan,
+    *,
+    pix_fmt: str,
+    vf: str,
+    size: tuple[int, int],
+    fps: int,
+    seconds: float,
+    exact: bool = False,
+) -> None:
+    """Encode RGB frames as a photo's clip, silent, as they come: one in memory at a time.
+
+    `exact` says the frames last `seconds` to the frame, so nothing has to end the other early.
+    FFmpeg's way to do that holds back seconds of frames: 0.8 GB more for 12 of them in 4K HDR.
+    """
+
+    def _buffers() -> Iterator[memoryview]:
+        for frame in frames:
+            # Each frame is a C-contiguous array nobody writes to while FFmpeg reads it,
+            # so it goes out in place instead of from a copy.
             yield frame.data
 
     returncode, stderr_text = write_frames_to_ffmpeg(
@@ -556,9 +585,9 @@ def _stream_render_to_mp4(
                     "-pix_fmt",
                     pix_fmt,
                     "-s",
-                    f"{target_w}x{target_h}",
+                    f"{size[0]}x{size[1]}",
                     "-r",
-                    str(params.fps),
+                    str(fps),
                     "-i",
                     "pipe:0",
                     "-f",
@@ -567,21 +596,71 @@ def _stream_render_to_mp4(
                     "anullsrc=r=48000:cl=stereo",
                     "-vf",
                     vf,
-                    *encoder_args,
+                    *encoder_args_for_plan(plan, frame_size=size),
                     "-c:a",
                     "aac",
                     "-b:a",
                     "128k",
                     "-t",
-                    str(params.duration),
-                    "-shortest",
+                    str(seconds),
+                    *([] if exact else ["-shortest"]),
                     str(output_path),
                 ],
                 pixel_format=plan.pixel_format,
             )
         ),
-        _frames(),
+        _buffers(),
     )
 
     if returncode != 0:
         raise RuntimeError(f"Photo FFmpeg encoding failed (exit {returncode}): {stderr_text}")
+
+
+@dataclass(frozen=True)
+class FilmStill:
+    """A whole picture in the film's own colour, upright, and how frames of it are encoded."""
+
+    pixels: np.ndarray
+    plan: EncodingPlan
+    pix_fmt: str
+    vf: str
+
+
+def film_still(
+    raw_path: Path,
+    box: tuple[int, int],
+    work_dir: Path,
+    *,
+    film_transfer: HdrTransfer,
+    encoding_config: Config | None = None,
+    capabilities: HWAccelCapabilities | None = None,
+    output_format: str | None = None,
+) -> FilmStill | None:
+    """The picture decoded to fit ``box`` and converted once, so that pictures of every kind can
+    share a frame. None or OSError when it can't be read, RuntimeError when it can't be
+    converted."""
+    loaded = _prepared_photo_pixels(raw_path, box, work_dir)
+    if loaded is None:
+        return None
+    prepared, img = loaded
+    color = _still_color(
+        gain_map_hdr=prepared.has_gain_map,
+        peak_nits=prepared.peak_nits if prepared.has_gain_map else 203,
+        primaries=prepared.primaries,
+        encoding_plan=None,
+        encoding_config=encoding_config,
+        capabilities=capabilities,
+        output_format=output_format,
+        film_transfer=film_transfer,
+    )
+    pix_fmt, vf = color.pix_fmt, color.vf
+    pixels = _at_pipe_depth(img, sixteen_bit=pix_fmt == "rgb48le")
+    if color.convert_source:
+        pixels, pix_fmt, vf = _convert_still_once(
+            pixels, pix_fmt, vf, hdr=color.plan.hdr, plan=color.plan
+        )
+    if color.recolor is not None:
+        pixels, pix_fmt, vf = _convert_still_once(
+            pixels, pix_fmt, color.recolor, hdr=True, plan=color.plan
+        )
+    return FilmStill(pixels, color.plan, pix_fmt, vf)

@@ -840,9 +840,12 @@ Off by default. With `enabled: true`:
   ([Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures));
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
-- two shots that both show a face never fade into each other.
+- two shots that both show a face never fade into each other;
+- an upright film also shows some of the pictures it left out, many on one screen
+  ([Walls and mosaics](../make/photos-and-live-photos.md#walls-and-mosaics)), and may run up to 8 % longer for
+  them.
 
-The choice of shots, their order and the film's length are the same either way. A cut made without
+The choice of shots and their order are the same either way. A cut made without
 effects and a film drawn by a [render worker](#render-worker) go without them.
 
 ## Trip detection

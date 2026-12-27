@@ -34,7 +34,12 @@ from pathlib import Path
 from typing import Any
 
 PICTURES = Path(__file__).resolve().parents[1] / "tests/e2e/fixtures/library"
-SIZES = {"1080p": (1920, 1080), "1080p-portrait": (1080, 1920), "4k": (3840, 2160)}
+SIZES = {
+    "1080p": (1920, 1080),
+    "1080p-portrait": (1080, 1920),
+    "4k": (3840, 2160),
+    "4k-portrait": (2160, 3840),
+}
 # A phone's photo: the fixtures are scaled up to it, so that decoding counts as it does for real.
 _PHOTO_SIDE = 4032
 
@@ -127,8 +132,87 @@ def _join(effect: str) -> Callable[[Bench], Path]:
     return draw
 
 
+def _group(kind: str) -> Callable[[Bench], Path]:
+    """A wall or a mosaic as the planner times one: a wall opens on a photo of the film, a
+    mosaic ends on it, and all the other pictures are extra ones."""
+
+    def draw(bench: Bench) -> Path:
+        from datetime import UTC, datetime, timedelta
+
+        from immich_memories.analysis.dynamic import many_pictures as planned
+        from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS as BEAT
+        from immich_memories.analysis.dynamic.units import Picture
+        from immich_memories.analysis.structure.group_material import ExtraPicture
+        from immich_memories.api.models import Asset, AssetType, VideoClipInfo
+        from immich_memories.config.loader import Config
+        from immich_memories.generate import GenerationParams
+        from immich_memories.generate_dynamic import Studio, UnitToDraw
+        from immich_memories.generate_extra_pictures import PictureFile
+        from immich_memories.generate_groups import draw_group
+        from immich_memories.processing.assembly_config import (
+            AssemblyClip,
+            AssemblySettings,
+            standalone_assembly_encoding_plan,
+        )
+        from immich_memories.processing.encoding_plan import HdrTransfer
+
+        day = datetime(2030, 7, 1, 12, tzinfo=UTC)
+        assets = {
+            name: Asset(
+                id=name, type=AssetType.IMAGE, fileCreatedAt=day, fileModifiedAt=day,
+                updatedAt=day, originalFileName=path.name,
+            )
+            for name, path in bench.pictures.items()
+        }  # fmt: skip
+        # Where the run keeps its photos: under the picture's id, beside the drawings.
+        photos, drawings = bench.folder / "photos", bench.folder / "drawings"
+        photos.mkdir()
+        drawings.mkdir()
+        for name, path in bench.pictures.items():
+            (photos / f"{name}{path.suffix}").symlink_to(path)
+        first, *between = bench.pictures
+        extras = [
+            ExtraPicture(name, day + timedelta(minutes=n), "", 1, first, "period", "", False, 1.0, "unknown")
+            for n, name in enumerate(between)
+        ]  # fmt: skip
+        look = {"seed": 7, "way": 1, "tilt": 7.5}
+        unit = planned.group_unit(kind, Picture(first), extras, look)
+        beats = unit.needs[0].comfortable
+        transfer = HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE
+        params = GenerationParams(
+            clips=[VideoClipInfo(asset=assets[name]) for name in (first,)],
+            output_path=bench.folder / "film.mp4",
+            config=Config(hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
+            photo_fps=30,
+            photo_transfer=transfer,
+        )
+        plan = replace(standalone_assembly_encoding_plan(), target_transfer=transfer)
+        studio = Studio(
+            params,
+            AssemblySettings(encoding_plan=plan, target_resolution=bench.canvas),
+            drawings,
+            {name: PictureFile(assets[name], bench.pictures[name]) for name in between},
+        )
+        asked = UnitToDraw(
+            replace(unit, beats=beats),
+            beats * BEAT,
+            tuple(None if row.enters is None else row.enters * BEAT for row in unit.pictures),
+            None if unit.leaves is None else unit.leaves * BEAT,
+        )
+        clips = [
+            AssemblyClip(photos / name, 4.0, asset_id=name, is_photo=True) for name in (first,)
+        ]
+        return draw_group(asked, clips, studio).path
+
+    return draw
+
+
 # By effect name: draws one unit with every picture of the bench, and returns the clip it made.
-SAMPLES: dict[str, Callable[[Bench], Path]] = {effect: _join(effect) for effect in BETWEEN}
+SAMPLES: dict[str, Callable[[Bench], Path]] = {
+    **{effect: _join(effect) for effect in BETWEEN},
+    "wall": _group("wall"),
+    "mosaic": _group("mosaic"),
+}
 
 
 def _photo(bench: Bench) -> Path:
@@ -384,7 +468,7 @@ def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tup
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--effects", nargs="*", default=sorted(SAMPLES), choices=sorted(SAMPLES))
-    parser.add_argument("--pictures", nargs="*", type=int, default=[6, 10, 15])
+    parser.add_argument("--pictures", nargs="*", type=int, default=[9, 12, 20])
     parser.add_argument("--sizes", nargs="*", default=list(SIZES), choices=list(SIZES))
     parser.add_argument("--colours", nargs="*", default=["sdr", "hdr"], choices=["sdr", "hdr"])
     parser.add_argument("--cpu", action="store_true", help="processors alone")

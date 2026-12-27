@@ -142,6 +142,7 @@ N_('Automation is already running.');
 // operations/picture_holds.py); a test holds these equal to the server's wording.
 N_('In the cut at {time}');
 N_('In the cut at {time}: {reason}');
+N_('Shown with other pictures of the cut at {time}');
 N_('Left out at {stage}: {reason}');
 N_('Undecided at {stage}: {reason}');
 N_('Outside this memory: kept by {stage}, never offered to the editor');

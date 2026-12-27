@@ -21,6 +21,7 @@ from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import allowance, is_heavy, runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.many_pictures import many_pictures
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stored_unit
@@ -169,8 +170,8 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
     return False
 
 
-# The makers of this version. A later one adds what builds its groups, runs, joins and moves.
-_MAKERS: tuple[MakerBuilder, ...] = (shared_joins,)
+# The makers of this version, asked in this order: a join never stands beside a group's own shots.
+_MAKERS: tuple[MakerBuilder, ...] = (many_pictures, shared_joins)
 
 
 def switched_on(effects: EffectsConfig, switch: str | None) -> bool:

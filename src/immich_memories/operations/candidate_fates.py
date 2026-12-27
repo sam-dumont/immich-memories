@@ -9,6 +9,7 @@ from pathlib import Path
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.runtime.left_out import NOT_IN_PLAN
 from immich_memories.automation.reasons import Reason, because, named
+from immich_memories.operations.groups_in_cut import groups_in_cut
 from immich_memories.operations.reader_words import stage_words
 from immich_memories.operations.storyboard import TRACE_FILE, Storyboard, read_storyboard
 
@@ -127,6 +128,12 @@ class CandidateFates:
                 if shot.reason
                 else because("In the cut at {time}", time=shot.timecode)
             )
+        starts = {shot.asset_id: shot.timecode for shot in board.shots} if board else {}
+        for group in groups_in_cut(attempt_dir):
+            time = next((starts[key] for key in group.shots if key in starts), None)
+            if time is not None:
+                shown = because("Shown with other pictures of the cut at {time}", time=time)
+                outcomes.update(dict.fromkeys(group.extra, shown))
         fallback = named("Not in this cut's pool") if trace else _UNRECORDED
         return cls(board, trace, outcomes, fallback)
 

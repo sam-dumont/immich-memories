@@ -241,6 +241,7 @@ class ProductionPostCardBackend:
             run.date_ranges,
             run.people,
             result.plan.get("orientation"),
+            canvas=run.film_screen.canvas if run.film_screen else None,
         )
         step = self._ports.dynamic_step(self._config, film)
         in_mind = None if step is None else step.extra_pictures

@@ -107,6 +107,8 @@ class CutShot(BaseModel):
     # The seconds the renderer counts for this shot (its recorded interval); `seconds` is the
     # storyboard's display length, squeezed when a cut runs long.
     recorded_seconds: float
+    # How many pictures the cut doesn't have are shown with it, in a group.
+    together: int = 0
     source_interval: tuple[float, float] | None
     selection: SelectionPath | None
     model: ModelDecision | None

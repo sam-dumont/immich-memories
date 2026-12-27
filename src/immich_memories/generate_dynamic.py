@@ -34,9 +34,11 @@ from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan, Unit
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
+from immich_memories.generate_groups import draw_group
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import check_plays
 from immich_memories.processing.drawn_joins import DRAWN_JOINS, DrawnJoin
+from immich_memories.processing.group_grids import MOSAIC, WALL
 from immich_memories.processing.join_policy import clip_facts
 from immich_memories.processing.timeline_preview import cards_before
 from immich_memories.processing.unit_moments import UnitMoments
@@ -96,9 +98,9 @@ class SourceMissing(Exception):
 # changes the unit's length.
 Drawer = Callable[[UnitToDraw, "Sequence[AssemblyClip]", Studio], "AssemblyClip"]
 
-# What this version can draw, by effect name, and the joins it can play: nothing yet. A join's
-# effect is one of `drawn_joins`, which the assembler draws from the clip before it.
-_DRAWERS: Mapping[str, Drawer] = {}
+# What this version can draw, by effect name, and the joins it can play. A join's effect is one of
+# `drawn_joins`, which the assembler draws from the clip before it.
+_DRAWERS: Mapping[str, Drawer] = {WALL: draw_group, MOSAIC: draw_group}
 _JOINS: frozenset[str] = DRAWN_JOINS
 
 
