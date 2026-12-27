@@ -176,20 +176,19 @@ def test_makers_see_the_dates_and_the_month_cards_of_the_cut(tmp_path, monkeypat
     assert cut.shortest_photo < cut.longest_photo
 
 
-def _refined(directory, tier, captions):
-    """A film on a tier that reads captions, for its picked pictures only: the shots it chose."""
+def _with_activities(directory, tier, activities):
+    """The shots of a film whose pictures the small classifiers read this way."""
     timing = build_editorial_timing_policy(
         config=Config(), target_seconds=60, memory_type="monthly_highlights"
     )
     selected, _ = _film(
-        directory, _library(), tier=tier, descriptions=captions, render_timing=timing
+        directory, _library(), tier=tier, activities=activities, render_timing=timing
     )
     return selected
 
 
-@pytest.mark.parametrize("tier", ["gpu", "full"])
-def test_makers_see_the_captions_the_film_read_for_its_picked_pictures(tmp_path, monkeypatch, tier):
-    """The first draft is made without captions; they come in while the cut is refined."""
+@pytest.mark.parametrize("tier", ["basic", "gpu", "full"])
+def test_makers_see_what_goes_on_in_a_picture_on_every_tier(tmp_path, monkeypatch, tier):
     seen = {}
 
     class Reads(Maker):
@@ -198,20 +197,20 @@ def test_makers_see_the_captions_the_film_read_for_its_picked_pictures(tmp_path,
             return ()
 
     monkeypatch.setattr(step, "_MAKERS", (lambda _film: Reads(),))
-    captions = {
-        picture.id: "A chair by a window" if n % 2 else "A child is running"
+    activities = {
+        picture.id: "eating-drinking" if n % 2 else "playing"
         for n, picture in enumerate(_library())
     }
 
-    selected = _refined(tmp_path, tier, captions)
+    selected = _with_activities(tmp_path, tier, activities)
 
-    assert seen == {asset_id: "running" in captions[asset_id] for asset_id in selected}
+    assert seen == {asset_id: activities[asset_id] == "playing" for asset_id in selected}
     assert set(seen.values()) == {True, False}
 
 
-@pytest.mark.parametrize("tier", ["gpu", "full"])
+@pytest.mark.parametrize("tier", ["basic", "gpu", "full"])
 def test_a_film_of_lively_shots_dives_or_swings_between_two_of_them(tmp_path, tier):
-    _refined(tmp_path, tier, dict.fromkeys((p.id for p in _library()), "A child is running"))
+    _with_activities(tmp_path, tier, dict.fromkeys((p.id for p in _library()), "playing"))
 
     [plan] = tmp_path.glob(f"artifacts/**/{DYNAMIC_PLAN_FILE}")
     assert {unit.effect for unit in read_dynamic_plan(plan.parent).units} & {PUNCH, WHIP}

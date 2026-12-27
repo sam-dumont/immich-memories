@@ -259,8 +259,7 @@ class ProductionPostCardBackend:
         if preview is None:
             return None
         record = self._annotations.get(asset.id)
-        caption = str(getattr(record, "description", None) or "")
-        return look_of(preview, self._known_faces(asset), caption)
+        return look_of(preview, self._known_faces(asset), record.heads if record else ())
 
     def _effects(self, source, resources):
         effects = (
@@ -276,8 +275,6 @@ class ProductionPostCardBackend:
     def _refine(self, source, draft, resources):
         assert self._prepare_refinement is not None
         evidence = CandidateEvidence(source, self._prepare_refinement)
-        # The draft had no captions: the effects read what refinement finds, as it finds it.
-        self._annotations = evidence.source.audience_annotations
         evidence.ensure(draft.carriers)
         effects = replace(
             self._effects(evidence.source, resources),

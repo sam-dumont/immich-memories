@@ -54,7 +54,7 @@ def _kinds_of(look, **shot):
 
 
 def test_joins_are_rare_spread_and_none_of_the_last_three_kinds():
-    units = _units(_cut(count=120))
+    units = _units(_cut(count=54))
 
     assert {unit.kind for unit in units} == {JOIN}
     kinds = [unit.effect for unit in units]
@@ -65,6 +65,26 @@ def test_joins_are_rare_spread_and_none_of_the_last_three_kinds():
     # Looked for every 18 s, and never more than 0.4 of that away from there.
     assert all(other - one >= 0.6 * 18 for one, other in pairwise(starts))
     assert (starts[-1] - starts[0]) / (len(starts) - 1) > 14
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_a_long_film_has_its_joins_in_every_part_of_it(seed):
+    units = _units(_cut(count=160), seed)
+
+    quarters = Counter(place * 4 // 160 for place in _places(units))
+    assert set(quarters) == {0, 1, 2, 3}
+    # As many in each part of it as a film of that part's length would have.
+    assert min(quarters.values()) >= 4 and max(quarters.values()) - min(quarters.values()) <= 3
+    kinds = [unit.effect for unit in units]
+    assert all(before != after for before, after in pairwise(kinds))
+
+
+def test_a_long_film_that_fits_only_two_kinds_is_not_filled_with_them():
+    calm = replace(ANY, lively=False)
+
+    kinds = Counter(unit.effect for unit in _units(_cut(count=160, look=calm)))
+
+    assert set(kinds) == {COLOUR, INSET} and min(kinds.values()) >= 4 and max(kinds.values()) <= 7
 
 
 def test_no_shot_has_a_join_on_both_sides_and_the_first_one_has_none():
@@ -184,15 +204,15 @@ def _jpeg(picture):
     return cv2.imencode(".jpg", picture, [cv2.IMWRITE_JPEG_QUALITY, 95])[1].tobytes()
 
 
-def test_a_picture_is_read_for_its_light_its_detail_and_its_caption():
+def test_a_picture_is_read_for_its_light_its_detail_and_what_goes_on():
     noise = np.random.default_rng(1).integers(90, 200, (300, 600, 1), np.uint8).repeat(3, axis=2)
     dark = np.full((600, 300, 3), 20, np.uint8)
 
-    busy = look_of(_jpeg(noise), (FACE,), "Two children laughing in a pool")
-    still = look_of(_jpeg(dark), None, "A chair by the window")
+    busy = look_of(_jpeg(noise), (FACE,), (("frame_kind", "two-people"), ("activity", "playing")))
+    still = look_of(_jpeg(dark), None, (("activity", "eating-drinking"),))
 
     assert (busy.aspect, busy.faces) == (2.0, (FACE,))
     assert busy.lit and busy.sharp and busy.lively
     assert (still.aspect, still.faces) == (0.5, None)
     assert not (still.lit or still.sharp or still.lively)
-    assert look_of(b"not a picture", (), "") is None
+    assert look_of(b"not a picture", (), ()) is None

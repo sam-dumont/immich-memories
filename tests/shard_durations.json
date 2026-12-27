@@ -38,6 +38,7 @@
     "tests/integration/features/test_holds_and_home.py": 91.9,
     "tests/integration/features/test_library_and_store.py": 131.3,
     "tests/integration/features/test_live_photos.py": 47.1,
+    "tests/integration/features/test_lively_joins.py": 162.0,
     "tests/integration/features/test_memory_types.py": 190.3,
     "tests/integration/features/test_music_commands.py": 16.4,
     "tests/integration/features/test_people_commands.py": 143.8,
