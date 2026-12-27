@@ -21,8 +21,9 @@ import tempfile
 import time
 from pathlib import Path
 
-# Flash's own option names, as `acemusic.options.validate_options` reads them.
-_SONG = {"abc": False, "cfg_scale": 1, "fixed_window": True, "streaming": True}
+# Flash's own option names, as `acemusic.options.validate_options` reads them. `abc` has Flash
+# write a score before the music, which then follows it (`audio/song_map.py` reads it).
+_SONG = {"abc": True, "cfg_scale": 1, "fixed_window": True, "streaming": True}
 
 
 def clamp(planned: float, band: tuple[int, int]) -> int:
@@ -66,7 +67,8 @@ def _plan_bpm(pipeline, root: Path, options: dict) -> float:
     from acemusic.options import validate_options
     from acemusic.session import Session
 
-    session = Session(root, validate_options(options | {"music": False}))
+    # No score here: this pass only reads the tempo.
+    session = Session(root, validate_options(options | {"music": False, "abc": False}))
     pipeline.run(session)
     if session.status != "complete":
         raise RuntimeError(f"Flash planning {session.status}: {_last_error(session)}")
@@ -123,6 +125,7 @@ def generate(request: dict) -> dict:
             output = Path(request["output"])
             write_wav(audio, output)
             metadata = (session.state or {}).get("metadata") or {}
+            score = (session.state or {}).get("abc") or ""
         finally:
             pipeline.close()
     return {
@@ -131,6 +134,7 @@ def generate(request: dict) -> dict:
         "planned_bpm": planned,
         "bpm": bpm,
         "planned_caption": str(metadata.get("caption") or ""),
+        "abc": str(score),
         "wall_seconds": round(time.monotonic() - started, 1),
     }
 
