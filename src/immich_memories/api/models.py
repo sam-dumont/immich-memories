@@ -98,6 +98,14 @@ class ExifInfo(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
 
+class Place(BaseModel):
+    """A town or village of Immich's own place list."""
+
+    name: str
+    latitude: float
+    longitude: float
+
+
 class Person(BaseModel):
     """Person identified in Immich."""
 

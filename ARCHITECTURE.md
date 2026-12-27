@@ -991,6 +991,16 @@ src/immich_memories/
 │   │   ├── trace.py            # Per-stage funnel record: what each filter received and let through
 │   │   ├── validation.py       # Source admission; `film_may_use` lets the CLI size a film and count a birthday's history on what admission keeps
 │   │   └── visual_atlas.py     # Local visual evidence that can be reused across editorial contact sheets.
+│   ├── events/                 # Which race, festival or fair an outing was.
+│   │   ├── film.py             # A film's pictures as outings, their cameras and home, put to `recognise`; the film's event title
+│   │   ├── finder.py           # The search loop: code asks, the reader points at a result, a fetched page decides
+│   │   ├── groups.py           # Outings on top of corpus/moment_grouping: split at home, merged and ended by their signs
+│   │   ├── proof.py            # Whether a page holds the name, this day and the place close together
+│   │   ├── recognise.py        # Signs, then another year, then the search: proven, a question, or nothing
+│   │   ├── records.py          # `findings` in the store: events, their pictures, when to search again, pauses
+│   │   ├── search.py           # DuckDuckGo without a key, and a public page as text
+│   │   ├── signs.py            # One clean name on several pictures' signs
+│   │   └── words.py            # Event words, towns in several languages, distances
 │   ├── places/                 # Where pictures were taken: place names, home, and the trips away from it.
 │   │   ├── familiar.py         # Coordinate validation shared by place matching and home detection.
 │   │   ├── geocoder.py         # Opt-in Nominatim: city/village names per ~1 km cell, cached in the store
@@ -1336,7 +1346,9 @@ src/immich_memories/
 │   │                           # (geocoded_places: opt-in reverse-geocode answers per cell;
 │   │                           # 0007_geocoded_places); timing.py (run_spans, run_diagnostics;
 │   │                           # 0007_timing). Both 0007s grew from 0006_banks; the empty
-│   │                           # 0008_merge_timing_geocoded joins them into one head
+│   │                           # 0008_merge_timing_geocoded joins them into one head; findings.py (findings,
+│   │                           # finding_pictures, search_limits: recognised events with their
+│   │                           # pictures, and search pauses; 0021_findings)
 │   ├── legacy_import.py        # ImportOutcome: what one domain's import_legacy(store, home) did; the
 │   │                           # `legacy_import` records in store_meta (read_/write_import_record)
 │   ├── inventory.py            # row_counts, present_counts, recorded_revisions, digests: order-free,

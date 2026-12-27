@@ -18,9 +18,11 @@ from uuid import uuid4
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from immich_memories.analysis.events.film import event_in_store
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.models import VideoClipInfo
 from immich_memories.config.models.render import TitleStyleMode
+from immich_memories.db import open_store
 from immich_memories.filename_builder import (
     album_film_path,
     build_memory_output_path,
@@ -48,7 +50,7 @@ from immich_memories.processing.render_inputs import (
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import read_film_stories
 from immich_memories.titles.film_subtitle import subtitle_reader
-from immich_memories.titles.film_title import resolve_film_title
+from immich_memories.titles.film_title import has_an_event_title, resolve_film_title
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -237,6 +239,7 @@ def _apply_request(
     params.original_audio = request.original_audio
     params.upload_enabled = request.upload
     params.upload_album = request.album or config.upload.album_name
+    renamed, event = _renamed_event(config, run, cut_clips, saved)
     # The title `generate` gave the cut stands (a special day's catalogue name, a trip's place)
     # unless this render names the film itself or asks the model again.
     if (
@@ -244,6 +247,7 @@ def _apply_request(
         and saved.title
         and request.title is None is request.llm_title
         and kept_title_stands(saved.preset_params, memory_type=run.memory_type, source=saved.source)
+        and not renamed
     ):
         params.title, params.subtitle, params.title_source = (
             saved.title,
@@ -253,7 +257,9 @@ def _apply_request(
         return
     params.title, params.subtitle, source = resolve_film_title(
         enabled=request.llm_title,
-        title_override=request.title,
+        # A special day whose event was cleared goes back to its catalogue title.
+        title_override=request.title
+        or (saved.preset_params.get("title") if saved and renamed else None),
         subtitle_override=request.subtitle,
         clips=cut_clips,
         config=config,
@@ -263,8 +269,23 @@ def _apply_request(
         memory_preset_params=params.memory_preset_params,
         stories=read_film_stories(params.editorial_attempt_dir),
         subtitle_reader=subtitle_reader(config, params.editorial_attempt_dir),
+        event=None if request.privacy_mode else lambda: event,
     )
     params.title_source = source.value if source is not None else None
+
+
+def _renamed_event(
+    config: Config, run: RunMetadata, cut_clips: list[VideoClipInfo], saved: CutTitles | None
+) -> tuple[bool, str | None]:
+    """Whether the owner named or cleared the film's event since `generate` titled it, and the
+    title the event gives now. A title somebody typed is never put aside for it."""
+    if not has_an_event_title(run.memory_type):
+        return False, None
+    shown = {clip.asset.id: clip.asset.local_taken_at.date() for clip in cut_clips}
+    by_owner, event = event_in_store(shown, open_store(config))
+    kept = saved.source if saved is not None else None
+    changed = by_owner and kept != "override" and (event is not None or kept == "event")
+    return changed, event
 
 
 def _render_base_path(
@@ -374,7 +395,6 @@ def render_saved_cut(
         target_duration=projection.timeline.target_duration,
     )
     if projection.record is not None:
-        from immich_memories.db import open_store
         from immich_memories.store.owner_edits import keep_owner_edits
 
         # `runs why` finds a revision's edits by the attempt they were made to (#871).
@@ -394,7 +414,6 @@ def _render_as_new_run(config: Config, run: RunMetadata, params: GenerationParam
         run_film_title,
         send_configured_notification,
     )
-    from immich_memories.db import open_store
     from immich_memories.free_text.trace import carry_to_render
     from immich_memories.tracking.run_observations import observe_render
     from immich_memories.tracking.span_store import SpanStore

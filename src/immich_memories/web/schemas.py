@@ -179,6 +179,32 @@ class RunDetail(RunSummary):
     child_output: bool
 
 
+class RunEvent(BaseModel):
+    """The race, festival or fair a one-outing film shows."""
+
+    # Empty when the film shows more than one outing.
+    days: list[date]
+    # In the film, or going to be when it is rendered again.
+    name: str | None = None
+    # "Was this ...?": names only the owner can settle, none of them used in a film.
+    choices: list[str] = []
+    source: Literal["signs", "search", "another_year", "owner"] | None = None
+    page: str | None = None
+    # Whether anything is kept: no name and no choice then means nothing was found.
+    looked: bool = False
+    # The film's pictures that belong to the event.
+    pictures: list[str] = []
+
+
+class EventChange(BaseModel):
+    """The owner's word on a film's event: a name, none for no event, a picture that is not of
+    it, or `again`."""
+
+    name: str | None = Field(default=None, max_length=80)
+    not_of_it: str | None = Field(default=None, max_length=64)
+    again: bool = False
+
+
 class RevisionEdits(BaseModel):
     """What the owner changed: removals and swaps name the cut's shots, additions its pool."""
 

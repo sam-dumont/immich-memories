@@ -18,6 +18,7 @@ class TitleSource(StrEnum):
     OVERRIDE = "override"  # the person typed it (--title, or edited in the UI)
     ALBUM = "album"  # an album memory is named after its album
     OCCASION = "occasion"  # a holiday's name, or the special-day catalogue's title
+    EVENT = "event"  # the event the pictures' signs name, or the owner did
     MODEL = "model"  # the title reader wrote it
     PLACE = "place"  # a trip's title, built from where it went
     FALLBACK = "fallback"  # the template: dates, people, the year

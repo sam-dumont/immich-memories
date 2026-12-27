@@ -1287,6 +1287,42 @@
         "title": "EmptyCut",
         "type": "object"
       },
+      "EventChange": {
+        "description": "The owner's word on a film's event: a name, none for no event, a picture that is not of\nit, or `again`.",
+        "properties": {
+          "again": {
+            "default": false,
+            "title": "Again",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "not_of_it": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Of It"
+          }
+        },
+        "title": "EventChange",
+        "type": "object"
+      },
       "FamilyTree": {
         "properties": {
           "couples": {
@@ -3722,6 +3758,84 @@
           "child_output"
         ],
         "title": "RunDetail",
+        "type": "object"
+      },
+      "RunEvent": {
+        "description": "The race, festival or fair a one-outing film shows.",
+        "properties": {
+          "choices": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "looked": {
+            "default": false,
+            "title": "Looked",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "pictures": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Pictures",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "signs",
+                  "search",
+                  "another_year",
+                  "owner"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "RunEvent",
         "type": "object"
       },
       "RunPage": {
@@ -7400,6 +7514,100 @@
         "summary": "Download Film",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/event": {
+      "get": {
+        "description": "What is known of the event this film shows. No days: this film is not of one outing.",
+        "operationId": "read_run_event_api_v1_runs__run_id__event_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Run Event",
+        "tags": [
+          "runs"
+        ]
+      },
+      "post": {
+        "description": "Keep the owner's name for the film's event, no name for no event, take one picture out of\nit, or forget what is known so the next film works it out again. No film is made here.",
+        "operationId": "change_run_event_api_v1_runs__run_id__event_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunEvent"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Run Event",
+        "tags": [
+          "runs"
         ]
       }
     },

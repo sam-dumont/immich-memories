@@ -156,6 +156,7 @@ const SETTINGS: Record<string, string> = {
   'network.geocoding': N_('Place lookup'),
   'network.geocoding_url': N_('Place lookup URL'),
   'network.map_tiles': N_('Map tiles'),
+  'network.event_search': N_('Event lookup'),
   'updates.check_daily': N_('Check for updates daily'),
   'auth.enabled': N_('Enabled'),
   'auth.provider': N_('Provider'),

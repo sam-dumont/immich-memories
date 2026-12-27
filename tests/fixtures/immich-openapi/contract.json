@@ -296,6 +296,16 @@
     }
    }
   },
+  "GET /search/places": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
   "GET /server/ping": {
    "body": null,
    "path": {},
@@ -1511,6 +1521,16 @@
     "withHidden": {
      "required": false,
      "type": "boolean"
+    }
+   }
+  },
+  "GET /search/places": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
     }
    }
   },
@@ -6794,6 +6814,16 @@
     }
    }
   },
+  "GET /search/places": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
   "GET /server/ping": {
    "body": null,
    "path": {},
@@ -12070,6 +12100,16 @@
     "withHidden": {
      "required": false,
      "type": "boolean"
+    }
+   }
+  },
+  "GET /search/places": {
+   "body": null,
+   "path": {},
+   "query": {
+    "name": {
+     "required": true,
+     "type": "string"
     }
    }
   },

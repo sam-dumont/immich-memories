@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-26 04:42+0100\n"
+"POT-Creation-Date: 2026-12-26 16:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -122,7 +122,7 @@ msgstr "Přijímat přeposlaná a stažená média"
 msgid "Account owner"
 msgstr "Vlastník účtu"
 
-#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:188
+#: web/lib/people/AccountLinks.svelte:46 web/lib/settingLabels.ts:52 web/lib/settingLabels.ts:189
 msgid "Accounts"
 msgstr "Účty"
 
@@ -147,7 +147,7 @@ msgstr "Přidat někoho, kdo není v Immich"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "Přidat: {include} · Odebrat: {exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:288
 msgid "Added"
 msgstr "Přidáno"
 
@@ -208,11 +208,11 @@ msgstr "Vše"
 msgid "All of them"
 msgstr "Všichni vybraní"
 
-#: web/routes/runs/[run_id]/+page.svelte:150
+#: web/routes/runs/[run_id]/+page.svelte:151
 msgid "All pictures"
 msgstr "Všechny snímky"
 
-#: web/lib/settingLabels.ts:217
+#: web/lib/settingLabels.ts:218
 msgid "Allow model downloads"
 msgstr "Povolit stahování modelů"
 
@@ -220,11 +220,11 @@ msgstr "Povolit stahování modelů"
 msgid "Allow plain HTTP"
 msgstr "Povolit nešifrované HTTP"
 
-#: web/lib/settingLabels.ts:173
+#: web/lib/settingLabels.ts:174
 msgid "Allowed domains"
 msgstr "Povolené domény"
 
-#: web/lib/settingLabels.ts:172
+#: web/lib/settingLabels.ts:173
 msgid "Allowed email addresses"
 msgstr "Povolené e-mailové adresy"
 
@@ -261,7 +261,7 @@ msgstr ""
 "Nejprve výročí, potom ostatní dny. Plánovač navrhuje den pouze při jeho výročí. Zde můžete "
 "vybrat libovolný den z katalogu."
 
-#: web/lib/settingLabels.ts:220
+#: web/lib/settingLabels.ts:221
 msgid "Annotation database"
 msgstr "Databáze anotací"
 
@@ -304,7 +304,7 @@ msgstr ""
 "Vyžádá si z GitHubu veřejný seznam vydání. Požadavek se odešle až po kliknutí a neobsahuje "
 "údaje o této instalaci."
 
-#: web/lib/settingLabels.ts:201
+#: web/lib/settingLabels.ts:202
 msgid "Attach a thumbnail"
 msgstr "Přiložit miniaturu"
 
@@ -344,11 +344,11 @@ msgstr "Automatizace již běží. Průběh najdete v přehledu běhů."
 msgid "Autumn"
 msgstr "Podzim"
 
-#: web/routes/runs/[run_id]/+page.svelte:312
+#: web/routes/runs/[run_id]/+page.svelte:314
 msgid "Back to pictures"
 msgstr "Zpět na snímky"
 
-#: web/routes/runs/[run_id]/+page.svelte:162
+#: web/routes/runs/[run_id]/+page.svelte:163
 msgid "Back to runs"
 msgstr "Zpět na běhy"
 
@@ -410,7 +410,7 @@ msgstr "Procházet všechny dostupné záběry"
 msgid "Building editorial cards"
 msgstr "Příprava podkladů pro střih"
 
-#: web/lib/settingLabels.ts:171
+#: web/lib/settingLabels.ts:172
 msgid "Button text"
 msgstr "Text tlačítka"
 
@@ -434,11 +434,11 @@ msgstr "Zrušeno"
 msgid "Candidate key"
 msgstr "Klíč kandidáta"
 
-#: web/lib/settingLabels.ts:209
+#: web/lib/settingLabels.ts:210
 msgid "Caption API key"
 msgstr "Klíč API pro popisky"
 
-#: web/lib/settingLabels.ts:207
+#: web/lib/settingLabels.ts:208
 msgid "Caption base URL"
 msgstr "Základní URL pro popisky"
 
@@ -446,19 +446,19 @@ msgstr "Základní URL pro popisky"
 msgid "Caption clips with their place"
 msgstr "Uvádět v popiscích klipů místo pořízení"
 
-#: web/lib/settingLabels.ts:211
+#: web/lib/settingLabels.ts:212
 msgid "Caption concurrency"
 msgstr "Počet souběžných požadavků na popisky"
 
-#: web/lib/settingLabels.ts:208
+#: web/lib/settingLabels.ts:209
 msgid "Caption model"
 msgstr "Model pro popisky"
 
-#: web/lib/settingLabels.ts:206
+#: web/lib/settingLabels.ts:207
 msgid "Caption provider"
 msgstr "Poskytovatel popisků"
 
-#: web/lib/settingLabels.ts:210
+#: web/lib/settingLabels.ts:211
 msgid "Caption timeout (seconds)"
 msgstr "Časový limit pro popisky (sekundy)"
 
@@ -470,7 +470,7 @@ msgstr "Popisky byly načteny. O střihu rozhodla pravidla."
 msgid "Catalogued days"
 msgstr "Dny v katalogu"
 
-#: web/routes/runs/[run_id]/+page.svelte:321
+#: web/routes/runs/[run_id]/+page.svelte:323
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "Počet změn: {count}"
@@ -483,7 +483,7 @@ msgstr "Ověřit způsobilost"
 msgid "Check for updates"
 msgstr "Zkontrolovat aktualizace"
 
-#: web/lib/settingLabels.ts:159
+#: web/lib/settingLabels.ts:160
 msgid "Check for updates daily"
 msgstr "Denně kontrolovat aktualizace"
 
@@ -589,11 +589,11 @@ msgstr "Zrušit toto pozastavení?"
 msgid "Cleared {count} entries from the {cache}."
 msgstr "Počet položek smazaných z mezipaměti {cache}: {count}."
 
-#: web/lib/settingLabels.ts:167
+#: web/lib/settingLabels.ts:168
 msgid "Client ID"
 msgstr "ID klienta"
 
-#: web/lib/settingLabels.ts:168
+#: web/lib/settingLabels.ts:169
 msgid "Client secret"
 msgstr "Tajný klíč klienta"
 
@@ -665,11 +665,11 @@ msgstr "Model posuzoval tento záběr"
 msgid "Constant rate factor"
 msgstr "Faktor konstantní kvality"
 
-#: web/routes/runs/[run_id]/+page.svelte:145
+#: web/routes/runs/[run_id]/+page.svelte:146
 msgid "Contact sheet"
 msgstr "Arch náhledů"
 
-#: web/lib/settingLabels.ts:179 web/lib/settingLabels.ts:202
+#: web/lib/settingLabels.ts:180 web/lib/settingLabels.ts:203
 msgid "Cooldown (hours)"
 msgstr "Odstup mezi běhy (hodiny)"
 
@@ -731,11 +731,11 @@ msgstr "Vlastní rozsah dat"
 msgid "Cut"
 msgstr "Střih"
 
-#: web/routes/runs/[run_id]/+page.svelte:271
+#: web/routes/runs/[run_id]/+page.svelte:273
 msgid "Cut contact sheet"
 msgstr "Arch náhledů střihu"
 
-#: web/lib/settingLabels.ts:178
+#: web/lib/settingLabels.ts:179
 msgid "Daily at"
 msgstr "Denně v"
 
@@ -771,7 +771,7 @@ msgstr "Dekódovat na GPU"
 msgid "Default"
 msgstr "Výchozí"
 
-#: web/routes/runs/[run_id]/+page.svelte:185
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Film byl doručen do Immich. Místní soubor byl smazán kvůli úspoře místa."
 
@@ -795,43 +795,43 @@ msgstr "Popisování snímků"
 msgid "Descriptions not requested"
 msgstr "Popisy nebyly vyžádány"
 
-#: web/lib/settingLabels.ts:193
+#: web/lib/settingLabels.ts:194
 msgid "Detect a person's month"
 msgstr "Hledat měsíční přehledy jednotlivých osob"
 
-#: web/lib/settingLabels.ts:192
+#: web/lib/settingLabels.ts:193
 msgid "Detect albums"
 msgstr "Hledat alba"
 
-#: web/lib/settingLabels.ts:186
+#: web/lib/settingLabels.ts:187
 msgid "Detect bursts of activity"
 msgstr "Hledat období zvýšené aktivity"
 
-#: web/lib/settingLabels.ts:189
+#: web/lib/settingLabels.ts:190
 msgid "Detect groups"
 msgstr "Hledat skupiny"
 
-#: web/lib/settingLabels.ts:191
+#: web/lib/settingLabels.ts:192
 msgid "Detect holidays"
 msgstr "Hledat svátky"
 
-#: web/lib/settingLabels.ts:182
+#: web/lib/settingLabels.ts:183
 msgid "Detect months"
 msgstr "Hledat měsíce"
 
-#: web/lib/settingLabels.ts:185
+#: web/lib/settingLabels.ts:186
 msgid "Detect person spotlights"
 msgstr "Hledat příležitosti pro portréty osob"
 
-#: web/lib/settingLabels.ts:190
+#: web/lib/settingLabels.ts:191
 msgid "Detect seasons"
 msgstr "Hledat roční období"
 
-#: web/lib/settingLabels.ts:184
+#: web/lib/settingLabels.ts:185
 msgid "Detect trips"
 msgstr "Hledat výlety"
 
-#: web/lib/settingLabels.ts:183
+#: web/lib/settingLabels.ts:184
 msgid "Detect years"
 msgstr "Hledat roky"
 
@@ -839,11 +839,11 @@ msgstr "Hledat roky"
 msgid "Detecting trips from GPS data..."
 msgstr "Hledání výletů podle údajů GPS…"
 
-#: web/lib/settingLabels.ts:213
+#: web/lib/settingLabels.ts:214
 msgid "Detector Python"
 msgstr "Python pro detektory"
 
-#: web/lib/settingLabels.ts:214
+#: web/lib/settingLabels.ts:215
 msgid "Detector cache folder"
 msgstr "Složka mezipaměti detektoru"
 
@@ -851,7 +851,7 @@ msgstr "Složka mezipaměti detektoru"
 msgid "Dip to the fade colour"
 msgstr "Prolnutí do barvy stmívání"
 
-#: web/routes/runs/[run_id]/+page.svelte:330
+#: web/routes/runs/[run_id]/+page.svelte:332
 msgid "Discard changes"
 msgstr "Zahodit změny"
 
@@ -872,11 +872,11 @@ msgstr "Už se neptat"
 msgid "Done."
 msgstr "Hotovo."
 
-#: web/routes/runs/[run_id]/+page.svelte:378
+#: web/routes/runs/[run_id]/+page.svelte:380
 msgid "Download child output"
 msgstr "Stáhnout výstup dílčího procesu"
 
-#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:199
+#: web/lib/RenderPanel.svelte:193 web/routes/runs/[run_id]/+page.svelte:200
 msgid "Download film"
 msgstr "Stáhnout film"
 
@@ -1023,22 +1023,22 @@ msgstr "Při výběru tohoto záběru připadaly v úvahu i tyto možnosti. Otev
 msgid "Eligible. No video was generated."
 msgstr "Podmínky jsou splněny. Video nebylo vytvořeno."
 
-#: web/lib/settingLabels.ts:175
+#: web/lib/settingLabels.ts:176
 msgid "Email header"
 msgstr "Hlavička s e-mailovou adresou"
 
 #: web/lib/settingLabels.ts:68 web/lib/settingLabels.ts:93 web/lib/settingLabels.ts:97
 #: web/lib/settingLabels.ts:122 web/lib/settingLabels.ts:126 web/lib/settingLabels.ts:137
-#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:160
-#: web/lib/settingLabels.ts:177 web/lib/settingLabels.ts:197
+#: web/lib/settingLabels.ts:145 web/lib/settingLabels.ts:149 web/lib/settingLabels.ts:161
+#: web/lib/settingLabels.ts:178 web/lib/settingLabels.ts:198
 msgid "Enabled"
 msgstr "Zapnuto"
 
-#: web/lib/settingLabels.ts:203
+#: web/lib/settingLabels.ts:204
 msgid "Encoder"
 msgstr "Kodér"
 
-#: web/lib/settingLabels.ts:204
+#: web/lib/settingLabels.ts:205
 msgid "Encoder URL"
 msgstr "URL kodéru"
 
@@ -1086,6 +1086,14 @@ msgstr "Chyba"
 msgid "Estimate based on available measurements. It can change as work progresses."
 msgstr "Odhad vychází z dostupných měření a může se v průběhu práce měnit."
 
+#: web/lib/FilmEvent.svelte:50
+msgid "Event"
+msgstr "Událost"
+
+#: web/lib/settingLabels.ts:159
+msgid "Event lookup"
+msgstr "Vyhledávání událostí"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:148
 msgid ""
 "Every picture this cut saw, in the order they were taken. Tick or untick, then preview: your "
@@ -1119,7 +1127,7 @@ msgstr "Experimentální"
 msgid "Expression"
 msgstr "Výraz"
 
-#: web/lib/settingLabels.ts:195
+#: web/lib/settingLabels.ts:196
 msgid "Extra holidays"
 msgstr "Další svátky"
 
@@ -1142,11 +1150,11 @@ msgstr ""
 "druhý je skoro prázdný. Samotné počty nic nevypovídají. Záznamy můžete v Immich sloučit nebo "
 "je ponechat oddělené."
 
-#: web/lib/settingLabels.ts:223
+#: web/lib/settingLabels.ts:224
 msgid "Facts base URL"
 msgstr "Základní URL služby pro zjišťování údajů"
 
-#: web/lib/settingLabels.ts:225
+#: web/lib/settingLabels.ts:226
 msgid "Facts concurrency"
 msgstr "Počet souběžných požadavků na zjištění údajů"
 
@@ -1158,7 +1166,7 @@ msgstr "Barva prolínání"
 msgid "Failed"
 msgstr "Selhalo"
 
-#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:227
+#: web/lib/settingLabels.ts:82 web/lib/settingLabels.ts:228
 msgid "Fall back to this machine"
 msgstr "V případě selhání použít tento počítač"
 
@@ -1244,6 +1252,10 @@ msgstr "Klíč služby Flash"
 msgid "Folder"
 msgstr "Složka"
 
+#: web/lib/FilmEvent.svelte:62
+msgid "Forgotten. The next film of this day looks again."
+msgstr "Zapomenuto. Příští film z tohoto dne bude hledat znovu."
+
 #: web/lib/RenderPanel.svelte:252 web/lib/settingLabels.ts:70
 msgid "Format"
 msgstr "Formát"
@@ -1315,7 +1327,7 @@ msgstr "Ostrý střih"
 msgid "Hardware"
 msgstr "Hardware"
 
-#: web/lib/settingLabels.ts:212
+#: web/lib/settingLabels.ts:213
 msgid "Head bundle"
 msgstr "Sada detektorů"
 
@@ -1408,7 +1420,7 @@ msgstr "Účty Immich ke čtení (bez výběru se použije pouze hlavní účet)
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Doručení do Immich není úplné. Místní film zůstal uložený."
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:370
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Doručení do Immich: {value}"
@@ -1470,7 +1482,7 @@ msgstr "Zahrnout popisky označených fotek"
 msgid "Include photos"
 msgstr "Zahrnout fotky"
 
-#: web/lib/settingLabels.ts:196
+#: web/lib/settingLabels.ts:197
 msgid "Include shared albums"
 msgstr "Zahrnout sdílená alba"
 
@@ -1490,7 +1502,7 @@ msgstr "Přerušeno"
 msgid "Invalid username or password"
 msgstr "Neplatné uživatelské jméno nebo heslo"
 
-#: web/lib/settingLabels.ts:166
+#: web/lib/settingLabels.ts:167
 msgid "Issuer URL"
 msgstr "URL vydavatele"
 
@@ -1553,11 +1565,11 @@ msgstr "Poslední naměřený pokrok před {amount}."
 msgid "Later"
 msgstr "Později"
 
-#: web/lib/settingLabels.ts:221
+#: web/lib/settingLabels.ts:222
 msgid "Laya checkpoint"
 msgstr "Kontrolní bod Laya"
 
-#: web/lib/settingLabels.ts:222
+#: web/lib/settingLabels.ts:223
 msgid "Laya checkpoint URL"
 msgstr "URL kontrolního bodu Laya"
 
@@ -1647,6 +1659,10 @@ msgstr "Protokol"
 msgid "Longest source video (seconds)"
 msgstr "Nejdelší zdrojové video (sekundy)"
 
+#: web/lib/FilmEvent.svelte:62
+msgid "Look again"
+msgstr "Hledat znovu"
+
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "Hledání návrhů na vzpomínky ve vaší knihovně…"
@@ -1699,11 +1715,11 @@ msgstr "Mapové dlaždice"
 msgid "Marked Never use. Tick it to include it in this revision."
 msgstr "Označeno jako Nikdy nepoužít. Zaškrtnutím snímek zahrnete do této verze."
 
-#: web/lib/settingLabels.ts:216
+#: web/lib/settingLabels.ts:217
 msgid "Marqo ONNX URL"
 msgstr "URL modelu Marqo ONNX"
 
-#: web/lib/settingLabels.ts:215
+#: web/lib/settingLabels.ts:216
 msgid "Marqo ONNX model"
 msgstr "Model Marqo ONNX"
 
@@ -1711,7 +1727,7 @@ msgstr "Model Marqo ONNX"
 msgid "Match the sources"
 msgstr "Podle zdrojových záběrů"
 
-#: web/lib/settingLabels.ts:181
+#: web/lib/settingLabels.ts:182
 msgid "Maximum delivery attempts"
 msgstr "Maximální počet pokusů o doručení"
 
@@ -1829,7 +1845,7 @@ msgstr "Předěl měsíce {index} z {count}"
 msgid "Monthly Highlights"
 msgstr "To nejlepší z měsíce"
 
-#: web/lib/settingLabels.ts:194
+#: web/lib/settingLabels.ts:195
 msgid "Months to backfill"
 msgstr "Počet měsíců ke zpětnému doplnění"
 
@@ -1976,9 +1992,13 @@ msgstr ""
 "V katalogu zatím nejsou žádné dny. Najděte je příkazem immich-memories discover-days nebo "
 "vytvořte film zadáním data."
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:382
 msgid "No child output was retained for this run."
 msgstr "Výstup dílčího procesu se pro tento běh neuložil."
+
+#: web/lib/FilmEvent.svelte:61
+msgid "No event"
+msgstr "Žádná událost"
 
 #: web/lib/people/FamilyTree.svelte:81
 msgid ""
@@ -2098,7 +2118,7 @@ msgstr "Žádný portrét osoby: možné osoby už mají film za předchozí rok
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "Pro tento film nezbyly žádné snímky: nalezeno {found}, vyřazeno {dropped}."
 
-#: web/routes/runs/[run_id]/+page.svelte:303
+#: web/routes/runs/[run_id]/+page.svelte:305
 msgid "No pictures match this filter."
 msgstr "Tomuto filtru neodpovídá žádný snímek."
 
@@ -2118,7 +2138,7 @@ msgstr "Podle pravidel, která náhled dokáže ověřit, by neodpadl žádný s
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "Tomuto zobrazení neodpovídá žádný běh. Vytvořte vzpomínku na stránce Vzpomínka nebo Návrhy."
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
 msgid "No saved cut is available for this run."
 msgstr "Pro tento běh není dostupný uložený střih."
 
@@ -2226,6 +2246,10 @@ msgstr ""
 "Výběr osob na stránce Nová vzpomínka čte přímo z Immich, takže se v něm mohou jména objevit "
 "dříve."
 
+#: web/lib/FilmEvent.svelte:51
+msgid "None"
+msgstr "Žádná"
+
 #: web/routes/create/+page.svelte:430
 msgid "North"
 msgstr "Sever"
@@ -2237,6 +2261,10 @@ msgstr "Nevztahuje se na film vytvořený na vyžádání"
 #: web/lib/reasons.ts:149
 msgid "Not in this cut's pool"
 msgstr "Není v materiálu tohoto sestřihu"
+
+#: web/lib/FilmEvent.svelte:71
+msgid "Not part of it"
+msgstr "Nepatří sem"
 
 #: web/lib/AskPanel.svelte:37
 msgid "Not possible"
@@ -2262,7 +2290,7 @@ msgstr "Poznámky"
 msgid "Nothing recorded yet."
 msgstr "Zatím nebylo nic zaznamenáno."
 
-#: web/lib/settingLabels.ts:198
+#: web/lib/settingLabels.ts:199
 msgid "Notification URLs"
 msgstr "URL pro oznámení"
 
@@ -2270,11 +2298,11 @@ msgstr "URL pro oznámení"
 msgid "Notifications"
 msgstr "Oznámení"
 
-#: web/lib/settingLabels.ts:200
+#: web/lib/settingLabels.ts:201
 msgid "Notify on failure"
 msgstr "Upozornit při selhání"
 
-#: web/lib/settingLabels.ts:199
+#: web/lib/settingLabels.ts:200
 msgid "Notify on success"
 msgstr "Upozornit při úspěchu"
 
@@ -2314,7 +2342,7 @@ msgstr "Pouze narozeniny za tento počet let zpětně (prázdné pole zahrne cel
 msgid "Only with (optional)"
 msgstr "Pouze s těmito osobami (volitelné)"
 
-#: web/routes/runs/[run_id]/+page.svelte:348
+#: web/routes/runs/[run_id]/+page.svelte:350
 msgid "Open"
 msgstr "Otevřít"
 
@@ -2343,7 +2371,7 @@ msgstr "Otevřít v Immich: {name}"
 msgid "Opening and closing fade"
 msgstr "Úvodní rozetmění a závěrečné zatmění"
 
-#: web/routes/runs/[run_id]/+page.svelte:236
+#: web/routes/runs/[run_id]/+page.svelte:238
 msgid "Order and timecodes from the saved cut."
 msgstr "Pořadí a časové kódy z uloženého střihu."
 
@@ -2409,7 +2437,7 @@ msgstr "Parametry bez uvažování"
 msgid "Passed {stages}"
 msgstr "Dokončené fáze: {stages}"
 
-#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:69
+#: web/lib/settingLabels.ts:165 web/routes/login/+page.svelte:69
 msgid "Password"
 msgstr "Heslo"
 
@@ -2484,12 +2512,16 @@ msgstr "Právě přečtené snímky"
 msgid "Pictures left after each step"
 msgstr "Zbývající snímky po jednotlivých krocích"
 
+#: web/lib/FilmEvent.svelte:66
+msgid "Pictures of this event"
+msgstr "Snímky z této akce"
+
 #: web/routes/create/+page.svelte:572
 msgid "Pictures with"
 msgstr "Snímky s osobami"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:173 web/routes/runs/[run_id]/+page.svelte:250
+#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2511,7 +2543,7 @@ msgstr "Hravý světlý styl"
 msgid "Please enter both URL and API key"
 msgstr "Zadejte URL i klíč API"
 
-#: web/routes/runs/[run_id]/+page.svelte:237 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "Dostupné záběry"
@@ -2540,7 +2572,7 @@ msgstr "Připravit snímky"
 msgid "Prepare selected clips"
 msgstr "Připravit vybrané klipy"
 
-#: web/lib/settingLabels.ts:180
+#: web/lib/settingLabels.ts:181
 msgid "Prepare the library after the film (hours)"
 msgstr "Příprava knihovny po filmu (hodiny)"
 
@@ -2605,7 +2637,7 @@ msgstr "Soukromý režim: rozostřit všechny snímky a zamaskovat jména"
 msgid "Processed"
 msgstr "Zpracováno"
 
-#: web/lib/settingLabels.ts:226
+#: web/lib/settingLabels.ts:227
 msgid "Producers"
 msgstr "Zdroje údajů"
 
@@ -2613,11 +2645,11 @@ msgstr "Zdroje údajů"
 msgid "Progress"
 msgstr "Průběh"
 
-#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:161 web/lib/settingLabels.ts:205
+#: web/lib/settingLabels.ts:98 web/lib/settingLabels.ts:162 web/lib/settingLabels.ts:206
 msgid "Provider"
 msgstr "Poskytovatel"
 
-#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:165 web/routes/settings/+page.svelte:103
+#: web/lib/settingLabels.ts:53 web/lib/settingLabels.ts:166 web/routes/settings/+page.svelte:103
 msgid "Public URL"
 msgstr "Veřejná URL"
 
@@ -2722,7 +2754,7 @@ msgstr "Odebrat z tohoto střihu"
 msgid "Remove this relationship"
 msgstr "Odebrat tento vztah"
 
-#: web/routes/runs/[run_id]/+page.svelte:284
+#: web/routes/runs/[run_id]/+page.svelte:286
 msgid "Removed"
 msgstr "Odebráno"
 
@@ -2774,12 +2806,12 @@ msgstr "Použití uložených výsledků kontrol snímků"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "Projděte zprávu a zkopírujte ji. Odešlete ji sami, pokud budete chtít."
 
-#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:345
+#: web/lib/RenderPanel.svelte:205 web/routes/runs/[run_id]/+page.svelte:347
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "Verze {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:341
+#: web/routes/runs/[run_id]/+page.svelte:343
 msgid "Revisions"
 msgstr "Verze"
 
@@ -2792,7 +2824,7 @@ msgstr "Role (vyberte návrh nebo napište vlastní)"
 msgid "Ruled out: {statement}"
 msgstr "Vyloučeno: {statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:366
+#: web/routes/runs/[run_id]/+page.svelte:368
 msgid "Run details"
 msgstr "Podrobnosti běhu"
 
@@ -2830,7 +2862,7 @@ msgid "Running the preflight checks..."
 msgstr "Probíhají kontroly před spuštěním…"
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:156
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
 msgid "Runs"
 msgstr "Běhy"
 
@@ -2867,11 +2899,15 @@ msgstr "Uložit jako PNG"
 msgid "Save as SVG"
 msgstr "Uložit jako SVG"
 
+#: web/lib/FilmEvent.svelte:60
+msgid "Save event"
+msgstr "Uložit událost"
+
 #: web/lib/people/GroupsSection.svelte:80
 msgid "Save group"
 msgstr "Uložit skupinu"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:334
 msgid "Save revision"
 msgstr "Uložit verzi"
 
@@ -2879,7 +2915,7 @@ msgstr "Uložit verzi"
 msgid "Saved - type a new key to replace it"
 msgstr "Klíč je uložený. Přepsat jej můžete zadáním nového."
 
-#: web/routes/runs/[run_id]/+page.svelte:335
+#: web/routes/runs/[run_id]/+page.svelte:337
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "Uloženo jako verze {number}."
@@ -2912,10 +2948,14 @@ msgstr "Uloženo zde, ale {name} nemůže hodnotu dešifrovat. Používá se vý
 msgid "Saved to the database"
 msgstr "Uloženo do databáze"
 
-#: web/routes/runs/[run_id]/+page.svelte:367
+#: web/routes/runs/[run_id]/+page.svelte:369
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "Uloženo do: {output_path}"
+
+#: web/lib/FilmEvent.svelte:30
+msgid "Saved. Render the film again to use it."
+msgstr "Uloženo. Pro použití film znovu vyrenderujte."
 
 #: web/lib/settingLabels.ts:54
 msgid "Scale mode"
@@ -2933,7 +2973,7 @@ msgstr "Naplánováno"
 msgid "Schema"
 msgstr "Schéma"
 
-#: web/lib/settingLabels.ts:169
+#: web/lib/settingLabels.ts:170
 msgid "Scope"
 msgstr "Rozsah"
 
@@ -2978,7 +3018,7 @@ msgstr "Server"
 msgid "Server URL"
 msgstr "URL serveru"
 
-#: web/lib/settingLabels.ts:162
+#: web/lib/settingLabels.ts:163
 msgid "Session length (hours)"
 msgstr "Délka relace (hodiny)"
 
@@ -3005,7 +3045,7 @@ msgstr "Ke sdílení"
 msgid "Sharing level"
 msgstr "Úroveň sdílení"
 
-#: web/routes/runs/[run_id]/+page.svelte:226
+#: web/routes/runs/[run_id]/+page.svelte:228
 msgid "Show"
 msgstr "Zobrazit"
 
@@ -3022,7 +3062,7 @@ msgstr "Zobrazit více"
 msgid "Sign in"
 msgstr "Přihlásit se"
 
-#: web/lib/settingLabels.ts:170
+#: web/lib/settingLabels.ts:171
 msgid "Sign in automatically"
 msgstr "Přihlásit se automaticky"
 
@@ -3092,7 +3132,7 @@ msgstr "Jih"
 msgid "Special day"
 msgstr "Významný den"
 
-#: web/lib/settingLabels.ts:187
+#: web/lib/settingLabels.ts:188
 msgid "Special days per year"
 msgstr "Počet významných dnů za rok"
 
@@ -3124,11 +3164,11 @@ msgstr "Stav"
 msgid "Still"
 msgstr "Fotka"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:153
 msgid "Stills"
 msgstr "Fotky"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:355
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr ""
 "Běh skončil před uložením filmu. Původní střih najdete v přehledu běhů pod jeho vlastním "
@@ -3138,7 +3178,7 @@ msgstr ""
 msgid "Stopped."
 msgstr "Zastaveno."
 
-#: web/routes/runs/[run_id]/+page.svelte:146 web/routes/runs/[run_id]/+page.svelte:243
+#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
 msgid "Stories"
 msgstr "Příběhy"
 
@@ -3146,7 +3186,7 @@ msgstr "Příběhy"
 msgid "Streaming video assembly..."
 msgstr "Průběžné sestavování videa…"
 
-#: web/lib/settingLabels.ts:219
+#: web/lib/settingLabels.ts:220
 msgid "Strict sharing"
 msgstr "Přísná pravidla sdílení"
 
@@ -3183,7 +3223,7 @@ msgstr "Léto"
 msgid "Supporting"
 msgstr "Doprovodný"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:290
 msgid "Swapped"
 msgstr "Vyměněno"
 
@@ -3275,12 +3315,16 @@ msgstr ""
 "Přednost mají proměnné prostředí, poté config.yaml, zde uložené hodnoty a nakonec výchozí "
 "hodnoty. Zašedlé nastavení změňte ve zdroji uvedeném na jeho štítku."
 
+#: web/lib/FilmEvent.svelte:38
+msgid "The event could not be saved."
+msgstr "Událost se nepodařilo uložit."
+
 #: web/lib/people/FamilyTree.svelte:133
 msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "Soubory vznikají přímo v tomto prohlížeči a nikam se nenahrávají."
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:188
-#: web/routes/runs/[run_id]/+page.svelte:181
+#: web/routes/runs/[run_id]/+page.svelte:182
 msgid "The film"
 msgstr "Film"
 
@@ -3389,7 +3433,7 @@ msgstr "Vykreslování se nepodařilo spustit."
 msgid "The report could not be loaded."
 msgstr "Zprávu se nepodařilo načíst."
 
-#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:98
+#: web/lib/RenderPanel.svelte:111 web/routes/runs/[run_id]/+page.svelte:99
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "Verzi se nepodařilo uložit."
@@ -3422,7 +3466,7 @@ msgstr "Tyto osoby se objevují v posledních dvou vzpomínkách o lidech."
 msgid "Thin"
 msgstr "Omezená"
 
-#: web/lib/settingLabels.ts:218
+#: web/lib/settingLabels.ts:219
 msgid "Thin model layer"
 msgstr "Omezené využití modelu"
 
@@ -3467,7 +3511,7 @@ msgid "Time not known yet"
 msgstr "Čas zatím není znám"
 
 #: web/lib/settingLabels.ts:81 web/lib/settingLabels.ts:105 web/lib/settingLabels.ts:125
-#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:224
+#: web/lib/settingLabels.ts:136 web/lib/settingLabels.ts:225
 msgid "Timeout (seconds)"
 msgstr "Časový limit (sekundy)"
 
@@ -3539,7 +3583,7 @@ msgstr "Hledání výletů se nezdařilo."
 msgid "Trips"
 msgstr "Výlety"
 
-#: web/lib/settingLabels.ts:176
+#: web/lib/settingLabels.ts:177
 msgid "Trusted proxies"
 msgstr "Důvěryhodné proxy servery"
 
@@ -3560,7 +3604,7 @@ msgstr "Zapnuto. Stříhejte znovu, aby se použily."
 msgid "Undecided at {stage}: {reason}"
 msgstr "Nerozhodnuto při kroku {stage}: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:329 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "Zpět"
 
@@ -3644,11 +3688,11 @@ msgstr "Použít tento snímek"
 msgid "Use this track"
 msgstr "Použít tuto skladbu"
 
-#: web/lib/settingLabels.ts:174
+#: web/lib/settingLabels.ts:175
 msgid "User header"
 msgstr "Hlavička se jménem uživatele"
 
-#: web/lib/settingLabels.ts:163 web/routes/login/+page.svelte:66
+#: web/lib/settingLabels.ts:164 web/routes/login/+page.svelte:66
 msgid "Username"
 msgstr "Uživatelské jméno"
 
@@ -3664,8 +3708,8 @@ msgstr "Ověřování časů vybraných záběrů"
 msgid "Verdict"
 msgstr "Výsledek"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:260
-#: web/routes/runs/[run_id]/+page.svelte:292 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
+#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "Video"
 
@@ -3681,7 +3725,7 @@ msgstr "Stáří mezipaměti videí (dny)"
 msgid "Video cache size (GB)"
 msgstr "Velikost mezipaměti videí (GB)"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:152
 msgid "Videos"
 msgstr "Videa"
 
@@ -3690,17 +3734,17 @@ msgstr "Videa"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "Videa příliš dlouhá ke stažení nebo bez délky: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:174
+#: web/routes/runs/[run_id]/+page.svelte:175
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "Počet videí: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:218
+#: web/routes/runs/[run_id]/+page.svelte:220
 msgid "View"
 msgstr "Zobrazení"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:187
+#: web/routes/runs/[run_id]/+page.svelte:188
 msgid "View in Immich"
 msgstr "Zobrazit v Immich"
 
@@ -3725,6 +3769,11 @@ msgstr "Čekání na dávku u poskytovatele {provider}. Počet zadání: {count}
 #: web/lib/SettingsChecks.svelte:20
 msgid "Warning"
 msgstr "Upozornění"
+
+#: web/lib/FilmEvent.svelte:54
+#, python-brace-format
+msgid "Was this {name}?"
+msgstr "Bylo to {name}?"
 
 #: web/routes/login/+page.svelte:53
 msgid "Watch your memories again, in films you can make your own."
@@ -3766,6 +3815,10 @@ msgstr "Kdy"
 #: web/lib/AskPanel.svelte:27
 msgid "Where"
 msgstr "Kde"
+
+#: web/lib/FilmEvent.svelte:58
+msgid "Where it was found"
+msgstr "Kde byla nalezena"
 
 #: web/lib/RenderPanel.svelte:226
 msgid "White"
@@ -3819,11 +3872,11 @@ msgstr "Zima"
 msgid "With"
 msgstr "S"
 
-#: web/lib/settingLabels.ts:228
+#: web/lib/settingLabels.ts:229
 msgid "WordNet"
 msgstr "WordNet"
 
-#: web/lib/settingLabels.ts:229
+#: web/lib/settingLabels.ts:230
 msgid "WordNet URL"
 msgstr "URL služby WordNet"
 
@@ -3855,6 +3908,10 @@ msgstr "Počet let zpětně (prázdné pole zahrne všechny)"
 #: web/routes/create/+page.svelte:438
 msgid "Years to span"
 msgstr "Počet zahrnutých let"
+
+#: web/lib/FilmEvent.svelte:55
+msgid "Yes"
+msgstr "Ano"
 
 #: web/lib/ShotInspector.svelte:105
 msgid "You added it from the pool."
@@ -3906,7 +3963,7 @@ msgstr "detektor nahoty označil její pohyblivý klip"
 msgid "a trip waits {days} days after it ends"
 msgstr "výlet čeká po skončení tolik dní: {days}"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:177
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "přibližná délka filmu: {film}"
@@ -4411,12 +4468,12 @@ msgstr "{a} je dvojče osoby {b}"
 msgid "{a} is {b}'s uncle"
 msgstr "{a} je strýc osoby {b}"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:176
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "{content} fotek a videa"
 
-#: web/routes/runs/[run_id]/+page.svelte:324
+#: web/routes/runs/[run_id]/+page.svelte:326
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}: film překročí plánovanou délku {budget}, aby se vše vešlo"

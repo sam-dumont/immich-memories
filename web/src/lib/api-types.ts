@@ -1058,6 +1058,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/event": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Run Event
+         * @description What is known of the event this film shows. No days: this film is not of one outing.
+         */
+        get: operations["read_run_event_api_v1_runs__run_id__event_get"];
+        put?: never;
+        /**
+         * Change Run Event
+         * @description Keep the owner's name for the film's event, no name for no event, take one picture out of
+         *     it, or forget what is known so the next film works it out again. No film is made here.
+         */
+        post: operations["change_run_event_api_v1_runs__run_id__event_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/film": {
         parameters: {
             query?: never;
@@ -1997,6 +2022,22 @@ export interface components {
             /** Found */
             found: number;
         };
+        /**
+         * EventChange
+         * @description The owner's word on a film's event: a name, none for no event, a picture that is not of
+         *     it, or `again`.
+         */
+        EventChange: {
+            /**
+             * Again
+             * @default false
+             */
+            again: boolean;
+            /** Name */
+            name?: string | null;
+            /** Not Of It */
+            not_of_it?: string | null;
+        };
         /** FamilyTree */
         FamilyTree: {
             /** Couples */
@@ -2885,6 +2926,35 @@ export interface components {
             status: string;
             /** Warnings */
             warnings: string[];
+        };
+        /**
+         * RunEvent
+         * @description The race, festival or fair a one-outing film shows.
+         */
+        RunEvent: {
+            /**
+             * Choices
+             * @default []
+             */
+            choices: string[];
+            /** Days */
+            days: string[];
+            /**
+             * Looked
+             * @default false
+             */
+            looked: boolean;
+            /** Name */
+            name?: string | null;
+            /** Page */
+            page?: string | null;
+            /**
+             * Pictures
+             * @default []
+             */
+            pictures: string[];
+            /** Source */
+            source?: ("signs" | "search" | "another_year" | "owner") | null;
         };
         /** RunPage */
         RunPage: {
@@ -5029,6 +5099,72 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_run_event_api_v1_runs__run_id__event_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEvent"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_run_event_api_v1_runs__run_id__event_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunEvent"];
+                };
             };
             /** @description Validation Error */
             422: {

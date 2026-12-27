@@ -15,6 +15,8 @@ AlbumNames = Callable[[Sequence[str]], tuple[str, ...]]
 # A/B on a real library with the small reader: against the old three-task prompt over raw lines
 # it was a third of the size and the time, named a person or a town in 71 answers of 76 instead
 # of 57, and wrote a generic sentence once instead of 22 times.
+# The rule on text off a sign is #1040's. Its one exception lives in `analysis/events/signs.py`,
+# in code: several pictures agreeing on one clean name. The reader itself never gets to do it.
 _INTRO = """Read one episode from a family's photo library: pictures taken close together, each
 listed with what it shows. Use only these facts; do not invent names, places or events. Text
 read off a sign, a shirt or a screen names that object, not the place or the event.

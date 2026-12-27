@@ -33,6 +33,7 @@ from immich_memories.api.models import (
     AssetType,
     MetadataSearchResult,
     Person,
+    Place,
     ServerInfo,
     Stack,
     TimeBucket,
@@ -555,6 +556,7 @@ class ImmichClient:
         page: int = 1,
         size: int = 100,
         ocr: str | None = None,
+        camera_model: str | None = None,
     ) -> MetadataSearchResult:
         return await self.search.search_metadata(
             person_ids=person_ids,
@@ -565,6 +567,7 @@ class ImmichClient:
             page=page,
             size=size,
             ocr=ocr,
+            camera_model=camera_model,
         )
 
     async def get_videos_for_date_range(
@@ -742,6 +745,9 @@ class ImmichClient:
 
     async def get_person_by_name(self, name: str) -> Person | None:
         return await self.people.get_person_by_name(name)
+
+    async def search_places(self, name: str) -> list[Place]:
+        return await self.search.search_places(name)
 
     async def search_people_by_name(self, name: str) -> list[Person]:
         return await self.people.search_people_by_name(name)

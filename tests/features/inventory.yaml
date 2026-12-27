@@ -613,6 +613,14 @@ features:
     doc: make/titles-maps-music.md#when-a-model-names-the-film
     covers: ["cli:generate --llm-title"]
     status: "lane_only: needs a configured model reader"
+  - id: titles.event-name
+    promise: "A film of one race or festival is titled with the event's name when its pictures' signs give it, or an opt-in search proves it; what was found is kept, and a later film captions the event's other pictures without asking again."
+    doc: make/titles-maps-music.md#races-festivals-and-other-events
+    tests:
+      - tests/integration/features/test_event_names.py::test_a_race_is_named_from_its_signs_and_a_later_film_captions_a_picture_without_one
+      - tests/integration/features/test_event_names.py::test_a_name_is_searched_once_and_the_next_film_needs_no_network
+      - tests/integration/features/test_event_names.py::test_a_name_corrected_in_the_web_app_is_the_next_render_s_title
+      - tests/integration/features/test_event_names.py::test_two_places_on_a_start_sign_are_looked_up_and_name_the_film
   - id: titles.locale
     promise: "Titles render in title_screens.locale; auto follows the host's language variables."
     doc: make/titles-maps-music.md#titles-and-language

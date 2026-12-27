@@ -41,6 +41,10 @@ _LABELS: dict[str, dict[str, str]] = {
         "gpu": "GPU (pictures read on a GPU)",
         "full": "Full (GPU and a language model)",
     },
+    "network.event_search": {
+        "off": "Off (signs only)",
+        "duckduckgo": "DuckDuckGo, no key (it asks programs not to; may stop working)",
+    },
     "preset": {"fast": "Fast (CPU only, NAS)"},
     "output.format": {"mp4": "MP4", "mov": "MOV"},
     "output.resolution": {
