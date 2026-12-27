@@ -226,6 +226,21 @@ _ADMIN_SUFFIXES = (
     " linna",  # genitive of "linn", as Nominatim sometimes answers
 )
 
+# OpenStreetMap's `city` for all of London is the region around it. By name, not by dropping
+# "Greater": Greater Noida is a city of its own.
+_REGION_FOR_A_CITY = {
+    "greater london": "London",
+    "grand londres": "Londres",
+    "groot-londen": "Londen",
+    "gran londres": "Londres",
+    "grande londres": "Londres",
+    "grande londra": "Londra",
+    "wielki londyn": "Londyn",
+    "velký londýn": "Londýn",
+    "storlondon": "London",
+    "большой лондон": "Лондон",
+}
+
 # How "A and B" is joined in each title language.
 _AND = {
     "en": " and ",
@@ -310,8 +325,18 @@ def one_script_name(name: str, language: str) -> str | None:
         return None
     if len({script for script, _ in runs}) == 1:
         return name.strip()
-    wanted = _LANGUAGE_SCRIPTS.get(language.split("-")[0].casefold(), frozenset({"LATIN"}))
+    wanted = _film_scripts(language)
     return next((text for script, text in runs if script in wanted), runs[0][1])
+
+
+def in_film_script(name: str, language: str) -> bool:
+    """Whether every word of a place name is written in the film language's script."""
+    wanted = _film_scripts(language)
+    return all(script in wanted for script, _ in _script_runs(name))
+
+
+def _film_scripts(language: str) -> frozenset[str]:
+    return _LANGUAGE_SCRIPTS.get(language.split("-")[0].casefold(), frozenset({"LATIN"}))
 
 
 def _is_latin(text: str) -> bool:
@@ -334,6 +359,8 @@ def _stripped(label: str) -> str | None:
     """
     name = _first_alternate(label.strip())
     folded = name.casefold()
+    if folded in _REGION_FOR_A_CITY:
+        return _REGION_FOR_A_CITY[folded]
     if any(folded.startswith(prefix) for prefix in _INFLECTED_ADMIN_PREFIXES):
         return None
     if any(folded.endswith(suffix) for suffix in _INFLECTED_ADMIN_SUFFIXES):

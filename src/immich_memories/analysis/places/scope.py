@@ -11,6 +11,10 @@ from typing import TypeVar
 
 T = TypeVar("T")
 
+# The largest settlement first: the town people say they went to, not the village or former
+# municipality inside it. A week in Barcelona is not a week in Gràcia.
+SETTLEMENT_KEYS = ("city", "town", "village")
+
 
 def temporal_groups(
     items: Sequence[T], day_of: Callable[[T], date], max_gap_days: int

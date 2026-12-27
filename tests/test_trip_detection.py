@@ -605,18 +605,18 @@ class TestTripPlaceName:
 
         assert trip_place_name(address, spread_km=8.0) == "Charleville-Mézières, France"
 
-    def test_a_village_is_named_before_the_municipality_it_belongs_to(self):
-        """A merged municipality's village is where the trip went, not the merged town."""
+    def test_a_town_is_named_before_the_village_inside_it(self):
+        """The same name the trip's captions and location cards show."""
         from immich_memories.analysis.places.trip_detection import trip_place_name
 
         address = {
-            "village": "Wenduine",
-            "town": "De Haan",
+            "village": "Oldmill",
+            "town": "Harbour",
             "state": "Flandre-Occidentale",
             "country": "Belgique",
         }
 
-        assert trip_place_name(address, spread_km=4.0) == "Wenduine, Belgique"
+        assert trip_place_name(address, spread_km=4.0) == "Harbour, Belgique"
 
     def test_a_city_trip_is_named_after_the_city_not_a_district(self):
         from immich_memories.analysis.places.trip_detection import trip_place_name

@@ -127,8 +127,8 @@ What it buys:
 - **City and village names.** Immich can label a picture after a nearby town or district.
   The display uses OpenStreetMap's city, town or village: Berlin across its neighborhoods,
   rather than a new label for Mitte or Kreuzberg. Captions, location cards and map pins agree.
-- **Trip names from the map**, at the trip's scale: the village rather than the merged
-  municipality it belongs to, the town, or the region.
+- **Trip names from the map**, at the trip's scale: the city or town rather than a
+  village inside it, or the region.
 - **Names in the film's language** ("Nicosie" instead of "Nicosia"). Country names are translated
   offline either way.
 

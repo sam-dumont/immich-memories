@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING
 
-from immich_memories.analysis.places.scope import place_groups, temporal_groups
+from immich_memories.analysis.places.scope import SETTLEMENT_KEYS, place_groups, temporal_groups
 from immich_memories.analysis.places.trip_place import COVERING_SHARE, TripPlace, trip_place
 from immich_memories.api.models import Asset
 from immich_memories.place_names import short_place_name
@@ -157,9 +157,7 @@ def geocoder_for(config: Config) -> Geocoder | None:
     if places is None:
         return None
 
-    return _TripGeocoder(
-        places, PlaceNames(places, home_of(config.trips), max_gap_days=config.trips.max_gap_days)
-    )
+    return _TripGeocoder(places, PlaceNames(places, home_of(config.trips)))
 
 
 class _TripGeocoder:
@@ -187,9 +185,6 @@ class _TripGeocoder:
 
 # Below this spread a trip fits one town, and the geocoder names the town.
 CITY_SPREAD_KM = 25.0
-# The village before the town or city it belongs to: in a merged municipality the village is
-# where the trip went. Never a district: a week in Barcelona is not a week in Gràcia.
-_CITY_KEYS = ("village", "town", "city")
 # Never "county": in some countries it is a regional unit with no name in the
 # film's language ("Περιφερειακή Ενότητα Ρεθύμνης" for a Crete trip).
 _REGION_KEYS = ("island", "state", "state_district", "province")
@@ -198,7 +193,7 @@ _REGION_KEYS = ("island", "state", "state_district", "province")
 def _place_at_scale(address: Mapping[str, str], spread_km: float | None) -> str | None:
     keys: tuple[str, ...] = _REGION_KEYS
     if spread_km is not None and spread_km < CITY_SPREAD_KM:
-        keys = _CITY_KEYS + _REGION_KEYS
+        keys = SETTLEMENT_KEYS + _REGION_KEYS
     return next((name for key in keys if (name := short_place_name(address.get(key)))), None)
 
 

@@ -67,24 +67,50 @@ def test_home_uses_its_containing_district_instead_of_immichs_nearest_town():
 
 
 @pytest.mark.parametrize(
-    "districts,expected",
+    "address,expected",
     [
-        (["Seaside", "Seaside", "Seaside"], ["Seaside"] * 3),
-        (["Eastbank", "Westbank", "Hilltop"], ["River City"] * 3),
-        (["Eastbank", None, "Hilltop"], ["River City"] * 3),
+        # Real shapes from OpenStreetMap: a district of a city, a village inside a town.
+        ({"suburb": "Trastevere", "city": "Rome"}, "Rome"),
+        ({"village": "Oldmill", "town": "Harbour", "municipality": "Harbour"}, "Harbour"),
+        ({"suburb": "Seaside", "village": "Harbour"}, "Harbour"),
+        ({"village": "Stillbrook", "municipality": "Wide County"}, "Stillbrook"),
+        # OpenStreetMap files the whole region under London's `city`.
+        ({"suburb": "Some Borough", "city": "Grand Londres"}, "Londres"),
+        ({"suburb": "Knowledge Park", "city": "Greater Noida"}, "Greater Noida"),
+        # The Strip is in a town nobody says they went to. Another Paradise is itself.
+        ({"town": "Paradise", "county": "Clark County", "country_code": "us"}, "Las Vegas"),
+        ({"town": "Paradise", "county": "Butte County", "country_code": "us"}, "Paradise"),
     ],
 )
-def test_clip_places_use_the_trip_stops_shared_geographic_scope(districts, expected):
-    from immich_memories.analysis.places.geocoder import cell_of
+def test_a_stay_away_from_home_is_named_after_its_town(address, expected):
+    """However many pictures a stay has in one district, a viewer knows the town."""
+    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda *_: address), home=(50.85, 4.35))
 
-    points = [(48.85, 2.35), (48.86, 2.34), (48.87, 2.36)]
-    answers = {
-        cell_of(*point): {"city": "River City", "suburb": district, "country_code": "fr"}
-        for point, district in zip(points, districts, strict=True)
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, lon: answers[(lat, lon)]))
+    assert names.localities_at([(48.85, 2.35, None)] * 9) == [expected] * 9
 
-    assert names.localities_at((lat, lon, "France") for lat, lon in points) == expected
+
+@pytest.mark.parametrize(
+    "address,immich,expected",
+    [
+        # Immich and the map's own municipality say the same town.
+        ({"village": "Sandwick", "municipality": "Harbour"}, "Harbour", "Harbour"),
+        ({"hamlet": "Oldmill", "municipality": "Harbour"}, "Harbour", "Harbour"),
+        # Immich alone names the nearest point of its list, often the next village.
+        ({"village": "Abbey Rock", "municipality": "Wide County"}, "Next Village", "Abbey Rock"),
+        ({"village": "Abbey Rock"}, "Next Village", "Abbey Rock"),
+        # A town is a town, whatever lies around it.
+        ({"town": "Upper Ford", "municipality": "Harbour"}, "Harbour", "Upper Ford"),
+    ],
+)
+def test_a_village_takes_its_towns_name_only_when_immich_and_the_map_agree(
+    address, immich, expected
+):
+    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda *_: address), home=(50.85, 4.35))
+
+    assert names.localities_at([(48.85, 2.35, None)], known_names=[immich]) == [expected]
+    assert names.localities_at([(50.85, 4.35, None)], known_names=[immich]) == [
+        address.get("town") or address.get("village") or address.get("hamlet")
+    ]
 
 
 def test_a_shared_county_does_not_replace_each_towns_caption():
@@ -100,94 +126,22 @@ def test_a_shared_county_does_not_replace_each_towns_caption():
     ]
 
 
-def test_nearby_towns_do_not_erase_a_concentrated_district():
-    answers = {
-        48.85: {"suburb": "Seaside", "village": "Harbour", "country_code": "fr"},
-        48.86: {"suburb": "Seaside", "village": "Harbour", "country_code": "fr"},
-        48.87: {"city": "Clifftown", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    assert names.localities_at((lat, 2.35, "France") for lat in answers) == [
-        "Seaside",
-        "Seaside",
-        "Clifftown",
-    ]
-
-
-def test_a_small_excursion_keeps_its_name_without_erasing_the_main_stay():
-    answers = {
-        48.85: {"suburb": "Seaside", "city": "Harbour", "country_code": "fr"},
-        48.86: {"suburb": "Hilltop", "city": "Harbour", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    labels = names.localities_at([(48.85, 2.35, "France")] * 9 + [(48.86, 2.35, "France")])
-
-    assert labels == ["Seaside"] * 9 + ["Harbour"]
-
-
-def test_separate_visits_to_one_city_keep_their_own_districts():
-    answers = {
-        48.85: {"suburb": "Seaside", "city": "Harbour", "country_code": "fr"},
-        48.86: {"suburb": "Hilltop", "city": "Harbour", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-    assets = []
-    for i, (lat, day) in enumerate([(48.85, 1), (48.85, 2), (48.86, 20), (48.86, 21)]):
-        asset = _asset(str(i), taken=datetime(2025, 7, day))
-        asset.exif_info.latitude, asset.exif_info.longitude = lat, 2.35
-        asset.exif_info.country = "France"
-        assets.append(asset)
-
-    names.name(reversed(assets))
-
-    assert [shown_city(a.exif_info) for a in assets] == ["Seaside"] * 2 + ["Hilltop"] * 2
-
-
-def test_an_undated_clip_does_not_merge_separate_visits():
-    answers = {
-        48.85: {"suburb": "Seaside", "city": "Harbour", "country_code": "fr"},
-        48.86: {"suburb": "Hilltop", "city": "Harbour", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    labels = names.localities_at(
-        [(48.85, 2.35, "France")] * 2 + [(48.86, 2.35, "France")],
-        days=["2025-07-01", "2025-07-02", None],
-    )
-
-    assert labels == ["Seaside", "Seaside", "Harbour"]
-
-
 def test_an_administrative_qualifier_does_not_appear_in_a_locality_label():
-    names = _names({"city_district": "Riverside (quarter)", "town": "Riverside"})
+    answer = {"city_district": "Riverside (quarter)", "town": "Brookhaven"}
+    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda *_: answer), home=POINT)
 
-    assert names.localities_at([(*POINT, None)] * 2) == ["Riverside"] * 2
-
-
-def test_a_missing_district_is_not_evidence_of_a_different_district():
-    answers = {
-        48.85: {"suburb": "Seaside", "village": "Harbour", "country_code": "fr"},
-        48.86: {"village": "Harbour", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    assert names.localities_at([(48.85, 2.35, "France"), (48.86, 2.35, "France")]) == [
-        "Seaside",
-        "Harbour",
-    ]
+    assert names.localities_at([(*POINT, None)]) == ["Riverside"]
 
 
-def test_districts_under_different_osm_keys_still_establish_a_city_wide_visit():
-    answers = {
-        48.85: {"suburb": "Old Town", "city": "River City", "country_code": "fr"},
-        48.86: {"borough": "South", "city": "River City", "country_code": "fr"},
-        48.87: {"city_district": "West", "city": "River City", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
+@pytest.mark.parametrize(
+    "language,expected", [("fr", "Kalamaria"), ("ru", "Καλαμαριά"), ("el", "Καλαμαριά")]
+)
+def test_a_town_the_film_cannot_spell_keeps_its_district_name(language, expected):
+    """OpenStreetMap translated the district and left its town in Greek."""
+    answer = {"city_district": "Kalamaria (quarter)", "town": "Καλαμαριά", "country_code": "gr"}
+    names = PlaceNames(PlaceGeocoder(open_store(), language, lambda *_: answer))
 
-    assert names.localities_at((lat, 2.35, "France") for lat in answers) == ["River City"] * 3
+    assert names.localities_at([(40.58, 22.95, "Greece")]) == [expected]
 
 
 def test_a_border_disagreement_never_combines_a_new_city_with_the_old_country():
@@ -289,7 +243,7 @@ def test_an_old_district_label_is_resolved_again_from_the_cached_address():
     "address,expected",
     [
         ({"city": "Berlin", "suburb": "Mitte"}, "Berlin"),
-        ({"village": "Wenduine", "town": "De Haan"}, "Wenduine"),
+        ({"village": "Oldmill", "town": "Harbour"}, "Harbour"),
         ({"town": "Brookhaven", "municipality": "Wide County"}, "Brookhaven"),
         ({"city_district": "Mitte", "country": "Germany"}, "Berlin"),
         # Greek OSM boundaries have no French name; Nominatim's English fallback
@@ -516,33 +470,3 @@ def test_a_second_run_asks_only_about_new_places_and_never_twice_about_nothing()
         later.localities_at([(51.1682, 4.3931, None)])[0] == "Antwerpen"
     )  # a second surface, no new question
     assert len(nominatim.asked) == 3
-
-
-def test_a_stay_is_labelled_with_its_village_before_its_town():
-    answers = {
-        48.85: {"village": "Harbour", "town": "Clifftown", "country_code": "fr"},
-        48.86: {"village": "Harbour", "town": "Clifftown", "country_code": "fr"},
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    assert names.localities_at((lat, 2.35, "France") for lat in answers) == ["Harbour"] * 2
-
-
-def test_a_stay_across_villages_of_one_city_keeps_the_city():
-    answers = {
-        48.85: {
-            "city": "River City",
-            "village": "Harbour",
-            "town": "Clifftown",
-            "country_code": "fr",
-        },
-        48.86: {
-            "city": "River City",
-            "village": "Hilltop",
-            "town": "Clifftown",
-            "country_code": "fr",
-        },
-    }
-    names = PlaceNames(PlaceGeocoder(open_store(), "fr", lambda lat, _lon: answers[lat]))
-
-    assert names.localities_at((lat, 2.35, "France") for lat in answers) == ["River City"] * 2

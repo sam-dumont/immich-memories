@@ -273,7 +273,7 @@ def test_a_local_stay_with_excursions_uses_its_majority_town():
     assert (trip.location_name, trip.location_kind) == ("Seaside, France", "city")
 
 
-def test_discovery_resolves_the_same_local_stay_as_the_film(monkeypatch):
+def test_discovery_names_a_stay_after_its_town_as_the_film_does(monkeypatch):
     from immich_memories.analysis.places.geocoder import PlaceGeocoder
     from immich_memories.analysis.places.trip_detection import geocoder_for
     from immich_memories.config import Config
@@ -298,7 +298,7 @@ def test_discovery_resolves_the_same_local_stay_as_the_film(monkeypatch):
 
     (trip,) = detect_trips(pictures, *_HOME, geocoder=geocoder_for(config))
 
-    assert trip.location_name == "Seaside, France"
+    assert trip.location_name == "Harbour, France"
     assert {a.exif_info.place_name for a in pictures} == {
         None
     }  # Discovery leaves its inputs alone.

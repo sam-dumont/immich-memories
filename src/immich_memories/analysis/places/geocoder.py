@@ -22,11 +22,12 @@ from urllib.parse import urlsplit
 import sqlalchemy as sa
 
 from immich_memories._version import __version__
+from immich_memories.analysis.places.scope import SETTLEMENT_KEYS
 from immich_memories.config.models.network import GEOCODING_HOST
 from immich_memories.db import Store, now_db
 from immich_memories.db.tables import geocoded_places
 from immich_memories.db.upsert import upsert
-from immich_memories.place_names import one_script_name
+from immich_memories.place_names import in_film_script, one_script_name
 from immich_memories.tracking.report_context import private_place_name
 
 if TYPE_CHECKING:
@@ -64,15 +65,15 @@ _ADMINISTRATIVE = frozenset(
         "country_code",
     }
 )
-# A visit to Berlin stays Berlin across its districts. Rural settlements keep their own
-# names before the wider municipality; suburbs and quarters never replace a known town.
-_LOCALITY_KEYS = (
-    "city",
-    "village",
-    "town",
-    "hamlet",
-    "municipality",
-)
+# A municipality comes last: in some countries that key is a whole district of towns, named
+# after a place tens of kilometres away.
+_LOCALITY_KEYS = (*SETTLEMENT_KEYS, "hamlet", "municipality")
+_DISTRICT_KEYS = ("suburb", "city_district", "borough")
+# The Las Vegas Strip lies in two towns of their own, and nothing in their address says so.
+_KNOWN_AS = {
+    ("us", "Clark County", "Paradise"): "Las Vegas",
+    ("us", "Clark County", "Winchester"): "Las Vegas",
+}
 _USER_AGENT = f"immich-memories/{__version__} (+https://github.com/sam-dumont/immich-memories)"
 
 
@@ -84,7 +85,28 @@ def cell_of(latitude: float, longitude: float) -> tuple[float, float]:
 @private_place_name
 def locality_of(address: Address) -> str | None:
     """The city, town or village an address is in; None when only finer labels are known."""
-    return next((address[key] for key in _LOCALITY_KEYS if address.get(key)), None)
+    return _first(address, _LOCALITY_KEYS)
+
+
+def town_both_name(address: Address, known: str | None) -> str | None:
+    """The town of a village or hamlet, when Immich and the map's own municipality agree on it.
+
+    Either alone is wrong too often: Immich names the nearest point of its list, often the next
+    village, and a municipality can be named after a place tens of kilometres away.
+    """
+    in_a_town = any(address.get(key) for key in ("city", "town"))
+    in_a_village = any(address.get(key) for key in ("village", "hamlet"))
+    agreed = known is not None and address.get("municipality", "").casefold() == known.casefold()
+    return known if in_a_village and not in_a_town and agreed else None
+
+
+def district_of(address: Address) -> str | None:
+    """The part of a city an address is in, whichever of OpenStreetMap's keys holds it."""
+    return _first(address, _DISTRICT_KEYS)
+
+
+def _first(address: Address, keys: tuple[str, ...]) -> str | None:
+    return next((address[key] for key in keys if address.get(key)), None)
 
 
 def place_geocoder_for(config: Config) -> PlaceGeocoder | None:
@@ -226,4 +248,22 @@ def _in_one_script(address: Address, language: str) -> Address:
         key: one_script_name(value, language) if isinstance(value, str) else None
         for key, value in address.items()
     }
-    return {key: value for key, value in cleaned.items() if value}
+    names = {key: value for key, value in cleaned.items() if value}
+    if town := _KNOWN_AS.get(
+        (names.get("country_code", ""), names.get("county", ""), names.get("town", ""))
+    ):
+        names["town"] = town
+    return names | _readable_town(names, language)
+
+
+def _readable_town(address: Address, language: str) -> Address:
+    """The district's name for a town only the locals can read, when the district has one.
+
+    OpenStreetMap translates some districts and not their town: "Kalamaria (quarter)" in
+    "Καλαμαριά". A film in French shows the name its viewers can read.
+    """
+    key = next((key for key in _LOCALITY_KEYS if address.get(key)), None)
+    district = district_of(address)
+    if key is None or district is None or in_film_script(address[key], language):
+        return {}
+    return {key: district} if in_film_script(district, language) else {}
