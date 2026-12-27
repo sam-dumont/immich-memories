@@ -56,7 +56,10 @@ def plan_tracks(
         )
     if dev_ref:
         # Built from a commit, not a tag: the docs name it from `git describe`.
-        tracks.append({"track": "dev", "ref": dev_ref, "version": "", "path": "dev", **entry})
+        dev = {"track": "dev", "ref": dev_ref, "version": "", "path": "dev", **entry}
+        if candidate:  # media remade since stable is the candidate's too
+            dev["next"] = candidate
+        tracks.append(dev)
     return tracks
 
 

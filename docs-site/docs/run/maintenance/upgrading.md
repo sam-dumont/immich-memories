@@ -207,6 +207,21 @@ next night can try it again. See
 [When Immich restarts during a film](../../make/automate.md#when-immich-restarts-during-a-film).
 An automatic run that begins while Immich is away waits for it the same way before it picks its film.
 
+### SIGTERM during a render ends the run as cancelled
+
+`generate` used to die on the spot when it got SIGTERM during a render, and its run was later marked
+`interrupted`. It now ends the run as `cancelled`, exits 1 and uploads nothing, like `runs render`
+already did. If a script or a service manager stops it, expect exit code 1. A stop during the upload
+leaves the finished film on disk with its upload pending. Before the render, while the pictures are
+being chosen, nothing changes.
+
+### Privacy mode blurs large videos properly
+
+`--privacy-mode` blurred a video before scaling it to the film, so one larger than the film, such as a
+4K video in a 1080p film, came out with about half the blur of a photo or less, and could keep
+recognisable shapes. Films made before 1.2.0 have this. If you shared one, look at it again; to replace
+it, render its cut again with `runs render --privacy-mode`.
+
 ### Portrait shots share the screen
 
 In a landscape film, two or three neighbouring portrait shots from one occasion now play side by

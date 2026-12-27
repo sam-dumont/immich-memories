@@ -65,9 +65,18 @@ def test_dev_is_the_latest_nightly_when_there_is_one(nightly):
             "version": "",
             "path": "dev",
             "stable": "v1.0.0",
+            "next": "v1.1.0-rc.1",
         }
     # Stable and next build from their release tags, with the tag as their version.
     assert by_track["next"]["version"] == "v1.1.0-rc.1"
+
+
+def test_dev_has_no_candidate_to_share_media_with_once_the_final_is_out():
+    tracks = plan_tracks(["v1.0.0-rc.9", "v1.0.0"], "c" * 40)
+    assert [(entry["track"], "next" in entry) for entry in tracks] == [
+        ("stable", False),
+        ("dev", False),
+    ]
 
 
 def test_rehearsal_model_and_nightly_tags_are_never_a_docs_track():

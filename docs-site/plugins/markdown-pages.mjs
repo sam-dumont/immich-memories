@@ -22,12 +22,12 @@ export async function installationText(siteDir) {
 }
 
 /** Everything a page's Markdown needs to know about the build it belongs to. */
-export function linkResolver({siteDir, origin, baseUrl, routes, docs, sharedMedia = [], stableBaseUrl = baseUrl}) {
+export function linkResolver({siteDir, origin, baseUrl, routes, docs, sharedMedia = {}}) {
   const docsByFile = new Map(docs.map(doc => [doc.file, doc.permalink]));
   const docPages = new Set(docs.map(doc => markdownPath(doc.permalink)));
   const staticUrl = path => {
     const key = path.replace(/^\//, '');
-    return `${origin}${sharedMedia.includes(key) ? stableBaseUrl : baseUrl}${key}`;
+    return `${origin}${sharedMedia[key] ?? baseUrl}${key}`;
   };
   const siteUrl = path => {
     const route = [`${baseUrl}${path.slice(1)}`, `${baseUrl}${path.slice(1)}/`].find(r => routes.has(r));
