@@ -22,7 +22,9 @@ exist yet is reported, not created. A SQLite file on NFS, SMB or CIFS gets a war
 ### `store migrate`
 
 Upgrade the configured store to this release's schema. `ui`, `generate` and `auto` also upgrade
-before writing. `store status`, `store backup`, `config show` and `preflight` load saved settings
+before writing. An unreleased build (its version ends in `+g` and a commit) upgrades an existing store
+only with `store migrate`. On SQLite, the store is first copied into `backups` beside it, as
+`before-upgrade-<UTC time>.db`; the last two copies stay. `store status`, `store backup`, `config show` and `preflight` load saved settings
 without migrating and report an actual/expected revision mismatch. An unreadable settings table
 stops configuration loading instead of silently losing overrides.
 

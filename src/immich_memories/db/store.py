@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.engine import Connection, Engine
 
-from immich_memories.db import migrate
+from immich_memories.db import automatic_upgrade, migrate
 from immich_memories.db.bootstrap import StoreLocation, resolve_location
 from immich_memories.db.engine import SQLITE_BEGIN, create_store_engine, effective_schema
 
@@ -78,15 +78,24 @@ def on_first_open(hook: FirstOpenHook) -> None:
             _hooks.append(hook)
 
 
-def open_store(config: Config | None = None, *, location: StoreLocation | None = None) -> Store:
+def open_store(
+    config: Config | None = None,
+    *,
+    location: StoreLocation | None = None,
+    on_purpose: bool = False,
+) -> Store:
     """The store for this location, opened and upgraded to head on first use in the process.
+
+    An unreleased build raises `StoreUpgradeHeld` instead of upgrading a store that already
+    has a revision, unless a person asked for the upgrade (`on_purpose`: `store migrate`,
+    `store restore`).
 
     The location comes from `resolve_location(config)` unless given. Later calls return the
     same `Store`, so there is one engine and one pool per location per process.
     """
     location = location or resolve_location(config)
     key = (location.url, effective_schema(location) or "")
-    store = _open(location, key)
+    store = _open(location, key, on_purpose=on_purpose)
     with _lock:
         due = [hook for hook in _hooks if (key, hook) not in _hooked]
         _hooked.update((key, hook) for hook in due)
@@ -95,13 +104,16 @@ def open_store(config: Config | None = None, *, location: StoreLocation | None =
     return store
 
 
-def _open(location: StoreLocation, key: tuple[str, str]) -> Store:
+def _open(location: StoreLocation, key: tuple[str, str], *, on_purpose: bool) -> Store:
     with _lock:
         if (cached := _stores.get(key)) is not None:
             return cached
         engine = create_store_engine(location)
         try:
-            applied = migrate.upgrade(Store(location=location, engine=engine))
+            applied = migrate.upgrade(
+                Store(location=location, engine=engine),
+                automatic_upgrade.back_up if on_purpose else automatic_upgrade.hold_or_back_up,
+            )
         except BaseException:
             engine.dispose()
             raise

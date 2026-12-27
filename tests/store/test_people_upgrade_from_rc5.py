@@ -35,7 +35,7 @@ def rc5_store(tmp_path) -> Store:
     path = tmp_path / "store.db"
     with sqlite3.connect(path) as connection:
         connection.executescript(_DUMP.read_text())
-    store = open_store(location=StoreLocation(url=f"sqlite:///{path}"))
+    store = open_store(location=StoreLocation(url=f"sqlite:///{path}"), on_purpose=True)
     yield store
     close_stores()
 

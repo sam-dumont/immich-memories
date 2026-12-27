@@ -1132,6 +1132,8 @@ immich-memories store import [OPTIONS]
 
 Upgrade the store to this app's schema without starting a film.
 
+An unreleased build upgrades an existing store only with this command.
+
 ```bash
 immich-memories store migrate [OPTIONS]
 ```

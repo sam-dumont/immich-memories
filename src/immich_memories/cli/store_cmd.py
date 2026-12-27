@@ -52,10 +52,13 @@ def _register_migrate(group: click.Group) -> None:
     @group.command()
     @click.pass_context
     def migrate(ctx: click.Context) -> None:
-        """Upgrade the store to this app's schema without starting a film."""
+        """Upgrade the store to this app's schema without starting a film.
+
+        An unreleased build upgrades an existing store only with this command.
+        """
         from immich_memories.db.status import store_status
 
-        open_store(location=_location(ctx))
+        open_store(location=_location(ctx), on_purpose=True)
         _print_status(store_status(_location(ctx)))
 
 

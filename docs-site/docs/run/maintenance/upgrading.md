@@ -58,7 +58,27 @@ work in.
 ### Effects are there, and off
 
 1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
-What follows says what they change; until you turn them on, your films stay as they are.
+The effects sections below say what they change; until you turn them on, your films stay as they are.
+
+### The app backs up a SQLite store before it upgrades it
+
+The first time a new version opens a SQLite store from an older one, it copies the store into
+`backups` beside the store file, as `before-upgrade-<UTC time>.db`, and then upgrades it. It keeps
+the last two of these copies and never removes a backup you made yourself. Without enough free disk
+space, or if the copy fails, the log has a warning and the upgrade goes on: it runs in a transaction,
+so a failed upgrade changes nothing.
+
+PostgreSQL gets no automatic copy. Run `immich-memories store backup` before you upgrade.
+
+### An unreleased build doesn't upgrade your store
+
+A build from a checkout or a branch image (its version ends in `+g` and a commit) stops when the store
+needs an upgrade, because a release may not open that store afterwards. Releases, candidates and
+nightlies upgrade by themselves. To upgrade with such a build anyway:
+
+```bash
+immich-memories store migrate
+```
 
 ### With effects, shots cut straight and a few joins are drawn
 

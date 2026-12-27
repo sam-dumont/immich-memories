@@ -179,7 +179,7 @@ def restore_store(location: StoreLocation, backup: Path, *, force: bool = False)
 
 def _verify_restore(location: StoreLocation, manifest: Manifest) -> None:
     """Open the restored store, migrate it to head, and check its counts against the manifest."""
-    store = open_store(location=location)
+    store = open_store(location=location, on_purpose=True)
     with store.connect() as connection:
         now = row_counts(connection)
     wrong = {name: (count, now.get(name)) for name, count in manifest.counts.items()}

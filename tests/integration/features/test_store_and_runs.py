@@ -60,6 +60,31 @@ def _rc5_store(home: UserHome) -> Path:
     return path
 
 
+# Only a released version upgrades a store by itself, and the version of the checkout under
+# test depends on its last tag, so these commands run under a version the test names.
+_AS_VERSION = """
+import sys
+from immich_memories.cli import main
+from immich_memories.db import automatic_upgrade
+
+automatic_upgrade.__version__ = sys.argv.pop(1)
+sys.argv[0] = "immich-memories"
+main()
+"""
+
+
+def _run_as(home: UserHome, version: str, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 -- our own CLI, fixed argv
+        [sys.executable, "-c", _AS_VERSION, version, *args],
+        capture_output=True,
+        text=True,
+        timeout=600,
+        env=home.env(),
+        cwd=home.root,
+        check=False,
+    )
+
+
 def _rows(path: Path) -> dict[str, list[dict[str, Any]]]:
     """Every row of every table but alembic's own, JSON cells parsed, keyed by table."""
     with sqlite3.connect(path) as connection:
@@ -129,16 +154,33 @@ def test_the_first_command_after_an_upgrade_migrates_the_store_and_keeps_everyth
     store = _rc5_store(home)
     before = _rows(store)
 
-    people = home.run("people", "show")
+    people = _run_as(home, "99.0.0", "people", "show")
     groups = home.run("people", "group", "list")
     status = home.run("store", "status")
 
-    assert people.returncode == 0, people.explain()
+    assert people.returncode == 0, people.stderr
     assert "(at head)" in status.stdout, status.explain()
     assert _lost(before, _rows(store)) == []
+    [backup] = (home.root / "backups").glob("*.db")
+    assert _rows(backup) == before
     for name in ("Ana Example", "Luc Sample"):
         assert name in people.stdout
     assert "pair" in groups.stdout, groups.explain()
+
+
+@pytest.mark.feature("maintenance.upgrade-keeps-data")
+def test_an_unreleased_build_leaves_an_older_store_alone_and_names_the_command(home: UserHome):
+    store = _rc5_store(home)
+    before = _rows(store)
+
+    people = _run_as(home, "99.0.0.dev1+gabc1234", "people", "show")
+    status = home.run("store", "status")
+
+    assert people.returncode == 1, people.stdout
+    assert "immich-memories store migrate" in " ".join(people.stderr.split())
+    assert "Traceback" not in people.stderr
+    assert f"{_RC5_REVISION} (not at head" in status.stdout, status.explain()
+    assert _rows(store) == before
 
 
 @pytest.mark.feature("maintenance.upgrade-keeps-data")
