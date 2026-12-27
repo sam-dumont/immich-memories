@@ -139,6 +139,22 @@ def _free_text_trace(data: dict[str, Any]) -> str:
     return _details("Free-text trace", trace) + "\n" if trace else ""
 
 
+_PREPARE_AGAIN = (
+    "Some pictures are missing facts, so they could not support a group. Prepare their period "
+    "again: immich-memories prepare --year YYYY [--month M]"
+)
+
+
+def _extra_pictures(record: dict[str, Any]) -> dict[str, Any]:
+    """Counts of the pictures looked at to support a group, and what to do about missing facts."""
+    refused = record.get("refused") or {}
+    return (
+        _numbers(record, ("usable", "used", "not_looked_at"))
+        | {"refused": _numbers(refused, tuple(sorted(refused)))}
+        | ({"advice": _PREPARE_AGAIN} if refused.get("facts") else {})
+    )
+
+
 @dataclass(frozen=True)
 class RunReport:
     data: dict[str, Any]
@@ -213,6 +229,8 @@ def _sections_there(
         sections["free_text"] = request_section(
             free_text, privacy, include_captions=include_flagged_captions
         )
+    if extra := diagnostics.get("extra_pictures"):
+        sections["extra_pictures"] = _extra_pictures(extra)
     return sections
 
 

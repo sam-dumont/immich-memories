@@ -285,6 +285,20 @@ benchmark-json-full: benchmark-assembly benchmark-titles-json benchmark-pipeline
 	@echo "Benchmark JSON files:"
 	@ls -la tests/benchmark-*.json 2>/dev/null || echo "  (none found — benchmarks may have been skipped)"
 
+.PHONY: effects-bench effects-bench-container
+effects-bench:  ## What each dynamic effect costs to draw here (BENCH_ARGS="--cpu --json bench.json")
+	uv run python scripts/effects_bench.py $(BENCH_ARGS)
+
+# A stand-in for a small NAS: the image with 4 processors and 4 GB, no graphics chip, and this
+# checkout's code. A real NAS has slower processors.
+BENCH_IMAGE ?= $(CONTAINER_E2E_IMAGE)
+effects-bench-container:  ## The same in an app image, 4 processors and 4 GB (BENCH_IMAGE=ghcr.io/...)
+	docker run --rm --network none --cpus 4 --memory 4g --memory-swap 4g --entrypoint python \
+		-e PYTHONPATH=/bench/src -e PYTHONDONTWRITEBYTECODE=1 \
+		-v "$(CURDIR)/src:/bench/src:ro" -v "$(CURDIR)/scripts:/bench/scripts:ro" \
+		-v "$(CURDIR)/tests/e2e/fixtures/library:/bench/tests/e2e/fixtures/library:ro" \
+		$(BENCH_IMAGE) /bench/scripts/effects_bench.py --cpu $(BENCH_ARGS)
+
 .PHONY: benchmark-preview-reuse
 benchmark-preview-reuse:  ## Measure stage-wise still decode reuse (public JPEG fixtures only)
 	uv run python scripts/benchmark_preview_reuse.py $(BENCHMARK_ARGS)

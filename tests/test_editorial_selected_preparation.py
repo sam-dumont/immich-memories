@@ -61,6 +61,9 @@ def _film(
     playback_content=None,
     frame_reader=None,
     motion_reader=None,
+    render_timing=None,
+    product="monthly_highlights",
+    until=datetime(2024, 2, 29, 23, 59, tzinfo=UTC),
 ):
     calls = []
     # A distinct store per `directory`, so two calls with different directories in the same
@@ -118,7 +121,7 @@ def _film(
             "preparation": {"tier": "no_captions" if tier == "basic" else "full"},
         },
     )
-    window = DateRange(datetime(2024, 2, 1, tzinfo=UTC), datetime(2024, 2, 29, 23, 59, tzinfo=UTC))
+    window = DateRange(datetime(2024, 2, 1, tzinfo=UTC), until)
     # WHY: the Immich transport supplies synthetic metadata and generated previews;
     # the requested film goes through the same public pipeline as the CLI and UI.
     planner = build_editorial_planner(
@@ -127,7 +130,13 @@ def _film(
         config=config,
         thumbnail_cache=ThumbnailCache(directory / "thumbnails"),
         context=EditorialRunContext(
-            "month", "A month", "monthly_highlights", (window,), 60, directory / "artifacts"
+            "month",
+            "A month",
+            product,
+            (window,),
+            60,
+            directory / "artifacts",
+            render_timing=render_timing,
         ),
         ports=EditorialRuntimePorts(
             load_people=lambda: {},

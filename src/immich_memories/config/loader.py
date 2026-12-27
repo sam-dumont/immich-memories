@@ -29,6 +29,7 @@ from immich_memories.config.models.automation import (
     UploadConfig,
 )
 from immich_memories.config.models.editorial import EditorialConfig
+from immich_memories.config.models.effects import EffectsConfig
 from immich_memories.config.models.free_text import FreeTextConfig
 from immich_memories.config.models.inference import InferenceConfig
 from immich_memories.config.models.llm import LLMConfig  # noqa: F401
@@ -53,7 +54,7 @@ from immich_memories.config.models.soundtrack import ACEStepConfig, AudioConfig,
 from immich_memories.config.models.triage import TriageConfig
 from immich_memories.config.models.updates import UpdatesConfig
 from immich_memories.config.presets import PresetName, apply_preset
-from immich_memories.config.tiers import TierSetting, apply_tier
+from immich_memories.config.tiers import ProductTier, TierSetting, apply_tier
 from immich_memories.config.unsupported import say_once
 from immich_memories.deployment_config import DEPLOYMENT_TIER, deployment_defaults, deployment_tier
 from immich_memories.logging_config import install_secret_redaction
@@ -361,7 +362,7 @@ class Config(BaseSettings):
 
     Config tiers (YAML layout; not the product `tier`, which picks basic, gpu or full):
       Tier 1 (top level): tier, immich, defaults, output, audio, title_screens,
-                           cache, database, upload, trips, photos
+                           cache, database, upload, trips, photos, effects
       Tier 2 (advanced:):  analysis, hardware, llm, musicgen, ace_step, server, auth,
                            automation, notifications, triage, editorial, inference, free_text
 
@@ -384,6 +385,13 @@ class Config(BaseSettings):
     def unknown_keys(self) -> tuple[str, ...]:
         """Ignored key names, without any configuration values."""
         return self._unknown_keys
+
+    _chosen_tier: ProductTier | None = PrivateAttr(default=None)
+
+    @property
+    def chosen_tier(self) -> ProductTier | None:
+        """The tier the settings name; None for auto, whose answer `tier` holds by now."""
+        return self._chosen_tier
 
     @model_validator(mode="after")
     def _warn_unknown_environment(self) -> Config:
@@ -428,6 +436,7 @@ class Config(BaseSettings):
     upload: UploadConfig = Field(default_factory=UploadConfig)
     photos: PhotoConfig = Field(default_factory=PhotoConfig)
     trips: TripsConfig = Field(default_factory=TripsConfig)
+    effects: EffectsConfig = Field(default_factory=EffectsConfig)
     network: NetworkConfig = Field(default_factory=NetworkConfig)
     updates: UpdatesConfig = Field(default_factory=UpdatesConfig)
     auth: AuthConfig = Field(default_factory=AuthConfig)
@@ -485,6 +494,7 @@ class Config(BaseSettings):
 
     @model_validator(mode="after")
     def _apply_tier(self) -> Config:
+        self._chosen_tier = None if self.tier == "auto" else self.tier
         apply_tier(self)
         return self
 

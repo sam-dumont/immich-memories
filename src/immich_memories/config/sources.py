@@ -24,7 +24,7 @@ from immich_memories.config.loader import (
     get_config_path,
     load_yaml_data,
 )
-from immich_memories.config.unsupported import UNDOCUMENTED
+from immich_memories.config.unsupported import NOT_OFFERED, UPCOMING
 from immich_memories.db import redact_url, resolve_location
 from immich_memories.settings_store import (
     is_bootstrap_key,
@@ -138,13 +138,14 @@ def describe_settings(
     *,
     path: Path | None = None,
     stored_keys: set[str] | None = None,
+    upcoming: bool = False,
 ) -> list[SettingSource]:
     """Every leaf setting with its effective value, source and exact override name.
 
     Precedence is env > config.yaml > database > default. Keys that are no longer part of
-    the documented config (`config.unsupported`) appear only when a source sets them.
-    Without arguments this
-    describes the loaded config, its file, and the keys saved in its store.
+    the documented config, or not yet (`config.unsupported`), appear only when a source sets
+    them; `upcoming` lists the latter anyway. Without arguments this describes the loaded
+    config, its file, and the keys saved in its store.
     """
     config = config or get_config()
     path = path or get_config_path()
@@ -168,8 +169,8 @@ def describe_settings(
             source = "file"
         elif key in stored:
             source = "database"
-        if source == "default" and key in UNDOCUMENTED:
-            # Not a setting any more: listed only while something still sets it.
+        if source == "default" and key in NOT_OFFERED and not (upcoming and key in UPCOMING):
+            # Not a setting any more, or not yet: listed only while something sets it.
             continue
         shown = _display(key, value, secret)
         report.append(

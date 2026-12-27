@@ -355,7 +355,7 @@ def expected_film(
     clips = planned_clips(params, request["plan"]["clips"], directory)
     source_rates = {clip.asset.id: clip.fps for clip in params.clips}
     rates = {
-        clip.path: source_rates[clip.asset_id] for clip in clips if source_rates[clip.asset_id] > 0
+        clip.path: rate for clip in clips if (rate := source_rates.get(clip.asset_id, 0.0)) > 0
     }
     fps = film_frame_rate(clips, rates.get)
     # Music made for the longest film the length check accepts covers whichever arrives.
@@ -424,6 +424,9 @@ def _preview_inputs(params, request, clips):
     from immich_memories.processing.editorial_timing import read_editorial_timeline
 
     timeline = read_editorial_timeline(request["timing"])
+    # What the film's groups take past the cut is on top of its budget, as in the render.
+    extra = max(0.0, request["plan"].get("extra_seconds", 0.0))
+    timeline = replace(timeline, content_budget=timeline.content_budget + extra)
     frozen = replace(params, timeline_plan=timeline)
     if frozen.privacy_mode:
         from immich_memories.generate_render import anonymized_params
