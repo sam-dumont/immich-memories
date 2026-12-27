@@ -95,13 +95,11 @@ class BeatStills:
         self, clip: AssemblyClip, *, slot_seconds: float | None = None
     ) -> AssemblyClip | None:
         """The photo at ``clip.duration``; one that shares a slot moves for ``slot_seconds``."""
-        from immich_memories.generate_photos import render_photo_as_clip
-        from immich_memories.photos.photo_pipeline import source_photo_path
+        from immich_memories.generate_photos import downloaded_original, render_photo_as_clip
 
         source = self._sources.get(clip.asset_id) if clip.asset_id else None
         if source is None:
             return None
-        downloaded = source_photo_path(source.asset, self._output_dir / "photos")
         self.folder.mkdir(parents=True, exist_ok=True)
         at_film_rate = stills_at_film_rate(
             self.params, self.clips, self.settings, self._probe_cache
@@ -111,7 +109,7 @@ class BeatStills:
                 source,
                 at_film_rate,
                 self.folder,
-                source_path=downloaded if downloaded.exists() else None,
+                source_path=downloaded_original(source.asset, self._output_dir),
                 duration_seconds=clip.duration,
                 slot_seconds=slot_seconds,
             )

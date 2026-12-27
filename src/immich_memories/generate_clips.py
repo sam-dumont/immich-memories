@@ -526,6 +526,7 @@ def _prepare_in_workers(
     counted: tuple[int, int],
 ):
     from immich_memories.generate_canvas import resolve_generation_canvas
+    from immich_memories.generate_photos import preparation_dir
     from immich_memories.processing.memory_budget import source_prepare_workers
     from immich_memories.processing.probe_cache import ProbeCache
     from immich_memories.processing.source_preparation import prepare_sources
@@ -539,7 +540,7 @@ def _prepare_in_workers(
     def prepare(client, job):
         index, clip = job
         # Named by the source: videos and stills are prepared in separate passes (#2475).
-        work_dir = output_dir / ".source_preparation" / clip.asset.id
+        work_dir = preparation_dir(output_dir, clip.asset.id)
         work_dir.mkdir(parents=True, exist_ok=True)
         worker_params = replace(params, client=client, output_canvas=canvas, progress_callback=None)
         extraction = _Extraction(

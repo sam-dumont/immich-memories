@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import subprocess
+from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import numpy as np
 import pytest
@@ -13,6 +15,7 @@ from immich_memories.api.models import AssetType, VideoClipInfo
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_beat_redraws import BeatSlots, BeatStills
+from immich_memories.generate_clips import extract_clips
 from immich_memories.generate_photos import render_photo_as_clip
 from immich_memories.processing import slot_timing
 from immich_memories.processing.assembly_config import (
@@ -81,6 +84,48 @@ def run(tmp_path):
     slot = render_shared_slot(cells, CANVAS, FPS, settings, FFmpegProber(settings), tmp_path)
     stills = BeatStills(params, [slot], tmp_path, settings)
     return slot, stills, BeatSlots(stills)
+
+
+class _Library:
+    """An Immich that hands out one photo and counts how often it is asked for it."""
+
+    def __init__(self, original: Path) -> None:
+        self.original = original
+        self.downloads: list[str] = []
+
+    def download_asset(self, asset_id: str, output_path: Path, **_kwargs) -> Path:
+        self.downloads.append(asset_id)
+        output_path.write_bytes(self.original.read_bytes())
+        return output_path
+
+    def get_asset_faces(self, _asset_id: str) -> list:
+        return []
+
+
+def test_a_photo_drawn_again_on_the_beat_is_downloaded_once(tmp_path):
+    info = _photo(tmp_path / "library", "a")
+    library = _Library(tmp_path / "library" / "a.png")
+    params = GenerationParams(
+        clips=[info],
+        output_path=tmp_path / "film.mp4",
+        config=Config(),
+        client=library,
+        output_canvas=OutputCanvas(*CANVAS, "landscape"),
+        photo_fps=FPS,
+    )
+    settings = AssemblySettings(
+        encoding_plan=standalone_assembly_encoding_plan(28), target_resolution=CANVAS
+    )
+    coordinator = MagicMock()
+    coordinator.sources_for.return_value = {}
+    coordinator.worker_client.return_value = nullcontext(library)
+    run = tmp_path / "run"
+
+    [first] = extract_clips(params, None, run, download_coordinator=coordinator)
+    drawn = BeatStills(params, [first], run, settings)(replace(first, duration=1.5))
+
+    assert drawn is not None and _frames(drawn.path) == 45
+    assert library.downloads == ["a"]
 
 
 def _frames(path: Path) -> int:
