@@ -10,6 +10,9 @@ The look is the thumbhash Immich already sends with every picture: about 25 byte
 a blur. Nothing is downloaded. The other way round, a picture that looks the same as any other
 shot of the event never counts, however far apart they were taken: a tripod left running all
 afternoon is one shot.
+
+A starred picture is the owner's word that it matters, so none of these limits applies to it. It
+is left out only when it is the same picture as another starred one (`own_pictures`).
 """
 
 from __future__ import annotations
@@ -37,22 +40,65 @@ OTHER_LOOK = 0.15
 _GRID = 8
 
 
-def event_shots(shots: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
-    """The shots of an event, earliest first.
+def own_pictures(stars: Sequence[tuple[datetime, str | None]]) -> list[int]:
+    """For each starred picture, the position of the one it is the same picture as.
 
-    Each row has a ``taken`` datetime and a ``thumbhash``. A picture Immich gave no thumbhash is
-    not counted: nothing says it shows anything new.
+    Its own position when there is none: the same view within `SPELL_SECONDS` is the button
+    pressed again, and a view starred again later is another picture. A picture with no
+    readable look is its own, because nothing says otherwise.
     """
-    kept: list[tuple[Mapping[str, Any], np.ndarray]] = []
-    hours: Counter[datetime] = Counter()
-    for shot in sorted(shots, key=lambda row: row["taken"].timestamp()):
+    firsts: list[int] = []
+    owns: list[int] = []
+    for position, (taken, thumbhash) in enumerate(stars):
+        look = look_of(thumbhash)
+        same = next((n for n in firsts if _is_same_picture(taken, look, stars[n])), position)
+        if same == position:
+            firsts.append(position)
+        owns.append(same)
+    return owns
+
+
+def _is_same_picture(
+    taken: datetime, look: np.ndarray | None, other: tuple[datetime, str | None]
+) -> bool:
+    theirs = look_of(other[1])
+    return (
+        look is not None
+        and theirs is not None
+        and abs((taken - other[0]).total_seconds()) < SPELL_SECONDS
+        and _distance(look, theirs) < SAME_LOOK
+    )
+
+
+def event_shots(shots: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """The shots of an event, earliest first: its starred pictures, then what they leave room for.
+
+    Each row has a ``taken`` datetime and a ``thumbhash``, and may be ``starred``. A picture
+    without a star that Immich gave no thumbhash is not counted: nothing says it shows anything new.
+    """
+    ordered = sorted(shots, key=lambda row: row["taken"].timestamp())
+    stars = [shot for shot in ordered if shot.get("starred")]
+    owns = own_pictures([(star["taken"], star.get("thumbhash")) for star in stars])
+    counted = [star for n, star in enumerate(stars) if owns[n] == n]
+    hours = Counter(_hour(star) for star in counted)
+    kept = [(s, look) for s in counted if (look := look_of(s.get("thumbhash"))) is not None]
+    for shot in ordered:
         look = look_of(shot.get("thumbhash"))
-        hour = shot["taken"].replace(minute=0, second=0, microsecond=0)
-        if look is None or hours[hour] >= SHOTS_PER_HOUR or not _is_new(shot, look, kept):
+        if (
+            shot.get("starred")
+            or look is None
+            or hours[_hour(shot)] >= SHOTS_PER_HOUR
+            or not _is_new(shot, look, kept)
+        ):
             continue
+        counted.append(shot)
         kept.append((shot, look))
-        hours[hour] += 1
-    return [shot for shot, _look in kept]
+        hours[_hour(shot)] += 1
+    return sorted(counted, key=lambda row: row["taken"].timestamp())
+
+
+def _hour(shot: Mapping[str, Any]) -> datetime:
+    return shot["taken"].replace(minute=0, second=0, microsecond=0)
 
 
 def _is_new(

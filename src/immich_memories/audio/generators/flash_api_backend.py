@@ -25,7 +25,7 @@ from immich_memories.audio.generators.base import (
     GenerationResult,
     MusicGenerator,
 )
-from immich_memories.audio.generators.flash_backend import FLASH_NAME, take_fields
+from immich_memories.audio.generators.flash_backend import FLASH_NAME, keep_score, take_fields
 from immich_memories.audio.generators.music_take import take_timeout
 
 logger = logging.getLogger(__name__)
@@ -156,6 +156,7 @@ class FlashApiBackend(MusicGenerator):
                 "music_brief": request.brief is not None,
                 "mode": "api",
                 "task_id": job_id,
+                "score_path": keep_score(data, output),
             },
         )
 

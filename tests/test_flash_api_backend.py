@@ -65,6 +65,24 @@ async def test_a_take_is_asked_with_the_films_fields_and_comes_back_as_a_wav(tmp
     assert asked.timesignature == "4"
 
 
+async def test_the_score_the_server_was_given_is_kept_beside_the_take(tmp_path):
+    stub = StubWorker()
+    stub.abc = "X:1\nK:C\nz32|\n"
+    with serving(_service(stub, tmp_path)) as url:
+        result = await FlashApiBackend(FlashApiConfig(url)).generate(_request(tmp_path))
+
+    assert result.metadata["score_path"] == result.audio_path.with_suffix(".abc")
+    assert result.metadata["score_path"].read_text() == stub.abc
+
+
+async def test_a_take_without_a_score_says_so(tmp_path):
+    with serving(_service(StubWorker(), tmp_path)) as url:
+        result = await FlashApiBackend(FlashApiConfig(url)).generate(_request(tmp_path))
+
+    assert result.metadata["score_path"] is None
+    assert not result.audio_path.with_suffix(".abc").exists()
+
+
 async def test_the_servers_copy_is_deleted_once_the_film_has_the_audio(tmp_path):
     stub = StubWorker()
     service = _service(stub, tmp_path)

@@ -31,7 +31,16 @@ def repeat_may_be_refused(
     Two starred frames of one scene are the owner's one moment starred twice, and the final
     review folds them by their time apart over the finished cut. A check that runs before any
     carrier is picked cannot see that, so it passes `twins_stay` and leaves the twins to it.
+    A film about one event marks which starred pictures are the same one (`own_picture`), and
+    only those are twins.
     """
-    if candidate.get("favourite") and (twins_stay or not keeper.get("favourite")):
+    if candidate.get("favourite") and (
+        twins_stay or not keeper.get("favourite") or _are_two_pictures(candidate, keeper)
+    ):
         return False
     return not only_shot
+
+
+def _are_two_pictures(candidate: Mapping[str, Any], keeper: Mapping[str, Any]) -> bool:
+    one, other = candidate.get("own_picture"), keeper.get("own_picture")
+    return one is not None and other is not None and one != other

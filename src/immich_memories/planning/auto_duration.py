@@ -210,10 +210,18 @@ class _Material:
             for shots in self.shots_by_day.values()
         )
 
-    def event_capacity_seconds(self, *, still_duration: float, title_seconds: float) -> float:
+    def event_capacity_seconds(
+        self, *, still_duration: float, starred_duration: float, title_seconds: float
+    ) -> float:
         """What an event can fill, its busy minutes counted (`planning.event_shots`)."""
-        everything = list(chain.from_iterable(self.shots_by_day.values()))
-        return title_seconds + _seconds_of(event_shots(everything), still_duration)
+        shots = event_shots(list(chain.from_iterable(self.shots_by_day.values())))
+        starred = [shot for shot in shots if shot["starred"]]
+        others = [shot for shot in shots if not shot["starred"]]
+        return (
+            title_seconds
+            + _seconds_of(starred, starred_duration)
+            + _seconds_of(others, still_duration)
+        )
 
     def starred_seconds(self, *, still_duration: float, title_seconds: float) -> float:
         """What an event's starred shots alone fill, by whichever rule finds more of them."""
@@ -222,7 +230,8 @@ class _Material:
         )
         needs = {"still_duration": still_duration, "title_seconds": title_seconds}
         return max(
-            starred.diverse_capacity_seconds(**needs), starred.event_capacity_seconds(**needs)
+            starred.diverse_capacity_seconds(**needs),
+            starred.event_capacity_seconds(starred_duration=still_duration, **needs),
         )
 
 
@@ -283,6 +292,7 @@ def decide_memory_duration(
             # What a supporting still holds in the cut. Counted at the full photo duration, the
             # announced length ran a quarter past what the cut could fill.
             still_duration=max(0.0, still_floor(still_duration)),
+            starred_duration=still_duration,
             title_seconds=titles,
         )
         fitted_seconds = max(fitted_seconds, _rounded_down(min(EVENT_MAX_SECONDS, event_seconds)))

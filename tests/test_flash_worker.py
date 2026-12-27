@@ -215,3 +215,22 @@ def test_no_wrapper_means_cc_stays_unset(tmp_path, monkeypatch):
     flash_worker._use_a_c_compiler()
 
     assert "CC" not in flash_worker.os.environ
+
+
+def test_the_song_is_asked_for_its_score_and_the_plan_pass_is_not(flash, tmp_path):
+    flash_worker.generate(_request(tmp_path))
+
+    plan, song = flash.sessions
+    assert plan.options["abc"] is False
+    assert song.options["abc"] is True
+
+
+def test_the_score_flash_wrote_comes_back_with_the_take(flash, tmp_path, monkeypatch):
+    def run(self, session):
+        type(self).sessions.append(session)
+        session.state = {"metadata": {"bpm": 84.0}, "abc": "X:1\nK:C\nz32|\n"}
+        session.status = "complete"
+
+    monkeypatch.setattr(flash, "run", run)
+
+    assert flash_worker.generate(_request(tmp_path))["abc"] == "X:1\nK:C\nz32|\n"
