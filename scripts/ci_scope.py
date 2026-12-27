@@ -195,18 +195,10 @@ ALL_CELLS = (
 )
 # The cell whose shards record coverage for the combined floor, diff-cover and Codecov.
 COVERAGE_CELL = ("ubuntu-24.04", "3.13")
-# Each cell runs the suite in this many jobs (`make test-cov-xml TEST_SHARD=i/N`), but see
-# unit_shards: macOS outside a pull request.
+# Each cell runs the suite in this many jobs (`make test-cov-xml TEST_SHARD=i/N`). A whole
+# suite on a macOS runner took 24 to 35 minutes on 2026-12-27 and ran past the job's 40, so
+# macOS cells are split on main too, though its six jobs then share the 5-job macOS cap.
 UNIT_SHARDS = 2
-
-
-def unit_shards(os_name: str, event: str) -> int:
-    """How many jobs a cell's suite runs in: macOS cells stay whole outside a pull request.
-
-    Main and the release run three macOS cells; in shards that would be six jobs against
-    the 5-job macOS cap, so there each runs whole (~14 min) in one slot of its own.
-    """
-    return 1 if os_name.startswith("macos") and event != "pull_request" else UNIT_SHARDS
 
 
 # The FFmpeg-only integration suites (`make test-integration-<suite>`) that reach a changed
@@ -315,11 +307,11 @@ def unit_matrix(scope: Scope, event: str) -> dict[str, list[dict[str, object]]]:
                 "os": os_name,
                 "python-version": python,
                 "shard": shard,
-                "shards": unit_shards(os_name, event),
+                "shards": UNIT_SHARDS,
                 "coverage": (os_name, python) == COVERAGE_CELL,
             }
             for os_name, python in cells
-            for shard in range(1, unit_shards(os_name, event) + 1)
+            for shard in range(1, UNIT_SHARDS + 1)
         ]
     }
 
