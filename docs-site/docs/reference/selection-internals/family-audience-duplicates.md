@@ -245,6 +245,11 @@ No tier asks a model to compare two pictures.
      of each other: the same pose in the same place on consecutive days is one moment you starred
      twice, and further apart it is two moments.
 
+A film about one event (a special day, or an album of one day or two in a row) asks less of its
+favourites: two of them are a repeat only when they are the same picture, a thumbhash that looks the
+same within 5 minutes (`own_pictures` in `planning/event_shots.py`). Its length counts them by the
+same answer.
+
 Which frame stays: one passed with `generate --include`, then the favourite, then the one that moves (a video before a Live
 Photo), then a close family member's only shot, then (between two favourites) the one with more
 faces Immich found and then the sharper, then the earlier one. A moving frame is never a

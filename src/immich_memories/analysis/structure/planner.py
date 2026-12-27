@@ -128,6 +128,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
 from immich_memories.analysis.structure.waiting_moments import fill_free_time
 from immich_memories.config.tiers import nas_draft_config
 from immich_memories.photos.burst_dedup import BurstDeduplicator
+from immich_memories.planning.event_shots import own_pictures
 from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.editorial_timing import bind_editorial_timeline
 from immich_memories.progress_text import Stage
@@ -219,6 +220,7 @@ def _plan_structure(
     contract, contract_key, admission, admission_key = contract_texts(source.case, source.intent)
     wall = read_wall(source)
     material = build_material(source, ports, wall)
+    _mark_own_pictures(source, material)
     # `source.assets` is already narrowed to non-violators above, so every reader of it
     # (this budget, the second one inside `_select`, chain holds, the rules reader) sees
     # the same pool without a second filter here.
@@ -661,6 +663,19 @@ def _event_look(source) -> Callable[[str], str | None] | None:
     if not is_one_event(source.case.product, days):
         return None
     return lambda asset_id: source.assets[asset_id].thumbhash
+
+
+def _mark_own_pictures(source: StructurePlanningInput, material: Material) -> None:
+    """On a film about one event, tell each starred unit which picture it is, so that every check
+    after this reads one answer (`planning.event_shots.own_pictures`)."""
+    look = _event_look(source)
+    if look is None:
+        return
+    units = chain.from_iterable(material.units.values())
+    stars = sorted((u for u in units if u.get("favourite")), key=itemgetter("taken", "asset_id"))
+    owns = own_pictures([(datetime.fromisoformat(u["taken"]), look(u["asset_id"])) for u in stars])
+    for unit, own in zip(stars, owns, strict=True):
+        unit["own_picture"] = stars[own]["asset_id"]
 
 
 def _story_selection(
