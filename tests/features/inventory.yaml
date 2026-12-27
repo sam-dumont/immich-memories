@@ -361,6 +361,7 @@ features:
     covers: ["cli:people owner", "cli:people owner --account", "cli:people owner --nobody", "cli:people scan --owner"]
     tests:
       - tests/integration/features/test_people_commands.py::test_the_owner_you_name_outlasts_every_scan_and_nobody_is_an_answer
+      - tests/integration/features/test_real_editor_stories.py::test_a_year_that_names_nobody_still_knows_the_owner_after_immich_changed_their_face
   - id: people.export-import
     promise: "people export writes the registry as YAML and people import --from --replace reads an edited file back after validating all of it."
     doc: make/cli/people.md#export-and-edit
