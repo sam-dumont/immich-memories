@@ -8,8 +8,11 @@ import wave
 import numpy as np
 import pytest
 
-from immich_memories.audio.mixer import DuckingConfig, MixConfig
-from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
+from immich_memories.audio.mixer import DuckingConfig, MixConfig, mix_audio_with_ducking
+from immich_memories.audio.mixer_helpers import (
+    mix_audio_with_4stem_ducking,
+    mix_audio_with_stem_ducking,
+)
 
 pytestmark = pytest.mark.integration
 RATE = 44100
@@ -91,11 +94,104 @@ def test_stems_duck_under_speech_and_all_respect_existing_music(tmp_path):
     samples = np.frombuffer(audio, dtype=np.float32)
     assert len(samples) / RATE == pytest.approx(6, abs=0.05)
     assert _amplitude(samples, 1500, 1.3, 1.6) > 0.2
-    assert _amplitude(samples, 440, 1.3, 1.6) < _amplitude(samples, 440, 3.3, 3.6) * 0.8
+    for frequency in (110, 220, 440, 880):
+        assert _amplitude(samples, frequency, 1.3, 1.6) < (
+            _amplitude(samples, frequency, 3.3, 3.6) * 0.8
+        )
     for frequency in (110, 220, 440, 880):
         assert _amplitude(samples, frequency, 4.3, 4.6) < (
             _amplitude(samples, frequency, 3.3, 3.6) * 0.1
         )
+
+
+@pytest.mark.parametrize("use_stems", [True, False])
+def test_the_music_comes_back_evenly_and_on_a_beat(tmp_path, use_stems):
+    """A silent film whose clip from 2 to 4 s has music of its own; the song's beat is at 4.7 s."""
+    video = tmp_path / "video.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=32x32:r=10:d=7"]
+        + ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest"]
+        + ["-c:v", "libx264", "-c:a", "aac", str(video)],
+        check=True,
+    )
+    time = np.arange(7 * RATE) / RATE
+    song, silence, mixed = (tmp_path / name for name in ("song.wav", "silence.wav", "mixed.mp4"))
+    _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
+    _write_audio(silence, np.zeros_like(time))
+    config = MixConfig(
+        ducking=DuckingConfig(music_volume_db=0),
+        normalize_audio=False,
+        fade_in_seconds=0,
+        fade_out_seconds=0,
+        mute_windows=[(2.0, 4.0)],
+        music_beats=(3.5, 4.1, 4.7, 5.3),
+    )
+    if use_stems:
+        mix_audio_with_4stem_ducking(video, silence, silence, silence, song, mixed, config=config)
+    else:
+        mix_audio_with_ducking(video, song, mixed, config)
+    pcm = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(mixed)]
+        + ["-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
+    )
+    samples = np.frombuffer(pcm, dtype=np.float32)
+    levels = [
+        20 * np.log10(_amplitude(samples, 440, at, at + 0.1) / 0.05)
+        for at in np.arange(3.5, 5.45, 0.1)
+    ]
+
+    assert max(levels[:5]) < -24  # aside to the end of the clip
+    assert levels[5:12] == pytest.approx(
+        [-26 + 26 * (at + 0.05) / 0.7 for at in np.arange(0, 0.7, 0.1)], abs=1.5
+    )
+    assert levels[12:] == pytest.approx([0] * len(levels[12:]), abs=0.5)
+
+
+@pytest.mark.parametrize("use_stems", [True, False])
+def test_a_photo_between_two_clips_has_its_music_and_a_breath_between_words_does_not(
+    tmp_path, use_stems
+):
+    """Speech at 1-3 s and 7-10 s, which pauses for 0.8 s at 8 s; a photo from 3 to 7 s."""
+    time = np.arange(13 * RATE) / RATE
+    speaking = ((time >= 1) & (time < 3)) | (
+        (time >= 7) & (time < 10) & ~((time >= 8) & (time < 8.8))
+    )
+    voice = tmp_path / "voice.wav"
+    _write_audio(voice, 0.3 * np.sin(2 * np.pi * 1500 * time) * speaking)
+    video = tmp_path / "video.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=32x32:r=10:d=13"]
+        + ["-i", str(voice), "-c:v", "libx264", "-c:a", "aac", str(video)],
+        check=True,
+    )
+    song = tmp_path / "song.wav"
+    _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
+    config = MixConfig(
+        ducking=DuckingConfig(music_volume_db=0),
+        normalize_audio=False,
+        fade_in_seconds=0,
+        fade_out_seconds=0,
+    )
+    mixed = tmp_path / "mixed.mp4"
+    if use_stems:
+        silence = tmp_path / "silence.wav"
+        _write_audio(silence, np.zeros_like(time))
+        mix_audio_with_4stem_ducking(video, silence, silence, silence, song, mixed, config=config)
+    else:
+        mix_audio_with_ducking(video, song, mixed, config)
+    pcm = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(mixed)]
+        + ["-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
+    )
+    samples = np.frombuffer(pcm, dtype=np.float32)
+
+    def level(start: float, end: float) -> float:
+        return 20 * np.log10(_amplitude(samples, 440, start, end) / 0.05)
+
+    assert level(3.6, 6.6) == pytest.approx(0, abs=1)
+    assert level(8.1, 8.7) < -6
+    assert level(7.1, 7.9) < -10
+    assert level(11, 12.5) == pytest.approx(0, abs=1)
 
 
 @pytest.mark.parametrize("use_stems", [True, False])
@@ -179,6 +275,37 @@ def test_shared_music_phase_mixes_generated_music(tmp_path, monkeypatch, use_ste
     samples = np.frombuffer(audio, dtype=np.float32)
     assert _amplitude(samples, 440, 0.5, 0.8) > 0.001
     assert _amplitude(samples, 440, 1.5, 1.8) < _amplitude(samples, 440, 0.5, 0.8) * 0.1
+
+
+@pytest.mark.parametrize(
+    ("mix", "tracks"),
+    [
+        (mix_audio_with_ducking, 1),
+        (mix_audio_with_stem_ducking, 2),
+        (mix_audio_with_4stem_ducking, 4),
+    ],
+)
+def test_the_music_plays_to_the_last_second(tmp_path, mix, tracks):
+    """FFmpeg 6 hands over the film's last three normalised seconds in one block."""
+    song = tmp_path / "song.wav"
+    _write_audio(song, 0.1 * np.sin(2 * np.pi * 440 * np.arange(6 * RATE) / RATE))
+    video = tmp_path / "video.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=32x32:r=10:d=6"]
+        + ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-shortest"]
+        + ["-c:v", "libx264", "-c:a", "aac", str(video)],
+        check=True,
+    )
+    config = MixConfig(ducking=DuckingConfig(), fade_in_seconds=0, fade_out_seconds=0)
+    output = mix(video, *[song] * tracks, tmp_path / "mixed.mp4", config=config)
+    audio = subprocess.check_output(
+        ["ffmpeg", "-v", "error", "-i", str(output), "-f", "f32le", "-ac", "1"]
+        + ["-ar", str(RATE), "-"],
+    )
+    samples = np.frombuffer(audio, dtype=np.float32)
+    middle = _amplitude(samples, 440, 2.0, 2.5)
+    assert middle > 0.01
+    assert _amplitude(samples, 440, 5.0, 5.5) == pytest.approx(middle, rel=0.1)
 
 
 async def test_stems_receive_the_mastered_music(tmp_path):

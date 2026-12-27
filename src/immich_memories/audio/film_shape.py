@@ -2,9 +2,10 @@
 
 The saved plan says which story each picture carries and when it was taken. The biggest moment is
 the story with the most screen time or, where one story is most of the film (a trip), the day with
-the most. It has to lead the next one clearly; a film without such a lead has no biggest moment,
-and its song plays through as Flash wrote it. The calm before it is the run of stills with no
-music of their own and no crowd that ends where it starts.
+the most. Only moments that open while the song is heard count: under a clip with music of its own
+the song steps aside. The biggest has to lead the next one clearly; a film without such a lead has
+no biggest moment, and its song plays through as Flash wrote it. The calm before it is the run of
+stills with no music of their own and no crowd that ends where it starts.
 """
 
 from __future__ import annotations
@@ -58,12 +59,17 @@ def _with_music(plan: Mapping[str, Any]) -> set[str]:
     }
 
 
+def song_is_heard(clips: Sequence[Any], with_music: set[str]) -> bool:
+    """Whether the film's song plays all through this stretch, never stepping aside for a clip."""
+    return not any(clip.has_music or clip.asset_id in with_music for clip in clips)
+
+
 def _calm_before(clips: Sequence[Any], with_music: set[str]) -> int:
     """Where the run of calm shots that ends ``clips`` starts."""
     start = len(clips)
     for clip in reversed(clips):
-        loud = clip.has_music or clip.asset_id in with_music
-        if not clip.is_photo or loud or len(clip.known_faces.faces) >= GROUP_FACES:
+        crowd = len(clip.known_faces.faces) >= GROUP_FACES
+        if not clip.is_photo or crowd or not song_is_heard([clip], with_music):
             break
         start -= 1
     return start
@@ -88,13 +94,17 @@ def _screen_time(
 def _moment_start(clips: Sequence[Any], plan: Mapping[str, Any]) -> int | None:
     """The index of the shot that opens the biggest moment, or None for a film without one."""
     total = sum(clip.duration for clip in clips)
+    with_music = _with_music(plan)
     for group_of in _carried(plan):
         starts, screen = _screen_time(clips, group_of)
         ranked = sorted(screen, key=lambda group: screen[group], reverse=True)
         if not ranked or screen[ranked[0]] > total * _MOMENT_SHARE:
             continue  # one story is most of the film: its days tell the moments apart
-        runner_up = screen[ranked[1]] if len(ranked) > 1 else 0.0
-        return starts[ranked[0]] if screen[ranked[0]] >= runner_up * _CLEAR_LEAD else None
+        heard = [group for group in ranked if song_is_heard([clips[starts[group]]], with_music)]
+        if not heard:
+            return None
+        runner_up = screen[heard[1]] if len(heard) > 1 else 0.0
+        return starts[heard[0]] if screen[heard[0]] >= runner_up * _CLEAR_LEAD else None
     return None
 
 

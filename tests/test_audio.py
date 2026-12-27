@@ -271,6 +271,16 @@ class TestMusicStepsAsideForSourceMusic:
         assert "between(t,10.0,14.5)" in music_chain
         assert "volume=" in music_chain
 
+    @pytest.mark.parametrize(
+        ("beats", "back"),
+        [((), 15.1), ((14.0, 14.6, 15.2, 15.8), 15.2)],
+        ids=["no known beat", "on the beat"],
+    )
+    def test_the_music_is_back_on_a_beat(self, beats, back):
+        from immich_memories.audio.mixer import song_returns_at
+
+        assert song_returns_at(14.5, beats) == pytest.approx(back)
+
     def test_no_windows_means_the_chain_is_unchanged(self):
         from immich_memories.audio.mixer import _build_ducking_filter
 
@@ -341,6 +351,7 @@ class TestMuteWindowWiring:
         # WHY: mixing runs real ffmpeg; the contract here is config plumbing
         def spy(video_path, music_path, output_path, config):
             captured["windows"] = config.mute_windows
+            captured["beats"] = config.music_beats
             raise RuntimeError("stop after capture")
 
         # WHY: mixing runs real ffmpeg and staging touches the filesystem
@@ -355,8 +366,10 @@ class TestMuteWindowWiring:
                     0.5,
                     MagicMock(),
                     mute_windows=[(3.0, 9.0)],
+                    beats=(9.5, 10.0),
                 )
             except Exception:
                 pass
 
         assert captured["windows"] == [(3.0, 9.0)]
+        assert captured["beats"] == (9.5, 10.0)

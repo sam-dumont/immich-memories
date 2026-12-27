@@ -24,7 +24,6 @@ from immich_memories.audio.mixer import (
     mix_audio_with_ducking,
 )
 from immich_memories.audio.mixer_helpers import (
-    StemDuckingLevels,
     mix_audio_with_4stem_ducking,
     mix_audio_with_stem_ducking,
 )
@@ -145,7 +144,6 @@ def test_4stem_mix_decodes_under_the_true_peak_ceiling(tmp_path: Path) -> None:
             fade_in_seconds=0,
             fade_out_seconds=0,
         ),
-        ducking_levels=StemDuckingLevels(drums_db=0.0, bass_db=0.0, vocals_db=0.0, other_db=0.0),
     )
 
     assert _decoded_peak(output) <= CEILING

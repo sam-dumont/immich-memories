@@ -128,6 +128,7 @@ def generation_params(
                 c.render_mode,
                 c.render_frame_seconds,
                 has_music=c.has_music,
+                sound_off=c.sound_off,
                 speech=tuple(c.speech),
             )
             for c in request.plan.clips

@@ -247,8 +247,8 @@ def output_options(command: FC) -> FC:
         click.option(
             "--music-volume",
             type=float,
-            default=0.5,
-            help="Music volume 0.0-1.0 (default: 0.5)",
+            default=1.0,
+            help="Music volume 0.0-1.0 (default: 1.0); clips with sound lower it by themselves",
         ),
         click.option(
             "--format",

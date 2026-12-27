@@ -207,19 +207,31 @@ _CMVN_INVERSE_STD: tuple[float, ...] = (
 )
 
 
-# A frame counts as music or singing when the AED head rates it more likely than not:
-# the same bar `regions_from_probs`'s default speech threshold used to describe "heard".
+# A frame counts as music or singing when the AED head rates it more likely than not, and
+# likelier than speech: over someone talking, any tone (a toy horn) passes the bar alone.
 _MUSIC_PROB_THRESHOLD = 0.5
+
+# Music goes on; a drawn-out call reads as a sung note for half a second. So a stretch counts
+# once it holds for a second, over pauses no longer than a breath.
+_MUSIC_HOLDS_SECONDS = 1.0
+_MUSIC_PAUSE_MS = 200
 
 
 def _music_fraction(probs: np.ndarray) -> float:
-    """The share of frames where singing or music outscores `_MUSIC_PROB_THRESHOLD`.
+    """The share of the clip where singing or music holds, heard more so than speech.
 
     Only called on a `_probs()` result, which is never empty: `_probs()` returns
     `None` for zero frames before this is reached.
     """
     music_or_singing = np.maximum(probs[:, 1], probs[:, 2])
-    return float(np.mean(music_or_singing >= _MUSIC_PROB_THRESHOLD))
+    heard = (music_or_singing >= _MUSIC_PROB_THRESHOLD) & (music_or_singing > probs[:, 0])
+    stretches = regions_from_probs(heard, _MUSIC_PROB_THRESHOLD, _MUSIC_PAUSE_MS)
+    held = [
+        round((stretch.end - stretch.start) / _FRAME_SHIFT_S)
+        for stretch in stretches
+        if stretch.end - stretch.start >= _MUSIC_HOLDS_SECONDS
+    ]
+    return sum(held) / len(heard)
 
 
 class FireRedSpeechDetector:

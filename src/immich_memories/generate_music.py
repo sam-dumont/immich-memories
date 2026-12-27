@@ -766,10 +766,12 @@ def apply_music_file(
     *,
     stems: MusicStems | None = None,
     ending_seconds: float = 0.0,
+    beats: tuple[float, ...] = (),
 ) -> OutputProbe:
     """Mix a music file and publish it only when it matches the encoding plan.
 
     `ending_seconds` is how long the film's ending lasts, where its clips stop ducking the music.
+    `beats` are the music's, in seconds of the film, where they were measured.
     """
     from immich_memories.audio.mixer import DuckingConfig, MixConfig, mix_audio_with_ducking
     from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
@@ -780,6 +782,7 @@ def apply_music_file(
         ),
         mute_windows=mute_windows,
         ending_seconds=ending_seconds,
+        music_beats=beats,
     )
     with staged_music_output(video_path, encoding_plan) as staged_path:
         if (

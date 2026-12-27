@@ -405,6 +405,7 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
         longitude=exif.longitude if exif else None,
         location_name=clip_location_name(exif),
         has_music=bool(directive.has_music) if directive is not None else False,
+        sound_off=bool(directive.sound_off) if directive is not None else False,
         known_faces=picture_faces(clip.asset, memory_subjects(params)),
         tail_reach=_tail_reach(extraction, clip, segment_path, duration),
         **_window_sound(params, clip, directive, segment_path),

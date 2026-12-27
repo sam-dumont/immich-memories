@@ -183,3 +183,18 @@ def test_a_group_that_stands_for_several_stories_gives_each_its_share(tmp_path):
 
     # Counted whole for "a", it would put the biggest moment on the first shot.
     assert biggest_moment([*shots[:2], group, *shots[6:]], tmp_path) == "a2"
+
+
+def test_a_moment_that_opens_on_music_of_its_own_leaves_the_peak_to_the_next(tmp_path):
+    assert _film(tmp_path, "aabbbbbccc").moment_seconds == 20.0
+    shape = _film(tmp_path, "aabbbbbccc", music="--m-------")
+
+    assert shape is not None and shape.moment_seconds == 70.0
+
+
+def test_a_film_whose_moments_all_open_on_music_of_their_own_plays_through(tmp_path):
+    assert _film(tmp_path, "aabbbbbccc", music="m-m----m--") is None
+
+
+def test_music_later_in_the_moment_leaves_the_peak_where_it_is(tmp_path):
+    assert _film(tmp_path, "aabbbbbccc", music="-----m----").moment_seconds == 20.0

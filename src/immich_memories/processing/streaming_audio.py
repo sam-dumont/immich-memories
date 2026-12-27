@@ -202,7 +202,7 @@ def _carries_sound(
 ) -> bool:
     """Whether a clip has sound to mix.
 
-    A title screen never does. A video can be recorded without an audio track
+    A title screen never does, nor a clip whose sound is off. A video can be recorded without an audio track
     (#2945): FFmpeg then has nothing to read, so it plays as silence instead of
     failing the film's audio. A WAV the decode pass already extracted counts as
     sound. When the file can't be probed, it is mixed as before and FFmpeg
@@ -210,7 +210,7 @@ def _carries_sound(
     """
     from immich_memories.processing.probe_cache import ProbeError
 
-    if getattr(clip, "is_title_screen", False):
+    if getattr(clip, "is_title_screen", False) or getattr(clip, "sound_off", False):
         return False
     if pre_extracted and index < len(pre_extracted):
         extracted = pre_extracted[index]

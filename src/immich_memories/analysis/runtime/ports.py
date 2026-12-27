@@ -223,7 +223,10 @@ def _live_motion_music_fraction(
     return weighted / total
 
 
-def _tag_has_music(carriers, music_for: Callable[[str], float]) -> None:
+def _tag_music(carriers, music_for: Callable[[str], float]) -> None:
+    """Music recorded there makes the soundtrack step aside. Music an app put under an edited
+    export is a second soundtrack: that shot plays without its own sound, under the film's song.
+    """
     for carrier in carriers:
         if carrier["kind"] == "video":
             fraction = music_for(carrier["asset_id"])
@@ -231,7 +234,9 @@ def _tag_has_music(carriers, music_for: Callable[[str], float]) -> None:
             fraction = _live_motion_music_fraction(carrier, music_for)
         else:
             continue
-        carrier["has_music"] = fraction >= _HAS_MUSIC_SHARE
+        musical, edited = fraction >= _HAS_MUSIC_SHARE, bool(carrier.get("edited_export"))
+        carrier["has_music"] = musical and not edited
+        carrier["sound_off"] = musical and edited
 
 
 def production_cut_resolvers(source, *, resources):
@@ -325,7 +330,7 @@ def production_cut_resolvers(source, *, resources):
             resolved = resolve_speech_cuts(
                 carriers, regions_for, buffer=speech_buffer(source.config)
             )
-            _tag_has_music(resolved, music_for)
+            _tag_music(resolved, music_for)
             return resolved
         finally:
             speech.flush()

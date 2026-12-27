@@ -271,7 +271,8 @@ utterance may cost more time or cause a clip to be left out. This detects voice 
 not sentence meaning.
 
 The same model also scores a clip's own sound for music or singing, which is how the soundtrack
-knows to step aside instead of just ducking under it. Without the ONNX runtime, or with
+knows to step aside instead of just ducking under it. A moment counts as music only when it sounds
+more like music or singing than like speech and holds for about a second. Without the ONNX runtime, or with
 `advanced.speech.enabled: false`, that detection never runs and the soundtrack never steps aside.
 
 ## Generation defaults

@@ -665,6 +665,7 @@ def _mix_film_music(
             mute_windows=mute_windows,
             stems=selection.stems,
             ending_seconds=_ending_seconds(params),
+            beats=music.beats,
         )
     except Exception as exc:  # WHY: optional music must not invalidate the base artifact
         return _complete_music_failure(

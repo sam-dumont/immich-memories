@@ -429,6 +429,7 @@ class UnitBuilder:
                     "render_frame_seconds",
                     "speech_regions",
                     "has_music",
+                    "sound_off",
                 ):
                     carrier.pop(field, None)
                 return carrier | {
@@ -579,6 +580,7 @@ _RENDERED_FIELDS = frozenset(
         "residual",
         "speech_regions",
         "has_music",
+        "sound_off",
         "source_integrity",
         "live_note",
     }

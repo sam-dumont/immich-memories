@@ -107,7 +107,7 @@ def register_render_command(runs: click.Group) -> None:
     @click.option(
         "--music-volume",
         type=float,
-        default=0.5,
+        default=1.0,
         show_default=True,
         help="Music volume from 0.0 to 1.0",
     )

@@ -218,3 +218,13 @@ def test_the_music_fades_out_with_the_films_ending(film_track: Path, tmp_path: P
     assert rms(FILM_SECONDS - 0.1, FILM_SECONDS) < 0.1 * body
     middle = FILM_SECONDS - ENDING_SECONDS / 2
     assert 0.35 * body < rms(middle - 0.3, middle + 0.3) < 0.65 * body
+
+
+@pytest.mark.parametrize("film_track", ["bundled"], indirect=True)
+def test_what_the_app_remembers_about_a_track_stays_in_the_sealed_home(
+    film_track: Path, sealed_home: Path
+) -> None:
+    kept = sealed_home / ".immich-memories" / "cache" / "file-facts" / "track-plays.json"
+
+    assert film_track.is_file()
+    assert "a.wav" in kept.read_text(encoding="utf-8")

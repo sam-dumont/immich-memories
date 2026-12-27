@@ -304,7 +304,7 @@ def run_pipeline_and_generate(
     preset_duration: float | None = None,
     transition: str,
     music: str | None,
-    music_volume: float = 0.5,
+    music_volume: float = 1.0,
     no_music: bool = False,
     original_audio: bool = True,
     output_path: Path,

@@ -7,10 +7,12 @@ import logging
 import math
 import subprocess
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from immich_memories.audio.audio_decode import audio_timeout
+from immich_memories.audio.clip_sound import HEARS_AHEAD_SECONDS, Gap, gap_filter, short_gaps
 from immich_memories.ending_timing import DUCKING_LEAVES_SECONDS, ENDING_SECONDS
 from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
@@ -82,9 +84,9 @@ class DuckingConfig:
     attack_ms: float = 100.0
 
     # Release time in milliseconds (how fast music comes back)
-    # 2500ms = music stays ducked during natural speech pauses (word -> pause -> word)
-    # This prevents the "pumping" effect between words
-    release_ms: float = 2500.0
+    # 600ms = back at its own level in about 0.6 s, so a photo after a clip has its music.
+    # Between words it stays low by itself (clip_sound.SHORT_GAP_SECONDS)
+    release_ms: float = 600.0
 
     # Makeup gain in dB (boost after compression)
     makeup_db: float = 0.0
@@ -109,6 +111,8 @@ class MixConfig:
     # Timeline windows [start, end) where the source audio IS music and the
     # soundtrack must step aside (#466) — near-mute, not sidechain-lowered.
     mute_windows: list[tuple[float, float]] | None = None
+    # The song's beats in the film's seconds, where they are known: it is back on one of them.
+    music_beats: tuple[float, ...] = ()
 
 
 def get_audio_duration(audio_path: Path) -> float:
@@ -287,7 +291,10 @@ def mix_audio_with_ducking(
         music_to_use = loop_audio_to_duration(music_path, video_duration, looped_music)
 
     # Build the complex filter for ducking
-    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use)
+    gaps = short_gaps(
+        video_path, film_sound_filter(config, video_duration), ducking.threshold, video_duration
+    )
+    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use, gaps)
     filter_complex = ";".join(filter_parts)
 
     cmd = [
@@ -328,16 +335,83 @@ def mix_audio_with_ducking(
     return output_path
 
 
-def ducking_key_filter(config: MixConfig, video_duration: float) -> str:
-    """What the sound that ducks the music goes through: it leaves as the ending starts."""
+def ducking_key_filter(config: MixConfig, video_duration: float, gaps: Sequence[Gap] = ()) -> str:
+    """What the sound that ducks the music goes through.
+
+    It keeps sounding quietly in the short gaps between two sounds, runs a little ahead of the
+    film, and leaves as the ending starts.
+    """
+    ahead = (
+        f"atrim=start={HEARS_AHEAD_SECONDS},asetpts=PTS-STARTPTS,apad=whole_dur={video_duration}"
+    )
+    sound = f"{gap_filter(gaps)},{ahead}"
     if config.ending_seconds <= 0:
-        return "anull"
+        return sound
     start = max(0.0, video_duration - config.ending_seconds)
-    return f"afade=t=out:st={start}:d={DUCKING_LEAVES_SECONDS}"
+    return f"{sound},afade=t=out:st={start}:d={DUCKING_LEAVES_SECONDS}"
+
+
+def film_sound_filter(config: MixConfig, video_duration: float) -> str:
+    """The film's own sound as every mix takes it: the picture's length, normalised if asked.
+
+    WHY apad+atrim: some FFmpeg versions decode padded AAC shorter than the container says.
+    """
+    pad = f"apad=whole_dur={video_duration},atrim=0:{video_duration},"
+    if not config.normalize_audio:
+        return pad
+    # loudnorm hands over large 192 kHz blocks, the film's last 3 s as one. While FFmpeg 6 waits
+    # for one, a compressor listening to it loses the music: resampled, and in small blocks.
+    return f"{pad}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asetnsamples=n=1024:p=0,"
+
+
+def step_back(ducking: DuckingConfig, share: float = 1.0) -> str:
+    """The compressor that lowers music while its key sounds; `share` scales the ratio."""
+    return (
+        f"sidechaincompress=threshold={ducking.threshold}:ratio={ducking.ratio * share}:"
+        f"attack={ducking.attack_ms}:release={ducking.release_ms}:"
+        f"makeup={db_to_linear(ducking.makeup_db):.2f}"
+    )
+
+
+# How long the music takes to come back after a clip with music of its own, as after any other
+# sound of the film. With known beats it ends on the first one that leaves it most of that time.
+_RETURN_SECONDS = 0.6
+_SHORTEST_RETURN = 0.4
+# WHY 0.05 not 0: dead silence reads as an error; -26 dB reads as stepping aside.
+_ASIDE = 0.05
+
+
+def song_returns_at(end: float, beats: Sequence[float]) -> float:
+    """When the music is back at its own level after a clip whose own music ends at `end`."""
+    return next((at for at in beats if at >= end + _SHORTEST_RETURN), end + _RETURN_SECONDS)
+
+
+def step_aside_filter(config: MixConfig) -> str:
+    """The music out of the way of the clips with music of their own, then evenly back.
+
+    It leaves at once, on a clip boundary where the cut masks it, and rises by the same number
+    of dB each moment.
+    """
+    if not config.mute_windows:
+        return ""
+    # FFmpeg sets the volume once per block of samples: 10 ms blocks make the rise a slope.
+    steps = ",asetnsamples=n=480:p=0"
+    for start, end in config.mute_windows:
+        back = song_returns_at(end, config.music_beats)
+        rise = f"pow({_ASIDE},({back}-t)/{back - end})"
+        steps += (
+            f",volume=eval=frame:volume='if(between(t,{start},{end}),{_ASIDE},"
+            f"if(between(t,{end},{back}),{rise},1))'"
+        )
+    return steps
 
 
 def _build_ducking_filter(
-    config: MixConfig, ducking: DuckingConfig, video_duration: float, music_path: Path
+    config: MixConfig,
+    ducking: DuckingConfig,
+    video_duration: float,
+    music_path: Path,
+    gaps: Sequence[Gap] = (),
 ) -> list[str]:
     """Build FFmpeg filter parts for audio ducking.
 
@@ -349,10 +423,7 @@ def _build_ducking_filter(
     # Prepare music: trim to video length, apply volume, add fades
     music_filter = f"{audio_file_source(music_path)},atrim=0:{video_duration}"
     music_filter += f",volume={ducking.music_volume_db}dB"
-    # WHY 0.05 not 0: dead silence reads as an error; -26 dB reads as stepping
-    # aside. The step lands on a clip boundary, where the cut masks it.
-    for start, end in config.mute_windows or []:
-        music_filter += f",volume=enable='between(t,{start},{end})':volume=0.05"
+    music_filter += step_aside_filter(config)
 
     if config.fade_in_seconds > 0:
         music_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"
@@ -367,30 +438,14 @@ def _build_ducking_filter(
     # Prepare video audio (normalize if requested)
     # WHY: Split into two copies — FFmpeg 6.x doesn't allow consuming a label twice.
     # [key] feeds sidechaincompress (as sidechain input), [vamix] feeds amix.
-    # WHY: apad+atrim forces audio to exact video duration. The mux step before
-    # this already pads, but some FFmpeg versions/codecs don't honor padded AAC
-    # duration on re-decode — the stream decodes shorter than container metadata.
-    pad = f"apad=whole_dur={video_duration},atrim=0:{video_duration},"
-    if config.normalize_audio:
-        # Resample loudnorm's large 192 kHz blocks before the FFmpeg 6/7 sidechain.
-        filter_parts.append(
-            f"[0:a]{pad}loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,asplit=2[key][vamix]"
+    filter_parts.extend(
+        (
+            f"[0:a]{film_sound_filter(config, video_duration)}asplit=2[key][vamix]",
+            f"[key]{ducking_key_filter(config, video_duration, gaps)}[va]",
         )
-    else:
-        filter_parts.append(f"[0:a]{pad}asplit=2[key][vamix]")
-
-    filter_parts.append(f"[key]{ducking_key_filter(config, video_duration)}[va]")
-
-    # Apply sidechain compression: duck music when video audio is present
-    sidechain_filter = (
-        f"[music][va]sidechaincompress="
-        f"threshold={ducking.threshold}:"
-        f"ratio={ducking.ratio}:"
-        f"attack={ducking.attack_ms}:"
-        f"release={ducking.release_ms}:"
-        f"makeup={db_to_linear(ducking.makeup_db):.2f}"
-        f"[ducked_music]"
     )
+
+    sidechain_filter = f"[music][va]{step_back(ducking)}[ducked_music]"
     filter_parts.extend(
         (
             sidechain_filter,
