@@ -190,6 +190,7 @@ def _params(
         memory_category=run.memory_category,
         memory_people=run.memory_people,
         target_duration_seconds=policy["target_seconds"],
+        map_seconds=policy.get("map_seconds", 0.0),
         include_photos=False,
         completed_operational_phase=OperationalPhase.SELECTION,
     )

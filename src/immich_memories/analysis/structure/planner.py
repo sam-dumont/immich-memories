@@ -10,6 +10,7 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import replace
 from datetime import datetime
@@ -125,6 +126,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
 from immich_memories.analysis.structure.waiting_moments import fill_free_time
 from immich_memories.config.tiers import nas_draft_config
 from immich_memories.photos.burst_dedup import BurstDeduplicator
+from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.editorial_timing import bind_editorial_timeline
 from immich_memories.progress_text import Stage
 from immich_memories.security import write_secret_file
@@ -644,6 +646,14 @@ def _refills_for_the_cut(
     )
 
 
+def _event_look(source) -> Callable[[str], str | None] | None:
+    """A picture's thumbhash, when the film is about one event."""
+    days = {asset.local_taken_at.date() for asset in source.assets.values()}
+    if not is_one_event(source.case.product, days):
+        return None
+    return lambda asset_id: source.assets[asset_id].thumbhash
+
+
 def _story_selection(
     source,
     ports,
@@ -740,6 +750,7 @@ def _story_selection(
         pool_is_subject=source.intent.pool_is_subject,
         occurrence_is_subject=source.intent.occurrence_is_subject,
         story_shares=source.intent.story_shares,
+        event_look=_event_look(source),
         partition_of=lambda taken: (
             part.key
             if (part := source.intent.partition_for(datetime.fromisoformat(taken).date()))
