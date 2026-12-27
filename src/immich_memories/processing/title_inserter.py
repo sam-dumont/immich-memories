@@ -180,6 +180,7 @@ class TitleInserter:
             map_move=map_move_timing_of(title_settings),
             locale=title_settings.locale,
             style_mode=title_settings.style_mode,
+            style_seed=title_settings.style_seed,
             fade_color=title_settings.fade_color,
             show_month_dividers=title_settings.show_month_dividers,
             month_divider_threshold=title_settings.month_divider_threshold,

@@ -304,9 +304,13 @@ def _extracted_sources(
 def anonymized_params(params: GenerationParams) -> GenerationParams:
     # One mapping for the selected person and the preset's cast, so a film names each
     # person by the same fake wherever the name shows.
+    from immich_memories.generate import build_memory_key
+
     fakes = fake_names([params.person_name, *preset_person_names(params.memory_preset_params)])
     return replace(
         params,
+        # Under its own name still: it is the same film, and keeps its title style.
+        memory_key_override=build_memory_key(params),
         person_name=fakes.get(params.person_name) if params.person_name else None,
         title=swap_names(params.title, fakes),
         subtitle=swap_names(params.subtitle, fakes),

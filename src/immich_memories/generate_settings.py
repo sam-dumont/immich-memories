@@ -299,6 +299,7 @@ def build_title_settings(
         end_date=params.date_end,
         locale=resolved_locale,
         style_mode=config.title_screens.style_mode,
+        style_seed=_film_identity(params),
         fade_color=config.title_screens.fade_color,
         title_duration=config.title_screens.title_duration,
         month_divider_duration=config.title_screens.month_divider_duration,
@@ -389,6 +390,14 @@ def build_title_settings(
             settings.trip_title_text = params.title
 
     return apply_map_tile_policy(settings)
+
+
+def _film_identity(params: GenerationParams) -> str:
+    """What stays the same between a film and its re-renders, on this machine or a worker: the
+    memory's key, which a run keeps, or the pictures of a film without one."""
+    from immich_memories.generate import build_memory_key
+
+    return build_memory_key(params) or ",".join(clip.asset.id for clip in params.clips)
 
 
 def _years_shown(params: GenerationParams, assembly_clips: list[AssemblyClip]) -> set[int]:
