@@ -164,6 +164,7 @@ def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]
             # A forwarded copy carries no camera make or model.
             **({} if picture.forwarded else _CAMERA_EXIF),
             "dateTimeOriginal": picture.taken_at,
+            "timeZone": picture.zone,
             "fileSizeInByte": _file_size(picture),
             # A file without GPS has no place in Immich either.
             "latitude": place.latitude if place else None,
@@ -550,6 +551,7 @@ class FakeImmichServer:
         media_of: FakeImmichServer | None = None,
         held: tuple[Picture, ...] = (),
         signs: Mapping[str, str] = MappingProxyType({}),
+        without_zone: frozenset[str] = frozenset(),
     ) -> Self:
         """Start the service, by default on an operating-system-selected localhost port.
 
@@ -565,6 +567,9 @@ class FakeImmichServer:
         this service alone serves them, drawn into its own media folder.
 
         `signs` is what this service's OCR reads on library pictures, by asset id.
+
+        `without_zone` are clips whose file only says UTC, as an export or a messaging app
+        leaves it.
         """
         root.mkdir(parents=True, exist_ok=True)
         if media_of is not None:
@@ -600,6 +605,7 @@ class FakeImmichServer:
                 faces,
                 made_albums,
                 signs,
+                without_zone,
             ),
         )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -999,6 +1005,14 @@ def _generate_thumbnails(media_dir: Path, media: dict[str, Path]) -> dict[str, P
     return thumbnails
 
 
+def _zone_lost(asset: dict[str, Any]) -> dict[str, Any]:
+    """A video whose file kept the instant and lost its zone: UTC is all Immich can show."""
+    return asset | {
+        "localDateTime": asset["fileCreatedAt"],
+        "exifInfo": asset["exifInfo"] | {"timeZone": "UTC"},
+    }
+
+
 def _handler_type(
     media: dict[str, Path],
     thumbnails: dict[str, Path],
@@ -1010,6 +1024,7 @@ def _handler_type(
     faces: dict[str, Path] | None = None,
     made_albums: dict[str, dict[str, Any]] | None = None,
     signs: Mapping[str, str] = MappingProxyType({}),
+    without_zone: frozenset[str] = frozenset(),
 ) -> type[BaseHTTPRequestHandler]:
     upload_lock = threading.Lock()
     faces = faces or {}
@@ -1031,7 +1046,10 @@ def _handler_type(
         return assets_of(partner) if wanted == "timeline" else ()
 
     def assets_of(partner: bool) -> tuple[dict[str, Any], ...]:
-        return _held(partner) if partner else _held(partner) + held_assets
+        assets = _held(partner) if partner else _held(partner) + held_assets
+        if not without_zone:
+            return assets
+        return tuple(_zone_lost(a) if a["id"] in without_zone else a for a in assets)
 
     wire = wire or Wire()
     # Tags created on this service, by value, and the assets each one holds.

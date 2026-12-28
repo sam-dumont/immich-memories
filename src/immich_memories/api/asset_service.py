@@ -12,6 +12,7 @@ import httpx
 
 from immich_memories.api.models import Asset, AssetFace, Stack
 from immich_memories.api.outage import OutageRequest
+from immich_memories.api.video_clock import with_clocks_set
 from immich_memories.logging_config import TRIED_AGAIN
 from immich_memories.tracking.timed import timed
 from immich_memories.transient_http import TRANSIENT_STATUS
@@ -119,6 +120,7 @@ class AssetService:
     async def get_asset(self, asset_id: str) -> Asset:
         """Get a specific asset by ID."""
         data = await self._request("GET", f"/assets/{asset_id}")
+        [data] = await with_clocks_set(self._request, [data])
         return Asset(**data)
 
     async def get_stacks(self) -> list[Stack]:
