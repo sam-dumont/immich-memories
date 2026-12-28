@@ -28,7 +28,9 @@ if TYPE_CHECKING:
     from immich_memories.processing.join_views import PicturePlace
     from immich_memories.processing.slot_timing import SlotTiming
     from immich_memories.processing.soft_look import SoftLook
+    from immich_memories.processing.trip_opening import TripOpening
     from immich_memories.processing.unit_moments import UnitMoments
+    from immich_memories.tracks.trip_way import TripWay
 
 __all__ = [
     "AssemblyClip",
@@ -129,8 +131,12 @@ class TitleScreenSettings:
     trip_locations: list[tuple[float, float]] | None = None  # (lat, lon) pairs for map pins
     # Pin labels, index-aligned with trip_locations; "" where unknown
     trip_location_names: list[str] = field(default_factory=list)
+    # The opening map that shows the whole trip; None for one that lands on its first stop.
+    trip_opening: TripOpening | None = None
     # When the places come on the opening map of a trip nobody said the home of.
     trip_still: StillMapTiming | None = None
+    # What was recorded of the trip, for its maps. It says where a family was: never printed.
+    trip_way: TripWay | None = field(default=None, repr=False)
     # Where the ground of maps is kept, None when nobody may be asked for it.
     map_ground: Path | None = field(default=None, repr=False)
     trip_title_text: str | None = None  # e.g. "TWO WEEKS IN SPAIN, SUMMER 2025"
@@ -266,6 +272,8 @@ class AssemblyClip:
     outgoing_transition: str | None = None
     # What that join is drawn as when its overlap isn't simply faded (`drawn_joins`)
     drawn_join: DrawnJoin | None = None
+    # How the clip before goes into this one, when this one says so itself: a route map
+    entered_by: DrawnJoin | None = None
     # Photo clip flag — True when this clip was generated from a still image
     is_photo: bool = False
     # Where a photo's picture is on its frames, for a join that uses a part of it.
@@ -284,6 +292,10 @@ class AssemblyClip:
     # None uses the original EXIF place; "" explicitly hides a familiar place.
     # Kept separate so maps retain their real location names and coordinates.
     caption_location_name: str | None = None
+    # It plays in a passage about one subject, among shots of other days: no day is written on it,
+    # nor its place unless the whole passage has the same one.
+    undated: bool = False
+    unplaced: bool = False
     # Immich's faces on the source and which belong to the film's subjects; the
     # music reads a crowded film off them.
     known_faces: PictureFaces = PictureFaces()
@@ -311,6 +323,9 @@ class AssemblyClip:
     moments: UnitMoments | None = None
     # The prepared shots a drawn unit stands for; they play when its file turns out broken.
     instead: tuple[AssemblyClip, ...] = ()
+    # Its file is one picture held for its length. A unit that takes long to draw is drawn once,
+    # when the beat has settled how long it lasts (`beat_layout.drawn_in_full`).
+    sketch: bool = False
     # It shows only pictures the cut doesn't have: no shot of it, no date or place to caption.
     extra: bool = False
 

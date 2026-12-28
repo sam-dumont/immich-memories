@@ -25,7 +25,16 @@ from immich_memories.processing.join_motion import (
     share_of,
 )
 
-__all__ = ["CARD_WIDTH", "SPANS", "ColourShape", "Inset", "JoinDrawing", "Punch", "Whip"]
+__all__ = [
+    "CARD_WIDTH",
+    "SPANS",
+    "ColourShape",
+    "Inset",
+    "JoinDrawing",
+    "Punch",
+    "SmallPicture",
+    "Whip",
+]
 
 # The small picture's width as a share of the frame's.
 CARD_WIDTH = 430 / 1080
@@ -123,7 +132,12 @@ class Punch(JoinDrawing):
             gathered = np.zeros(plane.shape, np.float32)
             for n in range(self._SAMPLES):
                 deeper = max(1.0, zoom * (1 + streak * (n / (self._SAMPLES - 1) - 0.5)))
-                cv2.accumulate(_zoomed(plane, deeper, centre, turn), gathered)
+                cv2.add(
+                    gathered,
+                    _zoomed(plane, deeper, centre, turn),
+                    gathered,
+                    dtype=cv2.CV_32F,
+                )
             store(gathered / self._SAMPLES, target)
         return out
 
@@ -189,46 +203,10 @@ class ColourShape(JoinDrawing):
         return np.clip(edge * self.canvas.scale + 0.5, 0, 1)
 
 
-class Inset(JoinDrawing):
-    """The next picture comes in small, leaning, and grows until it is the shot."""
+class SmallPicture(JoinDrawing):
+    """A join that shows one of its two shots small, at any place, size and lean."""
 
-    def __init__(self, canvas: Canvas, options: Mapping[str, Any]) -> None:
-        super().__init__(canvas, options)
-        self._at = tuple(options["at"])
-        self._lean = float(options.get("tilt", -3.0))
-        rng = random.Random(options["seed"])
-        start = -45 + rng.uniform(0, 3)
-        self._arrives = Move(start, start + rng.uniform(13, 17), seeded_curve(rng, 0.07))
-        self._grows = seeded_curve(rng, 0.0)
-        self._growing = rng.uniform(17, 21)
-        self._from = rng.uniform(24, 60) * rng.choice((-1, 1))
-
-    def draw(self, before, after, at, out):
-        if at <= self._arrives.start:
-            return before
-        here = self._arrives(at)
-        grown = self._grows(share_of(at, -self._growing, 0))
-        wide, high = self.canvas.frame_units
-        width = between(CARD_WIDTH * wide * (0.62 + 0.38 * here), wide, grown)
-        x = between(self._at[0], wide / 2, grown)
-        y = between(self._at[1] + (1 - here) * self._from, high / 2, grown)
-        lean = between(self._lean * (1 + 1.2 * (1 - here)), 0, grown)
-        seen = min(1.0, here * 2.2)
-        dark = 1 - 0.2 * min(1.0, here)
-        card = self._card((x, y), width, lean, 84 * width / wide) * seen
-        shadow = self._shadow((x, y + 20), width, lean) * (1 - grown) * seen
-        # The last steps go over to the shot itself: its corners are square.
-        done = max(0.0, (grown - 0.97) / 0.03)
-        planes = map(self.canvas.planes, (after, out))
-        for behind, b, target in zip(
-            self.canvas.darkened(before, dark, shadow), *planes, strict=True
-        ):
-            small = self._placed(b, (x, y), width / wide, lean)
-            shown = behind + (small - behind) * covering(card, b)
-            store(shown + (b - shown) * done if done else shown, target)
-        return out
-
-    def _card(
+    def card(
         self, at: tuple[float, float], width: float, lean: float, radius: float, shrink: int = 1
     ) -> np.ndarray:
         """How much of each pixel the small picture covers; 1 / `shrink` of the frame's size."""
@@ -247,16 +225,16 @@ class Inset(JoinDrawing):
         inside = radius - outside - np.minimum(np.maximum(past_x, past_y), 0)
         return np.clip(inside * np.float32(scale) + 0.5, 0, 1).astype(np.float32)
 
-    def _shadow(self, at: tuple[float, float], width: float, lean: float) -> np.ndarray:
+    def shadow(self, at: tuple[float, float], width: float, lean: float) -> np.ndarray:
         wide, _ = self.canvas.frame_units
         soft = 2 * width / wide
         # Soft enough that a small copy shows no less.
         shrink = 4
-        mask = self._card(at, width, lean, 30 * soft, shrink)
+        mask = self.card(at, width, lean, 30 * soft, shrink)
         blur = 34 * soft * self.canvas.scale / shrink
         return 0.55 * cv2.GaussianBlur(mask, (0, 0), blur, borderType=cv2.BORDER_REPLICATE)
 
-    def _placed(
+    def placed(
         self, plane: np.ndarray, at: tuple[float, float], size: float, lean: float
     ) -> np.ndarray:
         """A plane drawn smaller and leaning. Between two halved copies of it, so fine detail
@@ -289,6 +267,46 @@ class Inset(JoinDrawing):
         middle = np.array([(columns - 1) / 2, (rows - 1) / 2])
         turn[:, 2] = np.array(at) * scale - 0.5 - turn[:, :2] @ middle
         return cv2.warpAffine(copy, turn, (width, height), borderMode=cv2.BORDER_REPLICATE)
+
+
+class Inset(SmallPicture):
+    """The next picture comes in small, leaning, and grows until it is the shot."""
+
+    def __init__(self, canvas: Canvas, options: Mapping[str, Any]) -> None:
+        super().__init__(canvas, options)
+        self._at = tuple(options["at"])
+        self._lean = float(options.get("tilt", -3.0))
+        rng = random.Random(options["seed"])
+        start = -45 + rng.uniform(0, 3)
+        self._arrives = Move(start, start + rng.uniform(13, 17), seeded_curve(rng, 0.07))
+        self._grows = seeded_curve(rng, 0.0)
+        self._growing = rng.uniform(17, 21)
+        self._from = rng.uniform(24, 60) * rng.choice((-1, 1))
+
+    def draw(self, before, after, at, out):
+        if at <= self._arrives.start:
+            return before
+        here = self._arrives(at)
+        grown = self._grows(share_of(at, -self._growing, 0))
+        wide, high = self.canvas.frame_units
+        width = between(CARD_WIDTH * wide * (0.62 + 0.38 * here), wide, grown)
+        x = between(self._at[0], wide / 2, grown)
+        y = between(self._at[1] + (1 - here) * self._from, high / 2, grown)
+        lean = between(self._lean * (1 + 1.2 * (1 - here)), 0, grown)
+        seen = min(1.0, here * 2.2)
+        dark = 1 - 0.2 * min(1.0, here)
+        card = self.card((x, y), width, lean, 84 * width / wide) * seen
+        shadow = self.shadow((x, y + 20), width, lean) * (1 - grown) * seen
+        # The last steps go over to the shot itself: its corners are square.
+        done = max(0.0, (grown - 0.97) / 0.03)
+        planes = map(self.canvas.planes, (after, out))
+        for behind, b, target in zip(
+            self.canvas.darkened(before, dark, shadow), *planes, strict=True
+        ):
+            small = self.placed(b, (x, y), width / wide, lean)
+            shown = behind + (small - behind) * covering(card, b)
+            store(shown + (b - shown) * done if done else shown, target)
+        return out
 
 
 # Thirtieths of a second each shows before the cut and after it.

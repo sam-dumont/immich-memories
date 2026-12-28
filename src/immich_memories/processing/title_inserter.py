@@ -28,6 +28,7 @@ from immich_memories.processing.soft_look import BLUR
 from immich_memories.processing.title_background_renderer import TitleBackgroundRenderer
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.progress_text import Stage, coded
+from immich_memories.titles.trip_stops import map_name
 
 if TYPE_CHECKING:
     from immich_memories.titles.generator import GeneratedScreen
@@ -160,9 +161,10 @@ class TitleInserter:
         """
         if not self.settings.beat_times:
             return clips
-        from immich_memories.processing.beat_layout import lengths_on_the_beat
+        from immich_memories.processing.beat_layout import drawn_in_full, lengths_on_the_beat
 
         timed = lengths_on_the_beat(clips, self.settings, self.prober.detect_max_framerate(clips))
+        timed = drawn_in_full(timed, self.settings)
         for old, new in zip(clips, timed, strict=True):
             if new.duration != old.duration and old.asset_id in self._certified_intervals:
                 # The beat's new length is the one the rest of composition must keep.
@@ -413,13 +415,21 @@ class TitleInserter:
                 )
 
         if trip_map:
+            # Only a trip that was recorded as a journey shows its way: any other flies to its
+            # first place.
+            opening = title_settings.trip_opening
+            recorded = title_settings.trip_way if opening else None
+            names = getattr(title_settings, "trip_location_names", None) or []
             title_screen = generator.generate_trip_map_screen(
                 locations=title_settings.trip_locations,
                 title_text=title_settings.trip_title_text,
                 home_lat=getattr(title_settings, "home_lat", None),
                 home_lon=getattr(title_settings, "home_lon", None),
-                location_names=getattr(title_settings, "trip_location_names", None) or None,
+                location_names=[map_name(name) for name in names] if opening else names or None,
                 frame_progress=_frame_progress,
+                way=recorded and recorded.whole,
+                opening=opening,
+                told=recorded and recorded.told(title_settings.locale),
                 still=title_settings.trip_still,
             )
             logger.info(f"Generated trip map intro: {title_screen.path}")

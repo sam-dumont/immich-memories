@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -12,6 +14,8 @@ from immich_memories.processing.assembly_config import (
     standalone_assembly_encoding_plan,
 )
 from immich_memories.processing.audio_mixer_service import AudioMixerService
+
+SERVICE = "immich_memories.processing.audio_mixer_service"
 
 
 def _make_service(**overrides: object) -> AudioMixerService:
@@ -231,11 +235,12 @@ class TestFallbackBehavior:
         music.write_bytes(b"\x00" * 64)
 
         svc = _make_service(music_path=music, music_volume=0.3)
-        mock_result = MagicMock()
-        mock_result.returncode = 1
-        mock_result.stderr = "some error"
+        failed = subprocess.CalledProcessError(1, "ffmpeg", stderr=b"some error")
 
-        with patch("subprocess.run", return_value=mock_result):  # WHY: replaces FFmpeg subprocess
+        with (
+            patch(f"{SERVICE}.get_video_duration", return_value=30.0),  # WHY: ffprobe boundary
+            patch("subprocess.run", side_effect=failed),  # WHY: replaces FFmpeg subprocess
+        ):
             result = svc._add_music_simple(video, tmp_path / "out.mp4")
         assert result == video
 
@@ -248,6 +253,12 @@ class TestFallbackBehavior:
 class TestSimpleMixing:
     """Verify simple mixing builds correct FFmpeg commands."""
 
+    @pytest.fixture(autouse=True)
+    def _film_length(self) -> Iterator[None]:
+        # WHY: ffprobe is the duration boundary; there is no film here
+        with patch(f"{SERVICE}.get_video_duration", return_value=30.0):
+            yield
+
     @pytest.fixture()
     def music_path(self, tmp_path: Path) -> Path:
         p = tmp_path / "music.mp3"
@@ -258,13 +269,12 @@ class TestSimpleMixing:
         self, tmp_path: Path, music_path: Path
     ) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.4)
-        mock_result = MagicMock()
-        mock_result.returncode = 0
+        mock_result = MagicMock(returncode=0, stdout="")
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:  # WHY: replaces FFmpeg
             svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_run.call_args_list[0].args[0]
         assert cmd[0] == "ffmpeg"
         assert "-filter_complex" in cmd
         filter_idx = cmd.index("-filter_complex") + 1
@@ -273,21 +283,19 @@ class TestSimpleMixing:
 
     def test_music_volume_flows_into_filter(self, tmp_path: Path, music_path: Path) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.7)
-        mock_result = MagicMock()
-        mock_result.returncode = 0
+        mock_result = MagicMock(returncode=0, stdout="")
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:  # WHY: replaces FFmpeg
             svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")
 
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_run.call_args_list[0].args[0]
         filter_idx = cmd.index("-filter_complex") + 1
         assert "volume=0.7" in cmd[filter_idx]
 
     def test_same_input_output_uses_temp_file(self, tmp_path: Path, music_path: Path) -> None:
         video = tmp_path / "video.mp4"
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock()
-        mock_result.returncode = 0
+        mock_result = MagicMock(returncode=0, stdout="")
 
         with (
             patch("subprocess.run", return_value=mock_result) as mock_run,  # WHY: replaces FFmpeg
@@ -296,7 +304,7 @@ class TestSimpleMixing:
             result = svc._add_music_simple(video, video)
 
         # FFmpeg should write to a temp file, not the input
-        cmd = mock_run.call_args[0][0]
+        cmd = mock_run.call_args_list[0].args[0]
         output_arg = cmd[-1]
         assert output_arg != str(video)
         assert output_arg.endswith(".temp.mp4")
@@ -309,7 +317,7 @@ class TestSimpleMixing:
     ) -> None:
         video = tmp_path / "video.mov"
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock(returncode=0)
+        mock_result = MagicMock(returncode=0, stdout="")
 
         with (
             patch("subprocess.run", return_value=mock_result) as mock_run,
@@ -317,12 +325,11 @@ class TestSimpleMixing:
         ):
             svc._add_music_simple(video, video)
 
-        assert mock_run.call_args.args[0][-1].endswith(".temp.mov")
+        assert mock_run.call_args_list[0].args[0][-1].endswith(".temp.mov")
 
     def test_returns_output_path_on_success(self, tmp_path: Path, music_path: Path) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock()
-        mock_result.returncode = 0
+        mock_result = MagicMock(returncode=0, stdout="")
 
         with patch("subprocess.run", return_value=mock_result):  # WHY: replaces FFmpeg subprocess
             result = svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")

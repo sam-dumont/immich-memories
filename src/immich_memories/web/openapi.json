@@ -1059,6 +1059,17 @@
             ],
             "title": "Start"
           },
+          "themes": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Themes"
+          },
           "trip_index": {
             "anyOf": [
               {

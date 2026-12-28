@@ -1,6 +1,7 @@
 """What each photo shows beyond the faces Immich has, so a photo is searched once.
 
-That is the heads it has no face for, and how far the main person reaches.
+That is the heads it has no face for, how far the main person reaches, and where the rest of it has
+something to see.
 
 A photo has one row, whatever films it is in. It answers for the exact picture that was read, and
 for the finder that read it: anything else is searched again and replaces it, so nothing is left
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from sqlalchemy.exc import SQLAlchemyError
 
+from immich_memories.analysis.facts.framing_target import Surroundings
 from immich_memories.db import Store, now_db
 from immich_memories.db.tables import photo_heads
 from immich_memories.photos.found_heads import Head, Seen
@@ -57,8 +59,9 @@ class PhotoHeads:
             "picture": picture,
             "heads": json.dumps(
                 {
-                    "heads": [[*head.box, head.area] for head in seen.heads],
+                    "heads": [[*head.box, head.area] for head in seen.heads or ()],
                     "outline": seen.outline,
+                    "surroundings": seen.surroundings,
                 }
             ),
             "written_at": now_db(),
@@ -77,7 +80,12 @@ def _seen(told: str) -> Seen | None:
             for left, top, right, bottom, area in read["heads"]
         )
         outline = read["outline"]
-        return Seen(heads, None if outline is None else Outline(*map(_box, outline)))
+        across, down = (tuple(map(float, side)) for side in read["surroundings"])
+        return Seen(
+            heads,
+            None if outline is None else Outline(*map(_box, outline)),
+            Surroundings(across, down),
+        )
     except (KeyError, TypeError, ValueError):
         logger.debug("What a photo showed can't be read")
         return None

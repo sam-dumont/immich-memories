@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 import sqlalchemy as sa
 
+from immich_memories.analysis.facts.framing_target import Surroundings
 from immich_memories.db.tables import photo_heads
 from immich_memories.photos.found_heads import Head, Seen
 from immich_memories.photos.main_outline import Outline
@@ -12,7 +13,7 @@ from immich_memories.store.photo_heads import PhotoHeads
 
 LEFT = Head((0.1, 0.25, 0.2, 0.5), 0.0125)
 SEEN = Seen((LEFT,))
-WHOLE = Seen((LEFT,), Outline(LEFT.box, (0.05, 0.2, 0.4, 1.0)))
+WHOLE = Seen((LEFT,), Outline(LEFT.box, (0.05, 0.2, 0.4, 1.0)), Surroundings((0.25, 0.75), (1.0,)))
 
 
 def _rows(store) -> int:

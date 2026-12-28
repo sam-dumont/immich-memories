@@ -1,4 +1,4 @@
-"""The signs on a map: the places on it."""
+"""The signs on a map: the point that travels, and the places it has come to."""
 
 from __future__ import annotations
 
@@ -11,13 +11,20 @@ from immich_memories.route_map.ink import Pixels, Shares, lay
 from immich_memories.titles.map_colours import Colour, MapInk
 from immich_memories.tracks.line import Floats
 
-__all__ = ["place"]
+__all__ = ["place", "point"]
 
 _FINER = 4
 
 
+def point(frame: Pixels, at: Floats, unit: float, ink: MapInk, share: float = 1.0) -> None:
+    """The point that travels: a ring of ink around a light heart."""
+    _soft(frame, at, 18 * unit, ink.shadow, 0.38 * share)
+    for radius, colour in ((21, ink.rim), (17.5, ink.line), (8.5, ink.rim)):
+        _shape(frame, at, _circle(radius * unit), colour, share)
+
+
 def place(frame: Pixels, at: Floats, unit: float, ink: MapInk, share: float = 1.0) -> None:
-    """A small diamond with a rim around it."""
+    """A place on the way: a small diamond with a rim around it."""
     _soft(frame, at, 9 * unit, ink.shadow, 0.3 * share)
     for size, colour in ((12.5, ink.rim), (9.8, ink.line)):
         _shape(frame, at, _diamond(size * unit), colour, share)
@@ -26,6 +33,11 @@ def place(frame: Pixels, at: Floats, unit: float, ink: MapInk, share: float = 1.
 def _diamond(size: float) -> Floats:
     tip = 1.2 * size
     return np.array([(0, -tip), (tip, 0), (0, tip), (-tip, 0)])
+
+
+def _circle(radius: float) -> Floats:
+    turn = np.linspace(0, 2 * math.pi, 49)[:-1]
+    return radius * np.stack([np.cos(turn), np.sin(turn)], axis=1)
 
 
 def _shape(frame: Pixels, at: Floats, corners: Floats, colour: Colour, share: float) -> None:

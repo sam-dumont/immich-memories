@@ -135,6 +135,10 @@ def _file_size(picture: Picture) -> int:
         return 20_000
 
 
+def _camera(picture: Picture) -> dict[str, str]:
+    return _CAMERA_EXIF | ({"model": picture.camera} if picture.camera else {})
+
+
 def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]:
     is_video = picture.is_video
     width, height = _video_size(picture) if is_video else _photo_size(picture)
@@ -162,7 +166,7 @@ def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]
         "height": height,
         "exifInfo": {
             # A forwarded copy carries no camera make or model.
-            **({} if picture.forwarded else _CAMERA_EXIF),
+            **({} if picture.forwarded else _camera(picture)),
             "dateTimeOriginal": picture.taken_at,
             "timeZone": picture.zone,
             "fileSizeInByte": _file_size(picture),
@@ -242,6 +246,11 @@ def _companion_payload(still: Picture) -> dict[str, Any]:
         "visibility": "hidden",
         "checksum": f"fake-checksum-{still.live_video_id}",
     }
+
+
+def _clip_id(still_id: str) -> str:
+    """The id of the clip of a still that `start(plays=...)` made a Live Photo."""
+    return f"{still_id}-motion"
 
 
 COMPANION_ASSETS = tuple(_companion_payload(picture) for picture in _LIVE)
@@ -439,6 +448,7 @@ def _faces_payload(picture: Picture) -> list[dict[str, Any]]:
 PLACES = (
     {"name": "Ålesund", "latitude": 62.47, "longitude": 6.15, "admin1name": "Møre og Romsdal"},
     {"name": "Bergen", "latitude": 60.39, "longitude": 5.32, "admin1name": "Vestland"},
+    {"name": "Tromsø", "latitude": 69.6734, "longitude": 19.0955, "admin1name": "Troms"},
 )
 
 
@@ -552,6 +562,7 @@ class FakeImmichServer:
         held: tuple[Picture, ...] = (),
         signs: Mapping[str, str] = MappingProxyType({}),
         without_zone: frozenset[str] = frozenset(),
+        plays: Mapping[str, Path] = MappingProxyType({}),
     ) -> Self:
         """Start the service, by default on an operating-system-selected localhost port.
 
@@ -570,6 +581,8 @@ class FakeImmichServer:
 
         `without_zone` are clips whose file only says UTC, as an export or a messaging app
         leaves it.
+
+        `plays` turns stills into Live Photos: the clip each one has, by the still's id.
         """
         root.mkdir(parents=True, exist_ok=True)
         if media_of is not None:
@@ -587,7 +600,11 @@ class FakeImmichServer:
             drawn = _draw_held(held_dir, held)
             photo_paths = photo_paths | drawn
             thumbnail_paths = thumbnail_paths | _generate_thumbnails(held_dir, drawn)
-        media = video_paths | photo_paths
+        clips = {_clip_id(still): path for still, path in plays.items()}
+        thumbnail_paths = thumbnail_paths | {
+            _clip_id(still): thumbnail_paths[still] for still in plays
+        }
+        media = video_paths | photo_paths | clips
         uploads: list[RecordedUpload] = []
         refused: list[str] = []
         made_albums: dict[str, dict[str, Any]] = {}
@@ -606,6 +623,7 @@ class FakeImmichServer:
                 made_albums,
                 signs,
                 without_zone,
+                frozenset(plays),
             ),
         )
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -1029,6 +1047,7 @@ def _handler_type(
     made_albums: dict[str, dict[str, Any]] | None = None,
     signs: Mapping[str, str] = MappingProxyType({}),
     without_zone: frozenset[str] = frozenset(),
+    plays: frozenset[str] = frozenset(),
 ) -> type[BaseHTTPRequestHandler]:
     upload_lock = threading.Lock()
     faces = faces or {}
@@ -1037,12 +1056,16 @@ def _handler_type(
     held_assets = tuple(_asset_payload(picture) for picture in held)
     by_id = _BY_ID | {picture.asset_id: picture for picture in held}
     by_id |= {asset_id: replace(by_id[asset_id], ocr=text) for asset_id, text in signs.items()}
+    companions = COMPANION_ASSETS + tuple(
+        _companion_payload(replace(by_id[still], live_video_id=_clip_id(still)))
+        for still in sorted(plays)
+    )
 
     def searched(partner: bool, payload: dict[str, Any]) -> tuple[dict[str, Any], ...]:
         """What a metadata search looks through: v3 adds the hidden Live clips, unless asked
         for one visibility (the primary holds every Live Photo)."""
         wanted = payload.get("visibility")
-        hidden = () if partner else COMPANION_ASSETS
+        hidden = () if partner else companions
         if wanted is None:
             return assets_of(partner) + (hidden if wire.major >= 3 else ())
         if wanted == "hidden":
@@ -1051,6 +1074,11 @@ def _handler_type(
 
     def assets_of(partner: bool) -> tuple[dict[str, Any], ...]:
         assets = _held(partner) if partner else _held(partner) + held_assets
+        if plays and not partner:
+            assets = tuple(
+                a | {"livePhotoVideoId": _clip_id(a["id"])} if a["id"] in plays else a
+                for a in assets
+            )
         if not without_zone:
             return assets
         return tuple(_zone_lost(a) if a["id"] in without_zone else a for a in assets)
@@ -1205,7 +1233,7 @@ def _handler_type(
             if path.startswith("/api/assets/") and len(parts) == 1:
                 # One asset by id, as Immich serves it: a revision's swap fetches its sibling so.
                 found = next(
-                    (a for a in (*assets_of(partner), *COMPANION_ASSETS) if a["id"] == parts[0]),
+                    (a for a in (*assets_of(partner), *companions) if a["id"] == parts[0]),
                     None,
                 )
                 found = found or uploaded_asset(parts[0])

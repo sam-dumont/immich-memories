@@ -60,6 +60,7 @@ from immich_memories.analysis.structure.unvouched_filler import (
     filler_evidence,
     owner_vouches_for,
 )
+from immich_memories.analysis.structure.video_parts import Gave, VideoParts
 from immich_memories.operations.cut_progress import StageUpdate, announce_stage
 from immich_memories.processing.output_canvas import orientation_of
 from immich_memories.processing.slot_timing import slot_entrances
@@ -131,6 +132,10 @@ class PlanRun:
     refuses_beside: Callable[..., Any] = lambda _row, _cut: None
     # Each story's share of the time, from the shots the settled selection gave it.
     stories: StoryTime | None = None
+    # Chooses a video's part again when its length changes.
+    parts: VideoParts = field(default_factory=VideoParts)
+    # What each turn of the trim took, so a later trim can hand back what it makes needless.
+    given: list[Gave] = field(default_factory=list)
 
     def screen_seconds(self, carriers: list[dict] | None = None) -> float:
         """Seconds the cut (``carriers``, else the run's own) takes on screen."""
@@ -144,6 +149,8 @@ class PlanRun:
             floor_for_stills=self.still_floor,
             screen_seconds=self.screen.seconds,
             stories=self.stories,
+            parts=self.parts,
+            given=self.given,
         )
 
 
@@ -201,10 +208,13 @@ def resolve_motion_and_timing(
     run.stories = StoryTime.of(run.carriers)
     if ports.resolve_windows is not None:
         run.carriers = _grown_holds(run.carriers, source, run.screen, run.stories)
-    # The videos a shorter cut may be placed in again: one an owner's edit fixed is not.
-    unplaced = {
-        c["asset_id"]: c for c in run.carriers if c["kind"] == "video" and "start_time" not in c
-    }
+    # The videos whose part is chosen again when their length changes: one an owner's edit
+    # fixed is not.
+    movable = frozenset(
+        c["asset_id"] for c in run.carriers if c["kind"] == "video" and "start_time" not in c
+    )
+    asked = {c["asset_id"]: c["seconds"] for c in run.carriers if c["asset_id"] in movable}
+    run.parts = VideoParts(movable, ports.resolve_windows, ports.resolve_speech, asked)
     if ports.resolve_windows is not None:
         run.carriers = ports.resolve_windows(run.carriers)
     if ports.resolve_speech is not None:
@@ -236,10 +246,8 @@ def resolve_motion_and_timing(
     if ports.resolve_windows is not None and ports.resolve_speech is not None:
         run.carriers = shorter_cuts(
             run.carriers,
-            unplaced,
+            run.parts,
             run.stories,
-            ports.resolve_windows,
-            ports.resolve_speech,
             content_budget=content_budget(run.carriers),
             screen_seconds=run.screen.seconds,
             floor_for_stills=run.still_floor,

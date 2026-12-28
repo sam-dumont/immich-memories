@@ -147,6 +147,7 @@ def handle_album_generation(
     privacy_mode: bool,
     title_override: str | None,
     llm_title: bool | None = None,
+    themes: bool | None = None,
     subtitle_override: str | None,
     upload_to_immich: bool | None,
     album: str | None,
@@ -243,6 +244,7 @@ def handle_album_generation(
         # guards every other route gets, and falls back to the dated template on refusal.
         title_override=title_override or (resolved.name if curated is None else None),
         llm_title=llm_title,
+        themes=themes,
         subtitle_override=subtitle_override,
         memory_type=memory_type,
         person_names=person_names,

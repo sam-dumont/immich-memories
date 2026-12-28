@@ -85,6 +85,7 @@ network:
   geocoding: false
   geocoding_url: ""
   map_tiles: false
+  overpass_url: ""
 ```
 
 Geocoding gets city, village and trip names and names in the film's language. It sends
@@ -97,7 +98,17 @@ its local name instead of an English fallback.
 Map tiles for trip maps come from ArcGIS World Imagery, with heights and land cover from two hosts on
 Amazon S3 (`s3.amazonaws.com`, `esa-worldcover.s3.eu-central-1.amazonaws.com`). Requests
 reveal the area, including home base. With tiles off, ordinary title/location cards still work.
+
+A film that rides the [route of a track file](../make/track-files.md#the-ground-under-it) also
+fetches the ground from these three hosts and from `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`. Those requests
+name whole tiles, so they tell the area of the route, home included when it starts there. With
+tiles off nothing is asked and the film has no map of the route.
 [Maps and titles](../make/titles-maps-music.md) explains the result.
+
+`overpass_url` has no default host. Set it to ask a server of your choice for
+[the surface of the roads on a route](../make/track-files.md#the-surface-of-the-way) you uploaded,
+and for the streets around it on a map from close by.
+It learns the area of the route, in squares about 11 km high.
 
 ## Event search
 

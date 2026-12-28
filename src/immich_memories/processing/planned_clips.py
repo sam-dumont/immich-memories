@@ -42,6 +42,7 @@ def planned_clips(
                 location_name=clip_location_name(exif),
                 instead=tuple(planned_clips(params, row.get("members", []), directory)),
                 extra="near" in row,
+                outgoing_transition=row.get("join_after"),
             )
         )
     return clips

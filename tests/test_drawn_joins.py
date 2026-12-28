@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from itertools import pairwise
 
 import numpy as np
 import pytest
@@ -14,14 +15,17 @@ from immich_memories.processing.drawn_joins import (
     CROSSING,
     DRAWN_JOINS,
     INSET,
+    LANDING,
     OPENING,
     PUNCH,
+    TAKE_OFF,
     WHIP,
     DrawnJoin,
     join_frames_around,
     played_join,
 )
-from immich_memories.processing.join_canvas import Canvas
+from immich_memories.processing.film_light import as_film, as_video
+from immich_memories.processing.join_canvas import Canvas, in_planes
 from immich_memories.processing.join_carry_on import packed_outline
 from immich_memories.processing.join_drawings import CARD_WIDTH
 from immich_memories.processing.join_geometry import (
@@ -74,7 +78,7 @@ def _drawn(effect, size=(320, 180), layout="yuv420p", fps=30, **options):
     before, after = _frame(size, layout, 0.3), _frame(size, layout, 0.6, seed=2)
     transfer = None if layout in {"yuv420p", "rgb"} else "hlg"
     canvas = Canvas(*size, fps, layout == "p010", transfer)
-    join = played_join(DrawnJoin(effect, "next", OPTIONS | options), canvas)
+    join = played_join(DrawnJoin(effect, "next", OPTIONS | {"fps": fps} | options), canvas)
     assert join is not None
     out = np.empty_like(before)
     count = join.before + join.after
@@ -330,3 +334,90 @@ def test_a_dive_leaves_the_middle_but_no_face():
     assert not any(x < 0.5 and y > 0.5 for x, y in kept)
     assert any((x, y) != (0.5, 0.5) for x, y in kept)
     assert dive_centre(rngs[0], [(None, shot), ((), shot)], shot) == (0.5, 0.5)
+
+
+# --- to a route map and back ------------------------------------------------------------------
+
+
+def _spots(count, at=(0.7, 0.3)):
+    return {"spots": [at] * count, "tilt": 4.0}
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("layout", ["yuv420p", "yuv420p10", "p010", "rgb"])
+def test_a_shot_lands_at_its_place_on_the_map_and_is_gone_in_the_end(shape, layout):
+    before, after, join, frames = _drawn(LANDING, SHAPES[shape], layout, **_spots(61))
+    apart = _off(before, after)
+
+    assert join.before == 0
+    # Full screen at first, and no jump there.
+    assert _off(frames[0], before) < 0.05 * apart
+    assert _off(frames[2], before) < 0.2 * apart
+    assert _off(frames[-1], after) < 0.05 * apart
+    small = [_off(frame, after) for frame in frames]
+    assert small[24] < 0.4 * small[4]
+
+
+def test_a_landed_shot_stands_where_it_was_taken():
+    _, after, _, frames = _drawn(LANDING, (320, 180), "rgb", **_spots(61))
+    down, across = np.nonzero(np.abs(frames[30].astype(int) - after).max(axis=2) > 20)
+
+    assert (across.mean() / 320, down.mean() / 180) == pytest.approx((0.7, 0.3), abs=0.05)
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+@pytest.mark.parametrize("layout", ["yuv420p", "yuv420p10", "p010", "rgb"])
+def test_a_shot_opens_from_its_place_and_is_whole_on_the_cut(shape, layout):
+    before, after, join, frames = _drawn(TAKE_OFF, SHAPES[shape], layout, **_spots(23))
+    apart = _off(before, after)
+
+    assert _off(frames[0], before) < 0.05 * apart
+    # Nothing of the map is left on the shot: from the cut on, it is the film's own frame.
+    assert join.after == 0
+    np.testing.assert_array_equal(join.draw(before, after, join.before, frames[0].copy()), after)
+    grown = [_off(frame, before) for frame in frames]
+    assert all(two > one - 0.02 * apart for one, two in pairwise(grown))
+
+
+@pytest.mark.parametrize("transfer", ["pq", "hlg"])
+@pytest.mark.parametrize(("effect", "at"), [(LANDING, 14), (LANDING, 30), (TAKE_OFF, 30)])
+def test_a_flight_has_the_shadow_and_the_rim_of_a_standard_film_in_hdr(effect, at, transfer):
+    """The same two pictures in both kinds of film, and what a screen shows of the drawing."""
+
+    def shown(kind):
+        canvas = Canvas(640, 360, 30, False, kind)
+
+        def flat(grey):
+            codes = in_planes(as_film(np.full(3, grey), kind), np.empty(0, np.uint16), canvas)
+            sizes = (640 * 360, 320 * 180, 320 * 180)
+            return np.concatenate(
+                [np.full(size, code) for size, code in zip(sizes, codes, strict=True)]
+            ).astype(np.uint16)
+
+        shot, ground = flat(0.3), flat(0.85)
+        join = played_join(DrawnJoin(effect, "next", _spots(61) | {"fps": 30}), canvas)
+        pair = (shot, ground) if effect == LANDING else (ground, shot)
+        out = join.draw(*pair, at, np.empty_like(shot))
+        luma = (out[: 640 * 360].astype(np.float32) - 64) / 876
+        return as_video(np.repeat(luma[:, None], 3, axis=1), kind)[:, 0]
+
+    ordinary, ours = shown(None), shown(transfer)
+    rim = ordinary > 0.92
+    assert rim.any() and ((ordinary > 0.45) & (ordinary < 0.75)).any()
+    assert np.median(np.abs(ours[rim] - ordinary[rim])) < 0.02
+    # Soft edges mix the values themselves, and a shadow in HLG is only about as dark.
+    apart = float(np.percentile(np.abs(ours - ordinary), 97))
+    assert apart < 0.06
+
+
+def test_a_shot_goes_on_moving_while_it_lands_and_opens():
+    """Both are drawn from the film's own frames: another one gives another drawing."""
+    for effect, at in ((LANDING, 12), (TAKE_OFF, 38)):
+        canvas = Canvas(320, 180, 30, False, None)
+        join = played_join(DrawnJoin(effect, "next", _spots(61) | {"fps": 30}), canvas)
+        out = np.empty((180, 320, 3), np.uint8)
+        ground = _frame((320, 180), "rgb", 0.3)
+        shots = [_frame((320, 180), "rgb", 0.6, seed) for seed in (1, 2)]
+        pairs = [(shot, ground) if effect == LANDING else (ground, shot) for shot in shots]
+        one, two = (join.draw(*pair, at, out).copy() for pair in pairs)
+        assert _off(one, two) > 0.15 * _off(*shots)

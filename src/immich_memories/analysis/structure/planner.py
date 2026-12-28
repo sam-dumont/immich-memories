@@ -400,6 +400,7 @@ def _plan_structure(
             outcome.tier,
             outcome.worth_reason,
             tuple(deepcopy(outcome.final_duplicates.get("collapsed_favourites", ()))),
+            tuple(run.given),
         ),
     )
     if narrowed.excluded:
@@ -501,6 +502,7 @@ def _select(
     if ports.draft is not None:
         run.cut_carriers.extend(deepcopy(ports.draft.removed))
         run.final_duplicates["collapsed_favourites"] = deepcopy(ports.draft.collapsed_favourites)
+        run.given = list(ports.draft.given)
         refuse_still_videos(
             run, gates, source.motion_residuals, protected=source.owner_required_asset_ids
         )

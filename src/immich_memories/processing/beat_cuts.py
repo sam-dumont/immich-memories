@@ -61,6 +61,9 @@ class DrawnUnits(StillLengths, Protocol):
 
     def not_shown(self, clips: Sequence[AssemblyClip]) -> int:
         """How many of its units none of ``clips`` plays the drawing of."""
+
+    def get_ready(self, clips: Sequence[AssemblyClip]) -> None:
+        """Get what the drawings of these clips need from elsewhere, for all of them at once."""
         ...
 
 

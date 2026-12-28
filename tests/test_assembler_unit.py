@@ -216,13 +216,10 @@ class TestVideoAssemblerIntegration:
 
         # WHY: mock subprocess.run — test verifies graceful fallback when FFmpeg fails,
         # without requiring FFmpeg to be installed in the test environment
-        mock_result = MagicMock(returncode=1, stderr="mock ffmpeg failure")
+        failed = subprocess.CalledProcessError(1, "ffmpeg", stderr=b"mock ffmpeg failure")
         with (
             patch.object(assembler.encoder, "encode_single_clip", side_effect=_write_mock_encoded),
-            patch(
-                "immich_memories.processing.audio_mixer_service.subprocess.run",
-                return_value=mock_result,
-            ),
+            patch("immich_memories.audio.film_sound_encode.subprocess.run", side_effect=failed),
         ):
             result = assembler.assemble([clip], output)
 

@@ -23,8 +23,8 @@ from immich_memories.analysis.clips.video_windows import (
     LAST_CUT,
     LastCut,
     grow_holds,
-    place_windows,
 )
+from immich_memories.analysis.clips.window_placing import place_windows
 from immich_memories.analysis.film.contract import StructurePlannerPorts
 from immich_memories.analysis.selection.story_time import StoryTime
 from immich_memories.analysis.selection.trim import trim_to_timing_budget
@@ -32,6 +32,7 @@ from immich_memories.analysis.stories.rule_reader import NoModelJudge, RuleStruc
 from immich_memories.analysis.structure.planner import plan_structure
 from immich_memories.analysis.structure.record import shave_content_duration
 from immich_memories.analysis.structure.story_recuts import shorter_cuts
+from immich_memories.analysis.structure.video_parts import VideoParts
 from immich_memories.api.models import AssetType
 from immich_memories.processing.editorial_timing import build_editorial_timing_policy
 from tests.editorial_film_fixtures import SEASIDE, Day, film_source, trip_days
@@ -330,11 +331,6 @@ TALK = [[0.0, 8.4], [12.0, 16.0]]
 
 def _recut(film, budget):
     """The film after its shorter cuts, and how many shots the trim leaves it."""
-    unplaced = {
-        c["asset_id"]: {k: v for k, v in c.items() if k not in ("start_time", "speech_regions")}
-        for c in film
-        if c["kind"] == "video"
-    }
     facts = _facts()
 
     def kept(cut):
@@ -342,10 +338,12 @@ def _recut(film, budget):
 
     cut = shorter_cuts(
         film,
-        unplaced,
+        VideoParts(
+            frozenset(c["asset_id"] for c in film if c["kind"] == "video"),
+            lambda cs: place_windows(cs, lambda _asset, _hold: facts),
+            lambda cs: resolve_speech_cuts(cs, lambda _asset: TALK, buffer=0.0),
+        ),
         StoryTime.of(film),
-        lambda cs: place_windows(cs, lambda _asset, _hold: facts),
-        lambda cs: resolve_speech_cuts(cs, lambda _asset: TALK, buffer=0.0),
         content_budget=budget,
         screen_seconds=lambda cs: sum(c["seconds"] for c in cs),
         floor_for_stills=3.5,

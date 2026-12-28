@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from functools import partial
 
 import numpy as np
 import pytest
@@ -37,6 +38,7 @@ from tests.integration.features.hdr_films import (
     frame_at,
     ground_and_shadow,
     hdr_library,
+    live_clip,
     plain_colours,
     share_of,
     soft_ground,
@@ -58,6 +60,7 @@ step._MAKERS = ()
 _WHOLE = ("--scale-mode", "blur")
 
 JOINS = "joins"
+FADES = "fades"
 KINDS = {PQ: KIND, HLG: HLG_KIND}
 # How far a soft background may be from its lightness in a standard film, of 100. How much of the
 # light the shadows on it leave in a standard film, and how far from that an HDR film may be.
@@ -70,20 +73,29 @@ _AS_DARK = 0.1
 def films_in_hdr(
     tmp_path_factory: pytest.TempPathFactory, fake: FakeImmichServer, trap: OutboundTrap
 ) -> Iterator[Film]:
-    """One film per effect, HDR format and orientation, "" being the film without any effect."""
-    made: dict[tuple[str, str, str], FilmSlice] = {}
+    """One film per effect, HDR format and orientation, "" being the film without any effect. With
+    `plays` all its photos are Live Photos that play."""
+    made: dict[tuple[str, str, str, bool], FilmSlice] = {}
     libraries = ExitStack()
 
-    def of(effect: str, transfer: str, orientation: str = "portrait") -> FilmSlice:
-        which = effect, transfer, orientation
+    def of(
+        effect: str, transfer: str, orientation: str = "portrait", *, plays: bool = False
+    ) -> FilmSlice:
+        which = effect, transfer, orientation, plays
         if which not in made:
             root = tmp_path_factory.mktemp(f"hdr-{effect or 'plain'}")
-            server = libraries.enter_context(hdr_library(root, fake, with_video=transfer == HLG))
+            clip = root / "live.mp4" if plays else None
+            if clip:
+                live_clip(clip, transfer)
+            server = libraries.enter_context(
+                hdr_library(root, fake, with_video=transfer == HLG, clip=clip)
+            )
             only = _only(effect, orientation) if effect in KINDS_OF_GROUP else _EVERYWHERE
             made[which] = make_film(
                 root, server, *_film_with(effect), "--orientation", orientation,
-                *(() if effect else _WHOLE),
-                effects=only if effect else _NOTHING,
+                *(_WHOLE if effect in ("", FADES) else ()),
+                *(("--transition", "crossfade") if effect == FADES else ()),
+                effects=_NOTHING if effect in ("", FADES) else only,
                 env=trap.env() | HDR_OUTPUT,
             )  # fmt: skip
         assert_hdr(made[which].film, transfer)
@@ -94,10 +106,16 @@ def films_in_hdr(
 
 
 def assert_shows_each_picture_as_it_is_on_its_own(
-    film: Film, effect: str, transfer: str, orientation: str = "portrait"
+    film: Film,
+    effect: str,
+    transfer: str,
+    orientation: str = "portrait",
+    *,
+    plays: bool = False,
 ) -> None:
     colours = plain_colours(film("", transfer, orientation), KINDS[transfer])
-    made = film(effect, transfer, orientation)
+    asked = partial(film, plays=True) if plays else film
+    made = asked(effect, transfer, orientation)
 
     for unit in _groups(made):
         frames = [frame_at(made.film, second) for second in _seconds(made, unit)]

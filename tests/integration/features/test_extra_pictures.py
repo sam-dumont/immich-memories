@@ -41,8 +41,9 @@ class Groups:
         shots, last = cut.shots, None
         starred = {row.asset_id: row.starred for row in cut.material.photos}
         for at, shot in enumerate(shots):
-            # The shots around a group stay, so that it stands beside them.
-            if shot.asset_id not in starred or at - 1 == last:
+            # The shots around a group stay, so that it stands beside them. A silent Live Photo could
+            # be in a group: here it plays beside one.
+            if shot.asset_id not in starred or shot.moving or at - 1 == last:
                 continue
             following = shots[at + 1] if at + 1 < len(shots) else None
             ends = following is not None and following.card

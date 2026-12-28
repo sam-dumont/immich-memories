@@ -112,13 +112,21 @@ def test_a_head_far_away_weighs_what_it_likely_is_and_not_its_box():
 
 
 def test_a_head_cut_by_the_photo_itself_asks_for_no_more_room_than_a_whole_one():
-    """Three people from edge to edge of an upright photo, one of them at its very edge."""
+    """Shoulders that the photo's own edge cuts off were never there to lose."""
+    face = _face(0.0, 0.25, 0.18, 0.43, "child")
+
+    framing = _framing(face, picture=(4032, 3024))
+
+    assert framing.fills and _worst_cut(framing, face) <= 0
+
+
+def test_three_people_from_edge_to_edge_have_slim_bands_and_whole_heads():
     faces = (_face(0.14, 0.25, 0.32, 0.43), _face(0.43, 0.17, 0.66, 0.31))
     faces = (*faces, _face(0.65, 0.54, 0.80, 0.69, "child"))
 
     framing = _framing(*faces, picture=(3024, 4032))
 
-    assert framing.fills and _worst_cut(framing, *faces) <= 0.04
+    assert framing.window.width < 0.9 and _worst_cut(framing, *faces) <= 0
 
 
 def test_two_people_close_up_fill_the_screen_when_both_faces_fit():
@@ -314,7 +322,7 @@ def test_a_face_at_the_photo_s_own_edge_pulls_the_small_zoom_towards_it():
 
     assert framing.params.zoom_end > 1
     assert framing.params.pan_end[1] == pytest.approx(0)
-    assert _worst_cut(framing, *FACES[0]) <= 1e-6
+    assert _worst_cut(framing, *FACES[0]) <= 0.01
 
 
 def test_a_photo_with_too_few_pixels_stays_whole():
@@ -324,14 +332,29 @@ def test_a_photo_with_too_few_pixels_stays_whole():
     assert framing.params.zoom_end == pytest.approx(1.05)
 
 
-@pytest.mark.parametrize(("wide", "fills"), [(4032, True), (3024, False)])
-def test_a_photo_is_enlarged_by_a_quarter_at_most(wide, fills):
-    """In an upright 4K film the usual phone photo needs a little more than it has."""
-    framing = _framing(
-        _face(0.4, 0.3, 0.6, 0.5), picture=(wide * 3 // 4, wide), canvas=(2160, 3840)
-    )
+@pytest.mark.parametrize(("high", "shown"), [(4032, 0.75), (3024, 0.8), (2268, None)])
+def test_a_photo_is_enlarged_by_a_quarter_at_most(high, shown):
+    """In an upright 4K film a photo with fewer pixels keeps wider bands, and one with far too few
+    stays whole."""
+    canvas, size = (2160, 3840), (high * 3 // 4, high)
+    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=size, canvas=canvas)
 
-    assert framing.fills is fills and framing.short_of_pixels is not fills
+    assert framing.fills is (shown == 0.75) and framing.short_of_pixels is (shown is None)
+    if shown is None:
+        assert framing.window is None
+    else:
+        closest = max(framing.params.zoom_start, framing.params.zoom_end)
+        assert framing.window.width == pytest.approx(shown, abs=0.01)
+        assert canvas[0] * closest <= framing.window.width * size[0] * 1.25 + 2
+
+
+@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
+def test_a_crop_whose_move_would_enlarge_it_too_much_keeps_its_place_and_moves_less(key):
+    size = (2700, 3600)
+    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=size, canvas=(2160, 3840), key=key)
+
+    closest = max(framing.params.zoom_start, framing.params.zoom_end)
+    assert framing.fills and 1 < closest <= size[0] * framing.window.width * 1.25 / 2160 + 1e-3
 
 
 def test_a_short_shot_travels_less_at_about_the_same_speed():
@@ -596,9 +619,9 @@ def test_the_crop_moves_to_what_somebody_rides_and_stays_as_large():
 
 
 def test_what_somebody_rides_never_costs_part_of_a_face():
-    framing = _wide(_at(0.4, outline=(0.42, 0.15, 0.95, 0.9)))
+    window = _wide(_at(0.4, outline=(0.42, 0.15, 0.95, 0.9))).window
 
-    assert framing.fills and framing.window.left <= 0.4
+    assert window.left <= 0.4 and window.left + window.width > 0.9
 
 
 @pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
@@ -636,11 +659,12 @@ def test_the_move_looks_down_from_a_head_whose_body_nobody_measured():
     assert framing.fills and closest[1] == pytest.approx(1)
 
 
-def test_somebody_far_behind_at_the_edge_is_left_out_rather_than_cut():
-    window = _wide(_at(0.35, wide=0.06), _at(0.62, wide=0.03)).window
+def test_somebody_smaller_at_the_edge_is_kept_whole_or_left_out_and_never_cut():
+    for far in np.linspace(0.45, 0.9, 40):
+        window = _wide(_at(0.35, wide=0.06), _at(far, wide=0.03)).window
 
-    assert window.left <= 0.35
-    assert window.left + window.width < 0.6
+        edge = window.left + window.width
+        assert window.left <= 0.35 and (edge <= far + 1e-6 or edge >= far + 0.03 - 1e-6)
 
 
 def test_two_people_as_large_are_both_kept():

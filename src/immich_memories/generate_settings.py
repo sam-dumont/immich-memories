@@ -66,6 +66,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.encoding_plan import EncodingPlan
     from immich_memories.processing.probe_cache import ProbeCache
     from immich_memories.tracking import RunTracker
+    from immich_memories.tracks.trip_way import TripWay
 
 logger = logging.getLogger(__name__)
 
@@ -120,6 +121,14 @@ def build_assembly_settings(
     target_resolution = (canvas.width, canvas.height)
 
     title_screen_settings = build_title_settings(params, config, assembly_clips)
+    if title_screen_settings is not None:
+        title_screen_settings.trip_way = _recorded_way(params, title_screen_settings)
+        if title_screen_settings.map_tiles:
+            from immich_memories.processing.trip_opening import trip_opening
+            from immich_memories.route_map.facts import ground_folder
+
+            title_screen_settings.trip_opening = trip_opening(assembly_clips, title_screen_settings)
+            title_screen_settings.map_ground = ground_folder(config)
 
     # Scale mode: CLI/param > config > default. The assembly fills videos and titles,
     # which have no crop; photos take the look itself (generate_photos).
@@ -274,6 +283,29 @@ def _warn_about_tone_mapped_sources(
     )
 
 
+def _recorded_way(params: GenerationParams, titles: TitleScreenSettings) -> TripWay | None:
+    """What was recorded of a trip, for the maps it has anyway; None when they show none."""
+    from immich_memories.analysis.dynamic.step import draws_effects
+
+    folder = params.editorial_attempt_dir
+    # A film in privacy mode has invented places, which the real way would give away.
+    if params.privacy_mode or folder is None or not draws_effects(params.config):
+        return None
+    if titles.memory_type != "trip" or not titles.map_tiles:
+        return None
+    if not titles.animated_background:
+        # Its maps are still views, where nothing travels.
+        return None
+    from immich_memories.tracks.trip_way import trip_way
+
+    try:
+        return trip_way(folder)
+    # WHY: a track is an extra. The kind of error alone: its message could hold a place.
+    except Exception as error:  # noqa: BLE001
+        logger.warning("The trip's maps show no recorded way: %s", type(error).__name__)
+        return None
+
+
 def build_title_settings(
     params: GenerationParams,
     config: Config,
@@ -323,7 +355,7 @@ def build_title_settings(
         end_date=params.date_end,
         locale=resolved_locale,
         style_mode=config.title_screens.style_mode,
-        style_seed=_film_identity(params),
+        style_seed=film_identity(params),
         fade_color=config.title_screens.plain_fade_color,
         title_duration=config.title_screens.title_duration,
         month_divider_duration=config.title_screens.month_divider_duration,
@@ -418,7 +450,7 @@ def build_title_settings(
     return apply_map_tile_policy(settings)
 
 
-def _film_identity(params: GenerationParams) -> str:
+def film_identity(params: GenerationParams) -> str:
     """What stays the same between a film and its re-renders, on this machine or a worker: the
     memory's key, which a run keeps, or the pictures of a film without one."""
     from immich_memories.generate import build_memory_key

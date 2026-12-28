@@ -23,6 +23,7 @@ from immich_memories.processing.timeline_budget import TimelinePlan
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.processing.title_inserter import title_borrow
 from immich_memories.titles.generator import GeneratedScreen
+from immich_memories.titles.map_way import MapWay
 
 
 class _PreviewCards:
@@ -46,6 +47,7 @@ class _PreviewCards:
         destination: tuple[float, float],
         seconds: float,
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
     ) -> GeneratedScreen:
         return GeneratedScreen(Path(), seconds, "location")
 
@@ -95,7 +97,8 @@ def _opening_seconds(titles: TitleScreenSettings, plan: TimelinePlan) -> float:
     """The title's planned length, or the trip's fly-over when it opens on one.
 
     The same condition as assembly's (a trip with stops, a title and a home to leave from,
-    with map tiles allowed), and the same length: a map move from home to the stops.
+    with map tiles allowed), and the same length: a map move from home to the stops. A trip that
+    was recorded as a journey opens on all of its way, and says how long that takes.
     """
     if titles.memory_type != "trip" or not titles.trip_title_text:
         return plan.title_duration
@@ -104,6 +107,8 @@ def _opening_seconds(titles: TitleScreenSettings, plan: TimelinePlan) -> float:
 
 def _map_seconds(titles: TitleScreenSettings) -> float | None:
     """How long a trip's opening map takes, None when the film opens on a title."""
+    if titles.trip_opening is not None:
+        return titles.trip_opening.seconds
     stops = titles.trip_locations
     if not (titles.map_tiles and stops):
         return None

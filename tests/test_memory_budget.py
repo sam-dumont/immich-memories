@@ -7,6 +7,7 @@ import pytest
 from immich_memories.processing.memory_budget import (
     MemoryBudget,
     holds_a_group,
+    map_views_at_once,
     memory_budget,
     prepare_workers,
     source_prepare_workers,
@@ -139,3 +140,22 @@ def test_read_ahead_requires_a_beneficial_encoder_and_resource_headroom(
 def test_a_group_of_pictures_needs_its_drawing_beside_the_app(canvas, gigabytes, fits):
     memory = None if gigabytes is None else int(gigabytes * GIB)
     assert holds_a_group(canvas, memory) is fits
+
+
+@pytest.mark.parametrize(
+    ("size", "gigabytes", "cpus", "views"),
+    [
+        ((1280, 720), 4, 2, 2),
+        ((1920, 1080), 16, 8, 4),
+        ((1920, 1080), None, 8, 4),
+        ((1920, 1080), 16, 1, 1),
+        ((1920, 1080), 4, 4, 2),
+        # A small box draws one at a time.
+        ((1920, 1080), 2, 4, 1),
+        ((3840, 2160), 4, 4, 1),
+        ((3840, 2160), 16, 8, 2),
+    ],
+)
+def test_as_many_map_views_at_once_as_processors_and_memory_allow(size, gigabytes, cpus, views):
+    memory = None if gigabytes is None else gigabytes * 2**30
+    assert map_views_at_once(size, memory, cpus=cpus) == views

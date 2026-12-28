@@ -1,7 +1,4 @@
-"""Reads `tracks.private.json` back into routes: proof that the file and the originals are enough.
-
-No product code reads it yet. The part that draws a saved cut again needs exactly this.
-"""
+"""Reads `tracks.private.json` back into routes, the geometry from the track files themselves."""
 
 from __future__ import annotations
 
@@ -25,6 +22,7 @@ from immich_memories.tracks.routes import (
     Role,
     RouteDay,
     RoutePiece,
+    RoutePlace,
     TrackPart,
 )
 from immich_memories.tracks.rules import SportFamily
@@ -66,6 +64,11 @@ def _day_from_json(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]])
         pictures_taken=day["pictures_taken"],
         pictures=tuple(_picture_from_json(picture) for picture in day["pictures"]),
         others=tuple(_picture_from_json(picture) for picture in day["others"]),
+        # A cut from before places were kept has none.
+        places=tuple(
+            RoutePlace(place["latitude"], place["longitude"], tuple(place["asset_ids"]))
+            for place in day.get("places", ())
+        ),
     )
 
 

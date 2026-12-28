@@ -20,6 +20,7 @@ __all__ = [
     "Canvas",
     "covering",
     "in_light",
+    "in_planes",
     "lifted",
     "softened",
     "store",
@@ -82,8 +83,10 @@ def covering(mask: np.ndarray, plane: np.ndarray) -> np.ndarray:
 
 
 def store(mixed: np.ndarray, target: np.ndarray) -> None:
-    top = np.iinfo(target.dtype).max
-    np.copyto(target, np.clip(mixed + 0.5, 0, top), casting="unsafe")
+    room = np.iinfo(target.dtype)
+    whole = np.clip(mixed + 0.5, room.min, room.max)
+    # Without its fraction a value below zero would go up, not down.
+    np.copyto(target, np.floor(whole) if room.min else whole, casting="unsafe")
 
 
 def softened(plane: np.ndarray, sigma: float) -> np.ndarray:
@@ -113,7 +116,7 @@ def in_light(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
 def store_light(light: np.ndarray, target: np.ndarray, canvas: Canvas) -> None:
     signal = cv2.pow(np.maximum(light, 0).astype(np.float32), 1 / _GAMMA)
     signal = np.minimum(signal, _peak_signal(target, canvas))
-    drawn = _in_planes(np.moveaxis(signal, 2, 0), target, canvas)
+    drawn = in_planes(np.moveaxis(signal, 2, 0), target, canvas)
     for plane, out in zip(drawn, canvas.planes(target), strict=True):
         size = (out.shape[1], out.shape[0])
         whole = plane.shape[:2] == out.shape[:2]
@@ -134,10 +137,13 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     """
     small = _small_rgb(frame, canvas)
     soft = cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT)
+    if frame.dtype == np.int16:
+        # Lighter than white it stays itself: cut off channel by channel, sand turns green.
+        soft = soft / np.maximum(1, soft.max(axis=-1, keepdims=True))
     wash = as_film(lifted(as_video(soft, canvas.transfer)), canvas.transfer)
     half = wash.shape[0] // 2
     return [
-        _in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)
+        in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)
         for part in (wash[:half], wash[half:])
     ]
 
@@ -176,8 +182,9 @@ def _rgb(planes: list[np.ndarray], frame: np.ndarray, canvas: Canvas) -> np.ndar
     return np.dstack([r, g, b])
 
 
-def _in_planes(rgb: np.ndarray, frame: np.ndarray, canvas: Canvas) -> list[np.ndarray]:
-    """Red, green and blue, one value each or a picture each, as the film's planes have them."""
+def in_planes(rgb: np.ndarray, frame: np.ndarray, canvas: Canvas) -> list[np.ndarray]:
+    """Red, green and blue, one value each or a picture each, as the film's planes have them. 1 is
+    the film's white."""
     if frame.ndim == 3:
         return [np.moveaxis(np.asarray(rgb), 0, -1) * 255]
     black, white, grey = _levels(frame, canvas)
@@ -207,4 +214,5 @@ def _chroma_range(luma_range: float) -> float:
 
 
 def _luma_shares(frame: np.ndarray) -> tuple[float, float]:
-    return _LUMA_709 if frame.dtype == np.uint8 else _LUMA_2020
+    # Signed samples are an HDR film's in ordinary video's values (`picture_mix`).
+    return _LUMA_2020 if frame.dtype == np.uint16 else _LUMA_709

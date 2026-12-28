@@ -16,6 +16,9 @@ from typing import TYPE_CHECKING
 from immich_memories.processing.map_move_timing import StillMapTiming
 
 if TYPE_CHECKING:
+    from immich_memories.processing.trip_opening import TripOpening
+    from immich_memories.titles.map_way import MapWay, Told
+
     from .generator import GeneratedScreen, TitleScreenConfig
     from .rendering_service import RenderingService
 
@@ -49,19 +52,25 @@ class TripService:
         home_lon: float | None = None,
         location_names: list[str] | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
+        opening: TripOpening | None = None,
+        told: Told | None = None,
         still: StillMapTiming | None = None,
     ) -> GeneratedScreen:
-        """Generate a trip map overview screen.
+        """Generate a trip map overview screen, with the `way` that was recorded of the trip and
+        what is `told` of it.
 
         The camera flies from home, reporting its frames to ``frame_progress``. When nobody said
-        where home is, a map that stands `still` shows its stops.
+        where home is, a map that stands `still` shows its stops, unless all of the trip was
+        recorded.
         """
-        if home_lat is None or home_lon is None:
+        if (home_lat is None or home_lon is None) and opening is None:
             return self._generate_static_map(
                 locations, title_text, location_names, still or StillMapTiming.of(len(locations))
             )
+        home = locations[0] if home_lat is None or home_lon is None else (home_lat, home_lon)
         return self._generate_map_fly(
-            locations, title_text, (home_lat, home_lon), location_names, frame_progress
+            locations, title_text, home, location_names, frame_progress, way, opening, told
         )
 
     def _generate_map_fly(
@@ -71,6 +80,9 @@ class TripService:
         home: tuple[float, float],
         location_names: list[str] | None,
         frame_progress: Callable[[int, int], None] | None,
+        way: MapWay | None,
+        opening: TripOpening | None,
+        told: Told | None,
     ) -> GeneratedScreen:
         """Animated satellite map fly-over from home to destinations."""
         from .generator import GeneratedScreen
@@ -80,7 +92,7 @@ class TripService:
         timing = self.config.map_move
         # A map move's own length, not the title's: the seconds past the title's are
         # added on top of the film's requested length (see processing/film_timeline).
-        duration = timing.intro_seconds(home, destinations)
+        duration = opening.seconds if opening else timing.intro_seconds(home, destinations)
 
         output_path = self.output_dir / f"trip_map_fly_intro{self.config.output_suffix}"
         create_map_fly_video(
@@ -95,9 +107,13 @@ class TripService:
             timing=timing,
             encoding_plan=self.config.encoding_plan,
             destination_names=location_names,
-            frame_progress=frame_progress,
             animated_background=self.config.animated_background,
+            frame_progress=frame_progress,
+            way=way,
+            opening=opening,
             ground=self.config.map_ground,
+            totals=told.totals if told else (),
+            going=told.going if told else None,
         )
 
         logger.info(f"Map fly animation generated: {output_path}")
@@ -149,6 +165,7 @@ class TripService:
         destination: tuple[float, float],
         seconds: float,
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
     ) -> GeneratedScreen:
         """A location card that flies from the last place to this one and holds on its name."""
         from .generator import GeneratedScreen
@@ -157,6 +174,8 @@ class TripService:
         width, height = self.config.output_resolution
         # The same place reached from elsewhere is another flight.
         flight = f"{location_name}|{came_from[0]:.3f},{came_from[1]:.3f}"
+        if way is not None:
+            flight += f"|{way.key}"
         output_path = self.output_dir / f"{location_card_stem(flight)}{self.config.output_suffix}"
         create_map_move_video(
             came_from,
@@ -169,8 +188,9 @@ class TripService:
             fps=self.config.fps,
             timing=self.config.map_move,
             encoding_plan=self.config.encoding_plan,
-            frame_progress=frame_progress,
             animated_background=self.config.animated_background,
+            frame_progress=frame_progress,
+            way=way,
             ground=self.config.map_ground,
         )
         return GeneratedScreen(path=output_path, duration=seconds, screen_type="location_card")

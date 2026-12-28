@@ -13,7 +13,7 @@ Start with unit tests, then run the checks for the boundaries your change touche
 | Integration | `make test-integration` | FFmpeg, an Immich server in `~/.immich-memories/config.yaml`, and at least two clips of 15 seconds or less in that library |
 | Store | `make test-store-sqlite`, `make test-store` | `tests/store/` on SQLite, then on PostgreSQL too. `make test-store` starts a throwaway `postgres:16` in Docker unless `IMMICH_MEMORIES_TEST_DATABASE_URL` names one; each test gets its own schema. `make test` runs the SQLite half |
 | Real-Immich gate | `make test-immich-gate IMMICH_GATE_VERSION=v2` (or `v32`, `v3`, `v4`; `v3` is 3.3 and the default), plus `IMMICH_GATE_DATABASE=postgresql` for the store on PostgreSQL | Docker and FFmpeg. It starts its own Immich and fixture library, and fails when Immich does not come up |
-| Feature | `make test-features`, `make feature-check` | FFmpeg, the LFS fixture library and the `music` extra (`make dev-test-features`); no Immich. See below |
+| Feature | `make test-features`, `make feature-check` | FFmpeg, the LFS fixture library and the `music` and `editorial` extras (`make dev-test-features`); no Immich. See below |
 | Feature on real Immich | `make test-features-real-immich IMMICH_GATE_VERSION=v2` (or `v32`, `v3`, `v4`) | What the feature tests need, plus Docker. Starts its own Immich, seeds it with the fixture library and runs the feature tests against it. See below |
 | E2E | `make e2e` (`make e2e-full` for the generation flow) | `make playwright-install`; no Immich, it runs against a fake server |
 | Launch check | `make launch-check-ci`, `make launch-check-ci-postgres` | The required E2E set. The PostgreSQL one gives each launch its own schema in `IMMICH_MEMORIES_E2E_DATABASE_URL`, or starts a throwaway `postgres:16` when that is unset |
@@ -86,7 +86,7 @@ sits in a file no CI target runs, or when the gap rows outnumber `gap_ceiling`. 
 comes down: flip a gap by writing its test, listing it on the row and lowering the number.
 
 Fast feature tests live in `tests/features/` and run with `make test`; the rendering ones live in
-`tests/integration/features/` and run with `make test-features` in CI's Feature Tests job (eight
+`tests/integration/features/` and run with `make test-features` in CI's Feature Tests job (nine
 shards), each spread over four pytest-xdist workers (`FEATURE_WORKERS=0` runs them in one process). Each worker starts
 its own fake Immich and throwaway homes, so a feature test never relies on another one's run. Fakes of the Immich client come from `tests/immich_fakes.py`: `fake_immich_client()`
 is a `create_autospec` of the real client, and `ImmichWire` answers a MockTransport request with

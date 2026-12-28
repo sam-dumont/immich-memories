@@ -852,6 +852,8 @@ and uses three-view map journeys, which is what `preset: fast` selects. The
 ```yaml
 effects:
   enabled: false                 # Let the app add effects to a film
+  themes: true                   # With effects on, stop now and then at one subject; false runs strictly by date
+  heavy: true                    # Effects that take much longer to draw
 ```
 
 Off by default. With `enabled: true`:
@@ -863,9 +865,19 @@ Off by default. With `enabled: true`:
 - two shots that both show a face never fade into each other;
 - an upright or landscape film also shows some of the pictures it left out, many on one screen or one after another
   ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run up to 8 % longer for
-  them.
+  them;
+- a film can stop at a subject its pictures keep coming back to, and show a few weeks of it together
+  ([Themed moments](../make/photos-and-live-photos.md#themed-moments)). `themes: false` turns this off
+  and leaves the other effects on; `generate --themes` and `--no-themes` choose for one film.
+- with `network.map_tiles` on, a film about an outing you recorded shows
+  [its route on a map](../make/track-files.md#the-route-in-a-film), and a recorded trip shows
+  [the way on its maps](../make/track-files.md#the-maps-of-a-trip).
 
-The choice of shots and their order are the same either way. A cut made without
+`heavy: false` leaves out the effects that need a graphics chip to be quick: the map of a route is then
+seen from straight above, as it is on a machine without one.
+
+The choice of shots is the same either way, and so is their order, except for the shots of a themed
+moment, which play together. A cut made without
 effects and a film drawn by a [render worker](#render-worker) go without them.
 
 ## Trip detection
@@ -890,14 +902,16 @@ network:
   geocoding_url: ""       # a self-hosted Nominatim instead of the public one
   map_tiles: false        # server.arcgisonline.com (World Imagery), and heights and land cover from Amazon S3
   event_search: "off"     # or duckduckgo: html.duckduckgo.com, then the pages it finds
+  overpass_url: ""        # a server that knows the surface of roads
 ```
 
 | Key | What it sends | What you get |
 |---|---|---|
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
-| `map_tiles` | tile coordinates covering the trip area and your home base | the trip fly-over, the static trip map and the map moves between places. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over) |
+| `map_tiles` | tile coordinates covering the trip area and your home base; for the route of a track file, those of its area | the trip fly-over, the static trip map, the map moves between places and the ground under a route. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over), and for a route from [one more](../make/track-files.md#the-ground-under-it) |
 | `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport the pictures show, and event words and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
+| `overpass_url` | which squares of a tenth of a degree the route of a track file passes (about 11 km from south to north), to this address, for the surface of the roads and, on a map from close by, for the streets; each once per route; empty asks nobody. Only read with `map_tiles: true` | [the surface of the way](../make/track-files.md#the-surface-of-the-way) on the map of a route |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one
 step that does ([Fonts](../run/privacy.md#fonts)). `preflight` prints a row

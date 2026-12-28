@@ -19,10 +19,11 @@ import json
 import re
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 
 from tests.e2e.fake_immich import FakeImmichServer
@@ -63,10 +64,14 @@ SERVED: dict[str, Picture] = {p.asset_id: p for p in (*ALL_PICTURES, *HELD_PICTU
 
 @contextmanager
 def library_with_held(
-    root: Path, library: FakeImmichServer, held: tuple[Picture, ...] = HELD_PICTURES
+    root: Path,
+    library: FakeImmichServer,
+    held: tuple[Picture, ...] = HELD_PICTURES,
+    plays: Mapping[str, Path] = MappingProxyType({}),
 ) -> Iterator[FakeImmichServer]:
-    """A fake Immich of this test's own: the session's library plus the held pictures."""
-    server = FakeImmichServer.start(root, media_of=library, held=held)
+    """A fake Immich of this test's own: the session's library plus the held pictures. `plays` are
+    the clips of stills that are Live Photos here."""
+    server = FakeImmichServer.start(root, media_of=library, held=held, plays=plays)
     try:
         yield server
     finally:

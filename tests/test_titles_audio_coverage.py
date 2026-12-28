@@ -751,17 +751,17 @@ class TestMixAudioWithStemDucking:
             with (
                 patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=60.0),
                 # WHY: mock subprocess to avoid actual ffmpeg execution
-                patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+                patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
             ):
-                mock_sub.run.return_value = MagicMock(returncode=0)
-                mock_sub.CalledProcessError = type("CalledProcessError", (Exception,), {})
+                mock_run.return_value = MagicMock(returncode=0, stdout="")
 
                 result = mix_audio_with_stem_ducking(video, vocals, accomp, output)
                 assert result == output
-                mock_sub.run.assert_called_once()
+                # Mixed once, then listened to.
+                assert mock_run.call_count == 2
 
                 # The film is the one input; the graph reads the stems itself (#3114)
-                cmd = mock_sub.run.call_args[0][0]
+                cmd = mock_run.call_args_list[0].args[0]
                 graph = cmd[cmd.index("-filter_complex") + 1]
                 assert str(video) in cmd
                 assert f"amovie={vocals}," in graph
@@ -777,10 +777,9 @@ class TestMixAudioWithStemDucking:
 
             with (
                 patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=60.0),
-                patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+                patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
             ):
-                mock_sub.CalledProcessError = real_subprocess.CalledProcessError
-                mock_sub.run.side_effect = real_subprocess.CalledProcessError(
+                mock_run.side_effect = real_subprocess.CalledProcessError(
                     1, "ffmpeg", stderr=b"error"
                 )
 
@@ -798,10 +797,9 @@ class TestMixAudioWithStemDucking:
 
             with (
                 patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=30.0),
-                patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+                patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
             ):
-                mock_sub.run.return_value = MagicMock(returncode=0)
-                mock_sub.CalledProcessError = type("CalledProcessError", (Exception,), {})
+                mock_run.return_value = MagicMock(returncode=0, stdout="")
 
                 mix_audio_with_stem_ducking(
                     Path("v.mp4"),
@@ -811,7 +809,7 @@ class TestMixAudioWithStemDucking:
                     config=config,
                 )
 
-                cmd = mock_sub.run.call_args[0][0]
+                cmd = mock_run.call_args_list[0].args[0]
                 filter_arg = cmd[cmd.index("-filter_complex") + 1]
                 assert "loudnorm" in filter_arg
 
@@ -823,10 +821,9 @@ class TestMixAudioWithStemDucking:
 
         with (
             patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=30.0),
-            patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+            patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_sub.run.return_value = MagicMock(returncode=0)
-            mock_sub.CalledProcessError = type("CalledProcessError", (Exception,), {})
+            mock_run.return_value = MagicMock(returncode=0, stdout="")
 
             mix_audio_with_stem_ducking(
                 Path("v.mp4"),
@@ -836,7 +833,7 @@ class TestMixAudioWithStemDucking:
                 config=config,
             )
 
-            cmd = mock_sub.run.call_args[0][0]
+            cmd = mock_run.call_args_list[0].args[0]
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             assert "loudnorm" not in filter_arg
 
@@ -849,10 +846,11 @@ class TestMixAudioWith4StemDucking:
 
         with (
             patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=60.0),
-            patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+            # WHY: a separate FFmpeg run that listens to the film; there is no film here
+            patch("immich_memories.audio.mixer_helpers.short_gaps", return_value=[]),
+            patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_sub.run.return_value = MagicMock(returncode=0)
-            mock_sub.CalledProcessError = type("CalledProcessError", (Exception,), {})
+            mock_run.return_value = MagicMock(returncode=0, stdout="")
 
             result = mix_audio_with_4stem_ducking(
                 Path("v.mp4"),
@@ -864,7 +862,7 @@ class TestMixAudioWith4StemDucking:
             )
             assert result == Path("out.mp4")
 
-            cmd = mock_sub.run.call_args[0][0]
+            cmd = mock_run.call_args_list[0].args[0]
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             # Should have 5-input amix
             assert "amix=inputs=5" in filter_arg
@@ -885,10 +883,11 @@ class TestMixAudioWith4StemDucking:
 
         with (
             patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=60.0),
-            patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+            # WHY: a separate FFmpeg run that listens to the film; there is no film here
+            patch("immich_memories.audio.mixer_helpers.short_gaps", return_value=[]),
+            patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_sub.run.return_value = MagicMock(returncode=0)
-            mock_sub.CalledProcessError = type("CalledProcessError", (Exception,), {})
+            mock_run.return_value = MagicMock(returncode=0, stdout="")
 
             mix_audio_with_4stem_ducking(
                 Path("v.mp4"),
@@ -900,7 +899,7 @@ class TestMixAudioWith4StemDucking:
                 config=config,
             )
 
-            cmd = mock_sub.run.call_args[0][0]
+            cmd = mock_run.call_args_list[0].args[0]
             filter_arg = cmd[cmd.index("-filter_complex") + 1]
             assert "afade=t=in" in filter_arg
             assert "afade=t=out" in filter_arg
@@ -912,12 +911,11 @@ class TestMixAudioWith4StemDucking:
 
         with (
             patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=60.0),
-            patch("immich_memories.audio.mixer_helpers.subprocess") as mock_sub,
+            # WHY: a separate FFmpeg run that listens to the film; there is no film here
+            patch("immich_memories.audio.mixer_helpers.short_gaps", return_value=[]),
+            patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_sub.CalledProcessError = real_subprocess.CalledProcessError
-            mock_sub.run.side_effect = real_subprocess.CalledProcessError(
-                1, "ffmpeg", stderr=b"error"
-            )
+            mock_run.side_effect = real_subprocess.CalledProcessError(1, "ffmpeg", stderr=b"error")
 
             with pytest.raises(real_subprocess.CalledProcessError):
                 mix_audio_with_4stem_ducking(

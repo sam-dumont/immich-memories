@@ -26,8 +26,9 @@ from immich_memories.tracks import library as library_module
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import TrackTally
 from immich_memories.tracks.routes import ROUTES_FILE, Role
+from immich_memories.tracks.rules import SportFamily
+from immich_memories.tracks.saved_routes import load_film_routes
 from tests.tracks.outings import DAY, OFFICIAL, days, keep, out, photos
-from tests.tracks.saved_routes import load_film_routes
 
 READS_CAPTIONS = film_module._captions
 
@@ -323,3 +324,50 @@ def test_the_line_says_what_else_a_reader_should_know():
     assert "1 may be an event: the photos are not prepared" in said
     assert "2 not read: too many files" in said
     assert "3 not read yet: `tracks scan` reads them all" in said
+
+
+def test_the_length_of_a_film_knows_its_longest_outing(tracks):
+    ridden = out(30, kmh=15)
+    keep(tracks, "ride", ridden, sport="cycling")
+    keep(tracks, "short", out(3, day=3))
+
+    outing = film_module.longest_outing(assets(ridden, 5))
+    assert outing.sport is SportFamily.RIDE
+    [line] = outing.lines
+    assert line.metres == pytest.approx(30_000, rel=0.02)
+    # Two kilometres to the shop are no outing, and nobody took a picture on another day.
+    assert film_module.longest_outing(assets(out(3, day=3), 5)) is None
+    assert film_module.longest_outing(assets(out(30, day=5), 5)) is None
+    assert film_module.longest_outing([]) is None
+
+
+@pytest.mark.parametrize(
+    ("effects", "worker", "privacy", "maps"),
+    [
+        (True, False, False, True),
+        (False, False, False, False),
+        (True, True, False, False),
+        (True, False, True, False),
+    ],
+)
+def test_a_film_that_draws_no_maps_leaves_no_time_for_them(tracks, effects, worker, privacy, maps):
+    ridden = out(30, kmh=15)
+    keep(tracks, "ride", ridden, sport="cycling")
+    config = Config()
+    config.effects.enabled = effects
+    config.render.worker_base_url = "https://worker.example" if worker else ""
+
+    outing = film_module.outing_for_maps(assets(ridden, 5), config, privacy_mode=privacy)
+
+    assert (outing is not None) is maps
+
+
+def test_the_length_of_a_film_never_fails_over_a_track(tracks, monkeypatch):
+    keep(tracks, "ride", out(30, kmh=15), sport="cycling")
+
+    def broken(*_args, **_more):
+        raise OSError("/a/private/path")
+
+    monkeypatch.setattr(TrackLibrary, "refresh", broken)
+
+    assert film_module.longest_outing(assets(out(30, kmh=15), 5)) is None

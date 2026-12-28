@@ -168,12 +168,13 @@ _KINSHIP = re.compile(
 )
 
 
+def is_about_nothing(word: str) -> bool:
+    """Whether a lower-case word is grammar, a container or a relative: never what was done."""
+    return word in _FUNCTION_WORDS or _KINSHIP.fullmatch(word) is not None
+
+
 def _words(text: str) -> set[str]:
-    return {
-        word
-        for word in (w.lower() for w in _WORD.findall(text))
-        if word not in _FUNCTION_WORDS and not _KINSHIP.fullmatch(word)
-    }
+    return {word for word in (w.lower() for w in _WORD.findall(text)) if not is_about_nothing(word)}
 
 
 def _outside_parentheses(text: str) -> str:

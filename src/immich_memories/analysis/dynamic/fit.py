@@ -36,6 +36,7 @@ from immich_memories.analysis.dynamic.units import (
     GROUP,
     JOIN,
     OPENING,
+    PASSAGE,
     RUN,
     SHOT,
     Need,
@@ -52,8 +53,8 @@ logger = logging.getLogger(__name__)
 class OnScreen:
     """A unit in the film: the shots of the cut it stands for, and its planned seconds.
 
-    A join stands for none and takes none; a unit of extra pictures stands for none. `near` is
-    the shot whose date and place it has. `least` is the shortest it may be made.
+    A join stands for none and takes none; a passage and a unit of extra pictures stand for none.
+    `near` is the shot whose date and place it has. `least` is the shortest it may be made.
     """
 
     unit: Unit
@@ -101,7 +102,7 @@ class _NoTime(ValueError):
 
 
 def _plain(unit: Unit) -> bool:
-    return unit == _plain_shot(unit.pictures[0].asset_id)
+    return unit.kind == SHOT and unit == _plain_shot(unit.pictures[0].asset_id)
 
 
 def _plain_shot(asset_id: str) -> Unit:
@@ -129,7 +130,7 @@ class _Fit:
         self.cut, self.beat, self.departed = cut, beat_seconds, frozenset(departed)
         self.position = {shot.asset_id: n for n, shot in enumerate(cut.shots)}
         self.groups: dict[str, _Group] = {}
-        # Where a unit of extra pictures stands: before the shot at that position.
+        # Where a passage or a unit of extra pictures stands: before the shot at that position.
         self.between: dict[int, str] = {}
         self.shots: dict[str, OnScreen] = {}
         self.joins: dict[str, OnScreen] = {}
@@ -149,6 +150,7 @@ class _Fit:
                 planned_seconds(group.most, self.beat) - group.freed,
                 group.start,
                 group.end,
+                passage=group.unit.kind == PASSAGE,
             )
             for key, group in self.groups.items()
         }
@@ -185,7 +187,12 @@ class _Fit:
         return refused
 
     def _add(self, unit: Unit, together: bool) -> None:
-        add = {GROUP: self.add_group, RUN: self.add_group, SHOT: self.add_shot}
+        add = {
+            GROUP: self.add_group,
+            RUN: self.add_group,
+            SHOT: self.add_shot,
+            PASSAGE: self.add_passage,
+        }
         if unit.kind not in add:
             raise ValueError("A unit of a kind this version doesn't know")
         undo = add[unit.kind](unit)
@@ -202,9 +209,7 @@ class _Fit:
         self._check_pictures(unit)
         need = need_of(unit, self.beat)
         # A stored length was settled for all the pictures; with fewer the need decides again.
-        most = need.comfortable
-        if unit.beats is not None and need is whole:
-            most = min(most, max(need.least, unit.beats))
+        most = _most(unit, need) if need is whole else need.comfortable
         start, end, near = self._stands(unit)
         # Another shot in a film where every join fades overlaps its neighbours once more.
         freed = self.cut.freed_seconds(unit.chosen) if unit.chosen else self.cut.overlap_of_one_more
@@ -224,6 +229,41 @@ class _Fit:
 
         return undo
 
+    def add_passage(self, unit: Unit):
+        """Let in something of its own length between two shots that follow each other."""
+        fixed = (unit.seconds, unit.speed, unit.leaves, unit.at, unit.anchor)
+        if unit.pictures or len(unit.beside) != 2 or any(value is not None for value in fixed):
+            raise ValueError("A passage has two neighbours and a length in beats, nothing else")
+        need = need_of(unit, self.beat)
+        place = self._place_between(*unit.beside)
+        self._check_free(place)
+        shots = self.cut.shots
+        if place < len(shots) and shots[place].card:
+            raise ValueError("A card already stands between these shots")
+        # It cuts from the one and into the other, so a fade between them plays no more.
+        freed = -shots[place - 1].overlap_after if 0 < place < len(shots) else 0.0
+        near = shots[max(0, place - 1)].asset_id
+        most = _most(unit, need)
+        self.groups[unit.key] = _Group(unit, need, freed, need.least, most, place, place, near)
+        self.between[place] = unit.key
+
+        def undo() -> None:
+            del self.groups[unit.key]
+            del self.between[place]
+
+        return undo
+
+    def _place_between(self, before: str | None, after: str | None) -> int:
+        """The position between two neighbours, None being the film's title or its ending."""
+        if before is after is None:
+            raise ValueError("A passage names none of the film's shots")
+        end = len(self.cut.shots)
+        comes_after = 0 if before is None else self.position[self.shot(before).asset_id] + 1
+        goes_before = end if after is None else self.position[self.shot(after).asset_id]
+        if comes_after != goes_before:
+            raise ValueError("A passage's shots don't follow each other")
+        return comes_after
+
     def _stands(self, unit: Unit) -> tuple[int, int, str]:
         """The shots a unit takes the place of, and the one it is dated like."""
         if not unit.chosen:
@@ -242,19 +282,22 @@ class _Fit:
     def _stands_beside(self, unit: Unit) -> tuple[int, int, str]:
         """Where a unit of extra pictures goes, which takes the place of no shot."""
         place, near = self._place(unit)
-        beside = self.cut.shots[max(0, place - 1) : place + 1]
+        self._check_free(place)
+        # An opening or an ending looks at the whole film; anywhere else the dates go in order.
+        if unit.at in {BEFORE, AFTER}:
+            check_dates(unit, self.cut, place, place, after=unit.at == AFTER)
+        return place, place, near
+
+    def _check_free(self, place: int) -> None:
+        """Whether something can stand before the shot at this position."""
         if 0 < place < len(self.cut.shots):
-            before, after = beside
+            before, after = self.cut.shots[place - 1 : place + 1]
             if before.slot and before.slot == after.slot:
                 raise ValueError("A unit stands inside a shared screen")
             if self.inside.get(before.asset_id, "") == self.inside.get(after.asset_id):
                 raise _Taken("Another unit has the shots on both sides")
         if place in self.between:
             raise _Taken("Another unit already stands there")
-        # An opening or an ending looks at the whole film; anywhere else the dates go in order.
-        if unit.at in {BEFORE, AFTER}:
-            check_dates(unit, self.cut, place, place, after=unit.at == AFTER)
-        return place, place, near
 
     def _place(self, unit: Unit) -> tuple[int, str]:
         shots = self.cut.shots
@@ -364,6 +407,13 @@ class _Fit:
             group.near,
             planned_seconds(group.need.least, self.beat),
         )
+
+
+def _most(unit: Unit, need: Need) -> float:
+    """The longest a unit may get: its comfortable length, or the one the film gave it before."""
+    if unit.beats is None:
+        return need.comfortable
+    return min(need.comfortable, max(need.least, unit.beats))
 
 
 def _refused(unit: Unit, error: Exception) -> list[Refused]:

@@ -661,3 +661,135 @@ def test_a_person_ties_pictures_together_unless_the_whole_film_shows_them(tmp_pa
     assert tied == set(days[3:5])
     # They are all from one town, which says nothing of any of them.
     assert not any(tie.startswith("place") for shared in ties.values() for tie in shared)
+
+
+@pytest.fixture
+def at_the_lake(tmp_path):
+    """A month with four days at a lake, whose pictures say so, and its film."""
+    source = library(tmp_path, days=24, pictures=6, seconds=60)
+    versions = Config(tier="gpu").editorial.active_head_versions
+    lake = [
+        key for key, asset in source.assets.items() if asset.local_taken_at.day in (4, 9, 14, 19)
+    ]
+    said = {key: f"a scene{n} with a thing{n}" for n, key in enumerate(source.assets)}
+    said |= dict.fromkeys(lake, "a kayak on a lake beside a jetty")
+    model = source.config.editorial.description_model
+    add_rows(
+        source.bank_store,
+        "descriptions",
+        *({"asset_id": key, "model": model, "text": text} for key, text in said.items()),
+    )
+    add_rows(
+        source.bank_store,
+        "head_facts",
+        *(
+            _exposure(key, 0.9)
+            | {"head": "location", "version": versions["location"], "label": "outdoor"}
+            for key in source.assets
+        ),
+    )
+    return source, film(replace(source, extra_pictures=None)).plan["carriers"], lake
+
+
+def _in_common(source, scene_of):
+    """Scene prints where two pictures of one scene, by the name it has here, are alike by 0.7."""
+    order = {asset_id: n for n, asset_id in enumerate(sorted(source.assets))}
+    names = {name: n for n, name in enumerate(sorted({*map(scene_of, order)} - {None}))}
+
+    def scene(asset_id):
+        vector = np.zeros(len(order) + len(names))
+        name = scene_of(asset_id)
+        if name is not None:
+            vector[len(order) + names[name]] = 0.7**0.5
+        vector[order[asset_id]] = 1.0 if name is None else 0.3**0.5
+        return vector
+
+    return scene
+
+
+def _without_themes(source):
+    effects = source.config.effects.model_copy(update={"themes": False})
+    return replace(source, config=source.config.model_copy(update={"effects": effects}))
+
+
+def test_a_theme_shows_the_next_best_in_the_place_of_what_may_not_be_shown(at_the_lake):
+    source, cut, lake = at_the_lake
+
+    def themes(unreadable=()):
+        def digest(asset_id):
+            return None if asset_id in unreadable else _apart(asset_id)
+
+        return beside(source, cut, thumbnail_hash=digest)["themes"]
+
+    (first,) = themes()
+    assert set(first["extras"]) <= set(lake)
+    lost = first["extras"][:2]
+    (second,) = themes(unreadable=lost)
+
+    assert not set(lost) & set(second["extras"])
+    assert set(second["extras"]) - set(first["extras"])
+
+
+@pytest.mark.parametrize("alike", ["the lake", "everything", "nothing"])
+def test_themes_change_nothing_of_what_other_groups_are_offered(at_the_lake, alike):
+    """Two pictures alike by 0.7 are one scene, whatever the days between them."""
+    source, cut, lake = at_the_lake
+    same = {"the lake": lake, "everything": source.assets, "nothing": ()}[alike]
+    scene = _in_common(source, lambda key: "one" if key in same else None)
+
+    plain = beside(_without_themes(source), cut, scene_print=scene)
+    themed = beside(source, cut, scene_print=scene)
+
+    assert {name: themed[name] for name in ("photos", "extras", "ties")} == {
+        name: plain[name] for name in ("photos", "extras", "ties")
+    }
+    if alike != "nothing":
+        assert not set(same) & {row["asset_id"] for row in plain["extras"]}
+        assert set(same) & set(plain["refused"]["repeat"])
+    assert not plain.keys() & {"themes", "of_themes", "alike"}
+
+
+def test_a_theme_shows_a_place_again_on_another_day_and_never_twice_of_one(at_the_lake):
+    """The first picture of every morning at the lake is one view, the second another; the last
+    two of a day are the same one."""
+    source, cut, lake = at_the_lake
+    views = {key: "last" if key[-1] in "45" else key.partition("-")[2] for key in lake}
+    scene = _in_common(source, views.get)
+
+    found = beside(source, cut, scene_print=scene)
+
+    (theme,) = found["themes"]
+    of_themes = {row["asset_id"] for row in found["of_themes"]}
+    assert of_themes & set(theme["extras"])
+    assert not of_themes & {row["asset_id"] for row in found["extras"]}
+    in_film = {row["asset_id"] for row in cut} & set(lake)
+    shown = [(key.partition("-")[0], views[key]) for key in (*in_film, *theme["extras"])]
+    assert len(set(shown)) == len(shown)
+    assert len({view for _day, view in shown}) < len(shown)
+
+
+def test_a_theme_never_shows_what_looks_like_a_shot_of_something_else(at_the_lake):
+    source, cut, lake = at_the_lake
+    other = next(row["asset_id"] for row in cut if row["asset_id"] not in lake)
+    scene = _in_common(source, lambda key: "one" if key in (*lake, other) else None)
+
+    assert not beside(source, cut, scene_print=scene).get("of_themes")
+
+
+def test_another_group_never_shows_what_looks_like_a_picture_of_a_theme(at_the_lake):
+    source, cut, lake = at_the_lake
+    left = [key for key in source.assets if key not in {row["asset_id"] for row in cut}]
+    other = next(key for key in left if key not in lake)
+    at = [key for key in left if key in lake]
+    # Alike with that one, and not with the film's own shots of the lake.
+    scene = _in_common(source, lambda key: "one" if key in (*at, other) else None)
+    # Looked at before all others.
+    source = replace(source, extra_pictures=(other,))
+
+    offer = GroupMaterial.from_record(beside(source, cut, scene_print=scene))
+
+    kept = [extra.asset_id for extra in offer.of_themes]
+    assert kept and other in {extra.asset_id for extra in offer.extras}
+    assert other not in {extra.asset_id for extra in offer.without(kept[:1]).extras}
+    assert not offer.without([other]).of_themes
+    assert offer.without([lake[0]]).of_themes

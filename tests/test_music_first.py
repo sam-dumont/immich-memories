@@ -118,6 +118,48 @@ def test_a_chosen_track_is_read_for_its_beats(tmp_path, monkeypatch):
     assert music.beats[0] == pytest.approx(0.25, abs=1 / 30)
 
 
+def _music_for_a_film_of(seconds: float, track: Path, tmp_path: Path, monkeypatch) -> FilmMusic:
+    params = _GenerationHarness()._make_params(tmp_path, no_music=False)
+    params.music_path = track
+    # WHY: laying out the film needs a whole frozen run; the track is what is read here.
+    monkeypatch.setattr(
+        "immich_memories.generate_music_first.planned_film",
+        lambda *_: ((), seconds, 30.0, seconds, None),
+    )
+    music = make_film_music(params, tmp_path)
+    assert music is not None
+    return music
+
+
+def test_a_chosen_song_shorter_than_the_film_keeps_its_beat_to_the_end(tmp_path, monkeypatch):
+    # A length that is no whole number of beats: played again from its start, it falls out of step.
+    track = _click_track(tmp_path / "clicks.wav", seconds=30.3)
+    before = track.read_bytes()
+
+    music = _music_for_a_film_of(70.0, track, tmp_path, monkeypatch)
+
+    second_half = [beat for beat in music.beats if 35 < beat < 70]
+    assert len(second_half) >= 65
+    steps = (np.array(second_half) - 0.25) / 0.5
+    assert np.abs(steps - np.round(steps)).max() * 0.5 < 1 / 30
+    assert track.read_bytes() == before
+
+
+def test_a_chosen_song_that_lasts_the_film_stays_as_it_is(tmp_path, monkeypatch):
+    """Also when it ends quietly: a song from the library would leave before that."""
+    track = _click_track(tmp_path / "clicks.wav", seconds=30.0)
+    quiet_end = tmp_path / "quiet-end.wav"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(track), "-af",
+         "volume=0.1:enable='gt(t,15)'", str(quiet_end)],
+        check=True,
+    )  # fmt: skip
+
+    music = _music_for_a_film_of(25.0, quiet_end, tmp_path, monkeypatch)
+
+    assert music.selection.path == quiet_end
+
+
 def test_a_film_that_cannot_be_laid_out_gets_its_music_after_the_render(tmp_path, monkeypatch):
     helper = _GenerationHarness()
     params = helper._make_params(tmp_path, no_music=False)
@@ -242,7 +284,7 @@ def test_the_confirmed_chorus_near_the_plan_is_the_peak(tmp_path):
 def test_the_cut_aims_the_biggest_moment_only_at_a_peak_that_is_there(
     tmp_path, monkeypatch, sure, cues
 ):
-    track = _click_track(tmp_path / "song.wav")
+    track = _click_track(tmp_path / "song.wav", seconds=45.0)
     _record(track, sure=sure)
     clips = tuple(AssemblyClip(Path(), 4.0, asset_id=f"a{i}", is_photo=True) for i in range(10))
     # "b" has 16 s on screen, more than any other story, and opens with a5.

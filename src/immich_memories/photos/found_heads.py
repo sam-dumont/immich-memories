@@ -20,7 +20,9 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 
 import numpy as np
 
+from immich_memories.analysis.facts.framing_target import Surroundings
 from immich_memories.photos.main_outline import Outline, main_outline
+from immich_memories.photos.surroundings import surroundings
 from immich_memories.triage.encoder import PATCH_GRID, TOKEN_DIM
 from immich_memories.triage.preprocess import CROP_SIZE, IMAGENET_MEAN, IMAGENET_STD
 
@@ -52,15 +54,17 @@ class Head(NamedTuple):
 
 
 class Seen(NamedTuple):
-    """What a photo shows: its heads, and how far its main person reaches where that can be told."""
+    """What a photo shows: its heads, how far its main person reaches where that can be told, and
+    where the rest of it has something to see. No heads at all (None) is that nobody could look."""
 
-    heads: tuple[Head, ...] = ()
+    heads: tuple[Head, ...] | None = ()
     outline: Outline | None = None
+    surroundings: Surroundings = Surroundings()
 
 
 # Part of what saved heads were found with: change it whenever the finder would see something else on
 # the same photo, and every saved one is looked for again.
-FINDER = "4"
+FINDER = "5"
 
 _PATCH = CROP_SIZE // PATCH_GRID
 # Photos to learn from. Three already find nine heads in ten, five as many as twenty do.
@@ -277,11 +281,12 @@ def _seen(
     heads = _marked(looks, readings, faces)
     boxes = {face: _area(face) for face in faces}
     boxes |= {h.box: h.area for h in heads if not any(_overlap(h.box, face) for face in faces)}
+    around = surroundings(readings[0].features)
     if not boxes:
-        return Seen(heads)
+        return Seen(heads, surroundings=around)
     main = max(boxes, key=boxes.__getitem__)
     others = [box for box in boxes if box != main]
-    return Seen(heads, main_outline(readings[0].features, main, others))
+    return Seen(heads, main_outline(readings[0].features, main, others), around)
 
 
 def _seen_best(readings: Iterable[tuple[Head, float]]) -> tuple[Head, ...]:
@@ -345,9 +350,9 @@ class HeadFinder:
         *,
         frame: str = "",
     ) -> Seen | None:
-        """The heads no known face covers and the main person's outline.
+        """The heads no known face covers, the main person's outline and what is around them.
 
-        None when this film can't teach what a head is.
+        Only the last when this film can't teach what a head is; None without a picture.
 
         ``frame`` names a still of a video, which isn't the picture its asset id stands for.
         """
@@ -356,8 +361,8 @@ class HeadFinder:
             if key not in self._found:
                 self._found[key] = self._look_at(asset_id, picture, faces, frame=bool(frame))
             seen = self._found[key]
-        if seen is None:
-            return None
+        if seen is None or seen.heads is None:
+            return seen
         return seen._replace(
             heads=tuple(
                 head for head in seen.heads if not any(_overlap(head.box, face) for face in faces)
@@ -384,7 +389,9 @@ class HeadFinder:
         if not frame and asset_id in self._found:  # one of those it just learned from
             return self._found[asset_id]
         if not self._looks:
-            return None
+            # Not kept: the next film with this photo may well know what a head is.
+            around = surroundings(PatchReading(self._encoder, pixels).features)
+            return Seen(None, surroundings=around)
         seen = _seen(self._looks, self._readings(pixels), faces)
         return seen if frame else self._keep(asset_id, _digest(pixels), seen)
 

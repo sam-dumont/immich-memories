@@ -75,6 +75,12 @@ def _fallback_name(names: list[str]) -> str | None:
     return distinct[0] if len(distinct) == 1 else f"{distinct[0]} → {distinct[-1]}"
 
 
+def map_name(label: str) -> str:
+    """What a stop on the way is called: "Annecy, France" is Annecy, and leaves room for others."""
+    place = label.rpartition(", ")[0] or label
+    return locality_name(place) or degraded_locality_name(place) or place
+
+
 class Stay(NamedTuple):
     """What the film's shots say of a stop: when the trip first got there, how long it was there
     in all, nights included, and how many shots are from it."""

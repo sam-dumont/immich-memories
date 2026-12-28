@@ -12,10 +12,14 @@ from __future__ import annotations
 
 import logging
 from collections import Counter, defaultdict
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import replace
+from datetime import datetime
+from functools import partial
 from itertools import chain, zip_longest
 from typing import Any
+
+import numpy as np
 
 from immich_memories.analysis.audience.review_list import exposure_probabilities
 from immich_memories.analysis.audience.shareability import allowed
@@ -38,6 +42,7 @@ from immich_memories.analysis.structure.group_material import (
     FilmPhoto,
     GroupMaterial,
     PersonRun,
+    Theme,
     movable_photos,
     shape_of,
 )
@@ -45,9 +50,15 @@ from immich_memories.analysis.structure.person_runs import Posed
 from immich_memories.analysis.structure.person_search import Bodies, runs_of_the_person
 from immich_memories.analysis.structure.picture_ties import picture_ties
 from immich_memories.analysis.structure.pictures_shown import PicturesShown
+from immich_memories.analysis.structure.theme_words import MOSTLY, subject_words
+from immich_memories.analysis.structure.themes import Seen, ThemeSearch
 from immich_memories.api.models import Asset
 from immich_memories.planning.one_event import is_one_event
 from immich_memories.processing.group_person import shown_on
+from immich_memories.store.asset_annotations import (
+    AssetAnnotationFactRepository,
+    StoredAssetAnnotationFacts,
+)
 
 __all__ = ["GROUP_MATERIAL", "group_material"]
 
@@ -93,7 +104,9 @@ def group_material(
         def extra(asset: Asset) -> ExtraPicture:
             return _extra(asset, shots, moment_of, rules.who(asset) or "", quality(asset.id))
 
-        extras = [extra(asset) for asset in search.found]
+        extras, of_themes = (
+            [extra(asset) for asset in found] for found in (search.found, search.of_themes)
+        )
         photos = movable_photos(cut, source.assets, moment_of)
         if search.one_event:
             # The film's own photos first: an extra picture is named after the one it looks like.
@@ -123,6 +136,9 @@ def group_material(
                 )
                 for run in runs
             ),
+            themes=search.themes,
+            of_themes=tuple(of_themes),
+            alike=search.look_alikes(),
             ties=picture_ties(shots, search.found, wall, one_event=search.one_event),
             faces=FacesInTime(
                 tuple(extra(source.assets[face.asset_id]) for face in faces[:-1]),
@@ -189,25 +205,27 @@ class _Search:
         quality: Callable[[str], float],
     ) -> None:
         self._source, self._rules, self._gate, self._quality = source, rules, gate, quality
-        self._in_film = tuple(
-            dict.fromkeys(a for row in cut for a in (row["asset_id"], *(row.get("members") or ())))
-        )
+        self._cut = cut
+        self._in_film = tuple(dict.fromkeys(a for row in cut for a in _pictures(row)))
         self._offered = frozenset(source.extra_pictures or ())
         self.one_event = is_one_event(
             source.case.product, {asset.local_taken_at.date() for asset in source.assets.values()}
         )
+        self._wants_themes = source.config.effects.themes and not self.one_event
         self._shown = PicturesShown(ports.thumbnail_hash, ports.scene_print)
         self.scene_of = self._shown.scene_of
         self.found: list[Asset] = []
-        self.refused: dict[str, list[str]] = defaultdict(list)
+        self.of_themes: list[Asset] = []
+        self.refused: dict[str, set[str]] = defaultdict(set)
         self.left: list[str] = []
         self._waiting: list[Asset] = []
+        self.themes: tuple[Theme, ...] = ()
 
     def run(self) -> None:
         waiting = []
         for asset in self._rules.candidates(frozenset(self._in_film)):
             if reason := self._rules.refusal(asset):
-                self.refused[reason].append(asset.id)
+                self.refused[reason].add(asset.id)
             else:
                 waiting.append(asset)
         queue = self._in_turns(waiting)
@@ -218,8 +236,126 @@ class _Search:
         in_mind = sum(asset.id in self._offered for asset in queue)
         looked_at = queue[: max(_MOST_LOOKS, in_mind)]
         for start in range(0, len(looked_at), _ROUND):
-            self._look_at(looked_at[start : start + _ROUND])
+            for asset in self._passing(looked_at[start : start + _ROUND], self._shown.repeats):
+                self.found.append(asset)
+                self._shown.add(asset.id)
         self.left = [asset.id for asset in queue[len(looked_at) :]]
+        if self._wants_themes:
+            self._find_themes(queue)
+
+    def _find_themes(self, waiting: Sequence[Asset]) -> None:
+        """Find what the film can stop at, once it is known what its other groups may show.
+
+        What is stored about the period names the themes; only the pictures one would show are
+        looked at. Where some may not be shown, the next best are, until nothing changes."""
+        search = self._subjects([asset.id for asset in waiting])
+        shots = {row["asset_id"] for row in self._cut}
+        # What looks like something of the film may still be another day of a theme.
+        never = set[str]().union(*(ids for why, ids in self.refused.items() if why != "repeat"))
+        unasked = {asset.id: asset for asset in waiting if asset.id not in never}
+        chosen: dict[str, Asset] = {}
+        prints: dict[str, np.ndarray] = {}
+        while True:
+            # Only what was looked at has a scene print: nothing is opened for this.
+            read = {key: self._shown.print_of(key) for key in {*shots, *chosen} - prints.keys()}
+            prints |= {key: seen for key, seen in read.items() if seen is not None}
+            self.themes = search.themes(prints, never)
+            asked = set[str]()
+            for theme, about in zip(self.themes, search.about, strict=True):
+                asked |= self._ask_for(theme, about, unasked, chosen)
+            if not asked:
+                break
+            never |= asked - chosen.keys()
+        found = {asset.id for asset in self.found}
+        self.of_themes = [asset for key, asset in chosen.items() if key not in found]
+        self.refused.get("repeat", set[str]()).difference_update(found, chosen)
+        self.left = [asset_id for asset_id in self.left if asset_id in unasked]
+
+    def _ask_for(
+        self,
+        theme: Theme,
+        about: Collection[str],
+        unasked: dict[str, Asset],
+        chosen: dict[str, Asset],
+    ) -> set[str]:
+        """Look at the pictures this theme would show that no theme asked for yet, and say which."""
+        offered = dict.fromkeys(chain.from_iterable(place.extras for place in theme.places))
+        pictures = [unasked.pop(key) for key in offered if key in unasked]
+        repeats = partial(self._repeats_in_theme, about, chosen)
+        for start in range(0, len(pictures), _ROUND):
+            for asset in self._passing(pictures[start : start + _ROUND], repeats):
+                chosen[asset.id] = asset
+        return {asset.id for asset in pictures}
+
+    def _repeats_in_theme(
+        self, about: Collection[str], chosen: Collection[str], asset_id: str
+    ) -> bool:
+        """Whether a picture of this theme repeats a shot of the film or one chosen for the theme.
+        Two of the theme taken on different days do only when they are copies; all others by the
+        rule for any picture."""
+        film = {a: row["asset_id"] in about for row in self._cut for a in _pictures(row)}
+        day = self._taken(asset_id).date()
+        return any(
+            self._shown.one_picture(asset_id, other)
+            if of_theme and self._taken(other).date() != day
+            else self._shown.alike(asset_id, other)
+            for other, of_theme in (film | {key: True for key in chosen if key in about}).items()
+            if self._shown.readable(other)
+        )
+
+    def look_alikes(self) -> dict[str, tuple[str, ...]]:
+        """What each picture kept for a theme repeats among the others on offer, by the rule for
+        any picture."""
+        offered = [asset.id for asset in (*self.found, *self.of_themes)]
+        found = {
+            one.id: tuple(o for o in offered if o != one.id and self._shown.alike(one.id, o))
+            for one in self.of_themes
+        }
+        return {asset_id: others for asset_id, others in found.items() if others}
+
+    def _subjects(self, left: Collection[str]) -> ThemeSearch:
+        """What the captions and labels of the film's shots and of these pictures speak of."""
+        shots = {row["asset_id"]: n for n, row in enumerate(self._cut)}
+        facts = self._facts([*shots, *left])
+        written = {key: _texts(facts.get(key)) for key in [*shots, *left]}
+        described = sum(map(bool, written.values()))
+        if left and described < MOSTLY * len(written):
+            logger.info(
+                "Only %d of the period's %d pictures are described: "
+                "the film may have no subject to stop at, and runs by date",
+                described,
+                len(written),
+            )
+        words = subject_words(written)
+        return ThemeSearch(
+            Seen(
+                key,
+                self._taken(key),
+                words[key],
+                dict(facts[key].heads) if key in facts else {},
+                self._source.gps.get(key),
+                shot=key in shots,
+                stays=key in shots and self._stays(shots[key]),
+            )
+            for key in (*shots, *left)
+        )
+
+    def _stays(self, place: int) -> bool:
+        return not place or len(self._cut[place].get("slot") or ()) > 1
+
+    def _facts(self, asset_ids: Sequence[str]) -> dict[str, StoredAssetAnnotationFacts]:
+        """What preparation stored about these pictures; nothing is read anew."""
+        editorial = self._source.config.editorial
+        bank = AssetAnnotationFactRepository(
+            self._source.bank_store,
+            description_model=editorial.description_model,
+            head_versions=editorial.active_head_versions,
+            pixel_producer_key=editorial.pixel_producer_key,
+        )
+        return {fact.asset_id: fact for fact in bank.facts_for(tuple(asset_ids)).facts}
+
+    def _taken(self, asset_id: str) -> datetime:
+        return self._source.assets[asset_id].local_taken_at.replace(tzinfo=None)
 
     def person_runs(self, shots: Sequence[Asset], bodies: Bodies | None) -> list[list[Posed]]:
         """The runs of the film's person. Nothing here keeps a picture from another group."""
@@ -293,33 +429,38 @@ class _Search:
         in_turns = [asset for asset in chain.from_iterable(rounds) if asset is not None]
         return sorted(in_turns, key=lambda asset: asset.id not in self._offered)
 
-    def _look_at(self, batch: Sequence[Asset]) -> None:
+    def _passing(self, batch: Sequence[Asset], repeats: Callable[[str], bool]) -> Iterator[Asset]:
+        """Those of a round that may be shown, one at a time: each is asked about once the ones
+        before it have joined."""
         # A repeat or a blurred picture is out before anything is spent on describing it.
-        clear = [asset for asset in batch if self._keep(asset, self._refused_on_sight(asset))]
+        clear = [
+            asset for asset in batch if self._keep(asset, self._refused_on_sight(asset, repeats))
+        ]
         prepared = self._prepared(clear)
         exposure = self._exposure([asset.id for asset in prepared])
         for asset in prepared:
-            if self._keep(asset, self._refused_once_read(asset, exposure)):
-                self.found.append(asset)
-                self._shown.add(asset.id)
+            if self._keep(asset, self._refused_once_read(asset, exposure, repeats)):
+                yield asset
 
     def _keep(self, asset: Asset, reason: str | None) -> bool:
         if reason is not None:
-            self.refused[reason].append(asset.id)
+            self.refused[reason].add(asset.id)
         return reason is None
 
-    def _refused_on_sight(self, asset: Asset) -> str | None:
+    def _refused_on_sight(self, asset: Asset, repeats: Callable[[str], bool]) -> str | None:
         if not self._shown.readable(asset.id):
             return "preview"
-        if self._shown.repeats(asset.id):
+        if repeats(asset.id):
             return "repeat"
         return "blurred" if self._rules.blurred(asset) else None
 
-    def _refused_once_read(self, asset: Asset, exposure: Mapping[str, float]) -> str | None:
+    def _refused_once_read(
+        self, asset: Asset, exposure: Mapping[str, float], repeats: Callable[[str], bool]
+    ) -> str | None:
         if reason := self._rules.refusal_once_prepared(asset, exposure):
             return reason
         # Again: a picture of this round may have joined since.
-        if self._shown.repeats(asset.id):
+        if repeats(asset.id):
             return "repeat"
         return None if self._allowed(asset) else "audience"
 
@@ -341,6 +482,17 @@ class _Search:
     def _exposure(self, asset_ids: Sequence[str]) -> dict[str, float]:
         version = self._source.config.editorial.active_head_versions.get(MARQO_HEAD)
         return exposure_probabilities(self._source.store, asset_ids, version) if version else {}
+
+
+def _pictures(row: Mapping[str, Any]) -> Iterable[str]:
+    """What a shot of the film shows: its picture, and the others that play in it."""
+    return (row["asset_id"], *(row.get("members") or ()))
+
+
+def _texts(facts: StoredAssetAnnotationFacts | None) -> list[str]:
+    """What was written about a picture. "Insufficient evidence" is no setting."""
+    written = (facts.description, facts.setting) if facts else ()
+    return [text for text in written if text and "insufficient" not in text.lower()]
 
 
 def _unit(asset: Asset) -> dict[str, Any]:

@@ -108,7 +108,7 @@ def test_a_damaged_tile_is_refused():
 
 
 class World:
-    """An invented country behind the two hosts: a hill, woods in the west, fields in the east."""
+    """An invented country behind the hosts: a hill, woods in the west, fields in the east."""
 
     def __init__(self, *, fails=(), slow=0.0, lacks=()):
         self.asked: list[str] = []
@@ -141,6 +141,8 @@ class World:
             high = np.full((256, 256), 32768 + 400, np.int32)
             picture = np.dstack([np.zeros_like(high), high % 256, high // 256]).astype(np.uint8)
             return cv2.imencode(".png", picture)[1].tobytes()
+        if "World_Imagery" in url:
+            return cv2.imencode(".png", np.full((256, 256, 3), 120, np.uint8))[1].tobytes()
         name = url.split("v200_")[1]
         south, west = (int(name[n : n + d]) * (1 if name[n - 1] in "NE" else -1)
                        for n, d in ((1, 2), (4, 3)))  # fmt: skip

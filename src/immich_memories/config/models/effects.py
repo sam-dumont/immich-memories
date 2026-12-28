@@ -8,8 +8,7 @@ from pydantic import BaseModel, Field
 class EffectsConfig(BaseModel):
     """The switches of the step that runs after a film's shots are chosen.
 
-    `combinations` and `heavy` aren't offered yet (`config.unsupported.UPCOMING`): nothing the
-    step draws so far needs them.
+    `combinations` isn't offered yet (`config.unsupported.UPCOMING`): nothing acts on it.
     """
 
     # Off while the looks are being judged: a film is then the one it was without this step
@@ -22,7 +21,15 @@ class EffectsConfig(BaseModel):
         default=True,
         description="Effects that need a particular combination of pictures",
     )
+    themes: bool = Field(
+        default=True,
+        description="Stop now and then at a subject the pictures keep coming back to. Off runs a "
+        "film by date from end to end",
+    )
     heavy: bool = Field(
         default=True,
-        description="Effects that take much longer to draw",
+        description=(
+            "Effects that take much longer to draw, such as the tilted map of a route. Off, or "
+            "without a graphics chip, that map is seen from straight above"
+        ),
     )

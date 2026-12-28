@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from types import SimpleNamespace
 
 from immich_memories.audio import mixer_helpers
 from immich_memories.audio.mixer import (
@@ -137,12 +138,13 @@ class TestBuildDuckingFilter:
         assert "asplit=2" in joined
         assert "loudnorm" not in joined
 
-    def test_output_is_mixed(self):
+    def test_ends_in_the_limited_mix_without_a_label(self):
         ducking = DuckingConfig()
         config = MixConfig(ducking=ducking)
         parts = _build_ducking_filter(config, ducking, 30.0, Path("music.mp3"))
         joined = ";".join(parts)
-        assert "[mixed]" in joined
+        # The encoder adds the label, after a loud moment it may have to turn down.
+        assert joined.endswith("atrim=0:30.0")
 
 
 # ---------------------------------------------------------------------------
@@ -190,11 +192,17 @@ def _mix_command(monkeypatch, tmp_path, module, mix, inputs) -> tuple[list[str],
     monkeypatch.setattr(module, "get_video_duration", lambda _path: 30.0)
     # WHY: the stems' own ffprobe; they already cover the film
     monkeypatch.setattr(mixer_helpers, "stems_covering", lambda paths, _duration: paths)
+
     # WHY: subprocess.run is the FFmpeg process boundary; carry_capture_instant reads its output
-    monkeypatch.setattr(module.subprocess, "run", lambda cmd, **_: commands.append(cmd))
+    def run(cmd, **_):
+        commands.append(cmd)
+        return SimpleNamespace(stdout="")
+
+    monkeypatch.setattr(module.subprocess, "run", run)
     monkeypatch.setattr(module, "carry_capture_instant", lambda *_: None)
     # WHY: a second FFmpeg run that listens to the film; there is no film here
     monkeypatch.setattr(module, "short_gaps", lambda *_: [])
     mix(tmp_path / "film.mp4", *inputs, tmp_path / "out.mp4")
-    (cmd,) = commands
+    # The film is mixed once, then listened to.
+    cmd, _listen = commands
     return cmd, cmd[cmd.index("-filter_complex") + 1]

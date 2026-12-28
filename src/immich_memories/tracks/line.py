@@ -67,6 +67,10 @@ class Line:
     def metres(self) -> float:
         return float(self.steps().sum())
 
+    def turned_over(self) -> Line:
+        """The same way with every hill a valley."""
+        return replace(self, altitudes=-self.altitudes)
+
     def metres_from(self, latitude: float, longitude: float) -> Floats:
         """How far every point is from one place."""
         return metres_between(self.latitudes, self.longitudes, latitude, longitude)

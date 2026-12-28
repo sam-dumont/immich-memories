@@ -8,6 +8,7 @@ from typing import Any
 
 from immich_memories.analysis.clips.budget import (
     LONGEST_EXCHANGE_SECONDS,
+    MIN_CARRIER_SECONDS,
 )
 from immich_memories.processing.live_material import LiveRenderMaterial
 from immich_memories.speech.cuts import safe_end, set_duration
@@ -24,7 +25,8 @@ CONVERSATION_PAUSE_SECONDS = 1.0
 # of it, and keeping that whole dragged the window back 7 s and the cut out to its cap.
 
 
-def _merged_ranges(ranges, duration, buffer):
+def padded_utterances(ranges, duration: float, buffer: float) -> list[list[float]]:
+    """What the detector heard, with ``buffer`` seconds of room around each utterance."""
     utterances: list[list[float]] = []
     for start, end in sorted(ranges):
         left, right = max(0.0, start - buffer), min(duration, end + buffer)
@@ -34,8 +36,12 @@ def _merged_ranges(ranges, duration, buffer):
             utterances[-1][1] = max(utterances[-1][1], right)
         else:
             utterances.append([left, right])
+    return utterances
+
+
+def _merged_ranges(ranges, duration, buffer):
     merged: list[list[float]] = []
-    for exchange in _exchanges(utterances):
+    for exchange in _exchanges(padded_utterances(ranges, duration, buffer)):
         if exchange[-1][1] - exchange[0][0] <= LONGEST_EXCHANGE_SECONDS:
             merged.append([exchange[0][0], exchange[-1][1]])
         else:
@@ -94,6 +100,21 @@ def banked_unit_regions(
     return _merged_ranges(ranges, material.duration_seconds, buffer)
 
 
+def _finished_end(carrier: dict) -> float:
+    """Where the sentence at the end of this cut is over.
+
+    Finishing it is a courtesy, not a licence: an uncapped expand followed one utterance to the
+    end of a 17-second source. A sentence that doesn't fit is left out, where that leaves a shot.
+    """
+    start = carrier["start_time"]
+    longest = min(LONGEST_EXCHANGE_SECONDS, carrier.get("hold_cap", LONGEST_EXCHANGE_SECONDS))
+    end = safe_end(carrier, carrier["seconds"], expand=True)
+    if end - start <= longest:
+        return end
+    whole = safe_end(carrier, longest)
+    return whole if whole - start >= MIN_CARRIER_SECONDS else start + longest
+
+
 def resolve_speech_cuts(
     carriers: list[dict],
     regions_for: Callable[[str], list[tuple[float, float]]],
@@ -134,14 +155,6 @@ def resolve_speech_cuts(
             if left < start < right and right - left <= LONGEST_EXCHANGE_SECONDS:
                 start = left
         carrier["start_time"] = start
-        # Finishing the sentence is a courtesy, not a licence: an uncapped expand
-        # followed one utterance to the end of a 17-second source.
-        end = min(
-            duration,
-            start
-            + min(LONGEST_EXCHANGE_SECONDS, carrier.get("hold_cap", LONGEST_EXCHANGE_SECONDS)),
-            safe_end(carrier, carrier["seconds"], expand=True),
-        )
-        set_duration(carrier, end - start)
+        set_duration(carrier, min(duration, _finished_end(carrier)) - start)
         result.append(carrier)
     return result

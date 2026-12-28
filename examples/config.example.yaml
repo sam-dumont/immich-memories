@@ -44,7 +44,9 @@ network:
                                    # place names in the film's language
   map_tiles: false                 # server.arcgisonline.com, and s3.amazonaws.com and
                                    # esa-worldcover.s3.eu-central-1.amazonaws.com for
-                                   # heights and land cover: the maps of a trip
+                                   # heights and land cover: the maps of a trip. A recorded
+                                   # route also asks
+                                   # esa-worldcover-s2.s3.eu-central-1.amazonaws.com
 
 advanced:
   # The reader: writes the prose (episodes, the period's account, the title,

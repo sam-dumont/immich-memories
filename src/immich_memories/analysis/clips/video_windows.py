@@ -352,38 +352,3 @@ def within_era_shares(
             set_duration(carrier, seconds)
         fitted.append(carrier)
     return fitted
-
-
-def place_windows(
-    carriers: list[dict], facts_for: Callable[[str, float], Facts | None]
-) -> list[dict]:
-    """Start each kept video where its hold shows the most; every other carrier passes through.
-
-    ``facts_for(asset_id, hold)`` answers what the clip shows and says. A video that already
-    has a start (an owner's edit), plays whole, or could not be read keeps its interval.
-    A video asked for a cut shorter than its `LAST_CUT` gets a start only when it holds one.
-    """
-    placed = []
-    for carrier in carriers:
-        raw = float(carrier.get("raw_seconds") or 0.0)
-        hold = carrier["seconds"]
-        movable = carrier["kind"] == "video" and "start_time" not in carrier and raw > hold
-        facts = facts_for(carrier["asset_id"], hold) if movable else None
-        if facts is not None and LAST_CUT in carrier:
-            shorter = choose_shorter_window(facts, carrier[LAST_CUT], duration=raw, hold=hold)
-            if shorter is not None:
-                carrier = carrier | {"start_time": shorter}
-                set_duration(carrier, hold)
-        elif facts is not None:
-            start = choose_window(
-                facts.activity,
-                duration=raw,
-                hold=hold,
-                speech=facts.speech,
-                loudness=facts.loudness,
-                obstructed=facts.obstructed,
-            )
-            carrier = carrier | {"start_time": start}
-            set_duration(carrier, hold)
-        placed.append(carrier)
-    return placed

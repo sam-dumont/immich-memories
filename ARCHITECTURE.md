@@ -763,7 +763,7 @@ src/immich_memories/
 │   │   ├── smart_pipeline.py   # SmartPipeline: run_editorial_source() is the production entry
 │   │   ├── source_route.py     # Metadata demand and exact render projection for the production editorial route.
 │   │   └── workprint.py        # Conserved chronological workprint for the production Structure pass.
-│   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run) over the settled cut. Off by default (`effects.enabled`)
+│   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run, passage) over the settled cut. Off by default (`effects.enabled`)
 │   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
 │   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
@@ -775,6 +775,7 @@ src/immich_memories/
 │   │   ├── looks.py            # What a join reads off a picture: its shape, faces, light and detail, and whether something goes on
 │   │   ├── many_pictures.py    # The maker of groups: where, which kind, how many pictures and which ones
 │   │   ├── face_passage.py     # The one run of the person's faces, which ends on a photo of the film
+│   │   ├── passages.py         # Themed moments: the shots of one subject together with a group of it, then the dates go on (`effects.themes`)
 │   │   ├── person_passage.py   # The one run of the film's person: at the place of its last picture, instead of the group due there
 │   │   ├── rules.py            # Cards, dates and least times a unit must respect
 │   │   ├── saved.py            # The plan in the run folder: dynamic-plan.private.json
@@ -798,6 +799,8 @@ src/immich_memories/
 │   │   ├── extra_picture_rules.py # Why a picture may not: the app's own checks, private rooms, plates, who is on it in a film about a person; a missing fact refuses
 │   │   ├── family_seat.py      # A close family member with no shot gets one seat, after the draft, on every tier
 │   │   ├── film_gate.py        # The audience gate at the film's level, for its shots and for extra pictures
+│   │   ├── themes.py           # The subjects a film's captions keep coming back to, and the pictures sure enough to show for each
+│   │   ├── theme_words.py      # The words of a library's captions that can name a subject
 │   │   ├── group_material.py   # GroupMaterial: the film's photos that may move into a group, the extra pictures around them, and what they have in common
 │   │   ├── picture_ties.py     # What ties pictures together: their outing, a named person or town, unless most of the film shows it
 │   │   ├── film_summary.py     # The film's summary: the cut's thesis and its counted shots on Full, story names on Basic
@@ -814,6 +817,7 @@ src/immich_memories/
 │   │   ├── shared_partners.py  # A left-out still beside a lone one on its screen, never a soft, dark or weak picture
 │   │   ├── story_recuts.py     # A story over its share of the time plays shorter whole cuts before anyone loses a shot
 │   │   ├── thin_step.py        # The planner's polish step; an unpolished draft (unread period) gets the no-model passes
+│   │   ├── video_parts.py      # Which part of a video plays at a given length, for the trim and the story recuts
 │   │   ├── waiting_moments.py  # A moment left out for the SOFT mark alone joins a finished film that has room
 │   │   └── unvouched_filler.py # No-model cut's last pass: filler with no indicator that shows nothing leaves, unreplaced
 │   ├── polish/                 # The thin model layer: one read of a rules draft, polished instead of re-planned.
@@ -1003,6 +1007,8 @@ src/immich_memories/
 │   │   ├── ground_passing.py   # Which way and how fast the ground goes by under somebody
 │   │   ├── walk_readings.py    # Who walks through a video, read once on the processor and saved
 │   │   ├── walks.py            # Where two such readings meet: same place, size and step
+│   │   ├── inside_part.py      # What stays of a video's part when its shot gets shorter: whole sentences, its best moment
+│   │   ├── window_placing.py   # Places every kept video's part, or a shorter one inside the part it had
 │   │   └── video_windows.py    # Where inside each kept video the hold sits: a clear picture peak, else the
 │   │                           # loudest moment, else the most speech; before speech resolution (#1949)
 │   ├── facts/                  # What a picture's banked facts say, read without a model.
@@ -1201,6 +1207,7 @@ src/immich_memories/
 │   └── live_photo_merger.py    # Live merging; measured transfer conversion and NAS hardware policy
 │
 ├── audio/                      # Audio processing
+│   ├── film_sound_encode.py    # A film's sound to AAC: heard afterwards, too loud hits turned down
 │   ├── mixer.py                # Audio mixing & ducking
 │   ├── mixer_class.py          # AudioMixer class
 │   ├── mixer_helpers.py        # Mixing helper functions
@@ -1303,6 +1310,7 @@ src/immich_memories/
 │   ├── map_relief.py           # Hills and waters under a map, or None without them
 │   ├── map_pins.py             # The places on a map and their names, each where there is room
 │   ├── map_colours.py          # Every colour that is drawn on a map
+│   ├── map_way.py              # MapWay: the recorded way of a trip as a growing line on its maps
 │   ├── map_renderer.py         # A map's title, fitted to its frame
 │   ├── backgrounds.py          # Background generation
 │   ├── backgrounds_animated.py # Animated gradient backgrounds
@@ -1455,7 +1463,8 @@ src/immich_memories/
 │   ├── cameras.py              # The household's cameras, by the days the library has of each
 │   ├── clocks.py               # Pictures along a line, and the difference between two clocks
 │   ├── pictures.py             # Where on the route each picture was taken, how sure, and why
-│   └── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
+│   ├── routes.py               # FilmRoutes, the result a map draws from: the lines of each day, saved beside the cut
+│   └── trip_way.py             # TripWay: which part of the recordings goes on a trip's opening map and on each move
 │
 ├── tracking/                   # Run history & telemetry
 │   ├── run_database.py         # RunDatabase: run history in the store (pipeline_runs, phase_stats)

@@ -289,3 +289,12 @@ def test_every_other_join_is_left_as_it_is():
     clips = _shots(WHIP)
 
     assert with_places(clips, 16 / 9, 30.0, lambda _clip: None) == clips
+
+
+@pytest.mark.parametrize("transfer", ["pq", "hlg"])
+def test_an_hdr_film_gives_it_the_pictures_in_the_films_own_values(transfer):
+    """It has its own way with light: turned into ordinary video's values first, it would go twice."""
+    canvas = Canvas(*SIZE, 30.0, transfer=transfer)
+    join = played_join(DrawnJoin(OPENING, "next", {"places": (FULL, FULL), "outline": BOX}), canvas)
+
+    assert join is not None and join.space is None

@@ -35,6 +35,14 @@ def climb_of(line: Line) -> float | None:
     return fine if coarse >= min(_AGREES * fine, fine - _NO_MATTER_M) else None
 
 
+def highest_of(line: Line) -> float | None:
+    """How high a line came, None where too few of its altitudes are known."""
+    known = np.isfinite(line.altitudes)
+    if known.mean() < _HEIGHTS_KNOWN:
+        return None
+    return float(_averaged(line.along()[known], line.altitudes[known], _FINE_M).max())
+
+
 def _averaged(along: Floats, heights: Floats, over: float) -> Floats:
     """The mean height around each point. By distance: what a sensor does while nobody moves
     isn't on the way."""

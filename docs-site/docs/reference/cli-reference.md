@@ -362,6 +362,7 @@ immich-memories generate [OPTIONS]
 | `--title` | text | - | Override video title text |
 | `--llm-title`, `--no-llm-title` | boolean | - | Experimental, off by default (title_screens.llm_titles): --llm-title lets the configured reader name a special day or a trip and write the film's summary for this run; --no-llm-title keeps the app's own title and no summary. Period, people, birthday, holiday and on-this-day films always get the app's title, an album film its album's name (--title still wins) |
 | `--subtitle` | text | - | Override video subtitle text |
+| `--themes`, `--no-themes` | boolean | - | Let this film stop now and then at a subject its pictures keep coming back to, or run by date from end to end (default: effects.themes). Needs effects.enabled |
 | `--include-live-photos`, `--no-live-photos` | boolean | - | Include Live Photo clips: one plays as motion when its clip (merged when burst-captured) lasts at least 2.5 s and moves |
 | `--include-photos`, `--no-photos` | boolean | - | Include photos as animated Ken Burns clips (blur background, face-aware pan) |
 | `--allow-unfinished-period` | boolean | false | Make this one film of a period that is not over yet (this year, this month, an --end still ahead); it ends today. Without it such a film is refused until 3 days after the period ends. Never set by automation |

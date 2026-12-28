@@ -80,27 +80,27 @@ def test_libplacebo_tone_mapping_matches_zscale() -> None:
     assert _REAL_GPU_TRANSFER_PROBE()
 
 
+def _run(command: list[str]) -> str:
+    """Run FFmpeg and return what it said; a failure shows its words, not only its exit code."""
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+    assert result.returncode == 0, (
+        f"FFmpeg exited {result.returncode}: {' '.join(command)}\n{result.stderr[-3000:]}"
+    )
+    return result.stderr
+
+
 def _encode(device: list[str], encoder_args: list[str], output: Path) -> None:
     source = ["-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4"]
-    subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", *device, *source, *encoder_args, "-an", str(output)],
-        check=True,
-        capture_output=True,
-        timeout=120,
-    )
+    _run(["ffmpeg", "-v", "warning", "-y", *device, *source, *encoder_args, "-an", str(output)])
 
 
 def _ssim(reference: Path, candidate: Path) -> float:
-    result = subprocess.run(
+    said = _run(
         ["ffmpeg", "-v", "info", "-i", str(candidate), "-i", str(reference),
-         "-lavfi", "[0:v][1:v]ssim", "-f", "null", "-"],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=120,
+         "-lavfi", "[0:v][1:v]ssim", "-f", "null", "-"]
     )  # fmt: skip
-    match = re.search(r"All:([0-9.]+)", result.stderr)
-    assert match, result.stderr[-500:]
+    match = re.search(r"All:([0-9.]+)", said)
+    assert match, said[-500:]
     return float(match.group(1))
 
 

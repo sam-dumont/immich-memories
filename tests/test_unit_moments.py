@@ -17,7 +17,7 @@ from immich_memories.processing.assembly_config import (
     standalone_assembly_encoding_plan,
 )
 from immich_memories.processing.beat_cuts import on_the_beat
-from immich_memories.processing.beat_layout import lengths_on_the_beat
+from immich_memories.processing.beat_layout import drawn_in_full, lengths_on_the_beat
 from immich_memories.processing.timeline_preview import film_sequence
 from immich_memories.processing.unit_moments import UnitMoments
 
@@ -37,9 +37,17 @@ class Redraw:
     def can(self, clip):
         return True
 
+    def get_ready(self, clips):
+        assert not self.asked
+
     def __call__(self, clip):
         self.asked.append(clip)
         return replace(clip, path=Path("redrawn.mp4"))
+
+
+class NeverDraws(Redraw):
+    def __call__(self, clip):
+        return None
 
 
 @pytest.mark.parametrize("period", [0.5, 0.72])
@@ -198,6 +206,28 @@ def test_a_drawn_video_is_drawn_again_when_the_beat_moves_its_join():
     assert timed[1].duration == pytest.approx(3.0, abs=1.01 / FPS)
     assert timed[1].path == Path("redrawn.mp4")
     assert [clip.duration for clip in units.asked] == [timed[1].duration]
+
+
+@pytest.mark.parametrize("beats", [(4.0, 7.0, 11.0), (4.0, 6.9, 10.9)])
+def test_a_sketch_is_drawn_once_at_its_last_length_whether_the_beat_moves_it_or_not(beats):
+    photo = AssemblyClip(Path("a.mp4"), 4.0, asset_id="a", is_photo=True)
+    ride = AssemblyClip(Path("sketch.mp4"), 2.9, asset_id="r", moments=UnitMoments(), sketch=True)
+    units = Redraw()
+    settings = _cut_to(beats, units)
+
+    timed = drawn_in_full(lengths_on_the_beat([photo, ride, photo], settings, FPS), settings)
+
+    assert timed[1].path == Path("redrawn.mp4")
+    assert [clip.duration for clip in units.asked] == [timed[1].duration]
+
+
+def test_a_sketch_that_cannot_be_drawn_stands_still_and_says_so(caplog):
+    ride = AssemblyClip(Path("sketch.mp4"), 2.9, asset_id="r", moments=UnitMoments(), sketch=True)
+    settings = _cut_to((4.0,), NeverDraws())
+
+    assert drawn_in_full([ride], settings) == [ride]
+    assert "route map" in caplog.text and "it stands still" in caplog.text
+    assert "sketch.mp4" not in caplog.text
 
 
 def test_a_drawn_video_grows_no_further_than_its_source_reaches():

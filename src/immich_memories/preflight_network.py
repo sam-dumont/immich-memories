@@ -8,7 +8,7 @@ from immich_memories.config.models.network import (
     EVENT_SEARCH_HOST,
     GEOCODING_HOST,
     GROUND_HEIGHTS_HOST,
-    GROUND_LAND_HOST,
+    GROUND_LAND_HOSTS,
     MAP_TILE_HOST,
 )
 from immich_memories.preflight import CheckResult, CheckStatus
@@ -19,8 +19,8 @@ _OUTSIDE_CALLS = (
     ("event_search", EVENT_SEARCH_HOST, "a race's or festival's name, and the pages it finds"),
     (
         "map_tiles",
-        f"{GROUND_HEIGHTS_HOST}, {GROUND_LAND_HOST}",
-        "the hills, woods and waters under a trip's maps",
+        ", ".join((GROUND_HEIGHTS_HOST, *GROUND_LAND_HOSTS)),
+        "the hills, woods and waters under a film's maps",
     ),
 )
 
@@ -32,7 +32,7 @@ def outside_call_checks(config: Config) -> list[CheckResult]:
     Nominatim is named in place of the public one, since that is the host the run reaches.
     """
     hosts = {"geocoding": config.network.geocoding_url.strip()}
-    return [
+    rows = [
         CheckResult(
             name=f"Outside call: {switch}",
             status=CheckStatus.WARNING,
@@ -42,6 +42,17 @@ def outside_call_checks(config: Config) -> list[CheckResult]:
         for switch, host, bought in _OUTSIDE_CALLS
         if getattr(config.network, switch) not in (False, "off")
     ]
+    roads = config.network.overpass_url.strip()
+    if roads and config.network.map_tiles:
+        rows.append(
+            CheckResult(
+                name="Outside call: overpass_url",
+                status=CheckStatus.WARNING,
+                message=f"{roads} will be contacted for the surface of the roads on a route",
+                details="Empty network.overpass_url to keep this run on your own network",
+            )
+        )
+    return rows
 
 
 def scheduled_local_network_rows(
