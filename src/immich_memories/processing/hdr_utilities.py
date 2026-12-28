@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import platform
 import subprocess
 import sys
 from array import array
@@ -267,6 +268,19 @@ def check_zscale_available() -> bool:
     return _zscale_cache
 
 
+def how_to_get_zscale() -> str:
+    """What to do about an FFmpeg without the zscale filter, on this kind of machine."""
+    if platform.system() == "Darwin":
+        return (
+            "Install one that has it: brew install ffmpeg-full, "
+            "then put $(brew --prefix ffmpeg-full)/bin first on your PATH"
+        )
+    return (
+        "Install one that has it (built with libzimg), like the "
+        "ffmpeg package of Debian or Ubuntu, or use the Docker image"
+    )
+
+
 _SDR_PQ_FILTER = (
     "zscale=tin=bt709:t=smpte2084:pin=bt709:p=bt2020:min=bt709:m=bt2020nc"
     ":rin=tv:r=tv:npl=203:agamma="
@@ -442,7 +456,7 @@ def get_hdr_conversion_filter(
     if required and not has_zscale:
         raise RequiredColorConversionUnavailable(
             f"Required {normalized_source}-to-{target_type} color conversion "
-            "needs FFmpeg with the zscale filter"
+            f"needs FFmpeg with the zscale filter. {how_to_get_zscale()}"
         )
 
     if target_type == "sdr":
