@@ -20,4 +20,5 @@ __all__ = [
     "video_windows",
     "walk_readings",
     "walks",
+    "window_placing",
 ]

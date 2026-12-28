@@ -275,7 +275,7 @@ def production_cut_resolvers(source, *, resources):
 
     from immich_memories.analysis.clips.clip_facts import ClipWindowFacts
     from immich_memories.analysis.clips.speech import resolve_speech_cuts, speech_buffer
-    from immich_memories.analysis.clips.video_windows import place_windows
+    from immich_memories.analysis.clips.window_placing import place_windows
     from immich_memories.speech.facts import SpeechFacts
 
     client = None
@@ -326,7 +326,7 @@ def production_cut_resolvers(source, *, resources):
 
     def resolve_windows(carriers):
         try:
-            return place_windows(carriers, windows)
+            return place_windows(carriers, windows, buffer=speech_buffer(source.config))
         finally:
             windows.flush()
 

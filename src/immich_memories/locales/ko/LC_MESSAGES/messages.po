@@ -74,6 +74,34 @@ msgid "trip.days"
 msgid_plural "trip.days"
 msgstr[0] "{n}일"
 
+msgid "trip.places"
+msgid_plural "trip.places"
+msgstr[0] "{n}곳"
+
+msgid "surface.cobbles"
+msgstr "자갈 포석길 {distance}"
+
+msgid "surface.earth"
+msgstr "흙길 {distance}"
+
+msgid "surface.grass"
+msgstr "풀밭길 {distance}"
+
+msgid "surface.gravel"
+msgstr "자갈길 {distance}"
+
+msgid "surface.sand"
+msgstr "모랫길 {distance}"
+
+msgid "figure.average_speed"
+msgstr "평균 {speed}"
+
+msgid "figure.top_speed"
+msgstr "최고 {speed}"
+
+msgid "figure.highest"
+msgstr "최고 지점 {height}"
+
 msgid "holiday.new_year"
 msgstr "새해 첫날"
 

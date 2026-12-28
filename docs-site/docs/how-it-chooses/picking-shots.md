@@ -15,7 +15,7 @@ The six seconds don't have to be the first six. Once the film's videos are picke
 
 A clip with nothing that stands out keeps its opening.
 
-A short film lets a video play longer, up to twelve seconds, when it has content seconds unspent. A clip whose action sits at its very end grows backwards from the last frame.
+A short film lets a video play longer, up to twelve seconds, when it has content seconds unspent. A clip whose action sits at its very end grows backwards from the last frame. When the finished film turns out a little too long and the video has to get shorter, it keeps the best of the part it had: whole sentences, with the loudest moment in them where that fits.
 
 Detected speech can extend the cut to a pause, up to twelve seconds. A run of "speech" longer than twelve seconds (a crowd, a PA, music) is no sentence and never stretches a cut. A pause means a full second of quiet: the breath between two people trading lines doesn't count, so a joke keeps its punchline and the laugh after it.
 

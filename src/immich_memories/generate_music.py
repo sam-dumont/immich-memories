@@ -193,8 +193,8 @@ def resolve_music(
     ``--transition`` overrides the configured default.
 
     ``video_duration`` is the already-assembled film's length. When the caller
-    has it, a library track shorter than the film is looped onto itself
-    to that length, and generated music is planned to its length (#2472).
+    has it, a library track or a chosen song shorter than the film is looped
+    onto itself to that length, and generated music is planned to its length (#2472).
     Callers that cannot supply it leave the looping to the mixer and get a
     length estimated from the clips.
     ``planned_seconds`` is the film's own length where ``video_duration`` leaves the music
@@ -209,7 +209,7 @@ def resolve_music(
         return MusicSelection(None)
     if music_path is not None:
         # Missing explicit tracks are never silently replaced with bundled music.
-        return MusicSelection(music_path if music_path.exists() else None)
+        return _chosen_song(music_path, video_duration, work_dir or run_output_dir)
 
     assembly_clips, music_mood, mood_detail = music_evidence(
         config, assembly_clips, editorial_attempt_dir, memory_type
@@ -374,6 +374,25 @@ def _music_seconds(video_duration: float) -> float:
     return video_duration + MUSIC_TAIL_SECONDS
 
 
+def _chosen_song(song: Path, video_duration: float | None, run_output_dir: Path) -> MusicSelection:
+    """The song you chose: as you made it when it lasts the film, else looped onto itself.
+
+    Its file has to last, not its loud part: a quiet ending is part of a song you chose.
+    """
+    from immich_memories.audio.mixer import get_audio_duration
+
+    if not song.exists():
+        return MusicSelection(None)
+    try:
+        lasts = video_duration is None or get_audio_duration(song) >= video_duration
+    except (subprocess.SubprocessError, OSError, ValueError):
+        lasts = True
+    if lasts or video_duration is None:
+        return MusicSelection(song)
+    looped = _covering(song, video_duration, run_output_dir)
+    return MusicSelection(looped.path if looped else song, looped=looped)
+
+
 def _covering(track: Path, video_duration: float, run_output_dir: Path) -> LoopedSong | None:
     """The track, looped onto itself past the film's end; None when it lasts the film.
 
@@ -393,7 +412,7 @@ def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Loope
             return None
         return loop_track(track, needed, run_output_dir / f"looped_{track.stem}.wav")
     except (subprocess.SubprocessError, OSError, ValueError):
-        logger.warning("The library track could not be looped onto itself; the mixer crossfades it")
+        logger.warning("The track could not be looped onto itself; the mixer crossfades it")
         return None
 
 

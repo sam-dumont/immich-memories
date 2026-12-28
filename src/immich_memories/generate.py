@@ -429,7 +429,10 @@ def build_memory_key(params: GenerationParams) -> str | None:
     # An album is one memory whatever its pictures turn out to be: a trip read from one keeps
     # the album's key, the one its earlier films were filed under.
     kind = "album" if params.memory_preset_params.get("album_id") else params.memory_type
-    return make_memory_key(kind, params.date_start, params.date_end, person_names)
+    # The same memory with the other choice of themes is another film: both can be kept.
+    themes = params.memory_preset_params.get("themes")
+    asked = None if themes is None else "themes" if themes else "by-date"
+    return make_memory_key(kind, params.date_start, params.date_end, person_names, asked)
 
 
 def _complete_music_phase(

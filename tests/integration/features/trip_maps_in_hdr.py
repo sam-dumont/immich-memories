@@ -149,14 +149,16 @@ def trip_films(
     return of
 
 
-def _on_screen(film: Path, second: float, transfer: str) -> np.ndarray:
+def _on_screen(
+    film: Path, second: float, transfer: str, size: tuple[int, int] = (_WIDE, _HIGH)
+) -> np.ndarray:
     """A frame in the colours of a standard screen."""
     back = [] if transfer == STANDARD else [_FROM_HDR[transfer], _TO_SCREEN]
-    asked = ",".join([*back, f"scale={_WIDE}:{_HIGH}:flags=area", "format=rgb24"])
+    asked = ",".join([*back, f"scale={size[0]}:{size[1]}:flags=area", "format=rgb24"])
     command = ["ffmpeg", "-v", "error", "-ss", f"{second:.3f}", "-i", str(film)]
     command += ["-frames:v", "1", "-vf", asked, "-f", "rawvideo", "-"]
     raw = subprocess.run(command, check=True, capture_output=True).stdout
-    return np.frombuffer(raw, np.uint8).reshape(_HIGH, _WIDE, 3).astype(int)
+    return np.frombuffer(raw, np.uint8).reshape(size[1], size[0], 3).astype(int)
 
 
 def assert_a_map_is_as_bright_as_in_a_standard_film(

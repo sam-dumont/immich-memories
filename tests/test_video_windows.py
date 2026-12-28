@@ -107,7 +107,7 @@ def test_the_real_planner_starts_each_kept_video_on_its_action(tmp_path):
     from dataclasses import replace
 
     from immich_memories.analysis.clips.clip_facts import WindowFacts
-    from immich_memories.analysis.clips.video_windows import place_windows
+    from immich_memories.analysis.clips.window_placing import place_windows
     from immich_memories.analysis.structure.planner import plan_structure
     from immich_memories.api.models import AssetType
     from immich_memories.processing.editorial_timing import build_editorial_timing_policy
@@ -154,7 +154,7 @@ def test_a_window_whose_action_sits_at_the_end_still_projects_from_the_real_sour
     project; it must not raise ``editorial interval exceeds actual source metadata``."""
     from immich_memories.analysis.clips.budget import raw_centiseconds
     from immich_memories.analysis.clips.clip_facts import WindowFacts
-    from immich_memories.analysis.clips.video_windows import place_windows
+    from immich_memories.analysis.clips.window_placing import place_windows
     from immich_memories.analysis.runtime.source_route import project_source_rendering
     from immich_memories.config.loader import Config
     from tests.conftest import make_clip
@@ -182,7 +182,7 @@ def _planned_videos(tmp_path, *, pictures, duration=13.0, action=(12.0, 13.0)):
     from dataclasses import replace
 
     from immich_memories.analysis.clips.clip_facts import WindowFacts
-    from immich_memories.analysis.clips.video_windows import place_windows
+    from immich_memories.analysis.clips.window_placing import place_windows
     from immich_memories.analysis.structure.planner import plan_structure
     from immich_memories.api.models import AssetType
     from immich_memories.processing.editorial_timing import build_editorial_timing_policy

@@ -3,27 +3,42 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import NamedTuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from immich_memories.route_map.ink import Pixels, lay, rim_of
+from immich_memories.route_map.ink import Pixels, font_of_maps, lay, rim_of
 from immich_memories.route_map.marks import place
+from immich_memories.tracks.line import Floats
 
 from .font_chain import title_font
-from .fonts import bundled_font_path
+from .fonts import FontWeight
 from .map_colours import MapInk
 
 Font = ImageFont.FreeTypeFont | ImageFont.ImageFont
 
-PIN_LABEL_SHARE = 0.034
+
+class Lettering(NamedTuple):
+    """How large names are, of the frame's short side, and how heavy."""
+
+    share: float
+    weight: FontWeight
+
+
+# On a map of one or two places, under a title; and on one of a whole way, read at arm's length.
+QUIET, CLEAR = Lettering(0.034, "SemiBold"), Lettering(0.052, "Bold")
 # Font floor as a fraction of frame width: 10px at a 1080-wide frame, so a 4K render does not
 # stop shrinking at a 1080p-sized minimum.
 MIN_PIN_LABEL_RATIO = 10 / 1080
+# What stays free between two names, and between a name and the middle of the way, of the
+# frame's short side.
+_ROOM, _OFF_THE_WAY = 0.012, 0.013
+# A pin comes up over this much of the flight.
+_COMES_IN = 0.06
 
 
 class Box(NamedTuple):
@@ -35,11 +50,33 @@ class Box(NamedTuple):
 
 @dataclass(frozen=True)
 class Pin:
-    """A place with an optional name."""
+    """A place with an optional name. `side` is where the name stands from it, `since` the point
+    of the flight from which it has room for good."""
 
     lat: float = field(repr=False)
     lon: float = field(repr=False)
     name: str | None = field(default=None, repr=False)
+    side: str = "above"
+    since: float | None = None
+    letters: Lettering = QUIET
+
+    def share(self, progress: float) -> float:
+        """How much of it shows at a point of the flight, whole when the camera lands."""
+        if self.since is None:
+            return 1.0
+        return min(1.0, max(0.0, (progress - self.since) / min(_COMES_IN, 1.0 - self.since)))
+
+
+SIDES = (
+    "above",
+    "right",
+    "left",
+    "below",
+    "above right",
+    "above left",
+    "below right",
+    "below left",
+)
 
 
 @dataclass(frozen=True)
@@ -53,16 +90,16 @@ class PinSpot:
     font: Font | None
     box: Box
     letters: Box = Box(0, 0, 0, 0)
+    # How far the edge of the frame has pushed the name onto its place.
+    pushed: float = 0.0
 
 
 @lru_cache(maxsize=256)
 def cached_pin_label_font(
-    name: str, base_size: int, max_width: int, min_size: int
+    name: str, base_size: int, max_width: int, min_size: int, weight: FontWeight = "SemiBold"
 ) -> tuple[Font, int]:
     """The largest font a name fits its width in, in the letters of the maps' other words."""
-    path = bundled_font_path("Outfit", "SemiBold")
-    if path is None:
-        raise FileNotFoundError("The font of the maps is missing")
+    path = font_of_maps(weight)
     size = base_size
     while True:
         font = title_font(path, size)
@@ -72,8 +109,14 @@ def cached_pin_label_font(
         size -= 1
 
 
+def by_weight(count: int) -> list[int]:
+    """The stops of a trip from the one that matters most: where it starts, where it ends, and
+    then those on the way."""
+    return [0, *([count - 1] if count > 1 else []), *range(1, count - 1)] if count else []
+
+
 def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot | None:
-    """Where a pin and the name over it stand on a frame this large, None when it is out of sight."""
+    """Where a pin and its name stand on a frame this large, None when it is out of sight."""
     w, h = size
     (sx, sy), unit = at, min(w, h) / 1080
     ring = round(15 * unit)
@@ -85,19 +128,32 @@ def spot_of(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot
         return PinSpot(at, unit, None, at, None, box)
     # Labels never wrap next to a pin, so a long name only has shrink + clamp (#1954).
     aside, top = int(w * 0.02), int(h * 0.02)
-    # 3.4 % of the short side: 37 px on a 1080p frame, 73 px at 4K, the same in portrait.
     font, wide = cached_pin_label_font(
         pin.name,
-        max(12, int(min(w, h) * PIN_LABEL_SHARE)),
+        max(12, int(min(w, h) * pin.letters.share)),
         w - 2 * aside,
         max(6, int(w * MIN_PIN_LABEL_RATIO)),
+        pin.letters.weight,
     )
     high = getattr(font, "size", 14)
-    x = max(aside, min(w - aside - wide, sx - wide // 2))
-    y = max(top, sy - ring - high - round(12 * unit))
+    # Clear of the travelling point too, which ends its way on a place.
+    beside = round(28 * unit)
+    x, y = {
+        "above": (sx - wide // 2, sy - ring - high - round(12 * unit)),
+        "right": (sx + beside, sy - round(high * 0.6)),
+        "left": (sx - beside - wide, sy - round(high * 0.6)),
+        "below": (sx - wide // 2, sy + ring),
+        "above right": (sx + ring * 0.8, sy - ring - high),
+        "above left": (sx - ring * 0.8 - wide, sy - ring - high),
+        "below right": (sx + ring * 0.8, sy + ring * 0.6),
+        "below left": (sx - ring * 0.8 - wide, sy + ring * 0.6),
+    }[pin.side]
+    inside = max(aside, min(w - aside - wide, x)), max(top, y)
+    pushed = inside[1] - y + (abs(inside[0] - x) if pin.side in {"left", "right"} else 0)
+    x, y = inside
     left, up, right, down = font.getbbox(pin.name)
     letters = Box(x + left, y + up, x + right, y + down)
-    return PinSpot(at, unit, pin.name, (x, y), font, _around((box, letters)), letters)
+    return PinSpot(at, unit, pin.name, (x, y), font, _around((box, letters)), letters, pushed)
 
 
 def name_beside(pin: Pin, at: tuple[float, float], size: tuple[int, int]) -> PinSpot:
@@ -126,10 +182,92 @@ def _around(boxes: Iterable[Box]) -> Box:
     return Box(min(lefts), min(tops), max(rights), max(bottoms))
 
 
-def touch(one: Box, other: Box) -> bool:
+def _apart(one: Box, other: Box) -> float:
+    """The pixels between two boxes, none when they touch."""
     aside = max(one.left - other.right, other.left - one.right)
     over = max(one.top - other.bottom, other.top - one.bottom)
-    return max(aside, over) <= 0
+    return max(0.0, aside, over)
+
+
+def touch(one: Box, other: Box) -> bool:
+    return _apart(one, other) == 0
+
+
+def clear_of(box: Box, other: Box, size: tuple[int, int]) -> float:
+    """How far a box is from another: 1 with all the room it wants, 0 when they touch."""
+    return min(1.0, _apart(box, other) / (_ROOM * min(size)))
+
+
+def _free(box: Box, taken: Iterable[Box], size: tuple[int, int]) -> bool:
+    return all(clear_of(box, other, size) >= 1 for other in taken)
+
+
+def _outside(spot: PinSpot, size: tuple[int, int]) -> bool:
+    """Whether a name would stand there without its place."""
+    room = 15 * spot.unit
+    return not all(room < at < most - room for at, most in zip(spot.at, size, strict=True))
+
+
+def covers(pin: Pin, *, at: tuple[float, float], size: tuple[int, int], way: Floats | None) -> int:
+    """How many places of the way lie under a name."""
+    spot = spot_of(pin, at, size)
+    if spot is None or way is None or not len(way):
+        return 0
+    letters, room = spot.letters, _OFF_THE_WAY * min(size)
+    across = (way[:, 0] > letters.left - room) & (way[:, 0] < letters.right + room)
+    down = (way[:, 1] > letters.top - room) & (way[:, 1] < letters.bottom + room)
+    return int((across & down).sum())
+
+
+def with_room(
+    pins: Sequence[Pin],
+    views: Sequence[tuple[float, Sequence[tuple[float, float]]]],
+    taken: Sequence[Box],
+    size: tuple[int, int],
+    way: Floats | None = None,
+    stays_clear: Callable[[Pin, int], bool] | None = None,
+) -> list[Pin]:
+    """The pins there is room for where the camera lands, the first ones first, each with its
+    name on the side where it fits. One that finds none goes, and its name with it.
+
+    `views` are points of the flight, the landing last, and where each pin is on the frame there.
+    No name stands on the `way`, nor where `stays_clear` says that a pin of this number, with its
+    name on this side, would cover it before. A pin comes up once nothing is in its way any more: it never goes
+    again.
+    """
+    kept: list[tuple[Pin, int]] = []
+    boxes = list(taken)
+    for number, (pin, at) in enumerate(zip(pins, views[-1][1], strict=True)):
+        for side in SIDES:
+            tried = replace(pin, side=side)
+            if covers(tried, at=at, size=size, way=way):
+                continue
+            spot = spot_of(tried, at, size)
+            if spot is None or not _free(spot.box, boxes, size):
+                continue
+            if stays_clear is None or stays_clear(tried, number):
+                kept.append((tried, number))
+                boxes.append(spot.box)
+                break
+    return [
+        replace(pin, since=_since(kept[: index + 1], views[:-1], taken, size))
+        for index, (pin, _) in enumerate(kept)
+    ]
+
+
+def _since(
+    kept: Sequence[tuple[Pin, int]],
+    views: Sequence[tuple[float, Sequence[tuple[float, float]]]],
+    taken: Sequence[Box],
+    size: tuple[int, int],
+) -> float:
+    """From which point of the flight on nothing is in the way of the last of these pins."""
+    for progress, places in reversed(views):
+        *before, own = [spot_of(pin, places[at], size) for pin, at in kept]
+        boxes = [*taken, *(spot.box for spot in before if spot is not None)]
+        if own is None or _outside(own, size) or not _free(own.box, boxes, size):
+            return progress
+    return 0.0
 
 
 def draw_spots(frame: Pixels, spots: Iterable[tuple[PinSpot | None, float]], ink: MapInk) -> Pixels:

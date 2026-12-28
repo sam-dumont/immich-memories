@@ -81,10 +81,11 @@ class Scan:
         for number, file in enumerate(waiting, start=1):
             if file.folder in silent:
                 continue
-            settled = time.monotonic() + file.noticed_at + SETTLE_S - time.time()
-            if self.until is not None and max(settled, time.monotonic()) >= self.until:
+            # Never longer than that, also when the clock was set back since the file was noticed.
+            wait = min(SETTLE_S, max(0.0, file.noticed_at + SETTLE_S - time.time()))
+            if self.until is not None and time.monotonic() + wait >= self.until:
                 return
-            time.sleep(max(0.0, min(SETTLE_S, settled - time.monotonic())))
+            time.sleep(wait)
             try:
                 self._read_one(file)
             except NoAnswer:

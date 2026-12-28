@@ -106,16 +106,14 @@ def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: boo
     The unit holds the shots from `start` up to `end`; with none, it stands before `start`, or
     right `after` the shot before that. An extra picture without a date can't be placed.
 
-    A group of a film about one event `LOOKS_BACK`: its pictures may be from any time since the film or
-    its last card began. They are never from after the shot that follows the group.
+    A group that `LOOKS_BACK` may show what was taken since the film or its last card began, or
+    since the day it names. Its pictures are never from after the shot that follows it.
 
     A group in which `TIME_PASSES` stands where its last picture was taken, or ends on a shot of the
     film; the ones before it are from any time since the film began.
     """
     earliest, latest = _span(cut, start, end, after)
-    if unit.kind == GROUP and start < end and unit.options.get(LOOKS_BACK):
-        opening = next((n for n in range(start, 0, -1) if cut.shots[n].card), 0)
-        earliest = min(earliest, opens_on(cut.shots[opening]))
+    earliest = min(earliest, _looks_back_to(unit, cut, start) or earliest)
     leads_up = unit.kind == GROUP and unit.options.get(TIME_PASSES)
     began = opens_on(cut.shots[0]) if leads_up else earliest
     for row in unit.pictures:
@@ -127,6 +125,17 @@ def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: boo
         since = earliest if row is unit.pictures[-1] else began
         if not since <= taken <= latest:
             raise ValueError("An extra picture is from another part of the film")
+
+
+def _looks_back_to(unit: Unit, cut: SettledCut, start: int) -> datetime | None:
+    """The day a group that `LOOKS_BACK` names, or when the film or its last card began."""
+    named = unit.options.get(LOOKS_BACK) if unit.kind == GROUP else None
+    if not named:
+        return None
+    day = wall_clock(named) if isinstance(named, str) else None
+    here = min(start, len(cut.shots) - 1)
+    opening = next((n for n in range(here, 0, -1) if cut.shots[n].card), 0)
+    return day or opens_on(cut.shots[opening])
 
 
 def _span(cut: SettledCut, start: int, end: int, after: bool) -> tuple[datetime, datetime]:
@@ -148,9 +157,15 @@ def _span(cut: SettledCut, start: int, end: int, after: bool) -> tuple[datetime,
     if following.card is None:
         return earliest, _taken(following)
     # A place card has no date of its own: past the last picture before it, nobody can tell.
-    by_date = following.card.startswith(("month_divider_", "year_divider_"))
-    opens = opens_on(following) - timedelta(microseconds=1) if by_date else _taken(shots[last])
+    opens = _taken(shots[last])
+    if counts_time(following.card):
+        opens = opens_on(following) - timedelta(microseconds=1)
     return earliest, opens
+
+
+def counts_time(card: str) -> bool:
+    """Whether a card names a month or a year; any other says where the film arrives."""
+    return card.startswith(("month_divider_", "year_divider_"))
 
 
 def _taken(shot: CutShot) -> datetime:

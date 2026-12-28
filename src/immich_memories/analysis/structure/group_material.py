@@ -25,15 +25,19 @@ __all__ = [
     "FilmPhoto",
     "FacesInTime",
     "GroupMaterial",
+    "NOBODY",
     "PersonRun",
     "SCENERY",
     "STRANGERS",
+    "Theme",
 ]
 
 Shape = Literal["portrait", "landscape", "square", "unknown"]
 
 # `who` of a picture with nobody on it in a film about a person: one of them is enough for a group.
 SCENERY = "scenery"
+# In any other film: nobody is on it.
+NOBODY = "nobody"
 # In a film of one event with somebody who comes back in its photos: only people it doesn't know.
 STRANGERS = "strangers"
 
@@ -67,7 +71,8 @@ class ExtraPicture:
     beside: str
     # More of that shot's own moment, or of the time around it.
     purpose: Literal["moment", "period"]
-    # In a film about a person: them, someone close, company or scenery. Empty in any other.
+    # In a film about a person: them, someone close, company or scenery. In any other:
+    # nobody, strangers, or nothing.
     who: str
     starred: bool
     quality: float
@@ -92,6 +97,33 @@ class FacesInTime:
     pictures: tuple[ExtraPicture, ...]
     last: str
     places: Mapping[str, Face]
+
+
+@dataclass(frozen=True, slots=True)
+class Theme:
+    """One subject: the shots of the film that show it, by date, and the extra pictures that may
+    stand with them, the best first and each unlike the ones before it. `or_else` is the same
+    subject with other shots, for a film that has no room for it here, and `strength` how much
+    of a subject it is, against the strongest one of the period."""
+
+    shots: tuple[str, ...]
+    extras: tuple[str, ...]
+    or_else: Theme | None = None
+    strength: float = 1.0
+
+    @property
+    def places(self) -> tuple[Theme, ...]:
+        return (self,) if self.or_else is None else (self, *self.or_else.places)
+
+    @classmethod
+    def from_record(cls, row: Mapping[str, Any]) -> Theme:
+        other = row.get("or_else")
+        return cls(
+            tuple(row["shots"]),
+            tuple(row["extras"]),
+            other and cls.from_record(other),
+            row.get("strength", 1.0),
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,6 +152,17 @@ class GroupMaterial:
     # The face of the person a film is about, through all of its time. With it, there are no
     # `person_runs`: one run through time is enough for a film.
     faces: FacesInTime | None = None
+    # What a passage of the film can be about (`structure.themes`), the strongest first.
+    themes: tuple[Theme, ...] = ()
+    # Pictures only their own theme may show, as they look like something of another day, and what
+    # each looks like among the pictures on offer: once one of two is shown, the other isn't.
+    of_themes: tuple[ExtraPicture, ...] = ()
+    alike: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+
+    @property
+    def for_themes(self) -> tuple[ExtraPicture, ...]:
+        """Every picture a theme may show."""
+        return (*self.extras, *self.of_themes)
 
     def tied_to(
         self, asset_ids: Collection[str], extras: Iterable[ExtraPicture]
@@ -147,10 +190,10 @@ class GroupMaterial:
         return run is not None and set(asset_ids) <= {row.asset_id for row in run.pictures}
 
     def picture(self, asset_id: str) -> ExtraPicture | None:
-        """The extra picture or the one of a person's run with this id."""
+        """The picture with this id that a group, a theme or a run of the film may show."""
         runs = [run.pictures for run in self.person_runs]
         faces = self.faces.pictures if self.faces else ()
-        every = chain(self.extras, *runs, faces)
+        every = chain(self.for_themes, *runs, faces)
         return next((extra for extra in every if extra.asset_id == asset_id), None)
 
     def why_not(self, asset_id: str) -> str | None:
@@ -159,44 +202,62 @@ class GroupMaterial:
         The one answer every group, run and map goes by. The reasons are the names in
         `extra_picture_rules.REFUSALS`; a picture this film knows nothing about is refused.
         """
-        if any(extra.asset_id == asset_id for extra in self.extras):
+        if any(extra.asset_id == asset_id for extra in self.for_themes):
             return None
         if asset_id in self.not_looked_at:
             return "not looked at"
         return next((why for why, ids in self.refused.items() if asset_id in ids), "unknown")
 
     def without(self, asset_ids: Collection[str]) -> GroupMaterial:
-        """What is left once other units took these pictures."""
+        """What is left once other units took these pictures, without those that look like one."""
+        shown = set(asset_ids)
+        gone = shown.union(*(self.alike.get(key, ()) for key in shown))
+        gone.update(key for key, others in self.alike.items() if not shown.isdisjoint(others))
         return replace(
             self,
             photos=tuple(photo for photo in self.photos if photo.asset_id not in asset_ids),
-            extras=tuple(extra for extra in self.extras if extra.asset_id not in asset_ids),
+            extras=tuple(extra for extra in self.extras if extra.asset_id not in gone),
+            of_themes=tuple(extra for extra in self.of_themes if extra.asset_id not in gone),
             # A run that lost a picture to another unit is one no longer.
             person_runs=tuple(
                 run
                 for run in self.person_runs
-                if not any(row.asset_id in asset_ids for row in run.pictures)
+                if not any(row.asset_id in gone for row in run.pictures)
             ),
         )
 
+    def beside_the_faces(self) -> GroupMaterial:
+        """What is left beside the run of faces, which needs its pictures and ends in one place."""
+        run = self.faces
+        return self.without([*(row.asset_id for row in run.pictures), run.last]) if run else self
+
     def as_record(self) -> dict[str, Any]:
         """The same as JSON values, for the plan the run keeps."""
-        runs = [
-            {"pictures": [_row(row) for row in run.pictures], "boxes": [list(b) for b in run.boxes]}
-            for run in self.person_runs
-        ]
-        return (
-            {
-                "photos": [_row(photo) for photo in self.photos],
-                "extras": [_row(extra) for extra in self.extras],
-                "refused": {reason: list(ids) for reason, ids in self.refused.items()},
-                "not_looked_at": list(self.not_looked_at),
-                "ties": {asset_id: list(ties) for asset_id, ties in self.ties.items()},
-            }
-            | ({"person_runs": runs} if runs else {})
-            | ({"one_event": True} if self.one_event else {})
-            | ({"faces": _faces_record(self.faces)} if self.faces else {})
-        )
+        return {
+            "photos": [_row(photo) for photo in self.photos],
+            "extras": [_row(extra) for extra in self.extras],
+            "refused": {reason: list(ids) for reason, ids in self.refused.items()},
+            "not_looked_at": list(self.not_looked_at),
+            "ties": {asset_id: list(ties) for asset_id, ties in self.ties.items()},
+        } | self._of_some_films()
+
+    def _of_some_films(self) -> dict[str, Any]:
+        """What most films don't have, and their record doesn't name."""
+        some = {
+            "one_event": self.one_event,
+            "themes": [asdict(theme) for theme in self.themes],
+            "of_themes": [_row(extra) for extra in self.of_themes],
+            "person_runs": [
+                {
+                    "pictures": [_row(row) for row in run.pictures],
+                    "boxes": [list(box) for box in run.boxes],
+                }
+                for run in self.person_runs
+            ],
+            "faces": _faces_record(self.faces) if self.faces else None,
+            "alike": {key: list(others) for key, others in self.alike.items()},
+        }
+        return {name: value for name, value in some.items() if value}
 
     @classmethod
     def from_record(cls, record: Mapping[str, Any]) -> GroupMaterial:
@@ -215,6 +276,9 @@ class GroupMaterial:
                 for run in record.get("person_runs", ())
             ),
             faces=_faces_from(record["faces"]) if record.get("faces") else None,
+            themes=tuple(Theme.from_record(row) for row in record.get("themes", ())),
+            of_themes=tuple(ExtraPicture(**_dated(row)) for row in record.get("of_themes", ())),
+            alike={key: tuple(others) for key, others in record.get("alike", {}).items()},
         )
 
 
@@ -253,12 +317,18 @@ def shape_of(asset: Asset) -> Shape:
     return "portrait" if asset.height > asset.width else "landscape"
 
 
+def plays_without_speech(row: Mapping[str, Any]) -> bool:
+    """Whether a shot is a Live Photo that plays and that nobody speaks in. A group has no sound
+    and shows its photo, so one whose sound nobody could check doesn't count."""
+    return row.get("kind") == "live-motion" and row.get("speech_regions") in ([], ())
+
+
 def movable_photos(
     cut: Sequence[Mapping[str, Any]], assets: Mapping[str, Asset], moment_of: Mapping[str, str]
 ) -> tuple[FilmPhoto, ...]:
     """The film's photos that may move into a group, those the owner didn't star first.
 
-    Never one that plays (a video, a Live Photo in motion) or already shares its screen.
+    Never a video, a Live Photo somebody may speak in, or one that already shares its screen.
     """
     photos = [
         FilmPhoto(
@@ -271,7 +341,7 @@ def movable_photos(
             shape_of(asset),
         )
         for position, row in enumerate(cut)
-        if row.get("kind") in STILL_KINDS
+        if (row.get("kind") in STILL_KINDS or plays_without_speech(row))
         # Every shot names its screen; one of its own holds that shot alone.
         and len(row.get("slot") or ()) <= 1
         and (asset := assets[row["asset_id"]])

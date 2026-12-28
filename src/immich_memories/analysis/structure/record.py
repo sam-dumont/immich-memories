@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
@@ -25,13 +25,24 @@ from immich_memories.analysis.reading.people_identities import EditorialPeople
 from immich_memories.analysis.selection.completion import ACCEPTED_SHORTFALL_FRACTION
 from immich_memories.analysis.selection.story_planner import story_plan_fields
 from immich_memories.analysis.selection.story_time import StoryTime, story_of
+from immich_memories.analysis.selection.trim import shortest_holds
 from immich_memories.analysis.sources.person_presence import (
     children_on_assets,
     present_on_assets,
 )
+from immich_memories.analysis.structure.video_parts import (
+    SHAVE_SECONDS,
+    TIMELINE_SECONDS,
+    Gave,
+    VideoParts,
+    interval,
+    play,
+    shorter_parts,
+)
 from immich_memories.api.models import Asset
 from immich_memories.api.person_expression import PersonExpression
 from immich_memories.operations.call_families import calls_by_family
+from immich_memories.speech.cuts import minimum_duration, set_duration
 
 IMPLEMENTATION_VERSION = "structure-plan-v87-bounded-offers-and-reference-fallback"
 STORY_FIRST_VERSION = "structure-plan-v88-story-first"
@@ -67,8 +78,6 @@ REVIEW: dict[str, Any] = {
     "refused_under_contract": [],
 }
 COMPLETION_DISCOVERY: dict[str, Any] = {"status": "not_started", "limited_events": []}
-# The finest interval the timeline keeps: durations are recorded to the microsecond.
-TIMELINE_SECONDS = 1e-6
 _SEARCH_LIMITED_ASSEMBLY = {"candidate_limit_reached", "invalid_verdict"}
 _SEARCH_LIMITED_DISCOVERY = {"page_limit_reached", "event_limit_reached"}
 
@@ -86,19 +95,43 @@ def provider_metrics(counters):
     }
 
 
-def _speech_safe_shave(carrier: dict, floor_for_stills: float) -> float | None:
-    """The duration half a second off this hold would leave, or None if it cannot move."""
-    from immich_memories.speech.cuts import minimum_duration, safe_end
+def _next_to_give(
+    carriers: list[dict],
+    floor_for_stills: float,
+    stories: StoryTime,
+    room: float,
+    parts: VideoParts,
+) -> tuple[dict, dict] | None:
+    """The shot that gives next and the interval it goes to, or None when nobody can.
 
-    seconds = carrier["seconds"]
-    floor = minimum_duration(carrier, hold_floor(carrier, floor_for_stills))
-    if seconds <= floor:
-        return None
-    duration = safe_end(carrier, max(floor, seconds - 0.5)) - carrier.get("start_time", 0.0)
-    # One utterance can hold every cut point in a carrier: the shave it leaves room for is
-    # finer than the timeline records, so the carrier would stay movable and be offered the
-    # same non-move forever. It is done moving; the overshoot goes to the timing trim.
-    return duration if seconds - duration >= TIMELINE_SECONDS else None
+    ``room`` is what the film has left with every shot at its shortest hold. A part of a video
+    whose own shortest hold is longer (its sentence is) counts only while that still fits.
+    """
+
+    def fits(carrier: dict, part: dict) -> bool:
+        shortest = [
+            minimum_duration(c, hold_floor(c, floor_for_stills)) for c in (carrier, carrier | part)
+        ]
+        return shortest[1] - shortest[0] <= max(0.0, room) + TIMELINE_SECONDS
+
+    offers = [
+        (carrier, part)
+        for carrier in carriers
+        if (
+            part := next(
+                (p for p in shorter_parts(carrier, floor_for_stills, parts) if fits(carrier, p)),
+                None,
+            )
+        )
+    ]
+    excess = stories.excess(carriers)
+
+    def turn(offer: tuple[dict, dict]) -> tuple[bool, bool, float, float]:
+        carrier, part = offer
+        as_asked = carrier["seconds"] - part["seconds"] <= SHAVE_SECONDS + TIMELINE_SECONDS
+        return parts.closer(carrier, part), as_asked, excess[story_of(carrier)], carrier["seconds"]
+
+    return max(offers, key=turn, default=None)
 
 
 def shave_content_duration(
@@ -108,36 +141,61 @@ def shave_content_duration(
     floor_for_stills=MIN_CARRIER_SECONDS,
     screen_seconds=None,
     stories: StoryTime | None = None,
+    parts: VideoParts | None = None,
+    given: list[Gave] | None = None,
 ):
     """Shorten holds before inspection, preserving speech and exact source intervals.
 
     ``screen_seconds`` counts the cut's time on screen (a shared slot's shots once); without
-    it, every shot's seconds add up. The story furthest above its share of the time gives
-    first (`stories`, else this cut's own shots), from its longest hold.
+    it, every shot's seconds add up. First a video its sentences made longer goes back towards
+    the length the plan asked for: no photo pays for that. Then the story furthest above its
+    share of the time gives first (`stories`, else this cut's own shots), from its longest hold.
+    A shot that would have to give more than it is asked, a whole sentence, waits until no other
+    can give, and what it gives too much goes back to the shots that gave before it. A video
+    ``parts`` chooses for keeps the best of the part it had.
+
+    ``given`` holds the turns of the film's earlier trims, and gets this one's. Returns how
+    many more there are now.
     """
-    from immich_memories.speech.cuts import set_duration
-
     stories = stories or StoryTime.of(carriers)
+    parts = parts or VideoParts()
 
-    def total() -> float:
-        if screen_seconds is None:
-            return sum(x["seconds"] for x in carriers)
-        return screen_seconds(carriers)
+    def total(cut) -> float:
+        return sum(x["seconds"] for x in cut) if screen_seconds is None else screen_seconds(cut)
 
-    shaved = 0
-    while total() > content_cap:
-        offers = [
-            (c, d) for c in carriers if (d := _speech_safe_shave(c, floor_for_stills)) is not None
-        ]
-        if not offers:
+    given = [] if given is None else given
+    turns = len(given)
+    while total(carriers) > content_cap:
+        room = content_cap - total(shortest_holds(carriers, MIN_CARRIER_SECONDS, floor_for_stills))
+        gives = _next_to_give(carriers, floor_for_stills, stories, room, parts)
+        if gives is None:
             break
-        excess = stories.excess(carriers)
-        longest, duration = max(
-            offers, key=lambda offer: (excess[story_of(offer[0])], offer[0]["seconds"])
-        )
-        set_duration(longest, duration)
-        shaved += 1
-    return shaved
+        carrier, part = gives
+        before = interval(carrier)
+        carrier.update(part)
+        set_duration(carrier, part["seconds"])
+        given.append(Gave(carrier["asset_id"], before, interval(carrier)))
+    if len(given) > turns:
+        given[:] = _give_back(given, carriers, lambda: total(carriers) <= content_cap)
+    return len(given) - turns
+
+
+def _give_back(
+    given: Sequence[Gave], carriers: Sequence[dict], still_fits: Callable[[], bool]
+) -> list[Gave]:
+    """Undo the turns a later, larger one made needless, the last first; returns the others."""
+    playing = {c["asset_id"]: c for c in carriers}
+    kept: list[Gave] = []
+    for turn in reversed(given):
+        carrier = playing.get(turn.asset_id)
+        # A shot that left the film, or plays something else since, has nothing to take back.
+        if carrier is not None and interval(carrier) == turn.after:
+            play(carrier, turn.before)
+            if still_fits():
+                continue
+            play(carrier, turn.after)
+        kept.append(turn)
+    return kept[::-1]
 
 
 @dataclass(frozen=True)

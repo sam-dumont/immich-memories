@@ -4,22 +4,28 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, replace
 from datetime import date
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import numpy as np
+
 from immich_memories.analysis.places.home_radius import home_of
+from immich_memories.api.models import asset_of
 from immich_memories.tracking.timed import timed
+from immich_memories.tracks import rules
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.clocks import PictureFix, Pictures
 from immich_memories.tracks.library import TrackLibrary, track_library
-from immich_memories.tracks.line import epoch
+from immich_memories.tracks.line import Line, epoch
 from immich_memories.tracks.matching import Film, TrackTally, match_tracks
+from immich_memories.tracks.outings import family_of, outings_in
+from immich_memories.tracks.places import with_places
 
 if TYPE_CHECKING:
-    from immich_memories.api.models import Asset
+    from immich_memories.api.models import Asset, VideoClipInfo
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.config.loader import Config
     from immich_memories.timeperiod import DateRange
@@ -27,6 +33,14 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 _PAGE = 1000
+
+
+@dataclass(frozen=True)
+class Outing:
+    """The way of one outing, by recording."""
+
+    lines: tuple[Line, ...]
+    sport: rules.SportFamily
 
 
 @timed("tracks.match")
@@ -51,6 +65,7 @@ def find_film_tracks(
     """
     try:
         library = library or track_library()
+        assets = list(assets)
         listing = library.refresh()
         if not (listing.files or listing.away):
             return None
@@ -65,6 +80,9 @@ def find_film_tracks(
             shown=frozenset(shown),
         )
         routes, tally = match_tracks(library, film, listing)
+        # Only a film about one outing shows its route on a map of its own, with the places on it.
+        if client is not None and len(routes.days) == 1:
+            routes = replace(routes, days=(with_places(routes.days[0], assets, client),))
         if attempt_dir is not None and routes.days:
             routes.save(attempt_dir)
     # WHY: a track is an extra. Whatever is wrong with one, the film is made without it, and
@@ -75,6 +93,48 @@ def find_film_tracks(
         return None
     _report(asdict(tally))
     return tally
+
+
+def outing_for_maps(
+    sources: Iterable[Asset | VideoClipInfo], config: Config, *, privacy_mode: bool
+) -> Outing | None:
+    """The outing a film may show on a map (`longest_outing`), None when it draws
+    none: its length then leaves no time for them, and it stays the film it is without."""
+    from immich_memories.analysis.dynamic.step import draws_effects
+
+    if privacy_mode or not draws_effects(config):
+        return None
+    return longest_outing(asset_of(source) for source in sources)
+
+
+def longest_outing(assets: Iterable[Asset], library: TrackLibrary | None = None) -> Outing | None:
+    """The longest recorded outing that some of these pictures are from.
+
+    Known before a picture is chosen: a film about it leaves time for its maps. None without one.
+    """
+    try:
+        library = library or track_library()
+        recorded = library.refresh().tracks
+        if not recorded:
+            return None
+        taken = np.sort([epoch(asset.local_taken_at) for asset in assets])
+        outings = [
+            outing
+            for outing in outings_in(recorded)
+            if outing.span.metres >= rules.ROUTE_M.get(family_of(outing.span), float("inf"))
+            and np.ptp(np.searchsorted(taken, (outing.span.start, outing.span.end)))
+        ]
+        if not outings:
+            return None
+        longest = max(outings, key=lambda outing: outing.span.seconds)
+        lines = tuple(
+            library.recordings(stretch.track)[stretch.number].line for stretch in longest.stretches
+        )
+        return Outing(lines, family_of(longest.span))
+    # WHY: a track is an extra, and what is wrong with one is told where the film looks for it.
+    except Exception as error:  # noqa: BLE001
+        logger.debug("The length of the film knows no outing: %s", type(error).__name__)
+        return None
 
 
 def tally_sentence(tally: TrackTally) -> str:

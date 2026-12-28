@@ -21,6 +21,7 @@ def validate_service_endpoints(config: Config) -> None:
         "llm.base_url": config.llm.base_url,
         "editorial.preparation.caption_base_url": config.editorial.preparation.caption_base_url,
         "network.geocoding_url": config.network.geocoding_url,
+        "network.overpass_url": config.network.overpass_url,
         "musicgen.base_url": config.musicgen.base_url,
         "ace_step.api_url": config.ace_step.api_url,
         "ace_step.flash_api_url": config.ace_step.flash_api_url,

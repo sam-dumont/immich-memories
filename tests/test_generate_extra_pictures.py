@@ -160,6 +160,18 @@ def test_a_run_shows_the_pictures_a_wall_may_not_repeat(film, tmp_path):
     assert list(picture_files(film, ["face", "posed", "alike"], tmp_path)) == ["face", "posed"]
 
 
+def test_a_themed_moment_gets_the_pictures_only_it_may_show(film, tmp_path):
+    """The same beach on another day: too like a photo of the film for any other group."""
+    path = film.editorial_attempt_dir / "plan.private.json"
+    plan = json.loads(path.read_text())
+    offered = GroupMaterial.from_record(plan["group_material"])
+    material = replace(offered, of_themes=(replace(offered.extras[0], asset_id="again"),))
+    path.write_text(json.dumps(plan | {"group_material": material.as_record()}))
+    film.client.assets["again"] = changed("again")
+
+    assert list(picture_files(film, ["one", "again"], tmp_path)) == ["one", "again"]
+
+
 def test_without_a_connection_or_a_readable_cut_there_is_no_extra_picture(film, tmp_path):
     assert picture_files(replace(film, client=None), OFFERED, tmp_path) == {}
     assert picture_files(replace(film, editorial_attempt_dir=None), OFFERED, tmp_path) == {}

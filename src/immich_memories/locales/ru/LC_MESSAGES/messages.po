@@ -76,6 +76,36 @@ msgstr[0] "{n} день"
 msgstr[1] "{n} дня"
 msgstr[2] "{n} дней"
 
+msgid "trip.places"
+msgid_plural "trip.places"
+msgstr[0] "{n} место"
+msgstr[1] "{n} места"
+msgstr[2] "{n} мест"
+
+msgid "surface.cobbles"
+msgstr "{distance} по брусчатке"
+
+msgid "surface.earth"
+msgstr "{distance} по грунтовке"
+
+msgid "surface.grass"
+msgstr "{distance} по траве"
+
+msgid "surface.gravel"
+msgstr "{distance} по гравию"
+
+msgid "surface.sand"
+msgstr "{distance} по песку"
+
+msgid "figure.average_speed"
+msgstr "в среднем {speed}"
+
+msgid "figure.top_speed"
+msgstr "максимум {speed}"
+
+msgid "figure.highest"
+msgstr "высшая точка {height}"
+
 msgid "holiday.new_year"
 msgstr "Новый год"
 

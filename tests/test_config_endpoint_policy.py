@@ -13,6 +13,7 @@ from immich_memories.settings_store import nest_dotted
         "llm.base_url",
         "editorial.preparation.caption_base_url",
         "network.geocoding_url",
+        "network.overpass_url",
         "musicgen.base_url",
         "ace_step.api_url",
         "ace_step.flash_api_url",

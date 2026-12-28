@@ -1,4 +1,4 @@
-"""The settled cut as the dynamic step reads it: its shots, their time, and what moving some frees."""
+"""The settled cut as the dynamic step reads it: its shots, their time, what moving some frees."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS, NOMINAL_STILL_SECONDS
+from immich_memories.analysis.dynamic.units import Passage
 from immich_memories.analysis.film.material import LONGEST_STILL_SECONDS
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
@@ -56,12 +57,16 @@ class CutShot:
     asset_id: str
     seconds: float
     moving: bool = False
+    # It moves, but it is a Live Photo without speech: a group may show its photo, and it may end
+    # earlier to make room for one.
+    can_stand: bool = False
     favourite: bool = False
     # The shots on screen together with this one, itself included; empty for a shot on its own.
     slot: tuple[str, ...] = ()
     # Seconds its join runs over the next shot, which the film gets back when the join goes.
     overlap_after: float = 0.0
-    # When it was taken, on its own clock; None when nobody knows.
+    # When it was taken, on its own clock; None when nobody knows. In a passage, the date of the
+    # place it plays at, so that whatever goes by date fits there.
     taken_at: datetime | None = None
     # Latitude and longitude; None when nobody knows.
     place: tuple[float, float] | None = None
@@ -97,12 +102,18 @@ class SettledCut:
     overlap_of_one_more: float = 0.0
     # Somebody chose `smart`: how the shots join is read from the shots, and nothing is drawn.
     smart_joins: bool = False
+    # Seconds of shots the film was allowed. What the cut left unused is there for passages.
+    allowed_seconds: float = 0.0
+    # What of that was given to the map of a route, on top of the pictures' time.
+    map_seconds: float = 0.0
     seed: int = 0
     beat_seconds: float = 0.0
     # Shots and extra pictures the makers before this one already used.
     taken: frozenset[str] = frozenset()
     # The photos that may move into a group and the extra pictures around them, still free.
     material: GroupMaterial = GroupMaterial()
+    # The stretches about one subject, whose shots already stand together (`passages.arranged`).
+    passages: tuple[Passage, ...] = ()
     # What a shot looks like, read when a maker asks; None when nobody can say.
     look: Callable[[str], ShotLook | None] = field(default=_unseen, compare=False)
     # The video a shot plays, and who is on it; None for a photo and for a Live Photo.
@@ -126,6 +137,11 @@ class SettledCut:
         screens = self.screens()
         return _on_screen(screens) + (screens[-1][-1].overlap_after if screens else 0.0)
 
+    @property
+    def unused_seconds(self) -> float:
+        """What selection was allowed and found no pictures for."""
+        return max(0.0, self.allowed_seconds - self.seconds)
+
     def freed_seconds(self, asset_ids: Collection[str]) -> float:
         """The film time these shots free when they move into one unit.
 
@@ -133,7 +149,7 @@ class SettledCut:
 
         A shared screen counts once, and the joins that go between them are taken off: a film
         with fewer overlaps runs longer. Raises `ValueError` for shots that can't move together:
-        they have to be photos of the cut, in a row, with both halves of a shared screen.
+        they have to be photos of the cut (a Live Photo without speech is one), in a row, with both halves of a shared screen.
         """
         wanted = set(asset_ids)
         moved = [screen for screen in self.screens() if wanted & {s.asset_id for s in screen}]
@@ -143,6 +159,6 @@ class SettledCut:
         first = self.shots.index(shots[0])
         if self.shots[first : first + len(shots)] != tuple(shots):
             raise ValueError("A unit takes shots that aren't in a row")
-        if any(shot.moving for shot in shots):
-            raise ValueError("A video or a playing Live Photo stays a shot of its own")
+        if any(shot.moving and not shot.can_stand for shot in shots):
+            raise ValueError("A video, or a Live Photo with speech, stays a shot of its own")
         return _on_screen(moved) + moved[-1][-1].overlap_after

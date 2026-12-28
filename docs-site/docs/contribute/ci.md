@@ -17,8 +17,8 @@ the build run side by side.
   `if: !cancelled()` so the first failure doesn't hide the rest. Commitlint runs on pull requests
   only. A second job runs the security scans in parallel. Both run on every pull request.
 - **Tests**, beside the quality gates, off the cache setup. The unit suite (Ubuntu on
-  3.11/3.12/3.13; macOS on 3.13 for a pull request, all three on `main` and in a release), each
-  cell in two shards (`make test-cov-xml TEST_SHARD=1/2`), plus `make test-extras`. A shard gets 20
+  3.11/3.12/3.13; macOS on 3.13 for a pull request, all three on `main` and in a release), in
+  three shards on Ubuntu and two on macOS (`make test-cov-xml TEST_SHARD=1/3`), plus `make test-extras`. A shard gets 20
   minutes on Ubuntu and 40 on macOS, whose runners are slower. Neither extras job pulls torch, so
   what runs there is the subset that survives without it; the rest is a local target. A pull
   request also runs, beside them, one job per FFmpeg integration suite its changed source reaches
@@ -38,7 +38,7 @@ cache setup alone, in parallel shards. The launch check is Playwright e2e agains
 two shards per store backend (`make launch-check-ci E2E_SHARD=1/2` on SQLite, and
 `make launch-check-ci-postgres` too when the store, a page, its API, the settings or an e2e
 test changed). The feature tests on the fixture
-library run in eight (`make test-features FEATURE_SHARD=1/8`). The render worker's own suite runs
+library run in nine (`make test-features FEATURE_SHARD=1/9`). The render worker's own suite runs
 as a CI job too. `immich-gate.yml` runs the real-Immich gate on v2, 3.2, v3 and v4, and the feature tests against a
 real Immich on v2 and v3 in two shards each, every job seeding its own Immich; scoped the same way. Its rc leg runs both gates on Immich's newest release candidate, on those pull requests and daily on its own, and never blocks a merge ([the rc leg](./testing.md#the-rc-leg)).
 

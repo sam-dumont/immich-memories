@@ -1,1 +1,1 @@
-"""What every map is made of: the ground from open map data, the ink, the marks and the words."""
+"""What every map is made of, and the maps of a recorded route."""

@@ -1,7 +1,7 @@
 """The look of a film's maps: a paper map the satellite shows through.
 
-The ink of the points and the names is worked out from the ground they stand on, so that it reads
-and still belongs there.
+The ink of the way, the points and the names is worked out from the ground the way crosses, so
+that it reads all along and still belongs there.
 """
 
 from __future__ import annotations
@@ -30,11 +30,22 @@ class Look:
     vivid: float
     # Where the light on the hills comes from, and how high it stands, in degrees.
     sun: tuple[float, float]
+    # How dark a hill's shadow on the land is, and how steeply a tilted map is seen, in degrees.
+    shadow: float
+    pitch: float
 
 
-BLUE = Look(paper=(240, 236, 226), tint=(1.0, 1.0, 1.0), hue=262, vivid=0.13, sun=(300, 30))
+BLUE = Look(
+    paper=(240, 236, 226),
+    tint=(1.0, 1.0, 1.0),
+    hue=262,
+    vivid=0.13,
+    sun=(300, 30),
+    shadow=0.35,
+    pitch=64,
+)
 
-# The contrast at which a mark reads well; past it, being darker gains nothing.
+# The contrast at which a line reads well; past it, being darker gains nothing.
 _ENOUGH = 4.2
 # Words are the darkest of the ink: they stand straight on the land.
 _LETTERS_VIVID = 0.06
@@ -82,7 +93,7 @@ def _rgb(light: float, colour: float, hue: float) -> Colour | None:
 
 
 def ink_on(ground: NDArray[np.uint8], look: Look) -> MapInk:
-    """The look's ink on this ground: the calmest of its hue that
+    """The look's ink on this ground, the pixels the way crosses: the calmest of its hue that
     reads nearly everywhere."""
     pixels = np.asarray(ground, float).reshape(-1, 3)
     best, line = -1.0, (30, 60, 120)
@@ -98,7 +109,7 @@ def ink_on(ground: NDArray[np.uint8], look: Look) -> MapInk:
     red, green, blue = (min(255, round(255 - (255 - part) * 0.6)) for part in look.paper)
     rim = (red, green, blue)
     letters = _rgb(0.25, min(look.vivid, _LETTERS_VIVID), look.hue) or line
-    return MapInk(line, rim, (32, 40, 48), letters, rim)
+    return MapInk(line, rim, rim, line, (32, 40, 48), letters, rim)
 
 
 # The ink before anything is known of the ground.

@@ -28,6 +28,7 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS
+from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -82,6 +83,9 @@ COSTS: Mapping[str, Cost] = {
     OPENING: Cost.HEAVY,
     CROSSING: Cost.CHEAP,
     CARRY_ON: Cost.CHEAP,
+    # Marched over the heights once for every frame.
+    ROUTE_TILTED: Cost.HEAVY,
+    ROUTE_ABOVE: Cost.CHEAP,
 }
 
 

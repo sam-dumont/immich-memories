@@ -11,7 +11,7 @@ from immich_memories.api.models import Asset, AssetType, ExifInfo
 from immich_memories.config import Config
 from immich_memories.config.models.network import (
     GROUND_HEIGHTS_HOST,
-    GROUND_LAND_HOST,
+    GROUND_LAND_HOSTS,
     MAP_TILE_HOST,
     NetworkConfig,
 )
@@ -176,6 +176,11 @@ class TestPreflightNamesTheHosts:
             "server.arcgisonline.com will be contacted for the trip fly-over, "
             "the static map and the moves between places"
         ) in messages
+        assert (
+            "s3.amazonaws.com, esa-worldcover.s3.eu-central-1.amazonaws.com, "
+            "esa-worldcover-s2.s3.eu-central-1.amazonaws.com will be contacted for "
+            "the hills, woods and waters under a film's maps"
+        ) in messages
 
     def test_a_self_hosted_geocoder_is_the_host_named(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -192,6 +197,19 @@ class TestPreflightNamesTheHosts:
             "http://nominatim.lan:8080 will be contacted for district, trip and place names "
             "in the film's language"
         ]
+
+    def test_a_road_server_is_named_only_while_maps_may_use_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from immich_memories.preflight_network import outside_call_checks
+
+        address = "network:\n  overpass_url: http://roads.lan/api/interpreter\n"
+        assert outside_call_checks(_config(tmp_path, monkeypatch, address)) == []
+        rows = outside_call_checks(_config(tmp_path, monkeypatch, address + "  map_tiles: true\n"))
+        assert rows[-1].message == (
+            "http://roads.lan/api/interpreter will be contacted for the surface of the "
+            "roads on a route"
+        )
 
 
 class TestTitleFontsComeFromTheWheel:
@@ -292,7 +310,7 @@ class TestMapTilesAreOptIn:
 class TestTheGroundOfAMapNamesItsHosts:
     """Whoever switches the map tiles on can read, in every place, which hosts that means."""
 
-    HOSTS = (MAP_TILE_HOST, GROUND_HEIGHTS_HOST, GROUND_LAND_HOST)
+    HOSTS = (MAP_TILE_HOST, GROUND_HEIGHTS_HOST, *GROUND_LAND_HOSTS)
 
     @pytest.mark.parametrize(
         "page",
@@ -301,6 +319,8 @@ class TestTheGroundOfAMapNamesItsHosts:
             "docs-site/docs/run/reference/privacy-egress.md",
             "examples/config.example.yaml",
             "deploy/terraform/variables.tf",
+            "docs-site/docs/make/track-files.md",
+            "web/src/lib/TrackFiles.svelte",
         ],
     )
     def test_every_page_names_every_host(self, page: str) -> None:

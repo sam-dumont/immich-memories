@@ -74,6 +74,34 @@ msgid "trip.days"
 msgid_plural "trip.days"
 msgstr[0] "{n}天"
 
+msgid "trip.places"
+msgid_plural "trip.places"
+msgstr[0] "{n}个地方"
+
+msgid "surface.cobbles"
+msgstr "石板路 {distance}"
+
+msgid "surface.earth"
+msgstr "土路 {distance}"
+
+msgid "surface.grass"
+msgstr "草地 {distance}"
+
+msgid "surface.gravel"
+msgstr "砾石路 {distance}"
+
+msgid "surface.sand"
+msgstr "沙路 {distance}"
+
+msgid "figure.average_speed"
+msgstr "平均 {speed}"
+
+msgid "figure.top_speed"
+msgstr "最高 {speed}"
+
+msgid "figure.highest"
+msgstr "最高点 {height}"
+
 msgid "holiday.new_year"
 msgstr "元旦"
 

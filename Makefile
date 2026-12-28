@@ -136,10 +136,11 @@ dev-test:
 dev-test-integration:
 	uv sync --extra dev --extra editorial --locked
 
-# The feature tests check the bundled-track fallback, so they need the music extra's tracks.
+# The feature tests check the bundled-track fallback, so they need the music extra's tracks, and
+# the speech detector: a Live Photo nobody listened to stays out of a group.
 .PHONY: dev-test-features
 dev-test-features:
-	uv sync --extra dev --extra music --locked
+	uv sync --extra dev --extra music --extra editorial --locked
 
 # Install every runtime extra `make notices` reads licences from, for the Dependabot
 # notices workflow. A dev-ci install leaves the extras out, and a new version of a

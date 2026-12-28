@@ -124,10 +124,26 @@ def _played_by_the_title(sequence: list[AssemblyClip], first: AssemblyClip) -> f
     return title_borrow(first.duration) if deblurs else 0.0
 
 
+def drawn_in_full(clips: list[AssemblyClip], settings: AssemblySettings) -> list[AssemblyClip]:
+    """The clips with every sketch drawn, now that their lengths are the film's."""
+    sketches = [clip for clip in clips if clip.sketch]
+    if sketches and settings.unit_lengths is not None:
+        settings.unit_lengths.get_ready(sketches)
+    return [_in_full(clip, settings.unit_lengths) if clip.sketch else clip for clip in clips]
+
+
+def _in_full(clip: AssemblyClip, draws: StillLengths | None) -> AssemblyClip:
+    drawn = draws(clip) if draws is not None else None
+    if drawn is None:
+        logger.warning("A route map could not be drawn moving; it stands still in the film")
+        return clip
+    return replace(drawn, outgoing_transition=clip.outgoing_transition)
+
+
 def drawn_at_length(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) -> AssemblyClip:
     """A still, a shared slot or a unit whose length changed, drawn again at it; the old one if
     it can't be."""
-    if new is old or not (new.is_photo or new.cells or new.moments is not None):
+    if new is old or new.sketch or not (new.is_photo or new.cells or new.moments is not None):
         return new
     drawn = stills(new)
     if drawn is None:

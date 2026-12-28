@@ -1,33 +1,36 @@
 """The look photos take in a film with effects: the screen filled wherever nobody pays for it.
 
-One cost decides what a photo keeps. Each crop loses parts of people, and screen to the bands it
-leaves; the crop that loses least is the one shown.
+One cost decides what a photo keeps, for every photo. A crop pays for the bands it leaves on the
+screen, and for what it leaves out of the photo; the crop that pays least is the one shown.
 
-* A person is their head and shoulders, for the crop and for the move over it, and counts most in
-  the middle: half a head costs far more than an elbow.
-* A person counts by its size next to the largest one in the photo, and by how much of the film
-  its person is in (`PictureFaces.weight`): a passer-by far behind neither forbids a crop nor
-  bends one, a grandparent on one single photo is as large as anybody, and a baby stays next to
-  a grown-up's face near the lens.
-* An important face is never cut to fill the screen: when they don't all fit, there are bands.
+* No face is ever cut or left out of somebody who counts: by the size next to the largest one in
+  the photo, or by how much of the film its person is in (`PictureFaces.weight`). A passer-by far
+  behind counts for nothing.
+* A person is their head and shoulders, with all they reach and what they ride where that is known.
+* The surroundings count where there is something to see, so a wall or a sky is cheap to lose
+  (`photos.surroundings`). A little less of them costs next to nothing, most of them a lot.
 * Any band costs something, since thin ones look like a mistake, and wide ones cost more. They
-  show the photo's own background made light. With nobody in it, a photo is cropped at its centre.
+  show the photo's own background made light.
 * The move goes between this crop and a closer frame of it that still holds whoever the crop is
   for: them with what they ride or sit on where that is known, else heads and shoulders.
 
-A picture may be enlarged a little, by a quarter at most. One that needs more is shown whole.
+A picture is enlarged by a quarter at most, so one with few pixels keeps wider bands.
 """
 
 from __future__ import annotations
 
 import math
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
 
-from immich_memories.analysis.facts.framing_target import PictureFaces, faces_extent
+from immich_memories.analysis.facts.framing_target import (
+    PictureFaces,
+    Surroundings,
+    faces_extent,
+)
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.photos.ken_burns_moves import FilmSubject, pan_for_centre, planned_move
 from immich_memories.photos.photo_looks import CropWindow, StillFraming
@@ -35,22 +38,20 @@ from immich_memories.photos.renderer import EASINGS, KenBurnsParams
 
 __all__ = ["filled_framing"]
 
-# What a crop pays to lose somebody as large as the photo's largest face, and so on down.
-_SOMEBODY = 1.5
-# Where the crop goes once its size is known: what losing part of the main person's outline costs,
-# and half of somebody clearly less important, who is better in or out than cut by the edge.
-_IN_ONE_PIECE = 1.5
-_BEHIND, _HALF_IN = 0.5, 0.3
+# What a crop pays against a screen made of bands only, which costs 1: for leaving any band at all,
+# and for somebody as large as the photo's largest face.
+_ANY_BAND, _SOMEBODY = 0.15, 0.9
+# For everything there is to see around them, and how much dearer it gets the more of it is gone:
+# squared, half of it costs a quarter.
+_SURROUNDINGS, _DEARER = 0.8, 2
 _NEVER = 1e3
-# How much more a crop with bands may show to keep the main person in one piece.
-_WIDER = 1.25
+# A person less important than this part of the most important one asks for nothing.
+_COUNTS = 0.2
 # A face box ends at the cheeks. Head, shoulders and elbows are five of them across. Close up they
 # are half a screen, so that two people side by side still fill one.
 _ACROSS, _OF_A_SCREEN = 5.0, 0.5
-# Leaving any band, and a screen made of bands only. Set on two libraries' photos, looked at.
-_ANY_BAND, _ALL_BANDS = 0.2, 0.4
 # Between two crops as good, the one nearer the middle of the heads.
-_OFF_CENTRE = 0.02
+_OFF_CENTRE = 0.001
 # Up and down, heads sit a little above the middle of the crop.
 _HEADROOM = 0.08
 _SHAPES, _PLACES = 45, 121
@@ -76,7 +77,7 @@ class _Picture:
     canvas: tuple[int, int]
     faces: tuple[FaceBox, ...]
     weights: tuple[float, ...]
-    subject_ids: frozenset[str]
+    surroundings: Surroundings
 
     @property
     def main(self) -> tuple[FaceBox, ...]:
@@ -93,34 +94,25 @@ class _Picture:
         """The crop that costs least, and whether it fills the screen."""
         across = self.shape >= 1
         filling = min(self.shape, 1 / self.shape)
+        side = 0 if across else 1
+        enough = self.canvas[side] / self.size[side] * _IN_PLACE_WHOLE / _ENLARGED
         people = [
             _Person((f.x1, f.x2) if across else (f.y1, f.y2), weight, _along(f.outline, across))
             for f, weight in zip(self.faces, self.weights, strict=True)
+            if weight > 0
         ]
-
-        def cheapest(
-            shares: Iterable[float], first: tuple[float, float] | None = None
-        ) -> tuple[float, float]:
-            best = (math.inf, 0.0, 1.0)
-            for share in shares:
-                starts = np.linspace(0.0, 1.0 - share, _PLACES)
-                cost = _cost(people, starts, share, filling, across=across, first=first)
-                at = int(np.argmin(cost))
-                if cost[at] < best[0] - _EPS:
-                    best = float(cost[at]), float(starts[at]), share
-            return best[1:]
-
-        # The heads alone say how much to show, then what's around the main one says where. With
-        # bodies and bicycles in the first question, half the photos would shrink to fit them.
-        first = cheapest(np.linspace(filling, 1.0, _SHAPES))
-        share = first[1]
-        fills = share <= filling + _EPS
-        wider = [share] if fills else np.linspace(share, min(1.0, share * _WIDER), _SHAPES)
-        start, share = cheapest(wider, first)
+        around = self.surroundings[side]
+        cost, start, share = math.inf, 0.0, 1.0
+        for shown in np.linspace(min(1.0, max(filling, enough)), 1.0, _SHAPES):
+            starts = np.linspace(0.0, 1.0 - shown, _PLACES)
+            costs = _cost(people, around, starts, shown, filling, across=across)
+            at = int(np.argmin(costs))
+            if costs[at] < cost - _EPS:
+                cost, start, share = float(costs[at]), float(starts[at]), float(shown)
         window = (
             CropWindow(start, 0.0, share, 1.0) if across else CropWindow(0.0, start, 1.0, share)
         )
-        return window, fills
+        return window, share <= filling + _EPS
 
     def enlarged(self, window: CropWindow, closest: float) -> bool:
         """Whether the closest frame of a move over this crop enlarges the picture too much."""
@@ -142,17 +134,22 @@ def filled_framing(
     """What a still of ``picture`` pixels keeps under this look, and the move over it."""
     seen_faces = tuple(face for face in faces.faces if face.area > 0)
     weights = tuple(_counted(faces.weight(face)) for face in seen_faces)
-    still = _Picture(seed_key, picture, canvas, seen_faces, weights, faces.subject_ids)
+    still = _Picture(seed_key, picture, canvas, seen_faces, weights, faces.surroundings)
     window, fills = still.best_crop()
     if fills:
         params = _move(still, window, film, fps=fps, duration=duration)
         if not still.enlarged(window, max(params.zoom_start, params.zoom_end)):
             return StillFraming(window, params, fills=True)
-    kept = None if fills or still.enlarged(window, _IN_PLACE_WHOLE) else window
+    kept = None if still.enlarged(window, _IN_PLACE_WHOLE) else window
     # Every curve of the app's moves from the first frame to the last; which one is the photo's own.
     curve = random.Random(f"{seed_key}|easing").choice(EASINGS)
     base = KenBurnsParams(1.0, _IN_PLACE_WHOLE, _CENTRE, _CENTRE, fps, duration, curve)
-    return StillFraming(kept, _around(still, kept or _WHOLE, base), short_of_pixels=fills)
+    return StillFraming(
+        kept,
+        _around(still, kept or _WHOLE, base),
+        short_of_pixels=kept is None,
+        fills=fills and kept is not None,
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,56 +170,41 @@ def _along(
     return (box[0], box[2]) if across else (box[1], box[3])
 
 
-def _shown(start: np.ndarray, share: float, filling: float) -> tuple[np.ndarray, float]:
-    """What is in view all the time: the small zoom of a crop with bands shows a little less of it.
-    One that fills the screen has its own move checked."""
-    if share <= filling + _EPS:
-        return start, share
-    closest = share / _IN_PLACE_WHOLE
-    return start + (share - closest) / 2, closest
-
-
 def _cost(
     people: Sequence[_Person],
+    around: Sequence[float],
     starts: np.ndarray,
     share: float,
     filling: float,
     *,
     across: bool,
-    first: tuple[float, float] | None,
 ) -> np.ndarray:
-    """What crops of ``share`` that start at ``starts`` lose, ``filling`` being a full screen.
-
-    ``first`` is the crop the heads alone ask for, once it is known and only has to be placed.
-    """
+    """What crops of ``share`` that start at ``starts`` pay, ``filling`` being a full screen."""
     aim = _weighted_middle([(person.head, person.weight) for person in people], 0.5)
     if people and not across:
         aim += _HEADROOM * share
-    cost = _OFF_CENTRE * np.abs(starts + share / 2 - aim)
-    edges, closest = _shown(starts, share, filling)
+    cost = _OFF_CENTRE * np.abs(starts + share / 2 - aim) + 1 - filling / share
     if share > filling + _EPS:
-        cost = cost + _ANY_BAND + _ALL_BANDS * (1 - filling / share)
+        cost = cost + _ANY_BAND
+    cost = cost + _SURROUNDINGS * _surroundings_lost(around, starts, share) ** _DEARER
     for person in people:
-        lost = _somebody_lost(person.head, edges, closest, filling)
-        cost = cost + person.weight * _SOMEBODY * lost
-        if first is None:
-            if person.weight >= _BEHIND:
-                # No band costs as much as a part of an important face. WHY the crop itself and not
-                # its small zoom: that one goes towards the heads and keeps them.
-                cost = cost + _NEVER * _part_outside(person.head, starts, share)
-            continue
+        low, high = person.head
+        reach, middle = _shoulders(low, high, filling), (low + high) / 2
+        # What the photo itself cuts off was never there to lose.
+        lost = _part_outside((max(0.0, middle - reach), min(1.0, middle + reach)), starts, share)
         if person.reach is not None:
-            cost = cost + _IN_ONE_PIECE * _part_outside(person.reach, edges, closest)
-        if person.weight < _BEHIND:
-            cost = cost + _HALF_IN * 4 * lost * (1 - lost)
-        else:
-            # Placed by the heads alone, this much of the face was gone. No outline and nobody
-            # behind is worth more of it.
-            gone = _part_outside(person.head, *_shown(np.asarray(first[0]), first[1], filling))
-            cost = cost + _NEVER * np.maximum(
-                0.0, _part_outside(person.head, edges, closest) - gone
-            )
+            lost = lost + _part_outside(person.reach, starts, share)
+        cost = cost + _SOMEBODY * person.weight * lost
+        cost = cost + _NEVER * _part_outside(person.head, starts, share)
     return cost
+
+
+def _surroundings_lost(around: Sequence[float], starts: np.ndarray, share: float) -> np.ndarray:
+    """The part of what there is to see that is past the edges of start..start + share."""
+    before = np.concatenate([[0.0], np.cumsum(around)])
+    places = np.linspace(0.0, 1.0, len(before))
+    kept = np.interp(starts + share, places, before) - np.interp(starts, places, before)
+    return np.clip(1 - kept / before[-1], 0.0, 1.0)
 
 
 def _counted(weight: float) -> float:
@@ -231,7 +213,7 @@ def _counted(weight: float) -> float:
     WHY not the weight itself: three riders far behind, not worth a band each, added up to one
     and made the rider in front small.
     """
-    return max(0.0, weight - _ANY_BAND) / (1 - _ANY_BAND)
+    return max(0.0, weight - _COUNTS) / (1 - _COUNTS)
 
 
 def _weighted_middle(heads: Sequence[tuple[tuple[float, float], float]], nobody: float) -> float:
@@ -244,26 +226,6 @@ def _weighted_middle(heads: Sequence[tuple[tuple[float, float], float]], nobody:
 def _shoulders(low: float, high: float, screen: float) -> float:
     """How far head and shoulders reach to each side of the middle of a head."""
     return max(high - low, min((high - low) * _ACROSS, screen * _OF_A_SCREEN)) / 2
-
-
-def _somebody_lost(
-    head: tuple[float, float], start: np.ndarray, share: float, screen: float
-) -> np.ndarray:
-    """The part of somebody's head and shoulders that is past the edges of start..start + share,
-    where a full screen shows ``screen`` of the photo."""
-    low, high = head
-    reach = _shoulders(low, high, screen)
-    middle = (low + high) / 2
-    # What the photo itself cuts off was never there to lose, and makes the rest no dearer.
-    left, right = max(0.0, middle - reach), min(1.0, middle + reach)
-
-    def up_to(place: np.ndarray | float) -> np.ndarray:
-        """How much of them is left of a place: most at the head, less and less to the sides."""
-        aside = np.clip((place - middle) / reach, -1.0, 1.0)
-        return 0.5 + aside - 0.5 * aside * np.abs(aside)
-
-    kept = up_to(np.clip(start + share, left, right)) - up_to(np.clip(start, left, right))
-    return up_to(right) - up_to(left) - kept
 
 
 def _part_outside(span: tuple[float, float], start: np.ndarray, share: float) -> np.ndarray:

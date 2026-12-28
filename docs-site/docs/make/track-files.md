@@ -10,9 +10,9 @@ GPX, TCX or FIT files, in a folder on its own data volume, and also reads the fo
 distance and duration.
 
 Every film looks for its own recordings by itself: you never pick a file.
-[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. The
-picture doesn't change: maps are drawn from the places of your pictures, see
-[titles, maps and music](./titles-maps-music.md).
+[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. A film
+about one day out also [shows the way on a map](#the-route-in-a-film), and a trip shows it
+[on the maps it has anyway](#the-maps-of-a-trip).
 
 ## Add files
 
@@ -165,9 +165,152 @@ Track files: 4 from this period, 1 matched to the film (left out: 2 few pictures
 ```
 
 `tracks.private.json`, in the folder of the cut, remembers the files and minutes used and which
-pictures belong where, those outside the film included. It has no positions. A route is kept from
-start to finish, your front door included. For a film meant for people who shouldn't see that, use
-privacy mode: it draws no route.
+pictures belong where, those outside the film included. The only positions in it are those of the
+towns and villages on the way. A route is kept from start to finish, your front door included. For a
+film meant for people who shouldn't see that, use privacy mode: it draws no route.
+
+## The route in a film
+
+A film about one outing, a race day or a long ride, shows its whole route between two of its photos.
+The marker rides from the start of the day to its finish while the camera pulls back, and the whole
+route stands still for a few seconds with the day's figures. Then the next photo opens from the place
+on it where it was taken. The film keeps its photos and their order, and ends on the last one.
+
+This happens in a film of a special day, or of an album whose pictures come from one or two days in
+a row. The map stands late in the film, just before the first photo taken in the last 600 metres. A
+film without one has it before the last photo of the outing. A photo the app can't place for sure has no map beside it.
+
+The map takes 11 seconds on top of the film's length: three minutes in all at most, and no more than
+a quarter of the film. [One in between](#the-surface-of-the-way) takes 8.5 more. A film whose length you set gets it only in time its photos left free.
+
+The map needs `effects.enabled` and [`network.map_tiles`](#the-ground-under-it), which are both off by
+default. A [render worker](../better/gpu-render.md) can't draw it yet. On a machine without a graphics
+chip, or with `effects.heavy: false`, the map is seen from straight above. In privacy mode there is
+none.
+
+### The maps of a trip
+
+A trip film opens on a map and flies from place to place
+([maps](./titles-maps-music.md#the-map-fly-over)). When you recorded the trip, those maps draw
+the way you really took, as a line that grows while the camera travels:
+
+- **The opening** shows everything that was recorded. On a journey from place to place the camera
+  comes to rest on all of it. On a holiday with a few outings it rests on the first place, as always.
+- **A move** shows the way between the last photo of one place and the first of the next. It stays
+  as it was when the recording isn't the move itself, such as a walk before you took the train.
+
+Where nothing was recorded the line is open. The maps last as long as before, and a trip without a
+recording looks the same as ever. The line needs `effects.enabled` and `network.map_tiles`, and
+`title_screens.animated_background`: still map views have no line. A film
+in privacy mode, or one drawn by a [render worker](../better/gpu-render.md), has none. No new host is
+asked for anything: the line is drawn on your server.
+
+### The figures on it
+
+The line is drawn as the marker moves, and one figure goes with it. Once the whole route stands
+still, the map says up to three: the distance, and the two that say the most about that outing.
+
+| Outing | With the marker | At the end, besides the distance |
+|---|---|---|
+| Ride | speed | average speed, top speed, climb |
+| Run | pace | pace per kilometre, time, climb |
+| Walk or hike | height, or distance on flat ground | climb, highest point |
+| Ski | speed | top speed, climb, descent |
+| Anything else | distance | nothing |
+
+What kind of outing it was comes from the file. If the file doesn't say, only a walk is recognised,
+by its speed.
+
+The device's own totals go first. Without them the app measures the distance twice, in two ways, and
+shows it in whole kilometres when they agree. A figure in doubt is left out, so a recording with
+holes or without heights shows fewer of them. A walk never shows a time: a slow climb looks like a
+stop.
+
+### The towns and villages on it
+
+The map names the places the film's photos of that outing were taken in. Each name stands where the
+town or village is, on the line or beside it, and comes up when the marker is closest. The app asks
+your own Immich server for the spot, by name, while it makes the film, and keeps the answer with
+it. Nothing else is asked.
+
+A place has no name on the map when Immich doesn't know it or doesn't answer, when two places share
+the name and the photos don't settle which one it is, when it lies outside the picture, or when
+there is no room for it. A name never covers the line, another name or the figures.
+
+### The ground under it
+
+A film only has the map of a route with `network.map_tiles` on. Without it the film plays as it
+would without a recording, and nothing leaves your server. For the ground the app fetches the parts
+of four public data sets that the camera sees:
+
+| Host | What it has |
+|---|---|
+| `server.arcgisonline.com` (Esri World Imagery) | the satellite picture the paper takes its detail from |
+| `s3.amazonaws.com` (Terrain Tiles) | heights |
+| `esa-worldcover.s3.eu-central-1.amazonaws.com` | forest, fields, water, towns |
+| `esa-worldcover-s2.s3.eu-central-1.amazonaws.com` | light and dark of the ground from satellite pictures |
+
+The requests name whole map tiles, so they tell the area of the route and never a position. A long
+ride can take more than 100 MB the first time. The tiles stay in the `route-ground` folder of the
+app's cache, which holds 1 GB at most and drops the oldest first. The ground of all of a film's maps
+is fetched before the first one is drawn, in a minute at most. Without the satellite picture the ground
+is only softer. If anything else is missing, the film goes without its route maps, their seconds are gone
+from it, and the log says so. After a host failed, it isn't asked again for an hour.
+
+### The surface of the way
+
+The map can mark the part of the route that was on an unusual surface, and tell how long it was:
+"31 km of cobbles" beside the climb. Where much of it lies between two photos, a film with time left
+gets another map there. It goes along with the marker, stands still for two and a half seconds, and
+tells only that: "13 km of cobbles". The same surface gets one such map in a film. OpenStreetMap knows the surface of many roads and paths. The
+app reads it through a server that speaks Overpass, OpenStreetMap's query language, and that you
+choose:
+
+```yaml
+network:
+  map_tiles: true
+  overpass_url: http://overpass.lan/api/interpreter
+```
+
+It is off until you name a server. The public ones are shared by everybody, and their
+[usage policy](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) asks apps to run
+their own. The wiki explains
+[how to install one](https://wiki.openstreetmap.org/wiki/Overpass_API/Installation).
+
+The app asks about one route per film, the longest outing its pictures are from: once for the surface
+of its roads, and once more when the map is close enough to print the streets, parks and railways of a
+town. A request names the squares of a tenth of a degree the route passes,
+about 11 km from south to north. The server also sees your internet address and the time. It never
+gets the route, its times, your photos or names. The answers stay in the `route-ground` folder, so the
+server isn't asked the same thing twice. If it fails or needs more than 30 seconds, the map goes
+without, and the server isn't asked again for an hour. A route that passes more than 80 squares
+isn't looked up. The log says so each time.
+
+What is shown is what is rare and went on for a while: the rarer a surface is on the roads of the
+world, the less time on it is needed. On a ride or a run only the time you move counts, not a stop.
+Tarmac never counts. A few minutes of cobbles don't, an hour does, and gravel
+takes a few hours. A stretch counts from 300 metres, when at least 85% of it lies on such a road.
+The app has words for cobbles, gravel, earth, sand and grass. A word covers every kind of it that
+OpenStreetMap knows, such as compacted, fine and round gravel. On any other surface it says nothing.
+OpenStreetMap doesn't know the surface of every road, so the real length can be longer.
+
+### Credits
+
+A map names its sources at the bottom of the frame.
+
+- Land cover and satellite pictures: © ESA WorldCover project 2021 / Contains modified Copernicus
+  Sentinel data (2021) processed by ESA WorldCover consortium, under CC BY 4.0,
+  [doi.org/10.5281/zenodo.7254221](https://doi.org/10.5281/zenodo.7254221).
+- Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), made from ArcticDEM
+  (DigitalGlobe, Inc., funded under National Science Foundation awards 1043681, 1559691 and
+  1542736); © Commonwealth of Australia (Geoscience Australia) 2017; © offene Daten Österreichs,
+  Digitales Geländemodell (DGM) Österreich; Canadian data under the Open Government Licence, Canada;
+  EU-DEM, produced using Copernicus data and information funded by the European Union; ETOPO1, U.S.
+  National Oceanic and Atmospheric Administration; INEGI, Continental relief, 2016; Land Information
+  New Zealand, Crown copyright 2011; © Kartverket; © Environment Agency copyright and/or database
+  right 2015; and 3DEP, GMTED2010 and SRTM, courtesy of the U.S. Geological Survey.
+- The surface of roads, and the streets of a town: © OpenStreetMap contributors, under the
+  [Open Database License](https://www.openstreetmap.org/copyright).
 
 ## Delete a file
 
@@ -190,7 +333,9 @@ therefore contains your routes, front door included: keep it as private as the f
 file removes all of this from the store.
 
 To tell your cameras from somebody else's, the app asks your Immich server which days a camera was
-used on. Nothing leaves your server.
+used on. Nobody else gets your files or positions. A film that shows the map of a route asks public hosts for
+[the map tiles of that area](#the-ground-under-it). If you name a server for
+[the surface of the way](#the-surface-of-the-way), that one learns the area too.
 
 Logs and [diagnostic reports](./cli/report.md) contain no file names and no positions. The page and
 the `tracks` command do show file names; demo mode blurs them.

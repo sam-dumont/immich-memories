@@ -60,6 +60,20 @@ def holds_a_group(canvas: tuple[int, int], memory: int | None) -> bool:
     return memory is None or memory >= needed
 
 
+# What a view of a map in progress takes, a pixel: a second one took up to 300 MB more in 1080p. And
+# the share of the memory all of them may take. More than a few wait for the thread that has the tiles.
+_MAP_VIEW_PER_PIXEL = 120
+_MAPS_SHARE, _MOST_MAP_VIEWS = 8, 4
+
+
+def map_views_at_once(size: tuple[int, int], memory: int | None, *, cpus: int) -> int:
+    """How many views of a flight over a map are printed side by side."""
+    most = max(1, min(cpus, _MOST_MAP_VIEWS))
+    if memory is None:
+        return most
+    return max(1, min(most, memory // _MAPS_SHARE // (size[0] * size[1] * _MAP_VIEW_PER_PIXEL)))
+
+
 def _cgroup_limit(root: Path) -> int | None:
     # cgroup v2, then v1. "max" (v2) and v1's near-2**63 sentinel both mean no limit;
     # the sentinel is dropped by the comparison with physical RAM.

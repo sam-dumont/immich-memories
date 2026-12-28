@@ -98,7 +98,9 @@ def _film(
     engine = AssemblyEngine(settings, prober, ClipEncoder(settings, prober))
     clips = [
         # A photo, 2.9 s: its cut moves onto the beat at 3.0 s.
-        AssemblyClip(_shot(tmp_path / "red.mp4", "red"), lengths[0], is_photo=True),
+        AssemblyClip(
+            _shot(tmp_path / "red.mp4", "red", max(4.0, lengths[0])), lengths[0], is_photo=True
+        ),
         # A video with footage past its window: its cut grows onto the beat at 6.0 s.
         AssemblyClip(_shot(tmp_path / "green.mp4", "green"), lengths[1], tail_reach=0.15),
         AssemblyClip(_shot(tmp_path / "blue.mp4", "blue"), lengths[2], is_photo=True),
@@ -171,3 +173,26 @@ def test_cuts_land_on_the_clicks_of_a_metronome_that_does_not_start_at_zero(
     assert len(cuts) == 2
     for cut in cuts:
         assert min(abs(cut - click) for click in clicks) <= 1 / FPS
+
+
+def test_cuts_past_the_end_of_a_chosen_song_still_land_on_its_beat(tmp_path: Path) -> None:
+    """The song is 10.3 s, no whole number of beats, and both cuts come after its end."""
+    from immich_memories.audio.beat_grid import music_beats
+    from immich_memories.config.loader import Config
+    from immich_memories.generate_music import resolve_music
+
+    clicks = _metronome(tmp_path / "metronome.wav", 117.2, first=0.137, seconds=10.3)
+    song = resolve_music(
+        Config(), tmp_path / "metronome.wav", False, [], tmp_path / "run", None,
+        transition_overlap=0.0, video_duration=18.4,
+    ).path  # fmt: skip
+    assert song is not None
+    beats, period = music_beats(song)
+
+    film = _film(tmp_path, beats, period, _Redraw(tmp_path), lengths=(12.4, 3.0, 3.0))
+
+    cuts = [frame / FPS for frame in _cut_frames(film)]
+    assert len(cuts) == 2 and cuts[0] > clicks[-1] + 1
+    for cut in cuts:
+        steps = (cut - clicks[0]) / (60 / 117.2)
+        assert abs(steps - round(steps)) * (60 / 117.2) <= 1.5 / FPS

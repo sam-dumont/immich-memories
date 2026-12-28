@@ -416,7 +416,7 @@ def test_a_household_clip_immich_keeps_no_playback_for_is_dropped_and_the_run_go
     than an `ImmichAPIError`; it used to become `AccountReadFailed` and end the run.
     """
     from immich_memories.analysis.clips.clip_facts import ClipWindowFacts
-    from immich_memories.analysis.clips.video_windows import place_windows
+    from immich_memories.analysis.clips.window_placing import place_windows
     from tests.annotation_rows import annotation_store
 
     immich.hold(PRIMARY_KEY, _asset("own-video", "user-primary", bytes_of="park"))

@@ -10,9 +10,11 @@ import math
 import subprocess
 from pathlib import Path
 
-from immich_memories.audio.mixer import final_mix_safety_filter
-from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
+from immich_memories.audio.film_sound_encode import put_sound_on_film
+from immich_memories.audio.mixer import final_mix_safety_filter, get_video_duration
+from immich_memories.delivery_timestamp import carry_capture_instant
 from immich_memories.processing.assembly_config import AssemblySettings
+from immich_memories.processing.ffmpeg_runner import audio_file_source
 
 logger = logging.getLogger(__name__)
 
@@ -146,40 +148,14 @@ class AudioMixerService:
 
         # This fallback only runs when the stem mixers already failed, so its
         # amix had no limiter at all before the AAC encode (#1973 review).
-        filter_complex = (
-            f"[1:a]volume={music_vol}[music];"
-            "[0:a][music]amix=inputs=2:duration=first,"
-            f"{final_mix_safety_filter()}[aout]"
+        graph = (
+            f"{audio_file_source(self.settings.music_path)},volume={music_vol}[music];"
+            f"[0:a][music]amix=inputs=2:duration=first,{final_mix_safety_filter()}"
         )
-
-        cmd = [
-            "ffmpeg",
-            "-y",
-            "-i",
-            str(video_path),
-            "-i",
-            str(self.settings.music_path),
-            "-filter_complex",
-            filter_complex,
-            "-map",
-            "0:v",
-            "-map",
-            "[aout]",
-            "-c:v",
-            "copy",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "192k",
-            *CARRY_CONTAINER_METADATA,
-            "-shortest",
-            str(temp_output),
-        ]
-
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
-
-        if result.returncode != 0:
-            logger.warning(f"Failed to add music: {result.stderr}")
+        try:
+            put_sound_on_film(video_path, graph, temp_output, get_video_duration(video_path))
+        except (OSError, ValueError, subprocess.SubprocessError) as failed:
+            logger.warning("Failed to add music: %s", getattr(failed, "stderr", None) or failed)
             return video_path
         carry_capture_instant(video_path, temp_output)
 

@@ -266,7 +266,7 @@ variable "network_geocoding" {
 }
 
 variable "network_map_tiles" {
-  description = "Draw the maps of a trip, from server.arcgisonline.com, s3.amazonaws.com and esa-worldcover.s3.eu-central-1.amazonaws.com"
+  description = "Draw the maps of a trip and of a recorded route, from server.arcgisonline.com, s3.amazonaws.com, esa-worldcover.s3.eu-central-1.amazonaws.com and esa-worldcover-s2.s3.eu-central-1.amazonaws.com"
   type        = bool
   default     = false
 }

@@ -1,0 +1,186 @@
+"""The roads around a route by their surface, from OpenStreetMap through a server the owner chose.
+
+No server is asked unless its address is in the settings. The request names whole squares of a
+tenth of a degree, never the route. One request covers a day's route, its answer is kept with the
+ground, and a server that fails isn't asked again for an hour. Without an answer the map says
+nothing of the surface, and the film goes on.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import time
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, TypeVar
+
+import httpx
+import numpy as np
+
+from immich_memories.http_deadline import answer_by
+from immich_memories.route_map.failures import failed_lately, remember_failure
+from immich_memories.route_map.surfaces import WORDS
+from immich_memories.tracks.line import Floats, Line
+
+__all__ = ["CREDIT", "Road", "answer_kept", "boxes", "roads_around", "squares_of"]
+
+_Got = TypeVar("_Got")
+
+logger = logging.getLogger(__name__)
+
+CREDIT = "© OpenStreetMap contributors"
+_UNSAID = "A route map says nothing of the surface: %s"
+
+_SQUARES_A_DEGREE = 10
+# A route over more squares than this asks too much of a server that others use.
+_MOST_SQUARES = 80
+_SERVER_S, _WAIT_S = 25, 30.0
+_LARGEST_ANSWER = 32_000_000
+
+
+@dataclass(frozen=True)
+class Road:
+    """A road of one surface, as OpenStreetMap names it, and its corners."""
+
+    surface: str
+    latitudes: Floats = field(repr=False)
+    longitudes: Floats = field(repr=False)
+
+
+class _NoAnswer(Exception):
+    """The server can't say. It never says where."""
+
+
+def roads_around(
+    address: str, line: Line, folder: Path, *, client: httpx.Client | None = None
+) -> list[Road]:
+    """The roads of these surfaces near a line, or none where nobody can say."""
+    squares = squares_of(line)
+    if not address:
+        return []
+    if len(squares) > _MOST_SQUARES:
+        logger.warning(_UNSAID, "it goes over too large an area to ask about")
+        return []
+    question = "(" + "".join(f"{_ROADS}{box};" for box in boxes(squares)) + ");"
+    return answer_kept(
+        address, question, folder, lambda found: list(_roads(found)), _UNSAID, client=client
+    )
+
+
+def answer_kept(
+    address: str,
+    question: str,
+    folder: Path,
+    parse: Callable[[Sequence[dict[str, Any]]], list[_Got]],
+    unsaid: str,
+    *,
+    client: httpx.Client | None = None,
+) -> list[_Got]:
+    """What `parse` makes of the server's answer, kept for the next film. Nothing where nobody can
+    say; the log then says `unsaid` and never where."""
+    whole = f"[out:json][timeout:{_SERVER_S}];{question}out tags geom;"
+    name = hashlib.sha256(f"{address}|{whole}".encode()).hexdigest()
+    kept, failed = folder / f"{name}.roads", folder / _failed_name(address)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        content = _kept(kept)
+        if content is None:
+            if failed_lately(failed):
+                logger.warning(unsaid, "the server failed less than an hour ago")
+                return []
+            content = _asked(address, whole, client)
+            got = parse(_elements(content))
+            _keep(kept, content)
+            return got
+        return parse(_elements(content))
+    # The kind of error alone: its message could hold a place.
+    except (_NoAnswer, httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
+        logger.warning(unsaid, type(error).__name__)
+        remember_failure(failed)
+        return []
+
+
+def squares_of(line: Line) -> list[tuple[int, int]]:
+    """The squares the line passes, as whole tenths of a degree from their south-west corner."""
+    south = np.floor(line.latitudes * _SQUARES_A_DEGREE).astype(int)
+    west = np.floor(line.longitudes * _SQUARES_A_DEGREE).astype(int)
+    return sorted(set(zip(south.tolist(), west.tolist(), strict=True)))
+
+
+_ROADS = f'way["highway"]["surface"~"^({"|".join(WORDS)})$"]'
+
+
+def boxes(squares: Sequence[tuple[int, int]]) -> list[str]:
+    """The squares, as the server takes them."""
+    return [
+        f"({_degrees(south)},{_degrees(west)},{_degrees(south + 1)},{_degrees(west + 1)})"
+        for south, west in squares
+    ]
+
+
+def _degrees(square: int) -> str:
+    return f"{square / _SQUARES_A_DEGREE:.1f}"
+
+
+def _asked(address: str, question: str, client: httpx.Client | None) -> bytes:
+    """One request. It is posted, so that the squares stand in no log of addresses."""
+    until = time.monotonic() + _WAIT_S
+    with (
+        client
+        or httpx.Client(headers={"User-Agent": "immich-memories"}, timeout=_WAIT_S) as server,
+        answer_by(until, server, "POST", address, data={"data": question}) as answer,
+    ):
+        answer.raise_for_status()
+        body = bytearray()
+        for part in answer.iter_bytes():
+            body += part
+            if len(body) > _LARGEST_ANSWER:
+                raise _NoAnswer
+    return bytes(body)
+
+
+def _elements(content: bytes) -> list[dict[str, Any]]:
+    answer = json.loads(content)
+    # A server that ran out of time sends what it had, and says so here.
+    if "remark" in answer:
+        raise _NoAnswer
+    return list(answer["elements"])
+
+
+def _roads(elements: Sequence[dict[str, Any]]) -> Iterator[Road]:
+    for way in elements:
+        surface = way.get("tags", {}).get("surface", "")
+        corners = [corner for corner in way.get("geometry", ()) if corner]
+        if surface not in WORDS or len(corners) < 2:
+            continue
+        yield Road(
+            surface,
+            np.array([corner["lat"] for corner in corners], float),
+            np.array([corner["lon"] for corner in corners], float),
+        )
+
+
+def _kept(file: Path) -> bytes | None:
+    try:
+        content = file.read_bytes()
+        os.utime(file)
+        return content
+    except FileNotFoundError:
+        return None
+
+
+def _keep(file: Path, content: bytes) -> None:
+    part = file.with_suffix(f".{os.getpid()}.partial")
+    try:
+        part.write_bytes(content)
+        part.replace(file)
+    except OSError:
+        logger.debug("The roads around a route could not be kept", exc_info=True)
+
+
+def _failed_name(address: str) -> str:
+    return f"{hashlib.sha256(address.encode()).hexdigest()}.failed"

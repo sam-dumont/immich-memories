@@ -12,11 +12,12 @@ import logging
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING, Protocol
 
-import cv2
 import numpy as np
 
 from immich_memories.ending_timing import smooth
 from immich_memories.processing.hdr_utilities import WHITE_10BIT
+from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
+from immich_memories.processing.picture_mix import mix
 from immich_memories.processing.soft_focus import SoftFocus
 from immich_memories.processing.soft_look import BLUR
 
@@ -34,8 +35,11 @@ def blend_crossfade(
     frame_b: np.ndarray,
     alpha: float,
     out: np.ndarray,
+    canvas: Canvas | None = None,
 ) -> None:
     """In-place crossfade blend: alpha=0 → frame_a, alpha=1 → frame_b.
+
+    `canvas` is the film's: the frames of an HDR film mix as they would in an ordinary one.
 
     WHY cv2 rather than numpy: the three-pass numpy version measured 37.5 ms a
     frame at 4K against 3.5 ms here, and its `casting="unsafe"` truncated every
@@ -43,7 +47,7 @@ def blend_crossfade(
     addWeighted also writes straight into `out`, so the second scratch buffer
     the numpy path needed (another 25 MB at 4K) is gone.
     """
-    cv2.addWeighted(frame_a, 1.0 - alpha, frame_b, alpha, 0.0, dst=out)
+    mix(frame_a, frame_b, alpha, out, canvas)
 
 
 class FrameSink(Protocol):
@@ -147,13 +151,13 @@ def _log_short_fade(missing: dict[str, int], said: dict[str, str | None], fade_f
 _Mix = Callable[[np.ndarray, np.ndarray, int, np.ndarray], np.ndarray]
 
 
-def _faded(count: int, straight: bool) -> _Mix:
+def _faded(count: int, straight: bool, canvas: Canvas) -> _Mix:
     """A fade's frames: the two mixed, or one of them whole when the fade is a straight cut."""
 
     def frame(before: np.ndarray, after: np.ndarray, index: int, out: np.ndarray) -> np.ndarray:
         if straight:
             return before if 2 * index < count else after
-        blend_crossfade(before, after, (index + 1) / count, out=out)
+        blend_crossfade(before, after, (index + 1) / count, out, canvas)
         return out
 
     return frame
@@ -199,6 +203,7 @@ class FrameBlender:
         # A dip goes through the film's fade colour, in the film's transfer.
         self._dip_color = dip_color
         self._transfer = transfer
+        self._canvas = Canvas(width, height, JOIN_RATE, semi_planar, transfer)
         self._width = width
         self._height = height
         self._is_hdr = is_hdr
@@ -249,7 +254,8 @@ class FrameBlender:
         """Blend `fade_frames` from two clips and write the result to the sink.
 
         A `straight` one cuts from one to the other in the middle instead."""
-        self._emit_both(active_iter, next_iter, fade_frames, _faded(fade_frames, straight))
+        mixed = _faded(fade_frames, straight, self._canvas)
+        self._emit_both(active_iter, next_iter, fade_frames, mixed)
 
     def emit_join(
         self, active_iter: Iterator[np.ndarray], next_iter: Iterator[np.ndarray], join: PlayedJoin
@@ -329,7 +335,7 @@ class FrameBlender:
                 color = solid_frame(frame, self._dip_color, self._transfer, self._semi_planar)
                 _, self._blend_buf = _match_blend_bufs(frame, self._blend_buf, self._semi_planar)
             alpha = 1.0 - share if rising else share
-            blend_crossfade(frame, color, alpha, out=self._blend_buf)
+            blend_crossfade(frame, color, alpha, self._blend_buf, self._canvas)
             self._write(self._blend_buf)
 
     def _write_soft(
@@ -341,7 +347,7 @@ class FrameBlender:
         self._focus.soften(frame, soft, self._blend_buf)
         arrived = smooth(share / _BLURS_MEET_BY)
         if left_on is not None and left_on.shape == frame.shape and arrived < 1.0:
-            blend_crossfade(left_on, self._blend_buf, arrived, out=self._blend_buf)
+            blend_crossfade(left_on, self._blend_buf, arrived, self._blend_buf, self._canvas)
         self._write(self._blend_buf)
 
     def _write(self, frame: np.ndarray) -> None:

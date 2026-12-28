@@ -70,6 +70,35 @@ msgid_plural "trip.days"
 msgstr[0] "{n} day"
 msgstr[1] "{n} days"
 
+msgid "trip.places"
+msgid_plural "trip.places"
+msgstr[0] "{n} place"
+msgstr[1] "{n} places"
+
+msgid "surface.cobbles"
+msgstr "{distance} of cobbles"
+
+msgid "surface.earth"
+msgstr "{distance} of dirt track"
+
+msgid "surface.grass"
+msgstr "{distance} of grass"
+
+msgid "surface.gravel"
+msgstr "{distance} of gravel"
+
+msgid "surface.sand"
+msgstr "{distance} of sand"
+
+msgid "figure.average_speed"
+msgstr "{speed} on average"
+
+msgid "figure.top_speed"
+msgstr "{speed} top speed"
+
+msgid "figure.highest"
+msgstr "highest point {height}"
+
 msgid "holiday.new_year"
 msgstr "New Year"
 

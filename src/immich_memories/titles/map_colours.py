@@ -1,14 +1,17 @@
 """Every colour on a map: what is drawn on the ground, and the ground itself.
 
-What lies on a map is one set, `MapInk`: points, names and what is around them belong
-together, and whoever draws takes the whole set. A colour for a map is set here and nowhere else.
+What lies on a map is one set, `MapInk`: line, points, names and what is around them
+belong together, and whoever draws takes the whole set. A colour for a map is set here and nowhere else.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 
 __all__ = [
+    "Land",
+    "PLAINS_LAND",
     "MapInk",
     "NO_NAME_GROUND",
     "NO_TILES_GROUND",
@@ -24,11 +27,15 @@ Colour = tuple[int, int, int]
 class MapInk:
     """What is drawn on one map."""
 
-    # The heart of every pin.
+    # The way, the moving point and the heart of every pin.
     line: Colour
-    # The light around it.
+    # The light around them.
     rim: Colour
-    # The soft shadow of the pins on the land.
+    # A stretch of the way that a map points out.
+    marked: Colour
+    # The hint of a way behind a hill.
+    hidden: Colour
+    # The soft shadow of the way and the points on the land.
     shadow: Colour
     letters: Colour
     # Behind the letters.
@@ -40,6 +47,33 @@ NO_TILES_GROUND: Colour = (40, 50, 60)
 NO_NAME_GROUND: Colour = (30, 30, 35)
 # The heart of a pin on the still satellite views.
 SATELLITE_PIN: Colour = (232, 93, 74)
+
+
+@dataclass(frozen=True)
+class Land:
+    """The colours of a painted country: each kind of ground low and high up, as rrggbb, and the
+    air over it."""
+
+    kinds: Mapping[str, tuple[str, str]] = field(repr=False)
+    haze: Colour
+    sky: Colour
+
+
+PLAINS_LAND = Land(
+    kinds={
+        "tree": ("8f9873", "838d6c"),
+        "shrub": ("a9a67c", "a29e77"),
+        "grass": ("bfbe92", "b6b48b"),
+        "crop": ("d6c79f", "cdbd95"),
+        "built": ("cdbfae", "c6b8a7"),
+        "bare": ("cfbd9c", "c5b392"),
+        "snow": ("eef1f3", "f4f6f7"),
+        "water": ("8aa9b0", "8aa9b0"),
+        "wet": ("a7a883", "a7a883"),
+    },
+    haze=(228, 219, 206),
+    sky=(196, 204, 210),
+)
 
 
 def hex_of(colour: Colour) -> str:

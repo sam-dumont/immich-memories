@@ -37,6 +37,7 @@ from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
+from immich_memories.cli.generate_resolution import with_themes_choice
 from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
@@ -50,8 +51,10 @@ from immich_memories.operations.film_storyboard import storyboard_of, title_extr
 from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
 from immich_memories.operations.run_index import run_id_for_attempt
 from immich_memories.progress_text import stage_text
+from immich_memories.route_map.facts import asking_nobody, map_lengths
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.timed import timed
+from immich_memories.tracks.film import outing_for_maps
 from immich_memories.update_check import log_daily_update_notice
 
 logger = logging.getLogger(__name__)
@@ -319,6 +322,7 @@ def run_pipeline_and_generate(
     title_override: str | None = None,
     subtitle_override: str | None = None,
     llm_title: bool | None = None,
+    themes: bool | None = None,
     memory_type: str | None,
     person_names: list[str],
     date_range: DateRange,
@@ -344,6 +348,7 @@ def run_pipeline_and_generate(
     from immich_memories.tracking.report_context import record_assets
 
     record_assets([*assets, *(photo_assets or [])])
+    memory_preset_params = with_themes_choice(config, themes, memory_preset_params)
     log_daily_update_notice(config)
     from immich_memories.analysis.runtime.composition import build_smart_pipeline
     from immich_memories.analysis.runtime.smart_pipeline import PipelineConfig
@@ -383,6 +388,8 @@ def run_pipeline_and_generate(
         print_error("No usable content (no video clips or photos)")
         sys.exit(1)
 
+    config = asking_nobody(config, privacy_mode=privacy_mode)
+    outing = outing_for_maps((*clips, *source_photos), config, privacy_mode=privacy_mode)
     duration_decision, stand_ins = sized_film(
         duration,
         requested_source=duration_source,
@@ -395,6 +402,7 @@ def run_pipeline_and_generate(
         windows=date_ranges,
         accept_any_provenance=accept_any_provenance,
         checks=partial(copy_checks, client, config),
+        maps=map_lengths(outing, config),
     )
     duration = duration_decision.seconds
     print_info(duration_decision.sentence())

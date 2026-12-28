@@ -314,8 +314,8 @@ def test_the_script_writes_github_outputs_for_a_push(tmp_path):
     matrix = json.loads(written.pop("unit_matrix"))
     assert written.pop("integration_suites") == "[]"  # main checks the floor, not a diff
     assert written == EVERYTHING
-    # Every Python/OS cell, three Ubuntu and three macOS, in two shards each.
-    assert len(matrix["include"]) == 6 * 2
+    # Every Python/OS cell, three Ubuntu in three shards and three macOS in two.
+    assert len(matrix["include"]) == 3 * 3 + 3 * 2
     assert result.stdout.splitlines() == sink.read_text().splitlines()
 
 
@@ -529,11 +529,14 @@ def test_every_unit_cell_runs_each_of_its_shards_once(ci_scope, paths, event, ce
 
 
 @pytest.mark.parametrize("event", ["pull_request", "push", "workflow_call", "schedule"])
-def test_every_unit_cell_runs_in_two_shards_whatever_started_the_run(ci_scope, event):
-    # A whole suite on one macOS runner ran past the job's 40 minutes on main (2026-12-27).
+def test_every_unit_cell_runs_in_shards_whatever_started_the_run(ci_scope, event):
+    # A whole suite on one macOS runner ran past the job's 40 minutes on main (2026-12-27), and
+    # half of one on Ubuntu past its 20 (2026-12-28).
     python = ci_scope.scope(["src/immich_memories/cli/__init__.py"], event=event)
 
-    assert {len(legs) for legs in _cells(ci_scope.unit_matrix(python, event)).values()} == {2}
+    cells = _cells(ci_scope.unit_matrix(python, event))
+    shards = {(leg["os"], len(legs)) for legs in cells.values() for leg in legs}
+    assert shards == {("ubuntu-24.04", 3), ("macos-latest", 2)}
 
 
 @pytest.mark.parametrize("event", ["pull_request", "push"])
@@ -542,7 +545,7 @@ def test_one_cell_records_the_coverage_in_all_its_shards(ci_scope, event):
     legs = [leg for leg in ci_scope.unit_matrix(found, event)["include"] if leg["coverage"]]
 
     assert {(leg["os"], leg["python-version"]) for leg in legs} == {ci_scope.COVERAGE_CELL}
-    assert sorted(leg["shard"] for leg in legs) == list(range(1, ci_scope.UNIT_SHARDS + 1))
+    assert sorted(leg["shard"] for leg in legs) == [1, 2, 3]
 
 
 @pytest.mark.parametrize(

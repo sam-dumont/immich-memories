@@ -11,8 +11,8 @@ import subprocess
 from pathlib import Path
 from subprocess import SubprocessError
 
-from immich_memories.audio.audio_decode import audio_timeout
 from immich_memories.audio.clip_sound import short_gaps
+from immich_memories.audio.film_sound_encode import put_sound_on_film
 from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
@@ -26,7 +26,7 @@ from immich_memories.audio.mixer import (
     step_aside_filter,
     step_back,
 )
-from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
+from immich_memories.delivery_timestamp import carry_capture_instant
 from immich_memories.processing.ffmpeg_runner import audio_file_source
 
 logger = logging.getLogger(__name__)
@@ -140,36 +140,15 @@ def mix_audio_with_stem_ducking(
         (
             sidechain_filter,
             "[vidaud][accompaniment][ducked_vocals]amix=inputs=3:duration=first:dropout_transition=2,"
-            f"{final_mix_safety_filter()}[mixed]",
+            f"{final_mix_safety_filter()}",
         )
     )
 
     filter_complex = ";".join(filter_parts)
 
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-i",
-        str(video_path),
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "0:v",
-        "-map",
-        "[mixed]",
-        "-c:v",
-        "copy",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        *CARRY_CONTAINER_METADATA,
-        str(output_path),
-    ]
-
     try:
         logger.info("Mixing audio with stem-based ducking...")
-        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
+        put_sound_on_film(video_path, filter_complex, output_path, video_duration)
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:
@@ -264,39 +243,18 @@ def mix_audio_with_4stem_ducking(
             # Averaging five inputs divided the original speech by five.
             "[original][ducked_drums][ducked_bass][ducked_vocals][ducked_other]"
             f"amix=inputs=5:duration=first:normalize=0,{final_mix_safety_filter()},"
-            f"apad=whole_dur={video_duration},atrim=0:{video_duration}[mixed]",
+            f"apad=whole_dur={video_duration},atrim=0:{video_duration}",
         )
     )
 
     filter_complex = ";".join(filter_parts)
-
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-i",
-        str(video_path),
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "0:v",
-        "-map",
-        "[mixed]",
-        "-c:v",
-        "copy",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        *CARRY_CONTAINER_METADATA,
-        str(output_path),
-    ]
 
     try:
         logger.info(
             "Mixing music at %.1f dB in four stems; they step back under the clips' sound",
             ducking.music_volume_db,
         )
-        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
+        put_sound_on_film(video_path, filter_complex, output_path, video_duration)
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:

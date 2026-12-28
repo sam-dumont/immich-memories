@@ -11,6 +11,7 @@ from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.group_films import Film
 from tests.integration.features.hdr_effects import (
     AS_LIGHT,
+    FADES,
     JOINS,
     KINDS,
     SAME,
@@ -23,6 +24,7 @@ from tests.integration.features.hdr_films import (
     share_of,
     soft_ground,
 )
+from tests.integration.features.mixed_colours import way_of_mixing
 
 
 def assert_a_join_meets_the_shots_beside_it(hdr_film: Film, transfer: str) -> None:
@@ -66,6 +68,15 @@ def assert_the_bands_round_a_colour_shape_are_as_light(hdr_film: Film, transfer:
             off += [] if band is None else [abs(band - soft_ground(colours[after], transfer))]
     assert off
     assert max(off) <= AS_LIGHT, off
+
+
+def assert_a_fade_goes_evenly(hdr_film: Film, transfer: str) -> None:
+    made = hdr_film(FADES, transfer)
+
+    shots = story_of(made.home, str(made.cut["__run_id__"]))
+    way = way_of_mixing(made.film, [shot.at for shot in shots[1:]], transfer)
+    print("mixed", transfer, way)
+    assert way is not None and abs(way) <= 0.25, way
 
 
 def _joins(

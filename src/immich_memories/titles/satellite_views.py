@@ -19,7 +19,7 @@ from .colors import ceil_rgb_for_hdr
 from .font_chain import title_font
 from .fonts import bundled_font_path
 from .map_colours import NO_TILES_GROUND, SATELLITE_PIN
-from .map_pins import MIN_PIN_LABEL_RATIO, PIN_LABEL_SHARE, Font, Pin
+from .map_pins import MIN_PIN_LABEL_RATIO, QUIET, Font, Pin
 from .map_renderer import fit_title_lines, overlay_composite
 from .map_tiles import SATELLITE_URL, CachedStaticMap
 from .text_layout import shrink_to_width
@@ -78,7 +78,7 @@ class StillViews:
         aside = int(w * 0.02)
         font, wide = _name_font(
             name,
-            max(12, int(min(w, h) * PIN_LABEL_SHARE)),
+            max(12, int(min(w, h) * QUIET.share)),
             w - 2 * aside,
             max(6, int(w * MIN_PIN_LABEL_RATIO)),
         )

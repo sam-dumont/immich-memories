@@ -200,6 +200,8 @@
 
   // The same file can be in two folders, under one name.
   const rowOf = (track: Track) => `${track.folder}/${track.name}`;
+  // The hosts of `config/models/network.py`, which a test compares these with.
+  const groundHosts = 'server.arcgisonline.com, s3.amazonaws.com, esa-worldcover.s3.eu-central-1.amazonaws.com, esa-worldcover-s2.s3.eu-central-1.amazonaws.com';
   const started = (track: Track) =>
     track.started ? new Intl.DateTimeFormat(locale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(track.started)) : '';
   const facts = (track: Track) => [started(track), track.sport.replaceAll('_', ' '), kilometres(track.metres), hoursAndMinutes(track.seconds)].filter(Boolean).join(' · ');
@@ -210,6 +212,7 @@
 <section class="flex max-w-3xl flex-col gap-3" aria-label={t('Track files')}>
   <Heading size="small" tag="h2">{t('Track files')}</Heading>
   <Text color="muted">{t('GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, unchanged, until you delete them.')}</Text>
+  <Text size="small" color="muted">{t('With Map tiles on, a film that shows a route asks {hosts} for the map tiles of its area. They never get a file or a position.', { hosts: groundHosts })}</Text>
   <div class="flex flex-wrap items-center gap-3">
     <input class="hidden" type="file" multiple accept=".gpx,.tcx,.fit,.gz,.zip" aria-label={t('Add track files')} bind:this={picker} onchange={send} />
     <input class="hidden" type="file" webkitdirectory aria-label={t('Add a folder')} bind:this={folderPicker} onchange={send} />

@@ -20,8 +20,9 @@ from immich_memories.analysis.dynamic.looks import ShotLook
 from immich_memories.analysis.dynamic.many_pictures import SPARE, ManyPictures, _picked
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.step import DynamicStep
-from immich_memories.analysis.dynamic.units import GROUP, JOIN, Unit
+from immich_memories.analysis.dynamic.units import GROUP, JOIN, Passage, Unit
 from immich_memories.analysis.structure.group_material import (
+    NOBODY,
     ExtraPicture,
     FilmPhoto,
     GroupMaterial,
@@ -130,6 +131,24 @@ def test_a_film_gets_about_one_group_every_forty_seconds():
         apart += [b - a for a, b in pairwise(starts)]
     assert 35 <= statistics.median(apart) <= 45
     assert sum(33 <= gap <= 48 for gap in apart) >= 0.9 * len(apart)
+
+
+def _playing(cut: SettledCut, seconds: float) -> SettledCut:
+    """The same film with every photo a Live Photo that plays this long, without speech."""
+    shots = (replace(shot, seconds=seconds, moving=True, can_stand=True) for shot in cut.shots)
+    return replace(cut, shots=tuple(shots))
+
+
+@pytest.mark.parametrize("shots", [16, 30, 60])
+def test_a_film_whose_photos_all_play_gets_the_groups_of_one_with_plain_photos(shots):
+    for seed in range(12):
+        plain = _film(shots, seed=seed)
+        # An iPhone's Live Photo is three seconds long: a minute of them is more shots.
+        short = _playing(_film(shots * 4 // 3, seed=seed), 3.0)
+
+        assert _planned(_playing(plain, 4.0)) == _planned(plain)
+        assert len(_planned(short)) >= len(_planned(plain)) - 1
+        assert _planned(short)
 
 
 def test_every_proposal_fits_a_film_with_time_for_it():
@@ -269,6 +288,22 @@ def test_kinds_that_look_alike_stay_apart_where_a_group_is_missing_between_them(
         kinds = [unit.effect for unit in _planned(cut)]
         assert len(kinds) >= 5
         assert not any(a == b or {a, b} in alike for a, b in pairwise(kinds))
+
+
+@pytest.mark.parametrize("kind", [WALL, CLOUD, CAROUSEL])
+def test_a_group_is_never_of_the_kind_a_passage_next_to_it_shows(kind):
+    alike = {WALL, MOSAIC} if kind == WALL else {kind}
+    beside = set()
+    for seed in range(20):
+        cut = replace(_film(110, seed=seed), passages=(Passage(("shot-55",), kind=kind),))
+        kinds = {
+            int(unit.chosen[0].split("-")[1]): unit.effect
+            for unit in ManyPictures("portrait").units(cut)
+        }
+        beside |= {kinds[max(n for n in kinds if n < 55)], kinds[min(n for n in kinds if n > 55)]}
+
+    assert beside
+    assert not beside & alike
 
 
 def test_none_leans_like_the_group_before_it_or_comes_like_the_last_of_its_kind():
@@ -486,3 +521,32 @@ def test_a_join_never_stands_beside_a_groups_photo():
         joined = {key for unit in units if unit.kind == JOIN for key in unit.chosen}
         assert grouped and joined
         assert not grouped & joined
+
+
+def test_pictures_of_people_come_before_things_as_sharp_as_they_are():
+    """A parked car and a magazine took places on a wall that family pictures could have had."""
+    cut = _film(extras_a_day=24)
+    extras = tuple(
+        replace(extra, who=NOBODY) if n % 2 else extra
+        for n, extra in enumerate(cut.material.extras)
+    )
+    things = {extra.asset_id for extra in extras if extra.who == NOBODY}
+    before = [_planned(replace(cut, seed=seed)) for seed in range(6)]
+    after = [_planned(replace(_with_extras(cut, extras), seed=seed)) for seed in range(6)]
+
+    def share(plans):
+        shown = [
+            row.asset_id
+            for units in plans
+            for unit in units
+            for row in unit.pictures
+            if row.role == "extra" and not row.options.get(SPARE)
+        ]
+        return sum(key in things for key in shown) / len(shown)
+
+    # Every second picture is a thing: one only shows where the people are used up.
+    assert share(after) < share(before) / 3
+    # No group goes for want of people, and a film of only things keeps its groups.
+    assert [len(units) for units in after] == [len(units) for units in before]
+    only = tuple(replace(extra, who=NOBODY) for extra in cut.material.extras)
+    assert _planned(_with_extras(cut, only)) == _planned(cut)

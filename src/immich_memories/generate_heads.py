@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from immich_memories.analysis.facts.framing_target import Surroundings
 from immich_memories.api.models import Asset, AssetFace, AssetType
 from immich_memories.db import opened_store
 from immich_memories.processing.shot_faces import face_shares, read_face_boxes
@@ -38,6 +39,12 @@ class _SeenFace(AssetFace):
 
     likely_area: float | None = None
     outline: tuple[float, float, float, float] | None = None
+
+
+class _SeenAsset(Asset):
+    """A photo with where it has something to see besides its people."""
+
+    surroundings: Surroundings = Surroundings()
 
 
 class FilmHeads:
@@ -69,9 +76,13 @@ class FilmHeads:
         elif faces and not face_shares(asset):
             asset = asset.model_copy(update={"faces": faces})
         found = self._found(asset, params, frame)
+        if faces is None and (found is None or found.heads is None):
+            return None
         if found is None:
-            return None if faces is None else asset
-        seen = asset.model_copy(update={"faces": [*asset.faces, *_as_faces(found.heads)]})
+            return asset
+        known = {name: getattr(asset, name) for name in type(asset).model_fields}
+        known["faces"] = [*asset.faces, *_as_faces(found.heads or ())]
+        seen = _SeenAsset.model_construct(**known, surroundings=found.surroundings)
         return _outlined(seen, found.outline)
 
     def _found(self, asset: Asset, params: GenerationParams, frame: Path | None) -> Seen | None:

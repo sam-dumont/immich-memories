@@ -39,6 +39,31 @@ def test_pictures_that_look_alike_have_the_same_scene():
 
 
 @pytest.mark.parametrize(
+    ("likeness", "digest", "alike", "copies"),
+    [
+        (0.64, "far", False, False),
+        (0.65, "far", True, False),
+        (0.95, "far", True, False),
+        (0.10, "near", True, False),
+        (0.89, "near", True, False),
+        (0.90, "near", True, True),
+        # Without a scene print only the preview can tell.
+        (None, "far", False, False),
+        (None, "near", True, True),
+    ],
+)
+def test_two_days_at_one_place_look_alike_and_only_a_copy_is_one(likeness, digest, alike, copies):
+    prints = {"one": _alike(1.0), "other": None if likeness is None else _alike(likeness)}
+    hashes = {"one": "0" * 16, "other": {"far": "ffffffff00000000", "near": "0" * 15 + "7"}[digest]}
+    shown = PicturesShown(hashes.get, prints.get)
+
+    assert shown.alike("one", "other") is alike
+    assert shown.one_picture("one", "other") is copies
+    shown.add("one")
+    assert shown.repeats("other") is alike
+
+
+@pytest.mark.parametrize(
     ("product", "days", "event"),
     [
         ("special_day", 1, True),

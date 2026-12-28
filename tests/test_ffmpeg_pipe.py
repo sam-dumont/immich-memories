@@ -173,7 +173,7 @@ class TestFailuresCarryStderrTail:
                 _pipe_frames(
                     _FlyConfig(interps=[lambda _: (128.0, 128.0, 1.0)], width=32, height=18),
                     tmp_path / "map.mp4",
-                    [_Beat(0.0, 0.0), _Beat(1.0, 1.0)],
+                    [_Beat(0.0, None, 0.0), _Beat(1.0, None, 1.0)],
                     fps=10.0,
                     encoding_plan=None,
                 )

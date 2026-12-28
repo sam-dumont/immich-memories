@@ -197,8 +197,9 @@ ALL_CELLS = (
 COVERAGE_CELL = ("ubuntu-24.04", "3.13")
 # Each cell runs the suite in this many jobs (`make test-cov-xml TEST_SHARD=i/N`). A whole
 # suite on a macOS runner took 24 to 35 minutes on 2026-12-27 and ran past the job's 40, so
-# macOS cells are split on main too, though its six jobs then share the 5-job macOS cap.
-UNIT_SHARDS = 2
+# macOS cells are split on main too, though its six jobs then share the 5-job macOS cap. In two,
+# an Ubuntu job took 11 to 20 of its 20 minutes on 2026-12-28.
+UNIT_SHARDS = {"ubuntu-24.04": 3, "macos-latest": 2}
 
 
 # The FFmpeg-only integration suites (`make test-integration-<suite>`) that reach a changed
@@ -307,11 +308,11 @@ def unit_matrix(scope: Scope, event: str) -> dict[str, list[dict[str, object]]]:
                 "os": os_name,
                 "python-version": python,
                 "shard": shard,
-                "shards": UNIT_SHARDS,
+                "shards": UNIT_SHARDS[os_name],
                 "coverage": (os_name, python) == COVERAGE_CELL,
             }
             for os_name, python in cells
-            for shard in range(1, UNIT_SHARDS + 1)
+            for shard in range(1, UNIT_SHARDS[os_name] + 1)
         ]
     }
 

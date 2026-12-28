@@ -16,6 +16,16 @@ _FAMILIES = {
     SportFamily.FOOT: ON_FOOT,
     SportFamily.RUN: ("run", "trail_run", "track_run"),
     SportFamily.RIDE: ("cycl", "bik", "ride", "e_bik", "ebik", "gravel", "mountain_bik"),
+    SportFamily.SKI: (
+        "ski",
+        "snowboard",
+        "alpine_ski",
+        "downhill_ski",
+        "resort_ski",
+        "backcountry_ski",
+        "cross_country_ski",
+        "nordic_ski",
+    ),
     SportFamily.MOTOR: ("driv", "motor", "flying", "boating", "snowmobil", "auto"),
 }
 

@@ -71,6 +71,15 @@ class Role(StrEnum):
 
 
 @dataclass(frozen=True)
+class RoutePlace:
+    """A town or village itself, by Immich's own list, and the day's pictures that name it."""
+
+    latitude: float = field(repr=False)
+    longitude: float = field(repr=False)
+    asset_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class RouteDay:
     """One day's route, what is special about it, and its pictures along the way.
 
@@ -98,6 +107,8 @@ class RouteDay:
     # Those the film doesn't show, in the same order. Whoever shows one checks first whether it
     # may be: that it is on the route says nothing about that.
     others: tuple[RoutePicture, ...] = ()
+    # Asked for once and kept with the day: the same film has the same names, Immich there or not.
+    places: tuple[RoutePlace, ...] = ()
 
     def place_of(self, picture: RoutePicture) -> tuple[float, float] | None:
         """Where on the route a picture belongs; None in a hole of the recording."""
@@ -144,7 +155,8 @@ class FilmRoutes:
         return tuple(line for line in cut if len(line) > 1)
 
     def save(self, folder: Path) -> None:
-        """Keep the days, the files and the minutes used beside a cut; no position is written."""
+        """Keep the days, the files and the minutes used beside a cut. Of positions only those of
+        the towns and villages on the way are written."""
         saved = {"version": 1, "role": self.role, "days": [_day_to_json(day) for day in self.days]}
         write_secret_file(folder / ROUTES_FILE, json.dumps(saved))
 

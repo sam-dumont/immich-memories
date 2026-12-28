@@ -20,6 +20,7 @@ from immich_memories.analysis.dynamic.rules import wall_clock
 from immich_memories.analysis.dynamic.walk_finder import MovingVideo
 from immich_memories.analysis.dynamic.walkers import who_walks
 from immich_memories.analysis.places.names import shown_city
+from immich_memories.analysis.structure.group_material import plays_without_speech
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.editorial_timing import read_editorial_timeline
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
@@ -54,12 +55,14 @@ def settled_cut(
     )
     played = {shot.asset_id: (row, shot) for row, shot in zip(carriers, shots, strict=True)}
     cards = _cards([assets[shot.asset_id] for shot in shots if _opens_screen(shot)], projected)
+    timeline = read_editorial_timeline(projected.render_timing)
     return SettledCut(
         tuple(
             CutShot(
                 shot.asset_id,
                 (shot.end_time or 0.0) - (shot.start_time or 0.0),
                 moving=shot.render_mode == "motion",
+                can_stand=plays_without_speech(row),
                 favourite=bool(row.get("favourite")),
                 slot=shot.slot if shot.slot and len(shot.slot) > 1 else (),
                 overlap_after=overlap,
@@ -83,6 +86,8 @@ def settled_cut(
             )
         ),
         walks=walks,
+        allowed_seconds=timeline.shots_on_screen,
+        map_seconds=timeline.map_seconds,
     )
 
 

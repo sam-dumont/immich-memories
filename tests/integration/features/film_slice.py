@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import subprocess
 import wave
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import lru_cache
@@ -44,7 +44,13 @@ from immich_memories.analysis.dynamic.units import DynamicPlan, Unit
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import HELD_PICTURES, Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, films_under
-from tests.integration.features.real_editor import SERVED, home_on, library_with_held, plan_of, run
+from tests.integration.features.real_editor import (
+    SERVED,
+    home_on,
+    library_with_held,
+    plan_of,
+    run,
+)
 from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
 
 # WHY: a drawing is scratch the run clears. The film can only be compared with it if a copy
@@ -98,7 +104,13 @@ _DIMMED = 0.8
 # Colours that stay apart once encoded. Pictures that share one are far from each other in time.
 _PALETTE = [c for c in product((20, 128, 236), repeat=3) if len(set(c)) > 1]
 _STILLS = sorted((p for p in SERVED.values() if not p.is_video), key=lambda p: p.taken_at)
-COLOURS = {p.asset_id: _PALETTE[n * 7 % len(_PALETTE)] for n, p in enumerate(_STILLS)}
+
+
+def _colour_of(number: int) -> tuple[int, ...]:
+    return _PALETTE[number * 7 % len(_PALETTE)]
+
+
+COLOURS = {p.asset_id: _colour_of(n) for n, p in enumerate(_STILLS)}
 # The side of a marked still's square, of the 900 its short side has.
 _MARK = 260
 # Grey is the one kind of colour the palette leaves out, so no other still is mistaken for a mark.
@@ -113,17 +125,19 @@ def slice_library(
     marked: bool = False,
     times: int = 1,
     more: Sequence[Picture] = (),
+    clip: Path | None = None,
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
 
-    `more` are copies of its stills on other days: each has the colour of the one it copies.
+    `more` are stills only this library has. A copy of another still has the colour of that one.
 
     `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
-    colour, nobody sees a zoom. `times` makes them larger, enough pixels to be cropped."""
+    colour, nobody sees a zoom. With `clip` every still is a Live Photo that has this one. `times` makes them larger, enough pixels to be cropped."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
-    COLOURS.update({copy.asset_id: COLOURS[copy.source_id] for copy in more})
+    for number, still in enumerate(more):
+        COLOURS[still.asset_id] = COLOURS.get(still.source_id) or _colour_of(number)
     for picture in (*_STILLS, *more):
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
@@ -134,7 +148,13 @@ def slice_library(
         still = still.resize((size[0] * times, size[1] * times), Image.Resampling.NEAREST)
         still.save(originals[picture.asset_id])
     held = (*HELD_PICTURES, *more)
-    with library_with_held(root / "immich", library, held) as server, server.serving(originals):
+    # The library's own Live Photos keep their clips.
+    stills = (p.asset_id for p in _STILLS if clip and not p.live_video_id)
+    plays = dict.fromkeys(stills, clip) if clip else {}
+    with (
+        library_with_held(root / "immich", library, held, plays) as server,
+        server.serving(originals),
+    ):
         yield server
 
 
@@ -185,6 +205,20 @@ class FilmSlice:
         """The seconds of the film the unit's pictures come in at, for those that have a moment."""
         starts = self.starts_at(unit)
         return [starts + at for at in self._drawing(unit)["enters"] if at is not None]
+
+    def drawn(self, unit: Unit) -> bool:
+        """Whether the render drew a unit at all."""
+        return self._drawing(unit) is not None
+
+    def seconds_of(self, unit: Unit) -> float:
+        """How long the render last drew a unit."""
+        drawing = self._drawing(unit)
+        assert drawing is not None, f"{unit.key} was never drawn"
+        return float(drawing["seconds"])
+
+    def frame_at(self, seconds: float) -> np.ndarray:
+        """The finished film's frame at this second, small and in colour."""
+        return _frames(self.film)[round(seconds * _FPS)]
 
     @property
     def seconds(self) -> float:
@@ -261,14 +295,18 @@ def make_film(
     effects: str = "",
     music: Path | None = None,
     env: dict[str, str] | None = None,
+    prepare: Callable[[UserHome], None] | None = None,
 ) -> FilmSlice:
     """`generate <args>` with effects on and this server's library, in a home of its own under
-    `root`, with this song under it or none."""
+    `root`, with this song under it or none. `prepare` puts into that home what the film needs
+    first."""
     sound = ("--no-music",) if music is None else ("--music", str(music))
     home = home_on(root / "home", server, env or {})
     # In the config file, so a test can still turn them off there or in the environment.
     config = yaml.safe_load(home.config_path.read_text())
     home.write_config(config | {"effects": {"enabled": True}})
+    if prepare is not None:
+        prepare(home)
     folder = root / "drawings"
     result, film = _film(home, ("generate", *args, *sound, "--quiet"), effects, folder)
     found = RUN_ID.search(film.parent.name)

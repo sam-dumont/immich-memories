@@ -32,7 +32,7 @@ from immich_memories.analysis.preparation.subject_sharpness import sharp_enough_
 from immich_memories.analysis.stories.replies import PERSON_FILMS, film_close_family
 from immich_memories.analysis.stories.rule_quality import SOFT, pixels_disqualify
 from immich_memories.analysis.stories.rule_reader import PRIVATE_VENUES, RuleStructureReader
-from immich_memories.analysis.structure.group_material import SCENERY
+from immich_memories.analysis.structure.group_material import NOBODY, SCENERY
 from immich_memories.api.models import Asset
 
 # Why a picture stayed out, by the name the record keeps, in the words `runs why` prints.
@@ -156,9 +156,11 @@ class ExtraPictureRules:
 
     def who(self, asset: Asset) -> str | None:
         """What gives a picture its place in a film about a person: the person, someone close
-        to them, or scenery. Empty in any other film, None when there is no reason."""
+        to them, or scenery; None when there is no reason. In any other film it only says which
+        pictures show nobody: a parked car or a magazine is as sharp as the family, and comes
+        after it."""
         if not self.about_a_person:
-            return ""
+            return NOBODY if self._shows_nobody(asset) else ""
         if asset.id in self._selectable:
             return "the film's person"
         if self._close(self._source.annotations.get(asset.id, "")):
@@ -189,6 +191,14 @@ class ExtraPictureRules:
             and not asset.people
             and not asset.faces
             and not names_someone_alive(self._caption(asset.id))
+        )
+
+    def _shows_nobody(self, asset: Asset) -> bool:
+        return not (
+            asset.people
+            or asset.faces
+            or self._heads(asset.id).get("frame_kind") == "people_moment"
+            or names_a_person(self._caption(asset.id))
         )
 
     def _heads(self, asset_id: str) -> dict[str, str]:

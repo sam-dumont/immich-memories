@@ -282,10 +282,57 @@ def _group(kind: str) -> Callable[[Bench], Path]:
     return draw
 
 
+def _route(*, tilted: bool) -> Callable[[Bench], Path]:
+    """The map of an invented day out, on an invented ground, which needs no network.
+    Painting the real one, and fetching it, comes on top once a map."""
+
+    def draw(bench: Bench) -> Path:
+        import numpy as np
+
+        from immich_memories.processing.assembly_config import standalone_assembly_encoding_plan
+        from immich_memories.processing.encoding_plan import HdrTransfer, intermediate_encoding_plan
+        from immich_memories.route_map.course import Course, Plane
+        from immich_memories.route_map.journey import Moment, Ride
+        from immich_memories.route_map.pace import MAP_SECONDS
+        from immich_memories.route_map.painter import Painter, Said
+        from immich_memories.route_map.plane import Grid
+        from immich_memories.route_map.render import render_route
+        from immich_memories.route_map.terrain import PLAINS, Terrain
+        from immich_memories.tracks.line import Line
+
+        along = np.arange(0, 60_000, 25.0)
+        line = Line(
+            along / 6, -30 + along / 140_000, -20 + 0.05 * np.sin(along / 9_000),
+            400 + 250 * np.sin(along / 5_000),
+        )  # fmt: skip
+        course = Course.of([line], Plane.around([line]))
+        moment = Moment(20_000.0, 50_000.0, MAP_SECONDS, seed=7, tilted=tilted)
+        ride = Ride(
+            course, moment, PLAINS, bench.canvas, 30, lambda x, _y: np.zeros(np.shape(np.atleast_1d(x)))
+        )  # fmt: skip
+        left, top, right, bottom = course.box
+        by = max(right - left, bottom - top)
+        grid = Grid.over((left - by, top - by, right + by, bottom + by), 3 * by / 1400)
+        flat = np.zeros((grid.rows, grid.columns), np.float32)
+        paper = np.full((*flat.shape, 3), 225, np.uint8)
+        said = Said(("60 km · 2 h 47", "+640 m"), "From open map data")
+        plan = replace(
+            standalone_assembly_encoding_plan(),
+            target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
+        )
+        painter = Painter(ride, Terrain(grid, flat, paper, PLAINS), said)
+        return render_route(painter, bench.folder / "map.mp4", intermediate_encoding_plan(plan))
+
+    return draw
+
+
+# Drawn from no picture at all, so measured once whatever their number.
+ROUTES = {"route-tilted": _route(tilted=True), "route-above": _route(tilted=False)}
 # By effect name: draws one unit with every picture of the bench, and returns the clip it made.
 SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **{effect: _join(effect) for effect in BETWEEN},
     **{kind: _group(kind) for kind in GROUPS},
+    **ROUTES,
 }
 
 
@@ -530,11 +577,12 @@ def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tup
     it is compared with comes first."""
     joins = [effect for effect in effects if effect in BETWEEN]
     pairs = sorted({pair for effect in joins for pair in BETWEEN[effect]})
-    groups = [effect for effect in effects if effect not in BETWEEN]
+    groups = [effect for effect in effects if effect not in BETWEEN | ROUTES]
     return [
         (PLAIN, 1),
         *((CUT, pair) for pair in pairs),
         *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
+        *((effect, 0) for effect in effects if effect in ROUTES),
         *product(groups, pictures),
     ]
 

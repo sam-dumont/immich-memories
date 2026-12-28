@@ -21,11 +21,15 @@ def day(number: float) -> datetime:
     return datetime(2024, 2, 1, 12) + timedelta(days=number)
 
 
-def cut_of(count: int = 20, seconds: float = 4.0, **changed: dict) -> SettledCut:
-    """A full film of photos on their own, one a day, 5 s at most each; `changed` by shot name."""
+def cut_of(
+    count: int = 20, seconds: float = 4.0, allowed: float = 0.0, **changed: dict
+) -> SettledCut:
+    """A film of photos on their own, one a day, 5 s at most each; `changed` by shot name."""
     shots = [CutShot(f"p{n}", seconds, taken_at=day(n)) for n in range(count)]
     return SettledCut(
-        tuple(replace(shot, **changed.get(shot.asset_id, {})) for shot in shots), longest_photo=5.0
+        tuple(replace(shot, **changed.get(shot.asset_id, {})) for shot in shots),
+        longest_photo=5.0,
+        allowed_seconds=allowed,
     )
 
 
@@ -285,6 +289,15 @@ def test_a_video_may_play_slower_within_the_part_the_cut_chose():
     film = fit(cut, shot("p2", seconds=4.0, speed=0.5))
 
     assert only(film).seconds == 4.0
+
+
+def test_a_group_takes_a_live_photo_that_plays_only_when_it_may_stand_still():
+    silent = cut_of(p5={"moving": True, "can_stand": True})
+    spoken = cut_of(p5={"moving": True})
+    unit = group("p5", "p6", least=8, comfortable=10)
+
+    assert only(fit(silent, unit)).shots == ("p5", "p6")
+    assert fit(spoken, unit).left_out == 1
 
 
 def test_a_group_never_lands_between_the_halves_of_a_shared_screen():

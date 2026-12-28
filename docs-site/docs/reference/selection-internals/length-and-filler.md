@@ -86,6 +86,16 @@ never takes a hold under 3.5 s (or under the shot's own length, if that was shor
 cuts through a sentence. A video is never dropped for being long on its own, only as one of several
 shots of a story that is over its share.
 
+A video can play longer than the plan asked for, because its part runs on to a pause. When the film has
+to get shorter, those extra seconds go first, before any photo gives time. The video then keeps the best
+of the part it had (`clips/inside_part.py`): whole sentences, with the loudest moment in them where that
+fits. A long exchange may be parted between two of its sentences, never inside one. It stays longer than
+asked only when the one sentence it shows needs that.
+
+A shot that can only give a whole sentence waits until no other shot can give. When a sentence does go,
+the seconds it gives too much go back to the shots that gave before it. A part you set yourself in the
+web page keeps its start.
+
 ## Quiet weeks get no shot
 
 On the no-model path, a happening with no indicator of its own reads as background, and background

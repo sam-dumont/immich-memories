@@ -485,12 +485,13 @@ def _exit_past_the_answers_still_working() -> NoReturn:
     can still be waiting on Immich when Ctrl-C stops the server. Python 3.12 tears the
     interpreter down under them, and a thread that wakes then is unwound with pthread_exit;
     that unwinding can abort the whole process (SIGABRT, exit -6) instead of letting it end.
-    Everything a normal exit does first still happens here: other threads joined, exit handlers
-    run (logs flushed, stores closed); only the teardown under live threads is skipped.
+    Everything a normal exit does first still happens here: thread pools told to end, other
+    threads joined, exit handlers run (logs flushed, stores closed); only the teardown under live
+    threads is skipped.
     """
-    for thread in threading.enumerate():
-        if thread is not threading.current_thread() and not thread.daemon:
-            thread.join()
+    # Python's own step: an idle pool's threads wait for work until they are told, so joining
+    # them without it never ends.
+    threading._shutdown()  # type: ignore[attr-defined]  # noqa: SLF001
     atexit._run_exitfuncs()  # noqa: SLF001 -- the handlers a normal exit runs, before os._exit
     for stream in (sys.stdout, sys.stderr):
         with contextlib.suppress(OSError, ValueError):

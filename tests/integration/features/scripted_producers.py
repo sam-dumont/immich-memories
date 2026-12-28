@@ -61,7 +61,7 @@ class _Producers:
     def answer(self, asset_id: str, head: str) -> str:
         if head in self._overrides.get(asset_id, {}):
             return self._overrides[asset_id][head]
-        picture = _PICTURES.get(asset_id) or _STILL_OF_CLIP.get(asset_id)
+        picture = _PICTURES.get(asset_id.removesuffix("-motion")) or _STILL_OF_CLIP.get(asset_id)
         if head == MARQO_HEAD:
             return "no"
         if head == "doc_docling":

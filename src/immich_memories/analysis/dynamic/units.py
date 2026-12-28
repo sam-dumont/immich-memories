@@ -2,10 +2,11 @@
 
 The cut stays the film's full record. The plan lies over it and names only the units that are
 more than a plain shot: a `shot` with an effect, a `group` of pictures, a `run` of pictures one
-after the other, or a `join` between two shots. `lengths` holds the photos on their own that
-last longer or shorter to make room for them. Everything else plays as the cut has it. Units
-point at pictures by asset id, never by position. A unit made only of extra pictures (an
-opening, an ending, a run of faces) stands between the cut's shots, where `at` says.
+after the other, a `join` between two shots, or a `passage` from one to the next. `lengths` holds
+the photos on their own that last longer or shorter to make room for them. Everything else plays
+as the cut has it. Units point at pictures by asset id, never by position. A unit made only of
+extra pictures (an opening, an ending, a run of faces) stands between the cut's shots, where `at`
+says.
 
 The format grows without breaking (`dynamic-plan-v1`):
 
@@ -33,10 +34,12 @@ __all__ = [
     "GROUP",
     "JOIN",
     "OPENING",
+    "PASSAGE",
     "RUN",
     "SHOT",
     "DynamicPlan",
     "Need",
+    "Passage",
     "Picture",
     "Unit",
     "plan_from",
@@ -52,6 +55,7 @@ SHOT = "shot"
 GROUP = "group"
 RUN = "run"
 JOIN = "join"
+PASSAGE = "passage"
 
 # Where a unit without any shot of the cut stands: right after the title, right before the
 # ending, or beside its `anchor`, on the anchor's own side of any card between them.
@@ -103,6 +107,9 @@ class Unit:
     * `shot`: one picture. `seconds` is its time on screen, None for the cut's own, and
       `speed` how fast its source plays. It never lasts longer than the cut gave it.
     * `join`: the last picture before it and the first after it. It takes no time.
+    * `passage`: something with a length of its own between two shots that follow each other. It
+      shows no picture of its own, so it has none; `beside` names the shot before it and the one
+      after it, None for the title or the ending. `needs` has one row, for no pictures.
 
     `switch` names the setting (`effects.<switch>`) that turns the unit off, None for one only
     `effects.enabled` does.
@@ -118,12 +125,15 @@ class Unit:
     leaves: float | None = None
     at: str | None = None
     anchor: str | None = None
+    beside: tuple[str | None, ...] = ()
     switch: str | None = None
     options: Mapping[str, Any] = field(default_factory=dict)
 
     @property
     def key(self) -> str:
         """What the film calls it: its first shot, or a name of its own when it has none."""
+        if not self.pictures:
+            return "-".join([self.kind, *(asset_id or "film" for asset_id in self.beside)])
         return next(iter(self.chosen), f"unit-{self.pictures[0].asset_id}")
 
     @property
@@ -138,16 +148,28 @@ class Unit:
 
 
 @dataclass(frozen=True, slots=True)
+class Passage:
+    """Shots of the cut that stand together: a stretch about one subject, in a film that otherwise
+    runs by date. All of them stand where the last one is, in the cut's own order."""
+
+    shots: tuple[str, ...]
+    # What its group is, for the groups next to it to be something else. It is not stored.
+    kind: str = field(default="", compare=False)
+
+
+@dataclass(frozen=True, slots=True)
 class DynamicPlan:
     """A cut's units, the seconds of the photos around them that changed, its seed, the beat
     everything was counted with before any music existed, and the machine its effects were
-    chosen for (`cost.Machine`). Another one still draws all of it."""
+    chosen for (`cost.Machine`). Another one still draws all of it. The units lie over the cut
+    with its `passages` in place (`passages.arranged`)."""
 
     units: tuple[Unit, ...]
     seed: int
     beat_seconds: float
     lengths: Mapping[str, float] = field(default_factory=dict)
     machine: str | None = None
+    passages: tuple[Passage, ...] = ()
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -166,6 +188,7 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
         "units": [_unit_record(unit) for unit in plan.units],
         "lengths": dict(plan.lengths),
         "machine": plan.machine,
+        "passages": [list(passage.shots) for passage in plan.passages],
     }
     return record | {"sha256": _digest(record)}
 
@@ -215,6 +238,7 @@ def plan_from(record: Any) -> DynamicPlan:
             beat_seconds=float(record["beat_seconds"]),
             lengths={key: float(value) for key, value in record.get("lengths", {}).items()},
             machine=record.get("machine"),
+            passages=tuple(Passage(tuple(shots)) for shots in record.get("passages", ())),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error
@@ -256,6 +280,7 @@ def _unit_from(row: Mapping[str, Any]) -> Unit:
         leaves=row.get("leaves"),
         at=row.get("at"),
         anchor=row.get("anchor"),
+        beside=tuple(row.get("beside", ())),
         switch=row.get("switch"),
         options=row.get("options", {}),
     )
