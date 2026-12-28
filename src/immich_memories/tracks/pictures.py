@@ -218,3 +218,9 @@ def _spread(fixes: Sequence[PictureFix]) -> float:
         return 0.0
     latitudes, longitudes = np.array(placed, dtype=float).T
     return float(metres_between(latitudes, longitudes, latitudes[0], longitudes[0]).max())
+
+
+def is_placed(picture: RoutePicture) -> bool:
+    """Whether its place is beyond doubt: a clock that is known to be right, or a position on the
+    route itself. A time nothing confirms isn't."""
+    return picture.confidence == "sure" or picture.placed_by != "time"

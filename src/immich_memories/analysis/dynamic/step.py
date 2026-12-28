@@ -1,9 +1,10 @@
 """The step itself: a settled cut in, a plan of units over it out.
 
 The cut is chosen before this runs and stays as it is. A maker proposes units: a group or a run
-names the photos of the cut that move into it and says how many beats its layout needs. Each
-unit is checked on its own (`fit`), and one that doesn't fit is left out. A film
-without anything to make has an empty plan, and every shot plays plainly.
+names the photos of the cut that move into it and says how many beats its layout needs. A passage
+stands between two shots and moves none. Each unit is checked on its own (`fit`), and one that
+doesn't fit is left out. A film without anything to make has an empty plan, and every shot plays
+plainly.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import json
 import logging
 from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
-from functools import cache
+from functools import cache, partial
 from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
@@ -24,12 +25,15 @@ from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
+from immich_memories.analysis.dynamic.passages import arranged, themed_passages
+from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
-from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stored_unit
+from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, Unit, stored_unit
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import ONE_PERSON
+from immich_memories.route_map.facts import surfaces_along
 
 if TYPE_CHECKING:
     from immich_memories.analysis.dynamic.cost import Machine
@@ -101,6 +105,10 @@ class DynamicStep:
     makers: tuple[UnitMaker, ...] = ()
     material: GroupMaterial = GroupMaterial()
     machine: Callable[[], Machine] | None = None
+    # The film's shape, for the groups of its passages; without one it has no passage.
+    orientation: str | None = None
+    # Whether the film may stop at a subject; without, it runs by date from end to end.
+    themes: bool = True
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
@@ -112,11 +120,13 @@ class DynamicStep:
     def plan(self, cut: SettledCut) -> DynamicPlan:
         """The units that fit this cut, and what they change around them."""
         cut = replace(cut, seed=self.seed, beat_seconds=PLANNED_BEAT_SECONDS)
-        kept: list[Unit] = []
-        film = fit_units(cut, (), PLANNED_BEAT_SECONDS)
+        passages, themed = self._passages(cut)
+        cut = arranged(cut, passages)
+        kept = list(themed)
+        film = fit_units(cut, kept, PLANNED_BEAT_SECONDS)
         failed = left_out = 0
         for maker in self.makers:
-            taken = frozenset(row.asset_id for unit in kept for row in unit.pictures)
+            taken = _taken_by(kept)
             try:
                 made = [
                     stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
@@ -148,10 +158,29 @@ class DynamicStep:
             PLANNED_BEAT_SECONDS,
             film.lengths,
             self.machine() if self.machine and film.effects else None,
+            passages,
         )
+
+    def _passages(self, cut: SettledCut) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
+        if not self.themes:
+            return (), ()
+        try:
+            return themed_passages(
+                replace(cut, material=self.material.beside_the_faces()), self.orientation
+            )
+        except Exception:  # WHY: a film without passages runs by date, as it does with none found
+            logger.warning("The film's subjects could not be placed; it runs by date")
+            logger.debug("Placing the passages failed", exc_info=True)
+            return (), ()
 
     def _runs(self, unit: Unit) -> bool:
         return self.machine is None or runs_on(unit.effect, self.machine())
+
+
+def _taken_by(units: Collection[Unit]) -> frozenset[str]:
+    """The pictures no other unit may touch: the units' own, and the two shots a map goes between."""
+    own = {row.asset_id for unit in units for row in unit.pictures}
+    return frozenset(own | {key for unit in units for key in unit.beside if key is not None})
 
 
 def _in_mind(maker: UnitMaker) -> Collection[str] | None:
@@ -171,8 +200,8 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
         return True
     if unit.effect == FACE_RUN and material.of_the_faces(unit.extra):
         return True
-    refused = [why for key in unit.extra if (why := material.why_not(key))]
     who = {extra.asset_id: extra.who for extra in material.extras}
+    refused = [material.why_not(k) or "only in its theme" for k in unit.extra if k not in who]
     if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
         return True
     logger.debug("A unit has extra pictures it may not show: %s", refused or SCENERY)
@@ -180,8 +209,14 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 
 
 # The makers of this version, asked in this order. The run of faces comes first: it has one place it
-# can end in. A join never stands beside a group's own shots.
-_MAKERS: tuple[MakerBuilder, ...] = (face_passage, many_pictures, found_joins, shared_joins)
+# can end in. So does a map. A join never stands beside a map or a group's own shots.
+_MAKERS: tuple[MakerBuilder, ...] = (
+    face_passage,
+    route_passages,
+    many_pictures,
+    found_joins,
+    shared_joins,
+)
 
 
 def switched_on(effects: EffectsConfig, switch: str | None) -> bool:
@@ -199,20 +234,36 @@ def allowed(effects: EffectsConfig, unit: Unit) -> bool:
     return switched_on(effects, unit.switch)
 
 
+def draws_effects(config: Config) -> bool:
+    """Whether a film made with these settings can have effects at all. A render worker draws
+    none yet."""
+    return config.effects.enabled and not config.render.enabled
+
+
 def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
     """The step for this film with the makers its settings allow; None when effects are off, or
     when a render worker makes the film."""
-    if not config.effects.enabled:
-        return None
-    if config.render.enabled:
-        logger.warning("A render worker draws no effects yet: the film shows its shots plainly")
+    if not draws_effects(config):
+        if config.effects.enabled:
+            logger.warning("A render worker draws no effects yet: the film shows its shots plainly")
         return None
     # Asked once, and only for a film that has an effect to choose.
     machine = cache(lambda: allowance(config))
-    film = replace(film, machine=machine)
+    film = replace(
+        film,
+        machine=machine,
+        surfaces=partial(surfaces_along, config=config),
+        maps=config.network.map_tiles,
+    )
     built = (_built(build, film) for build in _MAKERS)
     makers = tuple(m for m in built if m is not None and switched_on(config.effects, m.switch))
-    return DynamicStep(film_seed(film), makers, machine=machine)
+    return DynamicStep(
+        film_seed(film),
+        makers,
+        machine=machine,
+        orientation=film.orientation,
+        themes=config.effects.themes,
+    )
 
 
 def _built(build: MakerBuilder, film: FilmContext) -> UnitMaker | None:

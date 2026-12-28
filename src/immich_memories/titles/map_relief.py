@@ -1,4 +1,5 @@
-"""The hills and waters under a map seen from straight above, from open map data. Without it the map is the satellite picture on paper, only flatter."""
+"""The hills and waters under a map seen from straight above, from open map data. Without it the map
+is the satellite picture on paper, only flatter."""
 
 from __future__ import annotations
 

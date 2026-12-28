@@ -25,6 +25,8 @@ from immich_memories.processing.soft_look import BLUR
 if TYPE_CHECKING:
     from immich_memories.processing.card_joins import StandingWords
     from immich_memories.processing.map_move_timing import StillMapTiming
+    from immich_memories.processing.trip_opening import TripOpening
+    from immich_memories.titles.map_way import MapWay, Told
 
 from .cpu_video import create_title_video as create_cpu_title_video
 from .cpu_video import in_one_size, standing_words
@@ -595,6 +597,9 @@ class TitleScreenGenerator:
         home_lon: float | None = None,
         location_names: list[str] | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
+        opening: TripOpening | None = None,
+        told: Told | None = None,
         still: StillMapTiming | None = None,
     ) -> GeneratedScreen:
         """Generate a trip map overview screen (delegates to TripService)."""
@@ -606,6 +611,9 @@ class TitleScreenGenerator:
             home_lon=home_lon,
             location_names=location_names,
             frame_progress=frame_progress,
+            way=way,
+            opening=opening,
+            told=told,
             still=still,
         )
 
@@ -616,10 +624,11 @@ class TitleScreenGenerator:
         destination: tuple[float, float],
         seconds: float,
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
     ) -> GeneratedScreen:
         """A location card on the satellite map: the flight from the last place, then its name."""
         return self._trip.generate_location_move(
-            location_name, came_from, destination, seconds, frame_progress
+            location_name, came_from, destination, seconds, frame_progress, way
         )
 
     def generate_location_card_screen(self, location_name: str) -> GeneratedScreen:

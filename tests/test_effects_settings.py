@@ -45,16 +45,15 @@ def test_the_switches_read_the_environment_the_file_and_the_database(tmp_path, m
         "effects.enabled": "database",
         "effects.combinations": "env",
         "effects.heavy": "file",
+        "effects.themes": "default",
     }
 
 
 def test_a_switch_that_does_nothing_yet_is_offered_nowhere(tmp_path):
-    assert set(_shown(Config(), tmp_path / "config.yaml")) == {"effects.enabled"}
+    offered = {"enabled", "heavy", "themes"}
+    assert set(_shown(Config(), tmp_path / "config.yaml")) == {f"effects.{key}" for key in offered}
     section = schema_sections()["effects"]
-    assert (section.fields, section.hidden) == (
-        frozenset({"enabled"}),
-        frozenset({"combinations", "heavy"}),
-    )
+    assert (section.fields, section.hidden) == (offered, {"combinations"})
 
 
 def test_setting_one_is_not_reported_as_an_unsupported_key(tmp_path, caplog):

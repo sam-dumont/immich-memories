@@ -18,7 +18,7 @@ from immich_memories.titles.map_animation import (
 )
 from immich_memories.titles.map_pins import (
     MIN_PIN_LABEL_RATIO,
-    PIN_LABEL_SHARE,
+    QUIET,
     Pin,
     cached_pin_label_font,
 )
@@ -168,7 +168,7 @@ class TestPinLabelFit:
         """A short name is not shrunk: same font size as the unfitted base size."""
         from PIL import ImageDraw
 
-        base_size = max(12, int(min(self._W, self._H) * PIN_LABEL_SHARE))
+        base_size = max(12, int(min(self._W, self._H) * QUIET.share))
         margin = int(self._W * 0.02)
         max_width = self._W - 2 * margin
         min_size = max(6, int(self._W * MIN_PIN_LABEL_RATIO))

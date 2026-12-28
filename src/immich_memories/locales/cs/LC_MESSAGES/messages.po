@@ -75,6 +75,36 @@ msgstr[0] "{n} den"
 msgstr[1] "{n} dny"
 msgstr[2] "{n} dní"
 
+msgid "trip.places"
+msgid_plural "trip.places"
+msgstr[0] "{n} místo"
+msgstr[1] "{n} místa"
+msgstr[2] "{n} míst"
+
+msgid "surface.cobbles"
+msgstr "{distance} po kostkách"
+
+msgid "surface.earth"
+msgstr "{distance} po polní cestě"
+
+msgid "surface.grass"
+msgstr "{distance} po trávě"
+
+msgid "surface.gravel"
+msgstr "{distance} po štěrku"
+
+msgid "surface.sand"
+msgstr "{distance} po písku"
+
+msgid "figure.average_speed"
+msgstr "průměr {speed}"
+
+msgid "figure.top_speed"
+msgstr "maximum {speed}"
+
+msgid "figure.highest"
+msgstr "nejvyšší bod {height}"
+
 msgid "holiday.new_year"
 msgstr "Nový rok"
 

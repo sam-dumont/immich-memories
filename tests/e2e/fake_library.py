@@ -322,6 +322,8 @@ class Picture:
     forwarded: bool = False
     # The blur Immich draws of it, as it sends it.
     thumbhash: str | None = None
+    # The camera model in its EXIF, when it is not the household's own.
+    camera: str = ""
 
     @property
     def is_video(self) -> bool:

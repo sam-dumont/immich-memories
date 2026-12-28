@@ -18,9 +18,9 @@ from immich_memories.ending_timing import BORROWED_SECONDS, ENDING_SECONDS
 from immich_memories.processing.card_joins import seen_behind
 from immich_memories.processing.drawn_joins import (
     CARD_JOINS,
-    DRAWN_JOINS,
     INTO_CARD,
     OUT_OF_CARD,
+    PLAYED_JOINS,
     DrawnJoin,
     join_frames_around,
 )
@@ -50,7 +50,7 @@ LONGEST_LEAD_SECONDS = 1.4
 
 
 # What each join may stand on. A cut and a dip both leave the film's length alone.
-_STANDS_ON = dict.fromkeys(DRAWN_JOINS, (CUT,)) | dict.fromkeys(CARD_JOINS, (CUT, DIP))
+_STANDS_ON = dict.fromkeys(PLAYED_JOINS, (CUT,)) | dict.fromkeys(CARD_JOINS, (CUT, DIP))
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,22 +61,28 @@ class Spare:
     after: int = 0
 
 
+def _join_between(clip: AssemblyClip, following: AssemblyClip) -> DrawnJoin | None:
+    """The join these two clips were given, None when it was made for another shot."""
+    # A route map knows where the shot before it lands, whatever length the beat gave it.
+    join = getattr(following, "entered_by", None) or getattr(clip, "drawn_join", None)
+    if join is None or join.effect not in PLAYED_JOINS:
+        return None
+    return join if join.into == getattr(following, "asset_id", None) else None
+
+
 def joins_on_cuts(
     clips: Sequence[AssemblyClip], transitions: Sequence[str], fps: float, fade_frames: int
 ) -> list[DrawnJoin | None]:
     """The drawn join of every place between two clips, None for one that stays as it is.
 
-    A join needs a straight cut (a card's takes the place of a dip too), the shot it was made for, and both shots long enough that it
-    doesn't meet what happens at their other ends."""
+    A join needs a straight cut (a card's takes the place of a dip too), the shot it was made for,
+    and both shots long enough that it doesn't meet what happens at their other ends."""
     joins: list[DrawnJoin | None] = []
     busy = 0
     for index, kind in enumerate(transitions):
         clip, following = clips[index], clips[index + 1]
-        join, taken = getattr(clip, "drawn_join", None), edge_frames(kind, fade_frames)
-        if join is not None and (
-            kind not in _STANDS_ON.get(join.effect, ())
-            or join.into != getattr(following, "asset_id", None)
-        ):
+        join, taken = _join_between(clip, following), edge_frames(kind, fade_frames)
+        if join is not None and kind not in _STANDS_ON[join.effect]:
             join = None
         if join is not None:
             before, after = join_frames_around(join.effect, fps)
@@ -173,12 +179,11 @@ def _shown_beside(
             spares[index] = Spare(max(was.before, before), max(was.after, after))
 
     for index, clip in enumerate(clips[:-1]):
-        join = clip.drawn_join
-        if join is not None and join.effect in DRAWN_JOINS:
+        join = _join_between(clip, clips[index + 1])
+        if join is not None:
             before, after = join_frames_around(join.effect, fps)
-            if join.into == clips[index + 1].asset_id:
-                also(index, after=after)
-                also(index + 1, before=before)
+            also(index, after=after)
+            also(index + 1, before=before)
     for index, seconds in behind.items():
         leaving, coming = seen_behind(seconds, fps)
         also(index - 1, after=max(leaving, join_frames_around(INTO_CARD, fps)[1]))
@@ -208,6 +213,8 @@ def _longer(clip: AssemblyClip, spare: Spare, fps: float, stills: StillLengths) 
     # to be shown under the join out of it.
     if not clip.is_photo or clip.input_seek > clip.head_reach or not stills.can(clip):
         return clip
+    # Past that it is held: by then the shot is a small print on a map, or gone.
+    spare = replace(spare, after=min(spare.after, int(LONGEST_TAIL_SECONDS * fps)))
     has = Spare(int(clip.head_reach * fps + 1e-6), int(clip.tail_reach * fps + 1e-6))
     if spare.before <= has.before and spare.after <= has.after:
         return clip

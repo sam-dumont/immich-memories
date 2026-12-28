@@ -78,8 +78,10 @@ def captions_for_timeline(
     the location holds. A clip without EXIF place does not reset the run —
     gaps are common inside one event, and repeating "Nice, France" after every
     gap would caption almost every clip.
+
+    After a passage of undated shots the day is written again, even if it is the last one written.
     """
-    dates = [None if getattr(clip, "extra", False) else _parsed_date(clip) for clip in clips]
+    dates = [None if _says_no(clip, "undated") else _parsed_date(clip) for clip in clips]
     known = [d for d in dates if d is not None]
     # The span of the CONTENT is the period the viewer already knows: a video
     # of one August needs no "Aug 2025" on every clip, only the day.
@@ -91,7 +93,7 @@ def captions_for_timeline(
     last_date: date | None = None
     for clip, taken in zip(clips, dates, strict=True):
         shown_place = ""
-        if place and not getattr(clip, "extra", False):
+        if place and not _says_no(clip, "unplaced"):
             where, identity = _place_of(clip)
             if where is not None and identity != last_place:
                 shown_place = str(where)
@@ -107,7 +109,14 @@ def captions_for_timeline(
         )
         if taken is not None:
             last_date = taken
+        elif getattr(clip, "undated", False):
+            last_date = None
     return captions
+
+
+def _says_no(clip: Any, word: str) -> bool:
+    """Whether the film's plan keeps the day ("undated") or place ("unplaced") off this clip."""
+    return getattr(clip, "extra", False) or getattr(clip, word, False)
 
 
 def _place_of(clip: Any) -> tuple[str | None, str | None]:

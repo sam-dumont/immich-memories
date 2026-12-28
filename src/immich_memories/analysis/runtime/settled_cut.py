@@ -54,6 +54,7 @@ def settled_cut(
     )
     played = {shot.asset_id: (row, shot) for row, shot in zip(carriers, shots, strict=True)}
     cards = _cards([assets[shot.asset_id] for shot in shots if _opens_screen(shot)], projected)
+    timeline = read_editorial_timeline(projected.render_timing)
     return SettledCut(
         tuple(
             CutShot(
@@ -83,6 +84,8 @@ def settled_cut(
             )
         ),
         walks=walks,
+        allowed_seconds=timeline.shots_on_screen,
+        map_seconds=timeline.map_seconds,
     )
 
 

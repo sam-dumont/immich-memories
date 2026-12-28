@@ -15,6 +15,7 @@ from scripts.effects_bench import Bench, measured, table, too_much
 from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import cost
 from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, COSTS, Cost
+from immich_memories.route_map.pace import MAP_SECONDS
 
 REPOSITORY = Path(effects_bench.__file__).resolve().parents[1]
 
@@ -153,3 +154,14 @@ def test_the_bench_never_touches_the_accounts_home(tmp_path):
     assert tier is None
     assert after == [str(account), "basic"]
     assert not list(account.iterdir())
+
+
+def test_a_route_map_is_measured_once_and_can_be_drawn(tmp_path):
+    asked = effects_bench.what_to_measure(["route-above", "route-tilted"], [6, 10])
+    assert asked[1:] == [("route-above", 0), ("route-tilted", 0)]
+
+    for effect in effects_bench.ROUTES:
+        folder = tmp_path / effect
+        folder.mkdir()
+        row = measured(effect, Bench({}, (320, 180), False, False, folder))
+        assert row["film_seconds"] == pytest.approx(MAP_SECONDS, abs=0.1)

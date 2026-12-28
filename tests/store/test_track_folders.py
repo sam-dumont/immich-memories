@@ -74,6 +74,8 @@ def test_a_read_only_folder_is_read_with_its_subfolders_and_never_written(librar
         folder.chmod(0o500)
     try:
         listing = library.refresh()
+        left_out = [(t.name, t.problem) for t in listing.unreadable], listing.waiting, listing.away
+        assert left_out == ([], 0, 0), library.folders()
         assert [t.name for t in listing.tracks] == ["2024/spring/one.fit", "two.gpx"]
         assert len(library.recordings(listing.tracks[0])) == 1
         assert library.delete(listing.tracks[0].id) == 0
@@ -82,6 +84,19 @@ def test_a_read_only_folder_is_read_with_its_subfolders_and_never_written(librar
             folder.chmod(0o700)
 
     assert sorted(mount.rglob("*")) == before
+
+
+def test_files_are_read_when_the_clock_was_set_back_since_they_were_noticed(
+    library, mount, monkeypatch
+):
+    (mount / "one.gpx").write_bytes(gpx(day(1)))
+    library.scan(reads=False)
+    now = time.time
+    monkeypatch.setattr(scanning.time, "time", lambda: now() - 3600)
+
+    listing = library.refresh()
+
+    assert ([t.name for t in listing.tracks], listing.waiting) == (["one.gpx"], 0)
 
 
 def test_a_folder_that_is_a_link_is_read_and_a_link_in_it_is_not(store, tmp_path, mount):

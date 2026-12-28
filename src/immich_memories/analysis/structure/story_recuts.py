@@ -15,19 +15,16 @@ from collections.abc import Callable, Mapping, Sequence
 from operator import itemgetter
 
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS
-from immich_memories.analysis.clips.video_windows import LAST_CUT, LastCut
+from immich_memories.analysis.clips.video_windows import LastCut
 from immich_memories.analysis.selection.story_time import StoryTime, story_of
 from immich_memories.analysis.selection.trim import shortest_holds
-
-Resolver = Callable[[list[dict]], list[dict]]
+from immich_memories.analysis.structure.video_parts import VideoParts
 
 
 def shorter_cuts(
     carriers: list[dict],
-    unplaced: Mapping[str, dict],
+    parts: VideoParts,
     stories: StoryTime,
-    windows: Resolver,
-    speech: Resolver,
     *,
     content_budget: float,
     screen_seconds: Callable[[list[dict]], float],
@@ -36,9 +33,8 @@ def shorter_cuts(
 ) -> list[dict]:
     """Place again, shorter, the videos of the stories furthest above their share.
 
-    Only for a film no shave can fit, and each video once. ``unplaced`` holds the videos as they
-    were before their windows were chosen; ``windows`` and ``speech`` are the resolvers that
-    placed them. ``shots_kept`` says how many shots a cut has left once it is trimmed: the
+    Only for a film no shave can fit, and each video once. ``parts`` chose the videos' parts and
+    chooses them again. ``shots_kept`` says how many shots a cut has left once it is trimmed: the
     shorter cuts stand only when they save one.
     """
     cut = carriers.copy()
@@ -48,7 +44,7 @@ def shorter_cuts(
     while (over := screen_seconds(cut) - content_budget) > 1e-6:
         floors = _floors(cut, floor_for_stills)
         excess = stories.excess(floors)
-        videos = _askable(cut, floors, excess, unplaced, asked)
+        videos = _askable(cut, floors, excess, parts.movable, asked)
         if not videos:
             break
         # The story's videos give evenly, the longest first.
@@ -57,7 +53,7 @@ def shorter_cuts(
         asked.add(asset)
         give = min(over, excess[story_of(cut[at])]) / len(videos)
         for hold in dict.fromkeys((max(MIN_CARRIER_SECONDS, floor - give), MIN_CARRIER_SECONDS)):
-            placed = _placed_again(cut[at], unplaced[asset], hold, floor, windows, speech)
+            placed = _placed_again(cut[at], parts, hold, floor)
             if placed is not None:
                 cut[at] = placed
                 break
@@ -68,15 +64,13 @@ def _floors(cut: list[dict], floor_for_stills: float) -> list[dict]:
     return shortest_holds(cut, MIN_CARRIER_SECONDS, floor_for_stills)
 
 
-def _placed_again(
-    current: dict, unplaced: dict, hold: float, floor: float, windows: Resolver, speech: Resolver
-) -> dict | None:
+def _placed_again(current: dict, parts: VideoParts, hold: float, floor: float) -> dict | None:
     """The video on a shorter complete moment of its own, or None when it holds none."""
     last = LastCut(current.get("start_time", 0.0), floor, current.get("speech_regions", ()))
-    [placed] = windows([unplaced | {"seconds": hold, LAST_CUT: last}])
-    if "start_time" not in placed:
+    part = parts.placed_again(current, hold, last)
+    if part is None:
         return None
-    [spoken] = speech([{k: v for k, v in placed.items() if k != LAST_CUT}])
+    spoken = current | part
     shortest = shortest_holds([spoken], MIN_CARRIER_SECONDS)[0]["seconds"]
     return spoken if shortest < floor - 1e-6 else None
 
@@ -85,7 +79,7 @@ def _askable(
     cut: Sequence[dict],
     floors: Sequence[dict],
     excess: Mapping[str, float],
-    unplaced: Mapping[str, dict],
+    movable: frozenset[str],
     asked: set[str],
 ) -> list[tuple[int, float]]:
     """The videos (place in the cut, shortest hold) of the furthest story that has any to ask."""
@@ -94,7 +88,7 @@ def _askable(
         story = story_of(carrier)
         if (
             excess[story] > 0
-            and carrier["asset_id"] in unplaced
+            and carrier["asset_id"] in movable
             and carrier["asset_id"] not in asked
             and floor["seconds"] > MIN_CARRIER_SECONDS + 1e-6
         ):

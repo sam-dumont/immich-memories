@@ -15,9 +15,17 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from immich_memories.analysis.facts.subject_framing import FaceBox, face_box
+
+
+class Surroundings(NamedTuple):
+    """How much there is to see in each part of a picture, from left to right and from top to
+    bottom. Where nobody could tell, all of it counts the same."""
+
+    across: tuple[float, ...] = (1.0,)
+    down: tuple[float, ...] = (1.0,)
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +36,7 @@ class PictureFaces:
     subject_ids: frozenset[str] = frozenset()
     # (person id, part of the film's pictures they are in), for whoever is in this picture.
     presence: frozenset[tuple[str, float]] = frozenset()
+    surroundings: Surroundings = Surroundings()
 
     def weight(self, face: FaceBox) -> float:
         """How much losing this face matters, from 0 to 1.
@@ -118,7 +127,8 @@ def picture_faces(
             subject_ids.add(box.person_id)
     here = {box.person_id for box in faces if box.person_id}
     present = frozenset((who, share) for who, share in (presence or {}).items() if who in here)
-    return PictureFaces(tuple(faces), frozenset(subject_ids), present)
+    around = getattr(asset, "surroundings", None) or Surroundings()
+    return PictureFaces(tuple(faces), frozenset(subject_ids), present, around)
 
 
 def _faces_with_people(asset: Any) -> Iterable[tuple[Any, Any]]:

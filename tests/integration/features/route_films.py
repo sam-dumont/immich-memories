@@ -1,0 +1,151 @@
+"""Films about a race somebody recorded, and what their route map looks like on the finished frames."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from collections.abc import Callable
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+import yaml
+
+from immich_memories.analysis.dynamic.units import PASSAGE, Unit
+from immich_memories.titles.map_look import ON_PAPER
+from immich_memories.tracks.routes import ROUTES_FILE
+from tests.e2e.fake_immich import FakeImmichServer
+from tests.e2e.fake_library import household_people
+from tests.features.cli_harness import OutboundTrap, UserHome
+from tests.integration.features.film_slice import (
+    FilmSlice,
+    click_track,
+    make_film,
+    slice_library,
+)
+from tests.integration.features.recordings import (
+    CAPTIONED,
+    CHOSEN_FOR,
+    GROUND_FROM_HERE,
+    RACE_DAY,
+    RACE_METRES,
+    lay,
+    race_pictures,
+)
+
+__all__ = [
+    "MOVES",
+    "RACE",
+    "RaceFilm",
+    "draws_what_it_says",
+    "line_on",
+    "frame_of",
+    "letters_on",
+    "maps_of",
+    "race_films",
+    "shots_of",
+]
+
+RACE = race_pictures()
+_DAY = ("--memory-type", "special_day", "--day", RACE_DAY, "--include-photos")
+# How much two frames a second apart differ at least while the map moves, of 255.
+MOVES = 0.4
+RaceFilm = Callable[..., tuple[FilmSlice, list[float], FilmSlice | None]]
+
+
+def race_films(
+    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+) -> RaceFilm:
+    """The race's film with these files in the owner's folder, twice, and its song's beats.
+
+    `ground` False leaves the public hosts to the trap, which refuses them. `originals` are files
+    to serve for some of its pictures. `machine` is the one its effects are chosen for, `seconds` how long it is asked to be."""
+
+    def film(files, *asked, name="film", again=True, env=None, pictures=RACE, ground=True,
+             tiles=True, originals=None, machine=None, seconds=120):  # fmt: skip
+        def prepare(home: UserHome) -> None:
+            people = home.root / "household.yaml"
+            people.write_text(yaml.safe_dump(household_people(lambda n: f"person-{n.lower()}")))
+            assert home.run("people", "import", "--from", str(people)).returncode == 0
+            lay(home, files)
+
+        root = tmp_path / name
+        root.mkdir()
+        beats = click_track(root / "click.wav", 100, seconds=240.0)
+        allowed = {"IMMICH_MEMORIES_NETWORK__MAP_TILES": "true"} if tiles else {}
+        with (
+            slice_library(root, fake_immich, more=pictures) as server,
+            server.serving(originals or {}),
+        ):
+            made = make_film(
+                root, server, *_DAY, "--duration", str(seconds), *asked, music=root / "click.wav",
+                effects=CAPTIONED
+                + (GROUND_FROM_HERE if ground else "")
+                + (CHOSEN_FOR.format(machine=machine.name) if machine else ""),
+                env=outbound_trap.env() | allowed | (env or {}), prepare=prepare,
+            )  # fmt: skip
+            return made, beats, made.again() if again else None
+
+    return film
+
+
+def maps_of(film: FilmSlice) -> list[Unit]:
+    return [unit for unit in film.plan.units if unit.kind == PASSAGE]
+
+
+def shots_of(film: FilmSlice) -> list[str]:
+    return [row["asset_id"] for row in film.cut["carriers"]]
+
+
+def frame_of(film: FilmSlice, at: float) -> np.ndarray:
+    raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
+        ["ffmpeg", "-v", "error", "-ss", f"{at:.3f}", "-i", str(film.film), "-frames:v", "1"]
+        + ["-vf", "scale=1280:720", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    return np.frombuffer(raw, np.uint8).reshape(720, 1280, 3).astype(int)
+
+
+def _inked(frame: np.ndarray) -> np.ndarray:
+    ink = [np.abs(frame - colour).max(axis=2) < 40 for colour in (ON_PAPER.line, ON_PAPER.letters)]
+    return np.logical_or(*ink).astype(np.uint8)
+
+
+def letters_on(film: FilmSlice, at: float) -> int:
+    """How many pieces of ink the size of a letter are on the map: the way is far larger."""
+    _, _, stats, _ = cv2.connectedComponentsWithStats(_inked(frame_of(film, at)), connectivity=8)
+    return int(np.isin(stats[1:, cv2.CC_STAT_AREA], range(12, 700)).sum())
+
+
+def line_on(film: FilmSlice, at: float) -> np.ndarray:
+    """Where the route's line is on the film's own frame at a second of it: x and y, in pixels."""
+    frame = frame_of(film, at)
+    inked = (np.abs(frame - ON_PAPER.line).max(axis=2) < 40).astype(np.uint8)
+    _, piece, stats, _ = cv2.connectedComponentsWithStats(inked, connectivity=8)
+    # The pin of a place beside the way is no part of the line.
+    parts = [n for n, row in enumerate(stats) if n and row[cv2.CC_STAT_AREA] > 0.1 * inked.sum()]
+    down, across = np.nonzero(np.isin(piece, parts))
+    return np.stack([across, down], axis=1).astype(float)
+
+
+def _degrees_of_the_course(line: np.ndarray) -> float:
+    """How far round the line goes. The recording runs on a circle, and so does its line seen from
+    above: some radius and middle have every pixel of it within a line's width."""
+    x, y = (line - line.mean(axis=0)).T
+    fitted = np.linalg.lstsq(np.stack([x, y, np.ones_like(x)], 1), x * x + y * y, rcond=None)[0]
+    middle = fitted[:2] / 2
+    radius = np.sqrt(fitted[2] + middle @ middle)
+    off = np.abs(np.hypot(x - middle[0], y - middle[1]) - radius)
+    assert np.percentile(off, 95) < 6 and radius < 2000
+    at = np.sort(np.degrees(np.arctan2(y - middle[1], x - middle[0])))
+    return 360 - float(np.diff(at, append=at[0] + 360).max())
+
+
+def draws_what_it_says(film: FilmSlice, at: float, degrees: float) -> None:
+    """The line on the map is as long as the distance beside it, which is the day's."""
+    [saved] = {path.read_text() for path in film.home.root.rglob(ROUTES_FILE)}
+    [day] = json.loads(saved)["days"]
+    drawn = RACE_METRES * _degrees_of_the_course(line_on(film, at)) / degrees
+    assert drawn == pytest.approx(day["metres"], rel=0.03)

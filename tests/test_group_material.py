@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -10,6 +11,7 @@ import pytest
 from immich_memories.analysis.structure.group_material import (
     ExtraPicture,
     GroupMaterial,
+    Theme,
     movable_photos,
 )
 from tests.test_editorial_source_route import photo
@@ -110,6 +112,43 @@ def test_what_a_unit_took_is_no_longer_on_offer(offer):
 
 def test_the_offer_comes_back_whole_from_the_run_s_record(offer):
     assert GroupMaterial.from_record(json.loads(json.dumps(offer.as_record()))) == offer
+
+
+@pytest.fixture
+def with_a_theme(offer):
+    """A picture of the lake that looks like one the other groups may show, and one that doesn't."""
+    return replace(
+        offer,
+        themes=(Theme(("shot-3",), ("lake", "shore")),),
+        of_themes=(extra("lake", 8), extra("shore", 9)),
+        alike={"lake": ("other",)},
+    )
+
+
+@pytest.mark.parametrize(
+    ("taken", "extras", "of_themes"),
+    [
+        ("lake", ["best", "late"], ["shore"]),
+        ("shore", ["best", "other", "late"], ["lake"]),
+        ("other", ["best", "late"], ["shore"]),
+        ("best", ["other", "late"], ["lake", "shore"]),
+    ],
+)
+def test_of_two_that_look_alike_only_one_is_shown(with_a_theme, taken, extras, of_themes):
+    left = with_a_theme.without({taken})
+
+    assert (ids(left.extras), ids(left.of_themes)) == (extras, of_themes)
+
+
+def test_what_a_theme_may_show_comes_back_from_the_record(with_a_theme):
+    record = json.loads(json.dumps(with_a_theme.as_record()))
+
+    assert GroupMaterial.from_record(record) == with_a_theme
+    assert with_a_theme.why_not("lake") is None
+
+
+def test_the_record_of_a_film_without_themes_names_none(offer):
+    assert not offer.as_record().keys() & {"themes", "of_themes", "alike"}
 
 
 def test_pictures_are_offered_by_what_they_share_with_the_shots():

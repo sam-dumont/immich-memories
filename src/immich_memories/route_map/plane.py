@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 import numpy as np
 from numpy.typing import NDArray
 
-from immich_memories.tracks.line import Floats
+from immich_memories.tracks.line import EARTH_RADIUS_M, Floats, Line
 
-__all__ = ["Floats32", "Grid", "Plane"]
+__all__ = ["Box", "Floats32", "Grid", "Plane"]
 
 Floats32 = NDArray[np.float32]
-_Box = tuple[float, float, float, float]
+Box = tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,29 @@ class Plane:
     y0: float = field(repr=False)
     world: float
 
+    @classmethod
+    def around(cls, lines: Iterable[Line]) -> Plane:
+        lines = list(lines)
+        latitudes = np.concatenate([line.latitudes for line in lines])
+        longitudes = np.concatenate([line.longitudes for line in lines])
+        x, y = _shares(latitudes, longitudes)
+        middle = math.radians(float(latitudes.min() + latitudes.max()) / 2)
+        return cls(
+            float(x.min() + x.max()) / 2,
+            float(y.min() + y.max()) / 2,
+            2 * math.pi * EARTH_RADIUS_M * math.cos(middle),
+        )
+
+    def metres(self, latitudes: Floats, longitudes: Floats) -> tuple[Floats, Floats]:
+        x, y = _shares(latitudes, longitudes)
+        return (x - self.x0) * self.world, (y - self.y0) * self.world
+
+
+def _shares(latitudes: Floats, longitudes: Floats) -> tuple[Floats, Floats]:
+    lat = np.radians(np.clip(latitudes, -85.0, 85.0))
+    down = (1 - np.log(np.tan(lat) + 1 / np.cos(lat)) / math.pi) / 2
+    return (np.asarray(longitudes) + 180) / 360, down
+
 
 @dataclass(frozen=True)
 class Grid:
@@ -39,7 +63,7 @@ class Grid:
     rows: int
 
     @classmethod
-    def over(cls, box: _Box, cell: float) -> Grid:
+    def over(cls, box: Box, cell: float) -> Grid:
         columns, rows = (max(2, math.ceil((box[n + 2] - box[n]) / cell)) for n in (0, 1))
         return cls(box[0], box[1], cell, columns, rows)
 

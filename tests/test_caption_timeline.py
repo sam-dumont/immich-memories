@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -542,3 +543,38 @@ def test_a_japanese_weekday_follows_its_day():
     captions = captions_for_timeline([_clip("2025-08-10")], locale_code="ja")
 
     assert captions[0].date == "10日日曜日"
+
+
+def _film(*rows):
+    """Clips from (day, place, undated, unplaced)."""
+    return [
+        SimpleNamespace(date=day, location_name=place, undated=undated, unplaced=unplaced)
+        for day, place, undated, unplaced in rows
+    ]
+
+
+def test_the_day_comes_back_with_the_first_shot_after_an_undated_one():
+    """Even when it is the day that was written last."""
+    said = captions_for_timeline(
+        _film(
+            ("2025-04-06", "Home", False, False),
+            ("2025-04-06", "Shore", True, True),
+            ("2025-04-06", "Town", True, True),
+            ("2025-04-06", "Home", False, False),
+            ("2025-05-01", "Home", False, False),
+        ),
+        place=True,
+    )
+
+    assert [bool(one.date) for one in said] == [True, False, False, True, True]
+    # The film never said that it left.
+    assert [one.place for one in said] == ["Home", "", "", "", ""]
+
+
+def test_an_undated_shot_still_names_a_new_place():
+    said = captions_for_timeline(
+        _film(("2025-04-06", "Home", False, False), ("2025-04-09", "Shore", True, False)),
+        place=True,
+    )
+
+    assert (said[1].date, said[1].place) == ("", "Shore")

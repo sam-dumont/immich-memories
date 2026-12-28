@@ -361,6 +361,20 @@ def apply_photo_duration_override(config: Config, *, photo_duration: float | Non
         config.photos.duration = photo_duration
 
 
+def with_themes_choice(config: Config, themes: bool | None, params: dict | None) -> dict | None:
+    """Let --themes and --no-themes outrank effects.themes, and keep on the film's record a choice
+    the settings wouldn't have made: that film stands beside the usual one (`build_memory_key`)."""
+    if themes is None:
+        return params
+    if not config.effects.enabled:
+        logger.warning("Effects are off (effects.enabled), so --themes and --no-themes do nothing")
+        return params
+    if themes == config.effects.themes:
+        return params
+    config.effects = config.effects.model_copy(update={"themes": themes})
+    return {**(params or {}), "themes": themes}
+
+
 def resolve_inclusion(flag: bool | None, *, config_enabled: bool) -> bool:
     """Resolve a content-inclusion choice from an optional CLI flag and config.
 

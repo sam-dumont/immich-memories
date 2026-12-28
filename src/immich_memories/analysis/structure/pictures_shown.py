@@ -3,17 +3,25 @@
 The readings and their limits are the duplicate review's (`selection.final_hash_review`). A
 shared slot compares its two neighbours; an extra picture is compared with every shot of the
 film and every extra picture taken before it, so each picture is read once and kept as a number.
+
+Pictures of a theme are many days at one place, which look alike and are no repeats. Between two of
+them, taken on different days, only a copy is one (`copies`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from math import inf, nan
 from typing import Any, NamedTuple
 
 import numpy as np
 
 from immich_memories.analysis.corpus.duplicate_hashing import STANDALONE_REPEAT_DISTANCE
 from immich_memories.analysis.selection.final_hash_review import SAME_SCENE_SIMILARITY
+
+# Two previews this close may still show two days at one place: they are copies when their scene
+# prints are as good as the same too.
+_SAME_PICTURE = 0.90
 
 
 class _Reading(NamedTuple):
@@ -89,10 +97,31 @@ class PicturesShown:
         alike = self._prints[: self._printed] @ vector
         return bool(alike.max() >= SAME_SCENE_SIMILARITY)
 
+    def alike(self, one: str, other: str) -> bool:
+        """What `repeats` asks, of two pictures."""
+        distance, likeness = self._compared(one, other)
+        return distance <= STANDALONE_REPEAT_DISTANCE or likeness >= SAME_SCENE_SIMILARITY
+
+    def one_picture(self, one: str, other: str) -> bool:
+        """Whether two are one picture, and not two days at one place."""
+        distance, likeness = self._compared(one, other)
+        return distance <= STANDALONE_REPEAT_DISTANCE and not likeness < _SAME_PICTURE
+
+    def _compared(self, one: str, other: str) -> tuple[float, float]:
+        """How far apart two previews are, and how much their scenes look alike; the scene is not
+        a number where one has no print."""
+        (bits, vector), (other_bits, there) = self._read(one), self._read(other)
+        apart = inf if bits is None or other_bits is None else (bits ^ other_bits).bit_count()
+        return apart, nan if vector is None or there is None else float(vector @ there)
+
+    def print_of(self, asset_id: str) -> np.ndarray | None:
+        """Its scene print, at length one; None when it has none or can't be read."""
+        return self._read(asset_id).print if self.readable(asset_id) else None
+
     def scene_of(self, asset_id: str) -> str:
         """The first picture asked about that shows the same kind of scene, itself when it is the
         first; "" without a scene print."""
-        vector = self._read(asset_id).print if self.readable(asset_id) else None
+        vector = self.print_of(asset_id)
         if vector is None:
             return ""
         alike = {name: float(vector @ first) for name, first in self._scenes.items()}

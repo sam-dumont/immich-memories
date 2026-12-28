@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.join_policy import clip_facts
 from immich_memories.processing.location_card_route import (
     HomeArea,
     RouteStop,
@@ -20,6 +21,7 @@ from immich_memories.progress_text import Stage, coded
 
 if TYPE_CHECKING:
     from immich_memories.titles.generator import GeneratedScreen
+    from immich_memories.titles.map_way import MapWay
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +47,7 @@ class DividerCardGenerator(Protocol):
         destination: tuple[float, float],
         seconds: float,
         frame_progress: Callable[[int, int], None] | None = ...,
+        way: MapWay | None = ...,
     ) -> GeneratedScreen: ...
 
 
@@ -343,6 +346,7 @@ class TitleDividerPlanner:
         came_from: tuple[float, float],
         destination: tuple[float, float],
         frame_progress: Callable[[int, int], None] | None = None,
+        way: MapWay | None = None,
     ) -> AssemblyClip:
         """A location card that flies from `came_from` and holds on `name`.
 
@@ -353,10 +357,10 @@ class TitleDividerPlanner:
 
         name = localise_place(name, getattr(self._title_settings, "locale", "en")) or name
         seconds = map_move_timing_of(self._title_settings).seconds_between(came_from, destination)
-        key = f"{name}|{came_from[0]:.3f},{came_from[1]:.3f}"
+        key = f"{name}|{came_from[0]:.3f},{came_from[1]:.3f}|{way.key if way else ''}"
         if key not in cache:
             card = self._generator.generate_location_move_screen(
-                name, came_from, destination, seconds, frame_progress=frame_progress
+                name, came_from, destination, seconds, frame_progress=frame_progress, way=way
             )
             cache[key] = card.path
         return AssemblyClip(
@@ -402,14 +406,23 @@ class TitleDividerPlanner:
             sum(point is not None for point in points),
         )
         cards = 0
-        for clip, move, point in zip(clips, moves, points, strict=True):
+        recorded = self._title_settings.trip_way if map_moves else None
+        for index, (clip, move, point) in enumerate(zip(clips, moves, points, strict=True)):
             if move is not None and point is not None:
                 steps.card(cards)
                 cards += 1
                 name = clip.location_name or ""
                 if map_moves:
+                    # The place the last card named may be some shots back.
+                    before = map(clip_facts, reversed(clips[:index]))
+                    left = next(
+                        (shot.taken_at for shot in before if shot.place == move.came_from), None
+                    )
+                    way = recorded and recorded.between(
+                        left, move.came_from, clip_facts(clip).taken_at, point
+                    )
                     card = self.make_location_move_clip(
-                        name, location_card_cache, move.came_from, point, steps.frames
+                        name, location_card_cache, move.came_from, point, steps.frames, way
                     )
                 else:
                     card = self.make_location_card_clip(name, location_card_cache)

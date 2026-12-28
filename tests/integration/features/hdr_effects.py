@@ -58,6 +58,7 @@ step._MAKERS = ()
 _WHOLE = ("--scale-mode", "blur")
 
 JOINS = "joins"
+FADES = "fades"
 KINDS = {PQ: KIND, HLG: HLG_KIND}
 # How far a soft background may be from its lightness in a standard film, of 100. How much of the
 # light the shadows on it leave in a standard film, and how far from that an HDR film may be.
@@ -82,8 +83,9 @@ def films_in_hdr(
             only = _only(effect, orientation) if effect in KINDS_OF_GROUP else _EVERYWHERE
             made[which] = make_film(
                 root, server, *_film_with(effect), "--orientation", orientation,
-                *(() if effect else _WHOLE),
-                effects=only if effect else _NOTHING,
+                *(_WHOLE if effect in ("", FADES) else ()),
+                *(("--transition", "crossfade") if effect == FADES else ()),
+                effects=_NOTHING if effect in ("", FADES) else only,
                 env=trap.env() | HDR_OUTPUT,
             )  # fmt: skip
         assert_hdr(made[which].film, transfer)

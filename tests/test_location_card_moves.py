@@ -5,7 +5,10 @@ Public city coordinates and invented place names only.
 
 from __future__ import annotations
 
+from datetime import datetime
 from pathlib import Path
+
+import pytest
 
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
@@ -32,7 +35,7 @@ class _Cards:
         return GeneratedScreen(Path(f"/still/{location_name}.mp4"), 2.0, "location_card")
 
     def generate_location_move_screen(
-        self, location_name, came_from, destination, seconds, frame_progress=None
+        self, location_name, came_from, destination, seconds, frame_progress=None, way=None
     ):
         self.moves.append((location_name, came_from, destination, seconds))
         return GeneratedScreen(Path(f"/move/{location_name}.mp4"), seconds, "location_card")
@@ -138,3 +141,68 @@ def test_a_walk_flies_each_new_town_from_the_last_named_one_and_the_budget_count
     assert measure_film_timeline(timeline, titles).map_extra_seconds == sum(
         seconds - 2.0 for *_, seconds in cards.moves
     )
+
+
+class _WayCards(_Cards):
+    """Also records the way each card was given."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.ways: list[object] = []
+
+    def generate_location_move_screen(self, *move, frame_progress=None, way=None):
+        self.ways.append(way)
+        return super().generate_location_move_screen(*move, frame_progress=frame_progress)
+
+
+class _Recorded:
+    """Answers every move with the times and places it was asked for."""
+
+    key = "way"
+
+    def between(self, left_at, came_from, arrived_at, destination):
+        self.asked = (left_at, came_from, arrived_at, destination)
+        return self
+
+
+def _taken(name: str, point: tuple[float, float], at: str, says_when: str) -> AssemblyClip:
+    clip = _clip(name, point)
+    setattr(clip, says_when, at)
+    return clip
+
+
+# A video says in one place when it was taken, a photo in another (`render_single_photo`).
+@pytest.mark.parametrize("says_when", ["captured_at", "date"])
+def test_a_card_shows_the_way_from_the_last_picture_of_the_place_it_flies_from(
+    says_when: str,
+) -> None:
+    cards, recorded = _WayCards(), _Recorded()
+    # WHY: which recordings belong to a move is tested in test_trip_way.py
+    settings = TitleScreenSettings(map_tiles=True, trip_way=recorded)
+    clips = [
+        _taken("Village A", _VILLAGE_A, "2024-07-04T08:00:00+02:00", says_when),
+        _taken("Village A", _VILLAGE_A, "2024-07-04T09:00:00+02:00", says_when),
+        # Passed on the way: near, and without a day it gets no card.
+        _taken("Village B", _VILLAGE_B, "2024-07-04T12:00:00+02:00", "captured_at"),
+        _taken("Midtown", _MIDDLE, "2024-07-05T18:00:00+02:00", says_when),
+    ]
+
+    TitleDividerPlanner(cards, settings).build_clips_with_location_dividers(clips, None)
+
+    assert cards.ways == [recorded]
+    assert recorded.asked == (
+        datetime.fromisoformat("2024-07-04T09:00:00+02:00"),
+        _VILLAGE_A,
+        datetime.fromisoformat("2024-07-05T18:00:00+02:00"),
+        _MIDDLE,
+    )
+
+
+def test_a_trip_without_a_recording_is_asked_for_as_before() -> None:
+    cards = _WayCards()
+
+    TitleDividerPlanner(
+        cards, TitleScreenSettings(map_tiles=True)
+    ).build_clips_with_location_dividers(_trip(), None)
+
+    assert cards.ways == [None, None]

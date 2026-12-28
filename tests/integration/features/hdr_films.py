@@ -49,11 +49,11 @@ KIND[LEAD] = (5, False)
 # A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
 # HLG film only the blue ones have one: fewer in the cut than it has videos.
 HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KIND.items()}
-# One picture an upright carousel shows, one a wide one does, and one that lands beside a wide large
-# photo; no shot of the cut has them.
+# One picture an upright carousel shows, and one a wide one does; no shot of the cut has them.
 HLG_KIND["forest-0706-tervuren-02"] = (2, True)
 HLG_KIND["cast-0707-pat-with-a-grandchild-on-his"] = (2, True)
-HLG_KIND["home-0707-park-4"] = (2, True)
+# It stands in for a picture that fits in no place, so nothing else in its group is green.
+HLG_KIND["home-0707-park-4"] = (1, False)
 
 Colour = tuple[int, int, int]
 _SMALL = 96
@@ -374,7 +374,8 @@ def _flat_colours(film: Path) -> list[Colour]:
 
 
 def _large(frame: np.ndarray) -> list[Colour]:
-    """The one or two colours that each cover a third of the screen or nearly, from the top left."""
+    """The colours of the one or two pictures that each cover a third of the screen or nearly, from
+    the top left. A wide photo on its own has a soft background above and below it, which is none."""
     left, found = frame.reshape(-1, 3), []
     enough = 0.3 * len(left)
     for _picture in range(2):
@@ -387,7 +388,14 @@ def _large(frame: np.ndarray) -> list[Colour]:
         left = left[~near]
         if len(left) < enough:
             break
+    if len(found) == 2:
+        found = [colour for colour in found if not _is_around(frame, colour)]
     return sorted(found, key=lambda colour: _from_the_top_left(frame, colour))
+
+
+def _is_around(frame: np.ndarray, colour: Colour) -> bool:
+    edge = len(frame) // 20
+    return min(share_of(part, colour, 4) for part in (frame[:edge], frame[-edge:])) >= 0.5
 
 
 def _from_the_top_left(frame: np.ndarray, colour: Colour) -> float:

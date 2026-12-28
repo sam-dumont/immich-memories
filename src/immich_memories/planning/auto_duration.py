@@ -32,17 +32,8 @@ _TRIP_MAX_EDITORIAL_SECONDS = 300.0
 SPECIAL_DAY_MAX_SECONDS = 180.0
 # An album of one event is the same kind of film.
 EVENT_MAX_SECONDS = SPECIAL_DAY_MAX_SECONDS
-# The maps of one outing with a recorded route: one after the title, one before the finish, and one
-# for every full four hours between them. An outing under an hour gets one. A quarter of the film at
-# most: where they don't fit, whole maps are left out.
-MAP_SECONDS = 6.6
-# How many of them a film at its three minutes still shows, in the place of pictures without a star.
-_MAPS_KEPT = 2
-_MAPS_SHARE = 0.25
-_MAPS_AT_THE_ENDS = 2
-_MAP_EVERY_SECONDS = 4 * 3600.0
-_ONE_MAP_UNDER_SECONDS = 3600.0
-_MOST_MAPS = 5
+# What the maps of an outing with a recorded route may take of its film.
+MAPS_SHARE = 0.25
 # However thin the day, a special day keeps this much of its pictures, its titles on top: shorter
 # is not a day (owner, 28 Sep).
 SPECIAL_DAY_MIN_CONTENT_SECONDS = 30.0
@@ -114,41 +105,26 @@ def trip_editorial_duration_seconds(active_days: int) -> float:
     )
 
 
-def map_seconds(outing_seconds: float) -> float:
-    """The time an outing's maps get, from how long its recordings say it took.
-
-    0.0 when there is no recording. Known before selection: it reads no picture and no position.
-    """
-    if outing_seconds <= 0.0:
-        return 0.0
-    if outing_seconds < _ONE_MAP_UNDER_SECONDS:
-        return MAP_SECONDS
-    maps = _MAPS_AT_THE_ENDS + int(outing_seconds // _MAP_EVERY_SECONDS)
-    return min(_MOST_MAPS, maps) * MAP_SECONDS
-
-
 def _shared_with_maps(
-    photo_seconds: float, starred_seconds: float, outing_seconds: float
+    photo_seconds: float, starred_seconds: float, maps: Sequence[float]
 ) -> tuple[float, float]:
-    """An event's three minutes, split between its pictures and its outing's maps.
+    """An event's three minutes, split between its pictures and the maps of its outing.
 
-    Maps go on top of the pictures while there is room. A full film gives up to two maps the place
-    of pictures without a star; ``starred_seconds`` is what the starred ones and the titles need.
+    ``maps`` are the seconds of each, the one that matters most first: as many as fit in their
+    share of the film. They go on top of the pictures while there is room. A full film gives them
+    the place of pictures without a star; ``starred_seconds`` is what the starred ones and the
+    titles need.
     """
-    wanted = min(
-        round(map_seconds(outing_seconds) / MAP_SECONDS),
-        _whole_maps(photo_seconds * _MAPS_SHARE / (1 - _MAPS_SHARE)),
-    )
-    on_top = min(wanted, _whole_maps(EVENT_MAX_SECONDS - photo_seconds))
-    for maps in range(min(wanted, _MAPS_KEPT), on_top, -1):
-        left = _rounded_down(EVENT_MAX_SECONDS - maps * MAP_SECONDS)
-        if starred_seconds <= left:
-            return left, maps * MAP_SECONDS
-    return photo_seconds, on_top * MAP_SECONDS
-
-
-def _whole_maps(seconds: float) -> int:
-    return max(0, int(seconds / MAP_SECONDS + 1e-9))
+    for count in range(len(maps), 0, -1):
+        wanted = sum(maps[:count])
+        photos = min(photo_seconds, _rounded_down(EVENT_MAX_SECONDS - wanted))
+        if photo_seconds + wanted <= EVENT_MAX_SECONDS:
+            photos = photo_seconds
+        elif starred_seconds > photos:
+            continue
+        if wanted <= (photos + wanted) * MAPS_SHARE:
+            return photos, wanted
+    return photo_seconds, 0.0
 
 
 def _asset_day(asset: Asset) -> date:
@@ -252,7 +228,7 @@ def decide_memory_duration(
     photo_duration: float,
     title_duration: float,
     ending_duration: float,
-    outing_seconds: float = 0.0,
+    maps: Sequence[float] = (),
 ) -> DurationDecision:
     """Fit a memory's runtime to the material discovery actually found.
 
@@ -261,10 +237,11 @@ def decide_memory_duration(
     cap it, so no film is longer than the editor can fill. A period with nothing
     in it keeps its preset rather than collapsing to zero.
 
-    ``outing_seconds`` is how long the event's recorded route took, 0.0 without one. A film about
-    one event gets its maps' time on top (`map_seconds`), inside the same three minutes: a full film
-    gives two maps the place of pictures without a star. A length the run was told to use gets none: a map there may only take seconds the
-    finished cut left free.
+    ``maps`` are the seconds of each map the event's recorded route would like
+    (`route_map.facts.map_lengths`), none without a route. A film about one event gets their time
+    on top (`map_seconds`), inside the same three minutes: a full film gives them the place of
+    pictures without a star. A length the run was told to use gets none: maps there may only take
+    seconds the finished cut left free.
     """
     if requested_seconds is not None:
         return DurationDecision(float(requested_seconds), requested_source)
@@ -285,7 +262,7 @@ def decide_memory_duration(
         still_duration=still_duration, title_seconds=titles
     )
     fitted_seconds = _rounded_down(min(editorial_seconds, capacity_seconds))
-    maps = 0.0
+    map_seconds = 0.0
     if is_one_event(memory_type, material.shots_by_day):
         # Its hours decide, not the calendar curve; what the curve gave is the least it gets.
         event_seconds = material.event_capacity_seconds(
@@ -300,11 +277,11 @@ def decide_memory_duration(
         capacity_seconds = max(capacity_seconds, event_seconds)
     if memory_type == "special_day":
         fitted_seconds = max(fitted_seconds, SPECIAL_DAY_MIN_CONTENT_SECONDS + titles)
-    if is_one_event(memory_type, material.shots_by_day):
-        fitted_seconds, maps = _shared_with_maps(
+    if maps and is_one_event(memory_type, material.shots_by_day):
+        fitted_seconds, map_seconds = _shared_with_maps(
             fitted_seconds,
             material.starred_seconds(still_duration=still_duration, title_seconds=titles),
-            outing_seconds,
+            maps,
         )
     return DurationDecision(
         seconds=fitted_seconds if fitted_seconds > 0.0 else floor_seconds,
@@ -312,7 +289,7 @@ def decide_memory_duration(
         photographed_days=material.photographed_days,
         editorial_seconds=editorial_seconds,
         capacity_seconds=capacity_seconds,
-        map_seconds=maps,
+        map_seconds=map_seconds,
     )
 
 

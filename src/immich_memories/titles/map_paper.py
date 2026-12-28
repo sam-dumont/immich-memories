@@ -11,6 +11,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from immich_memories.route_map.satellite import LIGHT
+
 from .map_look import Look
 from .map_relief import Seen, Under
 
@@ -20,9 +22,6 @@ _WATER = np.array((181, 208, 214), np.float32)
 _SHADE = np.array((1.0, 0.94, 0.78), np.float32)
 _SNOWY = np.array((240, 245, 250), np.float32)
 _GROWS = np.array((190, 202, 172), np.float32)
-# How much of the picture's light and dark, and of its colour, the paper lets through: only a
-# breath of it, for this is a printed map.
-_DETAIL, _COLOUR = 0.50, 0.34
 # How bright the land is on paper, as a share of the paper, and the brightness it is there for.
 _LAND, _MIDDLE = 0.86, -1.35
 _ROWS = 32
@@ -98,7 +97,7 @@ def _print(out: np.ndarray, seen: _Picture, look: Look, ground: Seen | None) -> 
         detail *= 1 - 0.7 * np.clip(np.abs(light - 1) / 0.15, 0, 1) * (1 - water)
         large *= 1 - 0.6 * ground.known
     grows = grows * (1 - water)
-    shown = np.exp(_DETAIL * detail + large)
+    shown = np.exp(LIGHT.detail * detail + large)
     light -= 1
     wet = water.any()
     tint = np.array(look.tint, np.float32)
@@ -106,7 +105,7 @@ def _print(out: np.ndarray, seen: _Picture, look: Look, ground: Seen | None) -> 
     greens, waters = _GROWS * tint, _WATER * tint
     # A colour at a time: numpy is slow over the three colours of a pixel.
     for colour, paper in enumerate(papers):
-        land = paper + (greens[colour] - paper) * grows * np.float32(_COLOUR * 1.9)
+        land = paper + (greens[colour] - paper) * grows * np.float32(LIGHT.colour * 1.9)
         if snow is not None:
             land += (_SNOWY[colour] - land) * snow
         if wet:

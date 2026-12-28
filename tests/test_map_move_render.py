@@ -6,6 +6,9 @@ nothing here reaches a tile server or writes a video.
 
 from __future__ import annotations
 
+import itertools
+import threading
+import time
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -13,6 +16,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from immich_memories.processing.trip_opening import TripOpening
 from immich_memories.titles.map_look import BLUE, ink_on
 
 _W, _H, _FPS = 64, 36, 10.0
@@ -42,13 +46,15 @@ class _Pipe:
         return 0
 
 
-def _render_card(tmp_path: Path, came_from, destination, seconds: float) -> list[bytes]:
+def _render_card(
+    tmp_path: Path, came_from, destination, seconds: float, camera=_camera_colour
+) -> list[bytes]:
     from immich_memories.titles.map_animation import create_map_move_video
 
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        patch("immich_memories.titles.map_animation.seen_from_above", camera),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
@@ -387,3 +393,157 @@ def test_a_still_map_in_hdr_has_no_white_above_that_of_paper() -> None:
         return int(seen.max(axis=2)[grey].max())
 
     assert whitest(hdr=True) <= HDR_GRAPHICS_WHITE < whitest(hdr=False)
+
+
+def _way_frames(tmp_path: Path, way, seconds: float = 7.0) -> list[Image.Image]:
+    from immich_memories.titles.map_animation import create_map_move_video
+
+    pipe = _Pipe()
+    # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
+    with (
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
+        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        # WHY: the stderr reader thread needs a real pipe
+        patch("immich_memories.titles.map_animation.StderrDrain"),
+    ):
+        create_map_move_video(
+            (48.86, 2.35), (45.76, 4.84), "Newtown", tmp_path / "way.mp4", seconds, 320, 180, _FPS,
+            way=way,
+        )  # fmt: skip
+    return [Image.frombytes("RGB", (320, 180), frame) for frame in pipe.frames]
+
+
+def test_a_move_grows_the_way_that_was_recorded_and_changes_nothing_else(tmp_path) -> None:
+    from immich_memories.titles.map_way import MapWay
+
+    # South first and then east: far from the straight line the camera flies.
+    south = np.linspace(48.86, 45.76, 200)
+    way = MapWay(
+        (
+            (
+                np.concatenate([south, np.full(200, 45.76)]),
+                np.concatenate([np.full(200, 2.35), np.linspace(2.35, 4.84, 200)]),
+            ),
+        )
+    )
+
+    plain = [np.asarray(f, np.int16) for f in _way_frames(tmp_path, None)]
+    drawn = [np.asarray(f, np.int16) for f in _way_frames(tmp_path, way)]
+    changed = [int(np.any(a != b, axis=2).sum()) for a, b in zip(plain, drawn, strict=True)]
+
+    assert changed[0] == 0
+    assert changed[25] > 50
+    # It arrives at the pin from the west, along the frame's own middle row.
+    arrived = np.any(plain[-1] != drawn[-1], axis=2)
+    assert arrived[:, 20].any() and not arrived[:, 300].any()
+    assert all(np.array_equal(frame, drawn[-1]) for frame in drawn[-20:])
+
+
+def _journey(tmp_path: Path) -> list[np.ndarray]:
+    """The opening of a recorded trip: three seconds in the air, four on the way, two at rest."""
+    from immich_memories.titles.map_animation import create_map_fly_video
+    from immich_memories.titles.map_way import MapWay
+
+    way = MapWay(((np.linspace(45.90, 45.19, 300), np.linspace(6.13, 5.72, 300)),))
+    pipe = _Pipe()
+    # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
+    with (
+        patch(
+            "immich_memories.titles.map_animation.seen_from_above",
+            lambda *view: Image.new("RGB", view[3:], (40, 50, 60)),
+        ),
+        # WHY: replaces the FFmpeg encode; the frames it would have written are checked
+        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        # WHY: the stderr reader thread needs a real pipe
+        patch("immich_memories.titles.map_animation.StderrDrain"),
+    ):
+        create_map_fly_video(
+            (48.86, 2.35), [(45.90, 6.13)], "FOUR DAYS", tmp_path / "way.mp4", 640, 360,
+            duration=9.0, fps=5.0, way=way, opening=TripOpening((0,), 9.0, 4.0, 2.0),
+        )  # fmt: skip
+    return [np.asarray(Image.frombytes("RGB", (640, 360), raw)).astype(int) for raw in pipe.frames]
+
+
+def test_a_journey_opens_on_all_of_its_way(tmp_path) -> None:
+    frame = _journey(tmp_path)[-1]
+    ink = ink_on(np.tile(frame[2, 2], (4, 1)).astype(np.uint8), BLUE)
+    rows = np.nonzero(np.abs(frame - ink.line).max(axis=2) < 25)[0]
+    # From end to end in sight, and no small thing in a wide country. The title has gone by then.
+    assert rows.min() > 0.08 * 360 and rows.max() < 0.92 * 360
+    assert rows.max() - rows.min() > 0.36 * 360
+
+
+def test_a_way_far_from_home_grows_slowly_from_its_start(tmp_path) -> None:
+    from immich_memories.titles.map_animation import create_map_fly_video
+    from immich_memories.titles.map_way import MapWay
+
+    way = MapWay(((np.linspace(45.90, 45.19, 300), np.linspace(6.13, 5.72, 300)),))
+    shares: list[float] = []
+    pipe = _Pipe()
+    # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
+    with (
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
+        # WHY: replaces the FFmpeg encode, which nothing here looks at
+        patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
+        # WHY: the stderr reader thread needs a real pipe
+        patch("immich_memories.titles.map_animation.StderrDrain"),
+        # WHY: notes how much of the way each frame asks for; test_map_way.py draws it
+        patch.object(MapWay, "draw", lambda _self, _f, _to, share, **_: shares.append(share)),
+    ):
+        create_map_fly_video(
+            (48.86, 2.35), [(45.90, 6.13)], "FOUR DAYS", tmp_path / "way.mp4", _W, _H,
+            duration=9.0, fps=30.0, way=way, opening=TripOpening((0,), 9.0, 4.0, 2.0),
+        )  # fmt: skip
+
+    growing = [share for share in shares if 0 < share < 0.999]
+    assert shares[0] <= 0 and shares[-1] == pytest.approx(1.0)
+    assert min(growing) < 0.05
+    # Four seconds of travelling, and never much of the way at once.
+    assert len(growing) > 100
+    assert max(np.diff(growing)) < 0.02
+
+
+def test_views_drawn_side_by_side_are_the_frames_of_one_after_another(tmp_path, monkeypatch):
+    from immich_memories.titles import map_animation
+
+    on_paper = map_animation.on_paper
+    turn = itertools.count()
+
+    def slower_every_second_time(*args):
+        # WHY: later views are done before earlier ones, as on a busy machine.
+        time.sleep(0.004 * (next(turn) % 2))
+        return on_paper(*args)
+
+    def frames(at_once: int) -> list[bytes]:
+        monkeypatch.setattr(map_animation, "map_views_at_once", lambda *_a, **_k: at_once)
+        return _render_card(tmp_path, (48.86, 2.35), (45.76, 4.84), 5.0)
+
+    alone = frames(1)
+    monkeypatch.setattr(map_animation, "on_paper", slower_every_second_time)
+    assert len(set(alone)) > 10
+    assert frames(3) == alone
+
+
+def test_the_tiles_of_a_flight_are_read_by_one_thread_and_few_views_are_open(tmp_path, monkeypatch):
+    from immich_memories.titles import map_animation
+
+    readers, opened, printed = set(), [], []
+    on_paper = map_animation.on_paper
+
+    def camera(*args):
+        readers.add(threading.get_ident())
+        opened.append(len(opened) - len(printed))
+        return _camera_colour(*args)
+
+    def paper(*args):
+        done = on_paper(*args)
+        printed.append(1)
+        return done
+
+    monkeypatch.setattr(map_animation, "map_views_at_once", lambda *_a, **_k: 2)
+    monkeypatch.setattr(map_animation, "on_paper", paper)
+    _render_card(tmp_path, (48.86, 2.35), (45.76, 4.84), 5.0, camera)
+
+    assert readers == {threading.get_ident()}
+    assert max(opened) <= 2

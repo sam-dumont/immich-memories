@@ -16,7 +16,11 @@ Three more need two particular shots, and something known about them (`FOUND_JOI
 
 `join_drawings`, `join_outlines`, `join_crossing` and `join_carry_on` have how each of them looks.
 A card over the film's pictures has joins of its own on either side (`card_joins`), which every
-such card gets.
+such card gets. Two more belong to a route map between two shots, and are planned with it, never
+on their own (`join_flights`):
+
+* `landing`: the shot before the map shrinks to the place where it was taken.
+* `take_off`: the shot after it grows out of its own place.
 """
 
 from __future__ import annotations
@@ -46,8 +50,15 @@ from immich_memories.processing.join_drawings import (
     Punch,
     Whip,
 )
+from immich_memories.processing.join_flights import (
+    LANDING_SPAN,
+    TAKE_OFF_SPAN,
+    Landing,
+    TakeOff,
+)
 from immich_memories.processing.join_geometry import card_spot, opening_spot
 from immich_memories.processing.join_outlines import Opening
+from immich_memories.processing.picture_mix import Ordinary, ordinary_values
 
 __all__ = [
     "CARD_JOINS",
@@ -58,11 +69,14 @@ __all__ = [
     "FOUND_JOINS",
     "INSET",
     "INTO_CARD",
+    "LANDING",
+    "OPENING",
     "OUT_OF_CARD",
     "OUT_OF_TITLE",
-    "OPENING",
     "PLACED_JOINS",
+    "PLAYED_JOINS",
     "PUNCH",
+    "TAKE_OFF",
     "WHIP",
     "DrawnJoin",
     "PlayedJoin",
@@ -80,6 +94,8 @@ OUT_OF_TITLE = "out_of_title"
 OPENING = "opening"
 CROSSING = "crossing"
 CARRY_ON = "carry_on"
+LANDING = "landing"
+TAKE_OFF = "take_off"
 
 _CHOSEN: Mapping[str, type[JoinDrawing]] = {
     WHIP: Whip,
@@ -96,20 +112,27 @@ _SPANS = {
     Opening: (44, 32),
     Crossing: (24, 24),
     CarryOn: CARRY_ON_SPAN,
+    Landing: LANDING_SPAN,
+    TakeOff: TAKE_OFF_SPAN,
 }
 _BESIDE_CARDS: Mapping[str, type[JoinDrawing]] = {
     INTO_CARD: IntoCard,
     OUT_OF_CARD: OutOfCard,
     OUT_OF_TITLE: OutOfTitle,
 }
-_DRAWINGS = {**_CHOSEN, **_BESIDE_CARDS}
-# The ones a film's plan chooses, and the ones its cards bring.
+_FLIGHTS: Mapping[str, type[JoinDrawing]] = {LANDING: Landing, TAKE_OFF: TakeOff}
+_DRAWINGS = {**_CHOSEN, **_BESIDE_CARDS, **_FLIGHTS}
+# The ones a film's plan chooses, the ones its cards bring, and all it can play.
 DRAWN_JOINS = frozenset(_CHOSEN)
 CARD_JOINS = frozenset(_BESIDE_CARDS)
+PLAYED_JOINS = frozenset(_DRAWINGS)
 # Those that only two particular shots allow.
 FOUND_JOINS = frozenset({OPENING, CROSSING, CARRY_ON})
 # Those that use a part of a picture, and so have to know where it is on the frame.
 PLACED_JOINS = frozenset({OPENING, CROSSING})
+# Those that see to an HDR film's values themselves: cards darken, and the found ones have their
+# own way with light.
+_IN_FILM_VALUES = CARD_JOINS | FOUND_JOINS
 
 logger = logging.getLogger(__name__)
 
@@ -138,13 +161,19 @@ class PlayedJoin:
     before: int
     after: int
     fps: float
+    # An HDR film's pictures are drawn on in ordinary video's values.
+    space: Ordinary | None = None
 
     def draw(
         self, outgoing: np.ndarray, incoming: np.ndarray, index: int, out: np.ndarray
     ) -> np.ndarray:
         """Frame `index` of the join: written into `out`, or one of the two shots' own."""
         at = (index - self.before) * JOIN_RATE / self.fps
-        return self.drawing.draw(outgoing, incoming, at, out)
+        if self.space is None:
+            return self.drawing.draw(outgoing, incoming, at, out)
+        return self.space.draw(
+            lambda old, new, onto: self.drawing.draw(old, new, at, onto), outgoing, incoming, out
+        )
 
     def plain(self, outgoing: np.ndarray, incoming: np.ndarray, index: int) -> np.ndarray:
         """The same frame of the straight cut the join stands on."""
@@ -153,13 +182,15 @@ class PlayedJoin:
 
 def played_join(join: DrawnJoin, canvas: Canvas) -> PlayedJoin | None:
     """The join on a film of this shape, or None where it has no place: the cut stays plain."""
+    space = None if join.effect in _IN_FILM_VALUES else ordinary_values(canvas)
     try:
-        drawing = _DRAWINGS[join.effect](canvas, _options_here(join, canvas))
+        drawn_on = canvas if space is None else space.canvas
+        drawing = _DRAWINGS[join.effect](drawn_on, _options_here(join, canvas))
     except Exception:  # WHY: a join is worth no film: read from a file, which may be damaged
         logger.warning("A join between two shots could not be prepared; they cut plainly instead")
         logger.debug("A join could not be prepared", exc_info=True)
         return None
-    return PlayedJoin(drawing, *join_frames_around(join.effect, canvas.fps), canvas.fps)
+    return PlayedJoin(drawing, *join_frames_around(join.effect, canvas.fps), canvas.fps, space)
 
 
 def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any]:

@@ -35,7 +35,7 @@ _HEAD_WORDS = {
     "animal-nature": "animals",
     "water": "by the water",
 }
-_HEAD_SILENT_VALUES = frozenset({"posing", "working"})
+HEAD_SILENT_VALUES = frozenset({"posing", "working"})
 _HEAD_SILENT_KEYS = frozenset({"location", "people", "children"})
 _TIER_WORDS = frozenset({"inner circle"})
 
@@ -161,7 +161,7 @@ def _head_words(part: str) -> list[str]:
     words = []
     for pair in part.split(", "):
         key, _, value = pair.partition("=")
-        if key in _HEAD_SILENT_KEYS or not value or value in _HEAD_SILENT_VALUES:
+        if key in _HEAD_SILENT_KEYS or not value or value in HEAD_SILENT_VALUES:
             continue
         words.append(_HEAD_WORDS.get(value, value) if key in ("activity", "venue") else pair)
     return words

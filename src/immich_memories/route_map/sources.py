@@ -1,11 +1,11 @@
-"""The country under a map, from open map data: its heights and what grows there.
+"""The country under a map, from open map data: heights, what grows there, and its grain.
 
 Asked for only when the owner allows map tiles, and only for whole tiles, never for a position.
 What comes back is kept in the cache, the oldest leaving first, so a film made again asks for
-nothing. Each tile is fetched as fine as the map can show it and no finer.
+nothing. Each tile is fetched as fine as the planned cameras can see it and no finer.
 
-Whatever goes wrong, or takes longer than a film should wait, ends in `NoGround`: the map is then
-drawn without any of it.
+Whatever goes wrong, or takes longer than a film should wait, ends in `NoGround`: a trip's map is
+then drawn without any of it, and a route map not at all.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ import math
 import os
 import time
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from concurrent.futures import TimeoutError as TooLate
 from contextlib import suppress
@@ -34,10 +34,14 @@ from numpy.typing import NDArray
 from immich_memories.cache.disk_budget import evict_to_budget
 from immich_memories.config.models.network import (
     GROUND_HEIGHTS_HOST,
-    GROUND_LAND_HOST,
+    GROUND_LAND_HOSTS,
+    MAP_TILE_HOST,
 )
 from immich_memories.route_map.plane import Floats32, Grid, Plane
+from immich_memories.route_map.satellite import LUMA
+from immich_memories.route_map.terrain import Surface
 from immich_memories.route_map.tiff import RemoteTiff, UnknownTiff
+from immich_memories.route_map.view import Spots
 from immich_memories.tracks.line import EARTH_RADIUS_M, Floats
 
 __all__ = [
@@ -47,7 +51,9 @@ __all__ = [
     "GroundStore",
     "HostFailed",
     "NoGround",
+    "coarse_heights",
     "heights_and_land",
+    "surface_of",
 ]
 
 logger = logging.getLogger(__name__)
@@ -68,8 +74,15 @@ _ATTEMPTS = 2
 _LARGEST_ANSWER = 16_000_000
 
 _HEIGHTS = f"https://{GROUND_HEIGHTS_HOST}/elevation-tiles-prod/terrarium/{{z}}/{{x}}/{{y}}.png"
-_LAND = f"https://{GROUND_LAND_HOST}/v200/2021/map/ESA_WorldCover_10m_2021_v200_{{at}}_Map.tif"
-_LAND_DEGREES = 3
+_LAND = f"https://{GROUND_LAND_HOSTS[0]}/v200/2021/map/ESA_WorldCover_10m_2021_v200_{{at}}_Map.tif"
+_GREY = (
+    f"https://{GROUND_LAND_HOSTS[1]}/rgbnir/2021/{{row}}/"
+    "ESA_WorldCover_10m_2021_v200_{at}_S2RGBNIR.tif"
+)
+_PICTURE = (
+    f"https://{MAP_TILE_HOST}/ArcGIS/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}"
+)
+_LAND_DEGREES, _GREY_DEGREES = 3, 1
 # More pieces of the land cover than this take longer than a map may wait for its ground.
 _MANY_PIECES = 60
 # The sea lies lower than any polder, and its class in the land cover.
@@ -83,6 +96,9 @@ _LAND_CELL_M = 9.28
 _BASE_LEVEL = 3
 # A tile is worth being finer when it fills this much of some frame.
 _WORTH = 0.003
+# The satellite picture is most of the download and only gives the ground its grain: one level
+# coarser halves it, and a film's frames stay what they were.
+_GREY_WORTH, _GREY_COARSER = 0.01, 1
 
 _Asked = TypeVar("_Asked")
 _Got = TypeVar("_Got")
@@ -240,6 +256,75 @@ def _latitude(down: Floats) -> Floats:
     return np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * down))))
 
 
+def surface_of(store: GroundStore, plane: Plane, grid: Grid, spots: Sequence[Spots]) -> Surface:
+    """What the sources know of a grid, as fine as the cameras that see these spots need it."""
+    try:
+        at = _Degrees.of(plane, grid.x(), grid.y())
+        seen = [
+            _SeenFrom(_Degrees.of(plane, spot.x, spot.y), spot.covers, spot.share) for spot in spots
+        ]
+        heights = _heights(store, at, _height_tiles(plane, at, seen))
+        land = _from_tiffs(store, at, seen, _LAND, _LAND_DEGREES, nearest=True).astype(np.uint8)
+        grey = _from_tiffs(store, at, seen, _GREY, _GREY_DEGREES, nearest=False)
+    except (UnknownTiff, OSError, cv2.error, MemoryError) as error:
+        raise NoGround("The ground can't be read") from error
+    land[land == 0] = _WATER
+    return Surface(
+        heights, land, np.rint(grey, out=grey).astype(np.uint8), _fine(store, plane, grid, seen)
+    )
+
+
+# The finer picture is fetched for grids whose cells are smaller than the composite's.
+_FINE_CELL_M, _FINE_MOST_TILES = 8.0, 400
+
+
+def _fine(
+    store: GroundStore, plane: Plane, grid: Grid, seen: Sequence[_SeenFrom]
+) -> np.ndarray | None:
+    """How bright the ground is in the satellite picture the trip maps use, where a camera is
+    close enough to tell. Without it, the composite alone gives the ground its grain."""
+    if grid.cell > _FINE_CELL_M:
+        return None
+    at = _Degrees.of(plane, grid.x(), grid.y())
+    metres = plane.world / _TILE
+    zoom = min(17, math.ceil(math.log2(metres / grid.cell) - 0.35))
+    count = 2**zoom
+    wanted: set[tuple[int, int]] = set()
+    for view in seen:
+        places = np.stack([view.at.across, view.at.down]) * count
+        wanted.update((column, row) for column, row in _worth_it(places, view.share, 0.0006))
+    if not wanted or len(wanted) > _FINE_MOST_TILES:
+        return None
+    fine = np.zeros((grid.rows, grid.columns), np.float32)
+
+    def fetched(tile: tuple[int, int]) -> tuple[tuple[int, int], np.ndarray]:
+        return tile, store.read(_PICTURE.format(z=zoom, x=tile[0], y=tile[1]), _brightness_in)
+
+    try:
+        for (column, row), tile in store.all(fetched, sorted(wanted)):
+            _lay(fine, tile, at.across * count - column, at.down * count - row, nearest=False)
+    except (NoGround, _Missing):
+        logger.info("A route map goes without the finer satellite picture")
+        return None
+    return np.rint(fine, out=fine).astype(np.uint8)
+
+
+def _brightness_in(raw: bytes) -> np.ndarray:
+    picture = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    if picture is None or picture.shape[:2] != (_TILE, _TILE):
+        raise ValueError("A tile of the picture is damaged")
+    return np.maximum(picture[..., ::-1].astype(np.float32) @ LUMA, 1.0)
+
+
+def coarse_heights(store: GroundStore, plane: Plane, grid: Grid) -> Floats32:
+    """Rough heights for a whole area from a handful of tiles: enough to plan a camera with."""
+    at = _Degrees.of(plane, grid.x(), grid.y())
+    try:
+        return _heights(store, at, _tiles_over(at, _FIRST_ZOOM))
+    except (OSError, cv2.error) as error:
+        raise NoGround("The ground can't be read") from error
+
+
 def heights_and_land(
     store: GroundStore, plane: Plane, grid: Grid
 ) -> tuple[Floats32, NDArray[np.uint8], bool]:
@@ -253,12 +338,12 @@ def heights_and_land(
     try:
         at = _Degrees.of(plane, grid.x(), grid.y())
         spots = _Degrees.of(plane, across.ravel(), down.ravel())
-        view = _SeenFrom(spots, np.full(across.size, grid.cell), 1 / across.size)
-        heights = _heights(store, at, _height_tiles(plane, at, view))
+        seen = [_SeenFrom(spots, np.full(across.size, grid.cell), 1 / across.size)]
+        heights = _heights(store, at, _height_tiles(plane, at, seen), sea=True)
         if _land_pieces(at) > _MANY_PIECES:
             nothing = np.zeros_like(heights, np.uint8)
             return np.maximum(heights, 0), _with_the_sea(nothing, heights), False
-        land = _land(store, at, view)
+        land = _from_tiffs(store, at, seen, _LAND, _LAND_DEGREES, nearest=True).astype(np.uint8)
     except (UnknownTiff, OSError, cv2.error, MemoryError) as error:
         raise NoGround("The ground can't be read") from error
     return np.maximum(heights, 0), _with_the_sea(land, heights), True
@@ -294,26 +379,27 @@ def _tiles_over(at: _Degrees, zoom: int) -> set[_HeightTile]:
     return {(zoom, column, row) for column in columns for row in rows}
 
 
-def _height_tiles(plane: Plane, at: _Degrees, view: _SeenFrom) -> set[_HeightTile]:
-    """Rough ones everywhere, finer ones where the map is close enough to tell."""
+def _height_tiles(plane: Plane, at: _Degrees, seen: Sequence[_SeenFrom]) -> set[_HeightTile]:
+    """Rough ones everywhere, finer ones where a camera is close enough to tell."""
     metres = 2 * math.pi * EARTH_RADIUS_M / _TILE
     wide = float(at.across[-1] - at.across[0])
     # About four tiles across the area.
     base = min(_FIRST_ZOOM, max(_COARSEST_ZOOM, math.floor(math.log2(4 / max(wide, 1e-6)))))
     wanted = _tiles_over(at, base)
     scale = plane.world / (2 * math.pi * EARTH_RADIUS_M)
-    zooms = np.ceil(np.log2(metres * scale / np.maximum(view.covers, 1)))
-    zooms = np.clip(zooms, base, _FINEST_ZOOM)
-    for zoom in range(base + 1, _FINEST_ZOOM + 1):
-        near = zooms >= zoom
-        places = np.stack([view.at.across[near], view.at.down[near]]) * 2**zoom
-        wanted |= {(zoom, *tile) for tile in _worth_it(places, view.share)}
+    for view in seen:
+        zooms = np.ceil(np.log2(metres * scale / np.maximum(view.covers, 1)))
+        zooms = np.clip(zooms, base, _FINEST_ZOOM)
+        for zoom in range(base + 1, _FINEST_ZOOM + 1):
+            near = zooms >= zoom
+            places = np.stack([view.at.across[near], view.at.down[near]]) * 2**zoom
+            wanted |= {(zoom, *tile) for tile in _worth_it(places, view.share)}
     return wanted
 
 
-def _worth_it(places: Floats, share: float) -> Iterator[tuple[int, int]]:
+def _worth_it(places: Floats, share: float, worth: float = _WORTH) -> Iterator[tuple[int, int]]:
     tiles, count = np.unique(np.floor(places).astype(int), axis=1, return_counts=True)
-    yield from tiles[:, count * share > _WORTH].T.tolist()
+    yield from tiles[:, count * share > worth].T.tolist()
 
 
 def _heights_in(raw: bytes) -> np.ndarray:
@@ -324,8 +410,10 @@ def _heights_in(raw: bytes) -> np.ndarray:
     return red * 256 + green + blue / 256 - 32768
 
 
-def _heights(store: GroundStore, at: _Degrees, tiles: set[_HeightTile]) -> Floats32:
-    """The heights there, those under the sea too."""
+def _heights(
+    store: GroundStore, at: _Degrees, tiles: set[_HeightTile], *, sea: bool = False
+) -> Floats32:
+    """The heights there; flat where the sea is, unless what lies under it is asked for."""
 
     def fetched(tile: _HeightTile) -> tuple[_HeightTile, np.ndarray]:
         zoom, column, row = tile
@@ -339,7 +427,7 @@ def _heights(store: GroundStore, at: _Degrees, tiles: set[_HeightTile]) -> Float
             _lay(heights, tile, at.across * size - column, at.down * size - row, nearest=False)
     except _Missing as error:
         raise NoGround("A tile of heights is missing") from error
-    return heights
+    return heights if sea else np.asarray(np.maximum(heights, 0, out=heights))
 
 
 def _lay(out: np.ndarray, tile: np.ndarray, across: Floats, down: Floats, *, nearest: bool) -> None:
@@ -358,9 +446,18 @@ def _lay(out: np.ndarray, tile: np.ndarray, across: Floats, down: Floats, *, nea
     out[rows[0] : rows[-1] + 1, columns[0] : columns[-1] + 1] = part
 
 
-def _land(store: GroundStore, at: _Degrees, view: _SeenFrom) -> NDArray[np.uint8]:
-    """The land's classes, from the files that lie over the grid."""
-    values = np.zeros((len(at.latitudes), len(at.longitudes)), np.float32)
+def _from_tiffs(
+    store: GroundStore,
+    at: _Degrees,
+    seen: Sequence[_SeenFrom],
+    url: str,
+    degrees: int,
+    *,
+    nearest: bool,
+) -> Floats32:
+    """The land's classes, or how bright it is, from the files that lie over the grid."""
+    shape = (len(at.latitudes), len(at.longitudes))
+    values = np.zeros(shape, np.float32) if nearest else np.zeros((*shape, 3), np.float32)
     jobs: list[tuple[RemoteTiff, int, int, int]] = []
 
     def opened(address: str) -> RemoteTiff | None:
@@ -369,15 +466,20 @@ def _land(store: GroundStore, at: _Degrees, view: _SeenFrom) -> NDArray[np.uint8
         except _Missing:
             return None
 
-    for tiff in store.all(opened, _files_over(at)):
+    for tiff in store.all(opened, _files_over(at, url, degrees)):
         if tiff is not None:
-            jobs.extend((tiff, *tile) for tile in _tiff_tiles(tiff, at, view))
+            jobs.extend((tiff, *tile) for tile in _tiff_tiles(tiff, at, seen, fine=nearest))
     # Open sea has no file, and a coast has some: nothing at all says nothing about the land.
-    if not jobs:
+    if nearest and not jobs:
         raise NoGround("There is no land file for this area")
 
     def fetched(job: tuple[RemoteTiff, int, int, int]) -> np.ndarray:
-        return job[0].tile(*job[1:])[..., 0].astype(np.float32)
+        tile = job[0].tile(*job[1:])
+        # The first band is the class; the three first are the ground's colour, kept as the root
+        # of how bright it is.
+        if nearest:
+            return tile[..., 0].astype(np.float32)
+        return np.sqrt(np.minimum(tile[..., :3], 9000).astype(np.float32) / 9000) * 255
 
     jobs.sort(key=lambda job: -job[1])
     tiles = store.all(fetched, jobs)
@@ -393,43 +495,46 @@ def _land(store: GroundStore, at: _Degrees, view: _SeenFrom) -> NDArray[np.uint8
             inside,
             across * this.tile / inside.shape[1],
             down * this.tile / inside.shape[0],
-            nearest=True,
+            nearest=nearest,
         )
-    return values.astype(np.uint8)
+    return values
 
 
-def _files_over(at: _Degrees) -> Iterator[str]:
+def _files_over(at: _Degrees, url: str, degrees: int) -> Iterator[str]:
     def corners(low: float, high: float) -> range:
-        first = math.floor(low / _LAND_DEGREES) * _LAND_DEGREES
-        return range(first, math.floor(high) + 1, _LAND_DEGREES)
+        return range(math.floor(low / degrees) * degrees, math.floor(high) + 1, degrees)
 
     for south in corners(float(at.latitudes[-1]), float(at.latitudes[0])):
         for west in corners(float(at.longitudes[0]), float(at.longitudes[-1])):
             row = f"{'N' if south >= 0 else 'S'}{abs(south):02}"
             column = f"{'E' if west >= 0 else 'W'}{abs(west):03}"
-            yield _LAND.format(at=row + column)
+            yield url.format(row=row, at=row + column)
 
 
-def _tiff_tiles(tiff: RemoteTiff, at: _Degrees, view: _SeenFrom) -> set[tuple[int, int, int]]:
-    """Level, column and row of the tiles to fetch: rough ones over the grid, finer ones where the
-    map is close enough to tell. One that finer ones cover whole is left out."""
+def _tiff_tiles(
+    tiff: RemoteTiff, at: _Degrees, seen: Sequence[_SeenFrom], *, fine: bool
+) -> set[tuple[int, int, int]]:
+    """Level, column and row of the tiles to fetch: rough ones over the grid, finer ones where a
+    camera is close enough to tell. One that finer ones cover whole is left out."""
     base = min(_BASE_LEVEL, len(tiff.levels) - 1)
     wanted = _whole(tiff, base, at)
+    coarser, worth = (0, _WORTH) if fine else (_GREY_COARSER, _GREY_WORTH)
     for level in range(base):
         this = tiff.levels[level]
         side = this.tile * this.cell
-        near = np.floor(np.log2(np.maximum(view.covers / _LAND_CELL_M, 1))) <= level
-        places = np.stack(
-            [
-                (view.at.longitudes[near] - tiff.west) / side,
-                (tiff.north - view.at.latitudes[near]) / side,
-            ]
-        )
-        wanted |= {
-            (level, column, row)
-            for column, row in _worth_it(places, view.share)
-            if 0 <= column < this.columns and 0 <= row < this.rows
-        }
+        for view in seen:
+            near = np.floor(np.log2(np.maximum(view.covers / _LAND_CELL_M, 1))) + coarser <= level
+            places = np.stack(
+                [
+                    (view.at.longitudes[near] - tiff.west) / side,
+                    (tiff.north - view.at.latitudes[near]) / side,
+                ]
+            )
+            wanted |= {
+                (level, column, row)
+                for column, row in _worth_it(places, view.share, worth)
+                if 0 <= column < this.columns and 0 <= row < this.rows
+            }
     return {tile for tile in wanted if not _covered(tile, wanted)}
 
 

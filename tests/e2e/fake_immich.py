@@ -135,6 +135,10 @@ def _file_size(picture: Picture) -> int:
         return 20_000
 
 
+def _camera(picture: Picture) -> dict[str, str]:
+    return _CAMERA_EXIF | ({"model": picture.camera} if picture.camera else {})
+
+
 def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]:
     is_video = picture.is_video
     width, height = _video_size(picture) if is_video else _photo_size(picture)
@@ -162,7 +166,7 @@ def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]
         "height": height,
         "exifInfo": {
             # A forwarded copy carries no camera make or model.
-            **({} if picture.forwarded else _CAMERA_EXIF),
+            **({} if picture.forwarded else _camera(picture)),
             "dateTimeOriginal": picture.taken_at,
             "timeZone": picture.zone,
             "fileSizeInByte": _file_size(picture),
@@ -439,6 +443,7 @@ def _faces_payload(picture: Picture) -> list[dict[str, Any]]:
 PLACES = (
     {"name": "Ålesund", "latitude": 62.47, "longitude": 6.15, "admin1name": "Møre og Romsdal"},
     {"name": "Bergen", "latitude": 60.39, "longitude": 5.32, "admin1name": "Vestland"},
+    {"name": "Tromsø", "latitude": 69.6734, "longitude": 19.0955, "admin1name": "Troms"},
 )
 
 

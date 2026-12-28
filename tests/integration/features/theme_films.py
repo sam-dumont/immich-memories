@@ -1,0 +1,64 @@
+"""What the film tests of themed moments share: a month with a subject its captions come back to."""
+
+from __future__ import annotations
+
+import json
+
+from tests.e2e.fake_library import LIBRARY
+from tests.features.cli_harness import OutboundTrap
+
+# Days apart, each with a still in the film: a subject needs shots to stop at.
+_LAKE_DAYS = ("2025-07-12", "2025-07-16", "2025-07-21", "2025-07-28")
+_MONTH = (
+    "--memory-type", "monthly_highlights", "--year", "2025", "--month", "7",
+    "--duration", "90", "--include-photos", "--orientation", "portrait",
+)  # fmt: skip
+_CAPTIONS = {
+    picture.asset_id: "a kayak on a lake beside a jetty"
+    if picture.local_at[:10] in _LAKE_DAYS
+    else f"scene {n}"
+    for n, picture in enumerate(LIBRARY)
+}
+# WHY: the fixture tier describes nothing, and a caption model is no part of these films. The bank
+# answers as it does for a library a caption model has read, and two pictures the test names look
+# alike by 0.8, as an encoder says of two views of one scene.
+_DESCRIBED = """
+import json
+import os
+from dataclasses import replace
+import numpy as np
+from immich_memories.analysis.structure import extra_pictures
+
+_bank = extra_pictures.AssetAnnotationFactRepository
+
+
+class _Described(_bank):
+    def facts_for(self, asset_ids):
+        said = json.loads(os.environ["FEATURE_CAPTIONS"])
+        batch = super().facts_for(asset_ids)
+        return replace(
+            batch,
+            facts=tuple(replace(row, description=said.get(row.asset_id)) for row in batch.facts),
+        )
+
+
+extra_pictures.AssetAnnotationFactRepository = _Described
+_shown = extra_pictures.PicturesShown
+
+
+class _Alike(_shown):
+    def __init__(self, thumbnail_hash, _scene_print, *rest):
+        scenes = {
+            key: np.array([0.8**0.5, *(0.2**0.5 * (n == m) for m in range(2))])
+            for n, key in enumerate(json.loads(os.environ["FEATURE_ALIKE"]))
+        }
+        super().__init__(thumbnail_hash, scenes.get, *rest)
+
+
+extra_pictures.PicturesShown = _Alike
+"""
+
+
+def _library_says(outbound_trap: OutboundTrap, captions, alike=()) -> dict[str, str]:
+    said = {"FEATURE_CAPTIONS": json.dumps(captions), "FEATURE_ALIKE": json.dumps(alike)}
+    return outbound_trap.env() | said

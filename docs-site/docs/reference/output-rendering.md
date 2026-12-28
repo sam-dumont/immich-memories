@@ -250,7 +250,8 @@ background, and nothing about where you went leaves the machine. On, the camera 
 zoom and flies to the first trip stop; later cards travel from the previous stop to the next one. Long
 distances use a Van Wijk zoom (the d3 `interpolateZoom` path, which pulls out further the further apart
 the points are), and hops that already fit the close view pan. The camera arrives close to the
-destination, with the same framing at 1080p and 4K.
+destination, with the same framing at 1080p and 4K. With effects on, a trip you recorded also shows
+[the way you took](../make/track-files.md#the-maps-of-a-trip).
 
 The satellite picture is redrawn like a printed map: pale paper, blue water, relief from the light and
 dark of the hills, and names in dark ink. What it needs comes from three hosts, without a key:
@@ -260,6 +261,9 @@ dark of the hills, and names in dark ink. What it needs comes from three hosts, 
 | `server.arcgisonline.com` (ArcGIS World Imagery) | satellite pictures |
 | `s3.amazonaws.com` (Terrain Tiles) | heights |
 | `esa-worldcover.s3.eu-central-1.amazonaws.com` (ESA WorldCover 2021) | which land is water, forest, field or town |
+
+The route of a [track file](../make/track-files.md#the-ground-under-it) takes the same three and, for how
+light and dark the ground is, `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`.
 
 The requests name map tiles, so each host learns the area of the trip and of your home base, never a
 photo or a date. Without heights or land cover the map is drawn from the satellite picture alone. One map

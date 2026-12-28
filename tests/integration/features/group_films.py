@@ -16,6 +16,7 @@ from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SH
 from immich_memories.analysis.dynamic.many_pictures import SPARE
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.operations.cut_revisions import CutEdits, save_revision
+from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 from tests.e2e.fake_library import LIBRARY
 from tests.integration.features.film_slice import (
     COLOURS,
@@ -70,8 +71,9 @@ _IN_TURN = {"carousel"}
 _IN_LONG_FILMS = {"cloud"}
 # The upright HDR films that share a file with the long ones, so that no file takes too long.
 _BESIDE_LONG_FILMS = _IN_LONG_FILMS | {"large_and_small"}
-# Their films are about somebody: person_run_in_hdr.py and face_run_in_hdr.py measure them.
-_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run"}
+# Their films are about somebody or need a recording: person_run_in_hdr.py, face_run_in_hdr.py and
+# route_maps_in_hdr.py measure them.
+_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE}
 
 
 # The film's own dissolve into a group and out of it, which mixes two pictures into colours that

@@ -18,9 +18,12 @@ from immich_memories.config.models.resources import http_url_or_blank
 GEOCODING_HOST = "nominatim.openstreetmap.org"
 MAP_TILE_HOST = "server.arcgisonline.com"
 EVENT_SEARCH_HOST = "html.duckduckgo.com"
-# The ground under a map: its heights, and what grows there.
+# The ground under a map: its heights, then what grows there, and for a route its picture.
 GROUND_HEIGHTS_HOST = "s3.amazonaws.com"
-GROUND_LAND_HOST = "esa-worldcover.s3.eu-central-1.amazonaws.com"
+GROUND_LAND_HOSTS = (
+    "esa-worldcover.s3.eu-central-1.amazonaws.com",
+    "esa-worldcover-s2.s3.eu-central-1.amazonaws.com",
+)
 
 
 class NetworkConfig(BaseModel):
@@ -48,8 +51,9 @@ class NetworkConfig(BaseModel):
             f"Fetch satellite tiles from {MAP_TILE_HOST}: the trip fly-over, the static "
             "trip map and the map moves between places. Sends tile coordinates covering "
             "the trip area and the home base. The ground under those maps comes from "
-            f"{GROUND_HEIGHTS_HOST} (heights) and {GROUND_LAND_HOST} (woods, snow and water), "
-            "asked for by whole tiles, never by a position"
+            f"{GROUND_HEIGHTS_HOST} (heights) and {GROUND_LAND_HOSTS[0]} (woods, snow and water). "
+            "The map of a route you uploaded takes all of these, and the ground's brightness from "
+            f"{GROUND_LAND_HOSTS[1]}. Asked for by whole tiles, never by a position"
         ),
     )
 
@@ -65,4 +69,14 @@ class NetworkConfig(BaseModel):
         ),
     )
 
-    _http_url = field_validator("geocoding_url")(http_url_or_blank)
+    overpass_url: str = Field(
+        default="",
+        description=(
+            "An OpenStreetMap (Overpass) server that knows the surface of roads and paths "
+            "(e.g. http://overpass.lan/api/interpreter), for the map of a route you uploaded. "
+            "Only read when map_tiles is on. Sends which squares of a tenth of a degree the "
+            "route passes, never the route. Empty: no server is asked"
+        ),
+    )
+
+    _http_url = field_validator("geocoding_url", "overpass_url")(http_url_or_blank)

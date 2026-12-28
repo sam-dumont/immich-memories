@@ -15,13 +15,20 @@ import pytest
 from immich_memories import generate_dynamic, generate_groups
 from immich_memories.analysis.dynamic import step
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
+from immich_memories.analysis.dynamic.rules import LOOKS_BACK
 from immich_memories.analysis.dynamic.saved import (
     DYNAMIC_PLAN_FILE,
     keep_dynamic_plan,
     read_dynamic_plan,
 )
 from immich_memories.analysis.dynamic.step import DynamicStep
-from immich_memories.analysis.dynamic.units import Need, Picture, Unit
+from immich_memories.analysis.dynamic.units import (
+    Need,
+    Passage,
+    Picture,
+    Unit,
+    plan_record,
+)
 from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.api.immich import ImmichNotFoundError
 from immich_memories.api.models import AssetType
@@ -320,7 +327,7 @@ def cut(tmp_path):
     return replace(params, editorial_attempt_dir=attempt), attempt
 
 
-def _planned(params, *makers, **card):
+def _planned(params, *makers, allowed=0.0, **card):
     """Keep a dynamic plan beside the saved cut, as making it would have; `card` before a shot."""
     shots = tuple(
         CutShot(
@@ -335,7 +342,7 @@ def _planned(params, *makers, **card):
     extras = {key for maker in makers for unit in maker.proposed for key in unit.extra}
     keep_dynamic_plan(
         lambda: DynamicStep(7, makers, vetted(*extras)),
-        lambda: SettledCut(shots, 5.0),
+        lambda: SettledCut(shots, 5.0, allowed_seconds=allowed),
         params.editorial_attempt_dir,
     )
     assert read_dynamic_plan(params.editorial_attempt_dir).units
@@ -809,6 +816,75 @@ def test_a_shared_screen_from_two_towns_costs_the_film_none_of_its_effects(cut, 
 
     assert [clip.asset_id for clip in made if clip.cells] == ["chosen-4", "chosen-8", "chosen-10"]
     assert cards_before(made, trip) == before
+
+
+def test_a_passage_plays_its_shots_together_beside_a_group_of_extra_pictures(
+    cut, tmp_path, monkeypatch, drawer
+):
+    """The shots keep the whole screen: the group beside them holds none of them."""
+    params, attempt = cut
+    extras = faces("before", "chosen-9", taken=day(8.9).isoformat())
+    looks_back = replace(extras, kind="group", options={LOOKS_BACK: day(5).isoformat()})
+    _planned(params, Maker(looks_back))
+    plan = replace(read_dynamic_plan(attempt), passages=(Passage(("chosen-5", "chosen-9")),))
+    (attempt / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(plan)))
+    together = ["chosen-8", "chosen-5", "unit-x0", "chosen-9", "chosen-10"]
+
+    _, made, _ = _shown(params)
+    asked = _music_request(params, tmp_path, monkeypatch)["assembly_clips"]
+
+    for played in ([clip.asset_id for clip in clips] for clips in (made, asked)):
+        assert played[played.index("chosen-8") :][:5] == together
+
+
+def test_only_the_shots_of_a_passage_have_no_day_written_on_them(cut, drawer):
+    params, attempt = cut
+    extras = faces("before", "chosen-9", taken=day(8.9).isoformat())
+    looks_back = replace(extras, kind="group", options={LOOKS_BACK: day(5).isoformat()})
+    _planned(params, Maker(looks_back))
+    plan = replace(read_dynamic_plan(attempt), passages=(Passage(("chosen-5", "chosen-9")),))
+    (attempt / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(plan)))
+
+    _, made, _ = _shown(params)
+
+    assert {clip.asset_id for clip in made if clip.undated} == {"chosen-5", "chosen-9"}
+
+
+@pytest.mark.parametrize(
+    ("places", "hidden"),
+    [(("Shore", "Shore"), False), (("Shore", "Town"), True), (("Shore", None), True)],
+)
+def test_a_passage_names_its_place_when_all_its_shots_are_from_there(cut, drawer, places, hidden):
+    params, attempt = cut
+    extras = faces("before", "chosen-9", taken=day(8.9).isoformat())
+    looks_back = replace(extras, kind="group", options={LOOKS_BACK: day(5).isoformat()})
+    _planned(params, Maker(looks_back))
+    plan = replace(read_dynamic_plan(attempt), passages=(Passage(("chosen-5", "chosen-9")),))
+    (attempt / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(plan)))
+    at = dict(zip(("chosen-5", "chosen-9"), places, strict=True))
+    clips = [replace(c, location_name=at.get(c.asset_id, "Home")) for c in _clips(params)]
+
+    _, made, _ = _shown(params, clips)
+
+    assert {clip.asset_id for clip in made if clip.unplaced} == (set(at) if hidden else set())
+
+
+def test_a_passage_without_its_group_goes_back_to_the_dates_and_says_so(cut, monkeypatch, caplog):
+    params, attempt = cut
+    extras = faces("before", "chosen-9", taken=day(8.9).isoformat())
+    looks_back = replace(extras, kind="group", options={LOOKS_BACK: day(5).isoformat()})
+    _planned(params, Maker(looks_back))
+    plan = replace(read_dynamic_plan(attempt), passages=(Passage(("chosen-5", "chosen-9")),))
+    (attempt / DYNAMIC_PLAN_FILE).write_text(json.dumps(plan_record(plan)))
+
+    def fails_to_draw(_asked, _clips, _studio):
+        raise CannotDraw("no such font")
+
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": fails_to_draw})
+    _, made, _ = _shown(params)
+
+    assert _shots(made) == ALL
+    assert "1 of the film's 1 themed moments are left out" in caplog.text
 
 
 def test_an_opening_stands_after_the_title_and_an_ending_before_its_card(cut, drawer):

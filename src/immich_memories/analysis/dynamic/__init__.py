@@ -11,6 +11,7 @@ __all__ = [
     "group_times",
     "looks",
     "many_pictures",
+    "passages",
     "person_passage",
     "rules",
     "saved",

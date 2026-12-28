@@ -15,6 +15,7 @@ class SportFamily(StrEnum):
     FOOT = "foot"
     RUN = "run"
     RIDE = "ride"
+    SKI = "ski"
     OTHER = "other"
     MOTOR = "motor"
 
@@ -24,6 +25,7 @@ ROUTE_M = {
     SportFamily.FOOT: 6_000.0,
     SportFamily.RUN: 10_000.0,
     SportFamily.RIDE: 20_000.0,
+    SportFamily.SKI: 6_000.0,
     SportFamily.OTHER: 6_000.0,
 }
 
@@ -91,6 +93,7 @@ LONG_WITHOUT_HISTORY_M = {
     SportFamily.FOOT: 15_000.0,
     SportFamily.RUN: 20_000.0,
     SportFamily.RIDE: 80_000.0,
+    SportFamily.SKI: 20_000.0,
     SportFamily.OTHER: 20_000.0,
 }
 HIGH_CLIMB_M = 300.0

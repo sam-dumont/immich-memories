@@ -46,6 +46,11 @@ class TimelinePlan:
     # The maps' own time, on top of target_duration: no picture is ever chosen to fill it.
     map_seconds: float = 0.0
 
+    @property
+    def shots_on_screen(self) -> float:
+        """Seconds the film has for its shots and maps, joins between shots taken off."""
+        return max(0.0, self.content_budget - self.transition_budget) + self.map_seconds
+
 
 def _asset_for(item: Any) -> Any:
     nested = getattr(item, "clip", None)

@@ -241,6 +241,8 @@ class RulesDraft:
     tiers: dict[str, int]
     reasons: dict[str, str]
     collapsed_favourites: tuple[dict[str, Any], ...] = ()
+    # What its trim took of each shot, which the refined film's trim can hand back.
+    given: tuple[Any, ...] = ()
 
 
 @dataclass(frozen=True)
