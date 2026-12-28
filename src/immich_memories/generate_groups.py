@@ -185,7 +185,7 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     del pictures
     output = studio.directory / f"{asked.unit.key}_{kind}.mp4"
     encode_rgb_frames(
-        group_frames(painter, scene, fps, frames),
+        lambda: group_frames(painter, scene, fps, frames),
         output,
         like.plan,
         pix_fmt=like.pix_fmt,

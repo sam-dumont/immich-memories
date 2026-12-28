@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from collections.abc import Collection, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -39,7 +40,8 @@ from immich_memories.processing.clip_encoder import encoder_args_for_plan
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import write_frames_to_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
+from immich_memories.processing.software_fallback import encoding_in_software_on_failure
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -589,7 +591,7 @@ def _stream_render_to_mp4(
         return
 
     encode_rgb_frames(
-        move_frames(layers, params),
+        partial(move_frames, layers, params),
         output_path,
         plan,
         pix_fmt=pix_fmt,
@@ -601,7 +603,7 @@ def _stream_render_to_mp4(
 
 
 def encode_rgb_frames(
-    frames: Iterable[np.ndarray],
+    frames: Callable[[], Iterable[np.ndarray]],
     output_path: Path,
     plan: EncodingPlan,
     *,
@@ -614,56 +616,60 @@ def encode_rgb_frames(
 ) -> None:
     """Encode RGB frames as a photo's clip, silent, as they come: one in memory at a time.
 
+    `frames` draws them from the first one, again when the hardware encoder fails halfway.
     `exact` says the frames last `seconds` to the frame, so nothing has to end the other early.
     FFmpeg's way to do that holds back seconds of frames: 0.8 GB more for 12 of them in 4K HDR.
     """
 
     def _buffers() -> Iterator[memoryview]:
-        for frame in frames:
+        for frame in frames():
             # Each frame is a C-contiguous array nobody writes to while FFmpeg reads it,
             # so it goes out in place instead of from a copy.
             yield frame.data
 
-    returncode, stderr_text = write_frames_to_ffmpeg(
-        with_cpu_threads(
-            apply_hardware_encode(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-f",
-                    "rawvideo",
-                    "-pix_fmt",
-                    pix_fmt,
-                    "-s",
-                    f"{size[0]}x{size[1]}",
-                    "-r",
-                    str(fps),
-                    "-i",
-                    "pipe:0",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    "anullsrc=r=48000:cl=stereo",
-                    "-vf",
-                    vf,
-                    *encoder_args_for_plan(plan, frame_size=size),
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "128k",
-                    "-t",
-                    str(seconds),
-                    *([] if exact else ["-shortest"]),
-                    str(output_path),
-                ],
-                pixel_format=plan.pixel_format,
-            )
-        ),
-        _buffers(),
-    )
+    def _encode(used: EncodingPlan) -> None:
+        returncode, stderr_text = write_frames_to_ffmpeg(
+            with_cpu_threads(
+                apply_hardware_encode(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-f",
+                        "rawvideo",
+                        "-pix_fmt",
+                        pix_fmt,
+                        "-s",
+                        f"{size[0]}x{size[1]}",
+                        "-r",
+                        str(fps),
+                        "-i",
+                        "pipe:0",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "anullsrc=r=48000:cl=stereo",
+                        "-vf",
+                        vf,
+                        *encoder_args_for_plan(used, frame_size=size),
+                        "-c:a",
+                        "aac",
+                        "-b:a",
+                        "128k",
+                        "-t",
+                        str(seconds),
+                        *([] if exact else ["-shortest"]),
+                        str(output_path),
+                    ],
+                    pixel_format=used.pixel_format,
+                )
+            ),
+            _buffers(),
+        )
 
-    if returncode != 0:
-        raise RuntimeError(f"Photo FFmpeg encoding failed (exit {returncode}): {stderr_text}")
+        if returncode != 0:
+            raise EncodeFailed(f"Photo FFmpeg encoding failed (exit {returncode}): {stderr_text}")
+
+    encoding_in_software_on_failure(plan, _encode)
 
 
 @dataclass(frozen=True)

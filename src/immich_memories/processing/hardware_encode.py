@@ -13,7 +13,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class HardwareChainUnavailable(RuntimeError):
+class EncodeFailed(RuntimeError):
+    """FFmpeg could not encode a clip; another encoder may still manage it."""
+
+
+class HardwareChainUnavailable(EncodeFailed):
     """A hardware encode command cannot be given frames on a device."""
 
 
@@ -22,6 +26,14 @@ _DEVICE_ARGS: dict[str, tuple[str, ...]] = {
     "vaapi": ("-init_hw_device", "vaapi=va", "-filter_hw_device", "va"),
     "qsv": ("-init_hw_device", "qsv=hw", "-filter_hw_device", "hw"),
 }
+
+# How many frames Quick Sync's upload can have on the GPU beyond its own few. The number is fixed
+# when FFmpeg starts and the encoder keeps frames back (its queue, B-frames, lookahead), so with
+# too few the upload fails with "Cannot allocate memory" after some frames. On an Intel iGPU
+# 8 ran out at 720p and 1080p and 32 never did. They are taken at once,
+# out of the machine's own memory on an integrated GPU: 32 are 0.1 GB at 1080p and 0.8 GB for
+# 4K HDR (25 MB each), less than libx265 needs for the same film.
+QSV_UPLOAD_FRAMES = 32
 
 # The software format the upload reads from. Uploading straight from yuv420p
 # lets FFmpeg pick the surface format, and it picks 8-bit — which would quietly
@@ -53,7 +65,7 @@ def upload_filter(backend: str, pixel_format: str) -> str:
             f"{backend} has no surface format for pixel format {pixel_format!r}"
         )
     if backend == "qsv":
-        return f"format={source},hwupload=extra_hw_frames=8,format=qsv"
+        return f"format={source},hwupload=extra_hw_frames={QSV_UPLOAD_FRAMES},format=qsv"
     return f"format={source},hwupload"
 
 

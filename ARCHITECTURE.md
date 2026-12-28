@@ -1201,6 +1201,7 @@ src/immich_memories/
 │   ├── nvidia_advice.py        # Why NVENC/NVDEC failed: missing video library, old driver or no device
 │   ├── hardware_detection.py   # detect_hardware_acceleration: the one backend resolution (pin, fallback, cache)
 │   ├── hardware_encode.py      # VAAPI/QSV device init + hwupload for built commands
+│   ├── software_fallback.py    # A photo, card, map or ending again in software when the hardware encoder fails
 │   ├── rate_control.py         # CRF -> per-encoder constant-quality flags
 │   ├── live_geometry.py        # Shared burst canvas, with a 1080p limit on NAS intermediates
 │   ├── burst_encoding.py       # A merged burst's lossless plan and the hardware it may use

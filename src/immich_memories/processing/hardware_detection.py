@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 def _encoder_works(encoder: str, *, upload: str | None = None) -> bool:
-    """Listed by ffmpeg AND able to encode one frame — listing alone proves nothing (#343)."""
+    """Listed by ffmpeg AND able to encode with it — listing alone proves nothing (#343)."""
     return check_ffmpeg_encoder(encoder) and probe_ffmpeg_encode(["-c:v", encoder], upload=upload)
 
 

@@ -217,7 +217,7 @@ class TitleScreenGenerator:
         selection_type: SelectionType | None = None,
         content_clip_path: Path | None = None,
         content_continues: bool = True,
-        backdrop: Iterator[np.ndarray] | None = None,
+        backdrop: Callable[[], Iterator[np.ndarray]] | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
     ) -> GeneratedScreen:
         """Generate the opening title screen.
@@ -406,7 +406,7 @@ class TitleScreenGenerator:
         return [replace(card, style=style) for card, style in zip(cards, styles, strict=True)]
 
     def generate_picture_card(
-        self, words: CardWords, backdrop: Iterator[np.ndarray]
+        self, words: CardWords, backdrop: Callable[[], Iterator[np.ndarray]]
     ) -> GeneratedScreen:
         """A card over the blur of the shots beside it: its frames, small and in the film's
         transfer. Drawn the same way on every machine."""
@@ -415,7 +415,7 @@ class TitleScreenGenerator:
     def _over_pictures(
         self,
         words: CardWords,
-        backdrop: Iterator[np.ndarray],
+        backdrop: Callable[[], Iterator[np.ndarray]],
         duration: float,
         *,
         opening: bool = False,
