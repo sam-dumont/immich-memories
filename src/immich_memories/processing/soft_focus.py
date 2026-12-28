@@ -11,9 +11,10 @@ from __future__ import annotations
 import cv2
 import numpy as np
 
+from immich_memories.processing.film_light import darker
 from immich_memories.processing.frame_planes import frame_planes
 
-__all__ = ["DARKER", "SOFTEST", "SoftFocus", "blurred", "darker", "small_size", "soft_and_dark"]
+__all__ = ["DARKER", "SOFTEST", "SoftFocus", "blurred", "small_size", "soft_and_dark"]
 
 # The blur is made on a copy whose short side is about this many pixels: it holds no detail
 # to lose, and a 4K frame then costs what a 1080p one does.
@@ -113,19 +114,3 @@ def _dimmed(
         # Colour follows the code of the light, which barely moves: a tenth at most.
         kept = kept**0.33
     return cv2.addWeighted(plane, kept, plane, 0.0, (64 if luma else 512) * unit * (1 - kept))
-
-
-_M1, _M2 = 2610 / 16384, 2523 / 32
-_C1, _C2, _C3 = 3424 / 4096, 2413 / 128, 2392 / 128
-
-
-def darker(code: np.ndarray, kept: float, transfer: str | None) -> np.ndarray:
-    """Values of a film's transfer (0 to 1) with this share left of what a screen shows."""
-    if transfer != "pq":
-        return code * kept
-    # WHY: PQ counts light in steps of the eye, so a share of its code is far darker than the
-    # same share of any other film's. The light itself loses the same share.
-    power = np.clip(code, 0, 1) ** (1 / _M2)
-    light = (np.maximum(power - _C1, 0) / (_C2 - _C3 * power)) ** (1 / _M1) * kept**2.2
-    power = light**_M1
-    return ((_C1 + _C2 * power) / (1 + _C3 * power)) ** _M2

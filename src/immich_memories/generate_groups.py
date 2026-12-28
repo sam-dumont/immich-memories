@@ -124,12 +124,13 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     _check_sizes(scene.places, pictures)
 
     like = pictures[0].still
-    lighter = (params.photo_transfer or HdrTransfer.NONE) is HdrTransfer.NONE
+    transfer = (params.photo_transfer or HdrTransfer.NONE).value
     painter = GroupPainter(
         canvas,
         [like.pixels, *map(_shrunk, pictures[1:], scene.places[1:])],
-        blurred_canvas(like.pixels, canvas, lighter=lighter),
-        None if photo.fills else blurred_canvas(_part(like.pixels, photo), canvas, lighter=lighter),
+        blurred_canvas(like.pixels, canvas, transfer),
+        None if photo.fills else blurred_canvas(_part(like.pixels, photo), canvas, transfer),
+        transfer=transfer,
     )
     del pictures
     output = studio.directory / f"{asked.unit.key}_{kind}.mp4"

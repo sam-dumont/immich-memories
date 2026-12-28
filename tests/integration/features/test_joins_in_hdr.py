@@ -11,7 +11,6 @@ from tests.integration.features.cuts import story_of
 from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.hdr_effects import (
     AS_LIGHT,
-    AS_VIDEO,
     JOINS,
     KINDS,
     SAME,
@@ -51,7 +50,7 @@ def test_a_join_meets_the_shots_beside_it_in_their_own_colours(hdr_film: Film, t
 
 
 @pytest.mark.feature("hdr.effects")
-@pytest.mark.parametrize("transfer", [pytest.param(PQ, id="pq", marks=AS_VIDEO), HLG])
+@pytest.mark.parametrize("transfer", [PQ, HLG], ids=["pq", "hlg"])
 def test_an_inset_leaves_as_much_light_behind_it_as_in_a_standard_film(
     hdr_film: Film, transfer: str
 ):
@@ -66,7 +65,6 @@ def test_an_inset_leaves_as_much_light_behind_it_as_in_a_standard_film(
 
 
 @pytest.mark.feature("hdr.effects")
-@AS_VIDEO
 @pytest.mark.parametrize("transfer", [PQ, HLG], ids=["pq", "hlg"])
 def test_the_bands_round_a_colour_shape_are_as_light_as_in_a_standard_film(
     hdr_film: Film, transfer: str

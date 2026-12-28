@@ -219,11 +219,12 @@ class Inset(JoinDrawing):
         shadow = self._shadow((x, y + 20), width, lean) * (1 - grown) * seen
         # The last steps go over to the shot itself: its corners are square.
         done = max(0.0, (grown - 0.97) / 0.03)
-        planes = zip(*map(self.canvas.planes, (before, after, out)), strict=True)
-        for black, (a, b, target) in zip(self.canvas.black(out), planes, strict=True):
-            behind = black + (a.astype(np.float32) - black) * (covering(shadow, a) * -dark + dark)
+        planes = map(self.canvas.planes, (after, out))
+        for behind, b, target in zip(
+            self.canvas.darkened(before, dark, shadow), *planes, strict=True
+        ):
             small = self._placed(b, (x, y), width / wide, lean)
-            shown = behind + (small - behind) * covering(card, a)
+            shown = behind + (small - behind) * covering(card, b)
             store(shown + (b - shown) * done if done else shown, target)
         return out
 

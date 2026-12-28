@@ -781,6 +781,7 @@ features:
       - tests/integration/features/test_joins_in_hdr.py::test_an_inset_leaves_as_much_light_behind_it_as_in_a_standard_film
       - tests/integration/features/test_joins_in_hdr.py::test_the_bands_round_a_colour_shape_are_as_light_as_in_a_standard_film
       - tests/integration/features/test_groups_in_pq.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
+      - tests/integration/features/test_sunny_photo_in_hdr.py::test_the_ground_of_a_group_keeps_the_colour_of_a_photo_in_the_sun
       - tests/integration/features/test_groups_in_hlg.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
       - tests/integration/features/test_hdr_against_the_source.py::test_a_gain_mapped_photo_is_as_bright_as_its_file_says
       - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_keeps_its_codes_in_an_hdr_film
