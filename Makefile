@@ -419,6 +419,8 @@ test-integration-titles:  ## Run ONLY title screen pixel tests (~30s, FFmpeg onl
 # The tests run on FEATURE_WORKERS xdist workers (4, a CI runner's cores; 0 runs them in this
 # process). Each worker starts its own fake Immich and homes, so workers share no state.
 # --dist loadfile keeps a file's tests on one worker, so a module-scoped render runs once.
+# --no-loadscope-reorder starts the files in the order given, longest first; xdist would start
+# those with the most tests first, and a long film test begun late holds up the whole job.
 # FEATURE_SHARD=i/N runs the i-th of N slices of the files (scripts/shard_tests.py), as CI's
 # feature jobs do; unset runs them all.
 FEATURE_WORKERS ?= 4
@@ -428,7 +430,7 @@ FEATURE_SHARD ?=
 test-features:  ## Feature tests on the fixture library, real CLI and FFmpeg (no Immich needed)
 	files=$$(python3 scripts/shard_tests.py pick features "$(FEATURE_SHARD)" tests/integration/features/test_*.py) && \
 	uv run pytest $$files -v -m integration --tb=short -p no:cacheprovider \
-		-n $(FEATURE_WORKERS) --dist loadfile --junitxml=$(FEATURE_JUNIT) $(FEATURE_ARGS)
+		-n $(FEATURE_WORKERS) --dist loadfile --no-loadscope-reorder --junitxml=$(FEATURE_JUNIT) $(FEATURE_ARGS)
 
 # The seconds each unit, e2e and feature file took (tests/shard_durations.json), which CI's
 # shards balance on. Refresh from the JUnit reports of a full `make test-cov-xml` (junit.xml),

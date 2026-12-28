@@ -9,7 +9,8 @@ for shard i. Whole files, because a module's fixtures run once for all its tests
 The split is the longest-first greedy one over the seconds each file took in that suite
 (tests/shard_durations.json, recorded from JUnit reports); a file with no record counts
 as an average one. It depends only on the file names and the record, so every job
-computes the same split and each file lands in exactly one shard.
+computes the same split and each file lands in exactly one shard. A shard lists its longest
+file first: a file runs whole on one worker, so a long one that starts late holds up the job.
 
 Usage:
     python3 scripts/shard_tests.py pick features 2/3 tests/integration/features/test_*.py
@@ -32,7 +33,7 @@ SHARD = re.compile(r"(\d+)/(\d+)")
 
 
 def pick(files: list[str], index: int, count: int, durations: dict[str, float]) -> list[str]:
-    """The files of shard `index` of `count` (1-based), sorted by name."""
+    """The files of shard `index` of `count` (1-based), longest first."""
     unique = sorted(set(files))
     known = [durations[f] for f in unique if f in durations]
     average = sum(known) / len(known) if known else 1.0
@@ -43,7 +44,7 @@ def pick(files: list[str], index: int, count: int, durations: dict[str, float]) 
         lightest = loads.index(min(loads))
         loads[lightest] += weight[path]
         shards[lightest].append(path)
-    return sorted(shards[index - 1])
+    return shards[index - 1]
 
 
 def _file_of(classname: str, root: Path) -> str | None:
@@ -73,10 +74,7 @@ def record(
 
 
 def _pick_command(suite: str, spec: str, files: list[str]) -> int:
-    if not spec:
-        print("\n".join(sorted(set(files))))
-        return 0
-    match = SHARD.fullmatch(spec)
+    match = SHARD.fullmatch(spec or "1/1")
     if not match or not 1 <= int(match.group(1)) <= int(match.group(2)):
         print(f"shard {spec!r}: expected i/N with 1 <= i <= N", file=sys.stderr)
         return 2
