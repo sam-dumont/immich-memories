@@ -8,23 +8,7 @@ from immich_memories.analysis.corpus.admission import (
     SourceScope,
     prepare_editorial_source,
 )
-from immich_memories.analysis.corpus.records import DecisionProvenance
-from immich_memories.analysis.reading.cull_answer import CullDecision
-from immich_memories.analysis.runtime.cull_pass import run_cull_decisions
 from tests.conftest import make_asset
-
-
-def _provenance(prepared) -> DecisionProvenance:
-    return DecisionProvenance(
-        pass_name="pass-1-cull",  # noqa: S106 -- editorial pass label, not a credential.
-        pass_version="pass-1-v1",  # noqa: S106 -- provenance version, not a credential.
-        schema_version="test",
-        model_identity="test",
-        input_ids=prepared.candidate_ids,
-        sheet_hashes=(),
-        request_key="test",
-        cache_hit=False,
-    )
 
 
 def test_a_required_picture_is_recorded_on_the_source_and_an_unknown_one_is_named() -> None:
@@ -39,26 +23,6 @@ def test_a_required_picture_is_recorded_on_the_source_and_an_unknown_one_is_name
 
     assert prepared.owner_required_asset_ids == ("kept",)
     assert any("not-in-pool" in warning for warning in prepared.trace.warnings)
-
-
-def test_the_cull_cannot_remove_a_required_picture() -> None:
-    kept, other = make_asset("kept"), make_asset("other")
-    prepared = prepare_editorial_source(
-        EditorialSelectionRequest(scope=SourceScope(), owner_required_asset_ids=("kept",)),
-        EditorialDependencies(source_fetcher=lambda _scope: (kept, other)),
-    )
-
-    culled = run_cull_decisions(
-        prepared,
-        (
-            CullDecision(asset_id="kept", bucket="failed"),
-            CullDecision(asset_id="other", bucket="failed"),
-        ),
-        provenance=_provenance(prepared),
-    )
-
-    assert [candidate.asset_id for candidate in culled.survivors] == ["kept"]
-    assert any("required" in warning for warning in culled.warnings)
 
 
 def test_the_timing_trim_never_drops_a_required_picture() -> None:

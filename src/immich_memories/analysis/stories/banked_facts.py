@@ -4,7 +4,7 @@ The rules draft is built from indicators and head facts and asks no question. On
 where a model HAS answered — an earlier cut of the same film, or the thin layer polishing last
 week's draft — those answers are sitting in banks the draft never opened, so it kept offering
 pictures a gate had already refused and the film came out short. This module opens those banks
-read-only and answers four questions about a picture or an episode. It never asks anything, it
+read-only and answers three questions about a picture or an episode. It never asks anything, it
 never writes, and a missing bank answers None, False or () everywhere, so a cold install draws
 exactly the draft it drew before.
 
@@ -14,9 +14,9 @@ way the writing side named it:
 * Episode readings live in the annotation store under (group, producer, evidence). The producer
   is the reading contract; the evidence is a digest of the exact annotation lines. This module
   matches on group and evidence and ignores the producer, so a reading made by any reader of the
-  same pictures is read. That is safe for a cull, which is a refusal, and for a representative,
-  which is a nomination the rules order still has to rank: neither can admit a picture the
-  current rules would refuse, and both only ever reorder or withhold within one episode.
+  same pictures is read. That is safe for a representative, which is a nomination the rules order
+  still has to rank: it can't admit a picture the current rules would refuse. The rejects an
+  older reading lists are not read: they named more good photos than papers.
 * Audience verdicts are recorded per picture by the gate that cast them, in the cut they belong
   to, and the library's audience bank keeps the holds of every cut of every scope. Only
   refusals are read, and only for the same audience: a stale `share` never clears anything,
@@ -59,13 +59,11 @@ CUT_RECORD_NAME = "plan.private.json"
 
 
 class BankedFacts(Protocol):
-    """The four things the rules draft asks of answers it did not pay for."""
+    """The three things the rules draft asks of answers it did not pay for."""
 
     def refused_for_audience(self, asset_id: str) -> bool: ...
 
     def episode_representatives(self, episode_key: str) -> tuple[str, ...]: ...
-
-    def culled(self, asset_id: str) -> bool: ...
 
     def record_owning(self, episode_key: str) -> tuple[str, ...]: ...
 
@@ -76,16 +74,12 @@ class BankedAnswers:
 
     refused: frozenset[str]
     representatives: Mapping[str, tuple[str, ...]]
-    culls: frozenset[str]
 
     def refused_for_audience(self, asset_id: str) -> bool:
         return asset_id in self.refused
 
     def episode_representatives(self, episode_key: str) -> tuple[str, ...]:
         return self.representatives.get(episode_key, ())
-
-    def culled(self, asset_id: str) -> bool:
-        return asset_id in self.culls
 
     def record_owning(self, episode_key: str) -> tuple[str, ...]:
         """The pictures that own an episode's notable record.
@@ -108,11 +102,10 @@ class BankedAnswers:
             "audience_refusals": len(self.refused),
             "episodes_read": len(self.representatives),
             "banked_representatives": len(set(chain.from_iterable(self.representatives.values()))),
-            "culled": len(self.culls),
         }
 
 
-NO_BANKED_FACTS = BankedAnswers(frozenset(), {}, frozenset())
+NO_BANKED_FACTS = BankedAnswers(frozenset(), {})
 """A library nothing has read yet: every question comes back unanswered."""
 
 
@@ -133,7 +126,7 @@ def open_banked_facts(
     unreadable is treated as unanswered rather than raised: a draft that cannot open a bank is
     the cold draft, which is always a valid film.
     """
-    representatives, culls = _banked_readings(store, episode_cards, own_producers)
+    representatives = _banked_readings(store, episode_cards, own_producers)
     refused = _refused_before(attempts_dir, audience=audience) | (
         (library.refusals(audience) if library is not None else library_refusals(store, audience))
         if store is not None
@@ -142,13 +135,11 @@ def open_banked_facts(
     answers = BankedAnswers(
         refused=refused - _owner_cleared(store, audience),
         representatives=representatives,
-        culls=culls,
     )
     logger.debug(
-        "banked facts: %d refused, %d read episodes, %d culled",
+        "banked facts: %d refused, %d read episodes",
         len(answers.refused),
         len(answers.representatives),
-        len(answers.culls),
     )
     return answers
 
@@ -200,8 +191,8 @@ def _cut_shareability(record: Path) -> Mapping[str, Any]:
 
 def _banked_readings(
     store: Store | None, episode_cards: Mapping[str, Any], own_producers: frozenset[str]
-) -> tuple[dict[str, tuple[str, ...]], frozenset[str]]:
-    """The representatives and culls of every episode ANOTHER reader has already read.
+) -> dict[str, tuple[str, ...]]:
+    """The representatives of every episode ANOTHER reader has already read.
 
     The lookup ignores the producer column except to drop this run's own readings: the question
     is what was read about these exact pictures, not who read them, and a run being handed its
@@ -213,25 +204,22 @@ def _banked_readings(
         if getattr(card, "evidence_key", "")
     }
     if store is None or not wanted:
-        return {}, frozenset()
+        return {}
     read = _read_episode_rows(store, sorted(wanted), own_producers)
-    representatives = {
-        alias: read[(card.episode_id, card.evidence_key)][0]
+    return {
+        alias: read[(card.episode_id, card.evidence_key)]
         for alias, card in episode_cards.items()
         if (card.episode_id, getattr(card, "evidence_key", "")) in read
     }
-    # Every read episode's refusals.
-    culls = chain.from_iterable(culled for _reps, culled in read.values())
-    return representatives, frozenset(culls)
 
 
 def _read_episode_rows(
     store: Store, wanted: list[tuple[str, str]], own_producers: frozenset[str]
-) -> dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]]:
-    """(representatives, culled) per (group, evidence), newest reading of each pair winning."""
+) -> dict[tuple[str, str], tuple[str, ...]]:
+    """The representatives per (group, evidence), newest reading of each pair winning."""
     t = editorial_episode_readings
     key = sa.tuple_(t.c.group_id, t.c.evidence_key)
-    out: dict[tuple[str, str], tuple[tuple[str, ...], tuple[str, ...]]] = {}
+    out: dict[tuple[str, str], tuple[str, ...]] = {}
     try:
         with store.connect() as connection:
             for chunk in in_chunks(connection, wanted, per_row=2):
@@ -241,25 +229,18 @@ def _read_episode_rows(
                         t.c.evidence_key,
                         t.c.producer_key,
                         t.c.representatives,
-                        t.c.cull_decisions,
                     )
                     .where(key.in_(list(chunk)))
                     .order_by(t.c.answered_at)
                 )
                 out.update(
-                    ((str(group), str(evidence)), _reading_lists(reps, culls))
-                    for group, evidence, producer, reps, culls in rows
+                    ((str(group), str(evidence)), _asset_ids(reps))
+                    for group, evidence, producer, reps in rows
                     if str(producer) not in own_producers
                 )
     except SQLAlchemyError:
         return out
     return out
-
-
-def _reading_lists(
-    representatives: object, culls: object
-) -> tuple[tuple[str, ...], tuple[str, ...]]:
-    return _asset_ids(representatives), _asset_ids(culls)
 
 
 def _asset_ids(payload: object) -> tuple[str, ...]:
@@ -277,12 +258,12 @@ def _asset_ids(payload: object) -> tuple[str, ...]:
 def withheld_by_bank(
     banked: BankedFacts, *, favourite: Callable[[str], bool]
 ) -> Callable[[str], bool]:
-    """Whether a picture should not be offered at all: already refused, or already culled."""
+    """Whether a picture should not be offered at all: a check already refused it."""
 
     def withheld(asset_id: str) -> bool:
         if favourite(asset_id):
             return False
-        return banked.refused_for_audience(asset_id) or banked.culled(asset_id)
+        return banked.refused_for_audience(asset_id)
 
     return withheld
 

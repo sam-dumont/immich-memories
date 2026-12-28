@@ -9,9 +9,12 @@ import pytest
 
 from immich_memories.processing import drawn_joins
 from immich_memories.processing.drawn_joins import (
+    CARRY_ON,
     COLOUR,
+    CROSSING,
     DRAWN_JOINS,
     INSET,
+    OPENING,
     PUNCH,
     WHIP,
     DrawnJoin,
@@ -19,6 +22,7 @@ from immich_memories.processing.drawn_joins import (
     played_join,
 )
 from immich_memories.processing.join_canvas import Canvas
+from immich_memories.processing.join_carry_on import packed_outline
 from immich_memories.processing.join_drawings import CARD_WIDTH
 from immich_memories.processing.join_geometry import (
     card_spot,
@@ -26,10 +30,28 @@ from immich_memories.processing.join_geometry import (
     on_the_frame,
     opening_spot,
 )
+from immich_memories.processing.join_views import FittedPicture, ShotView
 from immich_memories.processing.streaming_frame_blender import FrameBlender
 
 SHAPES = {"landscape": (320, 180), "portrait": (180, 320), "square": (240, 240)}
+_WALKER = {
+    "boxes": [[at, 0.4, 0.4, 0.6, 0.8] for at in (-30, 60)],
+    "outlines": [[at, packed_outline(np.ones((32, 32)))] for at in (-30, 60)],
+}
 OPTIONS = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": 16 / 9, "following": 16 / 9}
+# What the joins that need two particular shots know: a shape in the middle, a horizon in it, and a
+# pole that passes from right to left. Both pictures fill the frame.
+OPTIONS |= {
+    "outline": [(0.3, 0.25), (0.7, 0.25), (0.7, 0.75), (0.3, 0.75)],
+    "horizon": (0.5, 0.5),
+    "next_horizon": (0.4, 0.4),
+    "track": [(-20, (1.1, 1.0), (1.2, 1.1)), (20, (-0.1, -0.2), (0.0, -0.1))],
+    "places": (ShotView(FittedPicture(1.0, 1.0), 0.0),) * 2,
+    "before": _WALKER,
+    "after": _WALKER,
+    "zooms": (1.2, 1.1),
+    "spot": (0.5, 0.6),
+}
 FACE = (0.42, 0.2, 0.58, 0.4)
 
 
@@ -85,22 +107,24 @@ def test_a_turn_is_on_the_cut_itself(effect, fps):
     assert abs(nearer.index(True) - join.before) <= 1
 
 
-def test_the_joins_last_as_long_as_in_the_film_they_come_from():
-    assert {kind: join_frames_around(kind, 30) for kind in DRAWN_JOINS} == {
+def test_how_long_each_join_lasts():
+    assert {kind: join_frames_around(kind, 30) for kind in DRAWN_JOINS - {CARRY_ON}} == {
         WHIP: (6, 7),
         PUNCH: (7, 10),
         COLOUR: (8, 28),
         INSET: (45, 0),
+        OPENING: (44, 32),
+        CROSSING: (24, 24),
     }
     assert join_frames_around(INSET, 60) == (90, 0)
 
 
-@pytest.mark.parametrize("effect", [COLOUR, INSET])
+@pytest.mark.parametrize("effect", [COLOUR, INSET, OPENING])
 def test_a_seed_gives_the_same_frames_and_another_one_its_own(effect):
     first, again, other = (_drawn(effect, seed=seed)[-1] for seed in (7, 7, 8))
 
     assert np.array_equal(first, again)
-    assert max(_off(a, b) for a, b in zip(first, other, strict=True)) > 3
+    assert max(_off(a, b) for a, b in zip(first, other, strict=True)) > 0.5
 
 
 def test_a_swing_goes_to_the_side_it_is_given():

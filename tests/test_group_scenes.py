@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.facts.subject_framing import FaceBox
-from immich_memories.processing.group_grids import GRIDS, MOSAIC, WALL, whole_grid
+from immich_memories.processing.group_grids import MOSAIC, WALL, Grid, grids, whole_grid
 from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_scene import (
     FacesCut,
@@ -50,7 +50,8 @@ def _face(x: float, y: float, wide: float = 0.1) -> FaceBox:
 
 @pytest.mark.parametrize("kind", [WALL, MOSAIC])
 def test_every_grid_is_full_and_no_picture_lies_over_another(kind):
-    for columns, rows in GRIDS[kind]:
+    for grid in grids(kind):
+        columns, rows = grid.columns, grid.rows
         scene = _scene(kind, count=columns * rows)
         poses = scene.at(scene.stands[0]).poses
         assert sorted(pose.index for pose in poses) == list(range(columns * rows))
@@ -64,7 +65,7 @@ def test_every_grid_is_full_and_no_picture_lies_over_another(kind):
 
 @pytest.mark.parametrize(
     ("kind", "pictures", "grid"),
-    [(WALL, 19, (4, 4)), (WALL, 8, None), (MOSAIC, 11, (3, 3)), (MOSAIC, 5, None)],
+    [(WALL, 19, Grid(4, 4)), (WALL, 8, None), (MOSAIC, 11, Grid(3, 3)), (MOSAIC, 5, None)],
 )
 def test_the_largest_grid_the_pictures_fill(kind, pictures, grid):
     assert whole_grid(kind, pictures) == grid

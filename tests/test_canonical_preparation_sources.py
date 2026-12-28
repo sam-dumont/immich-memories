@@ -98,6 +98,18 @@ def _cached_preparation(tmp_path):
     return raw, prepared, evidence, calls
 
 
+@pytest.mark.feature("selection.same-film-again")
+def test_a_draft_reads_no_line_about_a_videos_sampled_frames(tmp_path):
+    _, prepared, evidence, _ = _cached_preparation(tmp_path)
+
+    def line(**view):
+        readings = replace(evidence.readings, **view)
+        return readings.reader(prepared).lines_for(prepared.candidate_ids).as_mapping()["original"]
+
+    assert "frames=" in line()
+    assert "frames=" not in line(include_clip_frames=False)
+
+
 def test_promoted_favourite_reuses_the_raw_cached_motion_without_playback(tmp_path):
     _, prepared, evidence, calls = _cached_preparation(tmp_path)
     assert evidence(prepared, None, frozenset(prepared.candidate_ids)) == {}

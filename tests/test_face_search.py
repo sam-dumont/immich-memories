@@ -1,0 +1,203 @@
+"""Which faces a film about somebody runs through, and the photo of the film they end on."""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from random import Random
+
+import pytest
+
+from immich_memories.analysis.reading.case import Case
+from immich_memories.analysis.structure.face_search import FaceSearch, whose_time
+from immich_memories.api.models import Asset, AssetType, Person
+from immich_memories.api.person_expression import PersonExpression
+from immich_memories.photos.face_eyes import SeenEyes
+from immich_memories.timeperiod import DateRange
+
+_BORN = datetime(2024, 3, 1, tzinfo=UTC)
+_UNTIL = _BORN + timedelta(days=365)
+_SINCE_LOCAL, _UNTIL_LOCAL = _BORN.replace(tzinfo=None), _UNTIL.replace(tzinfo=None)
+_KIT = Person(id="kit", name="Kit", birthDate=_BORN)
+_PARENT = Person(id="a-parent", name="Robin")
+_CLEAR = SeenEyes(
+    left=(0.4, 0.4),
+    right=(0.6, 0.4),
+    settled=True,
+    apart=80,
+    dark=0.7,
+    open=0.6,
+    with_lights=(0.7, 0.6),
+    turned=0.02,
+    leans=1.0,
+    light=0.55,
+    burnt=0.0,
+    tint=(8.0, 12.0),
+)
+
+
+def _photo(day: float, name: str = "", people=(_KIT,), starred: bool = False) -> Asset:
+    taken = _BORN + timedelta(days=day, hours=12)
+    return Asset(
+        id=name or f"day-{round(10 * day):04}",
+        type=AssetType.IMAGE,
+        fileCreatedAt=taken,
+        fileModifiedAt=taken,
+        updatedAt=taken,
+        width=1500,
+        height=2000,
+        isFavorite=starred,
+        people=list(people),
+    )
+
+
+class _Eyes:
+    """Everybody's face is in the middle, with clear eyes unless said otherwise."""
+
+    def __init__(self, seen=None, *, there: bool = True) -> None:
+        self.seen, self.there, self.read = seen or {}, there, []
+
+    def ready(self) -> bool:
+        return self.there
+
+    def face(self, asset, person):
+        return (0.3, 0.2, 0.7, 0.6) if any(row.id == person for row in asset.people) else None
+
+    def eyes(self, asset, _face):
+        self.read.append(asset.id)
+        return self.seen.get(asset.id, _CLEAR)
+
+
+_YEAR = [_photo(day + part / 10) for day in range(1, 360) for part in range(3)]
+_SHOTS = [_photo(day, f"shot-{day}") for day in (20, 180, 300, 355, 363)]
+
+
+_CHOSEN = (
+    "0050 0111 0121 0202 0240 0351 0371 0471 0502 0591 0651 0700 0742 0791 0851 0952 0961 1071 "
+    "1100 1140 1221 1252 1352 1380 1440 1520 1580 1662 1700 1731 1802 1851 1910 2010 2031 2090 "
+    "2150 2210 2292 2331 2391 2450 2561 2570 2652 2701 2770 2832 2892 2930 3012 3072 3121 3170 "
+    "3252 3312 3351 3421 3521 3531 shot-363"
+)
+
+
+def _found(eyes, photos=_YEAR, shots=_SHOTS, may_show=lambda _asset: True) -> list[str]:
+    search = FaceSearch(shots, photos, (1080, 1920), eyes, may_show)
+    return [face.asset_id for face in search.found("kit", _SINCE_LOCAL, _UNTIL_LOCAL)]
+
+
+def test_a_year_of_faces_ends_on_the_films_last_clear_one():
+    dim = {"shot-363": replace(_CLEAR, light=0.1)}
+    eyes = _Eyes(dim)
+    found = _found(eyes)
+    assert found[-1] == "shot-355"
+    assert not any(name.startswith("shot") for name in found[:-1])
+    assert 50 <= len(found) <= 61
+    assert found[:-1] == sorted(found[:-1])
+    # A few of every few days are read, not a whole year of photos.
+    assert len(eyes.read) < 400 < len(_YEAR)
+
+
+def test_more_photos_of_the_days_without_a_clear_face_are_read():
+    turned = {photo.id: replace(_CLEAR, turned=0.8) for photo in _YEAR[87:105]}
+    del turned[_YEAR[104].id]
+    assert _YEAR[104].id in _found(_Eyes(turned))
+
+
+def test_a_film_reads_450_photos_at_most_however_many_there_are():
+    crowded = [_photo(day + part / 20) for day in range(1, 360) for part in range(9)]
+    closed = replace(_CLEAR, settled=False)
+    eyes = _Eyes({photo.id: closed for photo in crowded})
+    assert not _found(eyes, crowded, [_photo(363, "shot-363")])
+    # And the last shot of the film, which the run would end on.
+    assert len(eyes.read) == 451
+
+
+def _all_sorts(photos) -> dict[str, SeenEyes]:
+    """Faces as a library has them: turned, dim, half asleep, with a window in their eyes."""
+    random = Random(7)
+    seen = {}
+    for photo in photos:
+        dark, opened = random.uniform(0.45, 0.8), random.uniform(0.2, 0.8)
+        window = random.random() < 0.3
+        seen[photo.id] = replace(
+            _CLEAR,
+            dark=dark,
+            open=opened,
+            with_lights=(dark * 0.7, opened * 0.6) if window else (dark, opened),
+            turned=random.uniform(-0.45, 0.45),
+            leans=random.uniform(-26, 26),
+            light=random.uniform(0.28, 0.7),
+        )
+    return seen
+
+
+def test_the_same_photos_always_give_the_same_faces():
+    """The maintainer approved a run face by face. A change that reads fewer photos, or weighs them
+    another way, takes other ones: then the new run has to be looked at again."""
+    eyes = _Eyes(_all_sorts(_YEAR))
+    assert " ".join(name.removeprefix("day-") for name in _found(eyes)) == _CHOSEN
+
+
+def test_a_photo_that_may_not_be_shown_gives_way_to_another_of_its_days():
+    asked = []
+
+    def may_show(asset: Asset) -> bool:
+        asked.append(asset.id)
+        return len(asked) > 20
+
+    found = _found(_Eyes(), may_show=may_show)
+    assert len(found) >= 40 and not set(found) & set(asked[:20])
+    assert len(asked) == len(set(asked))
+
+
+@pytest.mark.parametrize(
+    ("eyes", "photos", "shots", "said"),
+    [
+        (_Eyes(there=False), _YEAR, _SHOTS, ""),
+        (_Eyes(), _YEAR[:450] + _YEAR[700:], _SHOTS, "too much of the time"),
+        (_Eyes(), _YEAR, [_photo(355, "nobody", [_PARENT])], "no photo of the film"),
+        # The year isn't over where the film last shows them.
+        (_Eyes(), _YEAR, _SHOTS[:2], "too much of the time"),
+        (_Eyes(), [], _SHOTS, "too much of the time"),
+    ],
+    ids=["no-detector", "months-missing", "nobody-to-end-on", "ends-too-soon", "no-photos"],
+)
+def test_without_what_it_needs_there_is_no_run_and_one_line_says_why(
+    eyes, photos, shots, said, caplog
+):
+    with caplog.at_level("INFO"):
+        assert _found(eyes, photos, shots) == []
+    lines = [row.message for row in caplog.records if "No run of faces" in row.message]
+    # The reader says itself that it can't be used.
+    assert len(lines) == (1 if said else 0) and all(said in line for line in lines)
+
+
+def _case(start=_BORN, *, birthday=None, product="person_spotlight", people=("Kit",), person="kit"):
+    return Case(
+        "key",
+        "label",
+        product,
+        (DateRange(start, _UNTIL),),
+        60.0,
+        "",
+        people=people,
+        celebrated_birthday=birthday,
+        resolved_person_condition=PersonExpression("person", value=person),
+    )
+
+
+def test_a_life_so_far_and_a_year_to_a_birthday_have_a_run_and_nothing_else_does():
+    together = [_photo(day, people=[_KIT, _PARENT]) for day in range(300)]
+    later = _BORN + timedelta(days=90)
+
+    def who(case):
+        found = whose_time(case, together, together)
+        return found and found[0]
+
+    assert who(_case()) == "kit"
+    assert who(_case(later, birthday="03-01")) == "kit"
+    assert who(_case(later)) is None
+    assert who(_case(product="year_in_review")) is None
+    assert who(_case(people=("Kit", "Robin"))) is None
+    # A parent is on every photo as well: the film is still about who was asked for.
+    assert who(_case(birthday="03-01", person="a-parent")) == "a-parent"

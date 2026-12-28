@@ -75,19 +75,15 @@ def _draft(assets, *, banked, favourites=()):
 # tests that are about what the draft does with an answer rather than about how the answer is
 # found. The tests below `_open` use the real files.
 class _Banked:
-    def __init__(self, *, refused=(), representatives=(), culled=()):
+    def __init__(self, *, refused=(), representatives=()):
         self._refused = frozenset(refused)
         self._representatives = tuple(representatives)
-        self._culled = frozenset(culled)
 
     def refused_for_audience(self, asset_id):
         return asset_id in self._refused
 
     def episode_representatives(self, episode_key):
         return self._representatives
-
-    def culled(self, asset_id):
-        return asset_id in self._culled
 
     def record_owning(self, episode_key):
         return ()
@@ -117,7 +113,7 @@ def test_the_owner_s_favourite_keeps_its_moment_against_a_banked_refusal():
 
     offered = _draft(
         assets,
-        banked=_Banked(refused=("star",), culled=("star",)),
+        banked=_Banked(refused=("star",)),
         favourites=("star",),
     )
 
@@ -131,12 +127,6 @@ def test_a_picture_refused_for_the_audience_is_not_offered_at_all():
     }
 
     assert _draft(assets, banked=_Banked(refused=("held",))) == ["clean"]
-
-
-def test_a_culled_picture_is_not_offered_at_all():
-    assets = {"culled": _asset("culled", minute=0, people=["a"]), "kept": _asset("kept", minute=1)}
-
-    assert _draft(assets, banked=_Banked(culled=("culled",))) == ["kept"]
 
 
 def test_a_moment_whose_every_picture_was_refused_keeps_them_for_the_gates():
@@ -256,12 +246,15 @@ def test_a_reading_by_another_producer_still_names_this_episode_s_representative
     assert banked.episode_representatives("M01") == ("lead",)
 
 
-def test_a_reading_s_culled_picture_is_culled_for_the_draft_too(tmp_path, read_store):
-    cards = {"M01": SimpleNamespace(episode_id="G01", evidence_key="E01")}
+def test_a_picture_an_older_reading_rejected_is_offered_like_any_other(tmp_path, read_store):
+    assets = {
+        "dropped": _asset("dropped", minute=0, people=["a", "b"]),
+        "other": _asset("other", minute=1),
+    }
 
-    banked = _open(tmp_path, store=read_store, episode_cards=cards)
+    banked = _open(tmp_path, store=read_store)
 
-    assert (banked.culled("dropped"), banked.culled("lead")) == (True, False)
+    assert _draft(assets, banked=banked) == ["dropped", "other"]
 
 
 def test_a_run_is_not_handed_its_own_reading_back_as_a_banked_one(tmp_path, read_store):
@@ -274,7 +267,7 @@ def test_a_run_is_not_handed_its_own_reading_back_as_a_banked_one(tmp_path, read
         own_producers=frozenset({"a-model-that-is-not-the-rules-reader"}),
     )
 
-    assert (banked.episode_representatives("M01"), banked.culled("dropped")) == ((), False)
+    assert banked.episode_representatives("M01") == ()
 
 
 def test_a_reading_of_other_evidence_is_not_this_episode_s_reading(tmp_path, read_store):

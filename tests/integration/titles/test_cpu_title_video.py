@@ -7,7 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from immich_memories.processing.map_move_timing import StillMapTiming
 from immich_memories.titles.generator import TitleScreenConfig
+from immich_memories.titles.map_look import BLUE, ink_on
+from immich_memories.titles.map_still import StillMap
 from immich_memories.titles.rendering_service import RenderingService
 from immich_memories.titles.styles import TitleStyle
 from tests.integration.conftest import requires_ffmpeg
@@ -181,21 +184,15 @@ def test_generator_black_ending_uses_selected_global_color(tmp_path: Path):
     assert extract_frame_rgb(ending.path, 29, 320, 180).mean() < 15
 
 
-def test_cpu_map_opening_uses_configured_black_fade(tmp_path: Path):
-    service = RenderingService(TitleScreenConfig(use_gpu_rendering=False, fade_color="black"))
-    output = tmp_path / "black-map-opening.mp4"
-    service.create_map_video(
-        "Summer trip",
-        None,
-        np.full((180, 320, 3), 0.6, dtype=np.float32),
-        output,
-        width=320,
-        height=180,
-        duration=3.0,
-        fps=10,
-    )
-    assert extract_frame_rgb(output, 0, 320, 180).mean() < 5
-    assert extract_frame_rgb(output, 12, 320, 180).max() > 100
+def test_a_still_map_opens_out_of_the_configured_black_fade():
+    land = np.full((180, 320, 3), 150, np.uint8)
+    drawn = StillMap(land, (), ink_on(land[0], BLUE))
+    frames = [
+        np.frombuffer(frame, np.uint8)
+        for frame in drawn.frames("Summer trip", StillMapTiming.of(0), 10, "black")
+    ]
+    assert frames[0].mean() < 5
+    assert frames[12].max() > 100
 
 
 def test_cpu_title_silence_ends_without_relying_on_the_output_limit(tmp_path, monkeypatch):

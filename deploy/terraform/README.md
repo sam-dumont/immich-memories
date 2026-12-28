@@ -182,7 +182,7 @@ module "immich_memories" {
 | Name | Description | Type | Default |
 |------|-------------|------|---------|
 | `network_geocoding` | Reverse geocode through nominatim.openstreetmap.org | `bool` | `false` |
-| `network_map_tiles` | Fetch satellite tiles from server.arcgisonline.com | `bool` | `false` |
+| `network_map_tiles` | Draw the maps of a trip, from server.arcgisonline.com, s3.amazonaws.com and esa-worldcover.s3.eu-central-1.amazonaws.com | `bool` | `false` |
 | `cache_video_max_size_gb` | `video_cache_max_size_gb` override; `null` keeps the app's 10 GB default | `number` | `null` |
 | `cache_thumbnail_max_size_mb` | `thumbnail_cache_max_size_mb` override; `null` keeps the app's 10 GB default | `number` | `null` |
 

@@ -8,7 +8,6 @@ from immich_memories.analysis.audience.shareability import load_flags
 from immich_memories.analysis.preparation.pixels import PRODUCER_KEY
 from immich_memories.analysis.stories.banked_facts import open_banked_facts
 from immich_memories.api.models import Asset, AssetType, Person
-from immich_memories.cache.editorial_verdicts import EditorialVerdicts
 from immich_memories.cache.embedding_cache import HeadFactStore
 from immich_memories.cache.judgment_cache import JudgmentCache
 from immich_memories.store.asset_annotations import AssetAnnotationFactRepository
@@ -43,7 +42,6 @@ from tests.annotation_rows import add_rows, read_rows
 
 TAKEN = datetime(2025, 6, 1, 10, tzinfo=UTC)
 HEADS = {"activity": "public-v1"}
-CULL = "cull-v1"
 
 
 def _asset(asset_id: str, *people: str) -> Asset:
@@ -126,7 +124,6 @@ def test_a_reading_is_banked_once_and_found_by_its_identity(store):
         full_asset_ids=("a", "b"),
         what_happened="A picnic.",
         representatives=(EpisodeRepresentative("a", "the table"),),
-        cull_decisions=(),
     )
     bank = EpisodeReadingStore(store)
     bank.remember([reading, reading])
@@ -190,9 +187,7 @@ def test_a_motion_line_is_replaced_by_its_producer(store):
     }
 
 
-def test_verdicts_judgments_and_accounts_round_trip(store):
-    verdicts = EditorialVerdicts(store)
-    verdicts.remember([("a", "blurry"), ("a", "kept")], pass_version=CULL)
+def test_judgments_and_accounts_round_trip(store):
     judgments = JudgmentCache(store)
     judgments.remember("key", "answer")
     judgments.remember_completion_failure("failed", {"tokens": 1})
@@ -200,7 +195,6 @@ def test_verdicts_judgments_and_accounts_round_trip(store):
         [LibraryAccount("node", "month", "2025-06", "June.", ("a",))] * 2
     )
 
-    assert verdicts.recall(["a", "b"], pass_version=CULL) == {"a": "kept"}
     assert judgments.answer_for("key") == "answer"
     judgments.flush()
     assert [row["answer"] for row in read_rows(store, "judgments")] == ["answer"]

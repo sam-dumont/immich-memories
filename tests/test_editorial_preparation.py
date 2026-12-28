@@ -75,7 +75,10 @@ def preview():
     return buffer.getvalue()
 
 
-def successful_ports(calls):
+def successful_ports(calls, activities=None):
+    """Providers that answer everything; `activities` says what goes on in which picture."""
+    activities = activities or {}
+
     def heads(**kwargs):
         if kwargs["asset_ids"]:
             calls.append(("heads", tuple(kwargs["asset_ids"])))
@@ -86,7 +89,7 @@ def successful_ports(calls):
                     "asset_id": asset_id,
                     "head": head,
                     "version": version,
-                    "label": "other",
+                    "label": activities.get(asset_id, "other") if head == "activity" else "other",
                     "confidence": 0.9,
                     "encoder_key": "test",
                 }

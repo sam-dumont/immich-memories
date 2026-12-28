@@ -62,7 +62,7 @@ async def test_a_hosted_seat_s_json_shape_reaches_the_server():
 
 @pytest.mark.asyncio
 async def test_a_local_episode_gets_no_shape_left_at_its_default():
-    body = await _sent(_local(), response_format=episode_reading_shape(1, lean=False))
+    body = await _sent(_local(), response_format=episode_reading_shape(1))
 
     assert "response_format" not in body
 
@@ -181,9 +181,7 @@ async def test_ollama_local_episode_defaults_to_no_shape():
     answer.raise_for_status = lambda: None
     # WHY: the LLM server is the external boundary this request reaches.
     with patch("httpx.AsyncClient.post", return_value=answer) as post:
-        await query_llm(
-            "Name this film", config, response_format=episode_reading_shape(1, lean=False)
-        )
+        await query_llm("Name this film", config, response_format=episode_reading_shape(1))
     body = post.call_args[1]["json"]
 
     assert "format" not in body
@@ -294,7 +292,7 @@ async def test_concurrent_schema_refusals_announce_the_learned_capability_once(c
 
 @pytest.mark.asyncio
 async def test_a_hosted_episode_retains_its_schema_at_the_default():
-    shape = episode_reading_shape(1, lean=False)
+    shape = episode_reading_shape(1)
     body = await _sent(_hosted(), response_format=shape)
 
     assert body["response_format"] == shape

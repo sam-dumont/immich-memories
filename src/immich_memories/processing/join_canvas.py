@@ -15,7 +15,17 @@ import numpy as np
 from immich_memories.processing.film_light import as_film, as_video, share_kept
 from immich_memories.processing.frame_planes import black_of, frame_planes
 
-__all__ = ["JOIN_RATE", "Canvas", "covering", "store", "wash_colours"]
+__all__ = [
+    "JOIN_RATE",
+    "Canvas",
+    "covering",
+    "in_light",
+    "lifted",
+    "softened",
+    "store",
+    "store_light",
+    "wash_colours",
+]
 
 # Joins are timed in frames of this rate.
 JOIN_RATE = 30.0
@@ -76,6 +86,47 @@ def store(mixed: np.ndarray, target: np.ndarray) -> None:
     np.copyto(target, np.clip(mixed + 0.5, 0, top), casting="unsafe")
 
 
+def softened(plane: np.ndarray, sigma: float) -> np.ndarray:
+    """A plane out of focus, blurred on a smaller copy: soft enough that it shows no less."""
+    height, width = plane.shape[:2]
+    shrink = max(1, int(sigma / 4))
+    size = (max(2, width // shrink), max(2, height // shrink))
+    small = cv2.resize(plane, size, interpolation=cv2.INTER_AREA)
+    small = cv2.GaussianBlur(small, (0, 0), max(0.3, sigma / shrink))
+    return cv2.resize(small, (width, height), interpolation=cv2.INTER_CUBIC)
+
+
+# How the film's samples follow the light they stand for.
+_GAMMA = 2.2
+
+
+def in_light(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
+    """The frame as red, green and blue light, where 1 is the film's white."""
+    planes = [plane.astype(np.float32) for plane in canvas.planes(frame)]
+    if len(planes) == 1:
+        return cv2.pow(planes[0] / 255, _GAMMA)
+    size = (canvas.width, canvas.height)
+    chroma = [cv2.resize(plane, size, interpolation=cv2.INTER_LINEAR) for plane in planes[1:]]
+    return cv2.pow(np.maximum(_rgb([planes[0], *chroma], frame, canvas), 0), _GAMMA)
+
+
+def store_light(light: np.ndarray, target: np.ndarray, canvas: Canvas) -> None:
+    signal = cv2.pow(np.maximum(light, 0).astype(np.float32), 1 / _GAMMA)
+    signal = np.minimum(signal, _peak_signal(target, canvas))
+    drawn = _in_planes(np.moveaxis(signal, 2, 0), target, canvas)
+    for plane, out in zip(drawn, canvas.planes(target), strict=True):
+        size = (out.shape[1], out.shape[0])
+        whole = plane.shape[:2] == out.shape[:2]
+        store(plane if whole else cv2.resize(plane, size, interpolation=cv2.INTER_AREA), out)
+
+
+def _peak_signal(frame: np.ndarray, canvas: Canvas) -> float:
+    if frame.dtype == np.uint8:
+        return 1.0
+    black, white, _ = _levels(frame, canvas)
+    return (black * 940 / 64 - black) / (white - black)
+
+
 def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     """The colours of the picture's own soft background, for its upper and its lower half.
 
@@ -83,7 +134,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     """
     small = _small_rgb(frame, canvas)
     soft = cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT)
-    wash = as_film(_lifted(as_video(soft, canvas.transfer)), canvas.transfer)
+    wash = as_film(lifted(as_video(soft, canvas.transfer)), canvas.transfer)
     half = wash.shape[0] // 2
     return [
         _in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)
@@ -91,7 +142,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     ]
 
 
-def _lifted(rgb: np.ndarray) -> np.ndarray:
+def lifted(rgb: np.ndarray) -> np.ndarray:
     """Bright enough never to look like a black bar, with a little more colour."""
     lab = cv2.cvtColor(np.clip(rgb, 0, 1).astype(np.float32), cv2.COLOR_RGB2LAB)
     light = lab[..., 0]
@@ -109,8 +160,11 @@ def _small_rgb(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
         cv2.resize(plane, size, interpolation=cv2.INTER_AREA).astype(np.float32)
         for plane in canvas.planes(frame)
     ]
-    if len(planes) == 1:
-        return planes[0] / 255
+    return planes[0] / 255 if len(planes) == 1 else _rgb(planes, frame, canvas)
+
+
+def _rgb(planes: list[np.ndarray], frame: np.ndarray, canvas: Canvas) -> np.ndarray:
+    """A frame's planes, all of one size, as RGB where 1 is the film's white."""
     black, white, grey = _levels(frame, canvas)
     red_share, blue_share = _luma_shares(frame)
     luma = (planes[0] - black) / (white - black)
@@ -123,8 +177,9 @@ def _small_rgb(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
 
 
 def _in_planes(rgb: np.ndarray, frame: np.ndarray, canvas: Canvas) -> list[np.ndarray]:
+    """Red, green and blue, one value each or a picture each, as the film's planes have them."""
     if frame.ndim == 3:
-        return [rgb * 255]
+        return [np.moveaxis(np.asarray(rgb), 0, -1) * 255]
     black, white, grey = _levels(frame, canvas)
     red_share, blue_share = _luma_shares(frame)
     r, g, b = rgb
@@ -133,7 +188,8 @@ def _in_planes(rgb: np.ndarray, frame: np.ndarray, canvas: Canvas) -> list[np.nd
     blue = grey + room * (b - luma) / (2 * (1 - blue_share))
     red = grey + room * (r - luma) / (2 * (1 - red_share))
     if canvas.semi_planar:
-        return [np.asarray(black + luma * (white - black)), np.array([blue, red], np.float32)]
+        chroma = np.moveaxis(np.array([blue, red], np.float32), 0, -1)
+        return [np.asarray(black + luma * (white - black)), chroma]
     return [np.asarray(plane) for plane in (black + luma * (white - black), blue, red)]
 
 

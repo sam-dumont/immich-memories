@@ -14,7 +14,7 @@ import pytest
 
 from immich_memories import generate_dynamic, generate_groups
 from immich_memories.analysis.dynamic import step
-from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
 from immich_memories.analysis.dynamic.saved import (
     DYNAMIC_PLAN_FILE,
     keep_dynamic_plan,
@@ -27,7 +27,12 @@ from immich_memories.api.immich import ImmichNotFoundError
 from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
 from immich_memories.generate_beat_redraws import BeatStills
-from immich_memories.generate_dynamic import SourceMissing, planned_units, with_dynamic_units
+from immich_memories.generate_dynamic import (
+    CannotDraw,
+    SourceMissing,
+    planned_units,
+    with_dynamic_units,
+)
 from immich_memories.generate_music_first import make_film_music, planned_film
 from immich_memories.generate_saved_cut import CutRenderRequest
 from immich_memories.processing.assembly_config import (
@@ -42,6 +47,7 @@ from immich_memories.processing.editorial_timing import (
     build_editorial_timing_policy,
 )
 from immich_memories.processing.film_timeline import lay_out, shots_shown
+from immich_memories.processing.join_policy import clip_facts
 from immich_memories.processing.join_spares import with_spare_pictures
 from immich_memories.processing.planned_clips import planned_clips
 from immich_memories.processing.remote_render_plan import build_render_request, planned_cut
@@ -177,20 +183,19 @@ def test_makers_see_the_dates_and_the_month_cards_of_the_cut(tmp_path, monkeypat
     assert cut.shortest_photo < cut.longest_photo
 
 
-def _refined(directory, tier, captions):
-    """A film on a tier that reads captions, for its picked pictures only: the shots it chose."""
+def _with_activities(directory, tier, activities):
+    """The shots of a film whose pictures the small classifiers read this way."""
     timing = build_editorial_timing_policy(
         config=Config(), target_seconds=60, memory_type="monthly_highlights"
     )
     selected, _ = _film(
-        directory, _library(), tier=tier, descriptions=captions, render_timing=timing
+        directory, _library(), tier=tier, activities=activities, render_timing=timing
     )
     return selected
 
 
-@pytest.mark.parametrize("tier", ["gpu", "full"])
-def test_makers_see_the_captions_the_film_read_for_its_picked_pictures(tmp_path, monkeypatch, tier):
-    """The first draft is made without captions; they come in while the cut is refined."""
+@pytest.mark.parametrize("tier", ["basic", "gpu", "full"])
+def test_makers_see_what_goes_on_in_a_picture_on_every_tier(tmp_path, monkeypatch, tier):
     seen = {}
 
     class Reads(Maker):
@@ -199,20 +204,20 @@ def test_makers_see_the_captions_the_film_read_for_its_picked_pictures(tmp_path,
             return ()
 
     monkeypatch.setattr(step, "_MAKERS", (lambda _film: Reads(),))
-    captions = {
-        picture.id: "A chair by a window" if n % 2 else "A child is running"
+    activities = {
+        picture.id: "eating-drinking" if n % 2 else "playing"
         for n, picture in enumerate(_library())
     }
 
-    selected = _refined(tmp_path, tier, captions)
+    selected = _with_activities(tmp_path, tier, activities)
 
-    assert seen == {asset_id: "running" in captions[asset_id] for asset_id in selected}
+    assert seen == {asset_id: activities[asset_id] == "playing" for asset_id in selected}
     assert set(seen.values()) == {True, False}
 
 
-@pytest.mark.parametrize("tier", ["gpu", "full"])
+@pytest.mark.parametrize("tier", ["basic", "gpu", "full"])
 def test_a_film_of_lively_shots_dives_or_swings_between_two_of_them(tmp_path, tier):
-    _refined(tmp_path, tier, dict.fromkeys((p.id for p in _library()), "A child is running"))
+    _with_activities(tmp_path, tier, dict.fromkeys((p.id for p in _library()), "playing"))
 
     [plan] = tmp_path.glob(f"artifacts/**/{DYNAMIC_PLAN_FILE}")
     assert {unit.effect for unit in read_dynamic_plan(plan.parent).units} & {PUNCH, WHIP}
@@ -515,7 +520,7 @@ def test_a_group_that_cannot_be_drawn_falls_back_alone(cut, monkeypatch, caplog,
     assert [clip.asset_id for clip in made if clip.cells] == left
     if not left:
         assert made == clips
-    assert [row.levelname for row in caplog.records] == ["WARNING"]
+    assert [row.levelname for row in caplog.records] == ["WARNING"] * (2 - len(left))
 
 
 def test_a_group_whose_own_photo_is_gone_from_immich_plays_its_shots(cut, monkeypatch, caplog):
@@ -529,9 +534,9 @@ def test_a_group_whose_own_photo_is_gone_from_immich_plays_its_shots(cut, monkey
             raise ImmichNotFoundError("gone", status_code=404)
 
     monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": generate_groups.draw_group})
-    # WHY: a group needs an upright film and a full grid, and this cut has neither.
+    # WHY: a group needs an upright film and enough pictures, and this cut has neither.
     monkeypatch.setattr(generate_groups, "slot_canvas", lambda *_: (1080, 1920))
-    monkeypatch.setattr(generate_groups, "_whole_grid", lambda asked, _kind: asked)
+    monkeypatch.setattr(generate_groups, "_with_a_place", lambda asked, *_: asked)
 
     clips, made, _ = _shown(replace(params, client=Gone()))
 
@@ -782,6 +787,30 @@ def test_a_group_that_would_move_a_place_card_falls_back(cut, drawer):
     assert [clip.asset_id for clip in made if clip.cells] == ["chosen-5"]
 
 
+def test_a_shared_screen_from_two_towns_costs_the_film_none_of_its_effects(cut, drawer):
+    """The card planner sees one clip there, with the place of its first photo. Counted one by
+    one, the second photo's town asked for a card the film doesn't have."""
+    params, _ = cut
+    trip = _cards(memory_type="trip")
+    clips = [
+        replace(
+            clip,
+            latitude=45.0 if n == 5 else 44.0,
+            longitude=7.0,
+            location_name="B" if n == 5 else "A",
+        )
+        for n, clip in enumerate(_clips(params))
+    ]
+    clips[4:6] = [replace(clips[4], cells=tuple(clips[4:6]))]
+    before = cards_before(clips, trip)
+    _planned(params, Maker(wall(8, 9), wall(10, 11)))
+
+    _, made, _ = _shown(params, clips, titles=trip)
+
+    assert [clip.asset_id for clip in made if clip.cells] == ["chosen-4", "chosen-8", "chosen-10"]
+    assert cards_before(made, trip) == before
+
+
 def test_an_opening_stands_after_the_title_and_an_ending_before_its_card(cut, drawer):
     params, _ = cut
     opening, ending = faces("opening"), faces("ending")
@@ -834,6 +863,73 @@ def test_an_extra_picture_that_cannot_be_fetched_leaves_the_smaller_layout(cut, 
     )
     # What could be drawn is not drawn again.
     assert asked == [("x", "gone"), ("y", "gone2"), ("x",)]
+
+
+def _film_seconds(params, clips):
+    """How long they play with the overlaps of their joins."""
+    policy = params.editorial_render_timing["policy"]
+    fades = join_overlaps(
+        [clip_facts(clip) for clip in clips], policy["transition"], policy["transition_duration"]
+    )
+    return sum(clip.duration for clip in clips) - sum(fades)
+
+
+def _warnings(caplog):
+    return [row.getMessage() for row in caplog.records if row.levelname == "WARNING"]
+
+
+@pytest.mark.parametrize(
+    ("fault", "why"),
+    [
+        (lambda ask: SourceMissing(*ask.unit.extra, why="is too small for its place"), "too small"),
+        (
+            lambda _ask: CannotDraw("The group's pictures are not in one colour"),
+            "not in one colour",
+        ),
+        # Someone else's words can hold a file's name: only what kind of fault it was is said.
+        (lambda _ask: OSError("/photos/private-name.jpg"), "OSError"),
+    ],
+)
+@pytest.mark.parametrize("extras_only", [True, False])
+def test_a_group_left_out_says_which_and_why_and_gives_its_time_back(
+    cut, monkeypatch, caplog, fault, why, extras_only
+):
+    params, _ = cut
+    other = wall(10, 11, least=14, comfortable=16)
+    lost = faces("opening") if extras_only else wall(6, 7, least=16, extra=["x"], comfortable=18)
+
+    def draws(ask, clips, _studio):
+        if ask.unit.extra:
+            raise fault(ask)
+        return replace(clips[0], path=Path("wall.mp4"), duration=ask.seconds)
+
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": draws})
+    _planned(params, Maker(lost, other))
+
+    clips, made, extra = _shown(params)
+
+    # Every shot plays, and the film is as long as its cut: nothing shorter, no place left empty.
+    assert _shots(made) == ALL
+    assert [clip.asset_id for clip in made if clip.cells] == ["chosen-10"]
+    assert _film_seconds(params, made) == pytest.approx(_film_seconds(params, clips))
+    assert extra == pytest.approx(0)
+    [said] = _warnings(caplog)
+    assert lost.effect in said
+    assert why in said
+    assert not any(name in said for name in ("private-name", "chosen-", "x0", "unit-"))
+
+
+def test_every_group_the_film_refuses_says_why(cut, drawer, caplog):
+    params, _ = cut
+    _planned(params, Maker(wall(5, 6), wall(9, 10)))
+    clips = _clips(params)
+    del clips[6]
+
+    _shown(params, clips)
+
+    assert _warnings(caplog) == [
+        "The film's wall effect is left out: A group misses one of its shots"
+    ]
 
 
 # --- its files -----------------------------------------------------------------------------

@@ -47,8 +47,10 @@ def acquisition_id(config: Config) -> str:
 
 @router.get("", response_model=ModelAcquisitionStatus)
 def model_status(config: Annotated[Config, Depends(current_config)]) -> ModelAcquisitionStatus:
-    artifacts = []
+    artifacts, spared = [], set[str]()
     for item in acquisition_plan(config):
+        if item.optional:
+            spared.add(item.artifact.label)
         if item.unpack:
             ready = installed_music_v5(item.destination, sha256=item.artifact.sha256) is not None
         else:
@@ -99,7 +101,7 @@ def model_status(config: Annotated[Config, Depends(current_config)]) -> ModelAcq
             )
     return ModelAcquisitionStatus(
         plan_id=acquisition_id(config),
-        ready=all(item.ready for item in artifacts),
+        ready=all(item.ready or item.label in spared for item in artifacts),
         artifacts=artifacts,
     )
 

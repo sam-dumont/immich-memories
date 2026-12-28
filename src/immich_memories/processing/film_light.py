@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from functools import lru_cache
 
+import cv2
 import numpy as np
 
-__all__ = ["as_film", "as_video", "darker", "share_kept"]
+__all__ = ["as_film", "as_video", "darker", "dimmed", "share_kept"]
 
 _M1, _M2 = 2610 / 16384, 2523 / 32
 _C1, _C2, _C3 = 3424 / 4096, 2413 / 128, 2392 / 128
@@ -33,6 +34,15 @@ def darker(code: np.ndarray, kept: float | np.ndarray, transfer: str | None) -> 
     if transfer != "pq":
         return code * kept
     return _pq(_pq_light(code) * kept**_SHARE)
+
+
+def dimmed(picture: np.ndarray, kept: float, transfer: str | None) -> np.ndarray:
+    """A whole picture with this share left of what a screen shows, in whole numbers."""
+    if transfer != "pq":
+        return cv2.multiply(picture, (kept,) * 4)
+    top = np.iinfo(picture.dtype).max
+    values = np.arange(top + 1, dtype=np.float32) / top
+    return np.rint(darker(values, kept, transfer) * top).astype(picture.dtype)[picture]
 
 
 def share_kept(

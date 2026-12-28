@@ -194,7 +194,10 @@ immich-memories models fetch
 
 The app's **Download models** button runs this same command during installation. Run it after
 an upgrade to verify the new pins. Basic fetches the encoder and WordNet; GPU/Full also
-fetch detectors and Laya. An enabled app-owned local reader also fetches its pinned model and projector; custom GGUF paths remain your responsibility. Matching pinned files are reused. `--force` downloads again;
+fetch detectors and Laya. With effects on, every tier also fetches an optional outline model
+(RF-DETR-Seg-nano, 38 MB, Apache-2.0) for [one person through
+time](../../make/photos-and-live-photos.md#groups-of-pictures): if that one download fails, the
+command says so and goes on. An enabled app-owned local reader also fetches its pinned model and projector; custom GGUF paths remain your responsibility. Matching pinned files are reused. `--force` downloads again;
 `--detectors` fetches detectors even on Basic. `--no-detectors` skips them, but does not make a
 GPU/Full cut work without required models.
 

@@ -363,6 +363,10 @@ def test_map_tiles_leave_the_network_only_once_switched_on(
     assert re.search(
         r"Outside call: map_tiles.*server\.arcgisonline\.com", opted_in_preflight.output
     )
+    assert re.search(
+        r"Outside call: map_tiles.*s3\.amazonaws\.com, esa-worldcover\.s3",
+        opted_in_preflight.output,
+    )
     # Naming a destination is not contacting it.
     assert before_the_film == []
     assert trip.returncode == 0, trip.explain()
@@ -371,5 +375,13 @@ def test_map_tiles_leave_the_network_only_once_switched_on(
     for request in trap.requests:
         target = urlsplit("//" + request.split()[1])
         reached.add((target.hostname, target.port))
+    maps = {
+        (host, 443)
+        for host in (
+            "server.arcgisonline.com",
+            "s3.amazonaws.com",
+            "esa-worldcover.s3.eu-central-1.amazonaws.com",
+        )
+    }
     assert ("server.arcgisonline.com", 443) in reached
-    assert reached <= {("server.arcgisonline.com", 443), ("nominatim.openstreetmap.org", 443)}
+    assert reached <= maps | {("nominatim.openstreetmap.org", 443)}

@@ -28,7 +28,9 @@ if TYPE_CHECKING:
     from immich_memories.analysis.selection.story_planner import StorySelection
     from immich_memories.analysis.stories.event_story import PrintedNear
     from immich_memories.analysis.stories.rule_reader import RuleStructureReader
+    from immich_memories.analysis.structure.face_search import Eyes
     from immich_memories.analysis.structure.group_material import GroupMaterial
+    from immich_memories.analysis.structure.person_search import Bodies
     from immich_memories.db import Store
     from immich_memories.photos.burst_dedup import BurstDeduplicator
 
@@ -301,6 +303,12 @@ class StructurePlannerPorts:
     # What a picture's subject says about its sharpness, one of the readings of
     # `preparation.subject_sharpness`; None takes the whole frame's word.
     subject_reading: Callable[[Asset], str] | None = None
+    # Where people stand on a photo (`runtime.film_bodies`), for a run of the film's person; None
+    # looks for none.
+    bodies: Bodies | None = None
+    # Where their eyes are (`runtime.film_faces`), for a run of their face through time; None looks
+    # for none.
+    eyes: Eyes | None = None
 
 
 # Opens the readers an edit uses, for one source.

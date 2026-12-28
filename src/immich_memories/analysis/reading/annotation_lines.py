@@ -182,6 +182,7 @@ class StoredAnnotationLineReader:
         people_context: Mapping[str, _PersonContext] | None = None,
         fact_repository: AnnotationFactReader | None = None,
         subjects: Sequence[str] = (),
+        include_clip_frames: bool = True,
     ) -> None:
         """``subjects`` are the people the memory is about, by name or Immich id.
 
@@ -189,18 +190,19 @@ class StoredAnnotationLineReader:
         named face in the picture is its subject.
         ``description_model=None`` gives the NAS draft a caption-free evidence
         contract without deleting the banked captions needed by refinement.
+        ``include_clip_frames=False`` does the same for what sampling a video's frames said.
         """
         candidate_by_id = {candidate.asset_id: candidate for candidate in candidates}
         if len(candidate_by_id) != len(candidates):
             raise ValueError("annotation reader needs unique candidate IDs")
         self._candidate_by_id = candidate_by_id
         # A clip's frame reading is banked only for clips, so no picture is ever owed it and
-        # it is not a configured head; every line reads it where it exists. The obstruction
+        # it is not a configured head; a line reads it where it exists. The obstruction
         # head (#2022) is the same shape: rank-only, nothing is ever owed it, and a line
         # reads it wherever `prepare_obstruction_heads` banked it.
         head_versions = {
             **head_versions,
-            CLIP_FRAMES_HEAD: CLIP_FRAMES_VERSION,
+            **({CLIP_FRAMES_HEAD: CLIP_FRAMES_VERSION} if include_clip_frames else {}),
             editorial_obstruction.HEAD_NAME: editorial_obstruction.HEAD_VERSION,
         }
         self._head_versions = head_versions

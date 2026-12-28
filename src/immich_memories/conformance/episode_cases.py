@@ -41,7 +41,7 @@ class ChessAnnotations:
         )
 
 
-def episode(llm: LLMConfig, *, lean: bool) -> str:
+def episode(llm: LLMConfig) -> str:
     start = datetime(2030, 6, 1, 12, tzinfo=UTC)
     assets = tuple(
         Asset(
@@ -68,7 +68,6 @@ def episode(llm: LLMConfig, *, lean: bool) -> str:
             producer=producer,
             annotations=ChessAnnotations(),
             requester=requester,
-            lean=lean,
         ).read(projections)
     assert len(answer.episodes) == 1 and answer.episodes[0].reading is not None, (
         "episode returned no bankable reading"
@@ -81,16 +80,15 @@ def episode(llm: LLMConfig, *, lean: bool) -> str:
 
 
 def episode_cases(llm: LLMConfig) -> tuple[Case, ...]:
-    return tuple(
+    return (
         Case(
-            name,
-            partial(episode, llm, lean=lean),
+            "episode reading",
+            partial(episode, llm),
             frozenset(
                 {
                     "analysis.reading.episode_reader:_read_missing",
                     "analysis.judgments.text_gateway:SyncTextPromptRequester._query",
                 }
             ),
-        )
-        for name, lean in (("episode reading", False), ("lean episode reading", True))
+        ),
     )

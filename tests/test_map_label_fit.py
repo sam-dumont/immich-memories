@@ -7,15 +7,10 @@ must shrink instead. Short names must render exactly as before.
 
 from __future__ import annotations
 
-import numpy as np
 from PIL import Image, ImageDraw
 
-from immich_memories.titles.map_renderer import (
-    _draw_label_at,
-    _get_font,
-    fit_pin_label_font,
-    fit_title_lines,
-)
+from immich_memories.titles.map_animation import _map_font as _FONT
+from immich_memories.titles.map_renderer import fit_title_lines
 
 _FR = "Saint-Jean-Cap-Ferrat"
 _GREEK = "Αγία Παρασκευή Λακωνίας"
@@ -31,9 +26,9 @@ def _draw() -> ImageDraw.ImageDraw:
 class TestFitTitleLines:
     def test_a_short_name_is_unchanged(self):
         draw = _draw()
-        base_font = _get_font(120, bold=True)
+        base_font = _FONT(120)
 
-        lines, font = fit_title_lines(_FR, draw, base_size=120, bold=True, max_width=10_000)
+        lines, font = fit_title_lines(_FR, draw, base_size=120, font_of=_FONT, max_width=10_000)
 
         assert lines == [_FR]
         assert getattr(font, "size", None) == getattr(base_font, "size", None)
@@ -42,7 +37,7 @@ class TestFitTitleLines:
         draw = _draw()
         max_width = 1080 * 0.88  # portrait card safe width (6% margin each side)
 
-        lines, font = fit_title_lines(_FR, draw, base_size=130, bold=True, max_width=max_width)
+        lines, font = fit_title_lines(_FR, draw, base_size=130, font_of=_FONT, max_width=max_width)
 
         widths = [draw.textbbox((0, 0), line, font=font)[2] for line in lines]
         assert max(widths) <= max_width
@@ -51,7 +46,9 @@ class TestFitTitleLines:
     def test_never_shrinks_below_the_floor(self):
         draw = _draw()
 
-        _, font = fit_title_lines(_CJK, draw, base_size=130, bold=True, max_width=50, min_size=18)
+        _, font = fit_title_lines(
+            _CJK, draw, base_size=130, font_of=_FONT, max_width=50, min_size=18
+        )
 
         assert font.size >= 18
 
@@ -59,7 +56,7 @@ class TestFitTitleLines:
         draw = _draw()
 
         lines, _ = fit_title_lines(
-            "one two three four five six seven", draw, base_size=60, bold=True, max_width=10
+            "one two three four five six seven", draw, base_size=60, font_of=_FONT, max_width=10
         )
 
         assert len(lines) <= 2
@@ -73,7 +70,7 @@ class TestFitTitleLines:
         text = "La Chapelle-Saint-Mesmin Loiret Centre-Val de Loire"
         max_width = 1080 * 0.88
 
-        lines, font = fit_title_lines(text, draw, base_size=130, bold=True, max_width=max_width)
+        lines, font = fit_title_lines(text, draw, base_size=130, font_of=_FONT, max_width=max_width)
 
         rendered_words = " ".join(lines).replace("…", "").split()
         assert set(rendered_words) == set(text.split())
@@ -88,7 +85,7 @@ class TestFitTitleLines:
         text = "Petite ville de Bourg-en-Bresse, Auvergne-Rhône-Alpes"
         max_width = 1080 * 0.88
 
-        lines, _ = fit_title_lines(text, draw, base_size=130, bold=True, max_width=max_width)
+        lines, _ = fit_title_lines(text, draw, base_size=130, font_of=_FONT, max_width=max_width)
 
         assert not any(line.endswith(",") for line in lines)
         rendered_words = " ".join(lines).replace(",", "").split()
@@ -102,7 +99,7 @@ class TestFitTitleLines:
         draw = _draw()
         max_width = 1080 * 0.88
 
-        lines, font = fit_title_lines(_FR, draw, base_size=130, bold=True, max_width=max_width)
+        lines, font = fit_title_lines(_FR, draw, base_size=130, font_of=_FONT, max_width=max_width)
 
         assert any(line.endswith("-") for line in lines)
         # Breaking at a hyphen keeps the font well above the 18px floor.
@@ -115,7 +112,9 @@ class TestFitTitleLines:
         draw = _draw()
         text = "one two three four five six seven eight nine ten eleven twelve"
 
-        lines, _ = fit_title_lines(text, draw, base_size=20, bold=True, max_width=40, min_size=18)
+        lines, _ = fit_title_lines(
+            text, draw, base_size=20, font_of=_FONT, max_width=40, min_size=18
+        )
 
         assert len(lines) <= 2
         assert lines[-1].endswith("…")
@@ -126,7 +125,9 @@ class TestFitTitleLinesOtherScripts:
         draw = _draw()
         max_width = 1080 * 0.88
 
-        lines, font = fit_title_lines(_GREEK, draw, base_size=130, bold=True, max_width=max_width)
+        lines, font = fit_title_lines(
+            _GREEK, draw, base_size=130, font_of=_FONT, max_width=max_width
+        )
 
         widths = [draw.textbbox((0, 0), line, font=font)[2] for line in lines]
         assert max(widths) <= max_width
@@ -136,7 +137,7 @@ class TestFitTitleLinesOtherScripts:
         max_width = 1080 * 0.88
 
         lines, font = fit_title_lines(
-            _CYRILLIC, draw, base_size=130, bold=True, max_width=max_width
+            _CYRILLIC, draw, base_size=130, font_of=_FONT, max_width=max_width
         )
 
         widths = [draw.textbbox((0, 0), line, font=font)[2] for line in lines]
@@ -146,67 +147,9 @@ class TestFitTitleLinesOtherScripts:
         draw = _draw()
         max_width = 1080 * 0.88
 
-        lines, font = fit_title_lines(_KOREAN, draw, base_size=130, bold=True, max_width=max_width)
+        lines, font = fit_title_lines(
+            _KOREAN, draw, base_size=130, font_of=_FONT, max_width=max_width
+        )
 
         widths = [draw.textbbox((0, 0), line, font=font)[2] for line in lines]
         assert max(widths) <= max_width
-
-
-class TestFitPinLabelFont:
-    def test_a_short_label_is_unchanged(self):
-        draw = _draw()
-
-        font, width = fit_pin_label_font("Paris", draw, base_size=40, max_width=10_000)
-
-        assert font.size == 40
-        assert width == draw.textbbox((0, 0), "Paris", font=font)[2]
-
-    def test_a_long_label_shrinks_to_fit(self):
-        draw = _draw()
-
-        font, width = fit_pin_label_font(_CYRILLIC, draw, base_size=40, max_width=300)
-
-        assert width <= 300
-        assert font.size < 40
-
-    def test_never_shrinks_below_the_floor(self):
-        draw = _draw()
-
-        font, _ = fit_pin_label_font(_CJK, draw, base_size=40, max_width=5, min_size=10)
-
-        assert font.size >= 10
-
-
-class TestDrawLabelAtStaticMapFallback:
-    """`render_trip_map_array` draws labels through `_draw_label_at`, which
-    flipped a label past the right edge to a left-side position with no
-    floor check — a long name near a narrow frame's edge went negative (#1954).
-    """
-
-    def test_a_long_label_near_the_edge_stays_inside_the_frame(self):
-        width, height = 200, 200
-        name = "Saint-Jean-Cap-Ferrat, Alpes-Maritimes, France"
-
-        img = Image.new("RGBA", (width, height), (20, 20, 20, 255))
-        draw = ImageDraw.Draw(img)
-        font = _get_font(12, bold=False)
-
-        _draw_label_at(draw, name, px=width - 2, py=90, width=width, height=height, font=font)
-
-        arr = np.asarray(img)
-        margin = 3
-        edge = np.concatenate([arr[:, :margin, :3], arr[:, -margin:, :3]], axis=1)
-        assert edge.max() < 100, "Label near a narrow frame's edge overflowed it"
-
-    def test_a_pin_near_the_top_does_not_push_the_label_off_the_top(self):
-        width, height = 1080, 1920
-        font = _get_font(max(12, int(min(width, height) * 0.018)), bold=False)
-
-        img = Image.new("RGBA", (width, height), (20, 20, 20, 255))
-        draw = ImageDraw.Draw(img)
-        _draw_label_at(draw, "Nice", px=500, py=2, width=width, height=height, font=font)
-
-        arr = np.asarray(img)
-        margin = 3
-        top_rows = arr[:margin, :, :3]
-        assert top_rows.max() < 100, "Label near the top edge overflowed it"

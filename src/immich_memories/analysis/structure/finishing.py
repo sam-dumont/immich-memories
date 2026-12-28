@@ -26,6 +26,7 @@ from immich_memories.analysis.audience.verdicts import (
     open_share_log,
 )
 from immich_memories.analysis.clips.budget import MIN_CARRIER_SECONDS
+from immich_memories.analysis.clips.unit_motion import measured_motion
 from immich_memories.analysis.clips.video_windows import grow_holds, within_era_shares
 from immich_memories.analysis.film.contract import (
     StructurePlannerPorts,
@@ -43,6 +44,7 @@ from immich_memories.analysis.selection.final_hash_review import (
     Voices,
     review_cut_by_cached_hashes,
 )
+from immich_memories.analysis.selection.picture_admission import PictureAdmission
 from immich_memories.analysis.selection.replacement_pool import alternatives_pool
 from immich_memories.analysis.selection.screen_time import ScreenTime
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
@@ -492,6 +494,42 @@ def final_duplicate_review(
         ]
 
 
+STILL_VIDEO_STAGE = "measured-motion"
+
+
+def refuse_still_videos(
+    run: PlanRun,
+    gates: PictureAdmission,
+    residuals: Mapping[str, dict[str, Any]],
+    *,
+    protected: Collection[str] = (),
+) -> None:
+    """Put the draft's videos to the standing gate again, now that their frames are measured.
+
+    The draft takes a video as moving by what it is. One in which nothing moves has only its
+    picture to stand on, and leaves its place to the passes that fill the film.
+    """
+    still = [
+        carrier
+        for carrier in run.carriers
+        if carrier.get("kind") == "video"
+        and carrier["asset_id"] not in protected
+        and not measured_motion(residuals.get(carrier["asset_id"], {}) | {"kind": "video"})
+    ]
+    gates.settle(still, {})
+    refused = {carrier["asset_id"] for carrier in still if not gates.stands_alone(carrier, {})}
+    run.cut_carriers.extend(
+        carrier
+        | {
+            "reason": "a video in which nothing moves, and its picture doesn't stand alone",
+            "review_stage": STILL_VIDEO_STAGE,
+        }
+        for carrier in run.carriers
+        if carrier["asset_id"] in refused
+    )
+    run.carriers = [c for c in run.carriers if c["asset_id"] not in refused]
+
+
 def refill_after_the_review(
     run: PlanRun,
     ports: StructurePlannerPorts,
@@ -500,15 +538,16 @@ def refill_after_the_review(
     admits: Admits,
     one_event: bool,
 ) -> None:
-    """Offer the slots the review emptied, once, to further frames of the stories that lost
-    them (`structure.freed_slots`). A picture any pass took out stays out, and so does one with
-    no cached preview: nothing could say whether it repeats the film."""
+    """Offer the slots the review and the still videos emptied, once, to further frames of the
+    stories that lost them (`structure.freed_slots`). A picture any pass took out stays out, and
+    so does one with no cached preview: nothing could say whether it repeats the film."""
     gone = {row["asset_id"] for row in run.cut_carriers}
     removals = {row["asset_id"]: row for row in run.final_duplicates.get("removals", ())}
     freed = [
         carrier
         for carrier in run.cut_carriers
-        if carrier["asset_id"] in removals and "replacement" not in removals[carrier["asset_id"]]
+        if carrier.get("review_stage") == STILL_VIDEO_STAGE
+        or (carrier["asset_id"] in removals and "replacement" not in removals[carrier["asset_id"]])
     ]
     seated = refill_freed_slots(
         run.carriers,
@@ -536,7 +575,7 @@ def refill_after_the_review(
     )
     shown = {carrier["asset_id"] for carrier in run.carriers}
     for lost, row in seated.items():
-        if row["asset_id"] in shown:
+        if row["asset_id"] in shown and lost in removals:
             removals[lost]["replacement"] = row["asset_id"]
 
 

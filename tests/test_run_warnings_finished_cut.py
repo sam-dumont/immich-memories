@@ -23,21 +23,29 @@ def _run_warnings(tmp_path, *, finished_film_keeps_it: bool) -> list[str]:
     captured = source(tmp_path, seconds=60, pictures=24)
     captured.assets[STARRED].is_favorite = True
     captured.assets[STARRED].live_photo_video_id = "clip"
-    captured = replace(captured, motion_residuals={STARRED: {"residual": 90.0}})
+
+    def left_still(residual):
+        """The clip was measured, and the shot stays a still whatever came out."""
+        return lambda shots: (
+            [s | {"residual": residual} if s["asset_id"] == STARRED else s for s in shots],
+            {},
+        )
+
     ports = StructurePlannerPorts(
         judge=NoModelJudge(),
         rules=RuleStructureReader(captured),
         thumbnail_hash=lambda _: None,
+        # WHY: measuring a clip downloads it.
+        resolve_motion=left_still(90.0),
     )
 
     # WHY: evidence acquisition is the boundary; both planning passes and their checks are real.
     def refine(current, draft):
-        if finished_film_keeps_it:
-            current = replace(current, motion_residuals={STARRED: {"residual": 0.0}})
+        measured = left_still(0.0 if finished_film_keeps_it else 90.0)
         # The refinement writes beside the draft, in the film's own folder.
         return (
             replace(current, artifact_dir=captured.artifact_dir),
-            replace(ports, draft=draft),
+            replace(ports, draft=draft, resolve_motion=measured),
         )
 
     store = open_store()

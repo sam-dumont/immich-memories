@@ -23,7 +23,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from typing import Any
 
-from immich_memories.analysis.facts.framing_target import PictureFaces, picture_faces
+from immich_memories.analysis.facts.framing_target import PictureFaces, film_presence, picture_faces
 from immich_memories.analysis.selection.slot_repeats import SlotRepeats
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
 from immich_memories.processing.screen_fill import ScreenShot
@@ -80,8 +80,11 @@ class ScreenTime:
         shots = [self.shot(row, frozenset(alike.get(row["asset_id"], ()))) for row in ordered]
         # A partner joins a slot of a canvas already turned: it never turns it back.
         partners = {row["asset_id"] for row in ordered if row.get("partner_of")}
+        presence = film_presence(
+            self._assets[row["asset_id"]] for row in ordered if row["asset_id"] in self._assets
+        )
         canvas = self.screen.canvas_for(
-            [self._voting(shot) for shot in shots if shot.asset_id not in partners]
+            [self._voting(shot, presence) for shot in shots if shot.asset_id not in partners]
         )
         if self._faces is not None and self.screen.look != "fit":
             could_pair = pairable(shots, canvas)
@@ -90,14 +93,14 @@ class ScreenTime:
             ]
         return plan_shot_layout(shots, canvas, self.screen.look)
 
-    def _voting(self, shot: LayoutShot) -> ScreenShot:
+    def _voting(self, shot: LayoutShot, presence: Mapping[str, float]) -> ScreenShot:
         """What the automatic orientation reads about one shot of the cut."""
         faces = PictureFaces()
         screen, asset = self.screen, self._assets.get(shot.asset_id)
         if screen is not None and screen.turns and screen.film_look.crops and asset is not None:
             with_boxes = getattr(self._faces, "with_boxes", None)
             if not shot.moving and with_boxes is not None:
-                faces = picture_faces(with_boxes(asset), screen.subjects)
+                faces = picture_faces(with_boxes(asset), screen.subjects, presence)
         return ScreenShot(
             shot.width,
             shot.height,

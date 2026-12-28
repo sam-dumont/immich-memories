@@ -215,10 +215,12 @@ def output_options(command: FC) -> FC:
         click.option(
             "--scale-mode",
             "-s",
-            type=click.Choice(["blur", "fit", "crop", "auto"]),
+            type=click.Choice(["blur", "fit", "faces", "crop", "auto"]),
             default=None,
             help="How a picture of another shape fills the frame: blurred background, black bars, "
-            "a photo cropped around its faces, or crop when it has faces (default: from config, else blur)",
+            "a photo that fills the screen around the people in it, a photo cropped around its faces, "
+            "or crop when it has faces (default: from config; with nothing there, faces when effects "
+            "are on, and blur when they are off)",
         ),
         click.option(
             "--fade-color",

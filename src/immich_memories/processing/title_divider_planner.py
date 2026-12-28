@@ -36,9 +36,7 @@ class DividerCardGenerator(Protocol):
 
     def generate_year_divider(self, year: int) -> GeneratedScreen: ...
 
-    def generate_location_card_screen(
-        self, location_name: str, lat: float | None = ..., lon: float | None = ...
-    ) -> GeneratedScreen: ...
+    def generate_location_card_screen(self, location_name: str) -> GeneratedScreen: ...
 
     def generate_location_move_screen(
         self,
@@ -321,27 +319,14 @@ class TitleDividerPlanner:
             result.append(clip)
         return result
 
-    def make_location_card_clip(
-        self,
-        name: str,
-        cache: dict[str, Path],
-        lat: float | None = None,
-        lon: float | None = None,
-    ) -> AssemblyClip:
-        """Return an AssemblyClip for a location card, using cache to avoid duplicates.
-
-        Coordinates turn the card's background from a flat grey panel into a
-        satellite map of the place it names, so they are withheld unless
-        `network.map_tiles` allows the tile request. Cached by name, so a place
-        seen twice keeps the first card rather than re-rendering the same map.
-        """
+    def make_location_card_clip(self, name: str, cache: dict[str, Path]) -> AssemblyClip:
+        """A place's name on a plain card, for a film whose maps nobody may be asked for. A place
+        seen twice keeps its first card."""
         from immich_memories.i18n_places import localise_place
 
-        if not getattr(self._title_settings, "map_tiles", False):
-            lat = lon = None
         name = localise_place(name, getattr(self._title_settings, "locale", "en")) or name
         if name not in cache:
-            card = self._generator.generate_location_card_screen(name, lat=lat, lon=lon)
+            card = self._generator.generate_location_card_screen(name)
             cache[name] = card.path
         return AssemblyClip(
             path=cache[name],
@@ -427,9 +412,7 @@ class TitleDividerPlanner:
                         name, location_card_cache, move.came_from, point, steps.frames
                     )
                 else:
-                    card = self.make_location_card_clip(
-                        name, location_card_cache, lat=point[0], lon=point[1]
-                    )
+                    card = self.make_location_card_clip(name, location_card_cache)
                 result.append(card)
                 logger.info("Location card: %s, %.1fs", move.reason, card.duration)
             result.append(clip)

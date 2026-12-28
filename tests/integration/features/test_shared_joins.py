@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from immich_memories.processing.drawn_joins import DRAWN_JOINS
+from immich_memories.processing.drawn_joins import DRAWN_JOINS, FOUND_JOINS
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import make_film
 from tests.integration.features.join_films import (
@@ -32,8 +32,8 @@ def test_each_kind_of_join_is_in_the_film_and_there_again_when_it_is_made_again(
         tmp_path, library, *_YEAR, "--duration", "75", effects=_EVERYWHERE, env=outbound_trap.env()
     )
 
-    assert _assert_every_join_is_drawn(film) == DRAWN_JOINS
-    assert _assert_every_join_is_drawn(film.again()) == DRAWN_JOINS
+    assert _assert_every_join_is_drawn(film) == DRAWN_JOINS - FOUND_JOINS
+    assert _assert_every_join_is_drawn(film.again()) == DRAWN_JOINS - FOUND_JOINS
 
 
 @pytest.mark.feature("render.shared-joins")

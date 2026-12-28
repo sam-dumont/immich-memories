@@ -114,18 +114,6 @@ class EpisodeRepresentative:
 
 
 @dataclass(frozen=True)
-class EpisodeCullDecision:
-    """A typed Cull bucket attached to one member of the episode."""
-
-    asset_id: str
-    bucket: str
-
-    def __post_init__(self) -> None:
-        if not self.asset_id.strip() or not self.bucket.strip():
-            raise ValueError("episode cull decision needs an asset and bucket")
-
-
-@dataclass(frozen=True)
 class BankedEpisodeReading:
     """Reusable meaning for one complete canonical episode."""
 
@@ -133,7 +121,6 @@ class BankedEpisodeReading:
     full_asset_ids: tuple[str, ...]
     what_happened: str
     representatives: tuple[EpisodeRepresentative, ...]
-    cull_decisions: tuple[EpisodeCullDecision, ...]
     # What the reading says is worth a record of its own, and why. A reading that named
     # none is an episode nothing stood out in, not an unread one.
     notable_moments: tuple[EpisodeRepresentative, ...] = ()
@@ -146,7 +133,6 @@ class BankedEpisodeReading:
             raise ValueError("episode reading needs meaning and a representative")
         referenced = {
             *(representative.asset_id for representative in self.representatives),
-            *(decision.asset_id for decision in self.cull_decisions),
             *(moment.asset_id for moment in self.notable_moments),
         }
         if not referenced.issubset(members):
@@ -195,7 +181,6 @@ class EpisodeReadingStore:
                     t.c.full_asset_ids,
                     t.c.what_happened,
                     t.c.representatives,
-                    t.c.cull_decisions,
                     t.c.notable_moments,
                 ),
                 t,
@@ -287,20 +272,14 @@ def _row_for(reading: BankedEpisodeReading) -> dict[str, str]:
         "full_asset_ids": json.dumps(reading.full_asset_ids, separators=(",", ":")),
         "what_happened": reading.what_happened,
         "representatives": pairs(reading.representatives),
-        "cull_decisions": json.dumps(
-            [
-                {"asset_id": decision.asset_id, "bucket": decision.bucket}
-                for decision in reading.cull_decisions
-            ],
-            separators=(",", ":"),
-        ),
+        # The column stays: an earlier version still reads it, and wrote rejects there.
+        "cull_decisions": "[]",
         "notable_moments": pairs(reading.notable_moments),
     }
 
 
 def _reading_from(row: Sequence[object]) -> BankedEpisodeReading:
     representatives = json.loads(str(row[5]))
-    cull_decisions = json.loads(str(row[6]))
     return BankedEpisodeReading(
         identity=EpisodeReadingIdentity(
             group_id=str(row[0]),
@@ -313,12 +292,8 @@ def _reading_from(row: Sequence[object]) -> BankedEpisodeReading:
             EpisodeRepresentative(asset_id=str(item["asset_id"]), reason=str(item["reason"]))
             for item in representatives
         ),
-        cull_decisions=tuple(
-            EpisodeCullDecision(asset_id=str(item["asset_id"]), bucket=str(item["bucket"]))
-            for item in cull_decisions
-        ),
         notable_moments=tuple(
             EpisodeRepresentative(asset_id=str(item["asset_id"]), reason=str(item["reason"]))
-            for item in json.loads(str(row[7]))
+            for item in json.loads(str(row[6]))
         ),
     )

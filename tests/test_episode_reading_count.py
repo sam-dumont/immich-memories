@@ -46,12 +46,11 @@ def test_the_prompt_asks_one_reading_of_the_whole_episode_whatever_the_pictures(
     pictures = tuple(f"a{i}" for i in range(40))
     lines = dict.fromkeys(pictures, "a child in a garden")
 
-    for lean in (False, True):
-        prompt = episode_prompt(_scope("e1", pictures), EpisodePromptFacts(lines, lean=lean))
+    prompt = episode_prompt(_scope("e1", pictures), EpisodePromptFacts(lines))
 
-        assert prompt.count("EPISODE: 40 pictures") == 1
-        assert '"episodes"' not in prompt
-        assert 'JSON only: {"what_happened"' in prompt
+    assert prompt.count("EPISODE: 40 pictures") == 1
+    assert '"episodes"' not in prompt
+    assert 'JSON only: {"what_happened"' in prompt
 
 
 def test_a_reply_with_an_entry_per_picture_reads_no_episode() -> None:

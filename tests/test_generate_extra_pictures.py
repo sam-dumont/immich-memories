@@ -15,7 +15,12 @@ from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import Need
-from immich_memories.analysis.structure.group_material import ExtraPicture, GroupMaterial
+from immich_memories.analysis.structure.group_material import (
+    ExtraPicture,
+    FacesInTime,
+    GroupMaterial,
+    PersonRun,
+)
 from immich_memories.api.immich import ImmichAPIError, ImmichNotFoundError
 from immich_memories.db import open_store
 from immich_memories.generate_extra_pictures import picture_files
@@ -58,6 +63,8 @@ def changed(asset_id="two", **fields):
 def film(cut):  # noqa: F811
     """A saved cut whose search let three extra pictures through and refused one."""
     params, attempt = cut
+    # As the render has it, before anything is drawn.
+    open_store(params.config)
     material = GroupMaterial(
         extras=tuple(
             ExtraPicture(key, TAKEN, "", 7, "chosen-6", "period", "", False, 1.0, "portrait")
@@ -133,6 +140,24 @@ def test_only_what_the_film_s_own_checks_let_through_is_given(film, tmp_path):
 
     assert picture_files(film, ["secret", "another"], tmp_path) == {}
     assert film.client.downloads == []
+
+
+def test_a_run_shows_the_pictures_a_wall_may_not_repeat(film, tmp_path):
+    """The faces of a year, or one person on other days, may look like a photo of the film."""
+    path = film.editorial_attempt_dir / "plan.private.json"
+    plan = json.loads(path.read_text())
+    offered = GroupMaterial.from_record(plan["group_material"])
+    face, posed = (replace(offered.extras[0], asset_id=key) for key in ("face", "posed"))
+    material = replace(
+        offered,
+        refused={"repeat": ("face", "posed", "alike")},
+        person_runs=(PersonRun((posed,), ((0.1, 0.1, 0.5, 0.9),)),),
+        faces=FacesInTime((face,), "chosen-6", {}),
+    )
+    path.write_text(json.dumps(plan | {"group_material": material.as_record()}))
+    film.client.assets |= {key: changed(key) for key in ("face", "posed", "alike")}
+
+    assert list(picture_files(film, ["face", "posed", "alike"], tmp_path)) == ["face", "posed"]
 
 
 def test_without_a_connection_or_a_readable_cut_there_is_no_extra_picture(film, tmp_path):

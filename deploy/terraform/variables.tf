@@ -266,7 +266,7 @@ variable "network_geocoding" {
 }
 
 variable "network_map_tiles" {
-  description = "Fetch satellite tiles from server.arcgisonline.com: the trip fly-over, location cards"
+  description = "Draw the maps of a trip, from server.arcgisonline.com, s3.amazonaws.com and esa-worldcover.s3.eu-central-1.amazonaws.com"
   type        = bool
   default     = false
 }

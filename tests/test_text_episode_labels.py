@@ -41,7 +41,6 @@ def _reader_case(tmp_path, alias):
                     "episode": 1,
                     "what_happened": "A friend visits for lunch.",
                     "representatives": [{"asset": alias, "reason": "Shows the friend."}],
-                    "cull": [],
                 }
             ],
         }

@@ -1,7 +1,7 @@
 """The files of the extra pictures a film's groups and maps show, asked for when it is drawn.
 
 `picture_files` is the one way a drawer gets a picture the cut doesn't have. The film's plan
-already vetted it (`GroupMaterial.why_not`); a render may come months later, so this asks again
+already vetted it (`GroupMaterial.picture`); a render may come months later, so this asks again
 whether the owner ruled it out since, and whether Immich still has it on the timeline. What
 comes back is the picture as Immich gives it, its edit when it has one, downloaded once per run
 to the folder photos are rendered from. A picture that isn't in the answer is not available:
@@ -24,7 +24,7 @@ from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.api.immich import ImmichNotFoundError
 from immich_memories.api.models import Asset
-from immich_memories.db import open_store
+from immich_memories.db import opened_store
 from immich_memories.operations.storyboard import PLAN_FILE
 from immich_memories.photos.photo_pipeline import download_photo, source_photo_path
 
@@ -60,7 +60,10 @@ def picture_files(
     lost: Counter[str] = Counter()
     try:
         vetted = _vetted(params)
-        ruled_out = never_auto_ids(load_flags(open_store(params.config), wanted))
+        store = opened_store(params.config)
+        if store is None:
+            raise _NotAvailable("no store is open")
+        ruled_out = never_auto_ids(load_flags(store, wanted))
         folder = directory / "photos"
         folder.mkdir(parents=True, exist_ok=True)
     except Exception:  # WHY: what can't be checked isn't shown, and the film goes on without
@@ -100,7 +103,8 @@ def _file(
     ruled_out: Collection[str],
     folder: Path,
 ) -> PictureFile:
-    if vetted.why_not(asset_id):
+    # A run may show what a wall may not repeat: the plan held each unit to its own rule.
+    if vetted.picture(asset_id) is None:
         raise _NotAvailable("the film's checks never let them through")
     if asset_id in ruled_out:
         raise _NotAvailable("you asked never to use them")

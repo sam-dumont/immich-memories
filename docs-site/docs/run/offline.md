@@ -39,6 +39,8 @@ Replace `YOUR_RELEASE` with your installed release tag or image digest. The root
 sets ownership on this new model volume; the fetch and running app use UID 1000.
 Basic fetches the digest-pinned DINOv2 ONNX encoder from a GitHub release and WordNet from
 `raw.githubusercontent.com`, and the 200 MB bundled music library (`music-v5`) from a GitHub release unless `audio.no_music` is on. The public context heads and the same music ship in the image, so a container never downloads music.
+With effects on, it also fetches an optional 38 MB outline model from a GitHub release, for
+[one person through time](../make/photos-and-live-photos.md#groups-of-pictures). The image does not ship that one.
 It does not fetch a reader when `llm.enabled` is false.
 
 `--detectors` additionally fetches the Marqo ONNX export from GitHub and pinned detector

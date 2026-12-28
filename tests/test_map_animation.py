@@ -6,19 +6,21 @@ import numpy as np
 from PIL import Image
 
 from immich_memories.titles.map_animation import (
-    _MIN_PIN_LABEL_RATIO,
-    _PIN_LABEL_SHARE,
-    _cached_pin_label_font,
     _destination_overview,
     _draw_pins,
     _FlyConfig,
     _geo_to_screen,
     _linear_pan,
     _pick_interpolator,
-    _PinData,
     _to_latlon,
     _to_world,
     _van_wijk,
+)
+from immich_memories.titles.map_pins import (
+    MIN_PIN_LABEL_RATIO,
+    PIN_LABEL_SHARE,
+    Pin,
+    cached_pin_label_font,
 )
 
 
@@ -153,32 +155,29 @@ class TestPinLabelFit:
 
     def _frame_with_pin(self, name: str, cam_lat: float, cam_lon: float) -> np.ndarray:
         cfg = _FlyConfig(
-            pins=[_PinData(lat=self._LAT, lon=self._LON, name=name)],
+            pins=[Pin(lat=self._LAT, lon=self._LON, name=name)],
             width=self._W,
             height=self._H,
             dest_zoom=self._ZOOM,
         )
-        frame = Image.new("RGB", (self._W, self._H), (20, 20, 20))
-        out = _draw_pins(frame, cam_lat, cam_lon, zoom=self._ZOOM, cfg=cfg)
-        return np.array(out)
+        frame = np.full((self._H, self._W, 3), 20, np.uint8)
+        _draw_pins(frame, cam_lat, cam_lon, zoom=self._ZOOM, cfg=cfg)
+        return frame
 
     def test_a_short_label_is_unaffected(self):
         """A short name is not shrunk: same font size as the unfitted base size."""
         from PIL import ImageDraw
 
-        from immich_memories.titles.map_renderer import _get_font
-
-        base_size = max(12, int(min(self._W, self._H) * _PIN_LABEL_SHARE))
+        base_size = max(12, int(min(self._W, self._H) * PIN_LABEL_SHARE))
         margin = int(self._W * 0.02)
         max_width = self._W - 2 * margin
-        min_size = max(6, int(self._W * _MIN_PIN_LABEL_RATIO))
+        min_size = max(6, int(self._W * MIN_PIN_LABEL_RATIO))
 
-        font, width = _cached_pin_label_font("Nice", base_size, max_width, min_size)
+        font, width = cached_pin_label_font("Nice", base_size, max_width, min_size)
 
         assert font.size == base_size
-        reference_font = _get_font(base_size, bold=True)
         probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-        assert width == probe.textbbox((0, 0), "Nice", font=reference_font)[2]
+        assert width == probe.textbbox((0, 0), "Nice", font=font)[2]
 
     def test_a_long_label_near_the_edge_does_not_reach_the_frame_edge(self):
         cam_lat, cam_lon = self._cam_putting_pin_near_right_edge()

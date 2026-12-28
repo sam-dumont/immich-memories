@@ -274,7 +274,6 @@ def banked_records(tmp_path):
                 full_asset_ids=("n1",),
                 what_happened="A first.",
                 representatives=(EpisodeRepresentative("n1", "the only frame"),),
-                cull_decisions=(),
                 notable_moments=(EpisodeRepresentative("n1", "the first of them"),),
             )
         ]

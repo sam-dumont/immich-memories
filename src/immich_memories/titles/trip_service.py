@@ -2,7 +2,6 @@
 
 Provides methods for generating trip-specific title screens:
 - Animated satellite map fly-over (city zoom -> pan -> city zoom)
-- Fallback: static satellite map with pins (when no home coords)
 - Location interstitial cards between clips
 """
 
@@ -13,6 +12,8 @@ import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+from immich_memories.processing.map_move_timing import StillMapTiming
 
 if TYPE_CHECKING:
     from .generator import GeneratedScreen, TitleScreenConfig
@@ -48,18 +49,20 @@ class TripService:
         home_lon: float | None = None,
         location_names: list[str] | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
+        still: StillMapTiming | None = None,
     ) -> GeneratedScreen:
         """Generate a trip map overview screen.
 
-        When home coordinates are provided, renders an animated satellite
-        map fly-over, reporting its frames to ``frame_progress``. Falls back
-        to a static map otherwise.
+        The camera flies from home, reporting its frames to ``frame_progress``. When nobody said
+        where home is, a map that stands `still` shows its stops.
         """
-        if home_lat is not None and home_lon is not None:
-            return self._generate_map_fly(
-                locations, title_text, (home_lat, home_lon), location_names, frame_progress
+        if home_lat is None or home_lon is None:
+            return self._generate_static_map(
+                locations, title_text, location_names, still or StillMapTiming.of(len(locations))
             )
-        return self._generate_static_map(locations, title_text, subtitle_text, location_names)
+        return self._generate_map_fly(
+            locations, title_text, (home_lat, home_lon), location_names, frame_progress
+        )
 
     def _generate_map_fly(
         self,
@@ -76,7 +79,7 @@ class TripService:
         width, height = self.config.output_resolution
         timing = self.config.map_move
         # A map move's own length, not the title's: the seconds past the title's are
-        # added on top of the film's requested length (see processing/map_time_budget).
+        # added on top of the film's requested length (see processing/film_timeline).
         duration = timing.intro_seconds(home, destinations)
 
         output_path = self.output_dir / f"trip_map_fly_intro{self.config.output_suffix}"
@@ -91,9 +94,10 @@ class TripService:
             fps=self.config.fps,
             timing=timing,
             encoding_plan=self.config.encoding_plan,
-            animated_background=self.config.animated_background,
             destination_names=location_names,
             frame_progress=frame_progress,
+            animated_background=self.config.animated_background,
+            ground=self.config.map_ground,
         )
 
         logger.info(f"Map fly animation generated: {output_path}")
@@ -107,36 +111,36 @@ class TripService:
         self,
         locations: list[tuple[float, float]],
         title_text: str,
-        subtitle_text: str | None,
-        location_names: list[str] | None = None,
+        location_names: list[str] | None,
+        timing: StillMapTiming,
     ) -> GeneratedScreen:
-        """Static satellite map with pins (fallback when no home coords)."""
+        """A map that stands still, for a trip nobody said the home of: the title, then the stops
+        one after the other."""
         from .generator import GeneratedScreen
-        from .map_renderer import render_trip_map_array
+        from .map_animation import encode_map_frames
+        from .map_still import still_map
 
-        width, height = self.config.output_resolution
-        map_array = render_trip_map_array(locations, width, height, location_names=location_names)
-
+        size = self.config.output_resolution
+        fade_color = None if self.config.over_pictures else self.config.fade_color
+        drawn = still_map(
+            locations,
+            location_names or [],
+            size,
+            self.config.map_ground,
+            timing.stops,
+        )
         output_path = self.output_dir / f"trip_map_intro{self.config.output_suffix}"
-        self._rendering.create_map_video(
-            title=title_text,
-            subtitle=subtitle_text,
-            background_array=map_array,
-            output_path=output_path,
-            width=width,
-            height=height,
-            duration=self.config.title_duration,
-            fps=self.config.fps,
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        encode_map_frames(
+            drawn.frames(title_text, timing, self.config.fps, fade_color),
+            size,
+            timing.seconds,
+            self.config.fps,
+            output_path,
+            self.config.encoding_plan,
         )
-
-        renderer_type = "GPU" if self._rendering.use_gpu else "CPU (PIL)"
-        logger.info(f"Trip map screen generated [{renderer_type}]: {output_path}")
-
-        return GeneratedScreen(
-            path=output_path,
-            duration=self.config.title_duration,
-            screen_type="trip_map",
-        )
+        logger.info(f"Trip map screen generated: {output_path}")
+        return GeneratedScreen(path=output_path, duration=timing.seconds, screen_type="trip_map")
 
     def generate_location_move(
         self,
@@ -165,7 +169,8 @@ class TripService:
             fps=self.config.fps,
             timing=self.config.map_move,
             encoding_plan=self.config.encoding_plan,
-            animated_background=self.config.animated_background,
             frame_progress=frame_progress,
+            animated_background=self.config.animated_background,
+            ground=self.config.map_ground,
         )
         return GeneratedScreen(path=output_path, duration=seconds, screen_type="location_card")

@@ -87,7 +87,7 @@ def joins_on_cuts(
             ):
                 taken = after
             else:
-                logger.debug("A join has no room between its shots; they cut plainly")
+                logger.info("A join has no room between its shots; they cut plainly")
                 join = None
         joins.append(join)
         busy = taken
@@ -220,6 +220,7 @@ def _longer(clip: AssemblyClip, spare: Spare, fps: float, stills: StillLengths) 
         path=drawn.path,
         gain_map_hdr=drawn.gain_map_hdr,
         rotation_override=drawn.rotation_override,
+        place=drawn.place,
         input_seek=head,
         head_reach=head,
         tail_reach=tail,

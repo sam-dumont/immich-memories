@@ -9,6 +9,7 @@ room; the flight takes what is left.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 # A location card only exists past 30 km, so that is the shortest hop a card flies; past
@@ -17,6 +18,45 @@ _SHORT_HOP_KM = 30.0
 _LONG_HOP_KM = 3000.0
 # The name arrives with the camera: it fades in over the flight's last half second.
 _LABEL_FADE_SECONDS = 0.5
+# The places of a still map come so far apart on average, and many of them all within so long.
+_PLACES_APART, _ALL_PLACES_WITHIN = 0.5, 5.0
+
+
+@dataclass(frozen=True)
+class StillMapTiming:
+    """The still map of a trip nobody said the home of: its title alone, then its places one
+    after the other, and at the end all of them standing still."""
+
+    # When each place starts to come, in seconds once the title has gone.
+    comes: tuple[float, ...]
+    title_seconds: float = 2.5
+    stands_seconds: float = 2.0
+    # Which of the trip's stops they are, in this order; all of them when it doesn't say.
+    stops: tuple[int, ...] | None = None
+
+    @classmethod
+    def of(cls, places: int, arrivals: Sequence[float] = ()) -> StillMapTiming:
+        """Places come in the rhythm the trip reached them in, `arrivals` being in any unit.
+        Without those they come evenly."""
+        when = (
+            arrivals
+            if len(arrivals) == places > 1 and arrivals[0] < arrivals[-1]
+            else range(places)
+        )
+        if places < 2:
+            return cls((0.0,) * places)
+        within = min(_PLACES_APART * (places - 1), _ALL_PLACES_WITHIN - _LABEL_FADE_SECONDS)
+        return cls(tuple((at - when[0]) * within / (when[-1] - when[0]) for at in when))
+
+    @property
+    def seconds(self) -> float:
+        coming = max(self.comes, default=0.0) + _LABEL_FADE_SECONDS
+        return self.title_seconds + coming + self.stands_seconds
+
+    def shown(self, place: int, at: float) -> float:
+        """How much of a place is there, from 0 to 1, so many seconds in."""
+        since = at - self.title_seconds - self.comes[place]
+        return _ease(min(1.0, max(0.0, since / _LABEL_FADE_SECONDS)))
 
 
 @dataclass(frozen=True)

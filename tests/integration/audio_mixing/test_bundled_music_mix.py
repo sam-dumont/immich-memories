@@ -144,7 +144,9 @@ def _silences_in(path: Path, min_duration: float = 0.5) -> list[tuple[float, flo
 def _bundled_looped_track(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The mastered bundled track, looped over a 5+ minute film."""
     tmp_path = tmp_path_factory.mktemp("bundled_mix")
-    looped = loop_track(_bundled_track(tmp_path), FILM_SECONDS, tmp_path / "bundled_looped.wav")
+    looped = loop_track(
+        _bundled_track(tmp_path), FILM_SECONDS, tmp_path / "bundled_looped.wav"
+    ).path
 
     from immich_memories.audio.mastering import master_music_track
 

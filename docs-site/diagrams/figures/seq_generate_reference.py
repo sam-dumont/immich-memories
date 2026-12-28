@@ -71,7 +71,7 @@ with diagram(STEM, direction="TB", nodesep="0.6", ranksep="0.35"):
         "selection trace",
         icon("mdi:file-document-outline", "neutral"),
         px=36,
-        sub=code("editorial_verdicts") + "<br/>" + code("audience_holds"),
+        sub=code("audience_holds"),
     )
     nothing = node(
         "Nothing worth a film", icon("mdi:close-circle-outline", "drop"), px=36, sub="exit 0"

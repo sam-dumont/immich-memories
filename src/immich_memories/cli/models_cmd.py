@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import http.client
 import urllib.error
 from pathlib import Path
 from typing import Any
@@ -12,7 +13,11 @@ import click
 from immich_memories.analysis.preparation.detectors import DETECTOR_SNAPSHOTS
 from immich_memories.model_acquisition import acquisition_plan
 from immich_memories.music_library import install_music_v5
-from immich_memories.pinned_download import fetch_pinned_model
+from immich_memories.pinned_download import (
+    DOWNLOAD_TRIES,
+    fetch_pinned_model,
+    worth_another_try,
+)
 from immich_memories.security import sanitize_error_message
 
 
@@ -56,6 +61,7 @@ def register_models_commands(cli_group: click.Group) -> None:
                 force=force,
                 max_bytes=item.max_bytes,
                 mirror=item.mirror,
+                optional=item.optional,
             )
         if not detectors:
             return
@@ -78,6 +84,7 @@ def _fetch_pinned(
     max_bytes: int | None = None,
     unpack: bool = False,
     mirror: str | None = None,
+    optional: bool = False,
 ) -> None:
     limit: dict[str, Any] = {} if max_bytes is None else {"max_bytes": max_bytes}
     try:
@@ -92,8 +99,16 @@ def _fetch_pinned(
                 mirror=mirror,
                 **limit,
             )
-    except (OSError, ValueError, urllib.error.URLError) as exc:
+    except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException) as exc:
         click.echo(f"{label}: {_safe_download_error(exc, url)}")
+        if worth_another_try(exc):
+            click.echo(
+                f"{label}: gave up after {DOWNLOAD_TRIES} tries. Check the connection or "
+                "run the command again later; what is already downloaded is kept."
+            )
+        if optional:
+            click.echo(f"{label}: left out, films are made without it")
+            return
         raise SystemExit(1) from exc
     verb = "already present at" if outcome == "present" else "downloaded to"
     click.echo(f"{label}: {verb} {destination}")

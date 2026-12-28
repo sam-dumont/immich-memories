@@ -8,8 +8,15 @@ and its beats stay as they are. Both shots only show on a little past the cut wh
 * `colour`: the next picture opens in a soft shape, inside two bands of its own colours.
 * `inset`: the next picture comes in small, beside the faces, and grows until it is the shot.
 
-`join_drawings` has how each of them looks. A card over the film's pictures has joins of its own
-on either side (`card_joins`), which every such card gets.
+Three more need two particular shots, and something known about them (`FOUND_JOINS`):
+
+* `opening`: the camera walks through an arch, a doorway or a ring; the next shot is behind it.
+* `crossing`: something passes the lens, and the next shot is behind it.
+* `carry_on`: somebody walks on from one video into the next.
+
+`join_drawings`, `join_outlines`, `join_crossing` and `join_carry_on` have how each of them looks.
+A card over the film's pictures has joins of its own on either side (`card_joins`), which every
+such card gets.
 """
 
 from __future__ import annotations
@@ -29,6 +36,8 @@ from immich_memories.processing.card_joins import (
     OutOfTitle,
 )
 from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
+from immich_memories.processing.join_carry_on import CARRY_ON_SPAN, CarryOn
+from immich_memories.processing.join_crossing import Crossing
 from immich_memories.processing.join_drawings import (
     SPANS,
     ColourShape,
@@ -38,15 +47,21 @@ from immich_memories.processing.join_drawings import (
     Whip,
 )
 from immich_memories.processing.join_geometry import card_spot, opening_spot
+from immich_memories.processing.join_outlines import Opening
 
 __all__ = [
     "CARD_JOINS",
+    "CARRY_ON",
     "COLOUR",
+    "CROSSING",
     "DRAWN_JOINS",
+    "FOUND_JOINS",
     "INSET",
     "INTO_CARD",
     "OUT_OF_CARD",
     "OUT_OF_TITLE",
+    "OPENING",
+    "PLACED_JOINS",
     "PUNCH",
     "WHIP",
     "DrawnJoin",
@@ -62,12 +77,25 @@ INSET = "inset"
 INTO_CARD = "into_card"
 OUT_OF_CARD = "out_of_card"
 OUT_OF_TITLE = "out_of_title"
+OPENING = "opening"
+CROSSING = "crossing"
+CARRY_ON = "carry_on"
 
 _CHOSEN: Mapping[str, type[JoinDrawing]] = {
     WHIP: Whip,
     PUNCH: Punch,
     COLOUR: ColourShape,
     INSET: Inset,
+    OPENING: Opening,
+    CROSSING: Crossing,
+    CARRY_ON: CarryOn,
+}
+_SPANS = {
+    **SPANS,
+    **CARD_SPANS,
+    Opening: (44, 32),
+    Crossing: (24, 24),
+    CarryOn: CARRY_ON_SPAN,
 }
 _BESIDE_CARDS: Mapping[str, type[JoinDrawing]] = {
     INTO_CARD: IntoCard,
@@ -75,10 +103,13 @@ _BESIDE_CARDS: Mapping[str, type[JoinDrawing]] = {
     OUT_OF_TITLE: OutOfTitle,
 }
 _DRAWINGS = {**_CHOSEN, **_BESIDE_CARDS}
-_SPANS = {**SPANS, **CARD_SPANS}
 # The ones a film's plan chooses, and the ones its cards bring.
 DRAWN_JOINS = frozenset(_CHOSEN)
 CARD_JOINS = frozenset(_BESIDE_CARDS)
+# Those that only two particular shots allow.
+FOUND_JOINS = frozenset({OPENING, CROSSING, CARRY_ON})
+# Those that use a part of a picture, and so have to know where it is on the frame.
+PLACED_JOINS = frozenset({OPENING, CROSSING})
 
 logger = logging.getLogger(__name__)
 

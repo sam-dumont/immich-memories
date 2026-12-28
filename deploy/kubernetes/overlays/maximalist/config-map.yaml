@@ -28,7 +28,7 @@ data:
     # Third-party hosts this install is allowed to reach (config/models/network.py).
     network:
       geocoding: true    # nominatim.openstreetmap.org: place names, trip names
-      map_tiles: true    # server.arcgisonline.com: the trip fly-over, location cards
+      map_tiles: true    # the maps of a trip, from server.arcgisonline.com and two hosts on Amazon S3
 
     # The defaults are 30 GB of previews and 10 GB of video; both lowered here
     # for a small library. Raise them for a bigger one (about 0.35 MB of

@@ -18,6 +18,9 @@ from immich_memories.config.models.resources import http_url_or_blank
 GEOCODING_HOST = "nominatim.openstreetmap.org"
 MAP_TILE_HOST = "server.arcgisonline.com"
 EVENT_SEARCH_HOST = "html.duckduckgo.com"
+# The ground under a map: its heights, and what grows there.
+GROUND_HEIGHTS_HOST = "s3.amazonaws.com"
+GROUND_LAND_HOST = "esa-worldcover.s3.eu-central-1.amazonaws.com"
 
 
 class NetworkConfig(BaseModel):
@@ -43,8 +46,10 @@ class NetworkConfig(BaseModel):
         default=False,
         description=(
             f"Fetch satellite tiles from {MAP_TILE_HOST}: the trip fly-over, the static "
-            "trip map and the map behind location cards. Sends tile coordinates covering "
-            "the trip area and the home base"
+            "trip map and the map moves between places. Sends tile coordinates covering "
+            "the trip area and the home base. The ground under those maps comes from "
+            f"{GROUND_HEIGHTS_HOST} (heights) and {GROUND_LAND_HOST} (woods, snow and water), "
+            "asked for by whole tiles, never by a position"
         ),
     )
 

@@ -43,7 +43,7 @@ from immich_memories.analysis.dynamic.units import (
     Unit,
 )
 
-__all__ = ["FittedFilm", "OnScreen", "fit_units"]
+__all__ = ["FittedFilm", "OnScreen", "Refused", "fit_units"]
 
 logger = logging.getLogger(__name__)
 
@@ -63,20 +63,28 @@ class OnScreen:
     least: float = 0.0
 
 
+# A unit that isn't in the film, and why, said without a name.
+Refused = tuple[Unit, str]
+
+
 @dataclass(frozen=True, slots=True)
 class FittedFilm:
     """The whole film in order, plain shots included.
 
     `lengths` are the photos on their own that change length, `extra` the seconds the film runs
-    past the cut (negative when it is shorter), `most_extra` the most it may, and `left_out`
-    how many units didn't fit.
+    past the cut (negative when it is shorter), `most_extra` the most it may, and `refused` the
+    units that didn't fit, each with why.
     """
 
     sequence: tuple[OnScreen, ...]
     lengths: Mapping[str, float] = field(default_factory=dict)
     extra: float = 0.0
     most_extra: float = 0.0
-    left_out: int = 0
+    refused: tuple[Refused, ...] = ()
+
+    @property
+    def left_out(self) -> int:
+        return len(self.refused)
 
     @property
     def effects(self) -> tuple[OnScreen, ...]:
@@ -154,26 +162,27 @@ class _Fit:
         room = self.room()
         return room.pays and room.stays_full
 
-    def admit(self, units: Sequence[Unit], *, together: bool = False) -> int:
-        """Let these units in and return how many don't fit; joins wait for `add_join`.
+    def admit(self, units: Sequence[Unit], *, together: bool = False) -> list[Refused]:
+        """Let these units in and return the ones that don't fit; joins wait for `add_join`.
 
         One without time is tried again after the others: they may leave some. `together`
         leaves the time to the caller, who checks it for all of them at once.
         """
-        waiting, left_out = [unit for unit in units if unit.kind != JOIN], 0
+        waiting = [unit for unit in units if unit.kind != JOIN]
+        refused: list[Refused] = []
         while waiting:
             late = []
             for unit in waiting:
                 try:
                     self._add(unit, together)
-                except _NoTime:
-                    late.append(unit)
+                except _NoTime as error:
+                    late.append((unit, str(error)))
                 except (TypeError, ValueError) as error:
-                    left_out += _left_out(error)
+                    refused += _refused(unit, error)
             if len(late) == len(waiting):
-                return left_out + len(late)
-            waiting = late
-        return left_out
+                return refused + late
+            waiting = [unit for unit, _ in late]
+        return refused
 
     def _add(self, unit: Unit, together: bool) -> None:
         add = {GROUP: self.add_group, RUN: self.add_group, SHOT: self.add_shot}
@@ -357,12 +366,12 @@ class _Fit:
         )
 
 
-def _left_out(error: Exception) -> int:
+def _refused(unit: Unit, error: Exception) -> list[Refused]:
     if isinstance(error, _Taken):
         logger.debug("A unit of the dynamic plan isn't needed: %s", error)
-        return 0
+        return []
     logger.debug("A unit of the dynamic plan is left out: %s", error)
-    return 1
+    return [(unit, str(error))]
 
 
 def fit_units(
@@ -380,22 +389,22 @@ def fit_units(
     lengths a plan kept: they stand as long as they still work with every unit of it.
     """
     fit = _Fit(cut, beat_seconds, departed)
-    left_out = fit.admit(units, together=True)
+    refused = fit.admit(units, together=True)
     if not fit.has_time:
         fit = _Fit(cut, beat_seconds, departed)
-        left_out = fit.admit(units)
-    left_out += fit.admit(proposed)
+        refused = fit.admit(units)
+    refused += fit.admit(proposed)
     # Joins last: whether one still stands depends on what moved into a group.
     for unit in (unit for unit in (*units, *proposed) if unit.kind == JOIN):
         try:
             fit.add_join(unit)
         except ValueError as error:
-            left_out += _left_out(error)
+            refused += _refused(unit, error)
     fit.grow()
     room = fit.room()
-    kept = lengths if lengths is not None and not left_out and room.holds(lengths) else None
+    kept = lengths if lengths is not None and not refused and room.holds(lengths) else None
     settled = dict(kept) if kept is not None else balanced(room)
-    film = FittedFilm(fit.sequence(), settled, room.over(settled), room.most_extra, left_out)
+    film = FittedFilm(fit.sequence(), settled, room.over(settled), room.most_extra, tuple(refused))
     if [key for row in film.sequence for key in row.shots] != [s.asset_id for s in cut.shots]:
         raise ValueError("The dynamic plan loses, repeats or moves a shot of the cut")
     if not room.holds(settled):

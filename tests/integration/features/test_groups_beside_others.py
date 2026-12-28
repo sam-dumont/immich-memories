@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from immich_memories.analysis.dynamic.many_pictures import CLOSES
+from immich_memories.analysis.dynamic.group_times import OPENS
 from immich_memories.analysis.dynamic.units import Unit
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import LIBRARY
@@ -25,7 +25,6 @@ from tests.integration.features.group_films import (
     _full_screen,
     _groups,
     _replaceable,
-    _span,
 )
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
@@ -40,7 +39,7 @@ every_place = many_pictures._places
 def _places(cut):
     places = [
         place for place in every_place(cut)
-        if 0 < place.shot < len(cut.shots) - 1 and {where}
+        if place.shots[0] and {where}
     ]
     return [max(places, key=lambda place: len(place.extras))]
 
@@ -50,16 +49,27 @@ many_pictures._times = lambda cut: [_places(cut)[0].start]
 """
 
 
-_AFTER_A_CARD = _STANDS.format(where="cut.shots[place.shot].card")
+_AFTER_A_CARD = _STANDS.format(where="cut.shots[place.shots[0]].card")
 
 
-_AFTER_A_VIDEO = _STANDS.format(where="cut.shots[place.shot - 1].moving")
-
-
-_BEFORE_A_PHOTO_WITH_ANOTHER = _STANDS.format(
-    where="cut.shots[place.shot + 1].facts.get('moment_alternatives')"
-    " and not cut.shots[place.shot + 1].slot and not cut.shots[place.shot + 1].moving"
+_AFTER_A_PHOTO_WITH_ANOTHER = _STANDS.format(
+    where="cut.shots[place.shots[0] - 1].facts.get('moment_alternatives')"
+    " and not cut.shots[place.shots[0] - 1].slot and not cut.shots[place.shots[0] - 1].moving"
 )
+
+
+_AFTER_A_VIDEO = _STANDS.format(where="cut.shots[place.shots[0] - 1].moving")
+
+
+# WHY: walls and clouds look back, and the seed might draw kinds that don't.
+_A_GRID_AND_ANOTHER = """
+from immich_memories.analysis.dynamic import many_pictures
+many_pictures._turns = lambda seed, **_: [[("mosaic", "wall")], [("cloud", "carousel")]]
+"""
+
+
+# The day of the library with pictures from noon to night, none of them starred.
+_FULL_DAY = "2025-07-26"
 
 
 def _detail(frame: np.ndarray) -> float:
@@ -74,17 +84,18 @@ def test_a_video_plays_on_right_before_a_group(
     with slice_library(tmp_path, fake_immich) as server:
         made = make_film(
             tmp_path, server, *_FILM, "--orientation", "portrait",
-            effects=_ONLY.format(kind="mosaic") + _AFTER_A_VIDEO, env=outbound_trap.env(),
+            effects=_ONLY.format(kind="large_and_small") + _AFTER_A_VIDEO, env=outbound_trap.env(),
         )  # fmt: skip
 
     (unit,) = _groups(made)
     _assert_plays(made, unit)
     video = _beside(made, unit)["before"]
     assert video["kind"] == "video"
-    starts, ends = _span(made, unit)
-    # Every still here is one flat colour: only a video has detail.
-    assert _detail(_frame(made, starts - video["seconds"] / 2)) > 0.15
-    assert _detail(_frame(made, ends - 0.5)) < 0.15
+    start = made.starts_at(unit)
+    # Every still here is one flat colour, whose caption is a hundredth of the frame at most: only
+    # a video has detail. The group opens on its photo alone.
+    assert _detail(_frame(made, start - video["seconds"] / 2)) > 0.05
+    assert _detail(_frame(made, start + 0.5)) < 0.05
 
 
 @pytest.mark.feature("photos.groups")
@@ -96,7 +107,7 @@ def test_a_group_plays_right_after_a_trips_card(
         made = make_film(
             tmp_path, server, *trip, "--duration", "90", "--include-photos",
             "--orientation", "portrait",
-            effects=_ONLY.format(kind="mosaic") + _AFTER_A_CARD, env=outbound_trap.env(),
+            effects=_ONLY.format(kind="large_and_small") + _AFTER_A_CARD, env=outbound_trap.env(),
         )  # fmt: skip
 
     for unit in _groups(made):
@@ -104,7 +115,32 @@ def test_a_group_plays_right_after_a_trips_card(
         _assert_plays(made, unit)
     # The card plays right before the group opens: white words, and no photo here has any white.
     first = min(map(made.starts_at, _groups(made)))
-    assert (_frame(made, first - 1.0).min(axis=2) > 200).mean() > 0.005
+    assert (_frame(made, first - 1.0).min(axis=2) > 200).sum() >= 20
+
+
+@pytest.mark.feature("photos.groups")
+def test_a_film_of_one_day_shows_pictures_from_before_the_shots_beside_its_groups(
+    tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    """The step that looks for pictures, the plan and the render must all call it one event: a
+    render that didn't would throw these groups out."""
+    day = ("--memory-type", "special_day", "--day", _FULL_DAY)
+    with slice_library(tmp_path, fake_immich) as server:
+        made = make_film(
+            tmp_path, server, *day, "--duration", "60", "--include-photos",
+            "--orientation", "portrait",
+            effects=_A_GRID_AND_ANOTHER, env=outbound_trap.env(),
+        )  # fmt: skip
+
+    taken = {picture.asset_id: picture.taken_at for picture in LIBRARY}
+    rows = [row["asset_id"] for row in made.cut["carriers"]]
+    from_before = 0
+    for unit in _groups(made):
+        first = min(rows.index(key) for key in unit.chosen)
+        neighbour = taken[rows[first - 1]] if first else ""
+        from_before += sum(taken[key] < neighbour for key in unit.extra)
+        _assert_plays(made, unit)
+    assert from_before
 
 
 @pytest.mark.feature("photos.groups")
@@ -143,17 +179,17 @@ def test_a_replaced_shot_beside_a_group_leaves_the_group_in_the_film(
     with slice_library(tmp_path, fake_immich) as server:
         made = make_film(
             tmp_path, server, *_FILM, "--orientation", "portrait",
-            effects=_ONLY.format(kind="mosaic") + _BEFORE_A_PHOTO_WITH_ANOTHER,
+            effects=_ONLY.format(kind="large_and_small") + _AFTER_A_PHOTO_WITH_ANOTHER,
             env=outbound_trap.env(),
         )  # fmt: skip
         (unit,) = _groups(made)
         old, new = next(
             pair
-            for pair in _replaceable(made, [_beside(made, unit)["after"]])
+            for pair in _replaceable(made, [_beside(made, unit)["before"]])
             if pair[1] not in unit.extra
         )
 
         edited = _edited(made, {old: new})
 
     _assert_plays(edited, unit)
-    assert len(edited.around_cut(_full_screen(unit)[CLOSES], new))
+    assert len(edited.around_cut(new, _full_screen(unit).get(OPENS) or unit.chosen[0]))

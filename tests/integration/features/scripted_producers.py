@@ -117,14 +117,16 @@ class _Producers:
     def clip_frames(self, *, frame_paths, store, obstruction=None, **_real: Any) -> dict[str, str]:
         if frame_paths:
             self.note("clip_frames", list(frame_paths))
+        # A clip can show something else than its preview: `clip_frames` answers for its frames.
+        kinds = {
+            asset_id: self._overrides.get(asset_id, {}).get("clip_frames")
+            or self.answer(asset_id, "frame_kind")
+            for asset_id in frame_paths
+        }
         facts = {
             asset_id: [fact]
-            for asset_id in frame_paths
-            if (
-                fact := clip_frames_fact(
-                    [self.answer(asset_id, "frame_kind")] * len(frame_paths[asset_id])
-                )
-            )
+            for asset_id, frames in frame_paths.items()
+            if (fact := clip_frames_fact([kinds[asset_id]] * len(frames)))
         }
         HeadFactStore(store).remember_facts(facts, encoder_key=_ENCODER_KEY)
         if obstruction:

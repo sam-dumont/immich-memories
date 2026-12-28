@@ -91,6 +91,18 @@ def test_a_shard_starts_its_longest_file_first(shard_tests):
     assert shard_tests.pick(list(durations), 1, 1, durations) == ["b.py", "c.py", "a.py"]
 
 
+def test_the_shortest_file_waits_behind_the_long_ones(shard_tests):
+    # xdist gives a worker its next file while two tests are left on it, so one of the four that
+    # start with a file of two long tests has the fifth file tied to it.
+    durations = {
+        f"{name}.py": seconds for name, seconds in zip("abcdefg", range(70, 0, -10), strict=True)
+    }
+
+    listed = shard_tests.pick(list(durations), 1, 1, durations)
+
+    assert listed == ["a.py", "b.py", "c.py", "d.py", "g.py", "e.py", "f.py"]
+
+
 def test_the_feature_job_starts_the_files_in_the_order_the_shard_gives():
     # xdist would otherwise start the files with the most tests first, whatever they take.
     makefile = (ROOT / "Makefile").read_text()

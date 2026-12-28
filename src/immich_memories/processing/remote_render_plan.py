@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import replace
 from datetime import date, datetime
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
 from immich_memories.api.models import AssetType
+from immich_memories.config.unsupported import say_once
 from immich_memories.generate_canvas import resolve_generation_canvas
 from immich_memories.i18n import resolve_film_locale
 from immich_memories.processing.editorial_timing import (
@@ -15,6 +17,7 @@ from immich_memories.processing.editorial_timing import (
     prepare_certified_timeline,
     timing_policy_for_params,
 )
+from immich_memories.processing.screen_fill import FILLED
 
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
@@ -93,7 +96,7 @@ def build_render_request(params: GenerationParams) -> dict:
             "quality": params.config.output.quality,
         },
         "options": {
-            "scale_mode": params.scale_mode or params.config.defaults.scale_mode,
+            "scale_mode": _worker_look(params.scale_mode or params.config.defaults.scale_mode),
             "add_date_overlay": params.add_date_overlay,
             "add_place_overlay": params.add_place_overlay,
             "privacy_mode": params.privacy_mode,
@@ -102,6 +105,19 @@ def build_render_request(params: GenerationParams) -> dict:
             "homebase_longitude": params.config.trips.homebase_longitude,
         },
     }
+
+
+def _worker_look(look: str) -> str:
+    """The look a worker is asked for: it can't search photos for people, so it crops by the
+    faces Immich knows."""
+    if look != FILLED:
+        return look
+    say_once(
+        "Render workers don't draw `scale_mode: %s`; photos are cropped as with `crop`",
+        FILLED,
+        level=logging.INFO,
+    )
+    return "crop"
 
 
 def planned_cut(params: GenerationParams) -> tuple[GenerationParams, dict]:

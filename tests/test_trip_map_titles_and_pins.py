@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
-from unittest.mock import MagicMock
 
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
@@ -109,36 +108,3 @@ def test_a_pin_with_no_known_place_is_left_off_without_shifting_the_labels() -> 
 
     assert settings is not None
     assert settings.trip_location_names == ["London"]
-
-
-def test_a_location_card_is_given_the_coordinates_it_is_standing_on() -> None:
-    """`render_location_card` draws a satellite map from lat/lon, or a grey box.
-
-    The planner inserts a card precisely because a clip moved more than 30 km,
-    so it is holding that clip's coordinates when it asks for the card — and
-    was passing only the name, which is how every card ended up as the
-    fallback dark gradient.
-    """
-    from immich_memories.processing.title_divider_planner import TitleDividerPlanner
-
-    generator = MagicMock()
-    generator.generate_location_card_screen.return_value = MagicMock(path=Path("/fake/card.mp4"))
-    planner = TitleDividerPlanner(
-        generator, MagicMock(month_divider_duration=2.0, home_radius_km=None)
-    )
-
-    clips = [
-        AssemblyClip(path=Path("/fake/a.mp4"), duration=3.0, latitude=48.85, longitude=2.35),
-        AssemblyClip(
-            path=Path("/fake/b.mp4"),
-            duration=3.0,
-            latitude=41.39,
-            longitude=2.17,
-            location_name="Barcelona",
-        ),
-    ]
-    planner.build_clips_with_location_dividers(clips, None)
-
-    kwargs = generator.generate_location_card_screen.call_args.kwargs
-    assert kwargs.get("lat") == 41.39
-    assert kwargs.get("lon") == 2.17

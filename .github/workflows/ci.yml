@@ -862,10 +862,10 @@ jobs:
             /tmp/pytest-of-runner/**/launch-smoke*/output/**
 
   # The advertised features on the fixture library, through the real CLI and FFmpeg
-  # (tests/integration/features/, four xdist workers per job), in four shards picked the
+  # (tests/integration/features/, four xdist workers per job), in ten shards picked the
   # same way as the e2e ones. One store backend: the store is not their subject.
   features:
-    name: Feature Tests (${{ matrix.shard }}/4)
+    name: Feature Tests (${{ matrix.shard }}/10)
     needs: [changes, setup]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -873,7 +873,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -884,7 +884,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           install: dev-test-features
       - name: Run feature tests (fixture library)
-        run: make test-features FEATURE_SHARD=${{ matrix.shard }}/4
+        run: make test-features FEATURE_SHARD=${{ matrix.shard }}/10
       - name: Upload feature diagnostics
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

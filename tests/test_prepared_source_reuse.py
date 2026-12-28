@@ -24,13 +24,22 @@ from immich_memories.generate_prepared_sources import (
     preparation_key,
     reuse_or_prepare,
 )
+from immich_memories.photos.photo_looks import CropWindow
+from immich_memories.photos.renderer import KenBurnsParams
+from immich_memories.photos.still_place import StillPlace
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.encoding_plan import HdrMode, HdrTransfer
+from immich_memories.processing.join_views import View
 from immich_memories.processing.output_canvas import OutputCanvas
 from tests.conftest import make_clip
 from tests.immich_fakes import fake_immich_client
 
 TAKEN = datetime(2024, 6, 1, 12, 0, tzinfo=UTC)
+PLACE = StillPlace(
+    CropWindow(0.1, 0.0, 0.8, 1.0),
+    KenBurnsParams(pan_start=(0.4, 0.5), pan_end=(0.6, 0.5), fps=30),
+    View(0.0, 0.0, 1.0, 1.0),
+)
 
 
 ROTATED = {"id": "edit-1", "action": "rotate", "parameters": {"angle": 180}}
@@ -286,6 +295,16 @@ def test_a_video_kept_without_effects_has_too_little_footage_for_a_film_with_the
     assert reach(_photo(), True) is reach(_photo(), False) is None
 
 
+def test_footage_for_a_long_join_is_part_of_what_is_kept(tmp_path):
+    before = preparation_key(_request(_video(), tmp_path))
+    params = {"clip_spares": {"video-1": (0.0, 3.4)}}
+
+    assert preparation_key(_request(_video(), tmp_path, **params)) != before
+    assert preparation_key(_request(_video("video-2"), tmp_path, **params)) == preparation_key(
+        _request(_video("video-2"), tmp_path)
+    )
+
+
 def test_a_new_app_version_retires_every_entry(tmp_path, monkeypatch):
     before = preparation_key(_request(_video(), tmp_path))
     monkeypatch.setattr(generate_prepared_sources, "__version__", "99.0.0")
@@ -335,6 +354,7 @@ class _Preparer:
             is_photo=True,
             gain_map_hdr=True,
             location_name="Somewhere",
+            place=PLACE,
         )
 
     def segment(self) -> AssemblyClip:
@@ -375,6 +395,8 @@ def test_a_second_render_reuses_the_photo_it_prepared(tmp_path):
         True,
         "Somewhere",
     )
+    # A join that uses a part of the photo finds it in a film made again too.
+    assert reused.place == fresh.place == PLACE
 
 
 def test_a_reused_segment_takes_this_runs_labels(tmp_path):

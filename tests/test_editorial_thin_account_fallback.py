@@ -42,7 +42,6 @@ def whole_month(captured, bank, *, notable=()):
                 representatives=(
                     EpisodeRepresentative(asset_id=asset_ids[0], reason="the first box"),
                 ),
-                cull_decisions=(),
                 notable_moments=tuple(
                     EpisodeRepresentative(asset_id=asset_ids[n], reason=why) for n, why in notable
                 ),

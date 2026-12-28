@@ -426,7 +426,6 @@ def test_post_card_runtime_projects_selected_wall_rows_in_chronological_order(
                         "episode": 1,
                         "what_happened": "A family runs and celebrates together.",
                         "representatives": [{"asset": 1, "reason": "The race begins here."}],
-                        "cull": [],
                     }
                 ],
             }

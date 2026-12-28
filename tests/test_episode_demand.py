@@ -57,7 +57,6 @@ def answer(prompt: str) -> str:
         {
             "what_happened": "Something happened.",
             "representatives": [{"picture": 1, "reason": "the only frame"}],
-            "cull": [],
         }
     )
 

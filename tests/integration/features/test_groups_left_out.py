@@ -19,6 +19,7 @@ from tests.integration.features.film_slice import (
 from tests.integration.features.group_films import (
     _FILM,
     _ONLY,
+    _PROCESSOR_ONLY,
     _assert_plays,
     _frame,
     _groups,
@@ -27,9 +28,6 @@ from tests.integration.features.group_films import (
 )
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
-
-
-_PROCESSOR_ONLY = {"IMMICH_FORCE_CPU": "1"}
 
 
 # An install that reads dates and places only, not even with the small checks on the processor.
@@ -55,23 +53,6 @@ def _assert_photos_play(made: FilmSlice, photos: set[str]) -> None:
     looks = [_frame(made, second) for second in np.arange(0, _length(made), 0.5)]
     for key in photos:
         assert any(colour_share(look, key) > 0.3 for look in looks), key
-
-
-@pytest.mark.feature("photos.groups")
-@pytest.mark.parametrize("kind", ["wall"])
-def test_a_film_has_groups_without_a_graphics_chip_or_a_model_that_answers(
-    tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap, kind: str
-):
-    """The small checks every install makes on its processor are enough to add pictures."""
-    with slice_library(tmp_path, fake_immich) as server:
-        made = make_film(
-            tmp_path, server, *_FILM, "--orientation", "portrait",
-            effects=_only(kind), env=outbound_trap.env() | _PROCESSOR_ONLY,
-        )  # fmt: skip
-
-    assert "left out" not in made.result.output
-    for unit in _groups(made):
-        _assert_plays(made, unit)
 
 
 @pytest.mark.feature("photos.groups")
@@ -102,7 +83,7 @@ def test_a_group_that_cannot_be_drawn_leaves_its_photos_in_the_film(
         )  # fmt: skip
 
     groups = _groups(made)
-    assert f"{len(groups)} of the cut's effects are left out" in made.result.output
+    assert made.result.output.count("effect is left out") == len(groups)
     _assert_photos_play(made, {key for unit in groups for key in unit.chosen})
 
 

@@ -24,6 +24,7 @@ from immich_memories.processing.soft_look import BLUR
 
 if TYPE_CHECKING:
     from immich_memories.processing.card_joins import StandingWords
+    from immich_memories.processing.map_move_timing import StillMapTiming
 
 from .cpu_video import create_title_video as create_cpu_title_video
 from .cpu_video import in_one_size, standing_words
@@ -33,6 +34,7 @@ from .encoding import (  # noqa: F401
     standalone_title_encoding_plan,
 )
 from .ending_service import EndingService
+from .map_colours import NO_NAME_GROUND
 from .rendering_service import RenderingService
 from .styles import TitleStyle, get_random_style, get_style_for_mood
 from .text_builder import (
@@ -69,6 +71,8 @@ class TitleScreenConfig:
     style_seed: str | None = None
     fade_color: str = "white"
     animated_background: bool = True  # Enable animated backgrounds by default
+    # Where the ground of maps is kept, None when nobody may be asked for it.
+    map_ground: Path | None = field(default=None, repr=False)
 
     # Performance
     use_gpu_rendering: bool = True  # Use the GPU kernels when available
@@ -591,6 +595,7 @@ class TitleScreenGenerator:
         home_lon: float | None = None,
         location_names: list[str] | None = None,
         frame_progress: Callable[[int, int], None] | None = None,
+        still: StillMapTiming | None = None,
     ) -> GeneratedScreen:
         """Generate a trip map overview screen (delegates to TripService)."""
         return self._trip.generate_trip_map_screen(
@@ -601,6 +606,7 @@ class TitleScreenGenerator:
             home_lon=home_lon,
             location_names=location_names,
             frame_progress=frame_progress,
+            still=still,
         )
 
     def generate_location_move_screen(
@@ -616,23 +622,12 @@ class TitleScreenGenerator:
             location_name, came_from, destination, seconds, frame_progress
         )
 
-    def generate_location_card_screen(
-        self,
-        location_name: str,
-        lat: float | None = None,
-        lon: float | None = None,
-    ) -> GeneratedScreen:
-        """Generate a location interstitial card with mood-based styling.
-
-        Uses the same title pipeline as month dividers for visual
-        consistency. The background comes from TripService (dark gradient
-        or satellite map), text is rendered by the title video pipeline.
-        """
-        from .map_renderer import render_location_card
-
+    def generate_location_card_screen(self, location_name: str) -> GeneratedScreen:
+        """A place's name on a plain dark card, for a film without maps, by the same title
+        pipeline as a month's."""
         width, height = self.config.output_resolution
-        card_img = render_location_card(location_name, width, height, lat=lat, lon=lon)
-        bg_array = np.array(card_img, dtype=np.float32) / 255.0
+        ground = np.array(NO_NAME_GROUND, np.float32) / 255.0
+        bg_array = np.tile(ground, (height, width, 1))
 
         words = self.location_words(location_name)
         output_path = self.output_dir / f"{words.stem}{self.config.output_suffix}"

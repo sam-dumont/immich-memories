@@ -77,7 +77,6 @@ def _reader(requester, store=None) -> tuple[CachedTextEpisodeReader, tuple]:
         annotations=_AnnotationLines({"picture": "a child on a slide in a park"}),
         requester=requester,
         limits=TextEpisodeRequestLimits(unread_retry_rounds=2),
-        lean=True,
     )
     return reader, project_episode_groups(prepared, prepared.candidate_ids)
 
@@ -153,11 +152,11 @@ def test_a_long_answer_keeps_a_bounded_excerpt_with_both_ends():
     assert excerpt.startswith("{x") and excerpt.endswith("x}")
 
 
-def test_the_lean_question_says_which_list_is_usually_empty():
+def test_the_question_says_which_list_is_usually_empty():
     """249 of 1,673 recorded answers were `"episodes":[]`: a bare "Return []" read as the answer."""
     ids = ("picture",)
     scope = EpisodeRequestScope(EpisodeReadingIdentity("e", "p", "k"), ids, ids, 1, 1)
-    prompt = episode_prompt(scope, EpisodePromptFacts({"picture": "a line"}, lean=True))
+    prompt = episode_prompt(scope, EpisodePromptFacts({"picture": "a line"}))
 
     assert "notable_moments is [] when no picture shows" in prompt
     assert "Return []" not in prompt

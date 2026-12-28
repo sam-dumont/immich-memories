@@ -608,6 +608,10 @@ test-immich-gate:  ## Real Immich in Docker + CC0 fixture library + gate tests (
 	[ -n "$(IMMICH_GATE_KEEP)" ] || $(MAKE) --no-print-directory immich-gate-down; \
 	exit $$status
 
+# The run's home is wiped every time; CI keeps this folder between runs, so whatever
+# `models fetch` downloads goes here.
+IMMICH_GATE_MODELS = $(CURDIR)/$(IMMICH_GATE_DIR)/models
+
 # Seed the running gate Immich, then run the gate tests against the store named in
 # IMMICH_GATE_DATABASE_URL. Called by test-immich-gate, which owns the Immich and the database.
 .PHONY: immich-gate-run
@@ -618,10 +622,11 @@ immich-gate-run:
 		--url http://127.0.0.1:$(IMMICH_GATE_PORT) \
 		--media $(IMMICH_GATE_DIR)/media --home $(IMMICH_GATE_RUN_HOME)
 	uv run env HOME=$(IMMICH_GATE_RUN_HOME) IMMICH_MEMORIES_DATABASE_URL=$$IMMICH_GATE_DATABASE_URL \
+		IMMICH_MEMORIES_MUSIC_DIR=$(IMMICH_GATE_MODELS)/music-v5 \
 		immich-memories models fetch
 	REQUIRE_IMMICH=1 IMMICH_GATE_VERSION=$(IMMICH_GATE_VERSION) \
 		IMMICH_GATE_SERVER_IMAGE=$(IMMICH_GATE_SERVER_$(IMMICH_GATE_VERSION)) \
-		uv run env HOME=$(IMMICH_GATE_RUN_HOME) \
+		uv run env HOME=$(IMMICH_GATE_RUN_HOME) IMMICH_MEMORIES_MUSIC_DIR=$(IMMICH_GATE_MODELS)/music-v5 \
 		pytest tests/integration/immich_gate/ -v -m integration --tb=short -p no:cacheprovider \
 		--junitxml=$(IMMICH_GATE_JUNIT)
 

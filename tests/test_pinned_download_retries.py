@@ -21,8 +21,8 @@ _BODY = b"synthetic pinned artifact"
 def _host():
     """A loopback host that gives the scripted answers in turn, then serves the file.
 
-    An answer is a status, "reset" (hang up before a word), "cut" (stop halfway) or
-    "other" (a file that is not the pinned one).
+    An answer is a status, "reset" (hang up before a word), "cut" (stop halfway),
+    "other" (a file that is not the pinned one) or "to:<url>" (a redirect).
     """
     answers: list[int | str] = []
     requests: list[str] = []
@@ -34,6 +34,12 @@ def _host():
             if answer == "reset":
                 self.close_connection = True
                 self.connection.close()
+                return
+            if isinstance(answer, str) and answer.startswith("to:"):
+                self.send_response(302)
+                self.send_header("Location", answer.removeprefix("to:"))
+                self.send_header("Content-Length", "0")
+                self.end_headers()
                 return
             status = 200 if isinstance(answer, str) else answer
             self.send_response(status)
@@ -92,7 +98,7 @@ def download(request, monkeypatch, tmp_path):
     return fetch, destination
 
 
-@pytest.mark.parametrize("answer", [503, 502, 429, "reset", "cut"])
+@pytest.mark.parametrize("answer", [403, 503, 502, 429, "reset", "cut"])
 def test_a_temporary_failure_is_retried_and_the_pin_still_checked(flaky_host, download, answer):
     url, answers, requests = flaky_host
     fetch, destination = download
@@ -123,10 +129,11 @@ def test_a_host_busy_for_half_a_minute_is_waited_out(flaky_host, monkeypatch, tm
     assert (tmp_path / "artifact").read_bytes() == _BODY
 
 
-def test_a_host_that_stays_busy_fails_after_the_retries(flaky_host, download):
+@pytest.mark.parametrize("answer", [403, 503])
+def test_a_host_that_never_gives_the_file_fails_after_the_retries(flaky_host, download, answer):
     url, answers, requests = flaky_host
     fetch, destination = download
-    answers.extend([503] * 20)
+    answers.extend([answer] * 20)
 
     with pytest.raises(HTTPError):
         fetch(url)
@@ -134,6 +141,42 @@ def test_a_host_that_stays_busy_fails_after_the_retries(flaky_host, download):
     # Six rounds; a font asks both of its sources in each one.
     assert len(requests) in (6, 12)
     assert not destination.exists()
+
+
+def test_each_wait_is_longer_than_the_one_before(flaky_host, monkeypatch, tmp_path):
+    url, answers, _requests = flaky_host
+    waits: list[float] = []
+    # WHY: the clock; what is checked is how long each wait would be.
+    monkeypatch.setattr(pinned_download.time, "sleep", waits.append)
+    answers.extend([403] * 20)
+
+    with pytest.raises(HTTPError):
+        fetch_pinned_model(url=url, destination=tmp_path / "artifact", sha256="0" * 64)
+
+    assert len(waits) == 5
+    assert waits == sorted(set(waits))
+
+
+def test_a_refused_download_asks_the_first_address_again_not_the_one_it_was_sent_to(
+    flaky_host, mirror_host, monkeypatch, tmp_path
+):
+    # A release's link leads to a signed address that stops working; asking for the link
+    # again is what gives a new one.
+    signed_url, signed_answers, signed_requests = flaky_host
+    signed_answers.append(403)
+    link_url, link_answers, link_requests = mirror_host
+    link_answers.extend([f"to:{signed_url}?signed=1", f"to:{signed_url}?signed=2"])
+    # WHY: skip the real backoff waits; the retry decisions stay real.
+    monkeypatch.setattr(pinned_download.time, "sleep", lambda _seconds: None)
+
+    fetch_pinned_model(
+        url=link_url,
+        destination=tmp_path / "artifact",
+        sha256=hashlib.sha256(_BODY).hexdigest(),
+    )
+
+    assert len(link_requests) == 2
+    assert [path.split("?")[1] for path in signed_requests] == ["signed=1", "signed=2"]
 
 
 def test_a_missing_file_fails_at_once(flaky_host, download):

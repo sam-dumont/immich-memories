@@ -6,9 +6,12 @@ __all__ = [
     "cut_invariants",
     "extra_picture_rules",
     "extra_pictures",
+    "face_search",
     "film_summary",
     "group_material",
     "people_condition",
+    "person_runs",
+    "person_search",
     "planner",
     "planning_input",
 ]

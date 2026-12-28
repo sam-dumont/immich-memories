@@ -7,7 +7,7 @@ import logging
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from hashlib import sha256
-from typing import Protocol, TypeVar
+from typing import Protocol
 
 from immich_memories.analysis.corpus.groups import EditorialGroupProjection
 from immich_memories.analysis.corpus.records import (
@@ -17,7 +17,6 @@ from immich_memories.analysis.corpus.records import (
 )
 from immich_memories.analysis.judgments.strict_json import bounded_model_text
 from immich_memories.analysis.reading.annotation_lines import AnnotationLineBatch
-from immich_memories.analysis.reading.cull_answer import CullDecision
 from immich_memories.analysis.reading.demand import unread_line
 from immich_memories.analysis.reading.episode_answers import (
     WHAT_HAPPENED_MAX_CHARS,
@@ -46,7 +45,6 @@ from immich_memories.operations.cut_progress import StageUpdate, announce_stage
 from immich_memories.progress_text import Stage
 from immich_memories.store.episode_readings import (
     BankedEpisodeReading,
-    EpisodeCullDecision,
     EpisodeReadingIdentity,
     EpisodeReadingProducer,
     EpisodeReadingStore,
@@ -163,32 +161,6 @@ class TextEpisodeReadResult:
         if self.request_trace is not None and self.request_trace.actual_calls != self.actual_calls:
             raise ValueError("episode request trace must carry the exact call count")
 
-    @property
-    def cull_decisions(self) -> tuple[CullDecision, ...]:
-        """Return typed decisions from every successfully read episode."""
-        return tuple(
-            CullDecision(decision.asset_id, decision.bucket)
-            for episode in self.episodes
-            if episode.reading is not None
-            for decision in episode.reading.cull_decisions
-        )
-
-    @property
-    def judged_asset_ids(self) -> tuple[str, ...]:
-        """Every picture a successful reading looked at, rejected or kept.
-
-        The rejects alone cannot say which pictures were judged: an episode
-        that failed to read also rejects nothing.
-        """
-        return tuple(
-            dict.fromkeys(
-                asset_id
-                for episode in self.episodes
-                if episode.reading is not None
-                for asset_id in episode.reading.full_asset_ids
-            )
-        )
-
     def representative_for(
         self,
         candidates: tuple[EditorialCandidate, ...],
@@ -224,12 +196,10 @@ class CachedTextEpisodeReader:
         strict_persistence_readback: bool = False,
         record_evidence: EpisodeEvidenceRecorder | None = None,
         albums: AlbumNames | None = None,
-        lean: bool = False,
         served_by: EpisodeReadingProducer | None = None,
     ) -> None:
-        """`lean` asks the film's on-demand question (no Cull, one representative); a reading
-        banked under `served_by`, a question that asks for more, answers it for free."""
-        self._lean = lean
+        """A reading banked under `served_by`, a question that asked for more, answers this one
+        for free."""
         self._served_by = served_by
         self._store = store
         self._producer = producer
@@ -263,7 +233,7 @@ class CachedTextEpisodeReader:
         )
         _validate_annotation_contract(annotation_batch, self._producer)
         lines = annotation_batch.as_mapping()
-        facts = EpisodePromptFacts(lines=lines, album_names=self._albums, lean=self._lean)
+        facts = EpisodePromptFacts(lines=lines, album_names=self._albums)
         identities_by_group, unavailable_by_group = self._identities(projections, lines)
         if self._record_evidence is not None:
             self._record_evidence(_evidence_lines(projections, identities_by_group, lines))
@@ -734,7 +704,7 @@ def _read_missing(
         budgeted_request(
             prompt,
             max_tokens=max_tokens,
-            response_format=episode_reading_shape(len(scope.page_asset_ids), lean=facts.lean),
+            response_format=episode_reading_shape(len(scope.page_asset_ids)),
         )
         if callable(budgeted_request)
         else requester(prompt)
@@ -746,18 +716,12 @@ def _scope_key(scope: EpisodeRequestScope) -> tuple[str, int]:
     return scope.identity.group_id, scope.page_number
 
 
-_Decided = TypeVar("_Decided", EpisodeRepresentative, EpisodeCullDecision)
-
-
-def _first_per_asset(items: Iterable[_Decided]) -> tuple[_Decided, ...]:
+def _first_per_asset(items: Iterable[EpisodeRepresentative]) -> tuple[EpisodeRepresentative, ...]:
     """The first row naming each asset, in order: a later page never overrides an earlier one."""
-    seen: set[str] = set()
-    kept: list[_Decided] = []
+    seen: dict[str, EpisodeRepresentative] = {}
     for item in items:
-        if item.asset_id not in seen:
-            seen.add(item.asset_id)
-            kept.append(item)
-    return tuple(kept)
+        seen.setdefault(item.asset_id, item)
+    return tuple(seen.values())
 
 
 def _complete_reading(identity, full_asset_ids, ordered) -> BankedEpisodeReading | None:
@@ -770,25 +734,16 @@ def _complete_reading(identity, full_asset_ids, ordered) -> BankedEpisodeReading
     representatives = _first_per_asset(
         representative for reading in ordered for representative in reading.representatives
     )[:4]
-    cull_decisions = _first_per_asset(
-        decision for reading in ordered for decision in reading.cull_decisions
-    )
     notable_moments = _first_per_asset(
         moment for reading in ordered for moment in reading.notable_moments
     )
-    kept = {item.asset_id for item in (*representatives, *notable_moments)}
-    if (
-        what_happened is None
-        or not representatives
-        or kept.intersection(decision.asset_id for decision in cull_decisions)
-    ):
+    if what_happened is None or not representatives:
         return None
     return BankedEpisodeReading(
         identity=identity,
         full_asset_ids=full_asset_ids,
         what_happened=what_happened,
         representatives=representatives,
-        cull_decisions=cull_decisions,
         notable_moments=notable_moments,
     )
 

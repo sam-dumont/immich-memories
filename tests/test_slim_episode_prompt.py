@@ -24,7 +24,6 @@ from immich_memories.analysis.reading.episode_answers import (
     read_response_result,
 )
 from immich_memories.analysis.reading.episode_prompt import (
-    TEXT_EPISODE_LEAN_PROMPT_VERSION,
     TEXT_EPISODE_PROMPT_VERSION,
     EpisodePromptFacts,
     episode_prompt,
@@ -104,15 +103,15 @@ def _scope(ids: tuple[str, ...] = _IDS) -> EpisodeRequestScope:
     )
 
 
-def _prompt(*, lean: bool = True) -> str:
-    return episode_prompt(_scope(), EpisodePromptFacts(lines=_LINES, lean=lean))
+def _prompt() -> str:
+    return episode_prompt(_scope(), EpisodePromptFacts(lines=_LINES))
 
 
 def _block_line(prompt: str, head: str) -> str:
     return next(line for line in prompt.splitlines() if line.startswith(head))
 
 
-def test_the_film_question_reads_one_episode_and_asks_no_cull() -> None:
+def test_the_question_reads_one_episode_and_asks_no_rejects() -> None:
     prompt = _prompt()
 
     assert prompt.count("EPISODE:") == 1
@@ -146,9 +145,8 @@ def test_a_picture_line_names_people_by_first_name_and_says_what_it_shows() -> N
     assert "(daughter" not in _block_line(_prompt(), "2. ")
 
 
-@pytest.mark.parametrize("lean", [True, False])
-def test_the_noise_fields_never_reach_the_prompt(lean: bool) -> None:
-    prompt = _prompt(lean=lean)
+def test_the_noise_fields_never_reach_the_prompt() -> None:
+    prompt = _prompt()
 
     assert [noise for noise in _NOISE if noise in prompt] == []
 
@@ -157,23 +155,14 @@ def test_a_twenty_picture_episode_stays_under_the_size_budget() -> None:
     """The old lean prompt over raw lines was 13,352 characters for this episode.
 
     The measured question alone is about 3,300 here; the record ask the film reads back adds
-    about 700, and library preparation's Cull ask about 300 more.
+    about 700.
     """
     assert len(_prompt()) < 4_200
-    assert len(_prompt(lean=False)) < 4_500
-
-
-def test_library_preparation_keeps_its_cull_and_record_questions_on_the_same_block() -> None:
-    full, lean = _prompt(lean=False), _prompt()
-
-    assert "- cull:" in full and "- notable_moments:" in full
-    assert "- notable_moments:" in lean
-    assert full.split("EPISODE:", 1)[1] == lean.split("EPISODE:", 1)[1]
 
 
 def test_a_place_with_only_coordinates_and_a_picture_with_no_one_add_no_lines() -> None:
     lines = {"a": "2030-05-04 09:00 | a view over a lake | at 50.123,4.567"}
-    prompt = episode_prompt(_scope(("a",)), EpisodePromptFacts(lines=lines, lean=True))
+    prompt = episode_prompt(_scope(("a",)), EpisodePromptFacts(lines=lines))
 
     assert "Town:" not in prompt and "People:" not in prompt
     assert _block_line(prompt, "1. ") == "1. a view over a lake"
@@ -182,7 +171,7 @@ def test_a_place_with_only_coordinates_and_a_picture_with_no_one_add_no_lines() 
 def test_the_albums_holding_the_episode_stay_a_fact_line() -> None:
     prompt = episode_prompt(
         _scope(("p00",)),
-        EpisodePromptFacts(lines=_LINES, album_names=lambda _ids: ("Kit turns six",), lean=True),
+        EpisodePromptFacts(lines=_LINES, album_names=lambda _ids: ("Kit turns six",)),
     )
 
     assert "\nAlbums: Kit turns six\n" in prompt
@@ -209,23 +198,21 @@ def test_a_slim_answer_reads_through_the_real_parser() -> None:
         EpisodeRepresentative("p03", "starred candle moment"),
         EpisodeRepresentative("p00", "the cake"),
     )
-    assert reading.notable_moments == () and reading.cull_decisions == ()
+    assert reading.notable_moments == ()
 
 
-def test_a_slim_answer_with_records_and_rejects_reads_them_by_picture_number() -> None:
+def test_a_slim_answer_with_records_reads_them_by_picture_number() -> None:
     raw = json.dumps(
         {
             "what_happened": "A birthday cake in a kitchen.",
             "representatives": [{"picture": 1, "reason": "the cake"}],
             "notable_moments": [{"picture": 2, "reason": "sixth birthday candles"}],
-            "cull": [{"picture": 3, "bucket": "failed"}],
         }
     )
 
     (reading,) = read_response_result(raw, (_scope(),)).readings
 
     assert reading.notable_moments == (EpisodeRepresentative("p01", "sixth birthday candles"),)
-    assert [(c.asset_id, c.bucket) for c in reading.cull_decisions] == [("p02", "failed")]
 
 
 def test_a_slim_answer_naming_a_picture_past_the_block_is_not_banked() -> None:
@@ -270,14 +257,8 @@ _OLD_VERSIONS = (
 )
 
 
-@pytest.mark.parametrize(
-    ("old", "new", "lean"),
-    [
-        (_OLD_VERSIONS[0], TEXT_EPISODE_PROMPT_VERSION, False),
-        (_OLD_VERSIONS[1], TEXT_EPISODE_LEAN_PROMPT_VERSION, True),
-    ],
-)
-def test_a_reading_banked_under_the_old_prompt_is_read_again(old, new, lean) -> None:
+@pytest.mark.parametrize("old", _OLD_VERSIONS)
+def test_a_reading_banked_under_the_old_prompt_is_read_again(old) -> None:
     lines = {asset: _LINES[asset] for asset in _IDS[:3]}
     group = _projections()[0].group
     store = EpisodeReadingStore(annotation_store())
@@ -292,7 +273,6 @@ def test_a_reading_banked_under_the_old_prompt_is_read_again(old, new, lean) -> 
                 full_asset_ids=group.candidate_ids,
                 what_happened="An old reading.",
                 representatives=(EpisodeRepresentative("p00", "old"),),
-                cull_decisions=(),
             ),
         )
     )
@@ -304,13 +284,12 @@ def test_a_reading_banked_under_the_old_prompt_is_read_again(old, new, lean) -> 
 
     result = CachedTextEpisodeReader(
         store=store,
-        producer=_producer(new),
+        producer=_producer(TEXT_EPISODE_PROMPT_VERSION),
         annotations=_AnnotationLines(lines),
         requester=requester,
-        lean=lean,
     ).read(_projections())
 
-    assert new not in _OLD_VERSIONS
+    assert TEXT_EPISODE_PROMPT_VERSION not in _OLD_VERSIONS
     assert len(asked) == 1 and result.episodes[0].cache_hit is False
     reading = result.episodes[0].reading
     assert reading is not None and reading.what_happened.startswith("Kit blew out")
@@ -321,10 +300,9 @@ def test_a_reading_banked_under_the_old_prompt_is_read_again(old, new, lean) -> 
 
     again = CachedTextEpisodeReader(
         store=store,
-        producer=_producer(new),
+        producer=_producer(TEXT_EPISODE_PROMPT_VERSION),
         annotations=_AnnotationLines(lines),
         requester=forbidden,
-        lean=lean,
     ).read(_projections())
     assert again.actual_calls == 0 and again.episodes[0].reading == reading
 
@@ -352,10 +330,9 @@ def test_several_episodes_are_asked_one_per_call() -> None:
 
     result = CachedTextEpisodeReader(
         store=EpisodeReadingStore(annotation_store()),
-        producer=_producer(TEXT_EPISODE_LEAN_PROMPT_VERSION),
+        producer=_producer(TEXT_EPISODE_PROMPT_VERSION),
         annotations=_AnnotationLines({"morning": "a breakfast", "evening": "a sunset"}),
         requester=requester,
-        lean=True,
     ).read(projections)
 
     assert len(asked) == 2

@@ -4,13 +4,24 @@ scheduled job may still reach the local one."""
 from pathlib import Path
 
 from immich_memories.config import Config
-from immich_memories.config.models.network import EVENT_SEARCH_HOST, GEOCODING_HOST, MAP_TILE_HOST
+from immich_memories.config.models.network import (
+    EVENT_SEARCH_HOST,
+    GEOCODING_HOST,
+    GROUND_HEIGHTS_HOST,
+    GROUND_LAND_HOST,
+    MAP_TILE_HOST,
+)
 from immich_memories.preflight import CheckResult, CheckStatus
 
 _OUTSIDE_CALLS = (
     ("geocoding", GEOCODING_HOST, "district, trip and place names in the film's language"),
-    ("map_tiles", MAP_TILE_HOST, "the trip fly-over, the static map and location cards"),
+    ("map_tiles", MAP_TILE_HOST, "the trip fly-over, the static map and the moves between places"),
     ("event_search", EVENT_SEARCH_HOST, "a race's or festival's name, and the pages it finds"),
+    (
+        "map_tiles",
+        f"{GROUND_HEIGHTS_HOST}, {GROUND_LAND_HOST}",
+        "the hills, woods and waters under a trip's maps",
+    ),
 )
 
 

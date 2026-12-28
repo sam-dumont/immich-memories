@@ -11,7 +11,7 @@ import pytest
 from PIL import Image, ImageDraw
 from staticmap import CircleMarker, StaticMap
 
-from immich_memories.titles import map_animation
+from immich_memories.titles import map_animation, map_view
 
 
 @pytest.fixture
@@ -55,7 +55,7 @@ def tile_server(monkeypatch, request, tile_requests):
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: use real HTTP and image decoding against a local deterministic tile server.
-    monkeypatch.setattr(map_animation, "_SAT_URL", url)
+    monkeypatch.setattr(map_view, "SATELLITE_URL", url)
     map_animation.tile_cache.clear()
     try:
         yield url
@@ -77,36 +77,53 @@ def test_satellite_render_allocates_no_unused_feature_surface(tile_server, monke
 
     # WHY: count real allocations; identical pixels cannot reveal this wasted surface.
     monkeypatch.setattr(Image, "new", allocate)
-    frame = map_animation._render_satellite(48.86, 2.35, 12.5, 320, 180)
+    frame = map_view.seen_from_above(48.86, 2.35, 12.5, 320, 180)
 
     assert frame.size == (320, 180)
     assert len(frame.getcolors(320 * 180)) > 1
     assert allocations == []
 
 
-@pytest.mark.parametrize(
-    "lat,lon,zoom,width,height",
-    [
-        (48.86, 2.35, 12.0, 320, 180),
-        (48.86, 2.35, 12.01, 320, 180),
-        (48.86, 2.35, 12.99, 320, 180),
-        (48.86, 2.35, 12.5, 180, 320),
-        (0.0, 179.99, 3.1, 320, 180),
-        (80.0, -179.99, 7.3, 320, 180),
-    ],
-)
-def test_map_pixels_match_the_previous_feature_path(tile_server, lat, lon, zoom, width, height):
-    level = math.ceil(zoom)
-    scale = 2 ** (level - zoom)
-    old = StaticMap(math.ceil(width * scale), math.ceil(height * scale), url_template=tile_server)
-    old.add_marker(CircleMarker((lon, lat), "#00000000", 1))
-    expected = old.render(zoom=level, center=[lon, lat])
-    expected = expected.resize((width, height), Image.Resampling.LANCZOS)
+@pytest.mark.parametrize("zoom", [12.0, 12.01, 12.5, 12.99])
+@pytest.mark.parametrize("size", [(320, 180), (180, 320)])
+def test_a_view_shows_a_place_where_it_is(tile_server, zoom, size):
+    """The left half of a tile is its reddest: its edge, by the projection the way is drawn in.
 
-    actual = map_animation._render_satellite(lat, lon, zoom, width, height)
+    A tile of the coarser pictures begins where one of the finer ones does, so it shows in both."""
+    (wide, high), side = size, 256 / 2 ** math.floor(zoom)
+    lat, lon = map_animation._to_latlon(2074.1 * side, 1409.6 * side)
+    view = np.asarray(map_view.seen_from_above(lat, lon, zoom, wide, high)).astype(int)
+    red = view[..., 0].mean(axis=0)
+    x, _ = map_animation._to_world(lat, lon)
 
-    assert actual.mode == expected.mode == "RGB"
-    assert actual.tobytes() == expected.tobytes()
+    checked = 0
+    for tile in range(math.floor(x / side) - 1, math.floor(x / side) + 3):
+        across = round((tile * side - x) * 2**zoom + wide / 2)
+        if 4 < across < wide - 4:
+            assert red[across + 2] > red[across - 3]
+            checked += 1
+    assert checked
+
+
+@pytest.mark.parametrize("tile_server", ["noise"], indirect=True)
+def test_a_slow_zoom_never_changes_its_grain_at_once(tile_server):
+    """Past a whole zoom the finer pictures come up slowly: no frame is another map."""
+    frames = [
+        np.asarray(map_view.seen_from_above(48.86, 2.35, 12 + step / 100, 320, 180)).astype(int)
+        for step in range(-6, 7)
+    ]
+    changes = [np.abs(a - b).mean() for a, b in zip(frames, frames[1:], strict=False)]
+
+    # The step over the whole zoom is a step like the ones beside it.
+    assert max(changes) < 2 * np.median(changes)
+
+
+@pytest.mark.parametrize("place", [(0.0, 179.99, 3.1), (80.0, -179.99, 7.3), (48.86, 2.35, 0.2)])
+def test_a_view_at_the_edge_of_the_world_is_still_a_picture(tile_server, place):
+    view = map_view.seen_from_above(*place, 320, 180)
+
+    assert view.size == (320, 180) and view.mode == "RGB"
+    assert len(view.getcolors(320 * 180)) > 1
 
 
 def test_real_features_are_still_drawn_when_requested(tile_server):
@@ -128,11 +145,11 @@ def test_warm_satellite_frame_reuses_decoded_tiles(tile_server, monkeypatch):
 
     # WHY: count real image decodes; pixel comparisons cannot detect repeated work.
     monkeypatch.setattr(Image, "open", decode)
-    first = map_animation._render_satellite(48.86, 2.35, 12.5, 320, 180)
+    first = map_view.seen_from_above(48.86, 2.35, 12.5, 320, 180)
     assert decodes
     decodes.clear()
 
-    second = map_animation._render_satellite(48.86, 2.35, 12.5, 320, 180)
+    second = map_view.seen_from_above(48.86, 2.35, 12.5, 320, 180)
 
     assert first.tobytes() == second.tobytes()
     assert decodes == []
@@ -140,9 +157,11 @@ def test_warm_satellite_frame_reuses_decoded_tiles(tile_server, monkeypatch):
 
 @pytest.mark.parametrize("tile_server", ["JPEG", "transparent"], indirect=True)
 def test_cached_jpeg_and_alpha_tiles_match_upstream_pixels(tile_server):
-    expected = StaticMap(320, 180, url_template=tile_server).render(zoom=12, center=[2.35, 48.86])
+    # A place on a whole pixel: the view is moved by no part of one.
+    lat, lon = map_animation._to_latlon(531_000 / 2**12, 360_900 / 2**12)
+    expected = StaticMap(320, 180, url_template=tile_server).render(zoom=12, center=[lon, lat])
     for _ in range(2):
-        actual = map_animation._render_satellite(48.86, 2.35, 12.0, 320, 180)
+        actual = map_view.seen_from_above(lat, lon, 12.0, 320, 180)
         assert actual.tobytes() == expected.tobytes()
 
 
@@ -193,8 +212,12 @@ def test_permanent_tile_failure_stops_after_three_attempts_without_urls(tile_ser
 def test_frame_uses_resident_tiles_before_eviction(tile_server, tmp_path, monkeypatch):
     from immich_memories.processing import memory_budget
 
-    # WHY: the cgroup fixture leaves room for half of this view's six tiles.
-    (tmp_path / "memory.max").write_text(str(3 * 256 * 256 * 3 * 32))
+    # A view at a whole level is drawn from that level alone.
+    tiles = set(map_view.tiles_of_view(48.86, 2.35, 12.0, 320, 180))
+    needed = sum("/12/" in url for url in tiles)
+    room = needed // 2
+    # WHY: the cgroup fixture leaves room for half of this view's tiles.
+    (tmp_path / "memory.max").write_text(str(room * 256 * 256 * 3 * 32))
     monkeypatch.setattr(memory_budget, "_CGROUP", tmp_path)
     map_animation.tile_cache.clear()
     decodes = []
@@ -206,13 +229,13 @@ def test_frame_uses_resident_tiles_before_eviction(tile_server, tmp_path, monkey
 
     # WHY: observe real decode work under eviction, while keeping actual pixels and HTTP.
     monkeypatch.setattr(Image, "open", decode)
-    first = map_animation._render_satellite(48.86, 2.35, 12.5, 320, 180)
-    assert len(decodes) == 6
+    first = map_view.seen_from_above(48.86, 2.35, 12.0, 320, 180)
+    assert len(decodes) == needed >= 4
     decodes.clear()
-    second = map_animation._render_satellite(48.86, 2.35, 12.5, 320, 180)
+    second = map_view.seen_from_above(48.86, 2.35, 12.0, 320, 180)
 
     assert second.tobytes() == first.tobytes()
-    assert len(decodes) == 3
+    assert len(decodes) == needed - room
 
 
 @pytest.mark.parametrize("failed", [False, True])
@@ -241,188 +264,8 @@ def test_card_releases_decoded_pixels_even_when_encoding_fails(
             )
     else:
         map_animation.create_map_move_video((0, 0), (1, 1), "", tmp_path / "card.mp4", 1, **kwargs)
-    assert len(map_animation.tile_cache) == 0
+    assert "tile" not in map_animation.tile_cache.content
     assert map_animation.tile_cache.decode("tile", content) is not borrowed[0]
-
-
-@pytest.mark.parametrize(
-    "tile_server,width,height,zoom,cpus,expected_workers",
-    [
-        ("JPEG", 1921, 1082, 12.5, 2, 2),
-        ("transparent", 1081, 1922, 12.99, 2, 2),
-        ("PNG", 1921, 1082, 12.01, 2, 2),
-        ("noise", 1921, 1081, 12.37, 3, 1),
-        ("noise", 1920, 1080, 12.37, 3, 2),
-    ],
-    indirect=["tile_server"],
-)
-def test_large_map_resize_uses_available_workers_without_changing_pixels(
-    tile_server, tmp_path, monkeypatch, width, height, zoom, cpus, expected_workers
-):
-    from immich_memories.processing import memory_budget as budgets
-
-    (tmp_path / "cpu.max").write_text(f"{cpus * 100000} 100000")
-    (tmp_path / "memory.max").write_text(str(4 * 2**30))
-    # WHY: read real cgroup files with a controlled CPU and memory limit.
-    monkeypatch.setattr(budgets, "_CGROUP", tmp_path)
-    budget = budgets.memory_budget()
-    if budgets.available_cpus() < 2 or budget is None or budget.size < 4 * 2**30:
-        pytest.skip("Parallel resizing requires two CPUs and 4 GiB of physical RAM")
-    scale = 2 ** (math.ceil(zoom) - zoom)
-    renderer = StaticMap(
-        math.ceil(width * scale), math.ceil(height * scale), url_template=tile_server
-    )
-    expected = renderer.render(zoom=13, center=[2.35, 48.86]).resize(
-        (width, height), Image.Resampling.LANCZOS
-    )
-    strips = []
-    resize = Image.Image.resize
-
-    def observe(image, size, *args, **kwargs):
-        # A strip resizes twice (one pass each); count the call that yields its final rows.
-        if size == (width, height // expected_workers):
-            strips.append(size)
-        return resize(image, size, *args, **kwargs)
-
-    # WHY: observe real resampling; equal pixels alone cannot reveal parallel work. Count the
-    # strips, not the threads: a pool may hand both strips to one thread when the first is done
-    # before the second thread starts, as it did on a loaded macOS runner.
-    monkeypatch.setattr(Image.Image, "resize", observe)
-    actual = map_animation._render_satellite(48.86, 2.35, zoom, width, height)
-
-    assert actual.tobytes() == expected.tobytes()
-    assert len(strips) == expected_workers
-
-
-@pytest.mark.parametrize(
-    "limit,width,height,cpus",
-    [(3 * 2**30, 1921, 1081, 2), (4 * 2**30, 320, 180, 2), (4 * 2**30, 1921, 1081, 1)],
-    ids=["low-memory", "small-frame", "one-cpu"],
-)
-def test_bounded_map_keeps_a_single_full_frame_resize(
-    tile_server, tmp_path, monkeypatch, limit, width, height, cpus
-):
-    from immich_memories.processing import memory_budget as budgets
-
-    (tmp_path / "cpu.max").write_text(f"{cpus * 100000} 100000")
-    (tmp_path / "memory.max").write_text(str(limit))
-    # WHY: read an actual cgroup fixture without replacing memory/CPU detection.
-    monkeypatch.setattr(budgets, "_CGROUP", tmp_path)
-    if cpus > 1 and budgets.available_cpus() < 2:
-        pytest.skip("The regression requires at least two available CPUs")
-    calls = []
-    resize = Image.Image.resize
-
-    def observe(image, size, *args, **kwargs):
-        calls.append((threading.get_ident(), size, kwargs.get("box")))
-        return resize(image, size, *args, **kwargs)
-
-    # WHY: count actual resampling allocations, which pixel equality cannot reveal.
-    monkeypatch.setattr(Image.Image, "resize", observe)
-    frame = map_animation._render_satellite(48.86, 2.35, 12.5, width, height)
-
-    assert frame.size == (width, height)
-    assert calls == [(threading.get_ident(), (width, height), None)]
-
-
-@pytest.mark.integration
-def test_parallel_map_card_preserves_every_encoded_frame_and_audio(
-    tile_server, tmp_path, monkeypatch
-):
-    import json
-    import shutil
-    import subprocess
-
-    from immich_memories.processing import memory_budget as budgets
-    from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
-
-    if shutil.which("ffmpeg") is None:
-        pytest.skip("FFmpeg is unavailable")
-    (tmp_path / "memory.max").write_text(str(4 * 2**30))
-    (tmp_path / "cpu.max").write_text("200000 100000")
-    # WHY: exercise real resource-file reads at controlled container limits.
-    monkeypatch.setattr(budgets, "_CGROUP", tmp_path)
-    budget = budgets.memory_budget()
-    if budgets.available_cpus() < 2 or budget is None or budget.size < 4 * 2**30:
-        pytest.skip("Parallel resizing requires two CPUs and 4 GiB of physical RAM")
-    plan = EncodingPlan(
-        OutputCodec.H264,
-        "libx264",
-        ("-preset", "ultrafast", "-crf", "18", "-threads", "1"),
-        HdrTransfer.NONE,
-        False,
-        "yuv420p",
-        "mp4",
-    )
-    strips = []
-    resize = Image.Image.resize
-
-    def observe(image, *args, **kwargs):
-        if kwargs.get("box") is not None:
-            strips.append(kwargs["box"])
-        return resize(image, *args, **kwargs)
-
-    # WHY: confirm the real encoded card actually exercised the parallel path.
-    monkeypatch.setattr(Image.Image, "resize", observe)
-    hashes = []
-    for cpus in [1, 2]:
-        (tmp_path / "cpu.max").write_text(f"{cpus * 100000} 100000")
-        output = map_animation.create_map_move_video(
-            (48.86, 2.35),
-            (38.72, -9.14),
-            "A journey",
-            tmp_path / f"{cpus}.mp4",
-            3.0,
-            1920,
-            1080,
-            4.0,
-            encoding_plan=plan,
-        )
-        streams = json.loads(
-            subprocess.check_output(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-count_frames",
-                    "-show_streams",
-                    "-of",
-                    "json",
-                    str(output),
-                ],
-                timeout=30,
-            )
-        )["streams"]
-        video = next(s for s in streams if s["codec_type"] == "video")
-        audio = next(s for s in streams if s["codec_type"] == "audio")
-        assert (video["width"], video["height"], video["nb_read_frames"]) == (1920, 1080, "12")
-        assert float(video["duration"]) == pytest.approx(3.0)
-        assert (audio["sample_rate"], audio["channels"]) == ("48000", 2)
-        hashes.append(
-            [
-                subprocess.check_output(
-                    [
-                        "ffmpeg",
-                        "-v",
-                        "error",
-                        "-xerror",
-                        "-i",
-                        str(output),
-                        "-map",
-                        stream,
-                        "-f",
-                        "hash",
-                        "-hash",
-                        "sha256",
-                        "-",
-                    ],
-                    timeout=30,
-                )
-                for stream in ["0:v:0", "0:a:0"]
-            ]
-        )
-    assert strips
-    assert hashes[0] == hashes[1]
 
 
 @pytest.mark.parametrize(
@@ -440,7 +283,7 @@ def test_only_a_see_through_tile_is_pasted_through_a_mask(tile_server, monkeypat
 
     # WHY: count real masked pastes; the pixels match either way, only the cost differs.
     monkeypatch.setattr(Image.Image, "paste", paste)
-    map_animation._render_satellite(48.86, 2.35, 12.0, 320, 180)
+    map_view.seen_from_above(48.86, 2.35, 12.0, 320, 180)
 
     assert masks and set(masks) == {masked}
 
@@ -530,7 +373,7 @@ def keepalive_tile_server(monkeypatch):
     thread.start()
     url = f"http://127.0.0.1:{server.server_port}/{{z}}/{{y}}/{{x}}"
     # WHY: real HTTP against a local host, so the connections a card opens can be counted.
-    monkeypatch.setattr(map_animation, "_SAT_URL", url)
+    monkeypatch.setattr(map_view, "SATELLITE_URL", url)
     map_animation.tile_cache.clear()
     try:
         yield url, stats
@@ -591,25 +434,3 @@ def test_card_frames_are_the_pixels_of_the_upstream_tile_client(
     )
 
     assert cfg_frames and cfg_frames == frames
-
-
-@pytest.mark.parametrize(
-    "source,target",
-    [((1089, 1936), (1081, 1922)), ((1936, 1090), (1922, 1082)), ((400, 2000), (300, 1000))],
-    ids=["portrait-horizontal-first", "landscape-horizontal-first", "tall-vertical-first"],
-)
-@pytest.mark.parametrize("mode", ["RGB", "RGBA"])
-def test_lanczos_strips_match_the_whole_frame_resize(source, target, mode):
-    """Pillow 13 picks a pass order per call; strips must still equal the whole-frame pixels."""
-    from immich_memories.titles.strip_resize import lanczos_strip
-
-    rng = np.random.default_rng(7)
-    noise = rng.integers(0, 256, (source[1], source[0], len(mode)), dtype=np.uint8)
-    image = Image.fromarray(noise)
-    width, height = target
-    whole = np.asarray(image.resize(target, Image.Resampling.LANCZOS))
-    halves = [
-        lanczos_strip(image, width, height, top, top + height // 2) for top in (0, height // 2)
-    ]
-
-    assert np.array_equal(np.concatenate([np.asarray(h) for h in halves]), whole)

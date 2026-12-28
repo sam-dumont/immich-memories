@@ -9,8 +9,10 @@ from immich_memories.config.models.llm import DEFAULT_LOCAL_MODEL
 from immich_memories.laya_checkpoints import LAYA_ONNX_NAME
 from immich_memories.local_inference import local_reader_paths
 from immich_memories.music_library import music_v5_dir
+from immich_memories.photos.body_model import body_model_path
 from immich_memories.pinned_download import MAX_MODEL_BYTES
 from immich_memories.pinned_models import (
+    BODY_OUTLINES,
     ENCODER,
     LAYA_AUDIENCE,
     LAYA_AUDIENCE_ONNX,
@@ -37,6 +39,8 @@ class ModelAcquisition:
     unpack: bool = False
     # A second URL for the same bytes, asked only when `url` is busy or unreachable.
     mirror: str | None = None
+    # A film can be made without it: an install is ready, and a fetch goes well, with or without.
+    optional: bool = False
 
 
 def acquisition_plan(
@@ -93,6 +97,7 @@ def acquisition_plan(
                 unpack=True,
             )
         )
+    plan.extend(_for_effects(config))
     if laya or config.editorial.laya_audience:
         pin = (
             LAYA_AUDIENCE_ONNX
@@ -126,3 +131,18 @@ def acquisition_plan(
             )
         )
     return plan
+
+
+def _for_effects(config: Config) -> list[ModelAcquisition]:
+    if not config.effects.enabled:
+        return []
+    return [
+        ModelAcquisition(
+            BODY_OUTLINES,
+            body_model_path(config.triage.encoder_path),
+            BODY_OUTLINES.url,
+            "38 MB",
+            cli_label="outlines (optional)",
+            optional=True,
+        )
+    ]

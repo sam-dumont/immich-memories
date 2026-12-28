@@ -40,6 +40,7 @@ if TYPE_CHECKING:
         VideoTimeline,
     )
     from immich_memories.audio.score_shape import FilmShape
+    from immich_memories.audio.song_loop import LoopedSong
     from immich_memories.config.loader import Config
     from immich_memories.processing.timeline_preview import PlannedLayout
 
@@ -71,6 +72,8 @@ class MusicSelection:
     stems: MusicStems | None = None
     # Whether the film's cuts follow the track's beat.
     cuts_follow: bool = True
+    # The song as it was looped for the film, with its beats; None when it plays as it is.
+    looped: LoopedSong | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -348,10 +351,11 @@ def _resolve_bundled_music(
     )
     if track is None:
         return MusicSelection(None, _music_outcome(warning, f"music_none_{folder}"))
+    looped = None
     if video_duration is not None:
-        track = _covering(track, video_duration, run_output_dir)
-    mastered = _master(track, run_output_dir)
-    return MusicSelection(mastered, _music_outcome(warning, f"music_used_{folder}"))
+        looped = _covering(track, video_duration, run_output_dir)
+    mastered = _master(looped.path if looped else track, run_output_dir)
+    return MusicSelection(mastered, _music_outcome(warning, f"music_used_{folder}"), looped=looped)
 
 
 def _music_outcome(warning: str | None, outcome: str) -> str | None:
@@ -370,8 +374,8 @@ def _music_seconds(video_duration: float) -> float:
     return video_duration + MUSIC_TAIL_SECONDS
 
 
-def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
-    """The track, looped onto itself past the film's end when the film outlasts it.
+def _covering(track: Path, video_duration: float, run_output_dir: Path) -> LoopedSong | None:
+    """The track, looped onto itself past the film's end; None when it lasts the film.
 
     Past it, so the loop's own closing fade doesn't add to the one the mix gives the film.
     A track lasts until its outro: one that fades out before the film does is looped too,
@@ -386,11 +390,11 @@ def _covering(track: Path, video_duration: float, run_output_dir: Path) -> Path:
     run_output_dir.mkdir(parents=True, exist_ok=True)
     try:
         if plays_for(track) >= needed:
-            return track
+            return None
         return loop_track(track, needed, run_output_dir / f"looped_{track.stem}.wav")
     except (subprocess.SubprocessError, OSError, ValueError):
         logger.warning("The library track could not be looped onto itself; the mixer crossfades it")
-        return track
+        return None
 
 
 def music_evidence(

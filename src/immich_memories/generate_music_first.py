@@ -97,7 +97,10 @@ def make_film_music(
     )
     if selection.path is None or not selection.cuts_follow:
         return FilmMusic(selection)
-    beats, period = music_beats(selection.path)
+    if (song := selection.looped) and song.beats:
+        beats, period = song.beats, song.period
+    else:
+        beats, period = music_beats(selection.path)
     if beats:
         logger.info("Music beat: %.0f BPM, %d beats to cut on", 60 / period, len(beats))
     # The mix starts the song with the film, so the map's seconds are the film's.

@@ -100,8 +100,7 @@ def test_scope_changes_selectable_members_without_changing_the_full_moment_card(
             "what_happened": "The owner runs a road race while a friend cheers.",
             "representatives": [
               {"asset": 3, "reason": "Shows the owner actually running."}
-            ],
-            "cull": []
+            ]
           }]
         }"""
 
@@ -207,8 +206,7 @@ def test_card_rolls_up_typed_heads_and_unique_stitching_bursts(tmp_path: Path) -
           "episodes": [{
             "episode": 1,
             "what_happened": "The owner runs while a friend waits at the finish.",
-            "representatives": [{"asset": 1, "reason": "Shows the race action."}],
-            "cull": []
+            "representatives": [{"asset": 1, "reason": "Shows the race action."}]
           }]
         }"""
         ),

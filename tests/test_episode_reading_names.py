@@ -99,7 +99,6 @@ def test_a_reading_banked_under_the_previous_prompt_is_read_again(tmp_path: Path
                 full_asset_ids=("a1",),
                 what_happened="The festival on the banner.",
                 representatives=(EpisodeRepresentative("a1", "the stage"),),
-                cull_decisions=(),
             ),
         )
     )
@@ -153,7 +152,6 @@ def test_the_reader_shows_the_album_that_holds_the_episode(tmp_path: Path) -> No
                         "episode": 1,
                         "what_happened": "An afternoon at a festival.",
                         "representatives": [{"asset": 1, "reason": "the stage"}],
-                        "cull": [],
                     }
                 ],
             }

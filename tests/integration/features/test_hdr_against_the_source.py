@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -21,21 +21,25 @@ from PIL import Image
 
 from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
 from tests.e2e.fake_library import CARRIERS
-from tests.features.cli_harness import OutboundTrap, film_facts
+from tests.features.cli_harness import OutboundTrap, UserHome, film_facts
 from tests.integration.features.cuts import story_of
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     HLG,
     PQ,
+    STANDARD,
+    Colour,
     assert_hdr,
     assert_standard,
     film_format,
     flat_hlg_video,
+    flat_pq_video,
     frame_at,
     light_of,
 )
 from tests.integration.features.library import one_day, own_immich, render, the_day_only
 from tests.integration.features.real_editor import home_on
+from tests.iphone_photo import HEADROOM, iphone_photo
 from tests.ultra_hdr_photo import with_an_index, with_one_gain
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
@@ -47,6 +51,11 @@ _DAISIES = Path(__file__).parents[2] / "fixtures/hdr_samples/ultrahdr_colorful_d
 _CHART = Path(__file__).parents[2] / "fixtures/hdr_samples/gain_mapped-test_chart-gray_51.jpg"
 _GREYS = np.array([255, 204, 153, 102, 51]) / 255
 _GAINS = np.array([0, 51, 102, 153, 204, 255]) / 255
+
+# An iPhone photo's four patches in Display P3, and how much of its headroom each gets, of 255.
+_IPHONE = [((255, 255, 255), 255), ((128, 128, 128), 128), ((40, 40, 40), 0), ((200, 90, 40), 90)]
+# Greys of 1000, 203 and 20 nits, and a red of 57 at most, in the codes of an HDR10 video.
+_HDR10 = ((723, 512, 512), (573, 512, 512), (377, 512, 512), (405, 463, 551))
 
 
 @contextmanager
@@ -60,16 +69,15 @@ def _serving(root: Path, library: FakeImmichServer, day: str, file: Path) -> Ite
 def _lumas(root: Path, server: FakeImmichServer, day: str, env: dict[str, str]) -> tuple:
     """The finished film of a day, and the luma left and right in the middle of its picture."""
     home = home_on(root / "home", server, env)
-    made = render(home, *one_day(day, "--no-music"))
-    [shot] = story_of(home, made.run_id)
-    luma = frame_at(made.film, shot.middle)[..., 0]
+    film, second = _one_picture(home, day)
+    luma = frame_at(film, second)[..., 0]
     rows, columns = luma.shape
     middle = luma[rows * 2 // 5 : rows * 3 // 5]
     left = middle[:, columns * 3 // 10 : columns * 4 // 10]
     right = middle[:, columns * 6 // 10 : columns * 7 // 10]
     seen = (round(float(np.median(left))), round(float(np.median(right))))
-    print(day, made.film.name, film_format(made.film), seen)
-    return made.film, *seen
+    print(day, film.name, film_format(film), seen)
+    return film, *seen
 
 
 @pytest.mark.feature("hdr.effects")
@@ -174,6 +182,126 @@ def test_an_ultra_hdr_photo_in_wide_colour_keeps_its_colours(
     kept = np.hypot(wide[..., 1] - 512, wide[..., 2] - 512)[strongest] / strength[strongest]
     # Taken for sRGB, the strongest colours lose more than a tenth.
     assert np.median(kept) == pytest.approx(1, abs=0.03)
+
+
+@pytest.mark.feature("hdr.effects")
+@pytest.mark.parametrize("transfer", [PQ, HLG, STANDARD])
+def test_an_iphone_photo_has_the_light_and_the_colours_its_file_asks_for(
+    transfer: str, tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    """A HEIC with Apple's own gain map. A standard film shows the picture without it."""
+    picture, gain_map = Image.new("RGB", (1216, 896)), Image.new("L", (304, 224))
+    for number, (colour, gain) in enumerate(_IPHONE):
+        left, top = number % 2, number // 2
+        picture.paste(colour, (608 * left, 448 * top, 608 * left + 608, 448 * top + 448))
+        gain_map.paste(gain, (152 * left, 112 * top, 152 * left + 152, 112 * top + 112))
+    photo = iphone_photo(tmp_path / "photo.heic", picture, gain_map)
+
+    if transfer == STANDARD:
+        with _serving(tmp_path, fake_immich, _PHOTO_DAY, photo) as server:
+            home = home_on(tmp_path / "home", server, outbound_trap.env())
+            film, middle = _one_picture(home, _PHOTO_DAY)
+        assert_standard(film)
+    else:
+        film, middle = _film_of(photo, transfer, tmp_path, fake_immich, outbound_trap)
+
+    wanted = [_iphone_codes(colour, gain, transfer) for colour, gain in _IPHONE]
+    _assert_patches(film, middle, wanted, within=12 if transfer == STANDARD else 6)
+
+
+@pytest.mark.feature("hdr.effects")
+def test_an_hdr10_video_keeps_its_codes_in_an_hdr_film(
+    tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    video = tmp_path / "hdr10.mp4"
+    flat_pq_video(video, _HDR10)
+
+    with _serving(tmp_path, fake_immich, _VIDEO_DAY, video) as server:
+        home = home_on(tmp_path / "home", server, outbound_trap.env() | HDR_OUTPUT)
+        film, middle = _one_picture(home, _VIDEO_DAY)
+
+    assert_hdr(film, PQ)
+    _assert_patches(film, middle, _HDR10, within=4)
+
+
+@pytest.mark.feature("hdr.effects")
+def test_an_hdr10_video_has_its_light_and_colours_in_a_standard_film(
+    tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    """PQ says how many nits it means. BT.2390 leaves the dark grey and the red alone, puts 1000
+    nits where 203 would be white, and 203 at 851 of 1024 on sRGB's curve."""
+    video = tmp_path / "hdr10.mp4"
+    flat_pq_video(video, _HDR10)
+
+    with _serving(tmp_path, fake_immich, _VIDEO_DAY, video) as server:
+        home = home_on(tmp_path / "home", server, outbound_trap.env())
+        film, middle = _one_picture(home, _VIDEO_DAY)
+
+    assert_standard(film)
+    wanted = ((940, 512, 512), (851, 512, 512), (368, 512, 512), (416, 409, 659))
+    # The app's curve stays within 4 of the 219 steps of BT.2390's, which are 16 of these codes.
+    _assert_patches(film, middle, wanted, within=16)
+
+
+def _one_picture(home: UserHome, day: str) -> tuple[Path, float]:
+    """The finished film of a day, and the second in the middle of its picture."""
+    made = render(home, *one_day(day, "--no-music"))
+    [shot] = story_of(home, made.run_id)
+    return made.film, shot.middle
+
+
+def _assert_patches(film: Path, second: float, wanted: Sequence[Colour], *, within: int) -> None:
+    """The four colours round the middle of a frame, two above and two below, are these."""
+    frame = frame_at(film, second)
+    rows, columns = (size * 2 // 5 for size in frame.shape[:2])
+    seen = [
+        tuple(round(float(np.median(frame[y - 2 : y + 3, x - 2 : x + 3, n]))) for n in range(3))
+        for y in (rows, -rows)
+        for x in (columns, -columns)
+    ]
+    print(film_format(film)["color_transfer"], "seen", seen, "wanted", list(wanted))
+    assert np.abs(np.subtract(seen, wanted)).max() <= within, (seen, wanted)
+
+
+def _iphone_codes(colour: Colour, gain: int, transfer: str) -> Colour:
+    """What a patch of an iPhone photo is in a film, by Apple's formula: its light times one more
+    than the headroom's rest, as far as the gain goes, both on sRGB's curve.
+    https://developer.apple.com/documentation/appkit/applying-apple-hdr-effect-to-your-photos"""
+
+    def linear(codes: Sequence[int]) -> np.ndarray:
+        code = np.array(codes) / 255
+        return np.where(code <= 0.04045, code / 12.92, ((code + 0.055) / 1.055) ** 2.4)
+
+    # From Display P3 to BT.709, and from there to BT.2020 (BT.2087).
+    light = [[1.2249, -0.2249, 0], [-0.0420, 1.0420, 0], [-0.0197, -0.0786, 1.0983]] @ linear(
+        colour
+    )
+    red, blue = 0.2126, 0.0722
+    if transfer == STANDARD:
+        rgb = np.where(light <= 0.0031308, 12.92 * light, 1.055 * light ** (1 / 2.4) - 0.055)
+    else:
+        red, blue = 0.2627, 0.0593
+        wide = [[0.6274, 0.3293, 0.0433], [0.0691, 0.9195, 0.0114], [0.0164, 0.0880, 0.8956]]
+        light = wide @ light * (1 + (HEADROOM - 1) * float(linear([gain])[0])) * 203
+        rgb = _pq(light) if transfer == PQ else _hlg(light)
+    luma = red * rgb[0] + (1 - red - blue) * rgb[1] + blue * rgb[2]
+    differences = (rgb[2] - luma) / (1 - blue) / 2, (rgb[0] - luma) / (1 - red) / 2
+    return (round(64 + 876 * luma), *(round(512 + 896 * one) for one in differences))
+
+
+def _pq(nits: np.ndarray) -> np.ndarray:
+    """BT.2100's PQ signal for this light."""
+    power = (nits / 10_000) ** (2610 / 16384)
+    return ((3424 / 4096 + 2413 / 128 * power) / (1 + 2392 / 128 * power)) ** (2523 / 32)
+
+
+def _hlg(nits: np.ndarray) -> np.ndarray:
+    """BT.2100's HLG signal that a screen of 1000 nits shows as this light. Lighter than that it
+    goes over 1, for a screen that can show more."""
+    shown = nits / 1000
+    scene = shown * (shown @ [0.2627, 0.6780, 0.0593]) ** (1 / 1.2 - 1)
+    curve = 0.17883277 * np.log(np.maximum(12 * scene - 0.28466892, 1e-9)) + 0.55991073
+    return np.where(scene <= 1 / 12, np.sqrt(3 * scene), curve)
 
 
 def _film_of(

@@ -152,12 +152,6 @@ def test_text_editorial_planner_runs_the_real_banked_lane_with_full_context(
                         "episode": 1,
                         "what_happened": "Family celebrates after a race finish.",
                         "representatives": [{"asset": 1, "reason": "Shows the family occasion."}],
-                        # The model is allowed to be wrong about a favourite;
-                        # the production law, not this fixture, must save it.
-                        "cull": [
-                            {"asset": 2, "bucket": "failed"},
-                            {"asset": 3, "bucket": "notes"},
-                        ],
                     }
                 ],
             }
@@ -200,31 +194,24 @@ def test_text_editorial_planner_runs_the_real_banked_lane_with_full_context(
     assert cold.episodes.request_trace.actual_calls == 1
     assert warm.episodes.request_trace.actual_calls == 0
     assert warm.episodes.request_trace.cache_hit is True
-    assert cold.cull.rejected[0].asset_id == "demanded-junk"
-    assert cold.cull.survivors[0].asset_id == "context-frame"
-    assert [candidate.asset_id for candidate in cold.scoped_survivors] == ["demanded-favourite"]
+    assert [candidate.asset_id for candidate in cold.scoped_candidates] == [
+        "demanded-favourite",
+        "demanded-junk",
+    ]
     assert len(cold.cards) == 1
     assert cold.cards[0].full_asset_ids == (
         "context-frame",
         "demanded-favourite",
         "demanded-junk",
     )
-    assert cold.cards[0].selectable_asset_ids == ("demanded-favourite",)
-    assert len(cold.cards[0].text) <= 700
-    assert cold.cards[0].text == warm.cards[0].text
-    assert backend.traces == [first_trace, second_trace]
-    assert [item.name for item in first_trace.editorial_passes] == [
-        "source-eligibility",
-        "pass-1-cull",
-    ]
-    assert first_trace.editorial_passes[-1].provenance.cache_hit is False
-    assert second_trace.editorial_passes[-1].provenance.cache_hit is True
-    assert first_trace.editorial_passes[-1].provenance.input_ids == (
-        "context-frame",
+    assert cold.cards[0].selectable_asset_ids == (
         "demanded-favourite",
         "demanded-junk",
     )
-    assert first_trace.editorial_passes[-1].request_traces == (cold.episodes.request_trace,)
+    assert len(cold.cards[0].text) <= 700
+    assert cold.cards[0].text == warm.cards[0].text
+    assert backend.traces == [first_trace, second_trace]
+    assert [item.name for item in first_trace.editorial_passes] == ["source-eligibility"]
     assert [request.provenance.pass_name for request in first_trace.requests] == [
         "episode-reading-text",
     ]

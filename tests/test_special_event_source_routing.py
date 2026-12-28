@@ -207,7 +207,6 @@ def test_production_wall_receives_only_selected_event_even_if_port_returns_whole
                 "episode": 1,
                 "what_happened": "People share an occasion.",
                 "representatives": [{"asset": 1, "reason": "The occasion."}],
-                "cull": [],
             }
         ],
     }

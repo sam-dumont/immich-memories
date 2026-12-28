@@ -57,6 +57,7 @@ def _film(
     *,
     tier,
     descriptions=None,
+    activities=None,
     playback=None,
     playback_content=None,
     frame_reader=None,
@@ -74,7 +75,7 @@ def _film(
     os.environ["IMMICH_MEMORIES_DATABASE_URL"] = f"sqlite:///{(directory / 'store.db').resolve()}"
     # WHY: local model providers are external boundaries. Keep acquisition, SQLite,
     # annotation reading and the complete production selector real.
-    providers = successful_ports(calls)
+    providers = successful_ports(calls, activities)
     if motion_reader is not None:
         providers = replace(providers, motion=motion_reader)
     if frame_reader is not None:

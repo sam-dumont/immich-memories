@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from immich_memories.audio.audio_hops import HOP, HOPS_PER_SECOND, RATE
-from immich_memories.audio.steady_beat import beat_grid_of
+from immich_memories.audio.steady_beat import BeatGrid, beat_grid_of
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +77,11 @@ def beats_in(mono: np.ndarray) -> tuple[tuple[float, ...], float]:
     """``music_beats`` on decoded mono samples at 48 kHz."""
     if mono.size < 8 * RATE or not mono.any():
         return (), 0.0
-    grid = beat_grid_of(mono, attack_envelope(mono))
+    return beats_on(beat_grid_of(mono, attack_envelope(mono)), mono)
+
+
+def beats_on(grid: BeatGrid, mono: np.ndarray) -> tuple[tuple[float, ...], float]:
+    """Seconds of the beats a song plays clearly on its ``grid``, and the beat's length."""
     # Silence before and after the song holds no beat.
     level = np.abs(mono[: mono.size // HOP * HOP]).reshape(-1, HOP).max(axis=1)
     heard = np.flatnonzero(level > 0.01 * level.max())

@@ -141,11 +141,16 @@ def test_an_arrow_means_to_and_stays_on_its_line():
 def test_a_trips_map_title_breaks_between_its_parts():
     from PIL import Image, ImageDraw
 
+    from immich_memories.titles.map_animation import _map_font
     from immich_memories.titles.map_renderer import fit_title_lines
 
     draw = ImageDraw.Draw(Image.new("RGB", (8, 8)))
     lines, _font_used = fit_title_lines(
-        "CRÈTE, GRÈCE · DEUX SEMAINES, ÉTÉ 2025", draw, base_size=97, bold=True, max_width=1689
+        "CRÈTE, GRÈCE · DEUX SEMAINES, ÉTÉ 2025",
+        draw,
+        base_size=97,
+        font_of=_map_font,
+        max_width=1689,
     )
 
     assert lines == ["CRÈTE, GRÈCE", "DEUX SEMAINES, ÉTÉ 2025"]
@@ -196,6 +201,7 @@ def test_a_portrait_title_keeps_its_text_as_large_as_an_allowed_break_lets_it(ti
         height=1920,
         hdr=False,
         text_color="#FFFFFF",
+        rim_color=None,
         use_sdf_text=False,
         enable_shadow=False,
         shadow_opacity=0.0,

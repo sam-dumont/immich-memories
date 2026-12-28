@@ -15,7 +15,9 @@ from immich_memories.analysis.structure.group_material import GroupMaterial
 from immich_memories.processing.join_policy import ShotFacts, overlap_seconds, smart_join
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.clips.walk_readings import WalkReadings
     from immich_memories.analysis.dynamic.looks import ShotLook
+    from immich_memories.analysis.dynamic.walk_finder import MovingVideo
 
 __all__ = ["CutShot", "SettledCut", "join_overlaps", "longest_photo", "read_only"]
 
@@ -61,10 +63,19 @@ class CutShot:
     overlap_after: float = 0.0
     # When it was taken, on its own clock; None when nobody knows.
     taken_at: datetime | None = None
+    # Latitude and longitude; None when nobody knows.
+    place: tuple[float, float] | None = None
     # The month, year or place card the film shows right before it, by the card's own id.
     card: str | None = None
     # Everything selection wrote about it, read-only.
     facts: Mapping[str, Any] = field(default_factory=lambda: MappingProxyType({}))
+    # When it was really taken, for a shot that plays among those of another day.
+    moved_from: datetime | None = None
+
+    @property
+    def own_date(self) -> datetime | None:
+        """When it was taken, wherever the film shows it."""
+        return self.moved_from or self.taken_at
 
 
 def _unseen(_asset_id: str) -> None:
@@ -94,6 +105,10 @@ class SettledCut:
     material: GroupMaterial = GroupMaterial()
     # What a shot looks like, read when a maker asks; None when nobody can say.
     look: Callable[[str], ShotLook | None] = field(default=_unseen, compare=False)
+    # The video a shot plays, and who is on it; None for a photo and for a Live Photo.
+    video: Callable[[str], MovingVideo | None] = field(default=_unseen, compare=False)
+    # Reads who walks through a video, for a maker that asks; None where nothing can.
+    walks: WalkReadings | None = field(default=None, compare=False)
 
     def screens(self) -> list[tuple[CutShot, ...]]:
         """The shots by what is on screen: neighbours that share a slot are one screen."""

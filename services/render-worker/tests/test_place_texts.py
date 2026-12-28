@@ -101,6 +101,7 @@ def _drawn_texts(params, tmp_path):
         "captions": captions_for_timeline(captioned, place=True, locale_code=locale),
         "cards": [clip.location_name for clip in clips],
         "stops": (titles.trip_locations, titles.trip_location_names) if titles else None,
+        "still map": titles.trip_still if titles else None,
     }
 
 
@@ -141,8 +142,9 @@ def test_the_worker_neither_asks_for_the_home_country_nor_shows_it(tmp_path, geo
     assert len(asked) == in_the_plan
 
 
-def test_the_opening_map_names_the_stops_the_app_grouped(tmp_path, geocoder, monkeypatch):
-    """Three close stops become one, under a name only the geocoder's answer holds."""
+@pytest.fixture
+def close_stops(tmp_path, geocoder, monkeypatch):
+    """A trip whose first three stops are close together, with a map to open on."""
     import test_place_texts
 
     near = [(10.0, 20.0), (10.02, 20.02), (10.04, 20.04), (12.0, 22.0)]
@@ -153,15 +155,39 @@ def test_the_opening_map_names_the_stops_the_app_grouped(tmp_path, geocoder, mon
     params = _film(tmp_path, memory_type="trip")
     params.config.title_screens.enabled = True
     params.config.network.map_tiles = True
+    return params
+
+
+def test_the_opening_flight_names_the_stops_the_app_grouped(tmp_path, close_stops):
+    """Three close stops become one, under a name only the geocoder's answer holds."""
+    home = {"home_lat": 30.0, "home_lon": 40.0}
+    params = replace(close_stops, memory_preset_params=home)
 
     in_the_app = _drawn_texts(params, tmp_path)
     received, body = round_trip(params, tmp_path)
+    on_the_worker = _drawn_texts(received, tmp_path)
 
-    assert _drawn_texts(received, tmp_path)["stops"] == in_the_app["stops"]
+    assert on_the_worker["stops"] == in_the_app["stops"]
+    assert on_the_worker["still map"] is in_the_app["still map"] is None
     assert [stop["name"] for stop in body["places"]["trip_stops"]] == [
         "Province",
         "Fartown, Freedonia",
     ]
+
+
+def test_a_map_that_stands_still_shows_the_stops_the_app_would(tmp_path, close_stops):
+    """Without a known home, one of three close stops stands for them all, on both sides."""
+    in_the_app = _drawn_texts(close_stops, tmp_path)
+    received, _ = round_trip(close_stops, tmp_path)
+    on_the_worker = _drawn_texts(received, tmp_path)
+
+    assert on_the_worker["stops"] == in_the_app["stops"]
+    assert on_the_worker["still map"] == in_the_app["still map"]
+    _, names = on_the_worker["stops"]
+    shown = [names[stop] for stop in on_the_worker["still map"].stops]
+    assert len(shown) == 2
+    assert shown[0] in ("One, Freedonia", "Two", "Three, Freedonia")
+    assert shown[1] == "Fartown, Freedonia"
 
 
 def test_a_shared_slot_is_captioned_as_its_first_shot(tmp_path, geocoder):

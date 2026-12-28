@@ -84,7 +84,7 @@ def test_workprint_conserves_cull_survivors_behind_one_proxy_per_moment(
         output_dir=tmp_path / "workprint",
     )
 
-    assert workprint.representative_ids == ("first", "later")
+    assert [m.representative.asset_id for m in workprint.moments] == ["first", "later"]
     assert tuple(asset_id for moment in workprint.moments for asset_id in moment.candidate_ids) == (
         "first",
         "later",
@@ -119,7 +119,7 @@ def test_workprint_uses_the_visual_medoid_as_a_moments_proxy() -> None:
 
     workprint = build_structure_workprint(prepared, prepared.candidates, atlas=atlas)
 
-    assert workprint.representative_ids == ("central",)
+    assert [m.representative.asset_id for m in workprint.moments] == ["central"]
     assert workprint.moments[0].candidate_ids == ("left", "central", "right")
 
 
@@ -151,5 +151,5 @@ def test_a_viewable_favourite_overrides_the_visual_medoid() -> None:
 
     workprint = build_structure_workprint(prepared, prepared.candidates, atlas=atlas)
 
-    assert workprint.representative_ids == ("starred",)
+    assert [m.representative.asset_id for m in workprint.moments] == ["starred"]
     assert workprint.moments[0].candidate_ids == ("left", "central", "starred")

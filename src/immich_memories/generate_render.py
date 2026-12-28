@@ -23,7 +23,7 @@ from immich_memories.generate_clips import (
     keep_temp_clips,
     new_run_scratch,
 )
-from immich_memories.generate_dynamic import with_dynamic_units
+from immich_memories.generate_dynamic import where_videos_meet, with_dynamic_units
 from immich_memories.generate_lost_shots import count_lost_shots
 from immich_memories.generate_privacy import (
     anonymize_clips_for_privacy,
@@ -391,6 +391,7 @@ def render_local(
     if params.shot_layout is None:
         # Decided before preparation, which makes a still that shares a slot for its cell.
         params = replace(params, shot_layout=shot_layout(params))
+    params = where_videos_meet(params)
     try:
         with span("render.clip_extraction", items=len(params.clips)) as extraction:
             # Phase 1: Download and extract clips

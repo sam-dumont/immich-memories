@@ -372,8 +372,8 @@ AUDIO_READERS = 4
 class PlaybackIndex:
     """One playback's MP4 index, read once by byte range, and what it can answer cheaply.
 
-    The picture side comes from the index alone; the sound side fetches only the audio
-    chunks of the span asked for. Neither ever reads a picture.
+    How much the picture changes comes from the index alone. The sound and the pictures of a
+    span fetch only what that span needs.
     """
 
     def __init__(self, read: ReadRange) -> None:
@@ -440,7 +440,7 @@ class PlaybackIndex:
         _write(copy, pieces, self._reader.total)
         decoded = subprocess.run(  # noqa: S603 - fixed argv, paths are not shell-interpreted
             [
-                "ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}",
+                "ffmpeg", "-v", "error", "-ss", f"{start:.6f}", "-t", f"{end - start:.6f}",
                 "-i", str(copy), "-map", "0:a:0", "-ac", "1", "-ar", str(AUDIO_RATE),
                 "-f", "f32le", "-",
             ],
@@ -450,6 +450,42 @@ class PlaybackIndex:
         usable = len(decoded.stdout) // 4 * 4
         return np.frombuffer(decoded.stdout[:usable], dtype=np.float32) if usable else None
 
+    def pictures(
+        self, start: float, end: float, *, rate: float, width: int, workdir: Path
+    ) -> np.ndarray:
+        """The pictures from ``start`` to ``end`` as RGB, ``rate`` a second: (n, rows, columns, 3).
+
+        Each is the one on screen at its moment, so two rates agree about a second of the video.
+        They are ``width`` pixels across. Only the samples from the keyframe before the span to
+        its end are fetched. Raises ValueError when none of them decodes.
+        """
+        track = self._video
+        keys = [n for n in track.sync if track.seconds[n] <= start]
+        # B-frames are stored after the pictures that are shown later: read a little past the end.
+        wanted = {
+            n
+            for n in range(keys[-1] if keys else 0, len(track.seconds))
+            if track.seconds[n] < end + 0.3
+        }
+        if track.codec not in DESCRIBED_BY_INDEX:
+            wanted.add(0)
+        spans = _merged([(track.offsets[n], track.offsets[n] + track.sizes[n]) for n in wanted])
+        workdir.mkdir(parents=True, exist_ok=True)
+        copy = workdir / "pictures.mp4"
+        _write(
+            copy, self._pieces | {span[0]: self._fetch(span) for span in spans}, self._reader.total
+        )
+        decoded = subprocess.run(  # noqa: S603 - fixed argv, paths are not shell-interpreted
+            [
+                "ffmpeg", "-v", "error", "-ss", f"{start:.6f}", "-t", f"{end - start:.6f}",
+                "-i", str(copy), "-map", "0:v:0", "-vf", f"fps={rate}:start_time=0:round=up,scale={width}:-2",
+                "-pix_fmt", "rgb24", "-c:v", "ppm", "-f", "image2pipe", "-",
+            ],
+            capture_output=True, timeout=120, check=False,
+        )  # fmt: skip
+        copy.unlink(missing_ok=True)
+        return _colour_frames(decoded.stdout)
+
     def _fetch(self, span: tuple[int, int]) -> bytes:
         data, total = self._reader._read(span[0], span[1] - span[0])
         with self._lock:
@@ -457,6 +493,19 @@ class PlaybackIndex:
             self._reader.bytes_read += len(data)
             self._reader.requests += 1
         return data
+
+
+def _colour_frames(stream: bytes) -> np.ndarray:
+    """The frames of a row of PPM pictures, whose heads have the size FFmpeg settled on."""
+    head = stream[:32].split(b"\n", 3)
+    if len(head) < 4 or head[0] != b"P6":
+        raise ValueError("playback decoded no pictures")
+    wide, high = (int(side) for side in head[1].split())
+    before = sum(len(line) + 1 for line in head[:3])
+    each = before + wide * high * 3
+    count = len(stream) // each
+    frames = np.frombuffer(stream[: count * each], np.uint8).reshape(count, each)
+    return frames[:, before:].reshape(count, high, wide, 3)
 
 
 def _merged(spans: list[tuple[int, int]], *, gap: int = 0) -> list[tuple[int, int]]:

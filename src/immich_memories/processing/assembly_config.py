@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from immich_memories.analysis.facts.framing_target import PictureFaces
 from immich_memories.ending_timing import ENDING_SECONDS
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
-from immich_memories.processing.map_move_timing import MapMoveTiming
+from immich_memories.processing.map_move_timing import MapMoveTiming, StillMapTiming
 from immich_memories.processing.song_cues import SongCues
 
 if TYPE_CHECKING:
@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.drawn_joins import DrawnJoin
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
+    from immich_memories.processing.join_views import PicturePlace
     from immich_memories.processing.slot_timing import SlotTiming
     from immich_memories.processing.soft_look import SoftLook
     from immich_memories.processing.unit_moments import UnitMoments
@@ -128,6 +129,10 @@ class TitleScreenSettings:
     trip_locations: list[tuple[float, float]] | None = None  # (lat, lon) pairs for map pins
     # Pin labels, index-aligned with trip_locations; "" where unknown
     trip_location_names: list[str] = field(default_factory=list)
+    # When the places come on the opening map of a trip nobody said the home of.
+    trip_still: StillMapTiming | None = None
+    # Where the ground of maps is kept, None when nobody may be asked for it.
+    map_ground: Path | None = field(default=None, repr=False)
     trip_title_text: str | None = None  # e.g. "TWO WEEKS IN SPAIN, SUMMER 2025"
     show_location_cards: bool = True  # Insert location cards between clips
     home_lat: float | None = None  # Homebase latitude — fly-over departure point
@@ -263,6 +268,8 @@ class AssemblyClip:
     drawn_join: DrawnJoin | None = None
     # Photo clip flag — True when this clip was generated from a still image
     is_photo: bool = False
+    # Where a photo's picture is on its frames, for a join that uses a part of it.
+    place: PicturePlace | None = None
     # The still carried an HDR gain map (Apple HEIC, UltraHDR JPEG); a plain JPEG did not.
     gain_map_hdr: bool = False
     # When the picture was taken, RFC 3339 on its own clock: `smart` joins read it

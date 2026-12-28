@@ -11,11 +11,15 @@ map tells the viewer nothing.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+import math
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import starmap
+from operator import itemgetter
+from typing import NamedTuple
 
 from immich_memories.analysis.places.scope import place_groups, shared_place_name
+from immich_memories.analysis.places.trip_detection import haversine_km
 from immich_memories.place_names import degraded_locality_name, locality_name
 
 AddressOf = Callable[[float, float], Mapping[str, str]]
@@ -69,6 +73,33 @@ def _fallback_name(names: list[str]) -> str | None:
     if not distinct:
         return None
     return distinct[0] if len(distinct) == 1 else f"{distinct[0]} → {distinct[-1]}"
+
+
+class Stay(NamedTuple):
+    """What the film's shots say of a stop: when the trip first got there, how long it was there
+    in all, nights included, and how many shots are from it."""
+
+    since: float = math.inf
+    seconds: float = 0.0
+    shots: int = 0
+
+
+def stays(
+    stops: Sequence[tuple[float, float]], shots: Iterable[tuple[float, float, float]]
+) -> list[Stay]:
+    """How long the trip was at each of its stops, from the place and the time of every shot: it
+    stays where a shot was taken until the next one."""
+    found = [Stay()] * len(stops)
+    if not found:
+        return found
+    in_order = sorted(shots, key=itemgetter(2))
+    for (lat, lon, at), (_, _, until) in zip(
+        in_order, [*in_order[1:], *in_order[-1:]], strict=True
+    ):
+        stop = min(range(len(stops)), key=lambda one: haversine_km(lat, lon, *stops[one]))
+        stay = found[stop]
+        found[stop] = Stay(min(stay.since, at), stay.seconds + until - at, stay.shots + 1)
+    return found
 
 
 def group_trip_stops(

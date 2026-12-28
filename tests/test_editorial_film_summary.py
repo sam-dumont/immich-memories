@@ -135,7 +135,6 @@ def _reading(asset_ids, what):
         full_asset_ids=tuple(asset_ids),
         what_happened=what,
         representatives=(EpisodeRepresentative(asset_ids[0], "the moment"),),
-        cull_decisions=(),
     )
 
 

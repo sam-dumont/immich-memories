@@ -241,7 +241,7 @@ def _scale_mode_choices(*path: str) -> list[str]:
 def test_the_cli_offers_the_new_looks_and_not_the_retired_names(path):
     choices = _scale_mode_choices(*path)
 
-    assert {"blur", "fit", "crop", "auto"} == set(choices)
+    assert {"blur", "fit", "faces", "crop", "auto"} == set(choices)
 
 
 @pytest.mark.parametrize("look", ["crop", "auto"])
