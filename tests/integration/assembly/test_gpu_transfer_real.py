@@ -85,22 +85,25 @@ def _frames(
     return frames
 
 
+def _source(name: str, tmp_path: Path) -> Path:
+    if name == "phone":
+        return PHONE_CLIP
+    if name == "hdr10":
+        return PHONE_CLIP.with_name("hdr10plus_sample.hevc")
+    size = "640x480" if name == "four_three_sdr" else "640x360"
+    return _sdr_clip(tmp_path / f"{name}.mp4", size)
+
+
 @pytest.mark.parametrize(
     ("source", "target", "canvas"),
     [
         ("phone", "sdr", (1080, 1920)),
+        ("hdr10", "sdr", (1080, 1920)),
         ("phone", "pq", (1080, 1920)),
         ("small_sdr", "hlg", (640, 360)),
         ("four_three_sdr", "pq", (1080, 1920)),
     ],
 )
-def _source(name: str, tmp_path: Path) -> Path:
-    if name == "phone":
-        return PHONE_CLIP
-    size = "640x480" if name == "four_three_sdr" else "640x360"
-    return _sdr_clip(tmp_path / f"{name}.mp4", size)
-
-
 def test_the_gpu_conversion_matches_zscale(
     tmp_path, gpu_conversions, monkeypatch, source, target, canvas
 ):

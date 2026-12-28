@@ -770,7 +770,7 @@ features:
     promise: "Gain-mapped HDR photos keep HDR in an HDR H.265 film and are tone-mapped in an SDR one."
     doc: make/photos-and-live-photos.md#hdr-end-to-end
     tests:
-      - tests/integration/features/test_film_hdr.py::test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_h265_film_and_is_tone_mapped_in_sdr
+      - tests/integration/features/test_film_hdr.py::test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_film_and_its_own_picture_in_a_standard_one
   - id: hdr.effects
     promise: "In an HDR film, a wall or mosaic keeps 10 bits, the HDR marks, and each picture as bright and coloured as on its own."
     doc: make/photos-and-live-photos.md#hdr-end-to-end
@@ -785,6 +785,7 @@ features:
       - tests/integration/features/test_hdr_against_the_source.py::test_a_gain_mapped_photo_is_as_bright_as_its_file_says
       - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_keeps_its_codes_in_an_hdr_film
       - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_is_as_bright_in_a_standard_film_as_its_curve_says
+      - tests/integration/features/test_hdr_against_the_source.py::test_an_ultra_hdr_photo_is_as_bright_as_its_gain_map_says
   - id: privacy.privacy-mode
     promise: "--privacy-mode blurs every picture, scrambles speech and moves places in the encoded film."
     doc: run/privacy.md#privacy-mode

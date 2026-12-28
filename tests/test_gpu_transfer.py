@@ -19,9 +19,12 @@ from immich_memories.processing import gpu_transfer, hdr_utilities
 from immich_memories.processing.gpu_transfer import (
     TransferConversion,
     gpu_conversion_filter,
-    signal_peak,
 )
-from immich_memories.processing.hdr_utilities import get_colorspace_filter
+from immich_memories.processing.hdr_utilities import (
+    get_colorspace_filter,
+    get_hdr_conversion_filter,
+)
+from immich_memories.processing.sdr_curves import sdr_curve
 from immich_memories.processing.streaming_frame_decoder import make_decoder
 
 SAMPLES = Path(__file__).parent / "fixtures" / "hdr_samples"
@@ -75,7 +78,7 @@ def test_the_tone_map_stays_on_zscale_when_the_probe_did_not_match(gpu_transfer_
 
     graph = _decoder("sdr", "hlg")._build_vf()
 
-    assert "tonemap=tonemap=hable" in graph
+    assert "tonemap=tonemap=gamma" in graph
     assert "libplacebo" not in graph
 
 
@@ -103,27 +106,13 @@ def test_unknown_primaries_keep_zscale(gpu_transfer_probe):
     assert gpu_conversion_filter(TransferConversion("sdr", "hlg", "film"), "yuv420p10le") == ""
 
 
-@pytest.mark.parametrize(
-    ("name", "peak"),
-    [
-        # Mastering display at 4000 nits, no content light level.
-        ("hdr_vivid_sample.hevc", 40.0),
-        # Content light level 1000 nits wins over the mastering display.
-        ("hdr10plus_sample.hevc", 10.0),
-        # No light metadata: the tonemap filter's 1000-nit default.
-        ("dolby_vision_84.mov", 10.0),
-    ],
-)
-def test_the_tone_map_peak_is_the_one_the_tonemap_filter_reads(name, peak):
-    assert signal_peak(SAMPLES / name) == peak
+def test_the_shader_and_the_filter_share_each_standards_curve():
+    for source in ("hlg", "pq"):
+        curve = sdr_curve(source)
 
-
-def test_the_shader_tone_maps_with_the_clips_own_peak():
-    bright = TransferConversion("pq", "sdr", peak=40.0).shader()
-    default = TransferConversion("pq", "sdr").shader()
-
-    assert bright != default
-    assert "hable(sig)" in bright
+        assert curve.filter in get_hdr_conversion_filter(source, "sdr")
+        assert all(line in TransferConversion(source, "sdr").shader() for line in curve.shader)
+    assert sdr_curve("hlg") != sdr_curve("pq")
 
 
 def _probe_output(conversion: TransferConversion, gpu_chroma_offset: int) -> bytes:

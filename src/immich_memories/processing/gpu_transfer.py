@@ -5,8 +5,8 @@ of CPU for 6 s of 4K on the render worker. FFmpeg's GPU tone mappers do not
 give zscale's picture (`tonemap_opencl` darkens each frame by the scene's
 average brightness, with no way to turn that off; VideoToolbox uses Apple's
 curve), so the GPU runs a user shader through libplacebo that is the CPU
-chain's maths: zimg's transfer functions, the `tonemap` filter's hable curve on
-the largest channel, the same primaries matrix. libplacebo only turns Y'CbCr
+chain's maths: zimg's transfer functions, the `tonemap` filter's curve on the
+largest channel (`sdr_curves`), the same primaries matrix. libplacebo only turns Y'CbCr
 into RGB and back. The same goes for SDR to HLG or PQ and between HLG and PQ.
 
 FFmpeg needs libplacebo and a Vulkan device. The images' FFmpeg has both on an
@@ -21,7 +21,6 @@ from __future__ import annotations
 import atexit
 import functools
 import hashlib
-import json
 import logging
 import shutil
 import subprocess
@@ -30,6 +29,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+from immich_memories.processing.sdr_curves import sdr_curve
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +50,8 @@ _SDR_MATRIX = {
     "bt470bg": "bt470bg",
     "smpte170m": "smpte170m",
 }
-# Reference white: 100 nits for tone mapping (`npl=100`), 203 for SDR in HDR.
-_TONE_MAP_WHITE = 100.0
+# SDR's white in an HDR film (BT.2408).
 _HDR_WHITE = 203.0
-# The `tonemap` filter's default signal peak for an HLG or linear source.
-_DEFAULT_PEAK = 10.0
 
 _FUNCTIONS = """
 const float HLG_A = 0.17883277;
@@ -84,8 +82,9 @@ float pq_inverse_eotf(float x) {
     float p = pow(x, PQ_M1);
     return pow(1.0 + ((PQ_C1 - 1.0) + (PQ_C2 - PQ_C3) * p) / (1.0 + PQ_C3 * p), PQ_M2);
 }
-float hable(float x) {
-    return (x * (x * 0.15 + 0.05) + 0.004) / (x * (x * 0.15 + 0.50) + 0.06) - 0.02 / 0.30;
+float srgb(float x) {
+    x = max(x, 0.0);
+    return x <= 0.0031308 ? 12.92 * x : 1.055 * pow(x, 1.0 / 2.4) - 0.055;
 }
 vec3 per_channel_hlg(vec3 c) {
     return vec3(hlg_inverse_oetf(c.r), hlg_inverse_oetf(c.g), hlg_inverse_oetf(c.b));
@@ -114,10 +113,6 @@ def _mat3(matrix: np.ndarray) -> str:
     return "mat3(" + ", ".join(f"{matrix[r][c]:.10f}" for c in range(3) for r in range(3)) + ")"
 
 
-def _hable(x: float) -> float:
-    return (x * (x * 0.15 + 0.05) + 0.004) / (x * (x * 0.15 + 0.50) + 0.06) - 0.02 / 0.30
-
-
 @dataclass(frozen=True)
 class TransferConversion:
     """One clip's transfer conversion, as `hdr_utilities.get_hdr_conversion_filter` builds it."""
@@ -125,8 +120,6 @@ class TransferConversion:
     source: str  # "hlg", "pq" or "sdr"
     target: str
     source_primaries: str = "bt709"
-    # The tone map's signal peak in units of 100 nits (`signal_peak`).
-    peak: float = _DEFAULT_PEAK
 
     @property
     def supported(self) -> bool:
@@ -136,7 +129,7 @@ class TransferConversion:
 
     @property
     def _white(self) -> float:
-        return _TONE_MAP_WHITE if self.target == "sdr" else _HDR_WHITE
+        return sdr_curve(self.source).white_nits if self.target == "sdr" else _HDR_WHITE
 
     def shader(self) -> str:
         """The mpv-style user shader libplacebo runs on each frame's RGB."""
@@ -144,11 +137,7 @@ class TransferConversion:
         target_primaries = "bt709" if self.target == "sdr" else "bt2020"
         steps = [*self._to_linear()]
         if self.target == "sdr":
-            # The `tonemap` filter: hable on the largest channel, every channel scaled alike.
-            steps += [
-                "float sig = max(max(rgb.r, max(rgb.g, rgb.b)), 1e-6);",
-                f"rgb *= (hable(sig) / {_hable(self.peak):.10f}) / sig;",
-            ]
+            steps += sdr_curve(self.source).shader
         if source_primaries != target_primaries:
             steps.append(f"rgb = {_mat3(_gamut(source_primaries, target_primaries))} * rgb;")
         steps += self._from_linear()
@@ -182,7 +171,7 @@ class TransferConversion:
 
     def _from_linear(self) -> list[str]:
         if self.target == "sdr":
-            return ["rgb = pow(max(rgb, 0.0), vec3(1.0 / 2.4));"]
+            return ["rgb = vec3(srgb(rgb.r), srgb(rgb.g), srgb(rgb.b));"]
         if self.target == "pq":
             return [
                 f"rgb *= {self._white / 10000.0:.10f};",
@@ -247,37 +236,6 @@ def gpu_conversion_filter(conversion: TransferConversion, output_format: str) ->
         return ""
     path = _shader_file(conversion)
     return "" if path is None else "," + conversion.filter_chain(path, output_format)
-
-
-@functools.lru_cache(maxsize=512)
-def signal_peak(path: Path) -> float:
-    """The `tonemap` filter's signal peak for this file, in units of 100 nits.
-
-    The filter reads it from each frame: the content light level, else the
-    mastering display's peak, else 10 (a 1000-nit HLG display). Encoders repeat
-    that metadata on every frame, so the first one speaks for the clip.
-    """
-    command = [
-        "ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals", "%+#1",
-        "-show_frames", "-show_entries", "frame_side_data=max_content,max_luminance",
-        "-of", "json", str(path),
-    ]  # fmt: skip
-    try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=20, check=True)
-        frames = json.loads(result.stdout).get("frames") or [{}]
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return _DEFAULT_PEAK
-    content = mastering = 0.0
-    for entry in frames[0].get("side_data_list", []):
-        content = content or float(entry.get("max_content") or 0)
-        luminance = str(entry.get("max_luminance") or "0")
-        numerator, _, denominator = luminance.partition("/")
-        mastering = mastering or float(numerator) / float(denominator or 1)
-    if content > 0:
-        return content / _TONE_MAP_WHITE
-    if mastering > 0:
-        return mastering / _TONE_MAP_WHITE
-    return _DEFAULT_PEAK
 
 
 # Larger than what GPU and CPU floats disagree on, smaller than anything seen.
@@ -354,9 +312,11 @@ def gpu_transfer_works() -> bool:
     if not check_zscale_available():
         return False
     hlg = "format=yuv420p10le,setparams=range=tv:colorspace=bt2020nc:color_primaries=bt2020:color_trc=arib-std-b67"
+    pq = hlg.replace("arib-std-b67", "smpte2084")
     sdr = "format=yuv420p,setparams=range=tv:colorspace=bt709:color_primaries=bt709:color_trc=bt709"
     cases = (
         (TransferConversion("hlg", "sdr"), hlg, get_hdr_conversion_filter("hlg", "sdr")),
+        (TransferConversion("pq", "sdr"), pq, get_hdr_conversion_filter("pq", "sdr")),
         (TransferConversion("sdr", "hlg"), sdr, get_hdr_conversion_filter("sdr", "hlg", "bt709")),
     )
     works = all(
@@ -382,8 +342,7 @@ def gpu_conversion_for_clip(
     source = source if source in ("hlg", "pq") else "sdr"
     if source == target:
         return ""
-    peak = signal_peak(Path(path)) if target == "sdr" else _DEFAULT_PEAK
-    conversion = TransferConversion(source, target, primaries or "bt709", peak)
+    conversion = TransferConversion(source, target, primaries or "bt709")
     if target == "sdr":
         output_format = "yuv420p"
     else:

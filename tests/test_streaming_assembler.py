@@ -537,8 +537,8 @@ def test_streaming_decoder_builds_plan_targeted_hlg_to_sdr_chain() -> None:
 
     vf = decoder._build_vf()
     assert "zscale=t=linear" in vf
-    assert "tonemap=tonemap=hable" in vf
-    assert "zscale=t=bt709" in vf
+    assert "tonemap=tonemap=" in vf
+    assert "zscale=t=iec61966-2-1" in vf
     assert "setparams=colorspace=bt709" in vf
     assert ",format=yuv420p,setsar=1" in vf
 

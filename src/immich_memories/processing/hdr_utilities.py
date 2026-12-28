@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.memory_budget import memory_budget
+from immich_memories.processing.sdr_curves import sdr_curve
 from immich_memories.security import validate_video_path
 
 if TYPE_CHECKING:
@@ -402,10 +403,14 @@ def _get_hdr_to_sdr_filter(source_type: str, has_zscale: bool) -> str:
     if not has_zscale:
         raise RuntimeError("zscale is required for HDR-to-SDR tone mapping")
     transfer = "smpte2084" if source_type == "pq" else "arib-std-b67"
+    curve = sdr_curve(source_type)
     return (
-        f",zscale=t=linear:tin={transfer}:pin=bt2020:min=bt2020nc:rin=tv:npl=100"
-        ",format=gbrpf32le,tonemap=tonemap=hable:desat=0"
-        ",zscale=t=bt709:p=bt709:m=bt709:r=tv,format=yuv420p"
+        f",zscale=t=linear:tin={transfer}:pin=bt2020:min=bt2020nc:rin=tv:npl={curve.white_nits:g}"
+        f",format=gbrpf32le,{curve.filter}"
+        # WHY sRGB's curve: photos reach the film with theirs (`photo_pipeline._SDR_CHAIN`), and
+        # BT.1886's pure power would leave a video's shadows lighter than a photo's.
+        ",zscale=t=iec61966-2-1:p=bt709:m=bt709:r=tv"
+        ",setparams=color_trc=bt709,format=yuv420p"
     )
 
 

@@ -67,7 +67,7 @@ def test_heif_dispatch_preserves_the_hdr_converter_result(
     expected = animator.PreparedPhoto(tmp_path / "hdr.png", 24, 16, True, 812)
     calls = []
 
-    def convert(source, work_dir, *, max_size):
+    def convert(source, work_dir, *, max_size, gain_map):
         calls.append((source, work_dir, max_size))
         return expected
 

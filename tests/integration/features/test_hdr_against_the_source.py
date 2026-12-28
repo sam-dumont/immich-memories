@@ -8,17 +8,20 @@ BT.2408); the codes follow from the curves of BT.2100.
 
 from __future__ import annotations
 
+import re
+import subprocess
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pytest
 from PIL import Image
 
 from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
 from tests.e2e.fake_library import CARRIERS
-from tests.features.cli_harness import OutboundTrap
+from tests.features.cli_harness import OutboundTrap, film_facts
 from tests.integration.features.cuts import story_of
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
@@ -29,16 +32,19 @@ from tests.integration.features.hdr_films import (
     film_format,
     flat_hlg_video,
     frame_at,
+    light_of,
 )
 from tests.integration.features.library import one_day, own_immich, render, the_day_only
 from tests.integration.features.real_editor import home_on
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
-# WHY: known fault. HDR sources come out too dark in standard films; it turns red once mended.
-_TOO_DARK = pytest.mark.xfail(strict=True, raises=AssertionError, reason="#3445")
 _PHOTO_DAY = the_day_only(lambda picture: picture.hdr)
 _VIDEO_DAY = the_day_only(lambda picture: picture.is_video)
+# A public Ultra HDR photo, black with rows of dots in five greys and a gain for each column.
+_CHART = Path(__file__).parents[2] / "fixtures/hdr_samples/gain_mapped-test_chart-gray_51.jpg"
+_GREYS = np.array([255, 204, 153, 102, 51]) / 255
+_GAINS = np.array([0, 51, 102, 153, 204, 255]) / 255
 
 
 @contextmanager
@@ -70,8 +76,8 @@ def _lumas(root: Path, server: FakeImmichServer, day: str, env: dict[str, str]) 
     [
         pytest.param(0, True, 573, id="hdr-203-nits"),
         pytest.param(255, True, 637, id="hdr-406-nits"),
-        pytest.param(0, False, 940, id="standard-white", marks=_TOO_DARK),
-        pytest.param(255, False, 940, id="standard-bright-white", marks=_TOO_DARK),
+        pytest.param(0, False, 940, id="standard-white"),
+        pytest.param(255, False, 940, id="standard-bright-white"),
     ],
 )
 def test_a_gain_mapped_photo_is_as_bright_as_its_file_says(
@@ -112,7 +118,6 @@ def test_an_hlg_video_keeps_its_codes_in_an_hdr_film(
 
 
 @pytest.mark.feature("hdr.effects")
-@_TOO_DARK
 def test_an_hlg_video_is_as_bright_in_a_standard_film_as_its_curve_says(
     tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
 ):
@@ -127,3 +132,90 @@ def test_an_hlg_video_is_as_bright_in_a_standard_film_as_its_curve_says(
     assert_standard(film)
     # In codes of 1024, four to one of 256.
     assert max(abs(left - 149 * 4), abs(right - 83 * 4)) <= 3 * 4, (left, right)
+
+
+# WHY: known fault. The app doesn't read how strong the gain is and allows twice the light at most,
+# where these photos ask for up to six times, so their highlights are lost. It also takes the gain
+# of the photo's own values instead of its light. It turns red once mended.
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="#3461")
+@pytest.mark.feature("hdr.effects")
+@pytest.mark.parametrize("transfer", [PQ, HLG])
+def test_an_ultra_hdr_photo_is_as_bright_as_its_gain_map_says(
+    transfer: str, tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    """The gain is one of light, not of the photo's own values, which have sRGB's curve.
+    https://developer.android.com/media/platform/hdr-image-format
+
+    Not covered: no gain at all and the full gain. They are the chart's outer columns, which the
+    photo's move takes out of the film."""
+    # With two HLG videos beside it the photo is in an HLG film.
+    videos = sorted(p.day for p in CARRIERS if p.is_video and p.day > _PHOTO_DAY)
+    until = _PHOTO_DAY if transfer == PQ else videos[1]
+    shown = [p for p in CARRIERS if _PHOTO_DAY <= p.day <= until]
+    video = tmp_path / "flat.mp4"
+    flat_hlg_video(video, 500, 500)
+    files = {p.asset_id: video if p.is_video else _CHART for p in shown if p.is_video or p.hdr}
+
+    with own_immich(tmp_path / "immich", fake_immich) as server, server.serving(files):
+        home = home_on(tmp_path / "home", server, outbound_trap.env() | HDR_OUTPUT)
+        days = ("--start", _PHOTO_DAY, "--end", until)
+        made = render(home, "generate", *days, "--include-photos", "--quiet", "--no-music")
+        [shot] = [shot for shot in story_of(home, made.run_id) if shot.day == _PHOTO_DAY]
+
+    assert_hdr(made.film, transfer)
+    light = _light_of_the_chart()[:, 1:-1]
+    wanted, seen = _codes_of(light, transfer), _dots(made.film, shot.middle)
+    # Above 800 nits the film may roll a highlight off.
+    judged = light < 800 / 203
+    assert np.abs(seen - wanted)[judged].max() <= 6, (seen, wanted)
+
+
+def _light_of_the_chart() -> np.ndarray:
+    """The light its own file asks for in each dot, 1 being white, by the format's formula.
+
+    The numbers are read here, not with the app's reader, which is part of what is tested."""
+    file = _CHART.read_bytes()
+    lowest, highest, gamma, below, above = (
+        float(re.search(rf'hdrgm:{name}="([^"]+)"'.encode(), file)[1])
+        for name in ("GainMapMin", "GainMapMax", "Gamma", "OffsetSDR", "OffsetHDR")
+    )
+    linear = np.where(_GREYS <= 0.04045, _GREYS / 12.92, ((_GREYS + 0.055) / 1.055) ** 2.4)
+    doubles = lowest + (highest - lowest) * _GAINS ** (1 / gamma)
+    return (linear[:, None] + below) * 2**doubles - above
+
+
+def _codes_of(light: np.ndarray, transfer: str) -> np.ndarray:
+    """The luma of greys with this much light, 1 being the white of 203 nits."""
+    luma = np.arange(64, 941)
+    greys = np.stack([luma, np.full_like(luma, 512), np.full_like(luma, 512)], axis=-1)
+    return np.interp(light, light_of(greys, transfer), luma).round()
+
+
+def _dots(film: Path, second: float) -> np.ndarray:
+    """The luma in the middle of the chart's dots, its outer columns left out."""
+    facts = film_facts(film)
+    command = ["ffmpeg", "-v", "error", "-ss", f"{second:.3f}", "-i", str(film), "-frames:v", "1"]
+    command += ["-pix_fmt", "yuv420p10le", "-f", "rawvideo", "-"]
+    raw = subprocess.run(command, check=True, capture_output=True).stdout  # noqa: S603
+    frame = np.frombuffer(raw, "<u2")[: facts.width * facts.height].reshape(facts.height, -1)
+    _, _, boxes, middles = cv2.connectedComponentsWithStats((frame > 64 + 40).astype(np.uint8))
+    wide, high = boxes[:, cv2.CC_STAT_WIDTH], boxes[:, cv2.CC_STAT_HEIGHT]
+    # A dot is 80 of the chart's 600 pixels across. The photo grows, so its outer columns are cut
+    # and run into the blur beside them: only the ones between are whole all through the shot.
+    dot = (wide > facts.height / 10) & (wide < facts.height / 4)
+    # One that is higher than wide is cut at its side; the top row may be cut above.
+    dots = middles[dot & (high > 0.6 * wide) & (high < 1.04 * wide)]
+    whole = len(_GAINS) - 2
+    if len(dots) != len(_GREYS) * whole:
+        # Not an assertion: the known fault is about how light the dots are.
+        raise ValueError(f"{len(dots)} dots of the chart are in the film")
+    rows = dots[np.argsort(dots[:, 1])].reshape(len(_GREYS), whole, 2)
+    return np.array(
+        [
+            [
+                np.median(frame[int(y) - 8 : int(y) + 9, int(x) - 8 : int(x) + 9])
+                for x, y in row[np.argsort(row[:, 0])]
+            ]
+            for row in rows
+        ]
+    )

@@ -60,6 +60,14 @@ work in.
 1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
 The effects sections below say what they change; until you turn them on, your films stay as they are.
 
+### HDR photos and videos look different in standard films
+
+The default film is SDR (`output.codec: h264`). In such a film, HDR photos from a phone were too dark
+in their light parts and too grey in their dark ones, and iPhone videos were too light. Photos now use
+the standard picture the phone saved with them, and videos follow the HDR standards, so a photo and a
+video of the same moment match. HDR10 videos get a little lighter. Films you already made stay as they
+are, and films in HDR don't change.
+
 ### The app backs up a SQLite store before it upgrades it
 
 The first time a new version opens a SQLite store from an older one, it copies the store into

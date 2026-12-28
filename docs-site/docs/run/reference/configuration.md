@@ -200,4 +200,4 @@ generate a video, create an album, or upload anything. It reports the connection
 ## Output codecs and HDR
 
 `codec: h265` with `hdr_mode: auto` keeps HDR when the output path supports it. H.264 is always
-SDR and tone-maps HDR sources. On the Basic tier the film is capped at 1080p.
+SDR: HDR videos are tone-mapped, and HDR photos use their own standard picture. On the Basic tier the film is capped at 1080p.

@@ -1119,6 +1119,7 @@ src/immich_memories/
 │   ├── streaming_frame_decoder.py # FrameDecoder / make_decoder(): clip -> normalized raw frames
 │   ├── gpu_frame_graph.py      # GpuFrameGraph: decode-to-canvas on CUDA/VideoToolbox + its probe; hardware_decode_for
 │   ├── hardware_decode_check.py # Hardware decode trusted per codec only when a known clip decodes to the software frames
+│   ├── sdr_curves.py           # How HLG and PQ light is shown in an SDR film: one curve each, for the filter and the shader
 │   ├── gpu_transfer.py         # Tone mapping and HDR/SDR conversions as a libplacebo shader of zscale's maths + its probe
 │   ├── streaming_frame_blender.py # FrameBlender: frames -> sink, crossfades and dips, progress/preview; holds the last frame on an underrun
 │   ├── split_edits.py          # J and L cuts: where the sound changes hands at a join

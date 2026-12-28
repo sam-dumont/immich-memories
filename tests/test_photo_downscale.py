@@ -130,7 +130,7 @@ def test_the_pipeline_caps_the_source_at_1_5x_output(monkeypatch, tmp_path) -> N
 
     seen = {}
 
-    def spy_prepare(path, work_dir, max_size=None):  # WHY: capture the cap, skip real HEIC work
+    def spy_prepare(path, work_dir, max_size=None, gain_map=True):  # WHY: capture the cap only
         seen["max_size"] = max_size
         raise RuntimeError("stop after capture")
 

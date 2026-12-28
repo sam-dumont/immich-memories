@@ -202,7 +202,11 @@ class PreparedPhoto:
 
 
 def prepare_photo_source(
-    source_path: Path, work_dir: Path, *, max_size: tuple[int, int] | None = None
+    source_path: Path,
+    work_dir: Path,
+    *,
+    max_size: tuple[int, int] | None = None,
+    gain_map: bool = True,
 ) -> PreparedPhoto:
     """Convert any image format to an FFmpeg-compatible source.
 
@@ -218,6 +222,9 @@ def prepare_photo_source(
     - UltraHDR JPEG (Android/Pixel/Samsung): gain map via MPF container
     Both produce 16-bit linear HDR PNG for the streaming renderer.
 
+    Without ``gain_map`` such a file gives the standard picture it carries, the one a
+    standard screen shows: a standard film needs no tone map to get back to it (#3445).
+
     Returns PreparedPhoto with the path to the FFmpeg-compatible file,
     plus dimensions and has_gain_map flag.
     """
@@ -231,14 +238,15 @@ def prepare_photo_source(
         pass
     else:
         if pi_heif.is_supported(source_path):
-            return _convert_heif(source_path, work_dir, max_size=max_size)
+            return _convert_heif(source_path, work_dir, max_size=max_size, gain_map=gain_map)
 
     with Image.open(source_path) as image:
         image_format = image.format
 
     # Check for UltraHDR JPEG gain map (Android/Pixel/Samsung)
     if image_format in _JPEG_FORMATS:
-        result = _try_ultrahdr_extraction(source_path, work_dir, max_size=max_size)
+        read = _try_ultrahdr_extraction if gain_map else _ultrahdr_standard_picture
+        result = read(source_path, work_dir, max_size=max_size)
         if result is not None:
             return result
 
@@ -291,6 +299,28 @@ def _downscale_in_place(img, max_size: tuple[int, int] | None):
     if img.width > max_size[0] or img.height > max_size[1]:
         img.thumbnail(max_size, Image.Resampling.LANCZOS)
     return img
+
+
+def _ultrahdr_standard_picture(
+    source_path: Path, work_dir: Path, *, max_size: tuple[int, int] | None = None
+) -> PreparedPhoto | None:
+    """The standard picture of a wide-gamut UltraHDR JPEG; None where the plain path has it."""
+    from PIL import Image, ImageOps
+
+    from immich_memories.photos.ultrahdr import is_ultra_hdr_jpeg
+
+    if not is_ultra_hdr_jpeg(source_path):
+        return None
+    with Image.open(source_path) as opened:
+        icc_profile = opened.info.get("icc_profile")
+        # WHY: cv2 reads P3 values as sRGB, which pales every colour.
+        if not icc_profile or not _is_display_p3(icc_profile):
+            return None
+        picture = ImageOps.exif_transpose(opened).convert("RGB")
+    picture = _convert_p3_to_srgb(_downscale_in_place(picture, max_size), icc_profile)
+    out_path = work_dir / f"{source_path.stem}_standard.jpg"
+    picture.save(out_path, "JPEG", quality=95)
+    return PreparedPhoto(path=out_path, width=picture.width, height=picture.height)
 
 
 def _try_ultrahdr_extraction(
@@ -362,7 +392,11 @@ def _try_ultrahdr_extraction(
 
 
 def _convert_heif(
-    source_path: Path, work_dir: Path, *, max_size: tuple[int, int] | None = None
+    source_path: Path,
+    work_dir: Path,
+    *,
+    max_size: tuple[int, int] | None = None,
+    gain_map: bool = True,
 ) -> PreparedPhoto:
     """Convert HEIC/HEIF/AVIF: pi-heif reads the container and its gain map.
 
@@ -393,7 +427,7 @@ def _convert_heif(
     # Check for Apple HDR gain map (present on iPhone 12+ photos)
     primary = heif_file[0] if len(heif_file) > 0 else heif_file
     aux_data = primary.info.get("aux", {})
-    gain_map_key = next((k for k in aux_data if "hdrgainmap" in k), None)
+    gain_map_key = next((k for k in aux_data if gain_map and "hdrgainmap" in k), None)
 
     if gain_map_key:
         # aux_data values are lists of item IDs — pass the first item ID

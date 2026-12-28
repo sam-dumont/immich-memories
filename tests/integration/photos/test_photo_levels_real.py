@@ -18,12 +18,18 @@ from immich_memories.config.loader import Config
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.hdr_utilities import check_zscale_available
 from tests.integration.conftest import requires_ffmpeg
+from tests.integration.features.film_probe import video_stream
 
 pytestmark = [pytest.mark.integration, requires_ffmpeg]
 
 WIDTH, HEIGHT, FPS = 128, 96, 10
 # Black, a mid grey and white of a grey card, as 8-bit sRGB.
 GREY_CARD = (0, 128, 255)
+_MARKS = {
+    HdrTransfer.PQ: "smpte2084",
+    HdrTransfer.HLG: "arib-std-b67",
+    HdrTransfer.NONE: "bt709",
+}
 
 
 def _grey_card(tmp_path: Path, level: int) -> Path:
@@ -159,22 +165,25 @@ def _still_luma(tmp_path: Path, source: Path, transfer: HdrTransfer) -> int:
         source_path=source, encoding_plan=plan,
     )  # fmt: skip
     assert clip is not None
+    assert video_stream(clip.path)["color_transfer"] == _MARKS[transfer], "another kind of clip"
     return _centre_luma(clip.path, plan.pixel_format)
 
 
-# WHY these codes: PQ follows from the curve; HLG and SDR are what FFmpeg 7.1 and 9.0
-# write. FFmpeg 6.1 wrote the still's PQ picture in full range, which the next step read
-# as limited: every photo came out brighter and more contrasted (594 for PQ white).
+# WHY these codes: PQ and HLG follow from their curves. In a standard film a gain-mapped
+# photo is the standard picture in its own file, so white is white whatever the gain;
+# 182 and 209 stood here, the levels of a tone map no phone applies (#3445). FFmpeg 6.1 wrote the
+# still's PQ picture in full range, which the next step read as limited: every photo came out
+# brighter and more contrasted (594 for PQ white).
 @pytest.mark.feature("photos.full-brightness")
 @pytest.mark.parametrize(
     ("gain", "transfer", "expected"),
     [
         (0, HdrTransfer.PQ, _pq_code(203)),
         (0, HdrTransfer.HLG, 721),
-        (0, HdrTransfer.NONE, 182),
+        (0, HdrTransfer.NONE, 235),
         (255, HdrTransfer.PQ, _pq_code(406)),
         (255, HdrTransfer.HLG, 818),
-        (255, HdrTransfer.NONE, 209),
+        (255, HdrTransfer.NONE, 235),
     ],
 )
 def test_a_gain_mapped_photo_keeps_its_levels_in_every_film(tmp_path, gain, transfer, expected):

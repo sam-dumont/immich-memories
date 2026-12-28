@@ -105,6 +105,21 @@ def test_a_picture_that_changed_in_immich_since_is_left_out_alone(
     assert "two" not in line
 
 
+def test_a_picture_whose_file_is_gone_is_left_out_alone(film, tmp_path, monkeypatch, caplog):
+    """Immich still lists it, and has lost its file: only the download says so."""
+    download = film.client.download_asset
+
+    def gone(asset_id, path, *, edited=False):
+        if asset_id == "two":
+            raise ImmichNotFoundError("gone", status_code=404)
+        return download(asset_id, path, edited=edited)
+
+    monkeypatch.setattr(film.client, "download_asset", gone)
+
+    assert list(picture_files(film, OFFERED, tmp_path)) == ["one", "three"]
+    assert "could not give them" in caplog.text
+
+
 def test_a_picture_the_owner_ruled_out_since_is_not_even_asked_for(film, tmp_path):
     owner_decisions.decide(open_store(film.config), "two", owner_decisions.NEVER_USE, via="cli")
 
