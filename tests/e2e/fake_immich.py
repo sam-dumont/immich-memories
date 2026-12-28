@@ -923,11 +923,12 @@ def _write_photo(
     photos[key] = photo_path
 
 
-def _add_gain_map(photo: Path) -> None:
+def _add_gain_map(photo: Path, even: int | None = None) -> None:
     """Make a photo an Ultra HDR JPEG: the picture tagged `hdrgm`, then its gain map.
 
     The gain map brightens the picture's own highlights, so the HDR rendition is the same
-    picture with more headroom, as a phone's is.
+    picture with more headroom, as a phone's is. `even` is one gain for the whole picture, from 0
+    for none to 255.
     """
     import io
 
@@ -937,7 +938,10 @@ def _add_gain_map(photo: Path) -> None:
         primary = io.BytesIO()
         image.save(primary, "JPEG", quality=92, comment=b"hdrgm:Version=1.0")
         gain = io.BytesIO()
-        image.convert("L").resize((image.width // 4, image.height // 4)).save(gain, "JPEG")
+        small = image.convert("L").resize((image.width // 4, image.height // 4))
+        if even is not None:
+            small.paste(even, (0, 0, *small.size))
+        small.save(gain, "JPEG")
     photo.write_bytes(primary.getvalue() + gain.getvalue())
 
 

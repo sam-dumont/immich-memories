@@ -15,7 +15,7 @@ import yaml
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import OWNER, household_people
 from tests.features.cli_harness import OutboundTrap, UserHome
-from tests.integration.features.real_editor import generate, home_on
+from tests.integration.features.real_editor import cut_of, home_on
 
 pytestmark = [pytest.mark.integration, pytest.mark.fake_immich_only("reads the plan's stories")]
 
@@ -43,8 +43,8 @@ def home(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 
 @pytest.mark.feature("selection.story-names")
 def test_a_month_through_the_real_editor_names_its_occasions_and_its_trip(home: UserHome):
-    month = generate(home, *_MONTH)
-    stories = {s["title"]: s for s in month.plan["story"]["episodes"]}
+    month = cut_of(home, *_MONTH)
+    stories = {s["title"]: s for s in month["story"]["episodes"]}
 
     assert not [title for title in stories if " / " in title], list(stories)
     birthday = stories["Kit's birthday"]
@@ -81,12 +81,12 @@ def test_a_year_that_names_nobody_still_knows_the_owner_after_immich_changed_the
     imported = home.run("people", "import", "--from", str(document))
     assert imported.returncode == 0, imported.explain()
 
-    year = generate(
+    year = cut_of(
         home,
         *("--memory-type", "year_in_review", "--year", "2025"),
         *("--include-photos", "--no-music", "--quiet"),
     )
 
-    owners = [row["line"] for row in year.carriers if f"{OWNER} (" in row["line"]]
-    assert owners, [row["line"] for row in year.carriers]
+    owners = [row["line"] for row in year["carriers"] if f"{OWNER} (" in row["line"]]
+    assert owners, [row["line"] for row in year["carriers"]]
     assert all(f"{OWNER} (library owner" in line for line in owners), owners

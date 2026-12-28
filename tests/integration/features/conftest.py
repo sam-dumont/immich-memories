@@ -15,7 +15,7 @@ after selection (timing, canvas, scaling, naming, the run record, the report) is
 
 from __future__ import annotations
 
-from collections.abc import Generator
+from collections.abc import Generator, Iterator
 from pathlib import Path
 
 import pytest
@@ -24,6 +24,8 @@ import yaml
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import household_people
 from tests.features.cli_harness import OutboundTrap, UserHome, basic_config
+from tests.integration.features.film_slice import slice_library
+from tests.integration.features.hdr_effects import Film, films_in_hdr
 from tests.integration.features.immich_server import LibraryServer, real_immich_state
 from tests.integration.features.library import (
     DEPARTURE_DAY,
@@ -90,6 +92,26 @@ def outbound_trap() -> Generator[OutboundTrap]:
     trap = OutboundTrap()
     yield trap
     trap.close()
+
+
+@pytest.fixture(scope="module")
+def library(
+    tmp_path_factory: pytest.TempPathFactory, fake_immich: FakeImmichServer
+) -> Iterator[FakeImmichServer]:
+    """The library the films of joins are made from, each photo with a mark in its middle."""
+    with slice_library(tmp_path_factory.mktemp("library"), fake_immich, marked=True) as server:
+        yield server
+
+
+@pytest.fixture(scope="module")
+def hdr_film(
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+    outbound_trap: OutboundTrap,
+) -> Generator[Film]:
+    """Makes the HDR film of an effect, once for all the tests of a file."""
+    with films_in_hdr(tmp_path_factory, fake_immich, outbound_trap) as film:
+        yield film
 
 
 @pytest.fixture(scope="session")
