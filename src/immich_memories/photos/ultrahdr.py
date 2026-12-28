@@ -14,6 +14,7 @@ import re
 import struct
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -32,6 +33,18 @@ _EXIF_TRANSPOSE = {
 }
 
 
+# The fields of a gain map that are numbers, and their names in the file.
+_FIELDS = {
+    "gain_map_min": "GainMapMin",
+    "gain_map_max": "GainMapMax",
+    "gamma": "Gamma",
+    "offset_sdr": "OffsetSDR",
+    "offset_hdr": "OffsetHDR",
+    "hdr_capacity_min": "HDRCapacityMin",
+    "hdr_capacity_max": "HDRCapacityMax",
+}
+
+
 @dataclass
 class GainMapMetadata:
     """XMP hdrgm namespace metadata for gain map reconstruction."""
@@ -46,6 +59,10 @@ class GainMapMetadata:
     base_rendition_is_hdr: bool = False
 
 
+class NoGainMapError(ValueError):
+    """The file holds no gain map, whatever its XMP says."""
+
+
 def extract_gain_map(jpeg_path: str | Path) -> tuple[Image.Image, Image.Image]:
     """Extract primary SDR image and gain map from Ultra HDR JPEG."""
     data = Path(jpeg_path).read_bytes()
@@ -53,17 +70,13 @@ def extract_gain_map(jpeg_path: str | Path) -> tuple[Image.Image, Image.Image]:
 
     if len(images) < 2:
         msg = f"No secondary image (gain map) found in {jpeg_path}"
-        raise ValueError(msg)
+        raise NoGainMapError(msg)
 
-    offset0, size0 = images[0]
-    if size0 == 0:
-        size0 = images[1][0]
-    primary = Image.open(io.BytesIO(data[offset0 : offset0 + size0]))
-
-    offset1, size1 = images[1]
-    if size1 == 0:
-        size1 = len(data) - offset1
-    gain_map = Image.open(io.BytesIO(data[offset1 : offset1 + size1]))
+    # WHY not by the sizes the index gives: a Pixel's are too small, and a picture cut there
+    # counts as broken. A JPEG says itself where it ends.
+    start = images[1][0]
+    primary = Image.open(io.BytesIO(data[images[0][0] : start]))
+    gain_map = Image.open(io.BytesIO(data[start:]))
 
     return _upright(primary, gain_map)
 
@@ -82,36 +95,30 @@ def _upright(primary: Image.Image, gain_map: Image.Image) -> tuple[Image.Image, 
 
 
 def parse_hdrgm_metadata(jpeg_path: str | Path) -> GainMapMetadata:
-    """Parse hdrgm XMP metadata from Ultra HDR JPEG."""
-    data = Path(jpeg_path).read_bytes()
-    meta = GainMapMetadata()
+    """The hdrgm fields of an Ultra HDR JPEG, or the format's defaults where one is absent.
 
-    xmp_str = _parse_xmp_from_jpeg(data)
-    if xmp_str is None:
-        return meta
+    A phone writes them beside the gain map: the photo's own XMP only says that there is one.
+    Raises ValueError for a field no gain map can have.
+    """
+    packets = _xmp_packets(Path(jpeg_path).read_bytes())
+    xmp = next((packet for packet in packets if "hdrgm:GainMapMax" in packet), None)
+    if xmp is None:
+        return GainMapMetadata()
 
-    patterns = {
-        "gain_map_min": r'hdrgm:GainMapMin[=">]+([^"<]+)',
-        "gain_map_max": r'hdrgm:GainMapMax[=">]+([^"<]+)',
-        "gamma": r'hdrgm:Gamma[=">]+([^"<]+)',
-        "offset_sdr": r'hdrgm:OffsetSDR[=">]+([^"<]+)',
-        "offset_hdr": r'hdrgm:OffsetHDR[=">]+([^"<]+)',
-        "hdr_capacity_min": r'hdrgm:HDRCapacityMin[=">]+([^"<]+)',
-        "hdr_capacity_max": r'hdrgm:HDRCapacityMax[=">]+([^"<]+)',
-        "base_rendition_is_hdr": r'hdrgm:BaseRenditionIsHDR[=">]+([^"<]+)',
-    }
-
-    for attr, pattern in patterns.items():
-        match = re.search(pattern, xmp_str)
-        if match:
-            value = match.group(1).strip()
-            if attr == "base_rendition_is_hdr":
-                meta.base_rendition_is_hdr = value.lower() in ("true", "1")
-            elif attr in ("hdr_capacity_min", "hdr_capacity_max"):
-                setattr(meta, attr, float(value))
-            else:
-                setattr(meta, attr, _parse_float_or_list(value))
-
+    fields: dict[str, Any] = {}
+    for attr, name in _FIELDS.items():
+        if text := _field(xmp, name):
+            fields[attr] = [float(number) for number in text]
+    for attr in ("hdr_capacity_min", "hdr_capacity_max"):
+        if attr in fields:
+            fields[attr] = fields[attr][0]
+    base_is_hdr = _field(xmp, "BaseRenditionIsHDR")
+    meta = GainMapMetadata(
+        **fields, base_rendition_is_hdr=bool(base_is_hdr) and base_is_hdr[0].lower() == "true"
+    )
+    numbers = [number for value in fields.values() for number in np.atleast_1d(value)]
+    if not np.isfinite(numbers).all() or min(meta.gamma) <= 0:
+        raise ValueError("The gain map's fields are invalid")
     return meta
 
 
@@ -121,7 +128,7 @@ def apply_gain_map(
     metadata: GainMapMetadata,
     display_boost: float = 0.0,
 ) -> np.ndarray:
-    """Apply gain map to SDR image to reconstruct HDR.
+    """Apply gain map to SDR image to reconstruct HDR, both in linear light.
 
     Formula (ISO 21496-1):
     HDR = (SDR + offset_sdr) * 2^(log_boost * weight) - offset_hdr
@@ -197,26 +204,24 @@ def is_ultra_hdr_jpeg(jpeg_path: str | Path) -> bool:
 # ── Private helpers ───────────────────────────────────────────────
 
 
-def _parse_float_or_list(value: str) -> list[float]:
-    parts = [v.strip() for v in value.split(",")]
-    return [float(p) for p in parts if p]
+def _field(xmp: str, name: str) -> list[str]:
+    """The values of a field: one as an attribute, or one or several as an element."""
+    found = re.search(
+        rf"""hdrgm:{name}\s*(?:=\s*["']([^"']*)["']|>(.*?)</hdrgm:{name}>)""", xmp, re.DOTALL
+    )
+    if found is None:
+        return []
+    return re.sub(r"<[^>]*>|,", " ", found[1] or found[2] or "").split()
 
 
-def _parse_xmp_from_jpeg(data: bytes) -> str | None:
-    xmp_marker = b"http://ns.adobe.com/xap/1.0/\x00"
-    pos = data.find(xmp_marker)
-    if pos == -1:
-        return None
-    search_start = max(0, pos - 100)
-    app1_pos = data.rfind(b"\xff\xe1", search_start, pos)
-    if app1_pos == -1:
-        return None
-    length = struct.unpack(">H", data[app1_pos + 2 : app1_pos + 4])[0]
-    xmp_start = pos + len(xmp_marker)
-    xmp_end = app1_pos + 2 + length
-    xmp_bytes = data[xmp_start:xmp_end]
-    xml_start = xmp_bytes.find(b"<x:xmpmeta") if b"<x:xmpmeta" in xmp_bytes else 0
-    return xmp_bytes[max(0, xml_start) :].decode("utf-8", errors="replace")
+def _xmp_packets(data: bytes) -> list[str]:
+    """Every XMP packet of the file, in order: the photo's own, then the gain map's."""
+    marker = b"http://ns.adobe.com/xap/1.0/\x00"
+    packets = []
+    for found in re.finditer(rb"\xff\xe1(..)" + re.escape(marker), data, re.DOTALL):
+        length = struct.unpack(">H", found[1])[0]
+        packets.append(data[found.end() : found.start() + 2 + length].decode("utf-8", "replace"))
+    return packets
 
 
 def _find_mpf_offset(data: bytes) -> int:

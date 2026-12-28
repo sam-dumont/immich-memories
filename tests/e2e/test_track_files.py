@@ -5,11 +5,11 @@ from __future__ import annotations
 import gzip
 import shutil
 import zipfile
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Page, Route, expect
 
 from tests.e2e.conftest import LaunchWorkspace
 from tests.tracks.synthetic import START, fit, gpx, ride, tcx
@@ -182,3 +182,82 @@ def test_a_mounted_folder_is_added_read_unplugged_and_taken_out(
 
     section.get_by_role("button", name=f"Remove {mount}").click()
     expect(folders).to_have_count(1, timeout=60_000)
+
+
+def _a_year_on_show(page: Page, app_url: str, folder: Path, year: int, count: int) -> None:
+    """The settings page, with `count` rides of a year nobody else rode in, and only those listed."""
+    folder.mkdir(exist_ok=True)
+    # A year can only be chosen when there are two.
+    _ridden(folder, 1999, 0)
+    for number in range(count):
+        _ridden(folder, year, number)
+    page.goto(f"{app_url}/app/settings", wait_until="domcontentloaded", timeout=30_000)
+    section = page.get_by_role("region", name="Track files")
+    section.get_by_role("button", name="Look for new files now").click()
+    expect(section.get_by_label("Year").get_by_role("option", name=str(year))).to_have_count(
+        1, timeout=60_000
+    )
+    section.get_by_label("Year").select_option(str(year))
+    expect(section).to_contain_text(f"Files: {count}", timeout=60_000)
+
+
+def _ridden(folder: Path, year: int, number: int) -> Path:
+    path = folder / f"{year}-{number}.fit"
+    start = datetime(year, 1, 1, 8, tzinfo=UTC) + timedelta(days=number)
+    path.write_bytes(fit(ride(start=start, hours=0.5)))
+    return path
+
+
+def test_show_more_counts_while_an_upload_still_refreshes_the_list(
+    page: Page, launch_app_url: str, launch_workspace: LaunchWorkspace, tmp_path: Path
+) -> None:
+    folder = launch_workspace.config_path.parent / "tracks"
+    _a_year_on_show(page, launch_app_url, folder, 2011, 60)
+    section = page.get_by_role("region", name="Track files")
+    rows = section.get_by_test_id("track-list").get_by_role("listitem")
+    expect(rows).to_have_count(51)
+    held: list[Route] = []
+
+    def wait_for_requests(count: int) -> None:
+        for _ in range(100):
+            if len(held) >= count:
+                return
+            page.wait_for_timeout(50)
+        raise AssertionError(f"{len(held)} list requests came, not {count}")
+
+    # The refresh and the click wait here; whatever is asked after them goes through.
+    page.route(
+        "**/api/v1/tracks?*",
+        lambda route: held.append(route) if len(held) < 2 else route.continue_(),
+    )
+    section.locator('input[type="file"][multiple]').set_input_files(_ridden(tmp_path, 2011, 60))
+    wait_for_requests(1)
+    section.get_by_role("button", name="Show more").click()
+    wait_for_requests(2)
+    # The refresh answers first, then the click.
+    refresh, more = held
+    with page.expect_event("requestfinished", lambda request: request == refresh.request):
+        refresh.continue_()
+    more.continue_()
+
+    expect(rows).to_have_count(61)
+    expect(section.get_by_role("button", name="Show more")).to_have_count(0)
+
+
+def test_a_refresh_keeps_every_row_on_show_past_one_request(
+    page: Page, launch_app_url: str, launch_workspace: LaunchWorkspace
+) -> None:
+    folder = launch_workspace.config_path.parent / "tracks"
+    _a_year_on_show(page, launch_app_url, folder, 2012, 230)
+    section = page.get_by_role("region", name="Track files")
+    rows = section.get_by_test_id("track-list").get_by_role("listitem")
+    for shown in (51, 101, 151, 201):
+        expect(rows).to_have_count(shown)
+        section.get_by_role("button", name="Show more").click()
+    expect(rows).to_have_count(230)
+
+    _ridden(folder, 2012, 230)
+    section.get_by_role("button", name="Look for new files now").click()
+
+    expect(section).to_contain_text("Files: 231", timeout=60_000)
+    expect(rows).to_have_count(231)

@@ -160,7 +160,7 @@ def test_photo_preparation_uses_verified_nvidia_hardware(tmp_path):
     assert ffmpeg.command[ffmpeg.command.index("-color_trc") + 1] == "smpte2084"
 
 
-def test_nas_photo_uses_hardware_h264_with_real_tone_mapping(tmp_path):
+def test_nas_photo_uses_hardware_h264_with_its_standard_picture(tmp_path):
     ffmpeg = _FFmpeg()
     capabilities = HWAccelCapabilities(backend=HWAccelBackend.VAAPI, supports_h264_encode=True)
     params = GenerationParams(
@@ -187,8 +187,8 @@ def test_nas_photo_uses_hardware_h264_with_real_tone_mapping(tmp_path):
     assert clip is not None
     command = ffmpeg.command
     assert command[command.index("-c:v") + 1] == "h264_vaapi"
-    # The tone map ran once on the still; the frames only move and upload.
-    assert "tonemap=" in conversions[0][conversions[0].index("-vf") + 1]
+    # The picture the phone made for a standard screen needs no tone map; the frames only move.
+    assert conversions == []
     assert "tonemap=" not in command[command.index("-vf") + 1]
     assert command[command.index("-pix_fmt") + 1] == "rgb24"
     assert "hwupload" in command[command.index("-vf") + 1]

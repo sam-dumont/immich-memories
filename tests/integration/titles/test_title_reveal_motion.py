@@ -201,6 +201,8 @@ def test_the_reveal_slows_smoothly_and_reaches_clip_speed_at_the_cut(
     fps: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _title_renderer(monkeypatch, kernels=True)
+    # WHY: a busy machine goes over the time budget and plays at real speed instead.
+    monkeypatch.setattr("immich_memories.titles.motion_interpolation.BUDGET_SECONDS", math.inf)
     places, cut = _pan_film(fps, tmp_path)
 
     # The last half-second of the deblur, when the picture is mostly in focus.

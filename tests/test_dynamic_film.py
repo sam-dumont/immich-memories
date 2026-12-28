@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from immich_memories import generate_dynamic
+from immich_memories import generate_dynamic, generate_groups
 from immich_memories.analysis.dynamic import step
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.saved import (
@@ -23,6 +23,7 @@ from immich_memories.analysis.dynamic.saved import (
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import Need, Picture, Unit
 from immich_memories.analysis.runtime.plan import EditorialSelection
+from immich_memories.api.immich import ImmichNotFoundError
 from immich_memories.api.models import AssetType
 from immich_memories.config.loader import Config
 from immich_memories.generate_beat_redraws import BeatStills
@@ -514,6 +515,28 @@ def test_a_group_that_cannot_be_drawn_falls_back_alone(cut, monkeypatch, caplog,
     assert [clip.asset_id for clip in made if clip.cells] == left
     if not left:
         assert made == clips
+    assert [row.levelname for row in caplog.records] == ["WARNING"]
+
+
+def test_a_group_whose_own_photo_is_gone_from_immich_plays_its_shots(cut, monkeypatch, caplog):
+    params, _ = cut
+    _planned(params, Maker(wall(5, 6)))
+    asked = []
+
+    class Gone:
+        def download_asset(self, asset_id, _path, **_which):
+            asked.append(asset_id)
+            raise ImmichNotFoundError("gone", status_code=404)
+
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": generate_groups.draw_group})
+    # WHY: a group needs an upright film and a full grid, and this cut has neither.
+    monkeypatch.setattr(generate_groups, "slot_canvas", lambda *_: (1080, 1920))
+    monkeypatch.setattr(generate_groups, "_whole_grid", lambda asked, _kind: asked)
+
+    clips, made, _ = _shown(replace(params, client=Gone()))
+
+    assert asked
+    assert made == clips
     assert [row.levelname for row in caplog.records] == ["WARNING"]
 
 

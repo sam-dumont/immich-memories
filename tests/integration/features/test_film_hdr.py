@@ -1,4 +1,4 @@
-"""A photo saved with an HDR gain map, in an HDR film and tone-mapped into an SDR one."""
+"""A photo saved with an HDR gain map, in an HDR film and in a standard one."""
 
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ _LEGAL_WHITE = 235
 
 
 @pytest.mark.feature("hdr.end-to-end")
-def test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_h265_film_and_is_tone_mapped_in_sdr(
+def test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_film_and_its_own_picture_in_a_standard_one(
     library_home: UserHome, immich: LibraryServer, tmp_path
 ):
     still = next(p for p in CARRIERS if p.day == HDR_DAY)
@@ -55,14 +55,15 @@ def test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_h265_film_and_is_tone_mapped_in
     assert peak > _PQ_DIFFUSE_WHITE + 40, peak
     # The same settings with a plain photo stay SDR: the gain map is what made the film HDR.
     assert video_stream(plain.film)["color_transfer"] == "bt709"
-    # An SDR film tone-maps it: BT.709, 8 bits, and no dimmer than the picture itself.
+    # A standard film shows the standard picture in the file: BT.709, 8 bits, as light as it is.
     sdr_stream = video_stream(sdr.film)
     assert (sdr_stream["codec_name"], sdr_stream["color_transfer"]) == ("h264", "bt709")
     shot = story_of(library_home, sdr.run_id)[0]
     mean, _ = luma_levels(sdr.film, shot.middle)
     picture_mean, _ = luma_levels(still.source, 0, convert="format=yuv420p")
-    assert mean > 0.9 * picture_mean, (mean, picture_mean)
-    # Tone-mapped into legal range: H.264 rings a few codes past 235 at hard edges, so the
+    # WHY 4 %: the film's slow zoom crops the edges, which the picture's mean still counts.
+    assert mean == pytest.approx(picture_mean, rel=0.04), (mean, picture_mean)
+    # In legal range: H.264 rings a few codes past 235 at hard edges, so the
     # brightest pixel is no measure (236 and 241 on real-Immich runs); the picture's own
     # highlights are. 99.5 % of the frame stays at or under legal white.
     assert luma_percentile(sdr.film, shot.middle, 99.5) <= _LEGAL_WHITE

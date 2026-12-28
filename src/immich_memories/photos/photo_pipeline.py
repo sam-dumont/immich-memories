@@ -62,14 +62,16 @@ def source_photo_path(asset: Asset, work_dir: Path) -> Path:
     return work_dir / f"{asset.id}{ext}"
 
 
-def _prepared_photo_pixels(raw_path: Path, box: tuple[int, int], work_dir: Path):
+def _prepared_photo_pixels(
+    raw_path: Path, box: tuple[int, int], work_dir: Path, gain_map: bool = True
+):
     """Decode the source into integer RGB (16-bit for gain-mapped HDR), or report it unreadable."""
     # Prepare (HEIC decode, gain map extraction for HDR).
     # WHY a 1.5x box (#423, `photo_looks.prepared_box`): the renderer samples at
     # most output x 1.5 max zoom, and it holds three copies of whatever it is
     # given. Measured on a 24.5 MP HEIC at 4K: 2.0x paid 0.63 s and 0.32 GB per
     # photo for pixels its own resize discarded.
-    prepared = prepare_photo_source(raw_path, work_dir, max_size=box)
+    prepared = prepare_photo_source(raw_path, work_dir, max_size=box, gain_map=gain_map)
 
     if prepared.pixels is not None:
         return prepared, prepared.pixels
@@ -128,6 +130,9 @@ def render_single_photo(
         framed = _framed_source(
             asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects,
             fps=fps, duration=config.duration, fills_cell=fills_cell,
+            gain_map=_film_shows_gain_maps(
+                encoding_plan, encoding_config, capabilities, output_format, film_transfer
+            ),
         )  # fmt: skip
         if framed is None:
             return None
@@ -186,11 +191,12 @@ def _framed_source(
     fps: int,
     duration: float,
     fills_cell: bool = False,
+    gain_map: bool = True,
 ) -> tuple[Any, FramedStill] | None:
     """The prepared source and the still as the look shows it, or None when unreadable."""
     faces = picture_faces(asset, subjects)
     box = prepared_box(look, canvas, has_faces=bool(faces.faces))
-    loaded = _prepared_photo_pixels(raw_path, box, work_dir)
+    loaded = _prepared_photo_pixels(raw_path, box, work_dir, gain_map)
     if loaded is None:
         return None
     prepared, img = loaded
@@ -388,6 +394,28 @@ class _StillColor:
     recolor: str | None = None
 
 
+def _film_shows_gain_maps(
+    encoding_plan: EncodingPlan | None,
+    encoding_config: Config | None,
+    capabilities: HWAccelCapabilities | None,
+    output_format: str | None,
+    film_transfer: HdrTransfer | None,
+) -> bool:
+    """Whether a gain-mapped photo stays HDR here: asked before decoding, which then either
+    applies the gain map or takes the standard picture beside it."""
+    from immich_memories.processing.hdr_utilities import check_zscale_available
+
+    if not check_zscale_available():
+        return False
+    plan = encoding_plan or photo_encoding_plan(
+        encoding_config,
+        transfer=HdrTransfer.PQ if film_transfer is None else film_transfer,
+        capabilities=capabilities,
+        format_override=output_format,
+    )
+    return plan.hdr
+
+
 def _still_color(
     *,
     gain_map_hdr: bool,
@@ -427,11 +455,9 @@ def _still_color(
         return _StillColor(plan, pix_fmt, vf, False, _sdr_still_in_hdr_chain(plan.target_transfer))
     if in_film and plan.target_transfer is HdrTransfer.HLG:
         return _StillColor(plan, pix_fmt, vf, True, _pq_still_in_hlg_chain())
-    convert = has_zscale and (gain_map_hdr or plan.hdr)
+    convert = has_zscale and plan.hdr
     if convert:
-        vf += get_hdr_conversion_filter(
-            "pq", plan.target_transfer.value if plan.hdr else "sdr", required=True
-        )
+        vf += get_hdr_conversion_filter("pq", plan.target_transfer.value, required=True)
     return _StillColor(plan, pix_fmt, vf, convert)
 
 
@@ -468,7 +494,7 @@ def _frame_source(
     source = _at_pipe_depth(img, sixteen_bit=pix_fmt == "rgb48le")
     if color.convert_source:
         # WHY (#2687): the colour of a still never changes, so its transfer conversion
-        # (and in an SDR film the whole HDR tone map) runs once on the picture, not
+        # runs once on the picture, not
         # once on each of the 100+ frames cut from it. The frames then only move.
         try:
             source, pix_fmt, vf = _convert_still_once(
@@ -639,7 +665,10 @@ def film_still(
     """The picture decoded to fit ``box`` and converted once, so that pictures of every kind can
     share a frame. None or OSError when it can't be read, RuntimeError when it can't be
     converted."""
-    loaded = _prepared_photo_pixels(raw_path, box, work_dir)
+    gain_map = _film_shows_gain_maps(
+        None, encoding_config, capabilities, output_format, film_transfer
+    )
+    loaded = _prepared_photo_pixels(raw_path, box, work_dir, gain_map)
     if loaded is None:
         return None
     prepared, img = loaded
