@@ -13,17 +13,20 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
+from itertools import chain
 from typing import Any, Literal
 
 from immich_memories.analysis.film.material import STILL_KINDS
 from immich_memories.api.models import Asset
 
-__all__ = ["ExtraPicture", "FilmPhoto", "GroupMaterial", "SCENERY"]
+__all__ = ["ExtraPicture", "FilmPhoto", "GroupMaterial", "PersonRun", "SCENERY", "STRANGERS"]
 
 Shape = Literal["portrait", "landscape", "square", "unknown"]
 
 # `who` of a picture with nobody on it in a film about a person: one of them is enough for a group.
 SCENERY = "scenery"
+# In a film of one event with somebody who comes back in its photos: only people it doesn't know.
+STRANGERS = "strangers"
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +42,8 @@ class FilmPhoto:
     seconds: float
     starred: bool
     shape: Shape
+    # In a film of one event, the kind of scene it shows: the same name for pictures that look alike.
+    view: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +63,16 @@ class ExtraPicture:
     starred: bool
     quality: float
     shape: Shape
+    view: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class PersonRun:
+    """One person in one pose on several days, in the order they were taken, and where they are on
+    each picture: left, top, right and bottom in shares of it."""
+
+    pictures: tuple[ExtraPicture, ...]
+    boxes: tuple[tuple[float, float, float, float], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +82,9 @@ class GroupMaterial:
     `ties` says what each picture has in common with others (`structure.picture_ties`): a group is
     about one of them, or its pictures are a loose mix.
 
+    `person_runs` are the runs of the film's person it may choose one from, the best first. Their
+    pictures may be among `extras` too: whichever unit takes one, the other goes without.
+
     `refused` and `not_looked_at` account for the rest of the pictures the film left out, by the
     reasons of `structure.extra_picture_rules`.
     """
@@ -75,7 +93,11 @@ class GroupMaterial:
     extras: tuple[ExtraPicture, ...] = ()
     refused: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     not_looked_at: tuple[str, ...] = ()
+    # The film is about one event (`planning.one_event`): its groups then draw from all of it.
+    one_event: bool = False
     ties: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # The film's person in one place on other days, the best run first.
+    person_runs: tuple[PersonRun, ...] = ()
 
     def tied_to(
         self, asset_ids: Collection[str], extras: Iterable[ExtraPicture]
@@ -89,6 +111,18 @@ class GroupMaterial:
             tuple(e for e in there if tie in self.ties.get(e.asset_id, ())) for tie in common
         )
         return [choice for choice in dict.fromkeys(choices) if choice]
+
+    def of_one_person_run(self, asset_ids: Collection[str]) -> bool:
+        """Whether these pictures are of one and the same run of the film's person."""
+        return any(
+            asset_ids and set(asset_ids) <= {row.asset_id for row in run.pictures}
+            for run in self.person_runs
+        )
+
+    def picture(self, asset_id: str) -> ExtraPicture | None:
+        """The extra picture or the one of a person's run with this id."""
+        every = chain(self.extras, *(run.pictures for run in self.person_runs))
+        return next((extra for extra in every if extra.asset_id == asset_id), None)
 
     def why_not(self, asset_id: str) -> str | None:
         """Why a picture may not be shown as an extra one, whoever proposes it; None when it may.
@@ -108,17 +142,31 @@ class GroupMaterial:
             self,
             photos=tuple(photo for photo in self.photos if photo.asset_id not in asset_ids),
             extras=tuple(extra for extra in self.extras if extra.asset_id not in asset_ids),
+            # A run that lost a picture to another unit is one no longer.
+            person_runs=tuple(
+                run
+                for run in self.person_runs
+                if not any(row.asset_id in asset_ids for row in run.pictures)
+            ),
         )
 
     def as_record(self) -> dict[str, Any]:
         """The same as JSON values, for the plan the run keeps."""
-        return {
-            "photos": [_row(photo) for photo in self.photos],
-            "extras": [_row(extra) for extra in self.extras],
-            "refused": {reason: list(ids) for reason, ids in self.refused.items()},
-            "not_looked_at": list(self.not_looked_at),
-            "ties": {asset_id: list(ties) for asset_id, ties in self.ties.items()},
-        }
+        runs = [
+            {"pictures": [_row(row) for row in run.pictures], "boxes": [list(b) for b in run.boxes]}
+            for run in self.person_runs
+        ]
+        return (
+            {
+                "photos": [_row(photo) for photo in self.photos],
+                "extras": [_row(extra) for extra in self.extras],
+                "refused": {reason: list(ids) for reason, ids in self.refused.items()},
+                "not_looked_at": list(self.not_looked_at),
+                "ties": {asset_id: list(ties) for asset_id, ties in self.ties.items()},
+            }
+            | ({"person_runs": runs} if runs else {})
+            | ({"one_event": True} if self.one_event else {})
+        )
 
     @classmethod
     def from_record(cls, record: Mapping[str, Any]) -> GroupMaterial:
@@ -127,12 +175,23 @@ class GroupMaterial:
             tuple(ExtraPicture(**_dated(row)) for row in record.get("extras", ())),
             {reason: tuple(ids) for reason, ids in record.get("refused", {}).items()},
             tuple(record.get("not_looked_at", ())),
+            bool(record.get("one_event")),
             ties={asset_id: tuple(ties) for asset_id, ties in record.get("ties", {}).items()},
+            person_runs=tuple(
+                PersonRun(
+                    tuple(ExtraPicture(**_dated(row)) for row in run["pictures"]),
+                    tuple(_box(box) for box in run["boxes"]),
+                )
+                for run in record.get("person_runs", ())
+            ),
         )
 
 
 def _row(picture: FilmPhoto | ExtraPicture) -> dict[str, Any]:
-    return asdict(picture) | {"taken": picture.taken.isoformat()}
+    row = asdict(picture) | {"taken": picture.taken.isoformat()}
+    if not picture.view:
+        del row["view"]
+    return row
 
 
 def _dated(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -171,3 +230,8 @@ def movable_photos(
         and (asset := assets[row["asset_id"]])
     ]
     return tuple(sorted(photos, key=lambda photo: (photo.starred, photo.position)))
+
+
+def _box(sides: Sequence[float]) -> tuple[float, float, float, float]:
+    left, top, right, bottom = map(float, sides)
+    return left, top, right, bottom

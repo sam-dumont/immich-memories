@@ -152,7 +152,7 @@ class TestCLIHelp:
 
         assert result.exit_code == 0
         assert "smart_crop" not in result.output
-        assert "blur|fit|crop|auto" in result.output.replace("\n", "").replace(" ", "")
+        assert "blur|fit|faces|crop|auto" in result.output.replace("\n", "").replace(" ", "")
 
     def test_config_help(self):
         """config --help lists subcommands."""

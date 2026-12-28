@@ -12,10 +12,12 @@ from immich_memories.analysis.dynamic.timing import (
     LEAST_MEMBER_SECONDS,
     ROUNDING,
 )
-from immich_memories.analysis.dynamic.units import RUN, Need, Unit
+from immich_memories.analysis.dynamic.units import GROUP, RUN, Need, Unit
 from immich_memories.processing.join_policy import parse_taken_at
 
 __all__ = [
+    "LOOKS_BACK",
+    "TIME_PASSES",
     "check_dates",
     "check_moments",
     "check_one_side_of_cards",
@@ -24,6 +26,12 @@ __all__ = [
     "wall_clock",
     "whole_need",
 ]
+
+
+# The option of a group that may show pictures from the whole stretch before it.
+LOOKS_BACK = "looks_back"
+# The option of a group whose pictures lead up to its last one, from anywhere earlier in the film.
+TIME_PASSES = "time_passes"
 
 
 def shot_seconds(unit: Unit, shot: CutShot, shortest_photo: float) -> tuple[float, float]:
@@ -96,15 +104,27 @@ def check_dates(unit: Unit, cut: SettledCut, start: int, end: int, *, after: boo
 
     The unit holds the shots from `start` up to `end`; with none, it stands before `start`, or
     right `after` the shot before that. An extra picture without a date can't be placed.
+
+    A group of a film about one event `LOOKS_BACK`: its pictures may be from any time since the film or
+    its last card began. They are never from after the shot that follows the group.
+
+    A group between two shots in which `TIME_PASSES` stands where its last picture was taken; the ones
+    before it are from any time since the film began.
     """
     earliest, latest = _span(cut, start, end, after)
+    if unit.kind == GROUP and start < end and unit.options.get(LOOKS_BACK):
+        opening = next((n for n in range(start, 0, -1) if cut.shots[n].card), 0)
+        earliest = min(earliest, _opens(cut.shots[opening]))
+    leads_up = unit.kind == GROUP and start == end and unit.options.get(TIME_PASSES)
+    began = _opens(cut.shots[0]) if leads_up else earliest
     for row in unit.pictures:
         if row.role == "chosen":
             continue
         taken = wall_clock(row.taken_at)
         if taken is None:
             raise ValueError("Nobody knows when an extra picture was taken")
-        if not earliest <= taken <= latest:
+        since = earliest if row is unit.pictures[-1] else began
+        if not since <= taken <= latest:
             raise ValueError("An extra picture is from another part of the film")
 
 

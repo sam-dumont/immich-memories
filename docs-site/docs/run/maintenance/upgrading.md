@@ -110,8 +110,8 @@ having typed it. Delete it to get the straight cuts and the new joins.
 
 ### With effects, films can show groups of pictures
 
-Upright films can have walls and mosaics: many pictures on one screen, around a photo of the cut
-([Walls and mosaics](../../make/photos-and-live-photos.md#walls-and-mosaics)). With them, a film can run
+Upright films can have groups: many pictures on one screen or one after another, around a photo of the cut
+([Groups of pictures](../../make/photos-and-live-photos.md#groups-of-pictures)). With them, a film can run
 up to 8 % longer. A cut made before the upgrade renders as it did.
 
 ### Titles and cards go through the pictures, not through white
@@ -134,6 +134,17 @@ old level, pass `--music-volume 0.5` or set the slider to 50%.
 A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
 without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
 Immich to keep its sound.
+
+### Photos fill the screen around their faces
+
+With effects on and no look chosen, a photo of another shape than the film now fills the screen,
+cut around the people in it. One that would lose somebody is shown as large as they allow,
+over a light, soft background of its own colours. A cut made before the upgrade renders as it did.
+
+A look you wrote yourself keeps its meaning. If your config file says `scale_mode: blur`, every
+photo stays whole over its blurred copy, and the log says so. Versions before 1.0 wrote that line
+too: delete it to let photos fill the screen. To choose the new look for every film, with or without
+effects, set `scale_mode: faces`; the render panel and `--scale-mode faces` choose it for one film.
 
 ## From 1.1 to 1.2.0
 

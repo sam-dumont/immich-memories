@@ -56,6 +56,7 @@ def register_models_commands(cli_group: click.Group) -> None:
                 force=force,
                 max_bytes=item.max_bytes,
                 mirror=item.mirror,
+                optional=item.optional,
             )
         if not detectors:
             return
@@ -78,6 +79,7 @@ def _fetch_pinned(
     max_bytes: int | None = None,
     unpack: bool = False,
     mirror: str | None = None,
+    optional: bool = False,
 ) -> None:
     limit: dict[str, Any] = {} if max_bytes is None else {"max_bytes": max_bytes}
     try:
@@ -94,6 +96,9 @@ def _fetch_pinned(
             )
     except (OSError, ValueError, urllib.error.URLError) as exc:
         click.echo(f"{label}: {_safe_download_error(exc, url)}")
+        if optional:
+            click.echo(f"{label}: left out, films are made without it")
+            return
         raise SystemExit(1) from exc
     verb = "already present at" if outcome == "present" else "downloaded to"
     click.echo(f"{label}: {verb} {destination}")

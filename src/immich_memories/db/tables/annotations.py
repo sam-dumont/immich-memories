@@ -193,6 +193,30 @@ motion_residuals = _measurement("motion_residuals")
 speech_regions = _measurement("speech_regions")
 live_clock_offsets = _measurement("live_clock_offsets")
 
+# One row a photo, whatever the film: another finder's heads are replaced.
+photo_heads = Table(
+    "photo_heads",
+    metadata,
+    Column("asset_id", Text, primary_key=True),
+    Column("made_with", Text, nullable=False, index=True),
+    Column("picture", Text, nullable=False),
+    Column("heads", Text, nullable=False),
+    Column("written_at", DateTime, nullable=False),
+)
+
+# One row for each person looked for on a photo: `face` is where, `made_with` the model that read it.
+# An empty `body` says they aren't whole on it, so nobody looks again.
+person_bodies = Table(
+    "person_bodies",
+    metadata,
+    Column("asset_id", Text, primary_key=True),
+    Column("face", Text, primary_key=True),
+    Column("made_with", Text, nullable=False),
+    Column("picture", Text, nullable=False),
+    Column("body", Text, nullable=False),
+    Column("written_at", DateTime, nullable=False),
+)
+
 motion_lines = Table(
     "motion_lines",
     metadata,

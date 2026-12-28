@@ -21,11 +21,13 @@ from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cost import allowance, is_heavy, runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Unit, stored_unit
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
+from immich_memories.processing.group_grids import ONE_PERSON
 
 if TYPE_CHECKING:
     from immich_memories.analysis.dynamic.cost import Machine
@@ -162,6 +164,9 @@ def _in_mind(maker: UnitMaker) -> Collection[str] | None:
 def _may_show(unit: Unit, material: GroupMaterial) -> bool:
     """Whether every extra picture of a unit passed the film's checks, with one picture of
     empty scenery at most in a film about a person."""
+    if unit.effect == ONE_PERSON and material.of_one_person_run(unit.extra):
+        # Many pictures of one person, which passed the same checks.
+        return True
     refused = [why for key in unit.extra if (why := material.why_not(key))]
     who = {extra.asset_id: extra.who for extra in material.extras}
     if not refused and sum(who[key] == SCENERY for key in unit.extra) <= 1:
@@ -171,7 +176,7 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 
 
 # The makers of this version, asked in this order: a join never stands beside a group's own shots.
-_MAKERS: tuple[MakerBuilder, ...] = (many_pictures, shared_joins)
+_MAKERS: tuple[MakerBuilder, ...] = (many_pictures, found_joins, shared_joins)
 
 
 def switched_on(effects: EffectsConfig, switch: str | None) -> bool:

@@ -113,11 +113,22 @@ Effects are off unless you set `effects.enabled: true`. With them on and no tran
 - **a shape**: the next photo opens out of a rounded shape, edged in its own colours;
 - **a small picture**: the next photo comes in small and slightly tilted in a corner free of faces, then grows to fill the screen.
 
-They stay rare: about one every 18 seconds, at most three of a kind in a film, and never one of the last three kinds again. A swing or a dive needs two bright shots with something going on in them, which the app reads from their captions: on the `basic` tier, which has none, a film gets shapes and small pictures only. A shape opens on a sharp photo, beside the faces of the shot before it. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut. A month, year or place card always comes in and goes out through the blur of the shots beside it.
+They stay rare: about one every 18 to 25 seconds, up to the film's end, and never the same kind twice in a row. A swing or a dive needs two bright shots with something going on in them, which the small classifiers of every tier read off each picture: playing, a party, a stage, sport. They need no language model and no graphics chip. Without them (their models aren't installed) a film gets shapes and small pictures only. A shape opens on a sharp photo, beside the faces of the shot before it. The small picture only comes in over a photo whose faces Immich has read. Next to a card or a shared screen, and wherever nothing fits, the shots cut. A month, year or place card always comes in and goes out through the blur of the shots beside it.
 
 A join takes no time. The film's length, its sound and its beat stay the same: both shots play on under it for up to a second and a half. The sides, the angles, the spot a dive goes into and the shapes change from one join to the next, and the same film made again has the same joins. They draw on any processor.
 
 Without effects, a film has the fades described above. So does one made by a [render worker](../better/gpu-render.md), which can't draw them yet. A style you chose keeps its meaning: **Smart**, **Crossfade** and **Dip to the fade colour** get no drawn joins, **Hard cut** does.
+
+### Joins through something in the picture
+
+Two more joins need two particular shots, from different days or different places. This version can draw them, but nothing looks for such shots yet, so your films don't have them:
+
+- **an opening**: the camera walks calmly through an arch, a doorway or a ring, and the next shot is seen inside it from early on. Where both pictures have a horizon, the second one lies where the first one was. An opening that is small in the picture doesn't count, because the camera would have to rush;
+- **behind what crosses the lens**: a pole or a car passes right in front of the camera in a video, and the next shot follows behind it.
+
+A third join is found by the app itself. **Somebody walks on**: a person walks out of one video and into the next, on another day or in another place, and the scene around them changes from the feet up. It needs two videos that follow each other in an upright film, both with a caption that says somebody walks, runs or rides. It has to be the same person: Immich recognises them on the video or on pictures taken within three hours of it, and they need a birth date there, because the caption only says whether it's a child or a grown-up. Both have to be really going somewhere, over the ground and the same way, with a moment in each where they are seen from the same side, about as large and in the same step. The app may then show another part of the two videos, as long as before and with the moment they were chosen for still in it, and never cuts into a sentence. That goes for starred videos too. Few films have such a pair, and then nothing changes. It uses the outline model that `immich-memories models fetch` downloads, on the processor, and saves what it reads. A film without captions (tier `basic`) doesn't have this join.
+
+None of the three takes time. A film gets one of each at most, 18 seconds or more apart, and an opening needs two shots of about two seconds. When something is missing, the shots cut and the log says so. The opening is heavy to draw, so it is kept for a machine with a graphics chip or for `tier: gpu`.
 
 ### Sound at a join
 

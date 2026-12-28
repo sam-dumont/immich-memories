@@ -659,11 +659,12 @@ def test_the_render_panel_offers_the_photo_crop_looks_and_sends_the_chosen_one(
             "As configured",
             "Blurred background",
             "Fit with bars",
+            "Fill the screen around faces",
             "Crop photos around faces",
             "Crop photos with faces, blur the rest",
         ]
     )
-    for look in ("crop", "auto"):
+    for look in ("blur", "faces", "crop", "auto"):
         looks.select_option(look)
         with page.expect_response("**/api/v1/runs/*/renders"):
             panel.get_by_role("button", name="Render", exact=True).click()

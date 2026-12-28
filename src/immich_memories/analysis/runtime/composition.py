@@ -6,6 +6,7 @@ import functools
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
@@ -40,6 +41,7 @@ from immich_memories.analysis.runtime.evidence import (
     AnnotationReadings,
     EvidencePreparation,
 )
+from immich_memories.analysis.runtime.film_bodies import FilmBodies
 from immich_memories.analysis.runtime.film_preparation import FilmPreparation
 from immich_memories.analysis.runtime.film_reach import film_reach
 from immich_memories.analysis.runtime.group_counts import count_extra_pictures
@@ -84,6 +86,7 @@ from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.db import open_store
 from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.operations.cut_progress import ANALYSIS_PHASE, StageUpdate, announcing_stages
+from immich_memories.photos.body_model import body_model_path
 from immich_memories.planning.auto_duration import DURATION_FROM_DURATION_FLAG
 from immich_memories.processing.editorial_timing import EditorialTimingPolicy
 from immich_memories.processing.shot_faces import ShotFaces
@@ -297,13 +300,19 @@ def _projected_rendering(
         _tell_settled(on_settled, projected.plan, backend._context.artifact_dir)
     if projected.render_timing:
         # The cut is settled. What a maker reads of it is made before this line.
-        dynamic = keep_dynamic_plan(
-            lambda: backend.dynamic_step(result),
-            lambda: settled_cut(
-                result.plan["carriers"], projected, config.photos.duration, backend.look_of
-            ),
-            backend._context.artifact_dir,
-        )
+        with ExitStack() as resources:
+            dynamic = keep_dynamic_plan(
+                lambda: backend.dynamic_step(result),
+                lambda: settled_cut(
+                    result.plan["carriers"],
+                    projected,
+                    config.photos.duration,
+                    backend.look_of,
+                    backend.described,
+                    backend.walks(projected, resources),
+                ),
+                backend._context.artifact_dir,
+            )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
 
@@ -716,6 +725,13 @@ def build_editorial_planner(
     )
     refinement = FilmPreparation(evidence) if config.editorial.preparation.demands_models else None
     known_edited = KnownEditedCache()
+
+    # Reusing is_edited off the source pool itself, instead of a get_asset per
+    # preview, keeps a cold year or a whole library's call count unchanged (#2114).
+    def fetch_preview(asset_id: str) -> bytes | None:
+        reader = runtime_ports.preview_reader(client, known_edited.for_pool(source_snapshot))
+        return reader(asset_id)
+
     backend = ProductionPostCardBackend(
         config=config,
         context=context,
@@ -724,11 +740,7 @@ def build_editorial_planner(
         store=store,
         bank_root=config.editorial.resolve_bank_root(config.cache.cache_path),
         ports=runtime_ports,
-        # Reusing is_edited off the source pool itself, instead of a get_asset per
-        # preview, keeps a cold year or a whole library's call count unchanged (#2114).
-        fetch_preview=lambda asset_id: runtime_ports.preview_reader(
-            client, known_edited.for_pool(source_snapshot)
-        )(asset_id),
+        fetch_preview=fetch_preview,
         attached_sources=lambda: source_snapshot,
         episode_demand=demand,
         prepare_refinement=refinement.refine if refinement else None,
@@ -737,6 +749,14 @@ def build_editorial_planner(
         document_ocr_text=document_ocr_port(client),
         face_boxes=(faces := ShotFaces(client)),
         known_faces=faces.known,
+        bodies=FilmBodies(
+            body_model_path(config.triage.encoder_path),
+            store,
+            lambda asset_id: (
+                cached_preview_bytes(thumbnail_cache, asset_id) or fetch_preview(asset_id)
+            ),
+            faces.with_boxes,
+        ),
     )
 
     def attempt_directory() -> Path:

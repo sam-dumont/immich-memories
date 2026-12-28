@@ -16,7 +16,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from immich_memories.analysis.facts.framing_target import picture_faces
+from immich_memories.analysis.facts.framing_target import film_presence, picture_faces
 from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
 from immich_memories.processing.screen_fill import FilmLook, ScreenShot
 from immich_memories.processing.shot_faces import face_shares, with_face_boxes
@@ -114,6 +114,7 @@ def voting_shots(params: GenerationParams, look: FilmLook) -> list[ScreenShot]:
     from immich_memories.processing.output_canvas import voting_clips
 
     directives = {selection.asset_id: selection for selection in params.editorial_selections}
+    presence = film_presence(clip.asset for clip in params.clips)
     shots = []
     for clip in voting_clips(params.clips, params.editorial_selections):
         seconds, moving = _on_screen(params, clip, directives.get(clip.asset.id))
@@ -122,7 +123,7 @@ def voting_shots(params: GenerationParams, look: FilmLook) -> list[ScreenShot]:
         )
         if shot.still and look.crops:
             asset = with_face_boxes(clip.asset, params.client)
-            shot = replace(shot, faces=picture_faces(asset, look.subjects))
+            shot = replace(shot, faces=picture_faces(asset, look.subjects, presence))
         shots.append(shot)
     return shots
 

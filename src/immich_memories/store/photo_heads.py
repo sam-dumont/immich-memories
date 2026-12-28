@@ -1,0 +1,88 @@
+"""What each photo shows beyond the faces Immich has, so a photo is searched once.
+
+That is the heads it has no face for, and how far the main person reaches.
+
+A photo has one row, whatever films it is in. It answers for the exact picture that was read, and
+for the finder that read it: anything else is searched again and replaces it, so nothing is left
+behind to clean up.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Sequence
+
+import sqlalchemy as sa
+from sqlalchemy.exc import SQLAlchemyError
+
+from immich_memories.db import Store, now_db
+from immich_memories.db.tables import photo_heads
+from immich_memories.photos.found_heads import Head, Seen
+from immich_memories.photos.main_outline import Outline
+from immich_memories.store.batches import bank_rows, id_in, in_chunks
+
+__all__ = ["PhotoHeads"]
+
+logger = logging.getLogger(__name__)
+
+
+class PhotoHeads:
+    """A store that can't be read or written costs a search, never the heads."""
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+
+    def found(self, finder: str, asset_ids: Sequence[str]) -> dict[str, tuple[str, Seen]]:
+        """By photo: the picture that was read, and what it showed."""
+        t = photo_heads
+        found: dict[str, tuple[str, Seen]] = {}
+        try:
+            with self._store.connect() as connection:
+                for some in in_chunks(connection, asset_ids):
+                    asked = sa.select(t.c.asset_id, t.c.picture, t.c.heads).where(
+                        t.c.made_with == finder, id_in(connection, t.c.asset_id, some)
+                    )
+                    for asset_id, picture, told in connection.execute(asked):
+                        if (seen := _seen(told)) is not None:
+                            found[str(asset_id)] = str(picture), seen
+        except SQLAlchemyError as exc:
+            logger.debug("Saved heads can't be read: %s", type(exc).__name__)
+        return found
+
+    def keep(self, finder: str, asset_id: str, picture: str, seen: Seen) -> None:
+        row = {
+            "asset_id": asset_id,
+            "made_with": finder,
+            "picture": picture,
+            "heads": json.dumps(
+                {
+                    "heads": [[*head.box, head.area] for head in seen.heads],
+                    "outline": seen.outline,
+                }
+            ),
+            "written_at": now_db(),
+        }
+        try:
+            bank_rows(self._store, photo_heads, [row], keys=("asset_id",))
+        except SQLAlchemyError as exc:
+            logger.debug("Heads can't be saved: %s", type(exc).__name__)
+
+
+def _seen(told: str) -> Seen | None:
+    try:
+        read = json.loads(told)
+        heads = tuple(
+            Head((float(left), float(top), float(right), float(bottom)), float(area))
+            for left, top, right, bottom, area in read["heads"]
+        )
+        outline = read["outline"]
+        return Seen(heads, None if outline is None else Outline(*map(_box, outline)))
+    except (KeyError, TypeError, ValueError):
+        logger.debug("What a photo showed can't be read")
+        return None
+
+
+def _box(told: Sequence[float]) -> tuple[float, float, float, float]:
+    left, top, right, bottom = map(float, told)
+    return left, top, right, bottom

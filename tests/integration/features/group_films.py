@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import replace
+from datetime import datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
 
-from immich_memories.analysis.dynamic.many_pictures import CLOSES, OPENS, SHOWN, SPARE
+from immich_memories.analysis.dynamic.group_times import BOTH, CLOSES, OPENS, SHOWN
+from immich_memories.analysis.dynamic.many_pictures import SPARE
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.operations.cut_revisions import CutEdits, save_revision
 from tests.e2e.fake_library import LIBRARY
@@ -23,7 +26,7 @@ from tests.integration.features.film_slice import (
 # WHY: the seed draws which kind a film gets; a film of each is wanted, whatever the library is.
 _ONLY = """
 from immich_memories.analysis.dynamic import many_pictures
-many_pictures.KINDS = ({kind!r},)
+many_pictures._turns = lambda seed, **_: [[({kind!r},)], [({kind!r},)]]
 """
 
 
@@ -35,13 +38,47 @@ group_material.shape_of = extra_pictures.shape_of = lambda _asset: "portrait"
 """
 
 
-_WANT_UPRIGHT = {"wall"}
+_WANT_UPRIGHT = {"wall", "carousel"}
 
 
 _FILM = (
     "--memory-type", "year_in_review", "--year", LIBRARY[0].taken_at[:4],
     "--duration", "60", "--include-photos",
 )  # fmt: skip
+
+
+_PROCESSOR_ONLY = {"IMMICH_FORCE_CPU": "1"}
+
+
+Film = Callable[..., FilmSlice]
+
+
+# Each kind that can come up in a film, with the fewest pictures beside its photo.
+_BESIDE = {
+    "wall": 11,
+    "mosaic": 8,
+    "cloud": 6,
+    "carousel": 4,
+    "large_and_small": 3,
+}
+
+
+_IN_TURN = {"carousel"}
+# The film of this kind is half as long again as the others.
+_IN_LONG_FILMS = {"cloud"}
+# Its film needs a person's outlines: test_person_run_in_hdr.py measures it.
+_IN_FILMS_OF_THEIR_OWN = {"one_person"}
+
+
+# The film's own dissolve into a group and out of it, which mixes two pictures into colours that
+# may be another one's: nothing is read while it lasts.
+_DISSOLVE = 1.0
+
+
+def _film_with(kind: str) -> tuple[str, ...]:
+    """A film long enough for a group of this kind: a cloud takes nine seconds, which a film of
+    one minute has no room for."""
+    return (*_FILM, "--duration", "90") if kind == "cloud" else _FILM
 
 
 def _only(kind: str, orientation: str = "portrait") -> str:
@@ -57,7 +94,8 @@ def _groups(made: FilmSlice) -> list[Unit]:
 
 def _full_screen(unit: Unit) -> dict[str, str]:
     """The photos of the film the group opens on and ends on."""
-    return {row.options[SHOWN]: row.asset_id for row in unit.pictures if SHOWN in row.options}
+    alone = {row.options[SHOWN]: row.asset_id for row in unit.pictures if SHOWN in row.options}
+    return dict.fromkeys((OPENS, CLOSES), alone[BOTH]) if BOTH in alone else alone
 
 
 def _frame(made: FilmSlice, second: float) -> np.ndarray:
@@ -101,8 +139,8 @@ def _span(made: FilmSlice, unit: Unit) -> tuple[float, float]:
 
 
 def _assert_plays(made: FilmSlice, unit: Unit) -> None:
-    """The finished film shows the group: all its pictures together, after its photo alone (a
-    wall) or before it (a mosaic). A spare picture only shows in the place of a lost one."""
+    """The finished film shows the group: all its pictures, together or in turn, and its photo
+    alone before or after them. A spare picture only shows in the place of a lost one."""
     starts, ends = _span(made, unit)
     beat = (ends - starts) / unit.beats
     # What a picture's `enters` counts in, once the film gave the group its own length.
@@ -111,7 +149,15 @@ def _assert_plays(made: FilmSlice, unit: Unit) -> None:
     leaves = ends if unit.leaves is None else starts + unit.leaves * squeezed
     planned = _colours(row.asset_id for row in unit.pictures if not row.options.get(SPARE))
     spares = [row.asset_id for row in unit.pictures if row.options.get(SPARE)]
-    together = _shown(made, unit, (settled + leaves) / 2)
+    if unit.effect in _IN_TURN:
+        seconds = np.arange(starts + _DISSOLVE, ends - _DISSOLVE, beat / 2)
+        looks = [_shown(made, unit, second) for second in seconds]
+        # Halfway a turn the pictures mix into other colours for an instant; one that is really
+        # there stays for a beat at least.
+        stay = set().union(*(one & two for one, two in pairwise(looks)))
+        together = set().union(*looks) & planned | stay
+    else:
+        together = _shown(made, unit, (settled + leaves) / 2)
     assert together - planned <= _colours(spares)
     assert len(planned - together) <= len(spares)
     if len(_colours(row.asset_id for row in unit.pictures)) == len(unit.pictures):
@@ -119,9 +165,42 @@ def _assert_plays(made: FilmSlice, unit: Unit) -> None:
         assert len(together) >= len(planned)
     alone = _full_screen(unit)
     if OPENS in alone:
-        assert _shown(made, unit, starts + beat) == _colours([alone[OPENS]])
+        assert _shown(made, unit, starts + _DISSOLVE) == _colours([alone[OPENS]])
     if CLOSES in alone:
-        assert _shown(made, unit, ends - beat) == _colours([alone[CLOSES]])
+        assert _shown(made, unit, ends - _DISSOLVE) == _colours([alone[CLOSES]])
+
+
+def _assert_shows_groups(film: Film, kind: str, orientation: str) -> None:
+    """Each of the film's groups is of this kind, large enough, and plays."""
+    made = film(kind, orientation)
+
+    for unit in _groups(made):
+        assert unit.effect == kind
+        assert len(unit.extra) >= _BESIDE[kind]
+        _assert_plays(made, unit)
+
+
+def _have_one_thing_in_common(asset_ids: Iterable[str]) -> bool:
+    """Whether these are of one person or town, or of one outing: a day on which nobody put the
+    camera away for three hours between the first of them and the last. By the library's own
+    facts, not by what the app made of them."""
+    library = {picture.asset_id: picture for picture in LIBRARY}
+    group = [library[asset_id] for asset_id in asset_ids]
+    if set.intersection(*(set(picture.people) for picture in group)):
+        return True
+    if len({picture.place.city if picture.place else picture.asset_id for picture in group}) == 1:
+        return True
+    first, last = min(p.local_at for p in group), max(p.local_at for p in group)
+    out = sorted(p.local_at for p in LIBRARY if first <= p.local_at <= last)
+    hours = [datetime.fromisoformat(at) for at in out]
+    return first[:10] == last[:10] and all(b - a <= timedelta(hours=3) for a, b in pairwise(hours))
+
+
+def _assert_belong_together(film: Film, kind: str, orientation: str) -> None:
+    """Nobody tells this film what it is about. Its groups have a subject all the same: pictures
+    that only have their days in common are none."""
+    for unit in _groups(film(kind, orientation)):
+        assert _have_one_thing_in_common(row.asset_id for row in unit.pictures), unit
 
 
 def _edited(made: FilmSlice, swaps: dict[str, str]) -> FilmSlice:

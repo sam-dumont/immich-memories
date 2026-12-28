@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any
 
 from immich_memories import __version__
 from immich_memories.generate_downloads import SourceRoute, preparation_route
+from immich_memories.photos.still_place import StillPlace
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.preparation_fallbacks import watching_fallbacks
 from immich_memories.security import private_temp_dir
@@ -68,7 +69,7 @@ logger = logging.getLogger(__name__)
 # every v7 cut of a window starting mid-GOP was banked up to a GOP early. v9: a
 # certified Live clip banks its merged material, which plays from the certified start
 # (#3094); a v8 entry is the cut itself.
-RECIPE_VERSION = "prepared-source-v9"
+RECIPE_VERSION = "prepared-source-v10"
 # A video cut's banked margin sound (`processing/margin_sound.py`). Bump it when that
 # file changes, so a cut banked without one, or with an older one, is cut again.
 SEGMENT_MARGINS_VERSION = "margin-sound-v2"
@@ -201,6 +202,7 @@ def _rendering(request: PreparationRequest) -> dict[str, Any]:
         "output_format": params.output_format,
         "output_crf": params.output_crf,
         "scale_mode": params.scale_mode or params.config.defaults.scale_mode,
+        "framing": _filled_framing(request),
         # A still moves at the film's own rate (#2475).
         "photo_fps": params.photo_fps,
         # ... and in the film's own transfer, once its videos settle it (#2709).
@@ -212,6 +214,30 @@ def _rendering(request: PreparationRequest) -> dict[str, Any]:
             if params.shot_layout is None
             else params.shot_layout.identity(request.clip.asset.id)
         ),
+    }
+
+
+def _filled_framing(request: PreparationRequest) -> dict[str, Any] | None:
+    """What a filled crop reads beside the photo itself: who else is there, and how much of the
+    film they are in. Both follow the rest of the film, so another cut may crop it otherwise."""
+    from immich_memories.analysis.facts.framing_target import film_presence, picture_faces
+    from immich_memories.processing.screen_fill import FILLED
+
+    params, asset = request.params, request.clip.asset
+    look = params.scale_mode or params.config.defaults.scale_mode
+    if look != FILLED:
+        return None
+    if asset.is_video:
+        # Which frame it shows is decided while it is prepared; whether anyone looks is not.
+        return {"looks": params.config.triage.encoder_path.is_file()}
+    seen = params.heads.on(asset, params)
+    if seen is None:
+        return {"faces": None}
+    presence = film_presence(clip.asset for clip in params.clips)
+    faces = picture_faces(seen, (), presence)
+    return {
+        "faces": [[round(at, 4) for at in (f.x1, f.y1, f.x2, f.y2)] for f in faces.faces],
+        "presence": sorted((who, round(share, 4)) for who, share in faces.presence),
     }
 
 
@@ -250,6 +276,9 @@ def preparation_identity(request: PreparationRequest) -> dict[str, Any]:
         # A video cut keeps its sound beyond the window beside it (#2474).
         identity["margins"] = SEGMENT_MARGINS_VERSION
         identity["reach"] = JOIN_REACH_VERSION if config.effects.enabled else SEGMENT_REACH_VERSION
+        spare = request.params.clip_spares.get(clip.asset.id)
+        if spare is not None:
+            identity["spare"] = f"{spare[0]:.2f}+{spare[1]:.2f}"
     return identity
 
 
@@ -287,7 +316,8 @@ def _destination(request: PreparationRequest, facts: Mapping[str, Any]) -> Path:
 
 # Not stored with a banked picture: the path is the bank's own, and the faces a
 # video crop frames are read for each run (a picture's move is already baked in).
-_UNBANKED_ASSEMBLY_FIELDS = frozenset({"path", "known_faces", "sound_margins"})
+# `place` is written apart (`still_place`): it is an object, and has to come back as one.
+_UNBANKED_ASSEMBLY_FIELDS = frozenset({"path", "known_faces", "sound_margins", "place"})
 
 
 def _facts(
@@ -307,6 +337,8 @@ def _facts(
             for field in dataclasses.fields(AssemblyClip)
             if field.name not in _UNBANKED_ASSEMBLY_FIELDS
         }
+        if isinstance(fresh.place, StillPlace):
+            facts["still_place"] = dataclasses.asdict(fresh.place)
     return facts
 
 
@@ -317,7 +349,9 @@ def _rebuilt(
     try:
         if kind in ("segment", "motion"):
             return dress(taken.path, float(facts["duration"]))
-        return AssemblyClip(path=taken.path, **facts["assembly"])
+        where = facts.get("still_place")
+        place = None if where is None else StillPlace.from_record(where)
+        return AssemblyClip(path=taken.path, place=place, **facts["assembly"])
     except (KeyError, TypeError, ValueError):
         # A record this code cannot read back is a miss, not a failed source.
         taken.path.unlink(missing_ok=True)

@@ -49,6 +49,8 @@ KIND[LEAD] = (5, False)
 # A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
 # HLG film only the blue ones have one: fewer in the cut than it has videos.
 HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KIND.items()}
+# One of the pictures a carousel shows, and no shot of the cut has.
+HLG_KIND["forest-0706-tervuren-02"] = (2, True)
 
 Colour = tuple[int, int, int]
 _SMALL = 96

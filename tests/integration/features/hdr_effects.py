@@ -6,9 +6,10 @@ says how it is measured.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
 
+import numpy as np
 import pytest
 
 from immich_memories.analysis.dynamic.many_pictures import SPARE
@@ -17,7 +18,14 @@ from immich_memories.processing.group_grids import MOSAIC
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import FilmSlice, make_film
-from tests.integration.features.group_films import _FILM, _groups, _only, _span
+from tests.integration.features.group_films import (
+    _IN_TURN,
+    Film,
+    _film_with,
+    _groups,
+    _only,
+    _span,
+)
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     HLG,
@@ -44,6 +52,10 @@ from immich_memories.analysis.dynamic import step
 step._MAKERS = ()
 """
 
+# The film without any effect shows its photos as films without effects do. The look that comes with
+# effects puts light bands of a photo's own colours beside it, which would count as another picture.
+_WHOLE = ("--scale-mode", "blur")
+
 JOINS = "joins"
 KINDS = {PQ: KIND, HLG: HLG_KIND}
 # How far a soft background may be from its lightness in a standard film, of 100. How much of the
@@ -51,8 +63,6 @@ KINDS = {PQ: KIND, HLG: HLG_KIND}
 AS_LIGHT = 5
 _SHADOW = 0.64
 _AS_DARK = 0.1
-
-Film = Callable[[str, str], FilmSlice]
 
 
 @contextmanager
@@ -68,7 +78,8 @@ def films_in_hdr(
             root = tmp_path_factory.mktemp(f"hdr-{effect or 'plain'}")
             server = libraries.enter_context(hdr_library(root, fake, with_video=transfer == HLG))
             made[effect, transfer] = make_film(
-                root, server, *_FILM, "--orientation", "portrait",
+                root, server, *_film_with(effect), "--orientation", "portrait",
+                *(() if effect else _WHOLE),
                 effects=_NOTHING if not effect else _EVERYWHERE if effect == JOINS else _only(effect),
                 env=trap.env() | HDR_OUTPUT,
             )  # fmt: skip
@@ -84,11 +95,13 @@ def assert_shows_each_picture_as_it_is_on_its_own(film: Film, effect: str, trans
     made = film(effect, transfer)
 
     for unit in _groups(made):
-        frame = frame_at(made.film, _settled(made, unit))
+        frames = [frame_at(made.film, second) for second in _seconds(made, unit)]
         # A spare picture only shows in the place of a lost one.
         shown = [row.asset_id for row in unit.pictures if not row.options.get(SPARE)]
         kinds = {KINDS[transfer][asset_id] for asset_id in shown} & colours.keys()
-        shares = {kind: share_of(frame, colours[kind], SAME) for kind in kinds}
+        shares = {
+            kind: max(share_of(frame, colours[kind], SAME) for frame in frames) for kind in kinds
+        }
         assert {gain_map for _colour, gain_map in kinds} == {True, False}, kinds
         assert min(shares.values()) >= _SEEN, (colours, shares)
 
@@ -112,3 +125,12 @@ def _settled(made: FilmSlice, unit: Unit) -> float:
     settled = starts + (max(row.enters or 0.0 for row in unit.pictures) + 1.0) * beat
     leaves = ends if unit.leaves is None else starts + unit.leaves * beat
     return (settled + leaves) / 2
+
+
+def _seconds(made: FilmSlice, unit: Unit) -> list[float]:
+    """When to look at a group: once if its pictures stand together, or each half beat, from the
+    first card on, which is there for less than a second."""
+    if unit.effect not in _IN_TURN:
+        return [_settled(made, unit)]
+    starts, ends = _span(made, unit)
+    return list(np.arange(starts + 0.3, ends - 1.0, (ends - starts) / unit.beats / 2))

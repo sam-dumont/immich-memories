@@ -109,7 +109,9 @@ A video clip playing alone is never cropped. A landscape clip in a portrait film
 [`scale_mode`](config-reference.md) fills the rest: `blur` (default) puts a blurred, zoomed
 copy behind the sharp one, `fit` uses black bars. A photo that does not fill the canvas gets the
 same bands, unless `scale_mode` is `crop` or `auto`: then the photo fills the frame, cut around its
-faces (see [the table](config-reference.md#photos)), and videos keep the blur. Face-aware video cropping is not offered: a moving subject needs per-frame tracking,
+faces (see [the table](config-reference.md#photos)), and videos keep the blur. Under `faces`,
+which a film with effects takes when no `scale_mode` is chosen, photos fill the frame around the people in
+them wherever that loses nobody. Face-aware video cropping is not offered: a moving subject needs per-frame tracking,
 not one face position.
 
 ## Live Photos

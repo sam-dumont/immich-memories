@@ -17,22 +17,60 @@ pictures away wins, and where that is as close too, the configured orientation s
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import TYPE_CHECKING, NamedTuple
 
 from immich_memories.analysis.facts.framing_target import PictureFaces
+from immich_memories.config.unsupported import say_once
 
 if TYPE_CHECKING:
+    from immich_memories.config.loader import Config
     from immich_memories.processing.output_canvas import Orientation
 
-__all__ = ["NEAR_EQUAL", "FilmLook", "ScreenShot", "ScreenUse", "filling_orientation", "screen_use"]
+__all__ = [
+    "FILLED",
+    "NEAR_EQUAL",
+    "FilmLook",
+    "ScreenShot",
+    "ScreenUse",
+    "film_scale_mode",
+    "filling_orientation",
+    "screen_use",
+]
 
 # Two orientations this close, as a share of the screen over the whole film, are a tie. Two
 # points is under a second of one 16:9 shot in a minute's film: too little to see, and too
 # little for the last half second a fit trims from a shot to turn the film.
 NEAR_EQUAL = 0.02
+# Photos fill the screen around their faces (`photos.filled_look`): the look of a film with effects
+# when nobody chose one, and of any film somebody chose it for.
+FILLED = "faces"
+
+
+def film_scale_mode(asked: str | None, config: Config) -> str:
+    """How a new film shows its photos: as asked, or as the settings say.
+
+    With effects on and no look chosen, photos fill the screen around their faces. A look
+    somebody wrote down keeps its meaning, the default's own name included, like a written
+    transition (`join_policy.film_mode`).
+    """
+    defaults = config.defaults
+    if asked is not None:
+        return asked
+    if not config.effects.enabled or config.render.enabled:
+        return str(defaults.scale_mode)
+    if "scale_mode" not in defaults.model_fields_set:
+        return FILLED
+    if defaults.scale_mode == "blur":
+        say_once(
+            "Your settings say `defaults.scale_mode: blur`, so this film shows every photo whole. "
+            "Remove that setting to let photos fill the screen around their faces.",
+            level=logging.INFO,
+        )
+    return str(defaults.scale_mode)
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,7 +83,7 @@ class FilmLook:
     @property
     def crops(self) -> bool:
         """Whether a still may be cropped, so where its faces sit matters."""
-        return self.mode in {"crop", "auto"}
+        return self.mode in {"crop", "auto", FILLED}
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,9 +112,14 @@ def screen_use(shot: ScreenShot, canvas: tuple[int, int], look: FilmLook) -> Scr
             shot.asset_id, (shot.width, shot.height), shot.faces, canvas, look.mode, look.subjects
         )
         if kept is not None:
-            return ScreenUse(1.0, 1.0 - kept)
-    shape, screen = shot.width / shot.height, canvas[0] / canvas[1]
-    return ScreenUse(min(shape, screen) / max(shape, screen), 0.0)
+            shape = shot.width * kept[0] / (shot.height * kept[1])
+            return ScreenUse(_filled(shape, canvas), 1.0 - kept[0] * kept[1])
+    return ScreenUse(_filled(shot.width / shot.height, canvas), 0.0)
+
+
+def _filled(shape: float, canvas: tuple[int, int]) -> float:
+    screen = canvas[0] / canvas[1]
+    return min(shape, screen) / max(shape, screen)
 
 
 # Selection asks this of the same shots at every trim of the cut.
@@ -88,8 +131,8 @@ def _kept_by_crop(
     canvas: tuple[int, int],
     mode: str,
     subjects: tuple[str, ...],
-) -> float | None:
-    """The share of a still its crop keeps, or None when the still is shown whole."""
+) -> tuple[float, float] | None:
+    """The shares of a still's width and height its crop keeps, or None when it is shown whole."""
     from immich_memories.photos.ken_burns_moves import film_subject
     from immich_memories.photos.photo_looks import prepared_size, still_framing
 
@@ -99,7 +142,7 @@ def _kept_by_crop(
         asset_id, faces, film_subject(subjects), size, canvas, mode, fps=30, duration=1.0
     )
     window = framing.window
-    return None if window is None else window.width * window.height
+    return None if window is None else (window.width, window.height)
 
 
 def filling_orientation(

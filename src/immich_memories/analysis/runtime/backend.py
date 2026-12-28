@@ -56,6 +56,7 @@ from immich_memories.analysis.runtime.orchestration import TextEditorialWorkprin
 from immich_memories.analysis.runtime.plan import EditorialPlan, EditorialSelection
 from immich_memories.analysis.runtime.ports import (
     EditorialRuntimePorts,
+    playback_ranges,
     production_cut_resolvers,
     production_live_clock_offsets,
     production_story_motion,
@@ -76,7 +77,10 @@ from immich_memories.store.library_catalogue import LibraryAccount
 from immich_memories.store.library_overviews import library_period_account
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.clips.walk_readings import WalkReadings
     from immich_memories.analysis.runtime.composition import EditorialRunContext
+    from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
+    from immich_memories.analysis.structure.person_search import Bodies
     from immich_memories.cache.thumbnail_cache import ThumbnailCache
     from immich_memories.config.loader import Config
     from immich_memories.db import Store
@@ -109,6 +113,7 @@ class ProductionPostCardBackend:
         album_names: Callable[[Sequence[str]], tuple[str, ...]] | None = None,
         face_boxes: Callable[[Asset], tuple[tuple[float, float, float, float], ...]] | None = None,
         known_faces: Callable[[Asset], tuple[Box, ...] | None] = lambda _asset: None,
+        bodies: Bodies | None = None,
     ) -> None:
         self._prepare_refinement = prepare_refinement
         self._printed_near = printed_near
@@ -119,6 +124,8 @@ class ProductionPostCardBackend:
         self._face_boxes = face_boxes
         # The same, with None for a picture whose faces nobody could read.
         self._known_faces = known_faces
+        # Where people stand on a photo, asked for a run of the film's person.
+        self._bodies = bodies
         # What the last film's pictures were captioned with.
         self._annotations: Mapping[str, Any] = {}
         self._episode_demand = episode_demand
@@ -248,7 +255,10 @@ class ProductionPostCardBackend:
         if step is None or in_mind is None or result.look_beside is None:
             return step
         with ExitStack() as resources:
-            found = result.look_beside(in_mind, lambda asked: self._effects(asked, resources))
+            found = result.look_beside(
+                in_mind,
+                lambda asked: replace(self._effects(asked, resources), bodies=self._bodies),
+            )
         result.plan[GROUP_MATERIAL] = found.as_record()
         result.write(run.artifact_dir)
         return replace(step, material=found)
@@ -259,8 +269,25 @@ class ProductionPostCardBackend:
         if preview is None:
             return None
         record = self._annotations.get(asset.id)
-        caption = str(getattr(record, "description", None) or "")
-        return look_of(preview, self._known_faces(asset), caption)
+        return look_of(preview, self._known_faces(asset), record.heads if record else ())
+
+    def described(self, asset: Asset) -> str:
+        """The caption of a shot of the cut, empty without one."""
+        return str(getattr(self._annotations.get(asset.id), "description", None) or "")
+
+    def walks(self, projected: EditorialSourcePlan, resources: ExitStack) -> WalkReadings:
+        """Reads who walks through the cut's videos, for a maker that asks. What it read is kept
+        when the resources close."""
+        from immich_memories.analysis.clips.walk_readings import WalkReadings
+        from immich_memories.analysis.runtime.walk_eyes import WalkEyes
+        from immich_memories.photos.body_model import body_model_path
+
+        kept = {row.clip.asset.id: row.clip.asset for row in projected.candidates}
+        read = playback_ranges(self._config, kept, self._ports.fetch_playback_range, resources)
+        model = body_model_path(self._config.triage.encoder_path)
+        walks = WalkReadings(self._store, read, lambda: WalkEyes.open(model))
+        resources.callback(walks.flush)
+        return walks
 
     def _effects(self, source, resources):
         effects = (

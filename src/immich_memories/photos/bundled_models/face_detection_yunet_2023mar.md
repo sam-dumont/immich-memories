@@ -8,13 +8,12 @@ Source: <https://github.com/opencv/opencv_zoo/blob/main/models/face_detection_yu
 
 Licence: MIT, per the LICENSE file in that model directory — Copyright (c) 2020
 Shiqi Yu. The surrounding opencv_zoo repository is Apache-2.0; the model itself
-carries the narrower MIT notice, which is the one reproduced in
-`THIRD_PARTY_NOTICES`.
+carries the narrower MIT notice, reproduced in `LICENSE-YuNet` beside it.
 
-It sits here, outside the Python package, because only
-`scripts/build_fixture_library.py` runs it: it finds the faces the fixture
-library pins to its people. The app reads faces from Immich and ships no face
-detector.
+`immich_memories.photos.face_detector` runs it, for what Immich doesn't say: where the eyes are on
+a photo, and where a head is on a video frame. Who somebody is comes from Immich only.
+`scripts/build_fixture_library.py` uses the same file to pin the fixture library's faces to its
+people.
 
 `cv2.FaceDetectorYN` runs it. It replaced the Haar cascade because OpenCV 5
 ships neither `cv2.CascadeClassifier` in the main wheel nor any XML in

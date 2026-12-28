@@ -139,10 +139,42 @@ features:
     tests:
       - tests/integration/features/test_shared_joins.py::test_each_kind_of_join_is_in_the_film_and_there_again_when_it_is_made_again
       - tests/integration/features/test_shared_joins.py::test_joins_beside_a_card_a_pair_and_a_video_are_drawn
+      - tests/integration/features/test_joins_on_shared_screens.py::test_a_trip_keeps_its_joins_where_a_screen_is_shared_by_photos_from_two_towns
       - tests/integration/features/test_shared_joins_placed.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
       - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
       - tests/integration/features/test_shared_joins_placed.py::test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts
+      - tests/integration/features/test_lively_joins.py::test_a_film_of_play_dives_or_swings_without_a_language_model_or_a_graphics_chip
       - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
+  - id: render.found-joins
+    promise: "Somebody who walks in two videos of different days walks out of one into the other, and the scene around them changes. Two more joins, through an opening and behind what crosses the lens, can be drawn but no film picks them yet. effects.combinations turns them off."
+    doc: make/titles-maps-music.md#joins-through-something-in-the-picture
+    tests:
+      - tests/integration/features/test_found_joins.py::test_each_join_through_a_picture_is_in_the_film_and_there_again_when_it_is_made_again
+      - tests/integration/features/test_found_joins.py::test_a_join_behind_what_crosses_a_video_is_in_the_film_and_takes_no_time
+      - tests/integration/features/test_found_joins.py::test_the_setting_for_combinations_turns_them_off
+      - tests/integration/features/test_walks_on_in_a_film.py::test_they_walk_on_into_the_next_video_and_the_film_keeps_its_length
+      - tests/integration/features/test_walks_on_in_a_film.py::test_without_the_models_the_film_is_as_it_was_and_one_line_says_so
+      - tests/integration/features/test_walks_on_in_hlg.py::test_the_film_keeps_its_light_and_its_colours_through_the_change
+      - tests/integration/features/test_walks_on_in_pq.py::test_the_film_keeps_its_light_and_its_colours_through_the_change
+  - id: render.photo-framing
+    promise: "With effects on and no look written, photos fill the screen around their faces; a written blur keeps them whole."
+    doc: make/photos-and-live-photos.md
+    tests:
+      - tests/integration/features/test_photo_framing.py::test_photos_fill_the_screen_in_the_film_and_when_it_is_made_again
+      - tests/integration/features/test_photo_framing.py::test_a_chosen_look_keeps_every_photo_whole_with_effects_on
+      - tests/integration/features/test_filled_photos_in_hdr.py::test_a_photo_that_fills_the_screen_keeps_its_light_and_colours
+      - tests/integration/features/test_heads_in_a_film.py::test_a_photo_is_searched_once_whether_its_film_is_made_once_or_twice
+      - tests/integration/features/test_heads_in_a_film.py::test_a_store_that_cannot_be_written_costs_the_film_nothing
+      - tests/integration/features/test_heads_in_a_film.py::test_a_film_without_the_picture_model_says_so_and_is_made
+      - tests/integration/features/test_heads_in_a_film.py::test_a_model_that_fails_on_every_photo_is_told_once
+  - id: photos.one-person
+    promise: "An upright film of somebody can show them once on photos of different days, in one pose and in one place on the screen."
+    doc: make/photos-and-live-photos.md#groups-of-pictures
+    tests:
+      - tests/integration/features/test_person_run_in_a_film.py::test_the_person_never_leaves_their_place_while_the_pictures_change
+      - tests/integration/features/test_person_run_in_a_film.py::test_without_the_model_the_film_is_as_it_was_and_one_line_says_so
+      - tests/integration/features/test_person_run_in_a_film.py::test_a_store_that_cannot_be_written_costs_the_film_nothing
+      - tests/integration/features/test_person_run_in_hdr.py::test_everybody_has_the_colour_the_film_shows_them_in_on_their_own
   - id: cut.include-exclude
     promise: "--include keeps a picture in the cut and --exclude leaves one out, whatever the editor would decide."
     doc: reference/cli-reference.md#generate
@@ -724,8 +756,8 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
   - id: photos.groups
-    promise: "With effects on, a film with enough pictures shows some it left out on a wall or in a mosaic around its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
-    doc: make/photos-and-live-photos.md#walls-and-mosaics
+    promise: "With effects on, an upright film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel or as small ones around a large one, with its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
+    doc: make/photos-and-live-photos.md#groups-of-pictures
     tests:
       - tests/integration/features/test_groups_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_groups_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
@@ -733,8 +765,9 @@ features:
       - tests/integration/features/test_groups_in_a_film.py::test_shots_that_share_a_screen_still_do_in_a_film_with_groups
       - tests/integration/features/test_groups_beside_others.py::test_a_video_plays_on_right_before_a_group
       - tests/integration/features/test_groups_beside_others.py::test_a_group_plays_right_after_a_trips_card
+      - tests/integration/features/test_groups_beside_others.py::test_a_film_of_one_day_shows_pictures_from_before_the_shots_beside_its_groups
       - tests/integration/features/test_groups_beside_others.py::test_the_pictures_of_a_group_come_in_on_the_beat_of_the_song
-      - tests/integration/features/test_groups_left_out.py::test_a_film_has_groups_without_a_graphics_chip_or_a_model_that_answers
+      - tests/integration/features/test_groups_on_any_machine.py::test_a_film_has_groups_without_a_graphics_chip_or_a_model_that_answers
       - tests/integration/features/test_groups_left_out.py::test_pictures_nobody_checked_are_in_no_group
       - tests/integration/features/test_groups_left_out.py::test_a_group_that_cannot_be_drawn_leaves_its_photos_in_the_film
       - tests/integration/features/test_groups_in_a_film.py::test_a_joined_cut_is_never_a_groups_own
@@ -772,7 +805,7 @@ features:
     tests:
       - tests/integration/features/test_film_hdr.py::test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_film_and_its_own_picture_in_a_standard_one
   - id: hdr.effects
-    promise: "In an HDR film, a wall or mosaic keeps 10 bits, the HDR marks, and each picture as bright and coloured as on its own."
+    promise: "In an HDR film, a group of pictures or a join keeps 10 bits, the HDR marks, each picture as bright and coloured as on its own, and shading as light as in a standard film."
     doc: make/photos-and-live-photos.md#hdr-end-to-end
     tests:
       - tests/integration/features/test_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
@@ -783,6 +816,9 @@ features:
       - tests/integration/features/test_groups_in_pq.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
       - tests/integration/features/test_sunny_photo_in_hdr.py::test_the_ground_of_a_group_keeps_the_colour_of_a_photo_in_the_sun
       - tests/integration/features/test_groups_in_hlg.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
+      - tests/integration/features/test_carousel_in_hdr.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_long_groups_in_hdr.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_carousel_in_hdr.py::test_the_cards_beside_the_middle_one_keep_as_much_light_as_in_a_standard_film
       - tests/integration/features/test_hdr_against_the_source.py::test_a_gain_mapped_photo_is_as_bright_as_its_file_says
       - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_keeps_its_codes_in_an_hdr_film
       - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_is_as_bright_in_a_standard_film_as_its_curve_says

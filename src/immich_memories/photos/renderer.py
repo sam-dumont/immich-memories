@@ -113,13 +113,27 @@ class KenBurnsLayers:
     window: tuple[int, int, int, int]
     letterboxed: bool
     background: tuple[int, int]
+    # A picture of the whole canvas that stands still behind the window, instead of the blur.
+    backdrop: np.ndarray | None = None
 
     def recolored(self, convert: Callable[[np.ndarray], np.ndarray]) -> KenBurnsLayers:
         """The same layers in ``convert``'s colour; the blur rounded to the picture's depth first."""
         blur = None
         if self.blur is not None:
             blur = convert(_rounded(self.blur, self.big.dtype)).astype(np.float32)
-        return replace(self, big=convert(self.big), blur=blur)
+        backdrop = None if self.backdrop is None else convert(self.backdrop)
+        return replace(self, big=convert(self.big), blur=blur, backdrop=backdrop)
+
+
+def photo_window(picture: tuple[int, int], viewport: tuple[int, int]) -> tuple[int, int, int, int]:
+    """Where a picture stands whole in the viewport: x, y, width, height."""
+    scale = min(viewport[0] / picture[0], viewport[1] / picture[1])
+    wide, high = int(picture[0] * scale), int(picture[1] * scale)
+    return (viewport[0] - wide) // 2, (viewport[1] - high) // 2, wide, high
+
+
+def _leaves_bands(window: tuple[int, int], viewport: tuple[int, int]) -> bool:
+    return window[0] < viewport[0] - 2 or window[1] < viewport[1] - 2
 
 
 def ken_burns_layers(
@@ -132,14 +146,8 @@ def ken_burns_layers(
 ) -> KenBurnsLayers:
     """Resample the picture for its move, and blur its fill when the window leaves bands."""
     src_h, src_w = src.shape[:2]
-
-    # Photo window: fit source aspect into viewport
-    photo_scale = min(vp_w / src_w, vp_h / src_h)
-    win_w = int(src_w * photo_scale)
-    win_h = int(src_h * photo_scale)
-    win_x = (vp_w - win_w) // 2
-    win_y = (vp_h - win_h) // 2
-    letterboxed = (win_w < vp_w - 2) or (win_h < vp_h - 2)
+    win_x, win_y, win_w, win_h = photo_window((src_w, src_h), (vp_w, vp_h))
+    letterboxed = _leaves_bands((win_w, win_h), (vp_w, vp_h))
     needs_blur = letterboxed and scale_mode == "blur"
 
     # Scale the source so the window at the largest zoom still samples one
@@ -262,6 +270,8 @@ def cut_frame(layers: KenBurnsLayers, view: FrameView) -> np.ndarray:
         canvas = cv2.resize(
             _rounded(bg_small, big.dtype), (vp_w, vp_h), interpolation=cv2.INTER_LINEAR
         )
+    elif layers.backdrop is not None:
+        canvas = layers.backdrop.copy()
     else:
         canvas = np.zeros((vp_h, vp_w, *big.shape[2:]), dtype=big.dtype)
     canvas[win_y : win_y + win_h, win_x : win_x + win_w] = sharp

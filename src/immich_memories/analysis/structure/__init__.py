@@ -9,6 +9,8 @@ __all__ = [
     "film_summary",
     "group_material",
     "people_condition",
+    "person_runs",
+    "person_search",
     "planner",
     "planning_input",
 ]

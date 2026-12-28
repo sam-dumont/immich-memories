@@ -538,7 +538,7 @@ def test_a_plan_replays_the_same_from_any_order(seed):
     assert shown(planned) == [f"p{n}" for n in range(count)]
     for _ in range(3):
         dice.shuffle(stored)
-        assert fit(cut, *stored, lengths=planned.lengths) == replace(planned, left_out=0)
+        assert fit(cut, *stored, lengths=planned.lengths) == replace(planned, refused=())
 
 
 def test_the_cut_s_length_counts_each_join_once():

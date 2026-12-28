@@ -1,4 +1,4 @@
-"""Walls and mosaics drawn from real pictures, in every colour a film can have.
+"""Groups drawn from real pictures, in every colour a film can have.
 
 Run: make test-integration-photos
 """
@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import subprocess
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 
@@ -17,8 +17,12 @@ import numpy as np
 import pytest
 from PIL import Image, ImageOps
 
-from immich_memories.analysis.dynamic.many_pictures import CLOSES, OPENS, SHOWN, SPARE
-from immich_memories.analysis.dynamic.units import GROUP, Need, Picture, Unit
+from immich_memories.analysis.dynamic.group_choice import layouts
+from immich_memories.analysis.dynamic.many_pictures import (
+    group_unit,
+)
+from immich_memories.analysis.dynamic.units import Picture, Unit
+from immich_memories.analysis.structure.group_material import ExtraPicture
 from immich_memories.api.models import AssetFace, AssetType
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
@@ -31,7 +35,14 @@ from immich_memories.processing.assembly_config import (
     standalone_assembly_encoding_plan,
 )
 from immich_memories.processing.encoding_plan import HdrTransfer
-from immich_memories.processing.group_grids import MOSAIC, WALL
+from immich_memories.processing.group_grids import (
+    CAROUSEL,
+    CLOUD,
+    LARGE,
+    MOSAIC,
+    WALL,
+    frame_of,
+)
 from tests.conftest import HDR_SAMPLES, lfs_fixture, make_clip
 from tests.integration.conftest import requires_ffmpeg
 
@@ -39,7 +50,7 @@ pytestmark = [pytest.mark.integration, requires_ffmpeg]
 
 LIBRARY = Path(__file__).resolve().parents[2] / "e2e/fixtures/library"
 CANVAS = (360, 640)
-SECONDS, FPS = 7.8, 20
+SECONDS, FPS, BEAT = 7.8, 20, 0.6
 NAMES = sorted(path.stem for path in LIBRARY.glob("*.jpg"))[4:58:6]
 EXTRA = sorted(path.stem for path in LIBRARY.glob("*.jpg"))[58]
 
@@ -78,7 +89,7 @@ class Scene:
             params,
             AssemblySettings(encoding_plan=plan, target_resolution=canvas),
             drawings,
-            {n: PictureFile(self.assets[n], self.path(n)) for n in names[1:]},
+            {n: PictureFile(self.assets[n], self.path(n)) for n in names},
         )
 
     def path(self, name: str) -> Path:
@@ -87,34 +98,37 @@ class Scene:
 
     def draw(self, kind=WALL, seed=7, tilt=7.0, spares=0) -> AssemblyClip:
         """The first picture is the film's own; the last `spares` only stand in for others."""
-        count, wall = len(self.names), kind == WALL
-        come = (1.2, 1.8, 2.4, 3.0) if wall else (0.6, 1.2, 1.8)
-        enters = (0.0, *(come[n * len(come) // (count - 1)] for n in range(count - 1)))
-        pictures = (
-            Picture(self.names[0], options={SHOWN: OPENS if wall else CLOSES}),
-            *(
-                Picture(
-                    name,
-                    "extra",
-                    taken_at=f"2024-05-01T12:00:{n:02}",
-                    options={SPARE: True} if n >= count - spares else {},
-                )
-                for n, name in enumerate(self.names[1:], 1)
-            ),
-        )
-        look = {"seed": seed, "way": 1} | ({} if wall else {"tilt": tilt})
-        unit = Unit(GROUP, pictures, kind, needs=(Need(count, 11, 13),), options=look)
-        clips = [AssemblyClip(self.path(self.names[0]), 4.0, asset_id=self.names[0], is_photo=True)]
-        leaves = None if wall else 6.0
-        return draw_group(UnitToDraw(unit, SECONDS, enters, leaves), clips, self.studio)
+        first, *others = self.pictures()
+        shown = len(others) - spares
+        look = {"seed": seed, "way": 1} | ({} if kind == WALL else {"tilt": tilt})
+        unit = group_unit(kind, Picture(first.asset_id), others[:shown], look, others[shown:])
+        return self.drawn(unit, SECONDS)
+
+    def pictures(self) -> list[ExtraPicture]:
+        """All of them as extra pictures, a minute apart."""
+        day = datetime(2024, 5, 1, 12)
+        return [
+            ExtraPicture(
+                name, day + timedelta(minutes=n), "", 1, "", "period", "", False, 0.5, "portrait"
+            )
+            for n, name in enumerate(self.names)
+        ]
+
+    def drawn(self, unit: Unit, seconds: float) -> AssemblyClip:
+        clips = [
+            AssemblyClip(self.path(key), 4.0, asset_id=key, is_photo=True) for key in unit.chosen
+        ]
+        enters = tuple(None if row.enters is None else row.enters * BEAT for row in unit.pictures)
+        leaves = None if unit.leaves is None else unit.leaves * BEAT
+        return draw_group(UnitToDraw(unit, seconds, enters, leaves), clips, self.studio)
 
 
-def _frames(clip: AssemblyClip) -> np.ndarray:
+def _frames(clip: AssemblyClip, canvas: tuple[int, int] = CANVAS) -> np.ndarray:
     raw = subprocess.run(
         ["ffmpeg", "-v", "error", "-i", str(clip.path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         check=True, capture_output=True,
     ).stdout  # fmt: skip
-    return np.frombuffer(raw, np.uint8).reshape(-1, CANVAS[1], CANVAS[0], 3)
+    return np.frombuffer(raw, np.uint8).reshape(-1, canvas[1], canvas[0], 3)
 
 
 def _stream(path: Path) -> tuple[str, str]:
@@ -245,9 +259,25 @@ def test_a_spare_picture_takes_the_place_of_a_lost_one(tmp_path):
     assert (_frames(whole.draw(MOSAIC)) == _frames(lost.draw(MOSAIC, spares=1))).all()
 
 
-def test_a_film_that_is_not_upright_has_no_layout_yet(tmp_path):
-    with pytest.raises(ValueError, match="upright"):
-        Scene(tmp_path, canvas=(640, 360)).draw()
+@pytest.mark.parametrize("canvas", [(640, 360), (360, 360)])
+@pytest.mark.parametrize(
+    ("kind", "count"), [(WALL, 9), (MOSAIC, 9), (CLOUD, 9), (CAROUSEL, 6), (LARGE, 5)]
+)
+def test_a_wide_and_a_square_film_get_groups_of_their_own_shape(tmp_path, canvas, kind, count):
+    scene = Scene(tmp_path, canvas=canvas, names=NAMES[:count])
+    first, *others = scene.pictures()
+    layout = layouts(kind, frame_of(canvas))[-1]
+    look = {"seed": 7, "way": 1, "tilt": 4.0}
+    unit = group_unit(kind, Picture(first.asset_id), others, look, layout=layout)
+    clip = scene.drawn(unit, unit.needs[0].comfortable * BEAT)
+    frames = _frames(clip, canvas)
+
+    assert len(frames) == int(unit.needs[0].comfortable * BEAT * FPS + 1e-6)
+    # Pictures all along, and movement: never a flat frame, nor one that stays from start to end.
+    for shown in frames[:: FPS // 2]:
+        assert shown.std() > 10
+    changes = [np.abs(b.astype(int) - a).mean() for a, b in pairwise(frames)]
+    assert sum(change > 0.1 for change in changes) > len(changes) / 3
 
 
 def test_the_same_seed_draws_the_same_film_and_another_one_not(tmp_path):
@@ -257,3 +287,37 @@ def test_the_same_seed_draws_the_same_film_and_another_one_not(tmp_path):
     )
     assert (first == second).all()
     assert np.abs(first[20].astype(int) - other[20]).mean() > 5
+
+
+def _planned_and_drawn(
+    tmp_path: Path, kind: str, count: int, *, hdr: bool = False
+) -> tuple[Unit, AssemblyClip]:
+    """A group exactly as the planner times one, at 100 beats a minute."""
+    scene = Scene(tmp_path, names=NAMES[:count], hdr=hdr)
+    first, *others = scene.pictures()
+    look = {"seed": 7, "way": 1, "tilt": 4.0}
+    unit = group_unit(kind, Picture(first.asset_id), others, look)
+    return unit, scene.drawn(unit, unit.needs[0].comfortable * BEAT)
+
+
+@pytest.mark.parametrize(("kind", "count"), [(CLOUD, 9), (CAROUSEL, 6), (LARGE, 5)])
+def test_every_other_kind_is_drawn_for_its_whole_time_with_its_photo_alone(tmp_path, kind, count):
+    unit, clip = _planned_and_drawn(tmp_path, kind, count)
+    frames = _frames(clip)
+
+    assert len(frames) == int(unit.needs[0].comfortable * BEAT * FPS + 1e-6)
+    starts, ends = clip.caption_shows or (0.0, 1.2)
+    at = 0 if starts == 0 else len(frames) - 5
+    assert ends - starts >= 0.6
+    assert _recognised(frames[at], unit) == 0
+
+
+def _recognised(frame: np.ndarray, unit: Unit) -> int:
+    """Which picture of the group fills this frame, by its shapes."""
+    return int(np.argmax([_alike(frame, row.asset_id) for row in unit.pictures]))
+
+
+@pytest.mark.parametrize("kind", [CLOUD, CAROUSEL, LARGE])
+def test_every_other_kind_is_drawn_in_hdr(tmp_path, kind):
+    _, clip = _planned_and_drawn(tmp_path, kind, 5 if kind == LARGE else 6, hdr=True)
+    assert _stream(clip.path) == ("arib-std-b67", "yuv420p10le")

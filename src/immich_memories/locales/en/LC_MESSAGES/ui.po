@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-27 14:52+0100\n"
+"POT-Creation-Date: 2026-12-28 07:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -124,7 +124,7 @@ msgstr "Account owner"
 msgid "Accounts"
 msgstr "Accounts"
 
-#: web/lib/TrackFiles.svelte:155
+#: web/lib/TrackFiles.svelte:177
 #, python-brace-format
 msgid "Activities already there: {count}"
 msgstr "Activities already there: {count}"
@@ -133,7 +133,7 @@ msgstr "Activities already there: {count}"
 msgid "Add"
 msgstr "Add"
 
-#: web/lib/TrackFiles.svelte:193 web/lib/TrackFiles.svelte:195
+#: web/lib/TrackFiles.svelte:215 web/lib/TrackFiles.svelte:217
 msgid "Add a folder"
 msgstr "Add a folder"
 
@@ -149,7 +149,7 @@ msgstr "Add date overlay"
 msgid "Add someone not in Immich"
 msgstr "Add someone not in Immich"
 
-#: web/lib/TrackFiles.svelte:192 web/lib/TrackFiles.svelte:194
+#: web/lib/TrackFiles.svelte:214 web/lib/TrackFiles.svelte:216
 msgid "Add track files"
 msgstr "Add track files"
 
@@ -445,7 +445,7 @@ msgstr "Caches"
 msgid "Can't be opened: check its permissions"
 msgstr "Can't be opened: check its permissions"
 
-#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:245
+#: web/lib/JobPanel.svelte:148 web/lib/TrackFiles.svelte:267
 #: web/routes/runs/[run_id]/pool/+page.svelte:212
 msgid "Cancel"
 msgstr "Cancel"
@@ -515,56 +515,56 @@ msgstr "Check for updates daily"
 msgid "Check playback"
 msgstr "Check playback"
 
-#: web/lib/stages.ts:103 web/lib/stages.ts:108
+#: web/lib/stages.ts:104 web/lib/stages.ts:109
 msgid "Checking Live Photo clips"
 msgstr "Checking Live Photo clips"
 
-#: web/lib/stages.ts:106
+#: web/lib/stages.ts:107
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Checking Live Photo clips for a covered lens"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Checking Live Photo frames for the family audience"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Checking for a covered lens"
 msgstr "Checking for a covered lens"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Checking music service"
 msgstr "Checking music service"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Checking pictures for the family audience"
 msgstr "Checking pictures for the family audience"
 
-#: web/lib/stages.ts:73
+#: web/lib/stages.ts:74
 msgid "Checking the downloaded film"
 msgstr "Checking the downloaded film"
 
-#: web/lib/stages.ts:57
+#: web/lib/stages.ts:58
 msgid "Checking the finished film"
 msgstr "Checking the finished film"
 
-#: web/lib/stages.ts:58
+#: web/lib/stages.ts:59
 #, python-brace-format
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "Checking the finished film: {done} of {total} decoded"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Checking the render worker"
 msgstr "Checking the render worker"
 
-#: web/lib/stages.ts:96 web/lib/stages.ts:107
+#: web/lib/stages.ts:97 web/lib/stages.ts:108
 msgid "Checking video clips"
 msgstr "Checking video clips"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Checking video clips for a covered lens"
 msgstr "Checking video clips for a covered lens"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Checking video frames for the family audience"
 msgstr "Checking video frames for the family audience"
 
@@ -625,7 +625,7 @@ msgstr "Client secret"
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Clipboard unavailable. Select the report below and copy it."
 
-#: web/lib/stages.ts:39
+#: web/lib/stages.ts:40
 msgid "Clips prepared"
 msgstr "Clips prepared"
 
@@ -641,7 +641,7 @@ msgstr "Codec policy"
 msgid "Command"
 msgstr "Command"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Complete!"
 msgstr "Complete!"
 
@@ -799,15 +799,15 @@ msgstr "Decode on the GPU"
 msgid "Default"
 msgstr "Default"
 
-#: web/lib/TrackFiles.svelte:244 web/lib/TrackFiles.svelte:248
+#: web/lib/TrackFiles.svelte:266 web/lib/TrackFiles.svelte:270
 msgid "Delete"
 msgstr "Delete"
 
-#: web/lib/TrackFiles.svelte:243
+#: web/lib/TrackFiles.svelte:265
 msgid "Delete this file for good?"
 msgstr "Delete this file for good?"
 
-#: web/lib/TrackFiles.svelte:248
+#: web/lib/TrackFiles.svelte:270
 #, python-brace-format
 msgid "Delete {name}"
 msgstr "Delete {name}"
@@ -828,11 +828,11 @@ msgstr "Describe the film in your own words"
 msgid "Describe the film you want"
 msgstr "Describe the film you want"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Describing the pictures"
 msgstr "Describing the pictures"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Descriptions not requested"
 msgstr "Descriptions not requested"
 
@@ -937,34 +937,34 @@ msgstr "Download report"
 msgid "Download workers"
 msgstr "Download workers"
 
-#: web/lib/stages.ts:32
+#: web/lib/stages.ts:33
 msgid "Downloading pinned models"
 msgstr "Downloading pinned models"
 
-#: web/lib/stages.ts:34
+#: web/lib/stages.ts:35
 msgid "Downloading the detector snapshots"
 msgstr "Downloading the detector snapshots"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 msgid "Downloading the finished film"
 msgstr "Downloading the finished film"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "Downloading the finished film: {done} bytes received"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "Downloading the finished film: {done}/{total} bytes"
 
-#: web/lib/stages.ts:33
+#: web/lib/stages.ts:34
 #, python-brace-format
 msgid "Downloading {name}"
 msgstr "Downloading {name}"
 
-#: web/lib/stages.ts:40
+#: web/lib/stages.ts:41
 #, python-brace-format
 msgid "Downloading: {name}"
 msgstr "Downloading: {name}"
@@ -1040,15 +1040,15 @@ msgstr "Editorial"
 msgid "Editorial runs size (GB)"
 msgstr "Editorial runs size (GB)"
 
-#: web/lib/stages.ts:21
+#: web/lib/stages.ts:22
 msgid "Editorial selection cancelled"
 msgstr "Editorial selection cancelled"
 
-#: web/lib/stages.ts:20
+#: web/lib/stages.ts:21
 msgid "Editorial selection complete"
 msgstr "Editorial selection complete"
 
-#: web/lib/stages.ts:22
+#: web/lib/stages.ts:23
 msgid "Editorial selection failed"
 msgstr "Editorial selection failed"
 
@@ -1091,22 +1091,22 @@ msgstr "Encoder URL"
 msgid "Encoder preset"
 msgstr "Encoder preset"
 
-#: web/lib/stages.ts:51
+#: web/lib/stages.ts:52
 #, python-brace-format
 msgid "Encoding ({done} / {total}) — {percent}%"
 msgstr "Encoding ({done} / {total}) — {percent}%"
 
-#: web/lib/stages.ts:52
+#: web/lib/stages.ts:53
 #, python-brace-format
 msgid "Encoding ({time})"
 msgstr "Encoding ({time})"
 
-#: web/lib/stages.ts:53
+#: web/lib/stages.ts:54
 #, python-brace-format
 msgid "Encoding ({time}) @ {speed}x"
 msgstr "Encoding ({time}) @ {speed}x"
 
-#: web/lib/stages.ts:50
+#: web/lib/stages.ts:51
 msgid "Encoding video..."
 msgstr "Encoding video..."
 
@@ -1157,7 +1157,7 @@ msgstr ""
 "Every setting and where its value comes from. What you save here goes to the database; "
 "config.yaml and the environment are never written, and they win over it."
 
-#: web/lib/TrackFiles.svelte:221
+#: web/lib/TrackFiles.svelte:243
 msgid "Every sport"
 msgstr "Every sport"
 
@@ -1165,7 +1165,7 @@ msgstr "Every sport"
 msgid "Every trip of the year"
 msgstr "Every trip of the year"
 
-#: web/lib/TrackFiles.svelte:217
+#: web/lib/TrackFiles.svelte:239
 msgid "Every year"
 msgstr "Every year"
 
@@ -1189,7 +1189,7 @@ msgstr "Extra holidays"
 msgid "Extra parameters"
 msgstr "Extra parameters"
 
-#: web/lib/stages.ts:41
+#: web/lib/stages.ts:42
 #, python-brace-format
 msgid "Extracting segment: {name}"
 msgstr "Extracting segment: {name}"
@@ -1238,15 +1238,15 @@ msgstr "Family tree"
 msgid "Father's Day"
 msgstr "Father's Day"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Fetching Live Photo clip previews"
 msgstr "Fetching Live Photo clip previews"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Fetching picture previews"
 msgstr "Fetching picture previews"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Fetching video clip previews"
 msgstr "Fetching video clip previews"
 
@@ -1254,21 +1254,21 @@ msgstr "Fetching video clip previews"
 msgid "Fewer than 12 pictures fit: the film will be short."
 msgstr "Fewer than 12 pictures fit: the film will be short."
 
-#: web/lib/TrackFiles.svelte:174
+#: web/lib/TrackFiles.svelte:196
 msgid "File deleted"
 msgstr "File deleted"
 
-#: web/lib/TrackFiles.svelte:131
+#: web/lib/TrackFiles.svelte:153
 #, python-brace-format
 msgid "File {number} of {count}"
 msgstr "File {number} of {count}"
 
-#: web/lib/TrackFiles.svelte:154
+#: web/lib/TrackFiles.svelte:176
 #, python-brace-format
 msgid "Files added: {count}"
 msgstr "Files added: {count}"
 
-#: web/lib/TrackFiles.svelte:131
+#: web/lib/TrackFiles.svelte:153
 #, python-brace-format
 msgid "Files done: {count}"
 msgstr "Files done: {count}"
@@ -1278,7 +1278,7 @@ msgstr "Files done: {count}"
 msgid "Files remembered but not used: {count}"
 msgstr "Files remembered but not used: {count}"
 
-#: web/lib/TrackFiles.svelte:156
+#: web/lib/TrackFiles.svelte:178
 #, python-brace-format
 msgid "Files skipped: {count}"
 msgstr "Files skipped: {count}"
@@ -1288,10 +1288,14 @@ msgstr "Files skipped: {count}"
 msgid "Files still to be read: {count}"
 msgstr "Files still to be read: {count}"
 
-#: web/lib/TrackFiles.svelte:224 web/lib/TrackFolders.svelte:76
+#: web/lib/TrackFiles.svelte:246 web/lib/TrackFolders.svelte:76
 #, python-brace-format
 msgid "Files: {count}"
 msgstr "Files: {count}"
+
+#: web/lib/RenderPanel.svelte:268
+msgid "Fill the screen around faces"
+msgstr "Fill the screen around faces"
 
 #: web/lib/settingLabels.ts:150
 msgid "Film date"
@@ -1321,7 +1325,7 @@ msgstr "Find a name"
 msgid "Find an album"
 msgstr "Find an album"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Finding faces"
 msgstr "Finding faces"
 
@@ -1369,7 +1373,7 @@ msgstr "From"
 msgid "Full name"
 msgstr "Full name"
 
-#: web/lib/TrackFiles.svelte:190
+#: web/lib/TrackFiles.svelte:212
 msgid ""
 "GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
 "unchanged, until you delete them."
@@ -1377,28 +1381,28 @@ msgstr ""
 "GPX, TCX and FIT files from a watch, a bike computer or a phone. They stay on your server, "
 "unchanged, until you delete them."
 
-#: web/lib/stages.ts:25
+#: web/lib/stages.ts:26
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
 msgstr "Gave up on the reader after {retries} dropped connections: check that server"
 
-#: web/lib/stages.ts:49
+#: web/lib/stages.ts:50
 msgid "Generating ending screen..."
 msgstr "Generating ending screen..."
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Generating music"
 msgstr "Generating music"
 
-#: web/lib/stages.ts:60
+#: web/lib/stages.ts:61
 msgid "Generating music..."
 msgstr "Generating music..."
 
-#: web/lib/stages.ts:43
+#: web/lib/stages.ts:44
 msgid "Generating title screen..."
 msgstr "Generating title screen..."
 
-#: web/lib/stages.ts:44
+#: web/lib/stages.ts:45
 msgid "Generating trip map..."
 msgstr "Generating trip map..."
 
@@ -1518,7 +1522,7 @@ msgstr "Immich Server URL"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Immich accounts to read (primary alone when none are picked)"
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich delivery incomplete; local film kept"
 
@@ -1537,7 +1541,7 @@ msgstr ""
 " carries the name there now. Give exactly one person this name in Immich: this page follows "
 "it the next time it opens."
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 #, python-brace-format
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
@@ -1554,7 +1558,7 @@ msgstr "Import from"
 msgid "Important"
 msgstr "Important"
 
-#: web/lib/TrackFiles.svelte:239
+#: web/lib/TrackFiles.svelte:261
 msgid "In a folder the app only reads"
 msgstr "In a folder the app only reads"
 
@@ -1761,7 +1765,7 @@ msgstr "Local server"
 msgid "Local vision projector"
 msgstr "Local vision projector"
 
-#: web/lib/stages.ts:48
+#: web/lib/stages.ts:49
 #, python-brace-format
 msgid "Location card {index} of {count}"
 msgstr "Location card {index} of {count}"
@@ -1781,6 +1785,10 @@ msgstr "Look again"
 #: web/lib/TrackFolders.svelte:111
 msgid "Look for new files now"
 msgstr "Look for new files now"
+
+#: web/lib/stages.ts:18
+msgid "Looking for photos of one person through time"
+msgstr "Looking for photos of one person through time"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
@@ -1858,19 +1866,19 @@ msgstr "Maximum gap (days)"
 msgid "Maximum tokens parameter"
 msgstr "Maximum tokens parameter"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Measuring motion in Live Photo clips"
 msgstr "Measuring motion in Live Photo clips"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Measuring motion in the videos"
 msgstr "Measuring motion in the videos"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Measuring motion in video clips"
 msgstr "Measuring motion in video clips"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Measuring the pictures"
 msgstr "Measuring the pictures"
 
@@ -1911,11 +1919,11 @@ msgstr "Minutes between two looks at the folders"
 msgid "Missed month"
 msgstr "Missed month"
 
-#: web/lib/stages.ts:55
+#: web/lib/stages.ts:56
 msgid "Mixing audio..."
 msgstr "Mixing audio..."
 
-#: web/lib/stages.ts:61
+#: web/lib/stages.ts:62
 msgid "Mixing music..."
 msgstr "Mixing music..."
 
@@ -1927,7 +1935,7 @@ msgstr "Mode"
 msgid "Model"
 msgstr "Model"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Model checks not requested"
 msgstr "Model checks not requested"
 
@@ -1959,7 +1967,7 @@ msgstr "Modern warm"
 msgid "Month"
 msgstr "Month"
 
-#: web/lib/stages.ts:47
+#: web/lib/stages.ts:48
 #, python-brace-format
 msgid "Month divider {index} of {count}"
 msgstr "Month divider {index} of {count}"
@@ -1992,15 +2000,15 @@ msgstr "Multi-Person"
 msgid "Music"
 msgstr "Music"
 
-#: web/lib/stages.ts:63
+#: web/lib/stages.ts:64
 msgid "Music finished with a warning"
 msgstr "Music finished with a warning"
 
-#: web/lib/stages.ts:62
+#: web/lib/stages.ts:63
 msgid "Music ready"
 msgstr "Music ready"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Music service failed; trying the next service"
 msgstr "Music service failed; trying the next service"
 
@@ -2016,11 +2024,11 @@ msgstr "Music volume:"
 msgid "MusicGen"
 msgstr "MusicGen"
 
-#: web/lib/stages.ts:59
+#: web/lib/stages.ts:60
 msgid "Muting original audio..."
 msgstr "Muting original audio..."
 
-#: web/lib/stages.ts:56
+#: web/lib/stages.ts:57
 msgid "Muxing final output..."
 msgstr "Muxing final output..."
 
@@ -2070,7 +2078,7 @@ msgstr "New memory"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Next: select pictures and save the cut. More checks may be needed during selection."
 
-#: web/lib/TrackFiles.svelte:157
+#: web/lib/TrackFiles.svelte:179
 msgid "No GPX, TCX or FIT files in there"
 msgstr "No GPX, TCX or FIT files in there"
 
@@ -2315,7 +2323,7 @@ msgstr "No special day film: the catalogue has no days to suggest"
 msgid "No suggestions right now."
 msgstr "No suggestions right now."
 
-#: web/lib/TrackFiles.svelte:257
+#: web/lib/TrackFiles.svelte:279
 msgid "No track files yet."
 msgstr "No track files yet."
 
@@ -2727,7 +2735,7 @@ msgstr "Prepare the library after the film (hours)"
 msgid "Prepared source cache size (GB)"
 msgstr "Prepared source cache size (GB)"
 
-#: web/lib/stages.ts:42
+#: web/lib/stages.ts:43
 #, python-brace-format
 msgid "Prepared {done}/{total} sources"
 msgstr "Prepared {done}/{total} sources"
@@ -2736,7 +2744,7 @@ msgstr "Prepared {done}/{total} sources"
 msgid "Prepared-source cache"
 msgstr "Prepared-source cache"
 
-#: web/lib/stages.ts:38
+#: web/lib/stages.ts:39
 msgid "Preparing clips..."
 msgstr "Preparing clips..."
 
@@ -2744,15 +2752,15 @@ msgstr "Preparing clips..."
 msgid "Preparing editorial evidence"
 msgstr "Preparing editorial evidence"
 
-#: web/lib/stages.ts:109
+#: web/lib/stages.ts:110
 msgid "Preparing the pictures"
 msgstr "Preparing the pictures"
 
-#: web/lib/stages.ts:30
+#: web/lib/stages.ts:31
 msgid "Preparing the pool"
 msgstr "Preparing the pool"
 
-#: web/lib/stages.ts:31
+#: web/lib/stages.ts:32
 msgid "Preparing the render"
 msgstr "Preparing the render"
 
@@ -2824,36 +2832,36 @@ msgstr "Reading dates, places and people"
 msgid "Reading event evidence"
 msgstr "Reading event evidence"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Reading picture facts"
 msgstr "Reading picture facts"
 
-#: web/lib/stages.ts:75
+#: web/lib/stages.ts:76
 msgid "Reading the cut for music"
 msgstr "Reading the cut for music"
 
-#: web/lib/stages.ts:36
+#: web/lib/stages.ts:37
 msgid "Reading the library"
 msgstr "Reading the library"
 
-#: web/lib/stages.ts:18
+#: web/lib/stages.ts:19
 #, python-brace-format
 msgid "Reading the period account: {month}"
 msgstr "Reading the period account: {month}"
 
-#: web/lib/stages.ts:104
+#: web/lib/stages.ts:105
 msgid "Reading what each Live Photo clip shows"
 msgstr "Reading what each Live Photo clip shows"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Reading what each picture shows"
 msgstr "Reading what each picture shows"
 
-#: web/lib/stages.ts:97
+#: web/lib/stages.ts:98
 msgid "Reading what each video shows"
 msgstr "Reading what each video shows"
 
-#: web/lib/stages.ts:35
+#: web/lib/stages.ts:36
 msgid "Reading your sentence"
 msgstr "Reading your sentence"
 
@@ -2950,7 +2958,7 @@ msgstr "Resolution"
 msgid "Reused"
 msgstr "Reused"
 
-#: web/lib/stages.ts:81
+#: web/lib/stages.ts:82
 msgid "Reusing saved picture checks"
 msgstr "Reusing saved picture checks"
 
@@ -3018,7 +3026,7 @@ msgstr "Running the preflight checks..."
 msgid "Runs"
 msgstr "Runs"
 
-#: web/lib/TrackFiles.svelte:237
+#: web/lib/TrackFiles.svelte:259
 msgid "Same activity as another file, not used"
 msgstr "Same activity as another file, not used"
 
@@ -3027,11 +3035,11 @@ msgstr "Same activity as another file, not used"
 msgid "Same person as {name}?"
 msgstr "Same person as {name}?"
 
-#: web/lib/stages.ts:102
+#: web/lib/stages.ts:103
 msgid "Sampling Live Photo frames"
 msgstr "Sampling Live Photo frames"
 
-#: web/lib/stages.ts:95
+#: web/lib/stages.ts:96
 msgid "Sampling video frames"
 msgstr "Sampling video frames"
 
@@ -3162,7 +3170,7 @@ msgstr "Select pictures"
 msgid "Send image detail"
 msgstr "Send image detail"
 
-#: web/lib/stages.ts:79
+#: web/lib/stages.ts:80
 msgid "Separating stems"
 msgstr "Separating stems"
 
@@ -3209,7 +3217,7 @@ msgstr "Show"
 msgid "Show month dividers"
 msgstr "Show month dividers"
 
-#: web/lib/TrackFiles.svelte:253 web/routes/settings/people/+page.svelte:200
+#: web/lib/TrackFiles.svelte:275 web/routes/settings/people/+page.svelte:200
 msgid "Show more"
 msgstr "Show more"
 
@@ -3308,7 +3316,7 @@ msgstr "Special days per year"
 msgid "Speech"
 msgstr "Speech"
 
-#: web/lib/TrackFiles.svelte:220
+#: web/lib/TrackFiles.svelte:242
 msgid "Sport"
 msgstr "Sport"
 
@@ -3352,7 +3360,7 @@ msgstr "Stopped."
 msgid "Stories"
 msgstr "Stories"
 
-#: web/lib/stages.ts:54
+#: web/lib/stages.ts:55
 msgid "Streaming video assembly..."
 msgstr "Streaming video assembly..."
 
@@ -3506,7 +3514,7 @@ msgstr ""
 msgid "The event could not be saved."
 msgstr "The event could not be saved."
 
-#: web/lib/TrackFiles.svelte:175
+#: web/lib/TrackFiles.svelte:197
 msgid "The file could not be deleted"
 msgstr "The file could not be deleted"
 
@@ -3649,11 +3657,11 @@ msgstr "The server URL changed: enter the API key for the new server."
 msgid "The settings could not be saved."
 msgstr "The settings could not be saved."
 
-#: web/lib/TrackFiles.svelte:212
+#: web/lib/TrackFiles.svelte:234
 msgid "The track files could not be listed."
 msgstr "The track files could not be listed."
 
-#: web/lib/TrackFiles.svelte:109
+#: web/lib/TrackFiles.svelte:131
 msgid "The upload failed"
 msgstr "The upload failed"
 
@@ -3738,7 +3746,7 @@ msgstr "Timeout (seconds)"
 msgid "Title (decided as generate decides when empty)"
 msgstr "Title (decided as generate decides when empty)"
 
-#: web/lib/stages.ts:45
+#: web/lib/stages.ts:46
 msgid "Title screen ready"
 msgstr "Title screen ready"
 
@@ -3774,7 +3782,7 @@ msgstr "Took the seat of a picture a check refused."
 msgid "Took the seat of a picture the model removed from this story."
 msgstr "Took the seat of a picture the model removed from this story."
 
-#: web/lib/TrackFiles.svelte:188 web/lib/TrackFiles.svelte:189 web/lib/settingLabels.ts:29
+#: web/lib/TrackFiles.svelte:210 web/lib/TrackFiles.svelte:211 web/lib/settingLabels.ts:29
 msgid "Track files"
 msgstr "Track files"
 
@@ -3893,7 +3901,7 @@ msgstr "Uploaded to Immich, album {album}."
 msgid "Uploaded to Immich."
 msgstr "Uploaded to Immich."
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 msgid "Uploading to Immich..."
 msgstr "Uploading to Immich..."
 
@@ -3933,7 +3941,7 @@ msgstr "Username"
 msgid "Valentine's Day"
 msgstr "Valentine's Day"
 
-#: web/lib/stages.ts:19
+#: web/lib/stages.ts:20
 msgid "Validating selected source timing"
 msgstr "Validating selected source timing"
 
@@ -3985,16 +3993,16 @@ msgstr "View in Immich"
 msgid "Vintage charm"
 msgstr "Vintage charm"
 
-#: web/lib/stages.ts:24
+#: web/lib/stages.ts:25
 #, python-brace-format
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Waiting for the render worker"
 msgstr "Waiting for the render worker"
 
-#: web/lib/stages.ts:23
+#: web/lib/stages.ts:24
 #, python-brace-format
 msgid "Waiting on the {provider} batch: {count} prompts, submitted {time}"
 msgstr "Waiting on the {provider} batch: {count} prompts, submitted {time}"
@@ -4121,11 +4129,11 @@ msgstr "Worker URL"
 msgid "Worker token"
 msgstr "Worker token"
 
-#: web/lib/TrackFiles.svelte:216 web/routes/create/+page.svelte:420
+#: web/lib/TrackFiles.svelte:238 web/routes/create/+page.svelte:420
 msgid "Year"
 msgstr "Year"
 
-#: web/lib/stages.ts:46
+#: web/lib/stages.ts:47
 #, python-brace-format
 msgid "Year divider {index} of {count}"
 msgstr "Year divider {index} of {count}"
@@ -4731,7 +4739,7 @@ msgstr "{count} assets, never generated"
 msgid "{count} close people"
 msgstr "{count} close people"
 
-#: web/lib/stages.ts:27
+#: web/lib/stages.ts:28
 #, python-brace-format
 msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
@@ -4745,7 +4753,7 @@ msgstr ""
 msgid "{count} pictures in {month}, no film yet"
 msgstr "{count} pictures in {month}, no film yet"
 
-#: web/lib/stages.ts:28
+#: web/lib/stages.ts:29
 #, python-brace-format
 msgid "{count} pictures prepared"
 msgstr "{count} pictures prepared"
@@ -4913,7 +4921,7 @@ msgstr "{season} just ended, {count} pictures over {days} days"
 msgid "{seconds} on screen"
 msgstr "{seconds} on screen"
 
-#: web/lib/stages.ts:118
+#: web/lib/stages.ts:119
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage} (frame {frame}/{frames})"

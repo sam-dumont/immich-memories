@@ -5,7 +5,9 @@
 * ``crop``: the picture fills the canvas. Its long side is cut around the faces the
   framing rule picks (the film's person when they show, else every face), or around
   the centre when nobody is in it, and the move runs on what is left;
-* ``auto``: ``crop`` for a picture with faces, ``blur`` for one without.
+* ``auto``: ``crop`` for a picture with faces, ``blur`` for one without;
+* ``filled``: what a film with effects gives a photo when no look is chosen (`filled_look`).
+  It is not offered as a setting.
 
 A crop never cuts the faces it is framed on. When they cannot all fit, or the crop
 holds too few pixels for the move's closest frame, the still keeps the blur (a shared
@@ -24,9 +26,12 @@ from immich_memories.analysis.facts.framing_target import PictureFaces, faces_ex
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.photos.ken_burns_moves import FilmSubject, planned_move, with_air
 from immich_memories.photos.renderer import KenBurnsParams
+from immich_memories.processing.screen_fill import FILLED
 
 logger = logging.getLogger(__name__)
 
+# The bands' fill under `filled`: `light_background`.
+LIGHT = "light"
 _CROPPING = frozenset({"crop", "auto"})
 # A fitted picture this close to the canvas already fills it (the renderer's own tolerance).
 _FILLS_WITHIN_PX = 2
@@ -76,6 +81,8 @@ class FramedStill:
     params: KenBurnsParams
     fill: str
     cropped: bool = False
+    # The part of the whole picture `pixels` are, or None for all of it.
+    window: CropWindow | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,12 +93,14 @@ class StillFraming:
     params: KenBurnsParams
     # A crop it had to give up: too few pixels for the move's closest frame.
     short_of_pixels: bool = False
+    # Whether the crop leaves no bands.
+    fills: bool = False
 
 
 def prepared_box(look: str, canvas: tuple[int, int], *, has_faces: bool) -> tuple[int, int]:
     """The box a still is decoded into: wide enough that a crop still fills the canvas sharply."""
     width, height = canvas
-    if look == "crop" or (look == "auto" and has_faces):
+    if look in {"crop", FILLED} or (look == "auto" and has_faces):
         # A crop keeps the picture's whole short side, which must then cover the canvas's
         # matching side at 1.5x, however tall the picture is.
         if width >= height:
@@ -180,6 +189,10 @@ def still_framing(
     The render frames its stills by this, and an automatic orientation reads the same
     answer to know how much of the screen a still would fill (`processing.screen_fill`).
     """
+    if look == FILLED:
+        from immich_memories.photos.filled_look import filled_framing
+
+        return filled_framing(seed_key, faces, film, picture, canvas, fps=fps, duration=duration)
     window = crop_window(faces, film, picture, canvas, look)
     if window is not None:
         x0, y0, x1, y1 = _pixel_box(window, picture)
@@ -192,7 +205,7 @@ def still_framing(
         )
         closest = max(params.zoom_start, params.zoom_end)
         if fills_cell or (x1 - x0) >= canvas[0] * closest - 1:
-            return StillFraming(window, params)
+            return StillFraming(window, params, fills=True)
     params = planned_move(
         seed_key, faces, film, fps=fps, duration=duration, portrait=picture[1] > picture[0]
     )
@@ -230,10 +243,12 @@ def framed_still(
         duration=duration,
         fills_cell=fills_cell,
     )
+    if look == FILLED and not framing.fills:
+        fill = LIGHT
     if framing.window is not None:
         x0, y0, x1, y1 = _pixel_box(framing.window, (pw, ph))
         cropped = np.ascontiguousarray(pixels[y0:y1, x0:x1])
-        return FramedStill(cropped, framing.params, fill, cropped=True)
+        return FramedStill(cropped, framing.params, fill, cropped=True, window=framing.window)
     if framing.short_of_pixels:
         logger.info(
             "A still has too few pixels to fill the frame at its closest; it keeps the blur"

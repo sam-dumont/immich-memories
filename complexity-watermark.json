@@ -1,6 +1,6 @@
 {
   "src/immich_memories/cli/generate.py": {
-    "register_generate_commands": [59]
+    "register_generate_commands": [58]
   },
   "src/immich_memories/cli/titles.py": {
     "register_titles_commands": [18]

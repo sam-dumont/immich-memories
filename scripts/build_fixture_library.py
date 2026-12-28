@@ -44,7 +44,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 # The face detector the build pins faces with; provenance and licence sit next to it.
-_YUNET_MODEL = Path(__file__).parent / "fixture_models" / "face_detection_yunet_2023mar.onnx"
+_YUNET_MODEL = (
+    Path(__file__).parents[1]
+    / "src/immich_memories/photos/bundled_models/face_detection_yunet_2023mar.onnx"
+)
 LIBRARY_DIR = ROOT / "tests" / "e2e" / "fixtures" / "library"
 API = "https://commons.wikimedia.org/w/api.php"
 NOMINATIM = "https://nominatim.openstreetmap.org/reverse"

@@ -17,8 +17,16 @@ from collections.abc import Collection, Mapping
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from immich_memories.processing.drawn_joins import COLOUR, INSET, PUNCH, WHIP
-from immich_memories.processing.group_grids import MOSAIC, WALL
+from immich_memories.processing.drawn_joins import (
+    CARRY_ON,
+    COLOUR,
+    CROSSING,
+    INSET,
+    OPENING,
+    PUNCH,
+    WHIP,
+)
+from immich_memories.processing.group_grids import KINDS
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -68,8 +76,10 @@ COSTS: Mapping[str, Cost] = {
     PUNCH: Cost.CHEAP,
     COLOUR: Cost.CHEAP,
     INSET: Cost.CHEAP,
-    WALL: Cost.CHEAP,
-    MOSAIC: Cost.CHEAP,
+    **dict.fromkeys(KINDS, Cost.CHEAP),
+    OPENING: Cost.HEAVY,
+    CROSSING: Cost.CHEAP,
+    CARRY_ON: Cost.CHEAP,
 }
 
 

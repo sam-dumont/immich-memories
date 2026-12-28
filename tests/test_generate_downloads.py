@@ -356,6 +356,7 @@ def test_an_unextractable_source_leaves_the_film_by_name(tmp_path: Path, monkeyp
     params.clips = [broken, good]
     params.progress_callback = None
     params.clip_segments = {}
+    params.clip_spares = {}
     params.clip_rotations = {}
     params.config = MagicMock()
 

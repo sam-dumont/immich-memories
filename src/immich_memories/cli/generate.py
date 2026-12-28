@@ -81,6 +81,7 @@ from immich_memories.planning.memory_length import (
 )
 from immich_memories.processing.encoding_plan import resolve_output_selection
 from immich_memories.processing.join_policy import film_mode
+from immich_memories.processing.screen_fill import film_scale_mode
 from immich_memories.tracking.run_observations import observed_command, record_connected_system
 
 
@@ -267,6 +268,7 @@ def register_generate_commands(main: click.Group) -> None:
         # The same rule for music: a flag decides for this film, else audio.no_music.
         no_music = music_turned_off(config, music=music, no_music=no_music)
         joins = film_mode(transition, config)
+        scale_mode = film_scale_mode(scale_mode, config)
         output_selection = resolve_output_selection(
             config_codec=config.output.codec,
             config_container=config.output.format,
@@ -708,9 +710,6 @@ def register_generate_commands(main: click.Group) -> None:
                     if fetched_photos:
                         print_info(f"Photo clips to render: {len(fetched_photos)}")
 
-                    # Config fallbacks: CLI flag > config > hardcoded default
-                    effective_scale_mode = scale_mode or config.defaults.scale_mode
-
                     resolved_music = resolve_music_arg(music)
 
                     result_path, should_upload, album_name = run_pipeline_and_generate(
@@ -732,7 +731,7 @@ def register_generate_commands(main: click.Group) -> None:
                         output_path=output_path,
                         output_resolution=resolution,
                         output_orientation=orientation,
-                        scale_mode=effective_scale_mode,
+                        scale_mode=scale_mode,
                         output_format=output_format,
                         add_date_overlay=add_date,
                         add_place_overlay=add_place,

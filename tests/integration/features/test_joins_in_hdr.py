@@ -6,15 +6,15 @@ from collections.abc import Iterator, Mapping
 
 import pytest
 
-from immich_memories.processing.drawn_joins import COLOUR, DRAWN_JOINS, INSET
+from immich_memories.processing.drawn_joins import COLOUR, DRAWN_JOINS, FOUND_JOINS, INSET
 from tests.integration.features.cuts import story_of
 from tests.integration.features.film_slice import FilmSlice
+from tests.integration.features.group_films import Film
 from tests.integration.features.hdr_effects import (
     AS_LIGHT,
     JOINS,
     KINDS,
     SAME,
-    Film,
 )
 from tests.integration.features.hdr_films import (
     HLG,
@@ -46,7 +46,7 @@ def test_a_join_meets_the_shots_beside_it_in_their_own_colours(hdr_film: Film, t
         print(effect, at, before, after, seen)
         assert min(seen) >= 0.3, (effect, at, before, after, seen)
         drawn.add(effect)
-    assert drawn == DRAWN_JOINS
+    assert drawn == DRAWN_JOINS - FOUND_JOINS
 
 
 @pytest.mark.feature("hdr.effects")

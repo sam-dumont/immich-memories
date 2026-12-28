@@ -46,6 +46,7 @@ class Stage(StrEnum):
     CUT_COUNT_DUPLICATES = "cut.count_duplicates"
     CUT_COUNT_PICTURE_REVIEW = "cut.count_picture_review"
     CUT_FAMILY_CHECK = "cut.family_check"
+    CUT_ONE_PERSON = "cut.one_person"
     CUT_PERIOD_ACCOUNT = "cut.period_account"
     CUT_TIMING = "cut.timing"
     CUT_COMPLETE = "cut.complete"
@@ -127,6 +128,7 @@ _KEYED_TEXTS: dict[str, str] = {
         "Editing the memory: {pictures} pictures going into the picture review"
     ),
     Stage.CUT_FAMILY_CHECK: "Running the family-viewing check",
+    Stage.CUT_ONE_PERSON: "Looking for photos of one person through time",
     Stage.CUT_PERIOD_ACCOUNT: "Reading the period account: {month}",
     Stage.CUT_TIMING: "Validating selected source timing",
     Stage.CUT_COMPLETE: "Editorial selection complete",

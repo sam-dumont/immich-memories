@@ -6,7 +6,7 @@ import math
 import random
 from collections.abc import Callable
 
-__all__ = ["Curve", "Move", "between", "eased_both", "seeded_curve", "share_of"]
+__all__ = ["Curve", "Move", "between", "eased_both", "seeded_curve", "share_of", "smooth", "varied"]
 
 Curve = Callable[[float], float]
 
@@ -18,6 +18,18 @@ def share_of(at: float, start: float, end: float) -> float:
 
 def between(start: float, end: float, share: float) -> float:
     return start + (end - start) * share
+
+
+def smooth(share: float) -> float:
+    return share * share * (3 - 2 * share)
+
+
+def varied(seed: int | None) -> Callable[[float], float]:
+    """Draws one after the other from a seed, each up to so much either way; none without one."""
+    if seed is None:
+        return lambda _by: 0.0
+    rng = random.Random(seed)
+    return lambda by: rng.uniform(-by, by)
 
 
 def eased_both(share: float) -> float:

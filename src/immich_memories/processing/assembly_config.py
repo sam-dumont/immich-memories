@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from immich_memories.processing.drawn_joins import DrawnJoin
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
     from immich_memories.processing.hardware import HWAccelCapabilities
+    from immich_memories.processing.join_views import PicturePlace
     from immich_memories.processing.slot_timing import SlotTiming
     from immich_memories.processing.soft_look import SoftLook
     from immich_memories.processing.unit_moments import UnitMoments
@@ -263,6 +264,8 @@ class AssemblyClip:
     drawn_join: DrawnJoin | None = None
     # Photo clip flag — True when this clip was generated from a still image
     is_photo: bool = False
+    # Where a photo's picture is on its frames, for a join that uses a part of it.
+    place: PicturePlace | None = None
     # The still carried an HDR gain map (Apple HEIC, UltraHDR JPEG); a plain JPEG did not.
     gain_map_hdr: bool = False
     # When the picture was taken, RFC 3339 on its own clock: `smart` joins read it

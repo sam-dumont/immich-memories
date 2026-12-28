@@ -18,6 +18,7 @@ from immich_memories.analysis.audience.laya_reader import (
 from immich_memories.analysis.audience.verdicts import AudienceBank, AudienceGate
 from immich_memories.analysis.reading.annotation_lines import AssetAnnotationLine
 from immich_memories.config.models.editorial import EditorialConfig
+from immich_memories.config.models.effects import EffectsConfig
 from immich_memories.config.models.free_text import FreeTextConfig
 from immich_memories.config.models.llm import LLMConfig
 from immich_memories.config.models.soundtrack import AudioConfig
@@ -208,6 +209,7 @@ def _fetch_models(monkeypatch, tmp_path, editorial, *flags):
     config.free_text = FreeTextConfig(wordnet=str(tmp_path / "wordnet.zip"))
     config.llm = LLMConfig(enabled=False)
     config.audio = AudioConfig(no_music=True)
+    config.effects = EffectsConfig(enabled=False)
     config.editorial = editorial
     import click
 

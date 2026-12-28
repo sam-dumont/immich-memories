@@ -86,7 +86,7 @@ sits in a file no CI target runs, or when the gap rows outnumber `gap_ceiling`. 
 comes down: flip a gap by writing its test, listing it on the row and lowering the number.
 
 Fast feature tests live in `tests/features/` and run with `make test`; the rendering ones live in
-`tests/integration/features/` and run with `make test-features` in CI's Feature Tests job (four
+`tests/integration/features/` and run with `make test-features` in CI's Feature Tests job (eight
 shards), each spread over four pytest-xdist workers (`FEATURE_WORKERS=0` runs them in one process). Each worker starts
 its own fake Immich and throwaway homes, so a feature test never relies on another one's run. Fakes of the Immich client come from `tests/immich_fakes.py`: `fake_immich_client()`
 is a `create_autospec` of the real client, and `ImmichWire` answers a MockTransport request with
