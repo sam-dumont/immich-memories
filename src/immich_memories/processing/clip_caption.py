@@ -189,7 +189,15 @@ def _escape(text: str) -> str:
 
 
 def _overlay(
-    label: str, text: str, style: CaptionStyle, x: int, y: int, window: str, fade: str = ""
+    label: str,
+    text: str,
+    style: CaptionStyle,
+    x: int,
+    y: int,
+    window: str,
+    fade: str = "",
+    *,
+    is_hdr: bool = False,
 ) -> str:
     """An `overlay` of the caption's image, as a piece of the decoder's filter chain.
 
@@ -203,9 +211,11 @@ def _overlay(
     then reads as limited: the video under the caption brightens.
     """
     path, dx, dy = render_caption(text, style)
+    # WHY: overlay composites in 8-bit yuv420 unless told otherwise, the whole shot with it.
+    depth = ":format=yuv420p10" if is_hdr else ""
     return (
         f"null[{label}_frame];movie={filter_path(path)},scale=out_range=tv,setparams=range=tv{fade}[{label}_text];"
-        f"[{label}_frame][{label}_text]overlay=x={x + dx}:y={y + dy}{window}"
+        f"[{label}_frame][{label}_text]overlay=x={x + dx}:y={y + dy}{depth}{window}"
     )
 
 
@@ -321,7 +331,9 @@ class _Pen:
         if self.font_path and self._as_image(text):
             style = _style(self.font_path, size, self.is_hdr)
             x, y = image_at(style)
-            return _overlay(label, text, style, x, y, self.window, self.image_fade)
+            return _overlay(
+                label, text, style, x, y, self.window, self.image_fade, is_hdr=self.is_hdr
+            )
         if not text or not self.drawtext:
             return None
         options = _drawtext_options(size, self.is_hdr, self.font_path) + self.window + self.fade
