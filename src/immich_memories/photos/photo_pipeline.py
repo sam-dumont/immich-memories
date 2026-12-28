@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import logging
 import subprocess
-from collections.abc import Collection, Iterable, Iterator
-from dataclasses import dataclass
+from collections.abc import Collection, Iterable, Iterator, Mapping
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -25,13 +25,15 @@ from immich_memories.generate_privacy import clip_location_name
 from immich_memories.photos.animator import prepare_photo_source
 from immich_memories.photos.encoding import photo_encoding_plan
 from immich_memories.photos.ken_burns_moves import film_subject
-from immich_memories.photos.photo_looks import FramedStill, framed_still, prepared_box
+from immich_memories.photos.light_background import light_background
+from immich_memories.photos.photo_looks import LIGHT, FramedStill, framed_still, prepared_box
 from immich_memories.photos.renderer import (
     KenBurnsLayers,
     KenBurnsParams,
     ken_burns_layers,
     move_frames,
 )
+from immich_memories.photos.still_place import StillPlace
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.clip_encoder import encoder_args_for_plan
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
@@ -44,6 +46,9 @@ if TYPE_CHECKING:
     from immich_memories.processing.hardware import HWAccelCapabilities
 
 logger = logging.getLogger(__name__)
+
+# Reference white, in nits.
+SDR_WHITE_NITS = 203
 
 
 # How many previews the tie-break may fetch when nothing cached them. The
@@ -113,6 +118,7 @@ def render_single_photo(
     output_format: str | None = None,
     scale_mode: str = "blur",
     subjects: Collection[str | None] = (),
+    presence: Mapping[str, float] | None = None,
     film_transfer: HdrTransfer | None = None,
     fills_cell: bool = False,
 ) -> AssemblyClip | None:
@@ -120,7 +126,8 @@ def render_single_photo(
 
     `scale_mode` is the look on a canvas of another shape (`photo_looks`): "blur", "fit",
     a "crop" filling the canvas around the faces, or "auto" (a crop only with faces).
-    `subjects` (names or person ids) are whom the move ends on; `film_transfer`, when known,
+    `subjects` (names or person ids) are whom the move ends on, and `presence` the part of the
+    film each person is in, which a filled crop weighs its faces by; `film_transfer`, when known,
     is the HDR film's, made in it. A still that `fills_cell` is a shared slot's cell (#2468).
     """
     try:
@@ -128,7 +135,7 @@ def render_single_photo(
         if source_path is None and not raw_path.exists():
             download_photo(download_fn, asset, raw_path)
         framed = _framed_source(
-            asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects,
+            asset, raw_path, work_dir, (target_w, target_h), scale_mode, subjects, presence,
             fps=fps, duration=config.duration, fills_cell=fills_cell,
             gain_map=_film_shows_gain_maps(
                 encoding_plan, encoding_config, capabilities, output_format, film_transfer
@@ -142,7 +149,9 @@ def render_single_photo(
         output_path = work_dir / f"{asset.id}_photo.mp4"
         # WHY: peak_nits = headroom * 203 — varies per photo, baked into
         # the 16-bit normalization. zscale npl must match.
-        peak_nits = getattr(prepared, "peak_nits", 1000) if prepared.has_gain_map else 203
+        peak_nits = (
+            getattr(prepared, "peak_nits", 1000) if prepared.has_gain_map else SDR_WHITE_NITS
+        )
         _stream_render_to_mp4(
             still.pixels,
             still.params,
@@ -173,6 +182,7 @@ def render_single_photo(
             latitude=asset.exif_info.latitude if asset.exif_info else None,
             longitude=asset.exif_info.longitude if asset.exif_info else None,
             location_name=clip_location_name(asset.exif_info),
+            place=StillPlace.of(still, (target_w, target_h)),
         )
     except (ImmichAPIError, httpx.HTTPError, OSError, subprocess.SubprocessError, ValueError) as e:
         # A download streams, so Immich's 404 for it arrives as httpx's own error.
@@ -187,6 +197,7 @@ def _framed_source(
     canvas: tuple[int, int],
     look: str,
     subjects: Collection[str | None],
+    presence: Mapping[str, float] | None,
     *,
     fps: int,
     duration: float,
@@ -194,7 +205,7 @@ def _framed_source(
     gain_map: bool = True,
 ) -> tuple[Any, FramedStill] | None:
     """The prepared source and the still as the look shows it, or None when unreadable."""
-    faces = picture_faces(asset, subjects)
+    faces = picture_faces(asset, subjects, presence)
     box = prepared_box(look, canvas, has_faces=bool(faces.faces))
     loaded = _prepared_photo_pixels(raw_path, box, work_dir, gain_map)
     if loaded is None:
@@ -485,6 +496,7 @@ def _frame_source(
     params: KenBurnsParams,
     size: tuple[int, int],
     scale_mode: str,
+    peak_nits: int = SDR_WHITE_NITS,
 ) -> tuple[KenBurnsLayers, str, str]:
     """What the frames are cut from, and the pipe format and chain they reach FFmpeg with.
 
@@ -492,11 +504,19 @@ def _frame_source(
     """
     pix_fmt, vf = color.pix_fmt, color.vf
     source = _at_pipe_depth(img, sixteen_bit=pix_fmt == "rgb48le")
+    backdrop = None
+    if scale_mode == LIGHT:
+        white = SDR_WHITE_NITS / peak_nits if pix_fmt == "rgb48le" else None
+        backdrop = light_background(source, size, linear_white=white)
     if color.convert_source:
         # WHY (#2687): the colour of a still never changes, so its transfer conversion
         # runs once on the picture, not
         # once on each of the 100+ frames cut from it. The frames then only move.
         try:
+            if backdrop is not None:
+                backdrop, _, _ = _convert_still_once(
+                    backdrop, pix_fmt, vf, hdr=color.plan.hdr, plan=color.plan
+                )
             source, pix_fmt, vf = _convert_still_once(
                 source, pix_fmt, vf, hdr=color.plan.hdr, plan=color.plan
             )
@@ -507,6 +527,8 @@ def _frame_source(
             # keep the per-frame chain, which is what every earlier release did.
             logger.warning("Converting the still once failed; converting per frame: %s", exc)
     layers = ken_burns_layers(source, *size, params, scale_mode=scale_mode)
+    if layers.letterboxed:
+        layers = replace(layers, backdrop=backdrop)
     if color.recolor is None:
         return layers, pix_fmt, vf
     # WHY (#2709): the film converted this still to its own transfer on every frame.
@@ -553,7 +575,9 @@ def _stream_render_to_mp4(
     )
     plan = color.plan
     try:
-        layers, pix_fmt, vf = _frame_source(img, color, params, (target_w, target_h), scale_mode)
+        layers, pix_fmt, vf = _frame_source(
+            img, color, params, (target_w, target_h), scale_mode, peak_nits
+        )
     except RuntimeError as exc:
         # The film converts a still it cannot take in its own transfer, as it always did.
         logger.warning("Converting the still to the film's transfer failed: %s", exc)

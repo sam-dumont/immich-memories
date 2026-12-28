@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import math
 from collections.abc import Iterator, Sequence
+from dataclasses import replace
 from functools import lru_cache
 
 import cv2
 import numpy as np
 
-from immich_memories.processing.film_light import as_film, as_video, share_kept
+from immich_memories.processing.film_light import as_film, as_video, dimmed, share_kept
 from immich_memories.processing.group_scene import Crop, Moment, Pose, Scene, Shadow
 
 __all__ = ["GroupPainter", "blurred_canvas", "group_frames"]
@@ -70,27 +71,32 @@ def _lifted(blur: np.ndarray) -> np.ndarray:
 
 
 class GroupPainter:
-    """Draws moments of one group. `background` is behind the group, and `alone` behind its photo
-    when that has the screen to itself without filling it."""
+    """Draws moments of one group. `backgrounds` are the scene's grounds in turn, the first one
+    behind the whole group where there is no other, and `alone` is behind its photo when that has
+    the screen to itself without filling it. `white` is how light a white edge is, in shares of the
+    most a pixel can hold: in HDR that is far too bright."""
 
     def __init__(
         self,
         canvas: tuple[int, int],
         pictures: Sequence[np.ndarray],
-        background: np.ndarray,
+        backgrounds: Sequence[np.ndarray],
         alone: np.ndarray | None = None,
+        *,
+        white: float = 1.0,
         transfer: str | None = None,
     ) -> None:
         self._transfer = transfer
         self._canvas = canvas
         self._pictures = [_smaller_ones(picture) for picture in pictures]
-        self._background = background
-        self._alone = background if alone is None else alone
+        self._backgrounds = backgrounds
+        self._alone = backgrounds[0] if alone is None else alone
+        self._white = white
 
     def frame(self, moment: Moment) -> np.ndarray:
         if moment.alone >= 1 and moment.photo is not None:
             return self._full_screen(moment.photo)
-        frame = self._background.copy()
+        frame = self._ground(moment.ground, moment.light)
         for pose in moment.poses[:-1]:
             self._paint(frame, pose)
         if moment.veil > 0:
@@ -101,6 +107,16 @@ class GroupPainter:
             photo = self._full_screen(moment.photo)
             frame = cv2.addWeighted(frame, 1 - moment.alone, photo, moment.alone, 0)
         return frame
+
+    def _ground(self, at: float, light: float) -> np.ndarray:
+        number = min(len(self._backgrounds) - 1, max(0, int(at)))
+        frame, share = self._backgrounds[number], at - number
+        if share > 1e-6 and number + 1 < len(self._backgrounds):
+            following = self._backgrounds[number + 1]
+            if light < 1 and self._transfer == "pq":
+                return dimmed(cv2.addWeighted(frame, 1 - share, following, share, 0), light, "pq")
+            return cv2.addWeighted(frame, (1 - share) * light, following, share * light, 0)
+        return dimmed(frame, light, self._transfer) if light < 1 else frame.copy()
 
     def _full_screen(self, photo: Pose) -> np.ndarray:
         frame = self._alone.copy()
@@ -123,6 +139,10 @@ class GroupPainter:
             flags=cv2.INTER_LINEAR,
             borderMode=cv2.BORDER_REPLICATE,
         )
+        if pose.border > 0 and pose.framed > 0:
+            self._edge(drawn, pose, (left, top))
+        if pose.light < 1:
+            drawn = dimmed(drawn, pose.light, self._transfer)
         part = frame[top:bottom, left:right]
         if pose.radius <= 0 and pose.presence >= 1 and _covers(pose, box):
             part[:] = drawn
@@ -132,6 +152,21 @@ class GroupPainter:
         )
         cover = cv2.warpAffine(shape, _shape_to_box(pose, shape.shape, (left, top)), size)
         _mix(part, drawn, cover, pose.presence)
+
+    def _edge(self, drawn: np.ndarray, pose: Pose, origin: tuple[int, int]) -> None:
+        """Lay the white edge over the outer part of a drawn picture."""
+        inner = replace(
+            pose, width=pose.width - 2 * pose.border, height=pose.height - 2 * pose.border
+        )
+        shape = _rounded_shape(
+            max(2, round(inner.width)),
+            max(2, round(inner.height)),
+            max(1, round(pose.radius - pose.border)),
+        )
+        size = (drawn.shape[1], drawn.shape[0])
+        outside = 255 - cv2.warpAffine(shape, _shape_to_box(inner, shape.shape, origin), size)
+        white = np.full_like(drawn, round(self._white * np.iinfo(drawn.dtype).max))
+        _mix(drawn, white, outside, pose.framed)
 
     def _shade(self, frame: np.ndarray, pose: Pose, shadow: Shadow) -> None:
         box = _box(pose, self._canvas, 4 * shadow.blur + max(abs(shadow.x), abs(shadow.y)))

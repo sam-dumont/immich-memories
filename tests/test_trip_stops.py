@@ -163,7 +163,7 @@ def test_two_close_towns_keep_their_names_and_an_unnamed_point_is_no_dot() -> No
     assert [stop.name for stop in stops] == ["Upper Ford", "Lower Ford"]
 
 
-def test_a_trip_film_opens_on_the_grouped_stops(tmp_path) -> None:
+def test_a_trip_film_from_home_flies_to_the_grouped_stops(tmp_path) -> None:
     from datetime import date
     from pathlib import Path
 
@@ -194,6 +194,8 @@ def test_a_trip_film_opens_on_the_grouped_stops(tmp_path) -> None:
         date_end=date(2024, 7, 8),
         memory_preset_params={
             "location_name": "Nowhere",
+            "home_lat": 40.0,
+            "home_lon": 3.0,
             "trip_start": date(2024, 7, 1),
             "trip_end": date(2024, 7, 8),
         },

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import resource
 import subprocess
@@ -64,10 +65,44 @@ BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "punch": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
     "colour": ((PHOTO, PHOTO), (VIDEO, PHOTO)),
     "inset": ((PHOTO, PHOTO),),
+    "opening": ((PHOTO, PHOTO),),
+    "crossing": ((VIDEO, VIDEO),),
+    "carry_on": ((VIDEO, VIDEO),),
 }
+GROUPS = ("wall", "mosaic", "carousel", "cloud", "large_and_small", "one_person", "face_run")
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
 SHOT_SECONDS = 2.0
+# The walk through an opening takes nearly two before its cut, and somebody who walks on needs more
+# than one and a half after it.
+LONG_SHOTS = {"opening": 4.0, "carry_on": 4.0}
+_FILE_SECONDS = 6.5
+# What a join knows about its two pictures: an ellipse in the middle, a level horizon through it,
+# and a pole that passes from right to left.
+_MARKS: Mapping[str, Any] = {
+    "outline": [
+        (0.5 + 0.25 * math.cos(n * math.pi / 24), 0.5 + 0.3 * math.sin(n * math.pi / 24))
+        for n in range(48)
+    ],
+    "horizon": (0.5, 0.5),
+    "next_horizon": (0.45, 0.45),
+    "track": [(-20, (1.1, 1.0), (1.2, 1.1)), (20, (-0.1, -0.2), (0.0, -0.1))],
+}
+
+
+def _walker_marks() -> dict[str, Any]:
+    """Somebody in the middle of both videos."""
+    import numpy as np
+
+    from immich_memories.processing.join_carry_on import packed_outline
+
+    first, last = -30, 28
+    outline = packed_outline(np.full((32, 32), 4.0, np.float32))
+    one = {
+        "boxes": [[k, 0.4, 0.35, 0.6, 0.8] for k in range(first - 2, last + 3, 2)],
+        "outlines": [[k, outline] for k in range(first - 4, last + 5, 4)],
+    }
+    return {"before": one, "after": one, "zooms": [1.1, 1.2], "spot": [0.5, 0.575]}
 
 
 def _two_shots(bench: Bench) -> None:
@@ -83,10 +118,22 @@ def _two_shots(bench: Bench) -> None:
         large = f"{round(width * room)}:{round(height * room)}"
         moves = f"crop={width}:{height}"
         if kind == VIDEO:
-            moves += ":x='(iw-ow)*t/4.5':y='(ih-oh)*t/4.5'"
+            moves += f":x='(iw-ow)*t/{_FILE_SECONDS}':y='(ih-oh)*t/{_FILE_SECONDS}'"
         look = f"scale={large}:force_original_aspect_ratio=increase,{moves},format={form}{colour}"
         subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
-            ["ffmpeg", "-v", "error", "-loop", "1", "-framerate", "30", "-t", "4.5", "-i", picture]
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-loop",
+                "1",
+                "-framerate",
+                "30",
+                "-t",
+                str(_FILE_SECONDS),
+                "-i",
+                picture,
+            ]
             + ["-vf", look, "-c:v", "libx265" if bench.hdr else "libx264", "-preset", "ultrafast"]
             + ["-pix_fmt", form, bench.folder / f"shot-{at}.mp4"],
             check=True,
@@ -105,6 +152,7 @@ def _join(effect: str) -> Callable[[Bench], Path]:
         )
         from immich_memories.processing.drawn_joins import DrawnJoin
         from immich_memories.processing.encoding_plan import HdrTransfer
+        from immich_memories.processing.join_views import FittedPicture
         from immich_memories.processing.video_assembler import VideoAssembler
 
         width, height = bench.canvas
@@ -113,13 +161,17 @@ def _join(effect: str) -> Callable[[Bench], Path]:
             target_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
         )
         options = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": width / height}
-        options["following"] = options["picture"]
+        options |= {"following": options["picture"], **_MARKS}
+        if effect == "carry_on":
+            options |= _walker_marks()
+        seconds, whole = LONG_SHOTS.get(effect, SHOT_SECONDS), FittedPicture(1.0, 1.0)
         # Cut to cut, each shot shows long enough for the longest join and the start of the next;
         # its file has more on both sides, as a shot's has in a film.
         clips = [
             AssemblyClip(
-                bench.folder / f"shot-{n % 2}.mp4", SHOT_SECONDS, asset_id=f"shot-{n}",
+                bench.folder / f"shot-{n % 2}.mp4", seconds, asset_id=f"shot-{n}",
                 outgoing_transition="cut", input_seek=1.5, head_reach=1.5, tail_reach=1.0,
+                is_photo=bench.between[n % 2] == PHOTO, place=whole,
                 drawn_join=None if effect == CUT else DrawnJoin(effect, f"shot-{n + 1}", options),
             )
             for n in range(8)
@@ -133,21 +185,29 @@ def _join(effect: str) -> Callable[[Bench], Path]:
 
 
 def _group(kind: str) -> Callable[[Bench], Path]:
-    """A wall or a mosaic as the planner times one: a wall opens on a photo of the film, a
-    mosaic ends on it, and all the other pictures are extra ones."""
+    """A group as the planner times one, around a photo of the film with all the other pictures
+    extra ones. The kinds that show few pictures draw as many as they can. A run of one person has
+    no photo of the film."""
 
     def draw(bench: Bench) -> Path:
         from datetime import UTC, datetime, timedelta
 
         from immich_memories.analysis.dynamic import many_pictures as planned
+        from immich_memories.analysis.dynamic.face_passage import face_unit
+        from immich_memories.analysis.dynamic.person_passage import person_unit
         from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS as BEAT
         from immich_memories.analysis.dynamic.units import Picture
-        from immich_memories.analysis.structure.group_material import ExtraPicture
+        from immich_memories.analysis.structure.group_material import (
+            ExtraPicture,
+            FacesInTime,
+            PersonRun,
+        )
         from immich_memories.api.models import Asset, AssetType, VideoClipInfo
         from immich_memories.config.loader import Config
         from immich_memories.generate import GenerationParams
         from immich_memories.generate_dynamic import Studio, UnitToDraw
         from immich_memories.generate_extra_pictures import PictureFile
+        from immich_memories.generate_face_run import draw_face_run
         from immich_memories.generate_groups import draw_group
         from immich_memories.processing.assembly_config import (
             AssemblyClip,
@@ -155,6 +215,8 @@ def _group(kind: str) -> Callable[[Bench], Path]:
             standalone_assembly_encoding_plan,
         )
         from immich_memories.processing.encoding_plan import HdrTransfer
+        from immich_memories.processing.face_run import FACE_RUN, Face
+        from immich_memories.processing.group_grids import ONE_PERSON, most_shown
 
         day = datetime(2030, 7, 1, 12, tzinfo=UTC)
         assets = {
@@ -170,13 +232,25 @@ def _group(kind: str) -> Callable[[Bench], Path]:
         drawings.mkdir()
         for name, path in bench.pictures.items():
             (photos / f"{name}{path.suffix}").symlink_to(path)
-        first, *between = bench.pictures
+        first, *between = list(bench.pictures)[
+            : None if kind == FACE_RUN else most_shown(kind, len(bench.pictures))
+        ]
         extras = [
             ExtraPicture(name, day + timedelta(minutes=n), "", 1, first, "period", "", False, 1.0, "unknown")
             for n, name in enumerate(between)
         ]  # fmt: skip
         look = {"seed": 7, "way": 1, "tilt": 7.5}
-        unit = planned.group_unit(kind, Picture(first), extras, look)
+        if kind == FACE_RUN:
+            places = dict.fromkeys(
+                bench.pictures, Face(((0.45, 0.4), (0.55, 0.4)), 0.5, (8.0, 12.0))
+            )
+            unit = face_unit(FacesInTime(tuple(extras), first, places))
+        elif kind == ONE_PERSON:
+            taken = ExtraPicture(first, day, "", 1, "", "period", "", False, 1.0, "unknown")
+            body = (0.4, 0.1, 0.6, 0.95)
+            unit = person_unit(PersonRun((taken, *extras), (body,) * (len(extras) + 1)))
+        else:
+            unit = planned.group_unit(kind, Picture(first), extras, look)
         beats = unit.needs[0].comfortable
         transfer = HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE
         params = GenerationParams(
@@ -191,7 +265,7 @@ def _group(kind: str) -> Callable[[Bench], Path]:
             params,
             AssemblySettings(encoding_plan=plan, target_resolution=bench.canvas),
             drawings,
-            {name: PictureFile(assets[name], bench.pictures[name]) for name in between},
+            {name: PictureFile(assets[name], bench.pictures[name]) for name in (first, *between)},
         )
         asked = UnitToDraw(
             replace(unit, beats=beats),
@@ -200,9 +274,10 @@ def _group(kind: str) -> Callable[[Bench], Path]:
             None if unit.leaves is None else unit.leaves * BEAT,
         )
         clips = [
-            AssemblyClip(photos / name, 4.0, asset_id=name, is_photo=True) for name in (first,)
+            AssemblyClip(photos / name, 4.0, asset_id=name, is_photo=True) for name in unit.chosen
         ]
-        return draw_group(asked, clips, studio).path
+        draw = draw_face_run if kind == FACE_RUN else draw_group
+        return draw(asked, clips, studio).path
 
     return draw
 
@@ -210,8 +285,7 @@ def _group(kind: str) -> Callable[[Bench], Path]:
 # By effect name: draws one unit with every picture of the bench, and returns the clip it made.
 SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **{effect: _join(effect) for effect in BETWEEN},
-    "wall": _group("wall"),
-    "mosaic": _group("mosaic"),
+    **{kind: _group(kind) for kind in GROUPS},
 }
 
 

@@ -84,7 +84,6 @@ def setup_runtime(
                         "episode": 1,
                         "what_happened": "People move furniture into a home.",
                         "representatives": [{"asset": 1, "reason": "Shows the move."}],
-                        "cull": [],
                     }
                 ],
             }

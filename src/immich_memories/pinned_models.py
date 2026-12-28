@@ -46,6 +46,14 @@ LAYA_AUDIENCE_ONNX = PinnedModel(
 )
 LAYA_MAX_BYTES = 1024 * 1024 * 1024
 
+# RF-DETR-Seg-nano in 8 bits, for a run of one person through time: a film does without it.
+BODY_OUTLINES = PinnedModel(
+    "the outline model for one person through time (optional)",
+    "https://github.com/sam-dumont/immich-memories/releases/download/models-v3/"
+    "rf-detr-seg-nano-int8-14b12b6f.onnx",
+    "14b12b6f81fe5fdc062e0edd0ad3e2fb026e0b1e6281368c65356bee2c17c73d",
+)
+
 # The generated music library: a plain tar of Opus tracks, one folder per mood. Unpacked by
 # `music_library.install_music_v5` (digest check, path-traversal refusal, atomic install).
 MUSIC_V5 = PinnedModel(

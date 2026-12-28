@@ -1,8 +1,9 @@
 """How one effect differs from the last: which way it goes, how much it leans, its own seed.
 
 Everything comes from the film's seed and the effect's place in the film, never from its
-pictures: with one picture changed, the other effects stay exactly as they were. Two of a kind
-that follow each other never lean or move the same way, and no lean comes twice.
+pictures: with one picture changed, the other effects stay exactly as they were. Two effects in a
+row never lean the same way, whatever their kinds. Two of a kind never move the same way, and lean
+opposite ways too unless their neighbours already lean there. No lean comes twice.
 """
 
 from __future__ import annotations
@@ -23,6 +24,8 @@ class Looks:
         self._last_lean = random.Random(f"{seed}|lean").choice((-1, 1))
         self._ways: dict[str, int] = {}
         self._leans: dict[str, int] = {}
+        # Whether the effect right before the next one leans.
+        self._leaning = False
         self._angles: list[float] = []
 
     def look(self, kind: str, place: int, lean: tuple[float, float] | None = None) -> dict:
@@ -34,7 +37,8 @@ class Looks:
         self._ways[kind] = -self._ways[kind] if kind in self._ways else first
         look["way"] = self._ways[kind]
         if lean is not None:
-            side = -self._leans.get(kind, self._last_lean)
+            before = self._last_lean if self._leaning else self._leans.get(kind, self._last_lean)
+            side = -before
             self._leans[kind] = self._last_lean = side
             angles = [rng.uniform(*lean) for _ in range(_TRIES)]
             angle = max(
@@ -42,4 +46,5 @@ class Looks:
             )
             self._angles.append(angle)
             look["tilt"] = round(side * angle, 2)
+        self._leaning = lean is not None
         return look

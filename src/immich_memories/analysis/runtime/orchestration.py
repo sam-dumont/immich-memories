@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
-from hashlib import sha256
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.corpus.admission import (
@@ -20,7 +18,6 @@ from immich_memories.analysis.corpus.groups import (
     project_moment_groups,
 )
 from immich_memories.analysis.corpus.records import (
-    DecisionProvenance,
     EditorialCandidate,
 )
 from immich_memories.analysis.corpus.trace import Trace
@@ -28,11 +25,6 @@ from immich_memories.analysis.reading.episode_reader import (
     TextEpisodeReadResult,
 )
 from immich_memories.analysis.reading.moment_cards import MomentCard, build_moment_cards
-from immich_memories.analysis.runtime.cull_pass import (
-    CullDecisionResult,
-    cull_pass_version,
-    run_cull_decisions,
-)
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.workprint import (
     StructureWorkprint,
@@ -45,7 +37,6 @@ from immich_memories.tracking.timed import timed
 
 if TYPE_CHECKING:
     from immich_memories.analysis.runtime.smart_pipeline import ClipWithSegment
-    from immich_memories.cache.editorial_verdicts import EditorialVerdicts
 
 __all__ = [
     "PostCardEditorialBackend",
@@ -72,8 +63,7 @@ class TextEditorialWorkprint:
     input_candidates: tuple[ClipWithSegment, ...]
     prepared: PreparedEditorialSource
     episodes: TextEpisodeReadResult
-    cull: CullDecisionResult
-    scoped_survivors: tuple[EditorialCandidate, ...]
+    scoped_candidates: tuple[EditorialCandidate, ...]
     structure: StructureWorkprint
     cards: tuple[MomentCard, ...]
 
@@ -88,13 +78,11 @@ class TextEditorialPlanner:
         source_dependencies: EditorialDependencies,
         episode_reader_factory: Callable[[PreparedEditorialSource], EpisodeReader],
         backend: PostCardEditorialBackend,
-        verdicts: EditorialVerdicts | None = None,
     ) -> None:
         self._selection_request = selection_request
         self._source_dependencies = source_dependencies
         self._episode_reader_factory = episode_reader_factory
         self._backend = backend
-        self._verdicts = verdicts
 
     def plan(
         self,
@@ -197,39 +185,28 @@ class TextEditorialPlanner:
         reader: EpisodeReader,
         demanded_ids: tuple[str, ...],
     ) -> TextEditorialWorkprint | None:
-        """Return None when the cull left nothing inside the demanded scope."""
-        cull = run_cull_decisions(
-            prepared,
-            episodes.cull_decisions,
-            provenance=_cull_provenance(episodes, reader),
-            warnings=episodes.warnings,
-            request_traces=() if episodes.request_trace is None else (episodes.request_trace,),
-            verdicts=self._verdicts,
-            judged_asset_ids=episodes.judged_asset_ids,
-            actual_calls=episodes.actual_calls,
-        )
+        """Return None when nothing is inside the demanded scope."""
         demanded = frozenset(demanded_ids)
-        scoped_survivors = tuple(
-            candidate for candidate in cull.survivors if candidate.asset_id in demanded
+        scoped_candidates = tuple(
+            candidate for candidate in prepared.candidates if candidate.asset_id in demanded
         )
-        if not scoped_survivors:
+        if not scoped_candidates:
             return None
 
         structure = build_structure_workprint(
             prepared,
-            scoped_survivors,
+            scoped_candidates,
             representative_resolver=episodes.representative_for,
         )
         moment_projections = project_moment_groups(
             prepared,
-            tuple(candidate.asset_id for candidate in scoped_survivors),
+            tuple(candidate.asset_id for candidate in scoped_candidates),
         )
         return TextEditorialWorkprint(
             input_candidates=candidates,
             prepared=prepared,
             episodes=episodes,
-            cull=cull,
-            scoped_survivors=scoped_survivors,
+            scoped_candidates=scoped_candidates,
             structure=structure,
             cards=build_moment_cards(moment_projections, episodes=episodes),
         )
@@ -260,35 +237,6 @@ def _demanded_ids(candidates: tuple[ClipWithSegment, ...]) -> tuple[str, ...]:
 def _stage(on_stage: Callable[[StageUpdate], None] | None, stage: Stage) -> None:
     if on_stage is not None:
         on_stage(StageUpdate(stage))
-
-
-def _cull_provenance(
-    episodes: TextEpisodeReadResult,
-    reader: EpisodeReader,
-) -> DecisionProvenance:
-    identities = tuple(
-        (
-            episode.identity.group_id,
-            episode.identity.producer_key,
-            episode.identity.evidence_key,
-        )
-        for episode in episodes.episodes
-        if episode.identity is not None
-    )
-    request_key = sha256(
-        json.dumps(identities, separators=(",", ":"), ensure_ascii=False).encode()
-    ).hexdigest()
-    return DecisionProvenance(
-        pass_name="pass-1-cull",  # noqa: S106 - public editorial pass identity.
-        pass_version=cull_pass_version(reader.producer),
-        schema_version=reader.producer.schema_version,
-        model_identity=reader.producer.model_id,
-        input_ids=episodes.annotation_batch.requested_asset_ids,
-        sheet_hashes=(),
-        request_key=request_key,
-        cache_hit=bool(episodes.episodes)
-        and all(episode.cache_hit for episode in episodes.episodes),
-    )
 
 
 def _record_warnings(trace: Trace, warnings: tuple[str, ...]) -> None:

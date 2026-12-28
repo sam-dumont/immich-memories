@@ -87,7 +87,6 @@ def _answer(number):
                     "episode": 1,
                     "what_happened": f"Family event {number} happened.",
                     "representatives": [{"asset": 1, "reason": "Shows the family lunch."}],
-                    "cull": [],
                 }
             ],
         }

@@ -104,6 +104,17 @@ def open_store(
     return store
 
 
+def opened_store(config: Config | None = None) -> Store | None:
+    """The store for this location if this process has it open already, else None.
+
+    For work inside a run that only looks something up, such as drawing: opening a store also
+    upgrades it, and that is for the run to decide.
+    """
+    location = resolve_location(config)
+    with _lock:
+        return _stores.get((location.url, effective_schema(location) or ""))
+
+
 def _open(location: StoreLocation, key: tuple[str, str], *, on_purpose: bool) -> Store:
     with _lock:
         if (cached := _stores.get(key)) is not None:

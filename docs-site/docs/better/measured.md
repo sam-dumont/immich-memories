@@ -214,6 +214,25 @@ training.
 It catches about half of the real ones. That's why a flagged picture only loses to a clean shot of
 the same moment and is never dropped: see [picking a shot](../how-it-chooses/picking-shots.md).
 
+## Trip maps without a graphics card {#trip-maps-without-a-graphics-card}
+
+One map of about 7 seconds at 1080p, measured with 1.3.0 on an Apple M2 Pro without its graphics chip,
+with the `balanced` preset and an H.264 film. Other jobs were running (load 10 to 19), so an idle machine
+is quicker.
+
+| | Processor time | Wait on one thread |
+|---|---|---|
+| Flight, the default | 54 to 61 s | 38 to 43 s |
+| Three still views | 8 to 9 s | about 7 s |
+
+Processor time is drawing and encoding together: on one core of this chip, that is about how long a map
+takes. NAS cores are slower, and no NAS was timed. More threads hardly shorten a flight, because the
+drawing runs on one. The first map of a new area took 8 to 10 seconds longer, to fetch its heights and
+land cover.
+
+A trip film has an opening map and one for each longer move, so a week on the road can have eight.
+`title_screens.animated_background: false` swaps every flight for the still views.
+
 ## Read your own run
 
 ```bash

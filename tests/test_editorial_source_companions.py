@@ -1,12 +1,12 @@
 """Live motion reaches the saved cut through every source entry point."""
 
 import json
-from unittest.mock import create_autospec
+from unittest.mock import Mock, create_autospec
 
 import pytest
 
 from immich_memories.analysis.clips.bound_sample import source_metadata_digest
-from immich_memories.analysis.clips.motion_facts import RESIDUAL_PRODUCER
+from immich_memories.analysis.clips.motion_facts import RESIDUAL_PRODUCER, DemandedMotionResolver
 from immich_memories.analysis.corpus.admission import SourceScope
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.film.contract import StructurePlannerPorts
@@ -76,7 +76,8 @@ def test_every_source_route_keeps_live_motion_in_the_saved_cut(tmp_path, product
     client.get_videos_for_date_range.side_effect = AssertionError("editor repeated discovery")
     client.get_photos_for_date_range.side_effect = AssertionError("editor repeated discovery")
     client.get_asset.side_effect = AssertionError("editor repeated companion resolution")
-    with PendingMeasurements(annotation_store()) as bank:
+    store = annotation_store()
+    with PendingMeasurements(store) as bank:
         bank.motion_residual(
             asset_id=still.id,
             producer=RESIDUAL_PRODUCER,
@@ -84,14 +85,20 @@ def test_every_source_route_keeps_live_motion_in_the_saved_cut(tmp_path, product
             measured={"residual": 9.0, "frames": 12},
         )
     # WHY: model acquisition is replaced by an already prepared library; motion is banked above.
-    # WHY: external playback/pixel ports are absent; the real rules editor uses the saved facts.
+    # WHY: external pixel ports are absent, and a clip measured before is never downloaded again.
+    download = Mock(side_effect=AssertionError("editor fetched a measured clip"))
     ports = EditorialRuntimePorts(
         load_people=dict,
         prepare_annotations=lambda *, assets, **_: PreparationResult(
             requested=len(assets), missing_by_producer={}, failures={}
         ),
         structure_ports_factory=lambda source: StructurePlannerPorts(
-            judge=NoModelJudge(), thumbnail_hash=lambda _: None, rules=RuleStructureReader(source)
+            judge=NoModelJudge(),
+            thumbnail_hash=lambda _: None,
+            rules=RuleStructureReader(source),
+            resolve_motion=DemandedMotionResolver(
+                assets=source.assets, store=store, fetch_video=download
+            ),
         ),
     )
     planner = build_editorial_planner(
@@ -129,6 +136,7 @@ def test_every_source_route_keeps_live_motion_in_the_saved_cut(tmp_path, product
     ]
     assert result.plan.selected_asset_ids == (still.id,)
     assert saved["carriers"][0]["video_ids"] == [companion.id]
+    download.assert_not_called()
     snapshot = json.loads(
         (planner.last_attempt_directory / "source-snapshot.private.json").read_text()
     )

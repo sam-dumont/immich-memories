@@ -9,8 +9,11 @@ from __future__ import annotations
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pytest
 from PIL import Image
+
+from immich_memories.titles.map_look import BLUE, ink_on
 
 _W, _H, _FPS = 64, 36, 10.0
 
@@ -45,7 +48,7 @@ def _render_card(tmp_path: Path, came_from, destination, seconds: float) -> list
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation._render_satellite", _camera_colour),
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
@@ -71,7 +74,7 @@ def test_a_card_reports_its_frames_and_composes_its_hold_once(tmp_path) -> None:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation._render_satellite", _camera_colour),
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
@@ -118,7 +121,7 @@ def test_the_trip_intro_lands_and_holds_on_its_named_stops(tmp_path) -> None:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation._render_satellite", _camera_colour),
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
@@ -151,7 +154,7 @@ def _held_frame(tmp_path: Path, w: int, h: int) -> Image.Image:
     pipe = _Pipe()
     with (
         # WHY: replaces the satellite tile fetch, which goes to a third-party tile server
-        patch("immich_memories.titles.map_animation._render_satellite", _camera_colour),
+        patch("immich_memories.titles.map_animation.seen_from_above", _camera_colour),
         # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=pipe),
         # WHY: the stderr reader thread needs a real pipe
@@ -172,15 +175,10 @@ def _held_frame(tmp_path: Path, w: int, h: int) -> Image.Image:
 
 
 def _pin_rows(frame: Image.Image) -> list[int]:
-    """Rows holding a pin's red dot, which nothing else on a fake-tile frame is."""
-    return sorted(
-        {
-            y
-            for y in range(frame.height)
-            for x in range(frame.width)
-            if (p := frame.getpixel((x, y)))[0] > 150 and p[0] - p[1] > 60 and p[0] - p[2] > 70
-        }
-    )
+    """Rows holding a pin, in the ink of the look on this ground, which stands over the title."""
+    seen = np.asarray(frame).astype(int)
+    ink = ink_on(np.tile(seen[2, 2], (4, 1)).astype(np.uint8), BLUE)
+    return np.flatnonzero((np.abs(seen - ink.line).max(axis=2) < 25).sum(axis=1) > 1).tolist()
 
 
 def test_the_held_stops_sit_clear_of_the_trip_title_in_landscape(tmp_path) -> None:
@@ -228,7 +226,7 @@ def _camera_path(tmp_path: Path, origin, destination, width: int, height: int, s
 
     with (
         # WHY: capture geographic framing at the external tile fetch boundary.
-        patch("immich_memories.titles.map_animation._render_satellite", tiles),
+        patch("immich_memories.titles.map_animation.seen_from_above", tiles),
         # WHY: geometric tests inspect every frame request without encoding a large movie.
         patch("immich_memories.titles.map_animation.subprocess.Popen", return_value=_DiscardPipe()),
         # WHY: the stderr reader requires a real encoder pipe.
@@ -250,7 +248,8 @@ def _camera_path(tmp_path: Path, origin, destination, width: int, height: int, s
                 fps=1.0,
                 destination_names=["Firsttown", "Lasttown"],
             )
-    return cameras
+    # The first look is at the landing alone, for the colours and the quietest corner.
+    return cameras[1:]
 
 
 def test_a_city_flight_is_close_at_both_ends_and_keeps_its_geography_at_4k(tmp_path):
@@ -304,81 +303,87 @@ def test_stationary_and_nearby_towns_stay_finite_and_portrait_stays_close(tmp_pa
             assert view[2] == pytest.approx(1920 / 2**14)
 
 
-@pytest.mark.parametrize("dimensions", [(1920, 1080), (3840, 2160), (1080, 1920)])
-def test_fast_background_policy_bounds_each_leg_to_three_small_map_views(tmp_path, dimensions):
-    from immich_memories.config import Config
+def _still_frames(tmp_path: Path, size=(_W, _H), fps=_FPS, **asked) -> tuple[list[bytes], list]:
+    """The frames of a card for a film whose backgrounds stand still, and each land asked for."""
     from immich_memories.titles.generator import TitleScreenConfig
     from immich_memories.titles.trip_service import TripService
 
-    resolved = Config(preset="fast")
-    cfg = TitleScreenConfig(
-        animated_background=resolved.title_screens.animated_background,
-        resolution_width=dimensions[0],
-        resolution_height=dimensions[1],
-        fps=60,
-    )
-    cameras = []
+    frames: list[bytes] = []
+    lands = []
 
-    def tiles(lat, lon, zoom, w, h):
-        cameras.append((lat, lon, w / 2**zoom, w, h))
-        return Image.new("RGB", (w, h), (40, 50, 60))
+    def land(tiles, zoom, center):
+        lands.append((center[1], center[0], tiles.width / 2**zoom, tiles.width, tiles.height))
+        return _camera_colour(center[1], center[0], zoom, tiles.width, tiles.height)
 
-    with (
-        # WHY: count actual raster requests at the third-party satellite boundary.
-        patch("immich_memories.titles.map_animation._render_satellite", tiles),
-        # WHY: count map synthesis without encoding full-size frames in a geometry test.
-        patch(
-            "immich_memories.processing.ffmpeg_runner.write_frames_to_ffmpeg",
-            return_value=(0, ""),
-        ),
-    ):
-        service = TripService(cfg, MagicMock(), tmp_path)
-        screen = service.generate_location_move("Paris", (50.85, 4.35), (48.86, 2.35), 7)
-
-    assert screen.duration == 7
-    assert len(cameras) == 3
-    assert all(min(c[3], c[4]) <= 360 for c in cameras)
-    assert cameras[0][:2] == pytest.approx((50.85, 4.35))
-    assert cameras[-1][:2] == pytest.approx((48.86, 2.35))
-    assert cameras[0][2] == pytest.approx(1080 / 2**14 * dimensions[0] / min(dimensions))
-    assert cameras[-1][2] == pytest.approx(cameras[0][2])
-    assert cameras[1][2] > cameras[0][2] * 2
-
-
-def test_fast_map_feeds_one_bounded_stream_and_reuses_static_plate_bytes(tmp_path):
-    from immich_memories.titles.map_animation import create_map_move_video
-
-    captured = []
-
-    def encode(cmd, frames):
-        captured.extend(frames)
+    def encode(_command, made):
+        frames.extend(made)
         return 0, ""
 
+    config = TitleScreenConfig(
+        animated_background=False,
+        resolution_width=size[0],
+        resolution_height=size[1],
+        fps=fps,
+        map_ground=tmp_path / "ground",
+        **asked,
+    )
     with (
-        # WHY: replace the external tile server with deterministic geographic colours.
-        patch("immich_memories.titles.map_animation._render_satellite", _camera_colour),
-        # WHY: capture only the encoder boundary; consume the real bounded frame iterator.
+        # WHY: the satellite tiles come from a third-party server
+        patch("immich_memories.titles.satellite_views.CachedStaticMap.render", land),
+        # WHY: the heights and the land cover do too, and this map has to do without
+        patch("immich_memories.titles.map_animation.Relief.under", side_effect=AssertionError),
+        # WHY: replaces the FFmpeg encode; the frames it would have written are what we check
         patch("immich_memories.processing.ffmpeg_runner.write_frames_to_ffmpeg", encode),
-        # WHY: the old multi-input implementation must not launch a real external process in RED.
-        patch(
-            "immich_memories.titles.map_animation.subprocess.run",
-            return_value=MagicMock(returncode=0),
-        ),
     ):
-        create_map_move_video(
-            (50.85, 4.35),
-            (48.86, 2.35),
-            "Paris",
-            tmp_path / "bounded.mp4",
-            7,
-            _W,
-            _H,
-            _FPS,
-            animated_background=False,
+        service = TripService(config, MagicMock(), tmp_path)
+        assert (
+            service.generate_location_move("Paris", (50.85, 4.35), (48.86, 2.35), 7).duration == 7
         )
+    return frames, lands
 
-    assert len(captured) == 70
-    assert captured[0] is captured[1]
-    assert all(frame is captured[-1] for frame in captured[-20:])
-    assert captured[0] != captured[-1]
-    assert len(set(captured)) <= 3 + 2 * 5  # Only two half-second fades synthesize new frames.
+
+@pytest.mark.parametrize("size", [(1920, 1080), (1080, 1920), (3840, 2160)])
+def test_with_still_backgrounds_a_map_is_three_small_views(tmp_path, size) -> None:
+    _, lands = _still_frames(tmp_path, size, fps=1.0)
+
+    assert len(lands) == 3
+    # The tiles of the next whole zoom are at most twice as fine as the 360 pixels asked for.
+    assert all(min(land[3:]) <= 2 * 360 for land in lands)
+    assert lands[0][:2] == pytest.approx((50.85, 4.35))
+    assert lands[-1][:2] == pytest.approx((48.86, 2.35))
+    close = 1080 / 2**14 * size[0] / min(size)
+    assert lands[0][2] == pytest.approx(close, rel=0.01)
+    assert lands[-1][2] == pytest.approx(close, rel=0.01)
+    assert lands[1][2] > 2 * close
+
+
+def test_with_still_backgrounds_a_map_stands_fades_and_stands(tmp_path) -> None:
+    frames, _ = _still_frames(tmp_path)
+
+    assert len(frames) == 70
+    assert frames[0] is frames[1]
+    assert all(frame is frames[-1] for frame in frames[-20:])
+    assert frames[0] != frames[-1]
+    # Only the two fades of half a second make new frames.
+    assert len(set(frames)) <= 3 + 2 * 5
+
+
+def test_a_still_map_in_hdr_has_no_white_above_that_of_paper() -> None:
+    from immich_memories.titles.colors import HDR_GRAPHICS_WHITE
+    from immich_memories.titles.map_pins import Pin
+    from immich_memories.titles.satellite_views import StillViews, title_on_a_band
+
+    def whitest(hdr: bool) -> int:
+        size = (640, 360)
+        title = title_on_a_band("Lisbon", size, hdr)
+        views = StillViews([Pin(0, 0, "Lisbon")], title, size, hdr, lambda *_: (320, 100))
+        # WHY: the satellite tiles come from a third-party server
+        with patch(
+            "immich_memories.titles.satellite_views.CachedStaticMap.render",
+            lambda tiles, **_: Image.new("RGB", (tiles.width, tiles.height)),
+        ):
+            seen = np.asarray(views.drawn((38.72, -9.14, 12.0), titled=True)).astype(int)
+        grey = seen.max(axis=2) - seen.min(axis=2) <= 20
+        return int(seen.max(axis=2)[grey].max())
+
+    assert whitest(hdr=True) <= HDR_GRAPHICS_WHITE < whitest(hdr=False)

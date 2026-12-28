@@ -6,6 +6,7 @@ import functools
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
@@ -29,7 +30,7 @@ from immich_memories.analysis.preparation.document_ocr import document_ocr_port
 from immich_memories.analysis.reading.demand import demand_reader_factory
 from immich_memories.analysis.reading.episode_answers import TEXT_EPISODE_SCHEMA_VERSION
 from immich_memories.analysis.reading.episode_prompt import (
-    TEXT_EPISODE_LEAN_PROMPT_VERSION,
+    EARLIER_EPISODE_PROMPT_VERSION,
     TEXT_EPISODE_PROMPT_VERSION,
 )
 from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeReader
@@ -40,6 +41,8 @@ from immich_memories.analysis.runtime.evidence import (
     AnnotationReadings,
     EvidencePreparation,
 )
+from immich_memories.analysis.runtime.film_bodies import FilmBodies
+from immich_memories.analysis.runtime.film_faces import FilmFaces
 from immich_memories.analysis.runtime.film_preparation import FilmPreparation
 from immich_memories.analysis.runtime.film_reach import film_reach
 from immich_memories.analysis.runtime.group_counts import count_extra_pictures
@@ -79,11 +82,11 @@ from immich_memories.analysis.structure.extra_pictures import GROUP_MATERIAL
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.api.person_expression import PersonExpression
-from immich_memories.cache.editorial_verdicts import EditorialVerdicts
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.db import open_store
 from immich_memories.free_text.printed import ImmichPrintedText
 from immich_memories.operations.cut_progress import ANALYSIS_PHASE, StageUpdate, announcing_stages
+from immich_memories.photos.body_model import body_model_path
 from immich_memories.planning.auto_duration import DURATION_FROM_DURATION_FLAG
 from immich_memories.processing.editorial_timing import EditorialTimingPolicy
 from immich_memories.processing.shot_faces import ShotFaces
@@ -297,13 +300,19 @@ def _projected_rendering(
         _tell_settled(on_settled, projected.plan, backend._context.artifact_dir)
     if projected.render_timing:
         # The cut is settled. What a maker reads of it is made before this line.
-        dynamic = keep_dynamic_plan(
-            lambda: backend.dynamic_step(result),
-            lambda: settled_cut(
-                result.plan["carriers"], projected, config.photos.duration, backend.look_of
-            ),
-            backend._context.artifact_dir,
-        )
+        with ExitStack() as resources:
+            dynamic = keep_dynamic_plan(
+                lambda: backend.dynamic_step(result),
+                lambda: settled_cut(
+                    result.plan["carriers"],
+                    projected,
+                    config.photos.duration,
+                    backend.look_of,
+                    backend.described,
+                    backend.walks(projected, resources),
+                ),
+                backend._context.artifact_dir,
+            )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
 
@@ -668,10 +677,16 @@ def build_editorial_planner(
 
     def rule_episode_reader(prepared: Any) -> EpisodeReader:
         return RuleEpisodeReader(
-            replace(readings, include_captions=False).reader(prepared), by_quality=True
+            replace(
+                readings,
+                include_captions=False,
+                # The refinement opens the videos it considers; without one nothing else will.
+                include_clip_frames=not config.editorial.preparation.demands_models,
+            ).reader(prepared),
+            by_quality=True,
         )
 
-    def text_episode_reader(prepared: Any, *, lean: bool = False) -> EpisodeReader:
+    def text_episode_reader(prepared: Any) -> EpisodeReader:
         annotations = readings.reader(prepared)
         assert episode_requester is not None
         contract = annotations.contract
@@ -685,18 +700,16 @@ def build_editorial_planner(
                 annotation_versions=contract.producer_versions,
             )
 
-        full = producer(TEXT_EPISODE_PROMPT_VERSION)
         return CachedTextEpisodeReader(
             store=episode_store,
-            producer=producer(TEXT_EPISODE_LEAN_PROMPT_VERSION) if lean else full,
+            producer=producer(TEXT_EPISODE_PROMPT_VERSION),
             annotations=annotations,
             requester=episode_requester,
             record_evidence=lambda episodes: evidence_provenance.capture(
                 episodes, directory=backend._context.artifact_dir
             ),
             albums=album_names,
-            lean=lean,
-            served_by=full if lean else None,
+            served_by=producer(EARLIER_EPISODE_PROMPT_VERSION),
         )
 
     episode_reader_factory, demand = demand_reader_factory(
@@ -704,7 +717,6 @@ def build_editorial_planner(
         text_episode_reader,
         mode=reader_mode,
         on_demand=True,
-        lean=lambda prepared: text_episode_reader(prepared, lean=True),
     )
 
     evidence = EvidencePreparation(
@@ -716,6 +728,13 @@ def build_editorial_planner(
     )
     refinement = FilmPreparation(evidence) if config.editorial.preparation.demands_models else None
     known_edited = KnownEditedCache()
+
+    # Reusing is_edited off the source pool itself, instead of a get_asset per
+    # preview, keeps a cold year or a whole library's call count unchanged (#2114).
+    def fetch_preview(asset_id: str) -> bytes | None:
+        reader = runtime_ports.preview_reader(client, known_edited.for_pool(source_snapshot))
+        return reader(asset_id)
+
     backend = ProductionPostCardBackend(
         config=config,
         context=context,
@@ -724,11 +743,7 @@ def build_editorial_planner(
         store=store,
         bank_root=config.editorial.resolve_bank_root(config.cache.cache_path),
         ports=runtime_ports,
-        # Reusing is_edited off the source pool itself, instead of a get_asset per
-        # preview, keeps a cold year or a whole library's call count unchanged (#2114).
-        fetch_preview=lambda asset_id: runtime_ports.preview_reader(
-            client, known_edited.for_pool(source_snapshot)
-        )(asset_id),
+        fetch_preview=fetch_preview,
         attached_sources=lambda: source_snapshot,
         episode_demand=demand,
         prepare_refinement=refinement.refine if refinement else None,
@@ -737,6 +752,21 @@ def build_editorial_planner(
         document_ocr_text=document_ocr_port(client),
         face_boxes=(faces := ShotFaces(client)),
         known_faces=faces.known,
+        bodies=FilmBodies(
+            body_model_path(config.triage.encoder_path),
+            store,
+            lambda asset_id: (
+                cached_preview_bytes(thumbnail_cache, asset_id) or fetch_preview(asset_id)
+            ),
+            faces.with_boxes,
+        ),
+        eyes=FilmFaces(
+            store,
+            lambda asset_id: (
+                cached_preview_bytes(thumbnail_cache, asset_id) or fetch_preview(asset_id)
+            ),
+            faces.with_boxes,
+        ),
     )
 
     def attempt_directory() -> Path:
@@ -755,7 +785,6 @@ def build_editorial_planner(
         ),
         episode_reader_factory=episode_reader_factory,
         backend=backend,
-        verdicts=EditorialVerdicts(store),
     )
     runtime = RuntimeEditorialPlanner(
         planner,

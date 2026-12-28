@@ -73,7 +73,6 @@ class TextModel:
                 "what_happened": "A walk by the lake.",
                 "representatives": [{"picture": 1, "reason": "Shows the lake."}],
                 "notable_moments": [],
-                "cull": [],
             }
         )
 

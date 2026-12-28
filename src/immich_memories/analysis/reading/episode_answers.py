@@ -17,9 +17,7 @@ from immich_memories.analysis.judgments.strict_json import (
     final_json_object,
     without_trailing_commas,
 )
-from immich_memories.analysis.reading.cull_answer import CULL_BUCKETS
 from immich_memories.store.episode_readings import (
-    EpisodeCullDecision,
     EpisodeReadingIdentity,
     EpisodeRepresentative,
 )
@@ -47,7 +45,6 @@ class EpisodePageReading:
     scope: EpisodeRequestScope
     what_happened: str
     representatives: tuple[EpisodeRepresentative, ...]
-    cull_decisions: tuple[EpisodeCullDecision, ...]
     notable_moments: tuple[EpisodeRepresentative, ...] = ()
 
 
@@ -58,8 +55,6 @@ class EpisodeResponseDiagnostic:
     response_sha256: str
     unreadable_or_omitted_pages: int = 0
     discarded_invalid_representative_rows: int = 0
-    discarded_invalid_cull_rows: int = 0
-    discarded_conflicting_cull_rows: int = 0
 
 
 @dataclass(frozen=True)
@@ -71,14 +66,6 @@ class TextEpisodeReadDiagnostics:
     @property
     def discarded_invalid_representative_rows(self) -> int:
         return sum(response.discarded_invalid_representative_rows for response in self.responses)
-
-    @property
-    def discarded_invalid_cull_rows(self) -> int:
-        return sum(response.discarded_invalid_cull_rows for response in self.responses)
-
-    @property
-    def discarded_conflicting_cull_rows(self) -> int:
-        return sum(response.discarded_conflicting_cull_rows for response in self.responses)
 
 
 @dataclass(frozen=True)
@@ -95,8 +82,6 @@ class _EpisodeResponse:
 class _EpisodePageParse:
     reading: EpisodePageReading | None
     discarded_invalid_representative_rows: int = 0
-    discarded_invalid_cull_rows: int = 0
-    discarded_conflicting_cull_rows: int = 0
     problem: str = ""
 
 
@@ -138,16 +123,13 @@ def _rows_by_alias(values: list) -> dict[int, list[object]]:
     return by_alias
 
 
-def _response_diagnostic(response_hash, *, embedded, omitted, counts):
-    invalid_representatives, invalid_cull, conflicting_cull = counts
-    if not (embedded or omitted or invalid_representatives or invalid_cull or conflicting_cull):
+def _response_diagnostic(response_hash, *, embedded, omitted, invalid_representatives):
+    if not (embedded or omitted or invalid_representatives):
         return None
     return EpisodeResponseDiagnostic(
         response_sha256=response_hash,
         unreadable_or_omitted_pages=omitted,
         discarded_invalid_representative_rows=invalid_representatives,
-        discarded_invalid_cull_rows=invalid_cull,
-        discarded_conflicting_cull_rows=conflicting_cull,
     )
 
 
@@ -176,7 +158,7 @@ def read_response_result(
         )
     readings: list[EpisodePageReading] = []
     problems: dict[tuple[str, int], str] = {}
-    discarded = [0, 0, 0]
+    discarded = 0
     for episode_alias, scope in enumerate(scopes, start=1):
         matches = by_alias.get(episode_alias, [])
         if len(matches) != 1 or not isinstance(matches[0], dict):
@@ -187,9 +169,7 @@ def read_response_result(
             )
             continue
         parsed = _one_reading(matches[0], scope)
-        discarded[0] += parsed.discarded_invalid_representative_rows
-        discarded[1] += parsed.discarded_invalid_cull_rows
-        discarded[2] += parsed.discarded_conflicting_cull_rows
+        discarded += parsed.discarded_invalid_representative_rows
         if parsed.reading is not None:
             readings.append(parsed.reading)
         else:
@@ -198,7 +178,7 @@ def read_response_result(
         response_hash,
         embedded=embedded,
         omitted=len(scopes) - len(readings),
-        counts=discarded,
+        invalid_representatives=discarded,
     )
     return _EpisodeResponse(tuple(readings), diagnostic, answer=raw, problems=problems)
 
@@ -306,25 +286,14 @@ def _one_reading(
     notable_moments, _discarded = _representatives(
         value.get("notable_moments"), scope.page_asset_ids, limit=len(scope.page_asset_ids)
     )
-    cull_decisions, discarded_invalid, discarded_conflicting = _cull_decisions(
-        value.get("cull"),
-        scope.page_asset_ids,
-        # A picture the reading calls a record of something cannot also be a Cull reject.
-        representative_ids=frozenset(
-            item.asset_id for item in (*representatives, *notable_moments)
-        ),
-    )
     return _EpisodePageParse(
         EpisodePageReading(
             scope=scope,
             what_happened=what_happened,
             representatives=representatives,
-            cull_decisions=cull_decisions,
             notable_moments=notable_moments,
         ),
         discarded_invalid_representative_rows=discarded_representatives,
-        discarded_invalid_cull_rows=discarded_invalid,
-        discarded_conflicting_cull_rows=discarded_conflicting,
     )
 
 
@@ -367,52 +336,9 @@ def _representatives(
     return tuple(representatives), discarded
 
 
-def _cull_named(item: object, asset_ids: tuple[str, ...]) -> tuple[str, str] | None:
-    """The asset and bucket one cull row names, or None when it names neither."""
-    if not isinstance(item, dict):
-        return None
-    number = _picture_number(item)
-    if (
-        not _is_alias(number)
-        or item.get("bucket") not in CULL_BUCKETS
-        or not 1 <= number <= len(asset_ids)
-    ):
-        return None
-    return asset_ids[number - 1], str(item["bucket"])
-
-
 def _picture_number(item: Mapping[str, object]) -> object:
     """The number a row names its picture by: `picture` in the slim block, `asset` before it."""
     return item["picture"] if "picture" in item else item.get("asset")
-
-
-def _cull_decisions(
-    value: object,
-    asset_ids: tuple[str, ...],
-    *,
-    representative_ids: frozenset[str],
-) -> tuple[tuple[EpisodeCullDecision, ...], int, int]:
-    if value is None:
-        # The lean question asks for no Cull at all; an absent list is no rejects, not a bad row.
-        return (), 0, 0
-    if not isinstance(value, list):
-        return (), 1, 0
-    decisions: list[EpisodeCullDecision] = []
-    seen: set[str] = set()
-    discarded_invalid = 0
-    discarded_conflicting = 0
-    for item in value:
-        named = _cull_named(item, asset_ids)
-        if named is None:
-            discarded_invalid += 1
-        elif named[0] in representative_ids:
-            discarded_conflicting += 1
-        elif named[0] in seen:
-            discarded_invalid += 1
-        else:
-            seen.add(named[0])
-            decisions.append(EpisodeCullDecision(*named))
-    return tuple(decisions), discarded_invalid, discarded_conflicting
 
 
 def _is_alias(value: object) -> TypeGuard[int]:

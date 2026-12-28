@@ -18,7 +18,8 @@ import httpx
 import pytest
 from PIL import Image, ImageDraw
 
-from immich_memories.titles import map_animation, map_renderer, map_tiles
+from immich_memories.titles import map_animation, map_tiles, map_view
+from immich_memories.titles.map_colours import NO_TILES_GROUND
 
 _LATENCY = 0.03
 _ENCODE = 0.002
@@ -140,7 +141,7 @@ def card(monkeypatch, tmp_path):
 
     def render(server: _SlowTileServer, lookahead: int) -> list[str]:
         # WHY: point the card at the local slow tile server instead of the satellite host.
-        monkeypatch.setattr(map_animation, "_SAT_URL", server.url)
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
         monkeypatch.setattr(map_animation, "_LOOKAHEAD_VIEWS", lookahead)
         _TimedEncoder.frames = []
         _TimedEncoder.ahead_seen = []
@@ -392,58 +393,54 @@ def test_the_look_ahead_ends_when_the_tile_host_never_answers(tile_limit):
     assert not map_tiles.tile_cache.ahead
 
 
-def test_a_still_card_ends_on_its_fallback_when_the_tile_host_never_answers(
-    tile_limit, monkeypatch
-):
+def test_a_view_ends_on_its_fallback_when_the_tile_host_never_answers(tile_limit, monkeypatch):
     tile_limit(0.2)
     with _SilentTileServer() as server:
-        # WHY: point the card at the local silent server instead of the satellite host.
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
-        array = _finishes(lambda: map_renderer.render_trip_map_array([(10.0, 20.0)], 1920, 1080))
+        # WHY: point the view at the local silent server instead of the satellite host.
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
+        view = _finishes(lambda: map_view.seen_from_above(10.0, 20.0, 9.0, 1920, 1080))
         asked = server.requests
 
-    assert array.shape == (1080, 1920, 3)
-    # The solid fallback colour.
-    assert (array[0, 0] * 255).round().tolist() == [40, 50, 60]
+    assert view.getcolors() == [(1920 * 1080, NO_TILES_GROUND)]
     # The view needs 40 tiles or more; waiting three times for each would take minutes.
     assert asked < 20
 
 
-def test_a_failed_still_card_leaves_the_next_one_its_map(tile_limit, monkeypatch):
-    # WHY: point the cards at local tile servers instead of the satellite host.
+def test_a_failed_view_leaves_the_next_one_its_map(tile_limit, monkeypatch):
+    # WHY: point the views at local tile servers instead of the satellite host.
     with _SlowTileServer(0, fail_first=_FOREVER, failure=403) as server:
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
-        failed = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
+        failed = map_view.seen_from_above(10.0, 20.0, 9.0, 320, 180)
+    # Every map asks anew, as the maps themselves do when they are drawn.
+    map_tiles.tile_cache.release()
     with _SlowTileServer(0) as server:
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
-        drawn = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
+        drawn = map_view.seen_from_above(10.0, 20.0, 9.0, 320, 180)
 
     assert len(failed.getcolors(320 * 180)) == 1
     assert len(drawn.getcolors(320 * 180)) > 1
 
 
-def test_a_failed_still_card_names_no_tile_in_its_output(tile_limit, monkeypatch, caplog, capsys):
+def test_a_failed_view_names_no_tile_in_its_output(tile_limit, monkeypatch, caplog, capsys):
     caplog.set_level("INFO", logger="immich_memories")
     with _SlowTileServer(0, fail_first=_FOREVER) as server:
-        # WHY: point the card at a local failing server instead of the satellite host.
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
-        map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        # WHY: point the view at a local failing server instead of the satellite host.
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
+        map_view.seen_from_above(10.0, 20.0, 9.0, 320, 180)
         paths = list(server.requests)
 
     printed = capsys.readouterr()
     said = caplog.text + printed.out + printed.err
-    assert "Map tile fetch failed" in said
+    assert "Tile fetch failed" in said
     # A tile's path is its place on the map.
     assert paths and not [path for path in paths if path in said]
 
 
 def test_a_tile_whose_first_request_goes_silent_is_asked_again(tile_limit, monkeypatch):
     def still(url: str) -> bytes:
-        # WHY: point the card at a local tile server instead of the satellite host.
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", url)
-        return map_renderer.render_location_card(
-            "Somewhere", 320, 180, lat=10.0, lon=20.0
-        ).tobytes()
+        # WHY: point the view at a local tile server instead of the satellite host.
+        monkeypatch.setattr(map_view, "SATELLITE_URL", url)
+        return map_view.seen_from_above(10.0, 20.0, 9.0, 320, 180).tobytes()
 
     with _SlowTileServer(0) as server:
         expected = still(server.url)
@@ -460,10 +457,10 @@ def test_a_slow_connection_that_keeps_sending_gets_its_tiles(tile_limit, monkeyp
     """The limit is on silence: a tile may take longer than it as long as bytes arrive."""
     tile_limit(3.0)
     with _SlowTileServer(0, trickle=0.4) as server:
-        # WHY: point the card at a local slow server instead of the satellite host.
-        monkeypatch.setitem(map_renderer.MAP_STYLES, "satellite", server.url)
+        # WHY: point the view at a local slow server instead of the satellite host.
+        monkeypatch.setattr(map_view, "SATELLITE_URL", server.url)
         started = time.monotonic()
-        drawn = map_renderer.render_location_card("Somewhere", 320, 180, lat=10.0, lon=20.0)
+        drawn = map_view.seen_from_above(10.0, 20.0, 9.0, 320, 180)
         took = time.monotonic() - started
 
     assert took > 3.0

@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import chain
 from typing import Any
 
 from immich_memories.analysis.audience import shareability as _share
@@ -411,6 +412,12 @@ class UnitBuilder:
             "seconds": self._still_hold(carrier["members"]),
         }
 
+    def refresh_video_motion(self, unit: dict) -> None:
+        """Take over how much a video moves, once its frames were measured for this film."""
+        measured = self._residuals.get(unit["asset_id"], {}).get("residual")
+        if unit.get("kind") == "video" and measured is not None:
+            unit |= {"residual": measured, "motion_assessed": True}
+
     def admit_original_motion(self, carrier: dict) -> dict:
         """Check only final measured motion, before its cut is certified."""
         if self._live_source_integrity is not None and carrier.get("kind") == "live-motion":
@@ -708,7 +715,12 @@ def refresh_candidates(source, ports, material: Material, chains, carriers) -> N
             source, ports, {member: source.annotations.get(member, "") for member in members}
         )
     )
+    # The gates judge the unit, and a candidate is often a copy of it.
+    for unit in chain.from_iterable(material.units.values()):
+        if unit["asset_id"] in members:
+            material.builder.refresh_video_motion(unit)
     for carrier in carriers:
+        material.builder.refresh_video_motion(carrier)
         carrier.update(material.builder.refresh_clip_facts(carrier))
         asset_id = carrier["asset_id"]
         material.story_lines[asset_id] = material.text.description(

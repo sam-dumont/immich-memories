@@ -158,8 +158,8 @@ def test_a_library_track_that_fades_before_the_film_ends_is_looped(tmp_path: Pat
     """80 s long, and quiet from 73 s on: a 76 s film used to end over its outro."""
     track = _write(tmp_path / "track.wav", _song())
 
-    assert _covering(track, 76.0, tmp_path / "run") != track
-    assert _covering(track, 60.0, tmp_path / "run") == track
+    assert _covering(track, 76.0, tmp_path / "run") is not None
+    assert _covering(track, 60.0, tmp_path / "run") is None
 
 
 @pytest.mark.parametrize("follow", [True, False])

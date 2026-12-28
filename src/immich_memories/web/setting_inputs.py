@@ -70,6 +70,7 @@ _LABELS: dict[str, dict[str, str]] = {
     "defaults.scale_mode": {
         "fit": "Fit (black bars)",
         "blur": "Fill with a blurred copy",
+        "faces": "Fill the screen around faces",
         "crop": "Crop photos to fill, around their faces",
         "auto": "Crop photos with faces, blur the rest",
     },

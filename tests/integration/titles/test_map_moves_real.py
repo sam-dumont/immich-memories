@@ -53,14 +53,13 @@ def test_a_card_moves_then_holds_two_still_seconds_with_its_name(tmp_path, monke
     assert np.abs(first.astype(int) - moving.astype(int)).mean() > 5
     for frame in hold[1:]:
         assert np.abs(frame.astype(int) - hold[0].astype(int)).mean() < 1.0
-    # The name sits in the lower third during the hold: bright text over a dark band.
+    # The name sits in the lower third during the hold: dark letters in a rim of paper.
     label_rows = hold[0][int(_H * 0.62) : int(_H * 0.82)]
     assert label_rows.max() > 200
+    assert label_rows.max(axis=2).min() < 110
 
 
-def test_cheap_map_keeps_the_route_exact_frames_silent_audio_and_arrival_hold(
-    tmp_path, monkeypatch
-):
+def test_an_opening_has_exact_frames_silent_audio_and_an_arrival_hold(tmp_path, monkeypatch):
     import subprocess
 
     import staticmap
@@ -74,13 +73,12 @@ def test_cheap_map_keeps_the_route_exact_frames_silent_audio_and_arrival_hold(
         (50.85, 4.35),
         [(48.86, 2.35), (48.39, -4.49)],
         "A WEEK AWAY",
-        tmp_path / "cheap-intro.mp4",
+        tmp_path / "intro.mp4",
         _W,
         _H,
         duration,
         _FPS,
         destination_names=["Paris", "Brest"],
-        animated_background=False,
     )
     video = ffprobe_stream(out)
     assert int(video["nb_frames"]) == 60
@@ -113,7 +111,7 @@ def test_cheap_map_keeps_the_route_exact_frames_silent_audio_and_arrival_hold(
     assert np.abs(np.frombuffer(audio, dtype="float32")).max() < 1e-6
 
 
-def test_cheap_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path, monkeypatch):
+def test_a_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path, monkeypatch):
     from dataclasses import replace
 
     import staticmap
@@ -141,7 +139,6 @@ def test_cheap_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path, monkeyp
         320,
         10,
         encoding_plan=plan,
-        animated_background=False,
     )
     stream = ffprobe_stream(out)
     assert stream["codec_name"] == "hevc"
@@ -174,3 +171,45 @@ def test_cheap_card_preserves_an_explicit_hdr_plan_in_portrait(tmp_path, monkeyp
     frame = np.frombuffer(pixels, dtype="uint8").reshape(320, 180, 3)
     assert frame.max() > 150
     assert frame.mean() > 5
+
+
+@pytest.mark.parametrize("blocked", ["refused", "forbidden"])
+def test_every_trip_map_is_drawn_where_only_the_ground_hosts_are_blocked(
+    tmp_path, monkeypatch, blocked
+):
+    """Somebody whose firewall lets the satellite pictures through and nothing new keeps the maps."""
+    import httpx
+    import staticmap
+
+    from immich_memories.route_map.sources import GroundStore
+    from immich_memories.titles import map_relief
+    from immich_memories.titles.map_animation import create_map_fly_video
+    from immich_memories.titles.map_still import still_map
+
+    asked = []
+
+    def firewall(request):
+        asked.append(request.url.host)
+        if blocked == "refused":
+            raise httpx.ConnectError("refused", request=request)
+        return httpx.Response(403)
+
+    # WHY: the tile server and the two hosts on S3 are other people's.
+    monkeypatch.setattr(staticmap.StaticMap, "get", _tile)
+    client = httpx.Client(transport=httpx.MockTransport(firewall))
+    monkeypatch.setattr(map_relief, "GroundStore", lambda at: GroundStore(at, client=client))
+    here, there = (48.86, 2.35), (45.76, 4.84)
+
+    def maps(ground, name):
+        flight, move = tmp_path / f"{name}-flight.mp4", tmp_path / f"{name}-move.mp4"
+        create_map_fly_video(here, [there], "AWAY", flight, _W, _H, 6.0, _FPS, ground=ground)
+        create_map_move_video(here, there, "Rivertown", move, 6.0, _W, _H, _FPS, ground=ground)
+        still = still_map([here, there], ["Rivertown", "Hilltown"], (_W, _H), ground)
+        return [*(extract_frame_rgb(film, 59, _W, _H) for film in (flight, move)), still.land]
+
+    drawn = maps(tmp_path / "ground", "blocked")
+
+    assert asked
+    for picture, plain in zip(drawn, maps(None, "plain"), strict=True):
+        assert picture.std() > 5
+        assert np.abs(picture.astype(int) - plain.astype(int)).mean() < 1.0

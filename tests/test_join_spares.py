@@ -130,7 +130,7 @@ def test_photos_around_a_join_are_drawn_longer_and_last_as_long_as_before():
     longer = with_spare_pictures(clips, ["cut", "cut", "fade"], 30, 15, stills)
 
     assert [clip.duration for clip in longer] == [clip.duration for clip in clips]
-    # Seven frames before a dive and ten after it. The last shot stays: the ending plays its file.
+    # Seven frames before a dive and ten after it. The ending plays the last shot's file already.
     assert stills.asked == {
         "shot-0": pytest.approx(4 + 10 / 30),
         "shot-1": pytest.approx(4 + 17 / 30),

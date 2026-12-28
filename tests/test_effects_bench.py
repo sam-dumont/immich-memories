@@ -51,7 +51,8 @@ def test_the_film_of_a_join_can_be_made(tmp_path, effect):
     row = measured(effect, bench)
 
     # Eight shots one after the other: a join takes no time.
-    assert row["film_seconds"] == pytest.approx(16.0, abs=0.1)
+    shot = effects_bench.LONG_SHOTS.get(effect, effects_bench.SHOT_SECONDS)
+    assert row["film_seconds"] == pytest.approx(8 * shot, abs=0.1)
 
 
 def _row(**changes):

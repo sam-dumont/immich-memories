@@ -152,11 +152,11 @@ def test_accept_any_provenance_lets_forwarded_copies_in_within_every_other_bound
     # With it, the birthday's forwarded copies reach the editor and are judged as pictures.
     for key in ("forwarded-kit", "forwarded-pat"):
         assert "not shot on this camera" not in any_source[key], any_source[key]
-        assert "kept at the first cull" in any_source[key], any_source[key]
+        assert "kept at the source check" in any_source[key], any_source[key]
     # The date still applies: a copy from another day is not in the birthday's pool.
     assert "never reached the editor: not in this run's pool" in any_source["forwarded-early"]
     # The people still apply: Kit's film has Kit's copy and never Pat's.
-    assert "kept at the first cull" in kits_film["forwarded-kit"]
+    assert "kept at the source check" in kits_film["forwarded-kit"]
     assert "never reached the editor: not in this run's pool" in kits_film["forwarded-pat"]
     # The privacy holds still apply: a forwarded document is held out like any document.
     assert (

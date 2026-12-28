@@ -31,6 +31,17 @@ DINOv2 small (facebook/dinov2-small)
   Note: the eight linear heads that read its features are trained by this project
     and ship inside the Python package under the project licence.
 
+RF-DETR-Seg-nano (Roboflow)
+  Role: finds a person's outline on a photo, for a run of one person through time
+  Artifact: rf-detr-seg-nano-int8-14b12b6f.onnx, an ONNX export of the checkpoint
+    (Roboflow/rf-detr-seg-nano, revision 472badbc), changed by this project: it only
+    returns the person score, the box and the outline, and its weights are stored in
+    8 bits. Served from this repository's `models-v3` release with its LICENSE, 38 MB,
+    sha256 14b12b6f81fe5fdc062e0edd0ad3e2fb026e0b1e6281368c65356bee2c17c73d
+  License: Apache-2.0
+  Copyright: 2025 Roboflow, Inc.
+  URL: https://github.com/roboflow/rf-detr
+
 Open Images V7 photographs (the training data behind the bundled heads)
   Role: the pictures the eight linear heads were fitted on; no photograph is
     redistributed, only the coefficients fitted from them
@@ -133,17 +144,17 @@ WordNet 3.0 (Princeton University; the nltk_data packaging)
   URL: https://wordnet.princeton.edu/
 
 YuNet face detector (opencv_zoo)
-  Role: finds the faces the fixture library pins to its people, when
-    scripts/build_fixture_library.py builds it; not in the Python package
+  Role: finds the eyes of faces on photos and heads on video frames, on this
+    machine; also pins the fixture library's faces to its people
   Artifact: face_detection_yunet_2023mar.onnx at revision
-    f12e12798e8314f7c074a6656816c048dcc95b7a, copied byte-for-byte into the
-    repository at scripts/fixture_models/, 227 KB,
+    f12e12798e8314f7c074a6656816c048dcc95b7a, copied byte-for-byte, bundled
+    at src/immich_memories/photos/bundled_models/, 227 KB,
     sha256 8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4
-  License: MIT
+  License: MIT; reproduced in bundled_models/LICENSE-YuNet
   Copyright: 2020 Shiqi Yu
   URL: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
   Note: opencv_zoo as a whole is Apache-2.0; this model directory carries its
-    own MIT LICENSE, and that is the one reproduced here.
+    own MIT LICENSE, and that is the one reproduced.
 
 FireRedVAD audio-event detector
   Role: protect speech when selecting and fitting video cut boundaries
@@ -337,11 +348,24 @@ Van Wijk smooth zoom interpolation
 External services (called at runtime, nothing bundled)
 ------------------------------------------------------
 
-ESRI / ArcGIS World Imagery (satellite title backgrounds)
+ESRI / ArcGIS World Imagery (satellite pictures under trip maps)
   License: Esri Master License Agreement
   Copyright: Esri, Maxar, Earthstar Geographics, GIS User Community
   URL: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer
   Attribution: "Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+
+Terrain Tiles on AWS (heights under trip maps)
+  License: that of each source, see the page of the data set
+  Copyright: ArcticDEM (DigitalGlobe, Inc.), Geoscience Australia, offene Daten Oesterreichs,
+    Natural Resources Canada, EU-DEM (Copernicus), ETOPO1 (NOAA), INEGI, LINZ, Kartverket,
+    Environment Agency, U.S. Geological Survey
+  URL: https://registry.opendata.aws/terrain-tiles/
+
+ESA WorldCover 2021 (land cover under trip maps)
+  License: CC BY 4.0
+  Copyright: ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021)
+    processed by ESA WorldCover consortium
+  URL: https://doi.org/10.5281/zenodo.7254221
 
 OpenStreetMap (optional map style)
   License: ODbL (data), CC-BY-SA 2.0 (tiles)

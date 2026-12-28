@@ -279,7 +279,7 @@ more like music or singing than like speech and holds for about a second. Withou
 
 ```yaml
 defaults:
-  scale_mode: "blur"             # blur | fit | crop | auto (see below); used when --scale-mode is not given
+  scale_mode: "blur"             # blur | fit | faces | crop | auto (see below); used when --scale-mode is not given. Leave it out and films with effects take faces
   transition: "smart"            # smart | crossfade | cut | dip; left out, a film with effects cuts straight
   transition_duration: 0.5       # 0-2 seconds: one fade; smart fades twice this across days
   sharing: "family"              # just-us | family | shareable; used when --sharing is not given
@@ -383,11 +383,30 @@ configurable. A photo of another shape than the canvas follows `defaults.scale_m
 | `fit` | whole picture, black bands | the same |
 | `crop` | fills the frame: the long side is cut around the faces the move frames (the film's person when they show, else every face), or around the centre when nobody is in it | blurred bands |
 | `auto` | `crop` for a photo with faces, `blur` for one without | blurred bands |
+| `faces` (what a film with effects takes when nothing is chosen) | fills the frame around the people in it, or around the centre with nobody in it. When that would lose somebody, it is cut only as far as they allow, over a light background | blurred bands |
+
+Under `faces`, each crop is weighed by how much of the people in it is lost, head and shoulders
+together with the head counting most, against the bands it would leave. A head counts by its size
+next to the largest in the photo, and by how much of the film its person is in. So a passer-by far
+behind doesn't stop a photo filling the screen, and a baby beside a face close to the lens does. An
+edge of a head can still go.
+
+Immich misses faces in helmets, from behind or far away. The app looks for those heads itself, on
+your machine, with the encoder preparation already uses (`advanced.triage.encoder`): it learns what
+a head looks like from up to 15 photos of the film whose faces Immich did find. It needs five of
+those. This takes under half a second a photo on a recent Mac, and a few seconds once per film to
+learn; a NAS wasn't measured. Without those photos, or in an install without the encoder, only
+Immich's faces count.
+
+The closer end of
+the move never comes nearer than holds the people the crop is for: the main person with what they ride
+or sit on where the app can tell, heads and shoulders otherwise. A photo nobody can read, neither Immich nor the encoder, keeps the blur.
 
 A crop never cuts those faces. When they can't all fit (two people at the top and bottom of a
 portrait, in a landscape film), or the crop has too few pixels for the move's closest frame, that
-photo keeps the blur. At 4K that is most phone portraits: a 3024-pixel-wide picture can't fill
-3840 pixels sharply.
+photo keeps the blur. At 4K that is most phone portraits under `crop` and `auto`: a 3024-pixel-wide
+picture can't fill 3840 pixels sharply. The look of a film with effects may enlarge a photo by a
+quarter, so there most phone photos fill a 4K screen too.
 
 `fill` and `smart_crop` are old names that still load: `fill` means `fit`, `smart_crop` means
 `blur`.
@@ -842,8 +861,8 @@ Off by default. With `enabled: true`:
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
 - two shots that both show a face never fade into each other;
-- an upright film also shows some of the pictures it left out, many on one screen
-  ([Walls and mosaics](../make/photos-and-live-photos.md#walls-and-mosaics)), and may run up to 8 % longer for
+- an upright or landscape film also shows some of the pictures it left out, many on one screen or one after another
+  ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run up to 8 % longer for
   them.
 
 The choice of shots and their order are the same either way. A cut made without
@@ -869,7 +888,7 @@ wrote down yourself, and nothing else.
 network:
   geocoding: false        # nominatim.openstreetmap.org
   geocoding_url: ""       # a self-hosted Nominatim instead of the public one
-  map_tiles: false        # server.arcgisonline.com (World Imagery)
+  map_tiles: false        # server.arcgisonline.com (World Imagery), and heights and land cover from Amazon S3
   event_search: "off"     # or duckduckgo: html.duckduckgo.com, then the pages it finds
 ```
 
@@ -877,7 +896,7 @@ network:
 |---|---|---|
 | `geocoding` | each trip cluster's centroid, and the coordinates of the pictures in the film's window, rounded to about a kilometre, once per place (answers are kept in the store) | the city or village where Immich names a district or neighbouring town, on every name you read (story titles, captions, location cards, map stops, the report), trip names from the map instead of from EXIF, and place names in the film's language |
 | `geocoding_url` | the same requests, to this host instead (`http://nominatim.lan:8080`); empty means `nominatim.openstreetmap.org`. Only read with `geocoding: true` | your own Nominatim, nothing sent outside |
-| `map_tiles` | tile coordinates covering the trip area and your home base | the trip fly-over, the static trip map, and a satellite background behind location cards |
+| `map_tiles` | tile coordinates covering the trip area and your home base | the trip fly-over, the static trip map and the map moves between places. The tiles come from [three hosts](./output-rendering.md#the-map-fly-over) |
 | `event_search` | with `duckduckgo`: the date, up to three places away from home, the sport the pictures show, and event words and distances read on signs. DuckDuckGo asks programs not to use this page, its terms are unclear and it can stop working ([details](../run/privacy.md#event-search)). Needs `llm` and a home base | the name of the race, festival or fair a one-outing film shows, when its signs don't settle it |
 
 Fonts are not a switch: a render never downloads one, and `titles fonts --install` is the one

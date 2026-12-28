@@ -14,8 +14,8 @@ import numpy as np
 import pytest
 from PIL import Image, ImageDraw
 
-from immich_memories.titles.map_animation import _render_title_overlay
-from immich_memories.titles.map_renderer import _get_font, fit_title_lines
+from immich_memories.titles.map_animation import _map_font, _render_title_overlay
+from immich_memories.titles.map_renderer import fit_title_lines
 
 pytestmark = [pytest.mark.integration]
 
@@ -32,29 +32,23 @@ def _margin_columns(width: int) -> int:
     return max(1, int(width * _MARGIN_SHARE))
 
 
-def _brightest_in_margins(overlay_rgba: np.ndarray, margin: int) -> int:
-    """Max RGB channel value found in the leftmost/rightmost `margin` columns.
-
-    The gradient band is black at low alpha (background), so a bright pixel
-    there can only be overflowing white text.
-    """
-    rgb = overlay_rgba[:, :, :3]
-    left = rgb[:, :margin]
-    right = rgb[:, -margin:]
-    return int(max(left.max(initial=0), right.max(initial=0)))
+def _drawn_in_margins(overlay: np.ndarray, margin: int) -> int:
+    """How solid the most solid pixel in the leftmost or rightmost `margin` columns is."""
+    solid = overlay[:, :, 3]
+    return int(max(solid[:, :margin].max(initial=0), solid[:, -margin:].max(initial=0)))
 
 
 class TestLongNameFitsInsidePortraitCard:
     @pytest.mark.parametrize(("width", "height"), _PORTRAIT_SIZES)
     @pytest.mark.parametrize("text", [_SAINT_JEAN, _GREEK])
     def test_no_text_reaches_the_outer_margin(self, width, height, text):
-        overlay = _render_title_overlay(text, width, height, hdr=False)
+        overlay = _render_title_overlay(text, width, height)
 
         assert overlay is not None
         arr = np.array(overlay)
         margin = _margin_columns(width)
 
-        assert _brightest_in_margins(arr, margin) < 100, (
+        assert _drawn_in_margins(arr, margin) < 100, (
             f"{text!r} at {width}x{height} overflowed into the outer margin"
         )
 
@@ -72,20 +66,20 @@ class TestShortNameIsUnchanged:
         # Direct check: the fit helper with the exact production parameters
         # must hand back the base font, unshrunk.
         _, chosen_font = fit_title_lines(
-            "Nice", probe, base_size=base_fs, bold=True, max_width=int(width * 0.88)
+            "Nice", probe, base_size=base_fs, max_width=int(width * 0.88), font_of=_map_font
         )
         assert chosen_font.size == base_fs
 
-        reference_font = _get_font(base_fs, bold=True)
+        reference_font = _map_font(base_fs)
         expected_w = probe.textbbox((0, 0), "Nice", font=reference_font)[2]
 
-        overlay = _render_title_overlay("Nice", width, height, hdr=False)
+        overlay = _render_title_overlay("Nice", width, height)
 
         assert overlay is not None
         arr = np.array(overlay)
-        bright_cols = np.where(arr[:, :, :3].max(axis=(0, 2)) > 200)[0]
-        assert bright_cols.size > 0
-        measured_w = bright_cols.max() - bright_cols.min()
+        drawn = np.where(arr[:, :, 3].max(axis=0) > 200)[0]
+        assert drawn.size > 0
+        measured_w = drawn.max() - drawn.min()
 
         # textbbox's advance width runs a bit past the last glyph's actual ink
         # (confirmed by direct rendering, not assumed) — a fixed 4px tolerance

@@ -1,10 +1,10 @@
 """The few places where a film doesn't cut plainly from one shot to the next.
 
-Most joins of a film are straight cuts on the beat. About every 18 seconds, where two shots allow
-it, one of the film's own joins stands on the cut instead (`processing.drawn_joins`): the camera
-swings or dives between two lit shots when one of them is lively, and a sharp photo opens in a
-shape of its own colours or comes in small, where it covers no face. Never one of the last three
-kinds, and none more than three times.
+Most joins of a film are straight cuts on the beat. About every 18 seconds, where two shots
+allow it, one of the film's own joins stands on the cut instead (`processing.drawn_joins`): the
+camera swings or dives between two lit shots when one of them is lively, and a sharp photo opens in
+a shape of its own colours or comes in small, where it covers no face. Never one of the last three
+kinds, and none more than three times, or in a long film about once in every 96 seconds of it.
 
 How a join looks comes from the film's seed and which one of the film's joins it is, never from
 its pictures: another picture in the film leaves the others as they were. Two of a kind never go
@@ -28,14 +28,16 @@ from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
 from immich_memories.processing.drawn_joins import COLOUR, INSET, PUNCH, WHIP
 from immich_memories.processing.join_geometry import card_spot, dive_centre, opening_spot
 
-__all__ = ["SharedJoins", "shared_joins"]
+__all__ = ["SharedJoins", "may_join", "shared_joins", "starts_of"]
 
-# Seconds of film from one of these joins to where the next is looked for, and the part of them it
-# may stand away from there.
+# Seconds of film, at least, from one of these joins to where the next is looked for, and the part
+# of them it may stand away from there.
 _EVERY = 18.0
 _AWAY = 0.4
 _FIRST = 0.6
 _MOST_OF_A_KIND = 3
+# In a long film, one of each of the four kinds in this many seconds: a join about every 24.
+_ONE_OF_A_KIND = 96.0
 _KINDS_BETWEEN = 3
 
 # The film's frame, 1080 pixels on its short side.
@@ -76,27 +78,36 @@ class SharedJoins:
         places = list(self._places(cut))
         fits = Counter(kind for place in places for kind in place.kinds)
         looks = _Looks(cut.seed)
-        starts = _starts(cut)
-        used: list[str] = []
+        starts = starts_of(cut)
+        end = max(starts, default=0.0)
+        used = _Used(max(_MOST_OF_A_KIND, round(end / _ONE_OF_A_KIND)))
         taken: set[int] = set()
-        due = _EVERY * _FIRST
-        while starts and due < starts[-1]:
+        # Spread, so that a film doesn't use them up before its end.
+        every = max(_EVERY, end / (len(_KINDS) * used.most))
+        due = every * _FIRST
+        while due < end:
             best = max(
                 (
-                    (_worth(cut.seed, place, kind, fits, used, due), place.index, kind, place)
+                    (
+                        _worth(
+                            cut.seed, place, kind, fits, used.kinds, abs(place.at - due) / every
+                        ),
+                        place.index,
+                        kind,
+                        place,
+                    )
                     for place in places
-                    if abs(place.at - due) <= _EVERY * _AWAY
+                    if abs(place.at - due) <= every * _AWAY
                     and not {place.index - 1, place.index, place.index + 1} & taken
                     for kind in place.kinds
-                    if kind not in used[-_KINDS_BETWEEN:]
-                    and used.count(kind) < _MOST_OF_A_KIND
-                    and self._has_room(place, kind, looks.seed_of(len(used), kind))
+                    if used.allow(kind, place.at)
+                    and self._has_room(place, kind, looks.seed_of(len(used.kinds), kind))
                 ),
                 default=None,
                 key=itemgetter(0, 1, 2),
             )
             if best is None:
-                due += _EVERY / 2
+                due += every / 2
                 continue
             _, index, kind, place = best
             before, after = cut.shots[index], cut.shots[index + 1]
@@ -114,15 +125,15 @@ class SharedJoins:
                 effect=kind,
                 options=options,
             )
-            used.append(kind)
+            used.add(kind, place.at)
             taken |= {index, index + 1}
-            due = place.at + _EVERY
+            due = place.at + every
 
     def _places(self, cut: SettledCut) -> Iterator[_Place]:
-        starts = _starts(cut)
+        starts = starts_of(cut)
         for index, (before, after) in enumerate(pairwise(cut.shots)):
             # The film opens on its first shot before anything is done to it.
-            if index == 0 or not _may_join(cut, before, after):
+            if index == 0 or not may_join(cut, before, after):
                 continue
             first, second = cut.look(before.asset_id), cut.look(after.asset_id)
             if first is None or second is None:
@@ -148,7 +159,7 @@ def shared_joins(film: FilmContext) -> SharedJoins:
     return SharedJoins(film)
 
 
-def _starts(cut: SettledCut) -> list[float]:
+def starts_of(cut: SettledCut) -> list[float]:
     """When each shot starts, those on one screen together."""
     starts, at = [], 0.0
     for screen in cut.screens():
@@ -157,17 +168,39 @@ def _starts(cut: SettledCut) -> list[float]:
     return starts
 
 
+@dataclass(slots=True)
+class _Used:
+    """The joins a film has so far, and which kinds it may have next."""
+
+    most: int
+    kinds: list[str] = field(default_factory=list)
+    _last: dict[str, float] = field(default_factory=dict)
+
+    def add(self, kind: str, at: float) -> None:
+        self.kinds.append(kind)
+        self._last[kind] = at
+
+    def allow(self, kind: str, at: float) -> bool:
+        """Not too often, and not one of the last few. A long film that only fits two kinds would
+        stop at two joins, waiting for a third that never comes: there a rested kind returns."""
+        if self.kinds.count(kind) >= self.most:
+            return False
+        if kind not in self.kinds[-_KINDS_BETWEEN:]:
+            return True
+        rested = at - self._last[kind] >= _ONE_OF_A_KIND
+        return self.most > _MOST_OF_A_KIND and kind != self.kinds[-1] and rested
+
+
 def _worth(
-    seed: int, place: _Place, kind: str, fits: Mapping[str, int], used: list[str], due: float
+    seed: int, place: _Place, kind: str, fits: Mapping[str, int], used: list[str], away: float
 ) -> float:
     """The kind that fits the film's fewest places first, then the one it had least of, near
     where one is due; the draw decides between equals."""
     drawn = random.Random(f"{seed}|{place.index}|{kind}").random()
-    away = abs(place.at - due) / _EVERY
     return 9 / fits[kind] ** 0.35 - 1.6 * used.count(kind) - away + 0.3 * drawn
 
 
-def _may_join(cut: SettledCut, before: CutShot, after: CutShot) -> bool:
+def may_join(cut: SettledCut, before: CutShot, after: CutShot) -> bool:
     """Two shots on screens of their own with a straight cut between them, and no card."""
     alone = not before.slot and not after.slot and after.card is None
     free = not {before.asset_id, after.asset_id} & cut.taken

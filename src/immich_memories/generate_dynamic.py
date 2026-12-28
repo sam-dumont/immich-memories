@@ -27,18 +27,21 @@ from immich_memories.analysis.dynamic.cut import (
     join_overlaps,
     longest_photo,
 )
-from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, fit_units
+from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, Refused, fit_units
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, RUN, DynamicPlan, Unit
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
+from immich_memories.generate_face_run import draw_face_run
 from immich_memories.generate_groups import draw_group
+from immich_memories.generate_moved_windows import can_meet, with_moved_windows
 from immich_memories.processing.beat_layout import drawn_at_length
-from immich_memories.processing.drawn_file import check_plays
-from immich_memories.processing.drawn_joins import DRAWN_JOINS, DrawnJoin
-from immich_memories.processing.group_grids import MOSAIC, WALL
+from immich_memories.processing.drawn_file import CannotDraw, check_plays
+from immich_memories.processing.drawn_joins import CARRY_ON, DRAWN_JOINS, DrawnJoin
+from immich_memories.processing.face_run import FACE_RUN
+from immich_memories.processing.group_grids import KINDS
 from immich_memories.processing.join_policy import clip_facts
 from immich_memories.processing.timeline_preview import cards_before
 from immich_memories.processing.unit_moments import UnitMoments
@@ -86,10 +89,10 @@ class Studio:
 
 class SourceMissing(Exception):
     """A drawer raises this for pictures it can't get: the unit is asked for again without them,
-    in its layout for fewer pictures, or left out when it has none."""
+    in its layout for fewer pictures, or left out when it has none. `why` goes in the log."""
 
-    def __init__(self, *asset_ids: str) -> None:
-        super().__init__("A picture of a drawn unit can't be fetched")
+    def __init__(self, *asset_ids: str, why: str = "can't be fetched") -> None:
+        super().__init__(f"One of its pictures {why}")
         self.asset_ids = frozenset(asset_ids)
 
 
@@ -100,7 +103,7 @@ Drawer = Callable[[UnitToDraw, "Sequence[AssemblyClip]", Studio], "AssemblyClip"
 
 # What this version can draw, by effect name, and the joins it can play. A join's effect is one of
 # `drawn_joins`, which the assembler draws from the clip before it.
-_DRAWERS: Mapping[str, Drawer] = {WALL: draw_group, MOSAIC: draw_group}
+_DRAWERS: Mapping[str, Drawer] = {**dict.fromkeys(KINDS, draw_group), FACE_RUN: draw_face_run}
 _JOINS: frozenset[str] = DRAWN_JOINS
 
 
@@ -123,9 +126,20 @@ def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
         logger.info(
             "%d of the cut's effects are not ones this version draws", len(wanted) - len(units)
         )
+    units = [unit for unit in units if unit.effect != CARRY_ON or can_meet(params, unit)]
     # The kept lengths were settled for every unit; with fewer they are worked out again.
     lengths = plan.lengths if len(units) == len(plan.units) else {}
     return replace(plan, units=tuple(units), lengths=lengths) if units else None
+
+
+def where_videos_meet(params: GenerationParams) -> GenerationParams:
+    """The render with the videos of its joins at the moments the plan found for them."""
+    try:
+        plan = _usable_plan(params)
+        return params if plan is None else with_moved_windows(params, plan.units)
+    except Exception:  # WHY: an effect that can't be read costs the film nothing but itself
+        logger.debug("Dynamic plan unusable", exc_info=True)
+        return params
 
 
 def _fitted(
@@ -141,12 +155,8 @@ def _fitted(
     fade = policy["transition_duration"]
     overlaps = join_overlaps([clip_facts(shot) for shot, _ in shots], policy["transition"], fade)
     # A shared screen is one clip to the card planner, under its first shot.
-    screens = [
-        shot
-        for (shot, slot), (_, slot_before) in zip(shots, [(None, None), *shots], strict=False)
-        if not slot or slot != slot_before
-    ]
-    cards = cards_before(screens, titles)
+    behind = _behind_another(shots)
+    cards = cards_before([shot for shot, _ in shots if shot.asset_id not in behind], titles)
     photo = params.config.photos.duration
     cut = SettledCut(
         tuple(
@@ -158,6 +168,7 @@ def _fitted(
                 overlap_after=overlap,
                 # As its joins read it: a rendered photo has its capture time in `date` alone.
                 taken_at=wall_clock(clip_facts(shot).taken_at),
+                place=clip_facts(shot).place,
                 card=cards.get(shot.asset_id),
             )
             for (shot, slot), overlap in zip(shots, overlaps, strict=True)
@@ -172,7 +183,7 @@ def _fitted(
         return fit_units(cut, units, plan.beat_seconds, gone, plan.lengths or None)
 
     def keeps_the_cards(film: FittedFilm) -> bool:
-        return _cards_with(film, [shot for shot, _ in shots], titles) == cards
+        return _cards_with(film, shots, titles) == cards
 
     film = fit(plan.units)
     if keeps_the_cards(film):
@@ -184,15 +195,28 @@ def _fitted(
     if not keeps_the_cards(film):
         units = []
         film = fit(units)
-    return replace(film, left_out=film.left_out + len(plan.units) - len(units))
+    moves = [(unit, "It would move one of the film's cards") for unit in plan.units]
+    return replace(film, refused=(*film.refused, *(row for row in moves if row[0] not in units)))
+
+
+def _behind_another(shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]]) -> set[str]:
+    """The shots that share the screen of the one before them."""
+    return {shot.asset_id for (_, before), (shot, slot) in pairwise(shots) if slot == before != ()}
 
 
 def _cards_with(
-    film: FittedFilm, shots: Sequence[AssemblyClip], titles: TitleScreenSettings | None
+    film: FittedFilm,
+    shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]],
+    titles: TitleScreenSettings | None,
 ) -> dict[str, str]:
     """The cards of the film with its units in place, by the shot of the cut each one opens."""
-    clips = {shot.asset_id: shot for shot in shots}
-    rows = [row for row in film.sequence if row.unit.kind != JOIN]
+    clips = {shot.asset_id: shot for shot, _ in shots}
+    behind = _behind_another(shots)
+    rows = [
+        row
+        for row in film.sequence
+        if row.unit.kind != JOIN and not (row.shots and row.shots[0] in behind)
+    ]
     cards = cards_before([replace(clips[r.near], asset_id=r.unit.key) for r in rows], titles)
     opened, waiting = {}, None
     for row in rows:
@@ -296,7 +320,7 @@ class UnitLengths:
         asked = UnitToDraw(unit, seconds, enters, next(at, None))
         drawn = self.drawers[unit.effect or ""](asked, clips, self.studio)
         if not 0 < drawn.duration <= seconds + ROUNDING:
-            raise ValueError("A drawn unit is empty or longer than planned")
+            raise CannotDraw("A drawn unit is empty or longer than planned")
         check_plays(drawn.path, drawn.duration)
         self.units[unit.key] = source
         self.files.add(drawn.path)
@@ -360,17 +384,24 @@ def with_dynamic_units(
         gone = tuple(key for key in extras if key not in pictures)
         params = replace(params, departed_sources=(*params.departed_sources, *gone))
         lengths = UnitLengths(Studio(params, settings, drawings, pictures), _DRAWERS)
-        film, extra, left_out = _drawn(params, plan, clips, lengths, stills)
-    except Exception:  # WHY: an effect that can't be read costs the film nothing but itself
-        logger.warning("The cut's effects could not be used; it renders without them")
+        film, extra, refused = _drawn(params, plan, clips, lengths, stills)
+    except Exception as error:  # WHY: an effect that can't be read costs only itself
+        logger.warning(
+            "The cut's effects could not be used; it renders without them: %s", _why(error)
+        )
         logger.debug("Dynamic plan unusable", exc_info=True)
         return clips, 0.0
-    if left_out:
-        logger.warning("%d of the cut's effects are left out; their shots play plainly", left_out)
+    for unit, why in refused:
+        logger.warning("The film's %s effect is left out: %s", unit.effect, why)
     lengths.in_film = frozenset(clip.asset_id for clip in film if clip.moments is not None)
     settings.unit_lengths = lengths
     _certify(settings, clips, film)
     return film, extra
+
+
+def _why(error: Exception) -> str:
+    """What the log may say of a fault: other people's words can hold a file's name."""
+    return str(error) if isinstance(error, CannotDraw | SourceMissing) else type(error).__name__
 
 
 def _certify(
@@ -400,29 +431,36 @@ def _drawn(
     clips: list[AssemblyClip],
     lengths: UnitLengths,
     stills: StillLengths,
-) -> tuple[list[AssemblyClip], float, int]:
+) -> tuple[list[AssemblyClip], float, list[Refused]]:
     shots = [
         (shot, tuple(cell.asset_id for cell in clip.cells))
         for clip in clips
         for shot in (clip.cells or (clip,))
     ]
     titles = lengths.studio.settings.title_screens
-    left_out, missing = 0, set[str]()
+    refused, missing, losses = list[Refused](), set[str](), list[Refused]()
     done: dict[_Drawing, AssemblyClip] = {}
     while True:
         film = _fitted(params, plan, shots, titles, missing)
         failed, lost = _draw_units(film, clips, lengths, done)
-        left_out += film.left_out + len(failed)
+        # A group too small for a layout after a loss is left out for what it lost.
+        refused += [
+            (unit, next((loss for other, loss in losses if other == unit), why))
+            for unit, why in film.refused
+        ]
+        refused += failed
         if not failed and not lost:
             break
-        missing |= lost
+        missing |= {key for _, error in lost for key in error.asset_ids}
+        losses += [(unit, _why(error)) for unit, error in lost]
         # The others stay as they were drawn; the photos around them settle again.
-        stand = tuple(row.unit for row in film.effects if row.unit not in failed)
+        gone = [unit for unit, _ in failed]
+        stand = tuple(row.unit for row in film.effects if row.unit not in gone)
         plan = replace(plan, units=stand, lengths={})
     result, unchanged = _in_place(film, clips, done, stills)
     if film.extra + unchanged > film.most_extra + ROUNDING:
-        raise ValueError("The photos beside the effects could not be made shorter")
-    return result, film.extra + unchanged, left_out
+        raise CannotDraw("The photos beside the effects could not be made shorter")
+    return result, film.extra + unchanged, refused
 
 
 def _draw_units(
@@ -430,11 +468,11 @@ def _draw_units(
     clips: list[AssemblyClip],
     lengths: UnitLengths,
     done: dict[_Drawing, AssemblyClip],
-) -> tuple[list[Unit], set[str]]:
-    """Draw what isn't drawn yet. Returns the units that couldn't be, and the extra pictures
-    others turned out to miss."""
+) -> tuple[list[Refused], list[tuple[Unit, SourceMissing]]]:
+    """Draw what isn't drawn yet. Returns the units that couldn't be, each with why, and
+    the ones to ask again without the extra pictures they turned out to miss."""
     clip_of = {key: clip for clip in clips for key in _ids(clip)}
-    failed, lost = [], set[str]()
+    failed, lost = list[Refused](), list[tuple[Unit, SourceMissing]]()
     for row in film.effects:
         if row.unit.kind == JOIN or _drawing(row) in done:
             continue
@@ -443,13 +481,13 @@ def _draw_units(
         try:
             done[_drawing(row)] = lengths.draw(source, row.seconds, _moments(row))
         except SourceMissing as error:
-            extra = error.asset_ids & set(row.unit.extra)
-            lost |= extra
-            if not extra:
-                failed.append(row.unit)
-        except Exception:  # WHY: a unit that can't be drawn plays its own shots; the others stand
+            if error.asset_ids & set(row.unit.extra):
+                lost.append((row.unit, error))
+            else:
+                failed.append((row.unit, _why(error)))
+        except Exception as error:  # WHY: its own shots play instead; the other units stand
             logger.debug("A unit of the dynamic plan could not be drawn", exc_info=True)
-            failed.append(row.unit)
+            failed.append((row.unit, _why(error)))
     return failed, lost
 
 

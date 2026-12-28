@@ -42,35 +42,22 @@ _NOTABLE = """- notable_moments: the pictures that record something that happens
   of the pictures. notable_moments is [] when no picture shows one; that is the usual answer.
 """
 
-# Library preparation only: the Cull pass reads these rejects.
-_CULL = """- cull: only genuine rejects, by number, each with a bucket: notes (screens, documents,
-  receipts), failed (the picture did not come out) or foreign (saved imagery not from this
-  life). Similar or merely ordinary pictures are not rejects; cull is [] when there are none.
-"""
-
 _ANSWER = (
     '"what_happened":"...","representatives":[{"picture":1,"reason":"..."}],'
     '"notable_moments":[{"picture":1,"reason":"what this is a record of"}]'
 )
 
-_LEAN_PROMPT = (
-    f"{_INTRO}\nAnswer three things:\n{_WHAT_HAPPENED}{_NOTABLE}\nJSON only: {{{_ANSWER}}}"
-)
-_PROMPT = (
-    f"{_INTRO}\nAnswer four things:\n{_WHAT_HAPPENED}{_NOTABLE}{_CULL}\n"
-    f'JSON only: {{{_ANSWER},"cull":[{{"picture":2,"bucket":"notes"}}]}}'
-)
-
-_PROMPT_NAME = "episode-prompt-v5-slim"
-_LEAN_PROMPT_NAME = "episode-prompt-v5-slim-lean"
+_PROMPT = f"{_INTRO}\nAnswer three things:\n{_WHAT_HAPPENED}{_NOTABLE}\nJSON only: {{{_ANSWER}}}"
+# The name it was banked under when a longer question was asked beside it.
+_PROMPT_NAME = "episode-prompt-v5-slim-lean"
 
 # A banked answer is ground truth for the question that was asked. Hashing the prompt into the
 # producer expires every reading the moment its wording changes, whether or not the name above
 # was bumped with it.
 TEXT_EPISODE_PROMPT_VERSION = f"{_PROMPT_NAME}/{sha256(_PROMPT.encode()).hexdigest()[:16]}"
-TEXT_EPISODE_LEAN_PROMPT_VERSION = (
-    f"{_LEAN_PROMPT_NAME}/{sha256(_LEAN_PROMPT.encode()).hexdigest()[:16]}"
-)
+# The longer question `prepare --overviews` asked before. Its readings also list rejects, which
+# nothing reads any more; the rest of them answers this question.
+EARLIER_EPISODE_PROMPT_VERSION = "episode-prompt-v5-slim/085885483c817de4"
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,8 +66,6 @@ class EpisodePromptFacts:
 
     lines: Mapping[str, str]
     album_names: AlbumNames | None = None
-    # The film's on-demand question: no Cull.
-    lean: bool = False
 
     def albums(self, asset_ids: Sequence[str]) -> tuple[str, ...]:
         """The albums holding these assets; none when no album holds them."""
@@ -95,7 +80,7 @@ def episode_prompt(scope: EpisodeRequestScope, facts: EpisodePromptFacts) -> str
         albums=facts.albums(scope.full_asset_ids),
         page=(scope.page_number, scope.page_count) if scope.page_count > 1 else None,
     )
-    return f"{_LEAN_PROMPT if facts.lean else _PROMPT}\n\n{block}"
+    return f"{_PROMPT}\n\n{block}"
 
 
 def episode_retry_prompt(

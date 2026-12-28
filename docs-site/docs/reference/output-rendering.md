@@ -15,7 +15,7 @@ camera roll:
   loses its. A tight film never drops to zero while one card still fits.
 - **Year dividers**: in a film over several years, a card at each new year, when there is room for all of them.
   Otherwise there are none: the date on the pictures carries the year.
-- **Trip map**: a satellite fly-over from home to the destination, in place of the intro. Off by default, see
+- **Trip map**: a fly-over from home to the destination, in place of the intro. Off by default, see
   [The map fly-over](#the-map-fly-over).
 - **Location cards**: the place name where a trip moves on. A hop of more than 30 km to a different
   place gets one. A walking or cycling trip moves village to village well under that, so a change of town
@@ -252,8 +252,18 @@ distances use a Van Wijk zoom (the d3 `interpolateZoom` path, which pulls out fu
 the points are), and hops that already fit the close view pan. The camera arrives close to the
 destination, with the same framing at 1080p and 4K.
 
-Tiles come from ArcGIS World Imagery at `server.arcgisonline.com`, no key. One map can need more than 1000
-tiles, depending on the route and the resolution. A box that can't reach the server renders grey frames
+The satellite picture is redrawn like a printed map: pale paper, blue water, relief from the light and
+dark of the hills, and names in dark ink. What it needs comes from three hosts, without a key:
+
+| Host | What it has |
+|---|---|
+| `server.arcgisonline.com` (ArcGIS World Imagery) | satellite pictures |
+| `s3.amazonaws.com` (Terrain Tiles) | heights |
+| `esa-worldcover.s3.eu-central-1.amazonaws.com` (ESA WorldCover 2021) | which land is water, forest, field or town |
+
+The requests name map tiles, so each host learns the area of the trip and of your home base, never a
+photo or a date. Without heights or land cover the map is drawn from the satellite picture alone. One map
+can need more than 1000 satellite tiles, depending on the route and the resolution. A box that can't reach the server renders grey frames
 and the run carries on. The same goes for a server that stops answering: a card waits 10 seconds for each silent
 request, and gives up on the map after 12 of them.
 
@@ -268,15 +278,19 @@ A move lasts 6 seconds for a short hop and 8 for a long flight, scaled on the lo
 6 s, 300 km about 7 s, 3000 km and more 8 s. The 2 s hold always stays; the flight gets the rest.
 
 With animated backgrounds on, a card renders every flight frame once and the hold once, so a 7 s card at
-30 fps is about 150 map renders. Tiles are cached for the whole card. The log line per card gives frames,
-renders and tiles.
+30 fps is about 150 map renders. Tiles are cached for the whole card. The log line per card gives frames, renders and tiles.
 
 `preset: fast` sets `title_screens.animated_background: false`. Maps then use three views instead of the
 smooth flight: close to the previous stop, the route's wider midpoint, and close to the next stop, joined
-by short fades. Satellite detail renders at a 360-pixel short side and is enlarged; names and pins are
-drawn at the film's full resolution. That is three map renders per leg. Resolution, frame rate, encoding,
-move duration and the hold on the destination stay the same. Set `animated_background: true` explicitly
-to keep the smooth flight with the fast preset.
+by short fades. They show the satellite picture as it is, with the title on a soft dark band, and ask only
+the first of the three hosts. Satellite detail renders at a 360-pixel short side and is enlarged; names
+and pins are drawn at the film's full resolution. That is three map renders per leg. Resolution, frame
+rate, encoding, move duration and the hold on the destination stay the same. Set
+`animated_background: true` explicitly to keep the smooth flight with the fast preset.
+
+Without a graphics card, a flight takes
+[about a minute of processor time](../better/measured.md#trip-maps-without-a-graphics-card) or more, and
+the three views under ten seconds.
 
 ### Stops on the intro
 
@@ -294,6 +308,23 @@ Close stops are grouped with the trip-leg rule: points that stay within 25 km of
 So a hike through seven villages in one valley is one stop with the valley's county on it, and the intro
 flies there in one hop. It never hops stop by stop: each location card already flies that leg, and an
 8-stop trip at 2 s a hop would open on 18 s of map before any picture.
+
+### Map credits
+
+A map names its sources at the bottom of the frame. In full:
+
+- Satellite pictures: Esri, Maxar, Earthstar Geographics, and the GIS User Community.
+- Land cover: © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed
+  by ESA WorldCover consortium, under CC BY 4.0,
+  [doi.org/10.5281/zenodo.7254221](https://doi.org/10.5281/zenodo.7254221).
+- Heights: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), made from ArcticDEM
+  (DigitalGlobe, Inc., funded under National Science Foundation awards 1043681, 1559691 and
+  1542736); © Commonwealth of Australia (Geoscience Australia) 2017; © offene Daten Österreichs,
+  Digitales Geländemodell (DGM) Österreich; Canadian data under the Open Government Licence, Canada;
+  EU-DEM, produced using Copernicus data and information funded by the European Union; ETOPO1, U.S.
+  National Oceanic and Atmospheric Administration; INEGI, Continental relief, 2016; Land Information
+  New Zealand, Crown copyright 2011; © Kartverket; © Environment Agency copyright and/or database
+  right 2015; and 3DEP, GMTED2010 and SRTM, courtesy of the U.S. Geological Survey.
 
 ### Maps and film length
 
@@ -433,6 +464,7 @@ finished video and in any completion notification, so a dead backend never passe
 The bundled library is 79 tracks in five moods (calm, energetic, happy, nostalgic, tender), 49 of about
 90 s and 30 of about 4 minutes, made with ACE Music V1 Flash from nothing sampled. The Docker image has it built in; on a pip
 install `immich-memories models fetch` downloads it once (200 MB, checked against a pinned SHA-256).
+A refused or broken download is tried again for about a minute, then the command fails and says so.
 Until then a film plays the 28 shorter tracks of the `music` extra, which the `all` extra includes.
 `LICENSE-MUSIC` in each archive holds its terms. A pip install with neither renders silent unless you
 pass a file or fill your own music folder.

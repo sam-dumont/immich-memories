@@ -33,6 +33,10 @@ _LOUDNESS = "loudnorm=I=-17:TP=-1.5:LRA=8"
 _CEILING = "alimiter=limit=-1dB:level=disabled:attack=5:release=50"
 
 _SAMPLE_RATE = 48000
+# The tilt holds the sound back 30 ms and the ceiling 5 ms. Cut off the front of the finished
+# master, so each beat stays where the song has it and the master's own sound doesn't change.
+_LATE_SAMPLES = 1680
+_ON_TIME = f"aresample={_SAMPLE_RATE},atrim=start_sample={_LATE_SAMPLES},asetpts=PTS-STARTPTS"
 
 
 def _timeout(source: Path) -> float:
@@ -58,7 +62,7 @@ def master_music_track(source: Path, destination: Path) -> Path:
         "-i",
         str(source),
         "-af",
-        f"{_TILT},{_LOUDNESS},{_CEILING}",
+        f"{_TILT},{_LOUDNESS},{_CEILING},{_ON_TIME}",
         # WHY: loudnorm reports its analysis at 192 kHz and ffmpeg follows it
         # unless the output rate is pinned.
         "-ar",

@@ -15,8 +15,12 @@ _TIMEOUT_SECONDS = 180
 _SHORT_BY_SECONDS = 0.15
 
 
+class CannotDraw(ValueError):
+    """A drawing that can't be made or played. Its words go in the log: no file names, no ids."""
+
+
 def check_plays(path: Path, seconds: float) -> None:
-    """Decode the whole picture of a drawn file; `ValueError` when it isn't there or falls short.
+    """Decode the whole picture of a drawn file; `CannotDraw` when it isn't there or falls short.
 
     Its container can name a length its pictures don't have, so the frames are counted.
     """
@@ -33,8 +37,8 @@ def check_plays(path: Path, seconds: float) -> None:
             check=True,
         )
     except (ProbeError, OSError, ValueError, subprocess.SubprocessError) as error:
-        raise ValueError("A drawn file can't be decoded") from error
+        raise CannotDraw("A drawn file can't be decoded") from error
     counted = [line[6:] for line in decoded.stdout.splitlines() if line.startswith("frame=")]
     frames = int(counted[-1]) if counted else 0
     if fps <= 0 or frames / fps < seconds - _SHORT_BY_SECONDS:
-        raise ValueError(f"A drawn file has {frames} pictures, too few for {seconds:.1f} s")
+        raise CannotDraw(f"A drawn file has {frames} pictures, too few for {seconds:.1f} s")

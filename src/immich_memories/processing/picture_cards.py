@@ -215,15 +215,11 @@ class PictureCards:
             self._generator.year_words(year), lambda: self._generator.generate_year_divider(year)
         )
 
-    def generate_location_card_screen(
-        self, location_name: str, lat: float | None = None, lon: float | None = None
-    ) -> GeneratedScreen:
-        def plainly() -> GeneratedScreen:
-            return self._generator.generate_location_card_screen(location_name, lat=lat, lon=lon)
-
-        if lat is not None and lon is not None:
-            return plainly()
-        return self._blank(self._generator.location_words(location_name), plainly)
+    def generate_location_card_screen(self, location_name: str) -> GeneratedScreen:
+        return self._blank(
+            self._generator.location_words(location_name),
+            lambda: self._generator.generate_location_card_screen(location_name),
+        )
 
     def behind(self, sequence: list[AssemblyClip]) -> dict[int, float]:
         """The places of the blanks in a planned sequence, and how long each card shows."""

@@ -146,9 +146,9 @@ def test_the_pil_title_frame_draws_greek_letters() -> None:
 
 
 def test_the_map_title_font_draws_greek_letters() -> None:
-    from immich_memories.titles.map_renderer import _get_font
+    from immich_memories.titles.map_animation import _map_font
 
-    font = cast(ImageFont.FreeTypeFont, _get_font(48, bold=True))
+    font = cast(ImageFont.FreeTypeFont, _map_font(48))
 
     assert not np.array_equal(_mask(font, GREEK), _mask(font, NO_GLYPHS))
 
@@ -206,18 +206,12 @@ def test_only_scripts_that_join_reorder_or_cluster_need_shaping(text, needs):
     assert needs_shaping(text) is needs
 
 
-def test_a_grouped_map_stop_draws_its_route_arrow_without_installed_fonts() -> None:
+def test_a_trip_title_draws_its_route_arrow_without_installed_fonts() -> None:
     from immich_memories.titles.font_chain import face_covers
-    from immich_memories.titles.map_renderer import _get_font
-    from immich_memories.titles.trip_stops import group_trip_stops
+    from immich_memories.titles.map_animation import _map_font
 
-    stops = group_trip_stops(
-        [(48.86, 2.35), (48.87, 2.36), (48.88, 2.37)],
-        ["Oldtown", "Midtown", "Newtown"],
-    )
-    label = stops[0].name
-    assert label == "Oldtown → Newtown"
-    font = cast(ImageFont.FreeTypeFont, _get_font(48, bold=True))
+    label = "TWO WEEKS ACROSS DENMARK → SWEDEN"
+    font = cast(ImageFont.FreeTypeFont, _map_font(48))
     runs = text_runs(label, font.path, bold=True)
 
     assert all(face_covers(run.face, run.text) for run in runs)

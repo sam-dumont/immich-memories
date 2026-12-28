@@ -15,6 +15,7 @@ const STAGES: Record<string, string> = {
   'cut.count_duplicates': N_('Editing the memory: {pictures} pictures after the duplicate review'),
   'cut.count_picture_review': N_('Editing the memory: {pictures} pictures going into the picture review'),
   'cut.family_check': N_('Running the family-viewing check'),
+  'cut.one_person': N_('Looking for photos of one person through time'),
   'cut.period_account': N_('Reading the period account: {month}'),
   'cut.timing': N_('Validating selected source timing'),
   'cut.complete': N_('Editorial selection complete'),

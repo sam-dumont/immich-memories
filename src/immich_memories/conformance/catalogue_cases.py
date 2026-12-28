@@ -29,7 +29,6 @@ def catalogue(llm: LLMConfig) -> str:
                 representatives=(
                     EpisodeRepresentative(f"asset-{month}-{day}", "Shows the occasion"),
                 ),
-                cull_decisions=(),
             ),
             taken_at=datetime(2030, month, day, tzinfo=UTC),
         )

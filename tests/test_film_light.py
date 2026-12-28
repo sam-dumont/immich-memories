@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from immich_memories.processing.film_light import as_film, as_video, darker, share_kept
+from immich_memories.processing.film_light import as_film, as_video, darker, dimmed, share_kept
 
 # BT.2408: where an ordinary film's white lies in each, as shares of the range.
 _WHITE = {"pq": 0.581, "hlg": 0.75}
@@ -66,3 +66,14 @@ def test_colour_fades_less_than_light_in_pq_and_nothing_gets_lighter():
     assert share_kept(np.array([0.5]), np.array([1.0]), "pq")[0] == pytest.approx(1, abs=0.002)
     seen = (kept > 0.3) & (code > 0.2)
     assert np.all(colour[seen] >= kept[seen] - 0.003)
+
+
+@pytest.mark.parametrize(("transfer", "expected"), [("pq", 0.88**2.2), (None, 0.88)])
+def test_a_dimmed_picture_keeps_its_share(transfer, expected):
+    picture = np.full((2, 2, 3), 0.581 * 65535, np.uint16)
+
+    dark = dimmed(picture, 0.88, transfer)
+
+    assert dark.dtype == np.uint16
+    share = _pq_nits(dark / 65535) / _pq_nits(picture / 65535) if transfer else dark / picture
+    assert share == pytest.approx(np.full((2, 2, 3), expected), abs=0.005)

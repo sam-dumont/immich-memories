@@ -1,7 +1,7 @@
 """What every layout of several pictures is made of: pictures, the part of each that shows, and
 where each one is in a frame.
 
-A layout (`group_wall`, `group_mosaic`) says where its pictures are at any moment, as a `Scene`.
+A layout (`group_wall`, `group_carousel` and the others) says where its pictures are at any moment, as a `Scene`.
 `group_frames` draws whatever a scene says, so another layout needs a scene of its own and no
 drawing.
 """
@@ -11,6 +11,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from itertools import starmap
 from typing import Protocol
 
 from immich_memories.analysis.facts.framing_target import framing_centre
@@ -20,6 +21,7 @@ __all__ = [
     "Crop",
     "FacesCut",
     "LEAST_SEEN_CUT",
+    "Ground",
     "GroupMoments",
     "MainPicture",
     "Moment",
@@ -29,9 +31,12 @@ __all__ = [
     "Scene",
     "Shadow",
     "crop_to",
+    "crops_to",
+    "enlarged",
     "full_screen",
     "holds",
     "main_faces",
+    "placed",
     "turned",
 ]
 
@@ -60,11 +65,13 @@ class FacesCut(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class ScenePicture:
-    """What placing a picture needs of it: width over height, its faces, and the memory's people."""
+    """What placing a picture needs of it: width over height, its faces, the memory's people, and
+    its asset (`key`), from which it has its own way of moving."""
 
     aspect: float
     faces: tuple[FaceBox, ...] = ()
     subjects: frozenset[str] = frozenset()
+    key: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +129,7 @@ class MainPicture:
 
     index: int
     key: str
-    canvas: tuple[int, int]
+    canvas: tuple[float, float]
     width: float
     height: float
     crop: Crop = Crop()
@@ -150,21 +157,38 @@ class MainPicture:
         step = way if abs(far) < 1e-12 else (size - start.width) / far
         return start.towards(end, step)
 
+    def also(self, crop: Crop, moved: Crop) -> Crop:
+        """What shows of another part of the picture, lying exactly over this one, once this one
+        shows so much of itself."""
+        mine = self.crop
+        return Crop(
+            mine.x + (moved.x - 0.5) * mine.width + (crop.x - mine.x) * moved.width,
+            mine.y + (moved.y - 0.5) * mine.height + (crop.y - mine.y) * moved.height,
+            crop.width * moved.width,
+            crop.height * moved.height,
+        )
+
+    @property
+    def whole(self) -> Pose:
+        """All that ever shows of it on the screen."""
+        x, y = self.canvas[0] / 2, self.canvas[1] / 2
+        return Pose(self.index, x, y, self.width, self.height, 0.0, 1.0, self.crop)
+
     def alone(self, t: float, lasts: float) -> Pose:
         """It alone on the screen, after so many seconds of its move."""
-        x, y = self.canvas[0] / 2, self.canvas[1] / 2
-        crop = self.crop.part(self.moved(t, lasts))
-        return Pose(self.index, x, y, self.width, self.height, 0.0, 1.0, crop)
+        return replace(self.whole, crop=self.crop.part(self.moved(t, lasts)))
 
 
 @dataclass(frozen=True, slots=True)
 class GroupMoments:
     """Seconds from the first frame: the beats on which pictures come in, in order, and the one on
-    which the group's photo has the screen to itself again, None when it doesn't."""
+    which the group's photo has the screen to itself again, or starts to, None when it doesn't.
+    `photo_at` is when the photo takes its place among the others."""
 
     beats: tuple[float, ...]
     alone_at: float | None
     seconds: float
+    photo_at: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,7 +204,11 @@ class Shadow:
 @dataclass(frozen=True, slots=True)
 class Pose:
     """One picture in one frame: its centre and size in pixels, its lean, how much of it is there
-    (0 to 1), the part it shows, how round its corners are in pixels, and its shadow."""
+    (0 to 1), the part it shows, how round its corners are in pixels, and its shadow.
+
+    `border` is the width of its white edge, inside its size, and `framed` how much of that edge is
+    there. `light` below 1 darkens it.
+    """
 
     index: int
     x: float
@@ -192,6 +220,25 @@ class Pose:
     crop: Crop
     radius: float = 0.0
     shadow: Shadow | None = None
+    border: float = 0.0
+    framed: float = 1.0
+    light: float = 1.0
+
+    def under(self, crop: Crop) -> tuple[float, float, float]:
+        """Where this part of the picture lies exactly over it as it is here: the part's centre and
+        its width."""
+        width, height = self.width / self.crop.width, self.height / self.crop.height
+        x = self.x + (crop.x - self.crop.x) * width
+        y = self.y + (crop.y - self.crop.y) * height
+        return x, y, crop.width * width
+
+
+@dataclass(frozen=True, slots=True)
+class Ground:
+    """A background: the blur of a picture, or only of the part it shows full screen."""
+
+    index: int = 0
+    shown: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -200,12 +247,16 @@ class Moment:
 
     `veil` is how much of the group's photo's own background lies over all but the last of them.
     `alone` is how much of the `photo` on a screen of its own lies over everything.
+    `ground` is where the background is among the scene's `grounds`: 1.5 is half the second and
+    half the third. `light` below 1 darkens it.
     """
 
     poses: tuple[Pose, ...]
     veil: float = 0.0
     alone: float = 0.0
     photo: Pose | None = None
+    ground: float = 0.0
+    light: float = 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -223,6 +274,9 @@ class Scene(Protocol):
     """A layout in motion. `places` are in the pictures' order."""
 
     @property
+    def grounds(self) -> tuple[Ground, ...]: ...
+
+    @property
     def places(self) -> tuple[Place, ...]: ...
 
     @property
@@ -238,6 +292,79 @@ class Scene(Protocol):
     def at(self, t: float) -> Moment:
         """Everything on screen at `t` seconds."""
         ...
+
+
+@dataclass(frozen=True, slots=True)
+class _Enlarged:
+    """A scene made for a smaller screen of the same shape."""
+
+    scene: Scene
+    by: float
+
+    @property
+    def grounds(self) -> tuple[Ground, ...]:
+        return self.scene.grounds
+
+    @property
+    def places(self) -> tuple[Place, ...]:
+        return tuple(
+            Place(
+                row.x * self.by,
+                row.y * self.by,
+                row.width * self.by,
+                row.height * self.by,
+                row.crop,
+            )
+            for row in self.scene.places
+        )
+
+    @property
+    def stands(self) -> tuple[float, float]:
+        return self.scene.stands
+
+    @property
+    def alone(self) -> tuple[float, float]:
+        return self.scene.alone
+
+    def at(self, t: float) -> Moment:
+        moment = self.scene.at(t)
+        photo = moment.photo and self._pose(moment.photo)
+        return replace(moment, poses=tuple(map(self._pose, moment.poses)), photo=photo)
+
+    def _pose(self, pose: Pose) -> Pose:
+        by, shadow = self.by, pose.shadow
+        return replace(
+            pose,
+            x=pose.x * by,
+            y=pose.y * by,
+            width=pose.width * by,
+            height=pose.height * by,
+            radius=pose.radius * by,
+            border=pose.border * by,
+            shadow=shadow
+            and replace(shadow, x=shadow.x * by, y=shadow.y * by, blur=shadow.blur * by),
+        )
+
+
+def placed(poses: Sequence[Pose]) -> tuple[Place, ...]:
+    """Where these pictures are, in the pictures' order."""
+    rows = sorted(poses, key=lambda pose: pose.index)
+    return tuple(Place(row.x, row.y, row.width, row.height, row.crop) for row in rows)
+
+
+def crops_to(pictures: Sequence[ScenePicture], shapes: Sequence[float]) -> list[Crop]:
+    """The part of each picture that shows in its own shape. Raises `FacesCut` for those whose
+    faces it would cut."""
+    found = list(starmap(crop_to, zip(pictures, shapes, strict=True)))
+    if cut := [index for index, crop in enumerate(found) if crop is None]:
+        raise FacesCut(cut)
+    return [crop for crop in found if crop is not None]
+
+
+def enlarged(scene: Scene, by: float) -> Scene:
+    """The same scene on a screen this many times as large: a layout can count in the pixels of
+    one size."""
+    return _Enlarged(scene, by)
 
 
 def main_faces(picture: ScenePicture) -> list[FaceBox]:
@@ -269,7 +396,7 @@ def crop_to(picture: ScenePicture, aspect: float, *, roomy: bool = False) -> Cro
 
 
 def full_screen(
-    index: int, key: str, picture: ScenePicture, canvas: tuple[int, int]
+    index: int, key: str, picture: ScenePicture, canvas: tuple[float, float]
 ) -> MainPicture:
     """The photo filling the screen where that cuts no face, else as much of it as its faces
     need, over its own blur. Thin bands look like a mistake: they go when only air is lost."""

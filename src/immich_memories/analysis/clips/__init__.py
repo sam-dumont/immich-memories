@@ -9,6 +9,7 @@ __all__ = [
     "bound_sample",
     "budget",
     "clip_facts",
+    "ground_passing",
     "live_clock_offsets",
     "motion_facts",
     "motion_outcomes",
@@ -17,4 +18,6 @@ __all__ = [
     "unit_motion",
     "video_motion",
     "video_windows",
+    "walk_readings",
+    "walks",
 ]

@@ -400,3 +400,37 @@ def test_fetch_names_the_tier_before_the_first_download(served, tmp_path, monkey
 
     assert result.exit_code == 0
     assert result.output.splitlines()[0] == f"models: tier {tier}"
+
+
+def test_a_download_refused_every_time_fails_and_says_what_to_do(tmp_path, monkeypatch):
+    class Refusing(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802 — BaseHTTPRequestHandler's name
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args: object) -> None:
+            return
+
+    # WHY: skip the real waits between tries; the refusals and the retries stay real.
+    monkeypatch.setattr("immich_memories.pinned_download.time.sleep", lambda _seconds: None)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Refusing)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        config_path = tmp_path / "config.yaml"
+        config_path.write_text(
+            "immich:\n  url: http://immich\n  api_key: key\n"
+            "triage:\n"
+            f"  encoder: {tmp_path / 'encoder.onnx'}\n"
+            f"  encoder_url: http://127.0.0.1:{server.server_port}/encoder.onnx\n"
+        )
+        result = CliRunner().invoke(main, ["-c", str(config_path), "models", "fetch"])
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert result.exit_code == 1
+    assert "encoder: HTTP Error 403" in result.output
+    assert "6 tries" in result.output
+    assert "run the command again later" in result.output
+    assert not (tmp_path / "encoder.onnx").exists()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import struct
 import tracemalloc
 
 import numpy as np
@@ -10,54 +9,23 @@ import pytest
 from PIL import Image
 
 from immich_memories.photos import animator
+from tests.iphone_photo import iphone_photo
 
 pi_heif = pytest.importorskip("pi_heif")
-# WHY: pi-heif only decodes; the dev-only pillow-heif encodes the test pictures.
-pillow_heif = pytest.importorskip("pillow_heif")
-
-_GAIN_KEY = "urn:com:apple:photo:2020:aux:hdrgainmap"
-
-
-def _makernote() -> bytes:
-    # HDRHeadroom 1.01 and HDRGain 0.00608: Apple's pair for a 5.956x headroom.
-    header = b"Apple iOS\x00\x00\x01MM" + struct.pack(">H", 2)
-    entries = struct.pack(">HHII", 0x0021, 10, 1, 40) + struct.pack(">HHII", 0x0030, 10, 1, 48)
-    return header + entries + struct.pack(">iiii", 101, 100, 608, 100000)
-
-
-def _photo(tmp_path, width: int, height: int):
-    x = np.linspace(0, 255, width, dtype=np.float32)[None, :]
-    y = np.linspace(0, 255, height, dtype=np.float32)[:, None]
-    pixels = np.stack([x + 0 * y, y + 0 * x, (x + y) / 2], axis=-1).astype(np.uint8)
-    exif = Image.Exif()
-    exif.get_ifd(0x8769)[0x927C] = _makernote()
-    path = tmp_path / "IMG_0001.HEIC"
-    pillow_heif.from_pillow(Image.fromarray(pixels)).save(path, quality=95, exif=exif.tobytes())
-    gain = ((np.arange(width // 4)[None, :] + np.arange(height // 4)[:, None]) * 7 % 256).astype(
-        np.uint8
-    )
-    return path, Image.fromarray(gain, "L")
 
 
 @pytest.fixture
-def gain_mapped(tmp_path, monkeypatch):
+def gain_mapped(tmp_path):
     def make(width: int, height: int):
-        path, gain = _photo(tmp_path, width, height)
-
-        class Aux:
-            def to_pillow(self):
-                return gain.copy()
-
-        class Primary:
-            info = {"aux": {_GAIN_KEY: [7]}}
-
-            def get_aux_image(self, _item):
-                return Aux()
-
-        # WHY: pillow-heif cannot write an auxiliary gain-map image, so reading one
-        # is the single stand-in; the primary picture and its EXIF are a real HEIC.
-        monkeypatch.setattr(pi_heif, "open_heif", lambda *_args, **_kwargs: [Primary()])
-        return path, gain
+        x = np.linspace(0, 255, width, dtype=np.float32)[None, :]
+        y = np.linspace(0, 255, height, dtype=np.float32)[:, None]
+        pixels = np.stack([x + 0 * y, y + 0 * x, (x + y) / 2], axis=-1).astype(np.uint8)
+        across, down = np.arange(width // 4)[None, :], np.arange(height // 4)[:, None]
+        gain = Image.fromarray(((across + down) * 7 % 256).astype(np.uint8), "L")
+        path = iphone_photo(tmp_path / "IMG_0001.HEIC", Image.fromarray(pixels), gain)
+        [picture] = pi_heif.open_heif(path)
+        [[item]] = picture.info["aux"].values()
+        return path, picture.get_aux_image(item).to_pillow()
 
     return make
 
@@ -99,7 +67,8 @@ def test_known_pixels_keep_their_light():
 
 
 def test_applying_a_gain_map_holds_no_full_size_float_copies(tmp_path, gain_mapped):
-    width, height = 1200, 900
+    # The strips it works in are the same for any photo, so a small one would mostly weigh those.
+    width, height = 2400, 1800
     path, _gain = gain_mapped(width, height)
     tracemalloc.start()
     try:

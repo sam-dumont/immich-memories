@@ -16,6 +16,7 @@ after selection (timing, canvas, scaling, naming, the run record, the report) is
 from __future__ import annotations
 
 from collections.abc import Generator, Iterator
+from contextlib import ExitStack
 from pathlib import Path
 
 import pytest
@@ -24,8 +25,9 @@ import yaml
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import household_people
 from tests.features.cli_harness import OutboundTrap, UserHome, basic_config
-from tests.integration.features.film_slice import slice_library
-from tests.integration.features.hdr_effects import Film, films_in_hdr
+from tests.integration.features.film_slice import FilmSlice, make_film, slice_library
+from tests.integration.features.group_films import Film, _film_with, _only
+from tests.integration.features.hdr_effects import films_in_hdr
 from tests.integration.features.immich_server import LibraryServer, real_immich_state
 from tests.integration.features.library import (
     DEPARTURE_DAY,
@@ -34,6 +36,9 @@ from tests.integration.features.library import (
     own_immich,
     render,
 )
+from tests.integration.features.trip_maps_in_hdr import Film as MapFilm
+from tests.integration.features.trip_maps_in_hdr import trip_films
+from tests.integration.features.walk_films import month_of_walks
 
 _HERE = Path(__file__).parent
 
@@ -114,6 +119,27 @@ def hdr_film(
         yield film
 
 
+@pytest.fixture(scope="module")
+def walks(
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+) -> Iterator[FakeImmichServer]:
+    """The month with the two videos somebody walks through, as the test asks for it."""
+    with month_of_walks(request.param, tmp_path_factory, fake_immich) as server:
+        yield server
+
+
+@pytest.fixture(scope="module")
+def trip(
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+    outbound_trap: OutboundTrap,
+) -> MapFilm:
+    """Makes the film of a trip with maps, each once for all the tests of a file."""
+    return trip_films(tmp_path_factory, fake_immich, outbound_trap)
+
+
 @pytest.fixture(scope="session")
 def library_home(
     tmp_path_factory: pytest.TempPathFactory,
@@ -164,3 +190,27 @@ def departure_film(library_home: UserHome) -> RenderedRun:
         "--output",
         str(library_home.videos / "departure.mp4"),
     )
+
+
+@pytest.fixture(scope="module")
+def film(
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+    outbound_trap: OutboundTrap,
+) -> Iterator[Film]:
+    made: dict[tuple[str, str], FilmSlice] = {}
+    # The libraries stay up: a saved film asks for its pictures again.
+    libraries = ExitStack()
+
+    def of(kind: str, orientation: str) -> FilmSlice:
+        if (kind, orientation) not in made:
+            root = tmp_path_factory.mktemp(f"{kind}-{orientation}")
+            server = libraries.enter_context(slice_library(root, fake_immich))
+            made[kind, orientation] = make_film(
+                root, server, *_film_with(kind), "--orientation", orientation,
+                effects=_only(kind, orientation), env=outbound_trap.env(),
+            )  # fmt: skip
+        return made[kind, orientation]
+
+    with libraries:
+        yield of

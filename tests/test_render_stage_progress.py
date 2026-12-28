@@ -61,7 +61,7 @@ def _screen(name: str, seconds: float = 2.0) -> SimpleNamespace:
 def _rendering_generator() -> MagicMock:
     """A card generator that reports its frames the way the real map renderer does."""
 
-    def map_move(name, came_from, destination, seconds, frame_progress=None):
+    def map_move(name, came_from, destination, seconds, frame_progress=None, way=None):
         for frame in (0, 10, 20):
             if frame_progress is not None:
                 frame_progress(frame, 20)

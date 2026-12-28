@@ -17,6 +17,8 @@ from immich_memories.analysis.dynamic.cut import (
     read_only,
 )
 from immich_memories.analysis.dynamic.rules import wall_clock
+from immich_memories.analysis.dynamic.walk_finder import MovingVideo
+from immich_memories.analysis.dynamic.walkers import who_walks
 from immich_memories.analysis.places.names import shown_city
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.editorial_timing import read_editorial_timeline
@@ -24,6 +26,7 @@ from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
 from immich_memories.processing.timeline_preview import cards_before
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.clips.walk_readings import WalkReadings
     from immich_memories.analysis.dynamic.looks import ShotLook
     from immich_memories.analysis.runtime.plan import EditorialSelection
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
@@ -35,6 +38,8 @@ def settled_cut(
     projected: EditorialSourcePlan,
     photo_seconds: float,
     look_of: Callable[[Asset], ShotLook | None] = lambda _asset: None,
+    described: Callable[[Asset], str] = lambda _asset: "",
+    walks: WalkReadings | None = None,
 ) -> SettledCut:
     """The cut selection settled, with everything it wrote about each shot."""
     if projected.render_timing is None:
@@ -47,6 +52,7 @@ def settled_cut(
         policy["transition"],
         policy["transition_duration"],
     )
+    played = {shot.asset_id: (row, shot) for row, shot in zip(carriers, shots, strict=True)}
     cards = _cards([assets[shot.asset_id] for shot in shots if _opens_screen(shot)], projected)
     return SettledCut(
         tuple(
@@ -58,6 +64,7 @@ def settled_cut(
                 slot=shot.slot if shot.slot and len(shot.slot) > 1 else (),
                 overlap_after=overlap,
                 taken_at=wall_clock(assets[shot.asset_id].local_taken_at),
+                place=_facts(assets[shot.asset_id]).place,
                 card=cards.get(shot.asset_id),
                 facts=read_only(row),
             )
@@ -70,6 +77,33 @@ def settled_cut(
         else 0.0,
         smart_joins=policy["transition"] == "smart",
         look=cache(lambda asset_id: look_of(assets[asset_id])),
+        video=cache(
+            lambda asset_id: _video(
+                assets[asset_id], *played[asset_id], described, tuple(assets.values())
+            )
+        ),
+        walks=walks,
+    )
+
+
+def _video(
+    asset: Asset,
+    row: Mapping[str, Any],
+    shot: EditorialSelection,
+    described: Callable[[Asset], str],
+    library: Sequence[Asset] = (),
+) -> MovingVideo | None:
+    """The video a shot plays; `library` are the film's pictures, for who was there. A Live Photo's clip isn't one: it is stitched and has no more."""
+    if shot.render_mode != "motion" or row.get("live_material") or not asset.duration_seconds:
+        return None
+    if shot.start_time is None or shot.end_time is None:
+        return None
+    return MovingVideo(
+        asset,
+        (shot.start_time, shot.end_time),
+        asset.duration_seconds,
+        tuple((float(start), float(end)) for start, end in row.get("speech_regions") or ()),
+        who_walks(asset, described(asset), library),
     )
 
 

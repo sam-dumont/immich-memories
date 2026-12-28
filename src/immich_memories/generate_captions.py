@@ -99,9 +99,12 @@ def _at_their_events(
     """The race or festival in place of its town, on every picture of it: a caption that stays
     the same is written once. Only names already settled, and not one the title just gave."""
     from immich_memories.analysis.events.records import events_by_picture
-    from immich_memories.db import open_store
+    from immich_memories.db import opened_store
 
-    events = events_by_picture(open_store(config), (clip.asset_id for clip in clips))
+    store = opened_store(config)
+    if store is None:
+        return clips
+    events = events_by_picture(store, (clip.asset_id for clip in clips))
     names = {
         asset_id: event.shown
         for asset_id, event in events.items()

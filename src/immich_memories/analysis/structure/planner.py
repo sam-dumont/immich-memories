@@ -25,6 +25,8 @@ from immich_memories.analysis.audience.verdicts import (
     AudienceGate,
 )
 from immich_memories.analysis.clips.budget import CONTENT_RESERVE_SECONDS, still_floor
+from immich_memories.analysis.clips.motion_facts import sample_motion_members
+from immich_memories.analysis.clips.unit_motion import carries_motion
 from immich_memories.analysis.facts.standing_facts import disqualifies_as_lone_carrier
 from immich_memories.analysis.facts.subject_framing import framing_visibility
 from immich_memories.analysis.film.contract import (
@@ -44,6 +46,7 @@ from immich_memories.analysis.film.material import (
     read_wall,
 )
 from immich_memories.analysis.llm import metrics as llm_metrics
+from immich_memories.analysis.preparation.motion_lines import read_motion_residuals
 from immich_memories.analysis.selection.candidates import story_candidates
 from immich_memories.analysis.selection.final_hash_review import (
     Voices,
@@ -87,6 +90,7 @@ from immich_memories.analysis.structure.finishing import (
     frame_quality_of,
     record_slot_repeats,
     refill_after_the_review,
+    refuse_still_videos,
     replacement_offers,
     resolve_motion_and_timing,
     seat_again_after_review,
@@ -138,6 +142,7 @@ from immich_memories.tracking.timed import timed
 
 logger = logging.getLogger(__name__)
 
+DRAFT_FOLDER = "nas-draft"
 FLAGGED_LINE = re.compile(r"nsfw=yes|exposure=(partial|nude)")
 
 
@@ -149,40 +154,8 @@ def plan_structure(
     bursts = ports.burst_deduplicator or BurstDeduplicator()
     ports = replace(ports, burst_deduplicator=bursts)
     if ports.refine is not None:
-        nas = replace(
-            source,
-            config=nas_draft_config(source.config),
-            artifact_dir=source.artifact_dir / "nas-draft",
-            # Only the refinement reads the captions a shareable clearance rests on. Judged by
-            # the draft's rules, a picture nothing has described yet could never be cleared,
-            # and an empty draft would end the film before any caption was read (#2135).
-            # The refinement still gates every shot at the film's own level.
-            audience=FAMILY if source.audience == SHAREABLE else source.audience,
-        )
-        # The reader must see the same narrowed pool `_plan_structure(nas, rules)` is
-        # about to plan over (#1954): built from the un-narrowed `nas`, it could have
-        # named a story or episode after a picture the people condition excludes.
-        rules = replace(
-            ports,
-            judge=NoModelJudge(),
-            rules=RuleStructureReader(
-                exclude_people_condition_violators(nas).source,
-                printed=ports.printed_near,
-                # The draft names a trip after its album like the run's own reader does.
-                album_names=ports.rules.album_names if ports.rules is not None else None,
-            ),
-            thin=None,
-            laya=None,
-            observe_story_motion=None,
-            story_motion_metrics=None,
-            refine=None,
-            prepare_candidates=None,
-            draft=None,
-            live_source_integrity=None,
-        )
-        # The refinement reads this draft's shots, so what is added to a finished film waits for it.
-        drafted = _plan_structure(nas, rules, finished=False)
-        drafted.write(nas.artifact_dir)
+        source = _without_clip_facts(source)
+        source, drafted = _drafted(source, ports)
         assert drafted.draft is not None
         if not drafted.draft.carriers or drafted.plan.get("status") == "planning_incomplete":
             return drafted
@@ -198,6 +171,111 @@ def plan_structure(
             duration["content_budget_seconds"],
         )
     return result
+
+
+# A draft counts a Live Photo nobody measured as moving. How often it may be made again with what
+# its own picks turned out to do; the last one stands, whatever it still picks unmeasured.
+LIVE_MOTION_ROUNDS = 2
+
+
+def _drafted(
+    source: StructurePlanningInput, ports: StructurePlannerPorts
+) -> tuple[StructurePlanningInput, StructurePlanningResult]:
+    """The rules' draft, and the film's input with the movement of the Live Photos it picked.
+
+    A draft made again takes over only when it has a moving shot the one before didn't: one that
+    merely trades stills, or loses a video, is no better. Only this film's own picks count, also when the store
+    knows more: another film may have measured any other Live Photo, and must not change this one.
+    """
+    drafted = _rules_draft(source, ports)
+    for _round in range(LIVE_MOTION_ROUNDS):
+        found = _measured_live_photos(source, drafted)
+        knowing = replace(source, motion_residuals={**source.motion_residuals, **found})
+        again = _rules_draft(knowing, ports)
+        if _moving_shots(again) <= _moving_shots(drafted):
+            break
+        source, drafted = knowing, again
+    drafted.write(source.artifact_dir / DRAFT_FOLDER)
+    return source, drafted
+
+
+def _moving_shots(drafted: StructurePlanningResult) -> set[str]:
+    assert drafted.draft is not None
+    return {c["asset_id"] for c in drafted.draft.carriers if carries_motion(c)}
+
+
+def _measured_live_photos(
+    source: StructurePlanningInput, drafted: StructurePlanningResult
+) -> dict[str, dict]:
+    """How much the picked Live Photos move, as the draft just measured them. One whose clip
+    couldn't be read stays unmeasured."""
+    assert drafted.draft is not None
+    sampled = {
+        member
+        for carrier in drafted.draft.carriers
+        if carrier.get("motion_candidate") and carrier.get("motion_assessed")
+        for member in sample_motion_members(
+            [
+                key
+                for key in carrier["members"]
+                if key in source.assets and source.assets[key].live_photo_video_id
+            ]
+        )
+    }
+    if not sampled:
+        return {}
+    return read_motion_residuals(source.bank_store, [source.assets[key] for key in sorted(sampled)])
+
+
+def _rules_draft(
+    source: StructurePlanningInput, ports: StructurePlannerPorts
+) -> StructurePlanningResult:
+    """The film as the rules make it, without a model, for the refinement to work on."""
+    nas = replace(
+        source,
+        config=nas_draft_config(source.config),
+        artifact_dir=source.artifact_dir / DRAFT_FOLDER,
+        # Only the refinement reads the captions a shareable clearance rests on. Judged by
+        # the draft's rules, a picture nothing has described yet could never be cleared,
+        # and an empty draft would end the film before any caption was read (#2135).
+        # The refinement still gates every shot at the film's own level.
+        audience=FAMILY if source.audience == SHAREABLE else source.audience,
+    )
+    # The reader must see the same narrowed pool `_plan_structure(nas, rules)` is
+    # about to plan over (#1954): built from the un-narrowed `nas`, it could have
+    # named a story or episode after a picture the people condition excludes.
+    rules = replace(
+        ports,
+        judge=NoModelJudge(),
+        rules=RuleStructureReader(
+            exclude_people_condition_violators(nas).source,
+            printed=ports.printed_near,
+            # The draft names a trip after its album like the run's own reader does.
+            album_names=ports.rules.album_names if ports.rules is not None else None,
+        ),
+        thin=None,
+        laya=None,
+        observe_story_motion=None,
+        story_motion_metrics=None,
+        refine=None,
+        prepare_candidates=None,
+        draft=None,
+        live_source_integrity=None,
+    )
+    # The refinement reads this draft's shots, so what is added to a finished film waits for it.
+    # The refinement reads this draft's shots, so what is added to a finished film waits for it.
+    return _plan_structure(nas, rules, finished=False)
+
+
+def _without_clip_facts(source: StructurePlanningInput) -> StructurePlanningInput:
+    """The film's input without what is known from inside its videos and Live Photo clips.
+
+    A run opens only the clips it considers, so the store knows some and not others, and which
+    ones depends on the films made before. Each fact counts once this film opened the clip
+    itself, read back from the store when it is there: the same input gives the same film.
+    What a clip was found to expose stays: a refusal never waits.
+    """
+    return replace(source, motion_residuals={}, speech_regions={}, clip_frames={})
 
 
 def _plan_structure(
@@ -330,7 +408,12 @@ def _plan_structure(
         return result
 
     def look_beside(offered: tuple[str, ...], open_ports: OpenPorts) -> GroupMaterial:
-        asked = replace(source, extra_pictures=offered)
+        screen = source.film_screen
+        if screen is not None:
+            # The film may have turned with its pictures since.
+            sides = sorted(screen.canvas, reverse=result.plan.get("orientation") != "portrait")
+            screen = replace(screen, canvas=(sides[0], sides[1]))
+        asked = replace(source, extra_pictures=offered, film_screen=screen)
         # What reads a picture's missing facts belongs to this film, and holds nothing open.
         opened = replace(open_ports(asked), prepare_candidates=ports.prepare_candidates)
         return group_material(run.carriers, asked, opened, material, wall, library)
@@ -418,6 +501,9 @@ def _select(
     if ports.draft is not None:
         run.cut_carriers.extend(deepcopy(ports.draft.removed))
         run.final_duplicates["collapsed_favourites"] = deepcopy(ports.draft.collapsed_favourites)
+        refuse_still_videos(
+            run, gates, source.motion_residuals, protected=source.owner_required_asset_ids
+        )
     if ports.thin is not None:
         run.carriers = polish_the_draft(
             source,

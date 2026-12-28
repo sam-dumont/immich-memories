@@ -16,7 +16,6 @@ from immich_memories.analysis.corpus.admission import (
     prepare_editorial_source,
 )
 from immich_memories.analysis.corpus.groups import project_episode_groups
-from immich_memories.analysis.corpus.records import DecisionProvenance
 from immich_memories.analysis.reading.annotation_lines import (
     AnnotationContract,
     AnnotationLineBatch,
@@ -104,7 +103,6 @@ def test_scoped_episode_reuses_full_membership_reading_without_a_model_call(
         representatives=(
             EpisodeRepresentative("friend-in-scope", "Shows the friend beside the cake."),
         ),
-        cull_decisions=(),
     )
     store = EpisodeReadingStore(annotation_store())
     store.remember((reading,))
@@ -162,8 +160,7 @@ def test_a_cold_episode_is_read_once_then_reused_from_the_bank(tmp_path: Path) -
           "episodes": [{
             "episode": 1,
             "what_happened": "A friend joins a family birthday party.",
-            "representatives": [{"asset": 2, "reason": "Shows the friend beside the cake."}],
-            "cull": []
+            "representatives": [{"asset": 2, "reason": "Shows the friend beside the cake."}]
           }]
         }"""
 
@@ -238,7 +235,6 @@ def test_cold_episodes_are_packed_below_the_serialized_prompt_limit(
             {
                 "what_happened": "One complete episode happened.",
                 "representatives": [{"picture": 1, "reason": "The only frame represents it."}],
-                "cull": [],
             }
         )
 
@@ -325,7 +321,6 @@ def test_an_oversized_episode_is_paged_then_banked_as_one_full_reading(
                             else "The group finishes the activity together."
                         ),
                         "representatives": [{"asset": 1, "reason": f"Represents page {page}."}],
-                        "cull": ([] if page == 1 else [{"asset": 5, "bucket": "notes"}]),
                     }
                 ],
             }
@@ -349,7 +344,6 @@ def test_an_oversized_episode_is_paged_then_banked_as_one_full_reading(
         "private-frame-000",
         "private-frame-090",
     )
-    assert tuple(item.asset_id for item in reading.cull_decisions) == ("private-frame-094",)
     assert "starts a long activity" in reading.what_happened
     assert "finishes the activity" in reading.what_happened
 
@@ -408,7 +402,6 @@ def test_episode_pages_shrink_to_the_serialized_prompt_limit(tmp_path: Path) -> 
                         "representatives": [
                             {"asset": 1, "reason": "Represents this bounded page."}
                         ],
-                        "cull": [],
                     }
                 ],
             }
@@ -476,7 +469,6 @@ def test_each_episode_is_asked_alone_with_only_its_own_lines(
                         "representatives": [
                             {"asset": 1, "reason": "The frame represents this episode."}
                         ],
-                        "cull": [],
                     }
                 ],
             }
@@ -528,7 +520,6 @@ def test_a_truncated_reply_salvages_the_episode_it_finished_writing() -> None:
             "episode": 1,
             "what_happened": "A complete first episode is visible.",
             "representatives": [{"asset": 1, "reason": "The frame represents it."}],
-            "cull": [],
         }
     )
     # The transport stopped mid-token, part way through the second episode's row: one
@@ -577,7 +568,6 @@ def test_a_truncated_answer_gets_a_larger_budget_on_retry(tmp_path: Path) -> Non
                     "episode": 1,
                     "what_happened": "A" * 2500,
                     "representatives": [{"asset": 1, "reason": "B" * 400}],
-                    "cull": [],
                 }
             ],
         }
@@ -662,8 +652,7 @@ def test_an_invalid_episode_answer_retains_full_membership_and_is_not_banked(
       "episodes": [{
         "episode": 1,
         "what_happened": "A friend joins a family gathering.",
-        "representatives": [{"asset": 2, "reason": "Shows the friend arriving."}],
-        "cull": []
+        "representatives": [{"asset": 2, "reason": "Shows the friend arriving."}]
       }]
     }"""
 
@@ -715,7 +704,6 @@ def test_one_schema_envelope_remains_usable_when_followed_by_model_prose(
                     "episode": 1,
                     "what_happened": "One complete episode is visible.",
                     "representatives": [{"asset": 1, "reason": "The only frame represents it."}],
-                    "cull": [],
                 }
             ],
         }
@@ -730,15 +718,13 @@ def test_one_schema_envelope_remains_usable_when_followed_by_model_prose(
     ).read(projections)
 
     assert result.episodes[0].reading is not None
-    assert result.diagnostics.discarded_invalid_cull_rows == 0
-    assert result.diagnostics.discarded_conflicting_cull_rows == 0
     assert (
         result.diagnostics.responses[0].response_sha256
         == hashlib.sha256(answer.encode()).hexdigest()
     )
 
 
-def test_invalid_or_conflicting_cull_rows_are_discarded_without_becoming_cuts(
+def test_a_list_of_rejects_a_model_adds_unasked_changes_nothing(
     tmp_path: Path,
 ) -> None:
     from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeReader
@@ -794,15 +780,10 @@ def test_invalid_or_conflicting_cull_rows_are_discarded_without_becoming_cuts(
 
     reading = result.episodes[0].reading
     assert reading is not None
-    assert tuple((row.asset_id, row.bucket) for row in reading.cull_decisions) == (
-        ("failed-frame", "failed"),
-    )
-    assert result.diagnostics.discarded_invalid_cull_rows == 1
-    assert result.diagnostics.discarded_conflicting_cull_rows == 1
-    assert (
-        result.diagnostics.responses[0].response_sha256
-        == hashlib.sha256(answer.encode()).hexdigest()
-    )
+    assert reading.what_happened == "A short sequence was recorded."
+    assert [item.asset_id for item in reading.representatives] == ["representative"]
+    assert set(reading.full_asset_ids) == {"representative", "failed-frame", "unknown-bucket"}
+    assert result.diagnostics.responses == ()
 
 
 def test_invalid_representative_rows_are_discarded_when_one_grounded_row_survives(
@@ -833,7 +814,6 @@ def test_invalid_representative_rows_are_discarded_when_one_grounded_row_survive
                         {"asset": 1, "reason": "Grounded representative."},
                         {"asset": 1, "reason": "Duplicate representative."},
                     ],
-                    "cull": [],
                 }
             ],
         }
@@ -897,7 +877,6 @@ def test_each_request_carries_its_bounded_budget_and_shape(tmp_path: Path) -> No
                 {
                     "what_happened": "One grounded frame.",
                     "representatives": [{"picture": 1, "reason": "Only frame."}],
-                    "cull": [],
                 }
             )
 
@@ -972,8 +951,7 @@ def test_a_provider_failure_retains_the_episode_and_leaves_the_bank_cold(
       "episodes": [{
         "episode": 1,
         "what_happened": "A friend joins a family gathering.",
-        "representatives": [{"asset": 2, "reason": "Shows the friend arriving."}],
-        "cull": []
+        "representatives": [{"asset": 2, "reason": "Shows the friend arriving."}]
       }]
     }"""
 
@@ -1030,87 +1008,6 @@ def test_an_episode_with_incomplete_annotations_is_retained_without_being_sent(
     assert "annotation" in (result.episodes[0].unavailable_reason or "")
 
 
-def test_text_cull_evidence_uses_the_existing_favourite_and_trace_policy(
-    tmp_path: Path,
-) -> None:
-    from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeReader
-    from immich_memories.analysis.runtime.cull_pass import run_cull_decisions
-
-    noon = datetime(2026, 8, 25, 12, tzinfo=UTC)
-    prepared = prepare_editorial_source(
-        EditorialSelectionRequest(scope=SourceScope()),
-        EditorialDependencies(
-            source_fetcher=lambda _scope: (
-                make_asset("receipt", file_created_at=noon),
-                make_asset(
-                    "starred-screen",
-                    file_created_at=noon + timedelta(minutes=1),
-                    is_favorite=True,
-                ),
-                make_asset("keeper", file_created_at=noon + timedelta(minutes=2)),
-            )
-        ),
-    )
-    projections = project_episode_groups(prepared, prepared.candidate_ids)
-    producer = EpisodeReadingProducer(
-        model_id="qwen3-vl-30b",
-        prompt_version="episode-prompt-v1",
-        schema_version="episode-schema-v1",
-        annotation_renderer_version="annotation-line-v1",
-        annotation_versions=("description:student-v1",),
-    )
-    episode_result = CachedTextEpisodeReader(
-        store=EpisodeReadingStore(annotation_store()),
-        producer=producer,
-        annotations=_AnnotationLines(
-            {
-                "receipt": "a photographed receipt",
-                "starred-screen": "a starred photograph of a television",
-                "keeper": "family gathered in the room",
-            }
-        ),
-        requester=lambda _prompt: (
-            """{
-          "schema_version": "episode-reading-text-v1",
-          "episodes": [{
-            "episode": 1,
-            "what_happened": "A family gathering includes two record shots.",
-            "representatives": [{"asset": 3, "reason": "Shows the family gathering."}],
-            "cull": [
-              {"asset": 1, "bucket": "notes"},
-              {"asset": 2, "bucket": "notes"}
-            ]
-          }]
-        }"""
-        ),
-    ).read(projections)
-
-    culled = run_cull_decisions(
-        prepared,
-        episode_result.cull_decisions,
-        provenance=DecisionProvenance(
-            pass_name="pass-1-cull",  # noqa: S106 -- editorial pass label, not a credential.
-            pass_version="pass-1-v1",  # noqa: S106 -- provenance version, not a credential.
-            schema_version="episode-reading-text-v1",
-            model_identity=producer.model_id,
-            input_ids=prepared.candidate_ids,
-            sheet_hashes=(),
-            request_key="text-pass-zero",
-            cache_hit=False,
-        ),
-        warnings=episode_result.warnings,
-        actual_calls=episode_result.actual_calls,
-    )
-
-    assert tuple(candidate.asset_id for candidate in culled.survivors) == (
-        "starred-screen",
-        "keeper",
-    )
-    assert tuple(decision.asset_id for decision in culled.rejected) == ("receipt",)
-    assert any("protected favourite" in warning for warning in culled.warnings)
-    assert culled.trace.conservation.valid is True
-
-
 def test_text_representatives_drive_structure_without_reducing_the_reservoir(
     tmp_path: Path,
 ) -> None:
@@ -1154,8 +1051,7 @@ def test_text_representatives_drive_structure_without_reducing_the_reservoir(
             "representatives": [
               {"asset": 2, "reason": "Shows the owner actually running."},
               {"asset": 3, "reason": "Shows the friend cheering."}
-            ],
-            "cull": []
+            ]
           }]
         }"""
         ),
@@ -1167,7 +1063,7 @@ def test_text_representatives_drive_structure_without_reducing_the_reservoir(
         representative_resolver=episode_result.representative_for,
     )
 
-    assert workprint.representative_ids == ("action",)
+    assert [m.representative.asset_id for m in workprint.moments] == ["action"]
     assert workprint.moments[0].candidate_ids == ("average", "action", "portrait")
 
 
@@ -1266,7 +1162,6 @@ def test_a_cold_episode_can_be_read_from_a_provider_batch(tmp_path: Path) -> Non
                     "episode": 1,
                     "what_happened": "A friend joins a family birthday party.",
                     "representatives": [{"asset": 2, "reason": "Beside the cake."}],
-                    "cull": [],
                 }
             ],
         }
@@ -1335,10 +1230,9 @@ def test_a_cold_episode_can_be_read_from_a_provider_batch(tmp_path: Path) -> Non
     assert result.episodes[0].reading.what_happened == "A friend joins a family birthday party."
 
 
-def test_a_reading_names_the_moment_worth_a_record_and_it_survives_the_cull(
+def test_a_reading_names_the_moment_worth_a_record(
     tmp_path: Path,
 ) -> None:
-    """A picture the reading calls a record cannot also be thrown out as a Cull reject."""
     from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeReader
 
     noon = datetime(2026, 8, 25, 12, tzinfo=UTC)
@@ -1376,7 +1270,6 @@ def test_a_reading_names_the_moment_worth_a_record_and_it_survives_the_cull(
                         "what_happened": "An afternoon in the living room.",
                         "representatives": [{"asset": 1, "reason": "Shows the room."}],
                         "notable_moments": [{"asset": 2, "reason": "walking unaided"}],
-                        "cull": [{"asset": 2, "bucket": "failed"}],
                     }
                 ],
             }
@@ -1392,4 +1285,3 @@ def test_a_reading_names_the_moment_worth_a_record_and_it_survives_the_cull(
 
     assert reading is not None
     assert reading.notable_moments == (EpisodeRepresentative("first-steps", "walking unaided"),)
-    assert reading.cull_decisions == ()

@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
+from immich_memories.route_map.ink import rim_of
 from immich_memories.titles.colors import ceil_white_for_hdr
 from immich_memories.titles.font_chain import title_font
 from immich_memories.titles.line_breaking import fits, wrap_lines
@@ -108,6 +109,9 @@ class TextConfig(Protocol):
     def shadow_opacity(self) -> float: ...
 
     @property
+    def rim_color(self) -> str | None: ...
+
+    @property
     def fade_in_duration(self) -> float: ...
 
     @property
@@ -148,10 +152,10 @@ class TitleTextRenderer:
     frame buffer -- nothing is read back to the host.
     """
 
-    def __init__(self, config: TextConfig, buffers: FrameBuffers):
+    def __init__(self, config: TextConfig, buffers: FrameBuffers | None = None):
         """Resolve the text color and, when SDF is requested, load the atlas."""
         self.config = config
-        self.gpu = buffers
+        self.gpu: Any = buffers
         # WHY (#506): text is the one thing here drawn at graphics white. In an
         # HDR run full white sits above the diffuse white of the picture behind
         # it and the title glows; the ceiling applies to the parsed colour so
@@ -168,6 +172,7 @@ class TitleTextRenderer:
         self._shadow_layer_gpu = None
         self._cached_text: tuple[str, str | None] | None = None
         self._text_stack: TextStack | None = None
+        self._plan: tuple[str, TextPlan] | None = None
 
         # SDF font atlas (loaded on first text render)
         self._sdf_atlas: SDFFontAtlas | None = None
@@ -187,6 +192,20 @@ class TitleTextRenderer:
             self._render_text_sdf(title, subtitle, title_anim, t, progress)
         else:
             self._render_text_pil(title, subtitle, title_anim, t, progress)
+
+    def over(self, frame: np.ndarray, t: float, title: str) -> np.ndarray:
+        """This title on a frame of eight bits, with no graphics chip."""
+        if self._plan is None or self._plan[0] != title:
+            self._plan = title, self.plan_text_layers(title, None)
+        plan = self._plan[1]
+        moves = self._compute_animation(t, t / self.config.duration)
+        high = frame.shape[0]
+        # The row a kernel would read for each row of the frame.
+        rows = np.trunc(np.arange(high) - moves["y_offset"] - plan.stack.title_shift).astype(int)
+        inside = (rows >= 0) & (rows < high)
+        layer = plan.title_layer[np.clip(rows, 0, high - 1)]
+        share = layer[..., 3:] * inside[:, None, None] * moves["opacity"]
+        return np.rint(frame * (1 - share) + layer[..., :3] * 255 * share).astype(np.uint8)
 
     def _sdf_draws(self, title: str, subtitle: str | None) -> bool:
         """Whether the SDF atlas has every letter; the PIL layers draw anything else."""
@@ -465,9 +484,15 @@ class TitleTextRenderer:
             tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
             x = (w - tw) // 2
             y = (h - th) // 2
-            draw.text((x, y), text, font=font, fill=color)
+            draw.text((x, y), text, font=font, fill=color, **self._rim(font_size))
 
         return np.array(img, dtype=np.float32) / 255.0
+
+    def _rim(self, font_size: int) -> dict[str, Any]:
+        """What Pillow needs to draw the letters with a rim; nothing without one."""
+        if self.config.rim_color is None:
+            return {}
+        return {"stroke_width": rim_of(font_size), "stroke_fill": self.config.rim_color}
 
     def _draw_multiline_centered(
         self,
@@ -490,7 +515,7 @@ class TitleTextRenderer:
             lw = bbox[2] - bbox[0]
             x = (width - lw) // 2
             y = start_y + i * line_height
-            draw.text((x, y), line, font=font, fill=color)
+            draw.text((x, y), line, font=font, fill=color, **self._rim(font_size))
 
     def plan_text_layers(self, title: str, subtitle: str | None) -> TextPlan:
         """Rasterize both text layers, placed so that they cannot share a row.

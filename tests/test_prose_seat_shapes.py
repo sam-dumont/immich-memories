@@ -67,11 +67,9 @@ async def test_a_title_request_asks_for_the_fields_its_prompt_names(memory_type,
 def test_an_episode_request_asks_for_one_reading_naming_only_offered_pictures():
     from immich_memories.analysis.reading.prose_shapes import episode_reading_shape
 
-    lean = episode_reading_shape(3, lean=True)["json_schema"]["schema"]
-    full = episode_reading_shape(3, lean=False)["json_schema"]["schema"]
-    representatives = lean["properties"]["representatives"]
+    schema = episode_reading_shape(3)["json_schema"]["schema"]
+    representatives = schema["properties"]["representatives"]
 
     assert (representatives["minItems"], representatives["maxItems"]) == (1, 3)
     assert representatives["items"]["properties"]["picture"]["maximum"] == 3
-    assert "cull" not in lean["properties"]
-    assert full["properties"]["cull"]["items"]["properties"]["picture"]["maximum"] == 3
+    assert "cull" not in schema["properties"]

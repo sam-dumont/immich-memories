@@ -16,6 +16,7 @@ from immich_memories.processing.assembly_config import (
 from immich_memories.processing.assembly_engine import decide_transitions
 from immich_memories.processing.film_timeline import ShotTimes, lay_out, measure_film_timeline
 from immich_memories.processing.join_policy import fit_joins, overlap_seconds
+from immich_memories.processing.map_move_timing import StillMapTiming
 from immich_memories.processing.shot_layout import SharedSlot, grouped
 from immich_memories.processing.slot_timing import SlotTiming, slot_entrances
 from immich_memories.processing.timeline_budget import TimelinePlan
@@ -35,9 +36,7 @@ class _PreviewCards:
     def generate_year_divider(self, year: int) -> GeneratedScreen:
         return GeneratedScreen(Path(), 0, "year_divider")
 
-    def generate_location_card_screen(
-        self, location_name: str, lat: float | None = None, lon: float | None = None
-    ) -> GeneratedScreen:
+    def generate_location_card_screen(self, location_name: str) -> GeneratedScreen:
         return GeneratedScreen(Path(), 0, "location")
 
     def generate_location_move_screen(
@@ -98,17 +97,19 @@ def _opening_seconds(titles: TitleScreenSettings, plan: TimelinePlan) -> float:
     The same condition as assembly's (a trip with stops, a title and a home to leave from,
     with map tiles allowed), and the same length: a map move from home to the stops.
     """
-    home = (titles.home_lat, titles.home_lon)
-    if not (
-        titles.memory_type == "trip"
-        and titles.map_tiles
-        and titles.trip_locations
-        and titles.trip_title_text
-        and home[0] is not None
-        and home[1] is not None
-    ):
+    if titles.memory_type != "trip" or not titles.trip_title_text:
         return plan.title_duration
-    return titles.map_move.intro_seconds((home[0], home[1]), titles.trip_locations)
+    return _map_seconds(titles) or plan.title_duration
+
+
+def _map_seconds(titles: TitleScreenSettings) -> float | None:
+    """How long a trip's opening map takes, None when the film opens on a title."""
+    stops = titles.trip_locations
+    if not (titles.map_tiles and stops):
+        return None
+    if titles.home_lat is None or titles.home_lon is None:
+        return (titles.trip_still or StillMapTiming.of(len(stops))).seconds
+    return titles.map_move.intro_seconds((titles.home_lat, titles.home_lon), stops)
 
 
 def _composed(
@@ -289,10 +290,7 @@ def film_sequence(
         clips.copy(), None, trip
     )
     map_intro = bool(trip and titles.trip_locations and titles.trip_title_text)
-    home = (titles.home_lat, titles.home_lon)
-    opening = titles.title_duration
-    if map_intro and titles.map_tiles and home[0] is not None and home[1] is not None:
-        opening = titles.map_move.intro_seconds((home[0], home[1]), titles.trip_locations or [])
+    opening = (_map_seconds(titles) if map_intro else None) or titles.title_duration
     _open_with_title(sequence, opening, not map_intro)
     if titles.show_ending_screen:
         _close_with_ending(sequence, titles.ending_duration)

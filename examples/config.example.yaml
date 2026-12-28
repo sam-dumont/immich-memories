@@ -42,8 +42,9 @@ trips:                             # needed for --memory-type trip only
 network:
   geocoding: false                 # nominatim.openstreetmap.org: trip names, and
                                    # place names in the film's language
-  map_tiles: false                 # server.arcgisonline.com: the trip fly-over,
-                                   # the static map, location card backgrounds
+  map_tiles: false                 # server.arcgisonline.com, and s3.amazonaws.com and
+                                   # esa-worldcover.s3.eu-central-1.amazonaws.com for
+                                   # heights and land cover: the maps of a trip
 
 advanced:
   # The reader: writes the prose (episodes, the period's account, the title,

@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.audio.song_loop import LoopedSong
 from immich_memories.config.loader import Config
 from immich_memories.generate_music import resolve_music
 
@@ -36,10 +37,10 @@ def loops(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Path, float]]:
     asked: list[tuple[Path, float]] = []
 
     # WHY: replaces the FFmpeg bar-line loop; it has its own integration test.
-    def _fake_loop(track: Path, target: float, output: Path) -> Path:
+    def _fake_loop(track: Path, target: float, output: Path) -> LoopedSong:
         asked.append((track, target))
         output.write_bytes(b"")
-        return output
+        return LoopedSong(output)
 
     monkeypatch.setattr("immich_memories.audio.song_loop.loop_track", _fake_loop)
     # WHY: replaces the decode of the empty fixture tracks.

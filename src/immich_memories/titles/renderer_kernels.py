@@ -107,6 +107,9 @@ class KernelTitleConfig:
     shadow_offset_ratio: float = 0.004  # Only used if shadow re-enabled
     shadow_opacity: float = 0.35
 
+    # Fine lines around the title's letters in this colour, for a title on a light map.
+    rim_color: str | None = None
+
     fade_in_duration: float = 0.6
     fade_out_duration: float = 1.0
     slide_distance: int = 50

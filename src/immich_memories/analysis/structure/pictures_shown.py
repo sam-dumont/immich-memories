@@ -29,6 +29,7 @@ class PicturesShown:
         thumbnail_hash: Callable[[str], str | None],
         scene_print: Callable[[str], Any] | None,
     ) -> None:
+        self._scenes: dict[str, np.ndarray] = {}
         self._hash, self._print = thumbnail_hash, scene_print or (lambda _asset_id: None)
         self._readings: dict[str, _Reading] = {}
         self._bits: list[int] = []
@@ -71,6 +72,11 @@ class PicturesShown:
         self._prints[self._printed] = vector
         self._printed += 1
 
+    def copies(self, asset_id: str, other: str) -> bool:
+        """Whether one of the two is a copy or a near copy of the other."""
+        a, b = self._read(asset_id).bits, self._read(other).bits
+        return a is None or b is None or (a ^ b).bit_count() <= STANDALONE_REPEAT_DISTANCE
+
     def repeats(self, asset_id: str) -> bool:
         """Whether it is a copy, a near copy or another view of the scene of a picture shown."""
         bits, vector = self._read(asset_id)
@@ -82,3 +88,16 @@ class PicturesShown:
             return False
         alike = self._prints[: self._printed] @ vector
         return bool(alike.max() >= SAME_SCENE_SIMILARITY)
+
+    def scene_of(self, asset_id: str) -> str:
+        """The first picture asked about that shows the same kind of scene, itself when it is the
+        first; "" without a scene print."""
+        vector = self._read(asset_id).print if self.readable(asset_id) else None
+        if vector is None:
+            return ""
+        alike = {name: float(vector @ first) for name, first in self._scenes.items()}
+        nearest = max(alike, key=lambda name: alike[name], default="")
+        if nearest and alike[nearest] >= SAME_SCENE_SIMILARITY:
+            return nearest
+        self._scenes[asset_id] = vector
+        return asset_id

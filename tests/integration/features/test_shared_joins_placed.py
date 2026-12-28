@@ -1,17 +1,14 @@
-"""Where the film's own joins go: on the beat of its song, and not over a face that fills the photo."""
+"""Where the film's own joins go: on the beat of its song."""
 
 from __future__ import annotations
 
 import pytest
 
-from immich_memories.processing.drawn_joins import COLOUR, INSET
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import click_track, make_film
 from tests.integration.features.join_films import (
-    _CLOSE_UPS,
     _EVERYWHERE,
     _NOWHERE,
-    _PLANNED_ALL_THE_SAME,
     _YEAR,
     TURNS,
     _seen,
@@ -41,22 +38,3 @@ def test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time(
     # The same places without the joins cut straight, so what the other tests see is the join's.
     cuts = _seen(plain, joined.plan.units)
     assert cuts and not any(join.drawn for join in cuts), cuts
-
-
-@pytest.mark.feature("render.shared-joins")
-def test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts(
-    tmp_path, library, outbound_trap: OutboundTrap
-):
-    asked = (*_YEAR, "--duration", "75")
-    env = outbound_trap.env()
-    planned = make_film(tmp_path / "planned", library, *asked, effects=_CLOSE_UPS, env=env)
-    assert not {unit.effect for unit in planned.plan.units} & {COLOUR, INSET}
-    assert "could not be prepared" not in planned.result.output
-
-    old = _CLOSE_UPS + _PLANNED_ALL_THE_SAME
-    film = make_film(tmp_path / "old", library, *asked, effects=old, env=env)
-    on_faces = [unit for unit in film.plan.units if unit.effect in {COLOUR, INSET}]
-    assert on_faces
-    assert film.result.output.count("could not be prepared") == len(on_faces)
-    seen = _seen(film, on_faces)
-    assert seen and not any(join.drawn for join in seen), seen

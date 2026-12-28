@@ -138,6 +138,7 @@ def drawn_at_length(stills: StillLengths, old: AssemblyClip, new: AssemblyClip) 
         path=drawn.path,
         gain_map_hdr=drawn.gain_map_hdr,
         rotation_override=drawn.rotation_override,
+        place=drawn.place,
         input_seek=0.0,
         cells=drawn.cells,
         slot_timing=drawn.slot_timing,

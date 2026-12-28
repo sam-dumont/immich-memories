@@ -7,21 +7,22 @@ whose surroundings sound most alike in level, rhythm and harmony. The bar count 
 from the grid the whole song keeps to (`steady_beat`): a tempo read a few percent off, or at
 two thirds of the real one, used to cut mid-bar.
 
-Whole bars keep the beat unbroken across every seam, so the looped song is read for its beats
-like any other track (`beat_grid.music_beats`) and the film's cuts can land on all of them.
+Whole bars keep the beat unbroken across every seam, and the loop keeps the beats it was made
+on: each one plays again where its bar does, so the film's cuts can land on all of them. Read
+again from the longer file, a song whose beat is only just clear could lose every one.
 """
 
 from __future__ import annotations
 
 import logging
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
 
 from immich_memories.audio.audio_hops import HOP, RATE
-from immich_memories.audio.beat_grid import attack_envelope
+from immich_memories.audio.beat_grid import attack_envelope, beats_on
 from immich_memories.audio.steady_beat import BeatGrid, beat_grid_of
 
 logger = logging.getLogger(__name__)
@@ -45,15 +46,26 @@ _BANDS = 24
 
 @dataclass(frozen=True)
 class SongLoop:
-    """Where a song loops, in samples."""
+    """Where a song loops, in samples, and the seconds of the beats it was found on."""
 
     start: int
     end: int
     # How alike the waveform is at both bar lines (0 to 1): the shape of the crossfade.
     alike: float = 0.0
+    beats: tuple[float, ...] = ()
+    period: float = 0.0
 
 
-def loop_track(track: Path, target_duration: float, output_path: Path) -> Path:
+@dataclass(frozen=True)
+class LoopedSong:
+    """A song looped for a film: its file, the seconds of its beats in it, and their length."""
+
+    path: Path
+    beats: tuple[float, ...] = ()
+    period: float = 0.0
+
+
+def loop_track(track: Path, target_duration: float, output_path: Path) -> LoopedSong:
     """Write ``target_duration`` seconds of one song, looped onto itself.
 
     The song opens as it was written and the last pass is cut wherever the film ends, with
@@ -73,7 +85,19 @@ def loop_track(track: Path, target_duration: float, output_path: Path) -> Path:
         loop.end / RATE,
         loop.start / RATE,
     )
-    return output_path
+    return LoopedSong(output_path, _beats_again(loop, target_duration), loop.period)
+
+
+def _beats_again(loop: SongLoop, seconds: float) -> tuple[float, ...]:
+    """The song's beats up to its loop's end, then the loop's own on every pass."""
+    # Half a beat early, so the bar line at the loop's end counts once: as the one it returns to.
+    start, end = (at / RATE - loop.period / 2 for at in (loop.start, loop.end))
+    again = [beat for beat in loop.beats if start <= beat < end]
+    played = [beat for beat in loop.beats if beat < end]
+    length = (loop.end - loop.start) / RATE
+    passes = int(seconds / length) + 1
+    played += [beat + turn * length for turn in range(1, passes + 1) for beat in again]
+    return tuple(beat for beat in played if beat < seconds)
 
 
 def cut_track(track: Path, target_duration: float, output_path: Path) -> Path:
@@ -106,13 +130,14 @@ def find_loop(audio: np.ndarray) -> SongLoop:
     if mono.size < 8 * RATE or not mono.any():
         return _whole_song(audio)
     grid = beat_grid_of(mono, attack_envelope(mono))
+    beats, period = beats_on(grid, mono)
     pair = _best_pair(mono, grid, int(np.sum(grid.beats * HOP < song_end(audio))))
     if pair is None:
-        return _whole_song(audio)
+        return replace(_whole_song(audio), beats=beats, period=period)
     first, last = pair
     start = round(grid.beats[first] * HOP)
     end, alike = _aligned(mono, start, round(grid.beats[last] * HOP))
-    return SongLoop(start, end, alike)
+    return SongLoop(start, end, alike, beats, period)
 
 
 def _whole_song(audio: np.ndarray) -> SongLoop:

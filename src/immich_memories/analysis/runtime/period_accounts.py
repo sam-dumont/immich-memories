@@ -12,6 +12,7 @@ without a reader.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
@@ -212,7 +213,10 @@ def _banked_readings(
 ) -> tuple[list[LibraryEpisode], tuple[str, ...]]:
     from immich_memories.analysis.corpus.groups import project_episode_groups
     from immich_memories.analysis.reading.episode_answers import TEXT_EPISODE_SCHEMA_VERSION
-    from immich_memories.analysis.reading.episode_prompt import TEXT_EPISODE_PROMPT_VERSION
+    from immich_memories.analysis.reading.episode_prompt import (
+        EARLIER_EPISODE_PROMPT_VERSION,
+        TEXT_EPISODE_PROMPT_VERSION,
+    )
     from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeReader
     from immich_memories.store.episode_readings import EpisodeReadingProducer
 
@@ -231,6 +235,7 @@ def _banked_readings(
         annotations=annotations,
         requester=requester,
         albums=albums,
+        served_by=replace(producer, prompt_version=EARLIER_EPISODE_PROMPT_VERSION),
     ).read(project_episode_groups(prepared, prepared.candidate_ids))
     # The month an episode is filed under is its pictures' own (#2355).
     dates = {

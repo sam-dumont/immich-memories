@@ -27,6 +27,11 @@ _CHUNK_BYTES = 1024 * 1024
 # About a minute in all: a busy file host has answered 503 on and off for half a minute, and
 # giving up after 13 seconds of it failed an image build.
 _RETRY_DELAYS: tuple[float, ...] = (1.0, 3.0, 9.0, 20.0, 30.0)
+DOWNLOAD_TRIES = len(_RETRY_DELAYS) + 1
+
+# A 403 is worth another try here, unlike one from Immich: a release's file sits behind a
+# signed address that expires, and asking for the release link again gives a new one.
+_RETRIED_STATUS = TRANSIENT_STATUS | {403}
 
 _CONNECTION_ERRORS = (
     urllib.error.URLError,
@@ -34,6 +39,13 @@ _CONNECTION_ERRORS = (
     TimeoutError,
     ConnectionError,
 )
+
+
+def worth_another_try(error: Exception) -> bool:
+    """Whether the same download may work later: a dropped connection, a 403, a 429 or a 5xx."""
+    if isinstance(error, urllib.error.HTTPError):
+        return error.code in _RETRIED_STATUS
+    return isinstance(error, _CONNECTION_ERRORS)
 
 
 def fetch_pinned_model(
@@ -51,8 +63,8 @@ def fetch_pinned_model(
     when it was fetched. The bytes are hashed in a temporary file and only renamed
     into place once they match, so a bad download never leaves a loadable path.
 
-    ``mirror`` is a second URL for the same bytes, asked only when ``url`` is busy or
-    unreachable. The digest is checked the same way whichever one answered.
+    ``mirror`` is a second URL for the same bytes, asked only when ``url`` is busy, refuses
+    or can't be reached. The digest is checked the same way whichever one answered.
     """
     if not force and destination.is_file() and _digest_of(destination) == sha256:
         return "present"
@@ -89,7 +101,7 @@ class _HttpsOnlyRedirect(urllib.request.HTTPRedirectHandler):
 def _stream_with_retries(
     url: str, destination: Path, *, max_bytes: int, mirror: str | None = None
 ) -> str:
-    """Stream the artifact, starting over after a dropped connection, a 429 or a 5xx.
+    """Stream the artifact, starting over after a dropped connection, a 403, a 429 or a 5xx.
 
     Each attempt rewrites `destination` from the first byte, so a half-written try is
     never hashed. A 404, a size cap or an off-HTTP(S) redirect raises at once. The mirror
@@ -99,7 +111,7 @@ def _stream_with_retries(
         try:
             return _stream_to(url, destination, max_bytes=max_bytes)
         except _CONNECTION_ERRORS as exc:
-            if isinstance(exc, urllib.error.HTTPError) and exc.code not in TRANSIENT_STATUS:
+            if not worth_another_try(exc):
                 raise
             name = destination.name.removesuffix(".partial")
             reason = _reason(exc)

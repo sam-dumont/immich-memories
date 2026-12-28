@@ -285,6 +285,7 @@ class TitleInserter:
             subtitle_override=title_settings.subtitle_override,
             memory_type=title_settings.memory_type,
             hemisphere=getattr(title_settings, "hemisphere", None),
+            map_ground=title_settings.map_ground,
         )
 
     def _decide_transitions_for_final_clips(self, clips: list[AssemblyClip]) -> list[str]:
@@ -419,6 +420,7 @@ class TitleInserter:
                 home_lon=getattr(title_settings, "home_lon", None),
                 location_names=getattr(title_settings, "trip_location_names", None) or None,
                 frame_progress=_frame_progress,
+                still=title_settings.trip_still,
             )
             logger.info(f"Generated trip map intro: {title_screen.path}")
             return title_screen, False, None  # trip maps don't use content-backed

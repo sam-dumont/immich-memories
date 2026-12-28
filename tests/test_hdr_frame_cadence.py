@@ -11,8 +11,8 @@ from immich_memories.processing.clip_caption import ClipCaption
 from immich_memories.processing.streaming_frame_decoder import (
     FrameDecoder,
     _matching_stream_rate,
-    _source_properties,
     make_decoder,
+    source_properties,
 )
 
 
@@ -92,7 +92,7 @@ def test_a_failed_probe_keeps_the_original_order(monkeypatch, tmp_path):
         raise ProbeError("unavailable")
 
     monkeypatch.setattr("immich_memories.processing.probe_cache.ProbeCache.get", unavailable)
-    assert _source_properties(tmp_path / "source.mov") == (None, None)
+    assert source_properties(tmp_path / "source.mov") == (None, None)
 
 
 def test_decoder_geometry_and_cadence_share_one_probe(monkeypatch, tmp_path):
@@ -119,7 +119,7 @@ def test_invalid_rate_retains_probed_geometry(monkeypatch, tmp_path):
         resolution=(1080, 1920), average_frame_rate="invalid", nominal_frame_rate="30/1"
     )
     monkeypatch.setattr("immich_memories.processing.probe_cache.ProbeCache.get", lambda *_a: probe)
-    assert _source_properties(tmp_path / "source.mov") == ((1080, 1920), None)
+    assert source_properties(tmp_path / "source.mov") == ((1080, 1920), None)
 
 
 @pytest.mark.parametrize(

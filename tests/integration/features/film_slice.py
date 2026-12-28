@@ -27,9 +27,10 @@ from __future__ import annotations
 import json
 import subprocess
 import wave
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from itertools import product
 from pathlib import Path
 from typing import Any
@@ -41,6 +42,7 @@ from PIL import Image
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.units import DynamicPlan, Unit
 from tests.e2e.fake_immich import FakeImmichServer
+from tests.e2e.fake_library import HELD_PICTURES, Picture
 from tests.features.cli_harness import RUN_ID, CliResult, UserHome, films_under
 from tests.integration.features.real_editor import SERVED, home_on, library_with_held, plan_of, run
 from tests.integration.features.scripted_preparation import _SCRIPTED_PREPARATION
@@ -99,28 +101,40 @@ _STILLS = sorted((p for p in SERVED.values() if not p.is_video), key=lambda p: p
 COLOURS = {p.asset_id: _PALETTE[n * 7 % len(_PALETTE)] for n, p in enumerate(_STILLS)}
 # The side of a marked still's square, of the 900 its short side has.
 _MARK = 260
+# Grey is the one kind of colour the palette leaves out, so no other still is mistaken for a mark.
+_MARK_COLOUR = (128, 128, 128)
 
 
 @contextmanager
 def slice_library(
-    root: Path, library: FakeImmichServer, *, marked: bool = False
+    root: Path,
+    library: FakeImmichServer,
+    *,
+    marked: bool = False,
+    times: int = 1,
+    more: Sequence[Picture] = (),
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own, whose stills are downloaded as their `COLOURS`.
 
+    `more` are copies of its stills on other days: each has the colour of the one it copies.
+
     `marked` puts a square of another colour in the middle of each (`mark_share`): on one flat
-    colour, nobody sees a zoom."""
+    colour, nobody sees a zoom. `times` makes them larger, enough pixels to be cropped."""
     folder = root / "colours"
     folder.mkdir(parents=True)
     originals = {}
-    for picture in _STILLS:
+    COLOURS.update({copy.asset_id: COLOURS[copy.source_id] for copy in more})
+    for picture in (*_STILLS, *more):
         originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
         still = Image.new("RGB", size, COLOURS[picture.asset_id])
         if marked:
             left, top = (size[0] - _MARK) // 2, (size[1] - _MARK) // 2
-            still.paste(mark_of(picture.asset_id), (left, top, left + _MARK, top + _MARK))
+            still.paste(_MARK_COLOUR, (left, top, left + _MARK, top + _MARK))
+        still = still.resize((size[0] * times, size[1] * times), Image.Resampling.NEAREST)
         still.save(originals[picture.asset_id])
-    with library_with_held(root / "immich", library) as server, server.serving(originals):
+    held = (*HELD_PICTURES, *more)
+    with library_with_held(root / "immich", library, held) as server, server.serving(originals):
         yield server
 
 
@@ -227,17 +241,8 @@ class FilmSlice:
         first, last = round(begins * _FPS), round(ends * _FPS)
         wanted = _frames(self.drawings / drawing["file"])[first:last]
         assert len(wanted), f"no frame of {unit.key} from beat {from_beat} to {to_beat}"
-        film = _frames(self.film)
-        apart = np.stack([_apart(film, frame) for frame in wanted])
-        # Each frame of the drawing may be the film's own, the one before it or the one after.
-        near = np.pad(apart, ((0, 0), (1, 1)), constant_values=np.inf)
-        near = np.minimum(np.minimum(near[:, :-2], near[:, 2:]), near[:, 1:-1])
-        rows = np.arange(len(wanted))
-        places = range(len(film) - len(wanted) + 1)
-        plays = [at for at in places if near[rows, at + rows].max() < _ALIKE]
-        if not plays:
-            return None
-        return (min(plays, key=lambda at: apart[rows, at + rows].sum()) - first) / _FPS
+        at = _place_of(wanted, _frames(self.film))
+        return None if at is None else (at - first) / _FPS
 
     def again(self) -> FilmSlice:
         """The saved film rendered once more, as its owner does with `runs render`."""
@@ -303,6 +308,28 @@ def click_track(path: Path, bpm: float, first: float = 0.4, seconds: float = 90.
     return clicks
 
 
+def _place_of(wanted: np.ndarray, film: np.ndarray) -> int | None:
+    """The frame of a film these frames start at; None when it doesn't play them all.
+
+    A place that is wrong for one of them is not compared any further.
+    """
+    places = np.arange(len(film) - len(wanted) + 1)
+    off = np.zeros(len(places))
+    for row, frame in enumerate(wanted):
+        if not len(places):
+            return None
+        # A frame may be the film's own, the one before it or the one after.
+        around = places[:, None] + row + np.array([-1, 0, 1])
+        inside = (around >= 0) & (around < len(film))
+        asked = np.unique(around[inside])
+        apart = np.full(len(film), np.inf)
+        apart[asked] = _apart(film[asked], frame)
+        near = np.where(inside, apart[around.clip(0, len(film) - 1)], np.inf).min(axis=1)
+        off += apart[places + row]
+        places, off = places[near < _ALIKE], off[near < _ALIKE]
+    return int(places[np.argmin(off)]) if len(places) else None
+
+
 def _apart(film: np.ndarray, frame: np.ndarray) -> np.ndarray:
     """How far each frame of a film is from this one, in its worst channel, captions aside."""
     return np.percentile(np.abs(film - frame).max(axis=-1), _MOST, axis=(1, 2))
@@ -322,25 +349,61 @@ def stretches_apart(film: Path, other: Path, by: float) -> list[tuple[float, flo
 
 
 def colour_share(frame: np.ndarray, asset_id: str) -> float:
-    """How much of a frame has this picture's colour, in full light or behind another picture."""
-    colour = np.array(COLOURS[asset_id], np.float32)
-    apart = [np.abs(frame - colour * light).max(axis=-1) for light in (1.0, _DIMMED)]
-    return float((np.minimum(*apart) < _SAME_COLOUR).mean())
+    """How much of a frame has this picture's colour, in full light or behind another picture.
+
+    A colour counts as the one it is nearest to: the lifted blur behind a photo comes within
+    reach of another colour that is dimmed.
+    """
+    return float(_colour_shares(frame)[_PALETTE.index(COLOURS[asset_id])])
 
 
-def mark_of(asset_id: str) -> tuple[int, ...]:
-    """The colour of a still's mark: far from its own in every channel."""
-    return tuple(236 if channel < 128 else 20 for channel in COLOURS[asset_id])
+def _colour_shares(frame: np.ndarray) -> np.ndarray:
+    """How much of a frame has each colour of the palette."""
+    colours = np.array(_PALETTE, np.float32)
+    lights = np.concatenate([colours, colours * _DIMMED])
+    apart = np.abs(frame[..., None, :] - lights).max(axis=-1)
+    nearest = (apart.argmin(axis=-1) % len(_PALETTE))[apart.min(axis=-1) < _SAME_COLOUR]
+    return np.bincount(nearest, minlength=len(_PALETTE)) / apart[..., 0].size
 
 
-def mark_share(frame: np.ndarray, asset_id: str) -> float:
-    """How much of a frame has the colour of this picture's mark."""
-    apart = np.abs(frame - np.array(mark_of(asset_id), np.float32))
+def mark_share(frame: np.ndarray) -> float:
+    """How much of a frame has the colour of the stills' marks."""
+    apart = np.abs(frame - np.array(_MARK_COLOUR, np.float32))
     return float((apart.max(axis=-1) < _SAME_COLOUR).mean())
 
 
+def marks_shown(film: Path, asset_ids: Iterable[str]) -> list[list[float]]:
+    """How much of the screen each still's mark takes, in every frame the still is on alone.
+
+    Nothing for a still that is on for under half a second: a title or an ending fading through
+    white passes the colours of other stills on its way."""
+    # Once for all of them: a film has a frame or two thousand, and a cut a hundred stills.
+    frames = _frames(film)
+    owns, marks = np.stack([_colour_shares(f) for f in frames]), [mark_share(f) for f in frames]
+    # The bars beside a photo that is shown whole are black.
+    bars = [float((f.max(axis=-1) < _SAME_COLOUR).mean()) for f in frames]
+    shown = []
+    for asset_id in asset_ids:
+        own = owns[:, _PALETTE.index(COLOURS[asset_id])].tolist()
+        alone = [
+            mark
+            for o, mark, bar in zip(own, marks, bars, strict=True)
+            if o > mark > 0 and o + mark + bar > 0.9
+        ]
+        shown.append(alone if len(alone) >= _FPS / 2 else [])
+    return shown
+
+
 def _frames(path: Path) -> np.ndarray:
-    """A film's frames, small and in colour, `_FPS` a second."""
+    """A film's frames, small and in colour, `_FPS` a second.
+
+    A test asks for those of one film many times, and decoding it takes seconds."""
+    found = path.stat()
+    return _decoded(path, found.st_mtime_ns, found.st_size)
+
+
+@lru_cache(maxsize=4)
+def _decoded(path: Path, _written: int, _size: int) -> np.ndarray:
     width, height = _SIZE
     raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
         ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={_FPS},scale={width}:{height}"]
@@ -348,4 +411,6 @@ def _frames(path: Path) -> np.ndarray:
         capture_output=True,
         check=True,
     ).stdout
-    return np.frombuffer(raw, np.uint8).reshape(-1, height, width, 3).astype(np.float32)
+    frames = np.frombuffer(raw, np.uint8).reshape(-1, height, width, 3).astype(np.float32)
+    frames.setflags(write=False)
+    return frames

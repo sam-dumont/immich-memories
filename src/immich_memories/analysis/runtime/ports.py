@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import ExitStack
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -197,6 +198,29 @@ def production_live_clock_offsets(source, *, resources):
         return client.get_video_playback(video_id)
 
     return BankedClockOffsets(store=source.store, companions=source.companion_assets, fetch=fetch)
+
+
+def playback_ranges(
+    config: Config,
+    assets: Mapping[str, Asset],
+    fetch_range: Callable[[Any, str, int, int], tuple[bytes, int]],
+    resources: ExitStack,
+) -> Callable[[str, int, int], tuple[bytes, int]]:
+    """A reader of byte ranges of these clips, each through its own account.
+
+    Nothing is opened before the first read."""
+    client: Any = None
+
+    def read(asset_id: str, start: int, length: int) -> tuple[bytes, int]:
+        nonlocal client
+        if client is None:
+            from immich_memories.api.access_clients import reads_for
+
+            client = reads_for(config.immich, assets.values())
+            resources.callback(client.close)
+        return fetch_range(client, asset_id, start, length)
+
+    return read
 
 
 # A clip whose own soundtrack is musical for a third of what this cut heard has a real

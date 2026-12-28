@@ -20,7 +20,7 @@ from immich_memories.db.network_guard import (
     network_filesystem,
 )
 from immich_memories.db.sqlite_files import connect_sqlite, private_database_path
-from immich_memories.db.store import Store, close_stores, open_store
+from immich_memories.db.store import Store, close_stores, open_store, opened_store
 from immich_memories.db.time import from_db, iso_from_db, now_db, to_db
 from immich_memories.db.upsert import upsert
 
@@ -41,6 +41,7 @@ __all__ = [
     "network_filesystem",
     "now_db",
     "open_store",
+    "opened_store",
     "pending_changes",
     "private_database_path",
     "redact_url",

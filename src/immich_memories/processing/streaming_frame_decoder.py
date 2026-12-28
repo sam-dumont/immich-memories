@@ -753,7 +753,7 @@ def make_decoder(
     if audio_work_dir:
         audio_output = audio_work_dir / f"clip_{clip_idx}_audio.wav"
 
-    source_size, source_frame_rate = _source_properties(clip.path, probe_cache)
+    source_size, source_frame_rate = source_properties(clip.path, probe_cache)
     capabilities = getattr(ctx, "decode_capabilities", None)
     privacy_blur = privacy_mode and not is_title
     # Privacy's frosted glass and a forced turn are made on the CPU.
@@ -798,7 +798,7 @@ def make_decoder(
     )
 
 
-def _source_properties(
+def source_properties(
     path: Path, probe_cache: ProbeCache | None = None
 ) -> tuple[tuple[int, int] | None, Fraction | None]:
     """Read geometry and cadence from one probe, retaining the unprobed fallback."""

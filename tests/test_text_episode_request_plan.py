@@ -97,7 +97,6 @@ def _scenario(tmp_path: Path, *, warm: bool = True):
                     representatives=(
                         EpisodeRepresentative("warm-frame", "It represents the first episode."),
                     ),
-                    cull_decisions=(),
                 ),
             )
         )
@@ -162,7 +161,6 @@ def test_valid_warm_missing_partition_passes_before_request(
                         "representatives": [
                             {"asset": 1, "reason": "It represents the second episode."}
                         ],
-                        "cull": [],
                     }
                 ],
             }
@@ -230,7 +228,6 @@ def test_initial_and_retry_completions_survive_a_later_interruption(tmp_path: Pa
                         "episode": 1,
                         "what_happened": "One complete episode is understood.",
                         "representatives": [{"asset": 1, "reason": "Grounded frame."}],
-                        "cull": [],
                     }
                 ],
             }
@@ -292,7 +289,6 @@ def test_interrupted_multi_page_episode_is_not_partially_banked(tmp_path: Path) 
                         "episode": 1,
                         "what_happened": "The first page is understood.",
                         "representatives": [{"asset": 1, "reason": "Grounded page frame."}],
-                        "cull": [],
                     }
                 ],
             }
@@ -331,7 +327,6 @@ def test_strict_readback_aborts_on_silent_write_failure_but_default_fails_open(
                         "episode": 1,
                         "what_happened": "A complete episode was read.",
                         "representatives": [{"asset": 1, "reason": "Grounded frame."}],
-                        "cull": [],
                     }
                 ],
             }
@@ -370,7 +365,6 @@ def test_strict_readback_aborts_when_semantic_content_differs(
         full_asset_ids=projections[0].group.candidate_ids,
         what_happened="Different persisted meaning.",
         representatives=(EpisodeRepresentative("warm-frame", "Different reason."),),
-        cull_decisions=(),
     )
     lookups = 0
 
@@ -393,7 +387,6 @@ def test_strict_readback_aborts_when_semantic_content_differs(
                             "episode": 1,
                             "what_happened": "The expected persisted meaning.",
                             "representatives": [{"asset": 1, "reason": "The expected reason."}],
-                            "cull": [],
                         }
                     ],
                 }

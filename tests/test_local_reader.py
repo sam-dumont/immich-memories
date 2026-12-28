@@ -215,7 +215,7 @@ async def test_owned_episode_schema_reaches_cold_and_warm_reader(local_reader, o
     from immich_memories.local_inference import local_models
 
     config = local_reader.model_copy(update={"structured_output": override})
-    shape = episode_reading_shape(2, lean=True)
+    shape = episode_reading_shape(2)
     request_file = Path(config.local_server).with_suffix(".request")
     try:
         for prompt in ("Cold episodes", "Warm episodes"):
@@ -236,7 +236,7 @@ def test_owned_episode_policy_has_distinct_semantic_and_request_cache_keys(local
 
     constrained = local_reader.model_copy(update={"structured_output": True})
     plain = local_reader.model_copy(update={"structured_output": False})
-    shape = episode_reading_shape(1, lean=True)
+    shape = episode_reading_shape(1)
     assert structured_output_enabled(local_reader, shape)
     assert text_model_identity(local_reader, thinking=False) == text_model_identity(
         constrained, thinking=False

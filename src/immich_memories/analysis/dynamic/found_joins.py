@@ -1,0 +1,126 @@
+"""The joins that only two particular shots allow, wherever something finds two such shots.
+
+Finding and drawing are two things. A finder looks at the settled cut and says which shot goes
+into which, and what on them makes it possible: the outline of an opening and both
+horizons, the edges of what crosses the lens. That is a `FoundJoin`, all in shares of the pictures
+themselves; how the film frames them is the render's business (`processing.join_places`).
+
+A finder starts from what preparation stored, captions and facts, and opens only the few pictures
+that could stand at a join of this film. It never reads a period's pictures.
+
+A wrong one is worse than none, so a film gets one of each kind at most, far apart, and only
+between two shots that cut straight into each other and last long enough.
+"""
+
+from __future__ import annotations
+
+import random
+from collections.abc import Iterator, Sequence
+from itertools import pairwise
+
+from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.cut import SettledCut
+from immich_memories.analysis.dynamic.finds import (
+    Finder,
+    FinderBuilder,
+    FoundJoin,
+    behind_what_crosses,
+    carried_on,
+    through_an_opening,
+    two_scenes,
+)
+from immich_memories.analysis.dynamic.shared_joins import may_join, starts_of
+from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
+from immich_memories.analysis.dynamic.walk_finder import walks_on
+from immich_memories.processing.drawn_joins import (
+    CARRY_ON,
+    CROSSING,
+    OPENING,
+    join_frames_around,
+)
+from immich_memories.processing.join_canvas import JOIN_RATE
+
+__all__ = [
+    "Finder",
+    "FoundJoin",
+    "FoundJoins",
+    "behind_what_crosses",
+    "carried_on",
+    "found_joins",
+    "through_an_opening",
+]
+
+# Seconds of film between two of them.
+_APART = 18.0
+
+# What looks for them.
+_FINDERS: tuple[FinderBuilder, ...] = (walks_on,)
+
+
+class FoundJoins:
+    """Puts what the finders found on the film's cuts."""
+
+    switch: str | None = "combinations"
+    extra_pictures: tuple[str, ...] | None = None
+
+    def __init__(self, finders: Sequence[Finder]) -> None:
+        self._finders = finders
+
+    def units(self, cut: SettledCut) -> Iterator[Unit]:
+        if cut.smart_joins:
+            return
+        places = {
+            (before.asset_id, after.asset_id): index
+            for index, (before, after) in enumerate(pairwise(cut.shots))
+            # The film opens on its first shot before anything is done to it.
+            if index and may_join(cut, before, after) and two_scenes(before, after)
+        }
+        starts = starts_of(cut)
+        found = [join for finder in self._finders for join in finder(cut)]
+        used: dict[str, float] = {}
+        taken: set[int] = set()
+        # Each sort of join is as good as its best one, and gives the one that shows most time.
+        best = {join.kind: join.worth for join in sorted(found, key=lambda one: one.worth)}
+        for join in sorted(
+            found,
+            key=lambda one: (-best[one.kind], *(-p for p in one.passed), -one.worth, one.before),
+        ):
+            index = places.get((join.before, join.after))
+            if index is None or join.kind in used or not _lasts(cut, index, join):
+                continue
+            near = any(abs(starts[index] - at) < _APART for at in used.values())
+            if near or {index - 1, index, index + 1} & taken:
+                continue
+            used[join.kind] = starts[index]
+            taken |= {index, index + 1}
+            seed = random.Random(f"{cut.seed}|found|{join.kind}").randrange(2**31)
+            yield Unit(
+                JOIN,
+                (Picture(join.before), Picture(join.after)),
+                effect=join.kind,
+                options={**join.marks, "seed": seed},
+            )
+
+
+# Which of the two shots are videos. Only a video has something crossing it or somebody walking
+# through it, and only a photo stands still to go into.
+_MOVING = {OPENING: (False, None), CROSSING: (True, None), CARRY_ON: (True, True)}
+
+
+def _lasts(cut: SettledCut, index: int, join: FoundJoin) -> bool:
+    """Whether both shots are of the right sort, and show as long as the join plays over them."""
+    shots = cut.shots[index : index + 2]
+    if any(
+        wanted is not None and shot.moving != wanted
+        for shot, wanted in zip(shots, _MOVING[join.kind], strict=True)
+    ):
+        return False
+    needs = join_frames_around(join.kind, JOIN_RATE)
+    return all(
+        shot.seconds * JOIN_RATE >= frames for shot, frames in zip(shots, needs, strict=True)
+    )
+
+
+def found_joins(film: FilmContext) -> FoundJoins | None:
+    finders = [finder for build in _FINDERS if (finder := build(film)) is not None]
+    return FoundJoins(finders) if finders else None

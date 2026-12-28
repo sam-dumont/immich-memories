@@ -179,6 +179,14 @@ def test_preliminary_rules_draft_does_not_read_originals(tmp_path):
         thumbnail_hash=lambda _: None,
         clock_offsets=counting_offsets([]),
         live_source_integrity=integrity,
+        # WHY: measuring a clip downloads it; every clip here moves.
+        resolve_motion=lambda shots: (
+            [
+                shot | {"kind": "live-motion", "residual": 9.0, "motion_assessed": True}
+                for shot in shots
+            ],
+            {},
+        ),
     )
 
     def refine(current, draft):

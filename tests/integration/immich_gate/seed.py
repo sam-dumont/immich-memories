@@ -254,6 +254,7 @@ def write_config(home: Path, url: str, api_key: str) -> Path:
         "cache": {"directory": str(state / "cache"), "database": str(state / "cache" / "gate.db")},
         "upload": {"enabled": False},
         "photos": {"enabled": True},
+        "free_text": {"wordnet": str(models / "wordnet" / "wordnet.zip")},
         "trips": {"homebase_latitude": HOME_LATITUDE, "homebase_longitude": HOME_LONGITUDE},
         "advanced": {
             "hardware": {"enabled": False, "backend": "none", "gpu_decode": False},

@@ -18,6 +18,7 @@ from uuid import uuid4
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.events.film import event_in_store
 from immich_memories.api.access_clients import AccessBoundClient
 from immich_memories.api.models import VideoClipInfo
@@ -47,6 +48,7 @@ from immich_memories.processing.render_inputs import (
     read_cut_titles,
     read_render_inputs,
 )
+from immich_memories.processing.screen_fill import FILLED, film_scale_mode
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_stories import read_film_stories
 from immich_memories.titles.film_subtitle import subtitle_reader
@@ -225,7 +227,7 @@ def _apply_request(
     params.transition = request.transition or params.transition
     params.output_resolution = request.output_resolution
     params.output_orientation = request.output_orientation
-    params.scale_mode = request.scale_mode
+    params.scale_mode = _look(request, params)
     params.output_format = request.output_format
     if request.quality:
         # As generate does: the flag overrides the config, and the preset decides the CRF.
@@ -286,6 +288,20 @@ def _renamed_event(
     kept = saved.source if saved is not None else None
     changed = by_owner and kept != "override" and (event is not None or kept == "event")
     return changed, event
+
+
+def _look(request: CutRenderRequest, params: GenerationParams) -> str:
+    """The cut's photos as asked, else as a new film would show them; a cut that was settled
+    without effects has no plan, and keeps the look the settings say."""
+    look = film_scale_mode(request.scale_mode, params.config)
+    asked = request.scale_mode is not None
+    if asked or look != FILLED or params.editorial_attempt_dir is None:
+        return look
+    try:
+        planned = read_dynamic_plan(params.editorial_attempt_dir) is not None
+    except (OSError, ValueError):
+        planned = False
+    return look if planned else str(params.config.defaults.scale_mode)
 
 
 def _render_base_path(

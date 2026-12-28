@@ -38,11 +38,6 @@ class StructureWorkprint:
     moments: tuple[StructureMoment, ...]
     pages: tuple[ContactSheetPage, ...] = ()
 
-    @property
-    def representative_ids(self) -> tuple[str, ...]:
-        """Return the visual proxies without pretending they are the selected cut."""
-        return tuple(moment.representative.asset_id for moment in self.moments)
-
 
 def build_structure_workprint(
     prepared: PreparedEditorialSource,

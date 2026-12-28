@@ -54,7 +54,7 @@ the selection checks. If refinement fails, the app keeps the rules draft and rep
 | Text-reader refinement | No | No | Yes |
 | Maximum resolution | 1080p | 4K when the renderer supports it | 4K when the renderer supports it |
 | Generated music | Optional | Optional | Optional |
-| Walls and mosaics of pictures | Yes | Yes | Yes |
+| Groups of pictures | Yes | Yes | Yes |
 
 Hardware video encoding speeds up rendering and does not select the GPU tier.
 [Encoding](../run/hardware.md), [remote rendering](../better/gpu-render.md) and
@@ -65,7 +65,7 @@ does not turn on Full selection by itself.
 ## What each effect needs {#effects-by-machine}
 
 Effects are the drawn parts of a film: today,
-[walls and mosaics](../make/photos-and-live-photos.md#walls-and-mosaics) and
+[groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures) and
 [joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures).
 They are off until you turn them on with `effects.enabled: true`.
 Some are light enough for a processor, others would need a graphics chip. The tier decides
@@ -78,7 +78,7 @@ which ones a film may use:
 
 | Effect | Small NAS, processor only | Mac or PC with a graphics chip | Render worker |
 |---|---|---|---|
-| Walls and mosaics | Yes | Yes | Not yet |
+| Groups of pictures, every kind | Yes | Yes | Not yet |
 | Joins made of the two pictures | Yes | Yes | Not yet |
 
 This is the processor time for one second of film, in seconds, for a group drawn once. The film
@@ -93,7 +93,7 @@ it costs double.
 | Memory for a photo | 720 MB | 910 MB | 1.3 GB | 2.3 GB |
 | Memory for a wall or a mosaic | up to 950 MB | up to 1.2 GB | up to 2.7 GB | up to 4 GB |
 
-Basic makes films up to 1080p, so a plain NAS never draws one at 4K.
+The other kinds of groups are not in this table yet. Basic makes films up to 1080p, so a plain NAS never draws one at 4K.
 
 A film only gets groups when there is memory to draw them beside the rest of the app: about 2.6 GB in
 all at 1080p, and 5.3 GB at 4K. With less, its photos play on their own.

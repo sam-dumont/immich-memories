@@ -84,7 +84,7 @@ async def test_one_endpoint_switches_modes_by_request_kind(provider, override):
         )
         return httpx.Response(200, request=httpx.Request("POST", url), json=reply)
 
-    shapes = [title_shape(trip=True), episode_reading_shape(1, lean=False), title_shape(trip=False)]
+    shapes = [title_shape(trip=True), episode_reading_shape(1), title_shape(trip=False)]
     # WHY: capture the external provider payloads without replacing mode selection or parsing.
     with patch("httpx.AsyncClient.post", side_effect=server):
         for shape in shapes:
@@ -127,7 +127,7 @@ async def test_cached_answers_stay_with_their_request_mode():
     store = annotation_store()
     shapes = [
         title_shape(trip=False),
-        episode_reading_shape(1, lean=False),
+        episode_reading_shape(1),
         title_shape(trip=False),
     ]
     # WHY: the HTTP server is external; the real scratch-store judgment cache handles reuse.

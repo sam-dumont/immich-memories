@@ -148,7 +148,7 @@ def _asset_payload(picture: Picture, owner: str = "fake-user") -> dict[str, Any]
         "originalPath": f"/fake-library/{picture.filename}",
         "originalFileName": picture.filename,
         "originalMimeType": "video/mp4" if is_video else "image/jpeg",
-        "thumbhash": None,
+        "thumbhash": picture.thumbhash,
         "fileCreatedAt": picture.taken_at,
         "fileModifiedAt": picture.taken_at,
         "localDateTime": _local_stamp(picture),

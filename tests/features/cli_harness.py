@@ -309,6 +309,8 @@ class OutboundTrap:
                 connection.settimeout(2)
                 try:
                     line = connection.recv(4096).split(b"\r\n", 1)[0]
+                    if not line:  # opened and dropped again, by a download that was given up
+                        continue
                     self.requests.append(line.decode("latin-1"))
                     connection.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
                 except OSError:

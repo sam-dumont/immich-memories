@@ -33,7 +33,12 @@ class FilmPreparation:
         self._prepared, self._on_stage = prepared, on_stage
         self._round = 0
         readings = self._evidence.readings
-        nas = replace(readings, config=nas_draft_config(readings.config), include_captions=False)
+        nas = replace(
+            readings,
+            config=nas_draft_config(readings.config),
+            include_captions=False,
+            include_clip_frames=False,
+        )
         return replace(self._evidence, readings=nas, inspect_clips=False)(prepared, on_stage, reach)
 
     def refine(self, source: StructurePlanningInput, carriers) -> StructurePlanningInput:
@@ -74,7 +79,12 @@ class FilmPreparation:
                 ),
             ),
             clip_frames=_merged(source.clip_frames, load_clip_frames(store, companions)),
-            motion_residuals=_merged(source.motion_residuals, read_motion_residuals(store, assets)),
+            # This round measured its videos. A Live Photo's clip is measured after it was
+            # chosen, so a number the store holds already is from another film.
+            motion_residuals=_merged(
+                source.motion_residuals,
+                read_motion_residuals(store, [asset for asset in assets if asset.is_video]),
+            ),
         )
 
 

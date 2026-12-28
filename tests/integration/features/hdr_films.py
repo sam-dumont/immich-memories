@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from contextlib import contextmanager
 from itertools import pairwise
 from pathlib import Path
@@ -49,6 +49,11 @@ KIND[LEAD] = (5, False)
 # A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
 # HLG film only the blue ones have one: fewer in the cut than it has videos.
 HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KIND.items()}
+# One picture an upright carousel shows, one a wide one does, and one that lands beside a wide large
+# photo; no shot of the cut has them.
+HLG_KIND["forest-0706-tervuren-02"] = (2, True)
+HLG_KIND["cast-0707-pat-with-a-grandchild-on-his"] = (2, True)
+HLG_KIND["home-0707-park-4"] = (2, True)
 
 Colour = tuple[int, int, int]
 _SMALL = 96
@@ -99,13 +104,32 @@ def flat_hlg_video(path: Path, left: int, right: int) -> None:
     _record(path, f"{source},trim=end_frame=1,{grey},loop=-1:1,trim=duration=20")
 
 
-def _record(path: Path, source: str) -> None:
-    marks = "colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc:log-level=error"
+def flat_pq_video(path: Path, patches: tuple[Colour, Colour, Colour, Colour]) -> None:
+    """Twenty seconds of HDR10 that are four colours, in codes of 1024: two above, two below."""
+
+    def plane(channel: int) -> str:
+        above, below = (
+            f"if(lt(X,W/2),{left[channel]},{right[channel]})"
+            for left, right in (patches[:2], patches[2:])
+        )
+        return f"'if(lt(Y,H/2),{above},{below})'"
+
+    source = "color=black:size=1280x720:rate=30:duration=20,format=yuv420p10le,trim=end_frame=1"
+    source += f",geq=lum={plane(0)}:cb={plane(1)}:cr={plane(2)},loop=-1:1,trim=duration=20"
+    _record(path, source, PQ)
+
+
+def _record(path: Path, source: str, transfer: str = HLG) -> None:
+    marks = f"colorprim=bt2020:transfer={transfer}:colormatrix=bt2020nc:log-level=error"
+    if transfer == PQ:
+        # What makes PQ HDR10: a P3 mastering screen of 1000 nits, and the brightest pixel.
+        marks += ":hdr10=1:max-cll=1000,400:master-display="
+        marks += "G(13250,34500)B(7500,3000)R(34000,16000)WP(15635,16450)L(10000000,1)"
     # A film looks at many frames of its videos: with a key frame twice a second each is near.
     marks += ":keyint=15"
     command = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", source]
     command += ["-f", "lavfi", "-i", "sine=frequency=300:duration=20", "-vf"]
-    command += ["setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc"]
+    command += [f"setparams=color_primaries=bt2020:color_trc={transfer}:colorspace=bt2020nc"]
     command += ["-pix_fmt", "yuv420p10le", "-c:v", "libx265", "-preset", "ultrafast"]
     command += ["-x265-params", marks, "-tag:v", "hvc1", "-c:a", "aac", "-shortest", str(path)]
     subprocess.run(command, check=True, capture_output=True)
@@ -265,14 +289,28 @@ def ground_of(frame: np.ndarray) -> np.ndarray:
     return often[int(np.argmax(seen_in))]
 
 
-def ground_and_shadow(film: Path, second: float, transfer: str) -> tuple[float, float]:
-    """The lightness of what a group stands on, and what the shadows on it leave of that light
-    where they are deep: a few steps from a picture, out of reach of its soft edge.
+def _ground_between(frame: np.ndarray, pictures: Collection[Colour]) -> np.ndarray:
+    """The colour most of a frame has that shows none of these pictures.
+
+    `ground_of` doesn't know the pictures: three of one colour lie in more rows and columns than
+    the ground between them.
+    """
+    rows = frame.reshape(-1, 3)
+    shown = np.any([np.abs(rows - np.array(one)).max(axis=-1) <= 8 for one in pictures], axis=0)
+    colours, counts = np.unique(rows[~shown], axis=0, return_counts=True)
+    return colours[int(counts.argmax())]
+
+
+def ground_and_shadow(
+    film: Path, second: float, transfer: str, pictures: Collection[Colour]
+) -> tuple[float, float]:
+    """The lightness of what a group of `pictures` stands on, and what the shadows on it leave of
+    that light where they are deep: a few steps from a picture, out of reach of its soft edge.
 
     It looks at the whole frame: in a small one a shadow is as narrow as the edge beside it.
     """
     frame = frames_of(film, second, 0.2, size=_WHOLE)[0]
-    ground = ground_of(frame[::8, ::8])
+    ground = _ground_between(frame[::8, ::8], pictures)
     # A shadow has the colour of the ground, with less light; the edge of a picture hasn't.
     shaded = np.abs(frame - ground)[..., 1:].max(axis=-1) <= 24
     shaded &= frame[..., 0] <= ground[0] + 3

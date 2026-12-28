@@ -57,7 +57,6 @@ def reading(group: str, assets: tuple[str, ...], *, evidence: str = "v1") -> Ban
         full_asset_ids=assets,
         what_happened=f"what happened in {group}",
         representatives=(EpisodeRepresentative(asset_id=assets[0], reason="it carries the day"),),
-        cull_decisions=(),
     )
 
 
@@ -326,7 +325,6 @@ class OneEpisodeRefuses:
             {
                 "what_happened": "Something happened.",
                 "representatives": [] if refused else [{"picture": 1, "reason": "the day"}],
-                "cull": [],
             }
         )
 

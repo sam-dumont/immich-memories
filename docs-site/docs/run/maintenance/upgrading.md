@@ -95,6 +95,24 @@ nightlies upgrade by themselves. To upgrade with such a build anyway:
 immich-memories store migrate
 ```
 
+### Trip maps have a new look
+
+With `network.map_tiles` on, trip maps are drawn like a printed map instead of a bare satellite picture.
+The flights, their length and the places on them stay the same. For the new look the app asks two more
+hosts for
+[heights and land cover](../../reference/output-rendering.md#the-map-fly-over): `s3.amazonaws.com` and
+`esa-worldcover.s3.eu-central-1.amazonaws.com`. If your network only lets listed hosts through, add them;
+without them the maps are still drawn, only plainer. If you had `map_tiles` on before the upgrade, this starts
+with your next trip film: turn it off if you don't want the two hosts asked. With `map_tiles` off nothing
+changes and nothing is asked.
+
+On a machine without a graphics card a flight now takes about
+[twice the processor time](../../better/measured.md#trip-maps-without-a-graphics-card) it did: 54 to 61
+seconds a map instead of 28 to 31, on one laptop we measured.
+
+With `title_screens.animated_background: false`, which `preset: fast` sets too, nothing changes: a map stays
+three still satellite views, and the two new hosts aren't asked.
+
 ### With effects, shots cut straight and a few joins are drawn
 
 With effects on, a film whose transition nobody chose now cuts straight from
@@ -110,8 +128,8 @@ having typed it. Delete it to get the straight cuts and the new joins.
 
 ### With effects, films can show groups of pictures
 
-Upright films can have walls and mosaics: many pictures on one screen, around a photo of the cut
-([Walls and mosaics](../../make/photos-and-live-photos.md#walls-and-mosaics)). With them, a film can run
+Upright and landscape films can have groups: many pictures on one screen or one after another, around a photo of the cut
+([Groups of pictures](../../make/photos-and-live-photos.md#groups-of-pictures)). With them, a film can run
 up to 8 % longer. A cut made before the upgrade renders as it did.
 
 ### Titles and cards go through the pictures, not through white
@@ -134,6 +152,17 @@ old level, pass `--music-volume 0.5` or set the slider to 50%.
 A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
 without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
 Immich to keep its sound.
+
+### Photos fill the screen around their faces
+
+With effects on and no look chosen, a photo of another shape than the film now fills the screen,
+cut around the people in it. One that would lose somebody is shown as large as they allow,
+over a light, soft background of its own colours. A cut made before the upgrade renders as it did.
+
+A look you wrote yourself keeps its meaning. If your config file says `scale_mode: blur`, every
+photo stays whole over its blurred copy, and the log says so. Versions before 1.0 wrote that line
+too: delete it to let photos fill the screen. To choose the new look for every film, with or without
+effects, set `scale_mode: faces`; the render panel and `--scale-mode faces` choose it for one film.
 
 ## From 1.1 to 1.2.0
 

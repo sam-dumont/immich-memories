@@ -309,7 +309,7 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
         _start, duration = certified_live_window(clip, video_path, extraction.output_dir)
         segment_path = video_path
     else:
-        head = _footage_before(params, start_time)
+        head = _footage_before(params, clip, start_time)
         segment_path = extract_clip(
             video_path,
             start_time=start_time - head,
@@ -341,12 +341,15 @@ def _extracted_segment(extraction: _Extraction, clip, video_path: Path, progress
     return _segment_clip(extraction, clip, segment_path, duration)
 
 
-def _footage_before(params: GenerationParams, start_time: float) -> float:
+def _footage_before(params: GenerationParams, clip, start_time: float) -> float:
     """Seconds of source a segment holds before its window: with effects on, what a drawn join
     shows of a shot before its cut, so a video already moves when it comes in."""
     from immich_memories.processing.join_spares import LONGEST_LEAD_SECONDS
 
-    return min(start_time, LONGEST_LEAD_SECONDS) if params.config.effects.enabled else 0.0
+    if not params.config.effects.enabled:
+        return 0.0
+    asked = params.clip_spares.get(clip.asset.id, (0.0, 0.0))[0]
+    return min(start_time, max(LONGEST_LEAD_SECONDS, asked))
 
 
 def _footage_past(params: GenerationParams, clip, end_time: float) -> float:
@@ -357,7 +360,8 @@ def _footage_past(params: GenerationParams, clip, end_time: float) -> float:
 
     reach = VIDEO_REACH_SECONDS
     if params.config.effects.enabled:
-        reach += LONGEST_TAIL_SECONDS
+        asked = params.clip_spares.get(clip.asset.id, (0.0, 0.0))[1]
+        reach += max(LONGEST_TAIL_SECONDS, asked)
     if not clip.duration_seconds:
         return reach
     return min(reach, max(0.0, clip.duration_seconds - end_time))
@@ -371,7 +375,7 @@ def _tail_reach(extraction: _Extraction, clip, segment_path: Path, duration: flo
     # The source past the window is what the cut asked for; frames a copy carries
     # beyond its request, to finish its last packets, are not footage to reach into.
     start, end = segment_window(extraction.params, clip)
-    played = _footage_before(extraction.params, start) + duration
+    played = _footage_before(extraction.params, clip, start) + duration
     past = _footage_past(extraction.params, clip, end)
     return min(past, max(0.0, (actual or played) - played))
 
@@ -390,7 +394,7 @@ def _segment_clip(extraction: _Extraction, clip, segment_path: Path, duration: f
     directive = extraction.directives.get(clip.asset.id)
     head = 0.0
     if clip.editorial_live_manifest is None:
-        head = _footage_before(params, segment_window(params, clip)[0])
+        head = _footage_before(params, clip, segment_window(params, clip)[0])
     return AssemblyClip(
         path=segment_path,
         duration=duration,

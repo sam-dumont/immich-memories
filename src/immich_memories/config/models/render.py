@@ -39,7 +39,7 @@ _LEGACY_SCALE_MODES = {"smart_crop": "blur", "fill": "fit"}
 # The looks a film can take where a picture's shape differs from the canvas
 # (`photos.photo_looks`). `crop` and `auto` are new names on purpose: `fill` and
 # `smart_crop` above already mean something else to the configs that carry them.
-ScaleMode = Literal["blur", "fit", "crop", "auto"]
+ScaleMode = Literal["blur", "fit", "faces", "crop", "auto"]
 
 # How the film joins its shots (`processing.join_policy`). `none` always rendered
 # exactly as `cut`; it keeps loading, with a warning, until the next major release.
@@ -91,7 +91,7 @@ def normalize_transition(value: str) -> str:
 
 
 def video_fill(look: str) -> str:
-    """The fill a video takes under a look: videos have no crop, so `crop` and `auto` keep the blur."""
+    """The fill a video takes under a look: videos have no crop, so a photo's crop keeps the blur."""
     return "fit" if look == "fit" else "blur"
 
 
@@ -102,8 +102,10 @@ class DefaultsConfig(BaseModel):
         default="blur",
         description=(
             "How a picture of another shape meets the canvas: 'blur' background, 'fit' "
-            "(black bars), 'crop' (a photo fills the frame, cut around its faces) or 'auto' "
-            "(crop a photo with faces, blur the rest). Videos keep the blur under crop and auto"
+            "(black bars), 'faces' (a photo fills the screen around the people in it, with light "
+            "bands where that would lose somebody), 'crop' (a photo fills the frame, cut around its faces) or 'auto' "
+            "(crop a photo with faces, blur the rest). Videos keep the blur under faces, crop and auto. "
+            "With nothing chosen, a film with effects takes faces and any other blur"
         ),
     )
     transition: TransitionMode = Field(

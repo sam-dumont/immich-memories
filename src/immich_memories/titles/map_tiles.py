@@ -15,6 +15,7 @@ from PIL import Image
 from staticmap import StaticMap
 from staticmap.staticmap import _lat_to_y, _lon_to_x
 
+from immich_memories.config.models.network import MAP_TILE_HOST
 from immich_memories.processing.memory_budget import memory_budget
 
 _OPAQUE_MODES = frozenset({"RGB", "L", "CMYK", "YCbCr"})
@@ -207,6 +208,13 @@ def _pixel_bytes(image: Image.Image) -> int:
 
 
 tile_cache = TileCache()
+
+
+SATELLITE_URL = (
+    f"https://{MAP_TILE_HOST}/ArcGIS/rest/services/World_Imagery/MapServer/tile/{{z}}/{{y}}/{{x}}"
+)
+# Whose pictures they are, as their terms ask for it on every map made of them.
+PICTURE_CREDIT = "Esri, Maxar, Earthstar Geographics"
 
 
 class CachedStaticMap(StaticMap):

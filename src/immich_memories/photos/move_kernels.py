@@ -138,7 +138,13 @@ class GpuFrameCutter:
         self._big = ti.ndarray(dtype=self._depth, shape=big.shape)
         self._big.from_numpy(np.ascontiguousarray(big))
         self._frame = ti.ndarray(dtype=self._depth, shape=(vp_h, vp_w, 3))
+        backdrop = layers.backdrop
+        if backdrop is not None:
+            # At the canvas's own size the kernel reads each pixel as it is.
+            bg_w, bg_h = vp_w, vp_h
         self._reduced = ti.ndarray(dtype=ti.f32, shape=(bg_h, bg_w, 3))
+        if backdrop is not None:
+            self._reduced.from_numpy(np.ascontiguousarray(backdrop, dtype=np.float32))
         self._window = ti.ndarray(dtype=ti.i32, shape=(4,))
         self._window.from_numpy(np.asarray(layers.window, dtype=np.int32))
         self._blur = None
@@ -151,7 +157,8 @@ class GpuFrameCutter:
         if view.fills_viewport(self._layers):
             mode = _FULL
         else:
-            mode = _FILLED if self._blur is not None and view.blur is not None else _BANDED
+            blurred = self._blur is not None and view.blur is not None
+            mode = _FILLED if blurred or self._layers.backdrop is not None else _BANDED
         sharp = view.sharp
         if mode == _FILLED and view.blur is not None:
             fill = view.blur

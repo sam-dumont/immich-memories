@@ -9,6 +9,12 @@ import pytest
 
 from immich_memories.api.models import Asset, AssetType, ExifInfo
 from immich_memories.config import Config
+from immich_memories.config.models.network import (
+    GROUND_HEIGHTS_HOST,
+    GROUND_LAND_HOST,
+    MAP_TILE_HOST,
+    NetworkConfig,
+)
 
 
 def _config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, body: str = "") -> Config:
@@ -159,7 +165,7 @@ class TestPreflightNamesTheHosts:
         )
         messages = [check.message for check in outside_call_checks(config)]
 
-        assert len(messages) == 2
+        assert len(messages) == 3
         # Exact rows, not substring probes: a bare host substring cannot stand in
         # for a URL check (CodeQL py/incomplete-url-substring-sanitization).
         assert (
@@ -168,7 +174,7 @@ class TestPreflightNamesTheHosts:
         ) in messages
         assert (
             "server.arcgisonline.com will be contacted for the trip fly-over, "
-            "the static map and location cards"
+            "the static map and the moves between places"
         ) in messages
 
     def test_a_self_hosted_geocoder_is_the_host_named(
@@ -205,17 +211,17 @@ class TestTitleFontsComeFromTheWheel:
         assert path.exists()
         assert path.parent.parent.name == "bundled_fonts"
 
-    def test_the_map_renderer_finds_the_bundled_montserrat(
+    def test_the_maps_find_their_bundled_font(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Loaded first: the module makes its tile client, which contacts nobody by itself.
-        from immich_memories.titles.map_renderer import _get_font
+        from immich_memories.titles.map_animation import _map_font
 
         # WHY: same transport, same reason: the map's labels used to download it.
         monkeypatch.setattr("httpx.Client", _refuse)
         monkeypatch.setenv("HOME", str(tmp_path))
 
-        font = _get_font(24, bold=True)
+        font = _map_font(24)
 
         assert Path(getattr(font, "path", "")).parent.parent.name == "bundled_fonts"
 
@@ -270,35 +276,40 @@ class TestMapTilesAreOptIn:
         assert settings.trip_locations == [(41.89, 12.49)]
         assert settings.title_override is None
 
-    def test_a_location_card_asks_for_no_map_when_tiles_are_off(self) -> None:
-        from immich_memories.processing.title_divider_planner import TitleDividerPlanner
-
-        asked: list[tuple[float | None, float | None]] = []
-
-        class _Generator:
-            def generate_location_card_screen(self, name, lat=None, lon=None):
-                asked.append((lat, lon))
-                return type("Screen", (), {"path": Path("card.mp4")})()
-
-        planner = TitleDividerPlanner(
-            _Generator(),  # type: ignore[arg-type]
-            self._title_settings(map_tiles=False),
-        )
-        planner.make_location_card_clip("Rome", {}, lat=41.89, lon=12.49)
-
-        assert asked == [(None, None)]
-
     def test_the_fly_over_degrades_instead_of_raising_when_tiles_refuse(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # WHY: server.arcgisonline.com is the outside host; this stands in for a
         # box that cannot reach it, which used to take the whole render down.
-        monkeypatch.setattr("immich_memories.titles.map_animation.CachedStaticMap.render", _offline)
-        from immich_memories.titles.map_animation import _render_satellite
+        monkeypatch.setattr("immich_memories.titles.map_view.CachedStaticMap.render", _offline)
+        from immich_memories.titles.map_view import seen_from_above
 
-        frame = _render_satellite(41.89, 12.49, 9.0, 64, 48)
+        frame = seen_from_above(41.89, 12.49, 9.0, 64, 48)
 
         assert frame.size == (64, 48)
+
+
+class TestTheGroundOfAMapNamesItsHosts:
+    """Whoever switches the map tiles on can read, in every place, which hosts that means."""
+
+    HOSTS = (MAP_TILE_HOST, GROUND_HEIGHTS_HOST, GROUND_LAND_HOST)
+
+    @pytest.mark.parametrize(
+        "page",
+        [
+            "docs-site/docs/reference/output-rendering.md",
+            "docs-site/docs/run/reference/privacy-egress.md",
+            "examples/config.example.yaml",
+            "deploy/terraform/variables.tf",
+        ],
+    )
+    def test_every_page_names_every_host(self, page: str) -> None:
+        text = (Path(__file__).parents[1] / page).read_text(encoding="utf-8")
+        assert [host for host in self.HOSTS if host not in text] == []
+
+    def test_the_setting_names_every_host(self) -> None:
+        said = NetworkConfig.model_fields["map_tiles"].description or ""
+        assert [host for host in self.HOSTS if host not in said] == []
 
 
 class TestFontFallbacksWithoutTheCdn:
@@ -334,15 +345,3 @@ class TestFontFallbacksWithoutTheCdn:
 
         assert found is not None
         assert found.parent.parent.name == "bundled_fonts"
-
-    def test_the_static_map_greys_out_when_the_tiles_refuse(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        # WHY: server.arcgisonline.com again, through the shared tile client.
-        monkeypatch.setattr("immich_memories.titles.map_renderer.CachedStaticMap.render", _offline)
-        from immich_memories.titles.map_renderer import _render_base_map
-
-        image, sm = _render_base_map([(41.89, 12.49)], 64, 48)
-
-        assert image.size == (64, 48)
-        assert sm is None

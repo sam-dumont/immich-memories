@@ -26,6 +26,7 @@ from immich_memories.processing.hdr_utilities import (
     get_clip_hdr_types,
     get_colorspace_filter,
 )
+from immich_memories.processing.join_places import with_places
 from immich_memories.processing.join_policy import (
     CUT,
     DIP,
@@ -38,7 +39,7 @@ from immich_memories.processing.join_policy import (
 from immich_memories.processing.join_spares import with_spare_pictures
 from immich_memories.processing.probe_cache import ProbeCache
 from immich_memories.processing.streaming_assembler import streaming_assemble_full
-from immich_memories.processing.streaming_frame_decoder import ClipGaveNoFrames
+from immich_memories.processing.streaming_frame_decoder import ClipGaveNoFrames, source_properties
 
 logger = logging.getLogger(__name__)
 
@@ -260,6 +261,13 @@ class AssemblyEngine:
                     continue
                 clips, transitions = self._without_dead_clip(clips, transitions, dead)
 
+    def _aspect_of(self, clip: AssemblyClip) -> float | None:
+        size, _ = source_properties(clip.path, self.prober.probe_cache)
+        if size is None:
+            return None
+        width, height = size[::-1] if clip.rotation_override in {90, 270} else size
+        return width / height
+
     def _report_units_not_shown(self, clips: list[AssemblyClip]) -> None:
         units = self.settings.unit_lengths
         # One that gave no frame already said so.
@@ -369,6 +377,7 @@ class AssemblyEngine:
             int(fade_duration * ctx.target_fps),
             self.settings.still_lengths,
         )
+        clips = with_places(clips, target_w / target_h, ctx.target_fps, self._aspect_of)
         self._report_units_not_shown(clips)
         from immich_memories.audio.mixer import music_mute_windows
 

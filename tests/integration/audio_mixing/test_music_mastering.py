@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from immich_memories.audio.mastering import master_music_track
+from immich_memories.audio.song_loop import write_wav
 
 pytestmark = pytest.mark.integration
 
@@ -93,6 +94,25 @@ def test_mastering_respects_the_ceiling(dull_track, tmp_path):
     out = master_music_track(dull_track, tmp_path / "mastered.wav")
 
     assert np.abs(_samples(out)).max() <= 10 ** (-1.0 / 20) + 0.02
+
+
+def test_mastering_keeps_every_sound_at_its_time(tmp_path):
+    """The beats a film is cut on are the song's: 35 ms late is a frame off every one of them."""
+    ticks = np.arange(0.5, 5.6, 0.5)
+    song = np.zeros(6 * SR)
+    for tick in ticks:
+        song[round(tick * SR)] = 0.5
+    path = tmp_path / "ticks.wav"
+    write_wav(np.repeat(song[:, None], 2, axis=1), path)
+
+    out = _samples(master_music_track(path, tmp_path / "mastered.wav"))
+
+    heard = [
+        (np.abs(out[at : at + SR // 2]).argmax() + at) / SR
+        for at in range(SR // 4, len(out) - SR // 2, SR // 2)
+    ]
+    assert np.abs(np.array(heard[: len(ticks)]) - ticks).max() < 0.001
+    assert len(out) >= len(song)
 
 
 def test_mastering_keeps_the_sample_rate(dull_track, tmp_path):

@@ -61,6 +61,7 @@ if TYPE_CHECKING:
     from immich_memories.tracking import RunTracker
     from immich_memories.tracking.models import RunMetadata
 
+from immich_memories.generate_heads import FilmHeads  # noqa: E402
 from immich_memories.generate_progress import (  # noqa: E402
     OperationalProgress,
     PipelineProgress,
@@ -126,6 +127,8 @@ class GenerationParams:
 
     # Clip overrides from review step
     clip_segments: dict[str, tuple[float, float]] = field(default_factory=dict)
+    # Seconds a drawn join shows of a video before its segment and after it, where it is long.
+    clip_spares: dict[str, tuple[float, float]] = field(default_factory=dict)
     clip_rotations: dict[str, int | None] = field(default_factory=dict)
     editorial_selections: tuple[EditorialSelection, ...] = ()
     # Neighbouring shots of the canvas's other shape that share one slot (#2468):
@@ -172,6 +175,9 @@ class GenerationParams:
     chosen_by_automation: bool = False
     # The render's wait for an Immich that goes away, shared by its clients and threads.
     outage_watch: OutageWatch | None = None
+
+    # The heads Immich has no face for, looked for once per film and shared by its redraws.
+    heads: FilmHeads = field(default_factory=FilmHeads, repr=False, compare=False)
 
     # Progress callback: (phase, progress_fraction, status_message)
     progress_callback: Callable[[str, float, str], None] | None = None

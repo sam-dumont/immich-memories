@@ -44,7 +44,7 @@ def _drawn(kind: str, depth: type = np.uint8, seed: int = 3):
     scene = (wall if kind == WALL else mosaic)(CANVAS, rows, MOMENTS[kind], look, photo)
     return (
         scene,
-        GroupPainter(CANVAS, pictures, blurred_canvas(pictures[0], CANVAS)),
+        GroupPainter(CANVAS, pictures, [blurred_canvas(pictures[0], CANVAS)]),
         colours,
     )
 
@@ -113,5 +113,5 @@ def test_a_picture_with_detail_does_not_shimmer_when_small():
     lines[::2] = 200
     pose = Pose(0, 180.3, 320.4, 120, 160, 7, 1, Crop())
     background = np.full((640, 360, 3), 90, np.uint8)
-    frame = GroupPainter(CANVAS, [lines], background).frame(Moment((pose,)))
+    frame = GroupPainter(CANVAS, [lines], [background]).frame(Moment((pose,)))
     assert frame[290:350, 150:210].std() < 12

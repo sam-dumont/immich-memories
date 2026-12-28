@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import logging
+import math
+from dataclasses import replace
+from datetime import datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
@@ -47,15 +50,13 @@ from immich_memories.processing.hdr_utilities import (
     how_to_get_zscale,
     quality_encoder_preset,
 )
-from immich_memories.processing.map_move_timing import MapMoveTiming
+from immich_memories.processing.map_move_timing import MapMoveTiming, StillMapTiming
 from immich_memories.progress_text import Stage, coded
 from immich_memories.titles.title_routing import PEOPLE_MEMORY_TYPES
 from immich_memories.titles.title_source import TitleSource
 from immich_memories.tracking.timed import timed
 
 if TYPE_CHECKING:
-    from datetime import datetime
-
     from immich_memories.api.film_label import FilmLabel
     from immich_memories.api.immich import SyncImmichClient
     from immich_memories.config.loader import Config
@@ -67,6 +68,9 @@ if TYPE_CHECKING:
     from immich_memories.tracking import RunTracker
 
 logger = logging.getLogger(__name__)
+
+# In the cache folder: the heights and the land cover under the maps.
+_GROUND_FOLDER = "map-ground"
 
 
 def film_date_of(params: GenerationParams) -> datetime:
@@ -338,6 +342,8 @@ def build_title_settings(
         trip_locations=trip_locations,
         trip_location_names=trip_location_names,
         trip_title_text=trip_title_text,
+        map_ground=config.cache.cache_path / _GROUND_FOLDER if config.network.map_tiles else None,
+        trip_still=_still_timing(params, trip_locations or [], trip_location_names, assembly_clips),
         home_lat=params.memory_preset_params.get("home_lat"),
         home_lon=params.memory_preset_params.get("home_lon"),
         home_radius_km=params.memory_preset_params.get("home_radius_km"),
@@ -458,6 +464,10 @@ def _trip_stops(
         [c for c in assembly_clips if home is None or not home.holds(c.latitude, c.longitude)],
         locale,
     )
+    if not _leaves_from_home(params) and any(names):
+        # The still map puts together what is too close on it, each at a place the trip was at.
+        named = [(pin, name) for pin, name in zip(pins, names, strict=True) if name]
+        return [pin for pin, _ in named], [name for _, name in named]
     address_of = None
     if config.network.geocoding and not params.privacy_mode:
         from immich_memories.analysis.places.geocoder import place_geocoder_for
@@ -469,6 +479,46 @@ def _trip_stops(
         # Nobody can name any stop: the intro still flies to the trip, just with no pins.
         return pins, [""] * len(pins)
     return [(stop.lat, stop.lon) for stop in stops], [stop.name for stop in stops]
+
+
+def _still_timing(
+    params: GenerationParams,
+    stops: list[tuple[float, float]],
+    names: list[str],
+    clips: list[AssemblyClip],
+) -> StillMapTiming | None:
+    """Which stops stand on a map that stands still, and how they come: in the rhythm of the trip,
+    as far as the film's own pictures say when it got to each."""
+    from immich_memories.generate_canvas import resolve_generation_canvas
+    from immich_memories.processing.join_policy import clip_facts
+    from immich_memories.titles.map_still import main_stops
+    from immich_memories.titles.trip_stops import stays
+
+    if not stops or _leaves_from_home(params):
+        return None
+    been = stays(
+        stops,
+        [
+            (*shot.place, shot.taken_at.timestamp())
+            for shot in map(clip_facts, clips)
+            if shot.place is not None and shot.taken_at is not None
+        ],
+    )
+    canvas = resolve_generation_canvas(params)
+    groups = {
+        group[0]: (min(been[stop].since for stop in group), min(group))
+        for group in main_stops(stops, names, been, (canvas.width, canvas.height))
+    }
+    shown = sorted(groups, key=lambda stop: groups[stop])
+    came = [groups[stop][0] for stop in shown]
+    timing = StillMapTiming.of(len(shown), came if all(map(math.isfinite, came)) else ())
+    return replace(timing, stops=tuple(shown))
+
+
+def _leaves_from_home(params: GenerationParams) -> bool:
+    """Whether the trip's opening is a flight, which starts at home."""
+    preset = params.memory_preset_params
+    return preset.get("home_lat") is not None and preset.get("home_lon") is not None
 
 
 def announce_title_source(

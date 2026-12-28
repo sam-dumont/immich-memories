@@ -320,6 +320,8 @@ class Picture:
     ocr: str = ""
     # A copy somebody sent rather than shot: no camera EXIF, a messaging app's file name and frame.
     forwarded: bool = False
+    # The blur Immich draws of it, as it sends it.
+    thumbhash: str | None = None
 
     @property
     def is_video(self) -> bool:

@@ -64,7 +64,7 @@ def looped(tmp_path_factory) -> tuple[np.ndarray, tuple[float, ...], float]:
     """The song looped to 220 s: its samples, its beats and their period."""
     folder = tmp_path_factory.mktemp("loop")
     track = _write(folder / "song.wav", _song())
-    looped = loop_track(track, 220.0, folder / "looped.wav")
+    looped = loop_track(track, 220.0, folder / "looped.wav").path
     beats, period = music_beats(looped)
     return _read(looped), beats, period
 
@@ -105,6 +105,20 @@ def test_the_beats_run_on_across_every_seam_and_sit_on_the_music(looped) -> None
         attacks[max(int(b * RATE / 512) - 3, 0) : int(b * RATE / 512) + 4].max() for b in beats[:-4]
     ]
     assert np.mean(np.array(heard) > 5 * np.median(attacks)) > 0.95
+
+
+def test_the_loop_carries_the_songs_own_beats_to_the_films_end(looped, tmp_path) -> None:
+    """The same beats as heard in the looped file, without listening to it again."""
+    _samples, heard, _period = looped
+    track = _write(tmp_path / "song.wav", _song())
+
+    song = loop_track(track, 220.0, tmp_path / "looped.wav")
+
+    assert song.period == pytest.approx(BEAT, rel=0.005)
+    assert np.abs(np.diff(song.beats) - BEAT).max() < 0.03
+    assert song.beats[-1] > 220 - 2 * BEAT and song.beats[-1] < 220
+    apart = [np.abs(np.array(song.beats) - beat).min() for beat in heard]
+    assert max(apart) < 0.02
 
 
 def test_a_song_without_a_beat_still_loops(tmp_path: Path) -> None:

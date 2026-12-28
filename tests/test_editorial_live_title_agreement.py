@@ -49,8 +49,9 @@ def title_path(tmp_path, monkeypatch):
     )
     monkeypatch.setattr("immich_memories.titles.TitleScreenGenerator", lambda **_kw: generator)
 
-    def build(certified, clips, mutate=None):
+    def build(certified, clips, mutate=None, still_lengths=None):
         settings.certified_content_intervals = certified
+        settings.still_lengths = still_lengths
         inserter = TitleInserter(settings, MagicMock())
         monkeypatch.setattr(
             inserter, "_resolve_assembly_params", lambda _clips: (320, 180, 30, "sdr")
@@ -138,6 +139,34 @@ def test_titles_borrow_the_same_seconds_from_certified_clips(title_path, tmp_pat
         generator.generate_ending_screen.call_args.kwargs["content_clip_path"]
         == tmp_path / "tail.mp4"
     )
+
+
+def test_a_join_into_the_last_photo_keeps_its_certificate(title_path, tmp_path):
+    """The photo is drawn again with the pictures under the join before its own time."""
+    from immich_memories.processing.drawn_joins import PUNCH, DrawnJoin
+
+    options = {
+        "seed": 7,
+        "side": 1,
+        "tilt": 3.0,
+        "faces": [],
+        "picture": 16 / 9,
+        "following": 16 / 9,
+    }
+    first = AssemblyClip(tmp_path / "a.mp4", 4.0, asset_id="a", is_photo=True)
+    first.drawn_join = DrawnJoin(PUNCH, "b", options)
+    last = AssemblyClip(tmp_path / "b.mp4", 4.0, asset_id="b", is_photo=True)
+    stills = MagicMock(side_effect=lambda clip: replace(clip, path=tmp_path / "longer.mp4"))
+
+    _, build, _ = title_path
+    inserter, clips, assemble, delivered = build(
+        {"a": (0.0, 4.0), "b": (0.0, 4.0)}, [first, last], still_lengths=stills
+    )
+    inserter.assemble_with_titles(clips, tmp_path / "out.mp4", assemble)
+
+    shown = next(clip for clip in delivered if clip.asset_id == "b")
+    assert shown.path == tmp_path / "longer.mp4"
+    assert shown.input_seek == pytest.approx(7 / 30)
 
 
 def test_single_certified_clip_survives_both_title_consumption_paths(title_path, tmp_path):

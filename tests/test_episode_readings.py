@@ -10,7 +10,6 @@ from tests.annotation_rows import annotation_store
 def test_episode_reading_round_trips_only_for_the_version_that_produced_it() -> None:
     from immich_memories.store.episode_readings import (
         BankedEpisodeReading,
-        EpisodeCullDecision,
         EpisodeReadingIdentity,
         EpisodeReadingStore,
         EpisodeRepresentative,
@@ -35,7 +34,6 @@ def test_episode_reading_round_trips_only_for_the_version_that_produced_it() -> 
                 reason="Shows the friend beside the cake.",
             ),
         ),
-        cull_decisions=(EpisodeCullDecision(asset_id="receipt", bucket="notes"),),
     )
     store = EpisodeReadingStore(annotation_store())
     store.remember((reading,))
@@ -125,7 +123,6 @@ def test_changed_episode_evidence_is_a_cache_miss() -> None:
         full_asset_ids=("asset-a",),
         what_happened="An ordinary walk.",
         representatives=(EpisodeRepresentative("asset-a", "Shows the walk."),),
-        cull_decisions=(),
     )
     store = EpisodeReadingStore(annotation_store())
     store.remember((reading,))
@@ -152,7 +149,6 @@ def test_a_reading_keeps_the_moments_it_said_are_worth_a_record() -> None:
         full_asset_ids=("wide", "steps"),
         what_happened="An afternoon at home.",
         representatives=(EpisodeRepresentative("wide", "Shows the room."),),
-        cull_decisions=(),
         notable_moments=(EpisodeRepresentative("steps", "walking unaided for the first time"),),
     )
     store = EpisodeReadingStore(annotation_store())

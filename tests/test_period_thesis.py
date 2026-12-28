@@ -36,7 +36,6 @@ def reading(group: str, members: list[str], what: str) -> BankedEpisodeReading:
         full_asset_ids=tuple(members),
         what_happened=what,
         representatives=(EpisodeRepresentative(members[0], "the moment"),),
-        cull_decisions=(),
     )
 
 

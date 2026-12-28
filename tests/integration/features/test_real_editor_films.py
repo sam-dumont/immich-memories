@@ -73,6 +73,9 @@ def home_with_effects(tmp_path: Path, held_immich: FakeImmichServer, outbound_tr
         "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
         # The title and the ending go through a blur of the pictures otherwise.
         "IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR": "white",
+        # Photos filling the screen would differ from the plain re-render in every shot.
+        # `test_photo_framing.py` checks that look.
+        "IMMICH_MEMORIES_DEFAULTS__SCALE_MODE": "blur",
     }
     return home_on(tmp_path / "home", held_immich, outbound_trap.env() | chosen)
 

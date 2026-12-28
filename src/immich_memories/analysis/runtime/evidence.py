@@ -53,6 +53,9 @@ class AnnotationReadings:
     people: Mapping[str, PersonPromptContext]
     subjects: tuple[str, ...] = ()
     include_captions: bool = True
+    # What sampling a video's frames said about it. A draft leaves it out: only a video some
+    # earlier film opened has it.
+    include_clip_frames: bool = True
 
     # One reader per prepared period: building it walks every candidate of the period, and a
     # film asks for it twice per round. It reads the store on each call, so it never goes stale.
@@ -79,6 +82,7 @@ class AnnotationReadings:
             pixel_producer_key=editorial.pixel_producer_key,
             people_context=self.people,
             subjects=self.subjects,
+            include_clip_frames=self.include_clip_frames,
         )
 
 

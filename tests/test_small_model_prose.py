@@ -23,13 +23,12 @@ def test_a_short_word_or_a_word_the_facts_never_capitalise_is_left_alone():
 
 
 def test_an_episode_is_asked_for_a_record_on_its_own_lines_whatever_else_is_in_the_request():
-    from immich_memories.analysis.reading.episode_prompt import _LEAN_PROMPT, _PROMPT
+    from immich_memories.analysis.reading.episode_prompt import _PROMPT
 
-    for prompt in (_PROMPT, _LEAN_PROMPT):
-        # since #2594 a request holds one episode, so nothing else is in it to judge against
-        assert prompt.startswith("Read one episode")
-        assert "that is the usual answer" in prompt
-        assert "most episodes have none" not in prompt
+    # since #2594 a request holds one episode, so nothing else is in it to judge against
+    assert _PROMPT.startswith("Read one episode")
+    assert "that is the usual answer" in _PROMPT
+    assert "most episodes have none" not in _PROMPT
 
 
 def test_an_account_names_the_period_s_distinctive_events_before_its_pattern():

@@ -88,16 +88,15 @@
 <!-- n6 -->
 <g id="node9" class="node">
 <title>n6</title>
-<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjI0OCIgaGVpZ2h0PSIyNDgiIHJ4PSI2MCIgZmlsbD0iIzY0NzQ4QiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYyLjAgNjIuMCkgc2NhbGUoNS41MDAwKSIgZmlsbD0iI0ZGRkZGRiIgY29sb3I9IiNGRkZGRkYiPjxwYXRoIGZpbGw9IiNGRkZGRkYiIGQ9Ik02IDJhMiAyIDAgMCAwLTIgMnYxNmEyIDIgMCAwIDAgMiAyaDEyYTIgMiAwIDAgMCAyLTJWOGwtNi02em0wIDJoN3Y1aDV2MTFINnptMiA4djJoOHYtMnptMCA0djJoNXYtMnoiLz48L2c+PC9zdmc+" width="36px" height="36px" preserveAspectRatio="xMinYMin meet" x="276.125" y="-532"/>
-<text text-anchor="start" x="245" y="-479.7" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14.00" fill="#e5e7eb">selection trace</text>
-<text text-anchor="start" x="233.38" y="-460.55" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.00" fill="#9ca3af">editorial_verdicts</text>
-<text text-anchor="start" x="246.88" y="-445.05" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.00" fill="#9ca3af">audience_holds</text>
+<image xlink:href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2IiB3aWR0aD0iMjU2IiBoZWlnaHQ9IjI1NiI+PHJlY3QgeD0iNCIgeT0iNCIgd2lkdGg9IjI0OCIgaGVpZ2h0PSIyNDgiIHJ4PSI2MCIgZmlsbD0iIzY0NzQ4QiIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDYyLjAgNjIuMCkgc2NhbGUoNS41MDAwKSIgZmlsbD0iI0ZGRkZGRiIgY29sb3I9IiNGRkZGRkYiPjxwYXRoIGZpbGw9IiNGRkZGRkYiIGQ9Ik02IDJhMiAyIDAgMCAwLTIgMnYxNmEyIDIgMCAwIDAgMiAyaDEyYTIgMiAwIDAgMCAyLTJWOGwtNi02em0wIDJoN3Y1aDV2MTFINnptMiA4djJoOHYtMnptMCA0djJoNXYtMnoiLz48L2c+PC9zdmc+" width="36px" height="36px" preserveAspectRatio="xMinYMin meet" x="265.125" y="-524.25"/>
+<text text-anchor="start" x="234" y="-471.95" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14.00" fill="#e5e7eb">selection trace</text>
+<text text-anchor="start" x="235.88" y="-452.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.00" fill="#9ca3af">audience_holds</text>
 </g>
 <!-- n3&#45;&gt;n6 -->
 <g id="edge9" class="edge">
 <title>n3&#45;&gt;n6</title>
-<path fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5,2" d="M187.39,-488C187.39,-488 220.14,-488 220.14,-488"/>
-<polygon fill="#6b7280" stroke="#6b7280" stroke-width="1.5" points="220.14,-490.8 228.14,-488 220.14,-485.2 220.14,-490.8"/>
+<path fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5,2" d="M187.24,-488C187.24,-488 220.86,-488 220.86,-488"/>
+<polygon fill="#6b7280" stroke="#6b7280" stroke-width="1.5" points="220.86,-490.8 228.86,-488 220.86,-485.2 220.86,-490.8"/>
 </g>
 <!-- n7 -->
 <g id="node10" class="node">
@@ -109,8 +108,8 @@
 <!-- n3&#45;&gt;n7 -->
 <g id="edge10" class="edge">
 <title>n3&#45;&gt;n7</title>
-<path fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,2" d="M187.19,-431C208.77,-431 225.56,-431 225.56,-431 225.56,-431 225.56,-389.63 225.56,-389.63"/>
-<polygon fill="#dc2626" stroke="#dc2626" stroke-width="2" points="228.36,-389.63 225.56,-381.63 222.76,-389.63 228.36,-389.63"/>
+<path fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,2" d="M187.41,-435C209.04,-435 225.88,-435 225.88,-435 225.88,-435 225.88,-389.69 225.88,-389.69"/>
+<polygon fill="#dc2626" stroke="#dc2626" stroke-width="2" points="228.68,-389.69 225.88,-381.69 223.08,-389.69 228.68,-389.69"/>
 </g>
 <!-- n8 -->
 <g id="node6" class="node">

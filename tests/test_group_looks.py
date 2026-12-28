@@ -21,14 +21,25 @@ def test_the_same_seed_gives_the_same_looks_and_another_one_others():
     assert len({str(_film(seed)) for seed in range(20)}) == 20
 
 
-def test_two_of_a_kind_never_lean_or_go_the_same_way_in_a_row():
+def test_two_of_a_kind_never_go_the_same_way_in_a_row():
     for seed in range(20):
         film = _film(seed)
         for kind in LEANS:
             own = [look for name, look in film if name == kind]
             assert all(a["way"] == -b["way"] for a, b in pairwise(own))
-            if LEANS[kind]:
-                assert all(a["tilt"] * b["tilt"] < 0 for a, b in pairwise(own))
+
+
+def test_two_effects_in_a_row_never_lean_the_same_way_whatever_their_kinds():
+    for seed in range(20):
+        film = _film(seed, "mosaic carousel mosaic wall carousel carousel mosaic")
+        for (_, a), (_, b) in pairwise(film):
+            assert "tilt" not in a or "tilt" not in b or a["tilt"] * b["tilt"] < 0
+
+
+def test_two_of_a_kind_lean_opposite_ways_across_effects_that_stand_straight():
+    for seed in range(20):
+        tilts = [look["tilt"] for _, look in _film(seed, "mosaic wall mosaic wall mosaic")[::2]]
+        assert all(a * b < 0 for a, b in pairwise(tilts))
 
 
 def test_no_lean_comes_twice_and_each_is_one_the_kind_may_have():
