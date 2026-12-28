@@ -39,9 +39,12 @@ from immich_memories.processing.hardware import (
     detect_hardware_acceleration,
 )
 from immich_memories.processing.hdr_utilities import (
+    check_zscale_available,
     detect_dominant_hdr_transfer,
+    detect_hdr_type,
     dominant_transfer,
     hdr_transfer_votes,
+    how_to_get_zscale,
     quality_encoder_preset,
 )
 from immich_memories.processing.map_move_timing import MapMoveTiming
@@ -231,6 +234,21 @@ def still_render_transfer(
     if without is not with_all or without is HdrTransfer.NONE:
         return None
     return without
+
+
+def warn_of_hdr_without_zscale(videos: list[AssemblyClip], probe_cache: ProbeCache) -> None:
+    """Say before anything is drawn that this film will stop, and what to install."""
+    if check_zscale_available():
+        return
+    hdr = sum(detect_hdr_type(video.path, probe_cache=probe_cache) is not None for video in videos)
+    if hdr:
+        logger.warning(
+            "This film has %d HDR %s, and FFmpeg can't convert HDR without the zscale filter: "
+            "it will stop when it is put together. %s",
+            hdr,
+            "video" if hdr == 1 else "videos",
+            how_to_get_zscale(),
+        )
 
 
 def _warn_about_tone_mapped_sources(
