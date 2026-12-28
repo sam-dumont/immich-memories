@@ -88,6 +88,16 @@ def test_the_gain_map_is_applied_in_linear_light_to_every_pixel(tmp_path, gain_m
     assert np.abs(written.astype(np.float64) - expected).max() <= 70
 
 
+def test_known_pixels_keep_their_light():
+    """Values from before Android's photos were given another formula, to the code or so that a
+    machine's rounding takes."""
+    pixels = np.array([[[255, 225, 128], [40, 200, 10]]], np.uint8)
+    lit = animator._gain_mapped_bgr16(pixels, np.array([[90, 255]], np.uint8), 5.956)
+
+    known = np.array([[[3578, 12482, 16578], [198, 37851, 1390]]])
+    assert np.abs(lit.astype(int) - known).max() <= 1
+
+
 def test_applying_a_gain_map_holds_no_full_size_float_copies(tmp_path, gain_mapped):
     width, height = 1200, 900
     path, _gain = gain_mapped(width, height)

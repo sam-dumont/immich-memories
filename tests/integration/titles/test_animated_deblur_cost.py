@@ -17,6 +17,7 @@ Run: make test-integration-titles
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 from pathlib import Path
@@ -99,7 +100,11 @@ def _config(
     """What the rendering service builds for a content-backed title screen."""
     from immich_memories.titles.content_background import SlowmoBackgroundReader
 
-    reader = SlowmoBackgroundReader(clip, width, height, FPS, title_duration=duration)
+    with pytest.MonkeyPatch.context() as patched:
+        # WHY: the reader times itself against this budget, and one that finds the machine busy
+        # plays at real speed. Two titles are only comparable when both move the same way.
+        patched.setattr("immich_memories.titles.motion_interpolation.BUDGET_SECONDS", math.inf)
+        reader = SlowmoBackgroundReader(clip, width, height, FPS, title_duration=duration)
     assert reader.is_active, "the slow-mo reader loaded no source frames"
     return KernelTitleConfig(
         width=width,

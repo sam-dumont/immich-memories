@@ -60,6 +60,21 @@ work in.
 1.3.0 can add effects to a film. They are off by default: set `effects.enabled: true` to try them.
 The effects sections below say what they change; until you turn them on, your films stay as they are.
 
+### HDR photos and videos look different in standard films
+
+The default film is SDR (`output.codec: h264`). In such a film, HDR photos from a phone were too dark
+in their light parts and too grey in their dark ones, and iPhone videos were too light. Photos now use
+the standard picture the phone saved with them, and videos follow the HDR standards, so a photo and a
+video of the same moment match. HDR10 videos get a little lighter. Films you already made stay as they
+are, and in films in HDR only Android photos change, as described next.
+
+### Android HDR photos look different in HDR films
+
+In a film with HDR output, Ultra HDR photos from an Android phone lost the light of their brightest
+parts: it was cut off at twice the light of white, and a Pixel's photos showed only their standard
+picture. Their colours were a little pale too. They now follow the file, so a lamp or the sun can be
+a lot brighter than before. iPhone photos don't change.
+
 ### The app backs up a SQLite store before it upgrades it
 
 The first time a new version opens a SQLite store from an older one, it copies the store into

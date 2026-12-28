@@ -50,7 +50,7 @@ detector of its own, and a still whose boxes can't be read moves toward its cent
 A photo move is encoded with the hardware encoder the app has verified (NVIDIA, VAAPI and the
 others), or as fast near-lossless x264 in software; the film's own encode does the real
 compression. In an HDR film, a still is rendered in the film's transfer. On Basic, a device with
-hardware H.264 but no hardware HEVC prepares photos as SDR H.264, tone-mapping HDR photos first.
+hardware H.264 but no hardware HEVC prepares photos as SDR H.264, from the standard picture inside an HDR photo.
 With hardware encoding off, preparation runs in software.
 
 Two or three neighbouring shots of the canvas's other shape (portrait on a landscape canvas,
@@ -273,7 +273,17 @@ clips. Everything else, Samsung included, takes the Apple path.
 
 ## HDR, end to end
 
-The default `output.codec: h264` produces SDR: HDR sources are tone-mapped for the final film.
+The default `output.codec: h264` produces SDR, and each HDR source gets there by its own standard's
+rule:
+
+- **An HDR photo** uses the standard picture your phone saved in the same file. No conversion.
+- **HLG video** (iPhones, their Dolby Vision included) follows ITU-R BT.2100 for a 100-nit screen.
+- **PQ video** (HDR10, HDR10+) is left alone up to about 100 nits, and the highlights roll off as in
+  ITU-R BT.2390.
+
+macOS shows the same files almost the same way on an ordinary screen, so a photo and a video of one
+moment match in the film. Dolby Vision without an HLG base has not been tested.
+
 To preserve HDR, choose `output.codec: h265` with `output.hdr_mode: auto` or `hdr`. The final
 encoding plan decides whether HDR video (HLG or PQ) stays HDR. An HDR photograph can be rebuilt
 from its gain map before that output conversion.
@@ -284,8 +294,11 @@ the headroom comes from two MakerNote tags read together, `0x0021` and `0x0030`.
 and never darkens a pixel. When the MakerNote does not parse it falls back to `exiftool` if
 installed; a photograph whose headroom cannot be read renders at the brightness of its base image.
 
-**Android Ultra HDR.** A JPEG with an MPF gain map and `hdrgm` XMP metadata, rebuilt with its
-per-channel gamma and offsets.
+**Android Ultra HDR.** A JPEG with an MPF gain map and `hdrgm` XMP metadata, rebuilt by the
+[format's formula](https://developer.android.com/media/platform/hdr-image-format): the gain multiplies
+linear light, with the range, gamma and offsets the file gives, for each colour when it has them.
+Display P3 and sRGB pictures both keep their colours. A file whose fields are invalid shows its
+standard picture.
 
 `pi-heif` (libheif, decode only) reads HEIC, because FFmpeg only reads a HEIC's thumbnail tiles. Title text
 over HDR is drawn at HLG graphics white, so a caption does not glare above the picture.

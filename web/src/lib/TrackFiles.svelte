@@ -27,11 +27,18 @@
   };
 
   const PAGE = 50;
+  // The most the server gives in one answer.
+  const MOST = 200;
   const WHILE_SCANNING_MS = 1000;
   const OTHERWISE_MS = 15_000;
 
   let status = $state<Status | null>(null);
   let found = $state<Tracks | null>(null);
+  // How many rows the person asked for: every refresh brings that many.
+  let wanted = PAGE;
+  // Whether the list must be asked again, and which request for it is the newest.
+  let stale = true;
+  let newest = 0;
   let year = $state('');
   let sport = $state('');
   let failed = $state(false);
@@ -60,7 +67,8 @@
     try {
       const before = status;
       status = await api<Status>('/tracks/status');
-      if (!found || !before || read(before) !== read(status) || (before.scanning && !status.scanning)) await list();
+      if (before && (read(before) !== read(status) || (before.scanning && !status.scanning))) stale = true;
+      if (stale) await list();
       failed = false;
     } catch {
       failed = true;
@@ -76,28 +84,42 @@
     return api<Tracks>(`/tracks?${query}`);
   };
 
-  // As many as are shown already, so a scan in the background never folds the list up.
+  // As many as are wanted, so a scan in the background never folds the list up. When two of
+  // these overlap, the one asked last counts, whichever answers first.
   async function list() {
-    const [forYear, forSport] = [year, sport];
-    const page = await pageOf(0, Math.min(Math.max(found?.tracks.length ?? 0, PAGE), 200));
-    if (forYear !== year || forSport !== sport) return;
-    // The last file of the chosen year or sport is gone: back to all of them.
-    const [yearGone, sportGone] = [year && !page.years.includes(Number(year)), sport && !page.sports.includes(sport)];
-    if (yearGone) year = '';
-    if (sportGone) sport = '';
-    if (yearGone || sportGone) await list();
-    else found = page;
+    const mine = ++newest;
+    stale = false;
+    try {
+      let page = await pageOf(0, Math.min(wanted, MOST));
+      // By row: a file that comes in between two answers moves the others down.
+      const rows = new Map(page.tracks.map((track) => [rowOf(track), track]));
+      while (mine === newest && page.next_offset && page.next_offset < wanted) {
+        page = await pageOf(page.next_offset, Math.min(wanted - page.next_offset, MOST));
+        for (const track of page.tracks) rows.set(rowOf(track), track);
+      }
+      if (mine !== newest) return;
+      // The last file of the chosen year or sport is gone: back to all of them.
+      const [yearGone, sportGone] = [year && !page.years.includes(Number(year)), sport && !page.sports.includes(sport)];
+      if (yearGone) year = '';
+      if (sportGone) sport = '';
+      if (yearGone || sportGone) await list();
+      else found = { ...page, tracks: [...rows.values()] };
+    } catch (error) {
+      if (mine !== newest) return;
+      stale = true;
+      throw error;
+    }
   }
 
   async function more() {
     if (!found?.next_offset) return;
-    const shown = found;
-    const page = await pageOf(shown.next_offset ?? 0, PAGE);
-    if (found === shown) found = { ...page, tracks: [...shown.tracks, ...page.tracks] };
+    wanted = found.next_offset + PAGE;
+    await list().catch(() => (failed = true));
   }
 
   async function choose() {
     found = found && { ...found, tracks: [] };
+    wanted = PAGE;
     await list().catch(() => (failed = true));
   }
 
@@ -160,7 +182,7 @@
   }
 
   async function reload() {
-    await list().catch(() => (failed = true));
+    stale = true;
     await load();
   }
 

@@ -318,7 +318,7 @@ class TestHdrConversionFilter:
         assert "color_trc=bt709" in context.colorspace_filter
         assert "zscale=t=linear" in conversion
         assert "tonemap=" in conversion
-        assert "zscale=t=bt709" in conversion
+        assert "zscale=t=iec61966-2-1" in conversion
 
     def test_standalone_sdr_context_probes_actual_hdr_before_multi_clip_assembly(self):
         """A plan without provenance must still discover HDR before building the graph."""

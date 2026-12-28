@@ -564,7 +564,7 @@ def test_single_hlg_clip_is_tone_mapped_for_h264_output(tmp_path: Path) -> None:
     filter_graph = command[command.index("-filter_complex") + 1]
     assert "zscale=t=linear" in filter_graph
     assert "tonemap=" in filter_graph
-    assert "zscale=t=bt709" in filter_graph
+    assert "zscale=t=iec61966-2-1" in filter_graph
 
 
 @pytest.mark.parametrize(

@@ -746,6 +746,7 @@
     "tests/test_frame_extraction.py": 1.0,
     "tests/test_frame_preview.py": 0.6,
     "tests/test_free_text_exclusion_chain.py": 0.0,
+    "tests/test_gain_map_standard_film.py": 0.7,
     "tests/test_generate.py": 5.5,
     "tests/test_generate_accounts.py": 2.8,
     "tests/test_generate_cli_docs.py": 0.2,
