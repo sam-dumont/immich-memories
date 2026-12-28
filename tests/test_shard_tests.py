@@ -85,6 +85,21 @@ def test_the_longest_files_go_to_the_least_loaded_shard(shard_tests):
     assert shards == [["a.py", "d.py"], ["b.py", "c.py"]]
 
 
+def test_a_shard_starts_its_longest_file_first(shard_tests):
+    durations = {"a.py": 1.0, "b.py": 30.0, "c.py": 5.0}
+
+    assert shard_tests.pick(list(durations), 1, 1, durations) == ["b.py", "c.py", "a.py"]
+
+
+def test_the_feature_job_starts_the_files_in_the_order_the_shard_gives():
+    # xdist would otherwise start the files with the most tests first, whatever they take.
+    makefile = (ROOT / "Makefile").read_text()
+    recipe = re.search(r"^test-features:.*?\n((?:\t.*\n?)*)", makefile, re.M)
+
+    assert recipe
+    assert "--no-loadscope-reorder" in recipe.group(1)
+
+
 def test_a_file_with_no_recorded_time_counts_as_an_average_one(shard_tests):
     durations = {"a.py": 10.0, "b.py": 10.0, "c.py": 1.0}
     files = [*durations, "new.py"]
