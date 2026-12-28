@@ -100,6 +100,8 @@ def acceleration_type(backend: str, device_name: str, inference: tuple[bool, str
         return backend
     if backend == "qsv":
         return "intel"
+    if backend == "rkmpp":
+        return "other"
     if backend == "vaapi":
         driver = device_name.lower()
         if "intel" in driver:

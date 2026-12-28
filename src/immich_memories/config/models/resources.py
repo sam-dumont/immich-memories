@@ -251,11 +251,11 @@ class HardwareAccelConfig(BaseModel):
     # Auto-detect available hardware by default
     enabled: bool = Field(default=True, description="Enable hardware acceleration")
 
-    # `auto` walks NVIDIA, Apple, QSV, VAAPI and takes the first that can encode.
+    # `auto` walks NVIDIA, Apple, Rockchip, QSV, VAAPI and takes the first that can encode.
     # Naming one probes that one only while it encodes. One that can't falls back to
     # the first other backend that can (software only when none does), warns once,
     # and the run record names the backend the film used, never the pin.
-    backend: Literal["auto", "none", "nvidia", "apple", "vaapi", "qsv"] = Field(
+    backend: Literal["auto", "none", "nvidia", "apple", "vaapi", "qsv", "rkmpp"] = Field(
         default="auto", description="Which encode backend the render probes"
     )
 

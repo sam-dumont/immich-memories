@@ -135,6 +135,7 @@ class TestAcceleration:
             ("nvidia", "NVIDIA GeForce RTX", "nvidia"),
             ("apple", "Apple M2", "apple"),
             ("qsv", "Intel Quick Sync", "intel"),
+            ("rkmpp", "Rockchip MPP", "other"),
             ("vaapi", "Intel iHD driver for Intel(R) Gen Graphics - 23.1", "intel"),
             ("vaapi", "Mesa Gallium driver 24.0 for AMD Radeon Graphics (radeonsi)", "amd"),
             ("vaapi", "VAAPI Device", "other"),

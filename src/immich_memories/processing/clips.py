@@ -33,6 +33,7 @@ from immich_memories.processing.hdr_utilities import (
     get_hdr_conversion_filter,
 )
 from immich_memories.processing.preparation_fallbacks import note_fallback
+from immich_memories.processing.rate_control import quality_args
 from immich_memories.security import private_temp_dir, validate_video_path
 
 logger = logging.getLogger(__name__)
@@ -335,6 +336,8 @@ class ClipExtractor:
             pass
         elif "vaapi" in encoder or "qsv" in encoder:
             cmd.extend(["-global_quality", str(crf)])
+        elif "rkmpp" in encoder:
+            cmd.extend(quality_args(encoder, crf))
         else:
             cmd.extend(["-crf", str(crf)])
 

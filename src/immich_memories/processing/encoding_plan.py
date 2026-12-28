@@ -43,7 +43,7 @@ class UnsupportedEncodingCombination(ValueError):
 
 _ENCODERS_BY_CODEC: dict[OutputCodec, frozenset[str]] = {
     OutputCodec.H264: frozenset(
-        {"libx264", "h264_nvenc", "h264_videotoolbox", "h264_vaapi", "h264_qsv"}
+        {"libx264", "h264_nvenc", "h264_videotoolbox", "h264_vaapi", "h264_qsv", "h264_rkmpp"}
     ),
     OutputCodec.H265: frozenset(
         {"libx265", "hevc_nvenc", "hevc_videotoolbox", "hevc_vaapi", "hevc_qsv"}

@@ -91,6 +91,7 @@ _LABELS: dict[str, dict[str, str]] = {
         "apple": "Apple (VideoToolbox)",
         "vaapi": "VAAPI (Intel and AMD on Linux)",
         "qsv": "Intel Quick Sync",
+        "rkmpp": "Rockchip MPP (RK3588)",
     },
     "hardware.encoder_preset": {"fast": "Fast", "balanced": "Balanced", "quality": "Quality"},
     "immich.api_version": {

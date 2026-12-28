@@ -20,6 +20,7 @@ _ENCODER_BACKENDS = {
     "_videotoolbox": HWAccelBackend.APPLE.value,
     "_vaapi": HWAccelBackend.VAAPI.value,
     "_qsv": HWAccelBackend.QSV.value,
+    "_rkmpp": HWAccelBackend.RKMPP.value,
 }
 
 
