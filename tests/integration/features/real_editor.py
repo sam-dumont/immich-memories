@@ -16,6 +16,7 @@ Everything else is the user's `generate`, against a fake Immich of the test's ow
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
@@ -53,6 +54,8 @@ place_geocoder.nominatim_fetch = lambda *_args, **_kwargs: lambda *_point: None
 """
     + ASKING_FOR_PLACES
 )
+
+_KEPT_CUT = re.compile(rf"runs render ({RUN_ID.pattern})")
 
 # Every picture the test's own fake Immich serves, by id.
 SERVED: dict[str, Picture] = {p.asset_id: p for p in (*ALL_PICTURES, *HELD_PICTURES)}
@@ -143,6 +146,18 @@ def generate(
     assert found, added[0]
     run_id = found.group(0)
     return EditedFilm(result, run_id, added[0], plan_of(home, run_id), story_of(home, run_id))
+
+
+def cut_of(home: UserHome, *args: str) -> dict[str, Any]:
+    """The plan `immich-memories generate <args> --no-render` keeps: the same cut, and no film.
+
+    For a test that reads only what the editor chose; a year's film takes minutes to render.
+    """
+    result = run(home, "generate", *args, "--no-render")
+    assert result.returncode == 0, result.explain()
+    kept = _KEPT_CUT.search(result.output)
+    assert kept, result.explain()
+    return plan_of(home, kept.group(1))
 
 
 def run(

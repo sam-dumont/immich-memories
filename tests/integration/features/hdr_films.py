@@ -1,0 +1,313 @@
+"""Finished HDR films, and what is measured in one: its format, and the colour of a picture.
+
+Everything that measures takes any film file, and reads it in the film's own codes on a scale of
+10 bits, before a player or a conversion has touched them. `film_format` says what the file calls
+itself. `colour_of` is the colour a frame has in its middle, `share_of` how much of a frame has a
+colour, and `frames_of` the frames of a stretch.
+
+`hdr_library` serves each still as one flat colour, every other one saved with an HDR gain map, so
+that two neighbours are one of each. There are few colours: a film shows each kind of picture
+somewhere on a screen of its own, and `plain_colours` reads there what it has to look like in a
+wall, a join or anything else that draws it. `with_video` makes all its videos HLG ones.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from collections.abc import Iterable, Iterator, Mapping
+from contextlib import contextmanager
+from itertools import pairwise
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
+from tests.integration.features.film_slice import _STILLS, FilmSlice
+from tests.integration.features.real_editor import SERVED, library_with_held
+
+# A film of these is H.265 and keeps the HDR of what it is made of.
+HDR_OUTPUT = {
+    "IMMICH_MEMORIES_OUTPUT__CODEC": "h265",
+    "IMMICH_MEMORIES_OUTPUT__HDR_MODE": "auto",
+}
+PQ, HLG, STANDARD = "smpte2084", "arib-std-b67", "bt709"
+
+# Far enough apart to be told from each other in every kind of film, with a gain map or without.
+# The last two are a dark photo and a bright one.
+_COLOURS = [(150, 60, 50), (60, 130, 70), (60, 80, 160), (170, 150, 60), (120, 120, 120)]
+_COLOURS += [(34, 26, 40), (226, 220, 200)]
+# What a still is: its colour, and whether it has a gain map. Seven and two have no common factor,
+# so all kinds occur.
+KIND = {picture.asset_id: (n % len(_COLOURS), n % 2 == 1) for n, picture in enumerate(_STILLS)}
+# The photo the groups of these films open on is the dark one: their soft background is made of it.
+KIND["cast-0707-pat-in-his-reading-glasses"] = (5, False)
+
+# A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
+# HLG film only the blue ones have one: fewer in the cut than it has videos.
+HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KIND.items()}
+
+Colour = tuple[int, int, int]
+_SMALL = 96
+
+
+@contextmanager
+def hdr_library(
+    root: Path, library: FakeImmichServer, *, with_video: bool = False
+) -> Iterator[FakeImmichServer]:
+    """A fake Immich of the test's own with the stills described above."""
+    folder = root / "originals"
+    folder.mkdir(parents=True)
+    originals = {}
+    for picture in _STILLS:
+        path = originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
+        size = (900, 1200) if picture.height > picture.width else (1200, 900)
+        colour, gain_map = (HLG_KIND if with_video else KIND)[picture.asset_id]
+        Image.new("RGB", size, _COLOURS[colour]).save(path, quality=95)
+        if gain_map:
+            _add_gain_map(path)
+    if with_video:
+        video = folder / "hlg.mp4"
+        hlg_video(video)
+        originals |= {key: video for key, picture in SERVED.items() if picture.is_video}
+    with library_with_held(root / "immich", library) as server, server.serving(originals):
+        yield server
+
+
+def hlg_video(path: Path) -> None:
+    """Twenty seconds as a phone records them in HLG: 10 bits, BT.2020, and something moving."""
+    _record(path, "testsrc2=size=640x360:rate=30:duration=20")
+
+
+def flat_hlg_video(path: Path, left: int, right: int) -> None:
+    """Twenty seconds of an HLG video that is two greys, each half one luma code of 1024."""
+    grey = f"geq=lum='if(lt(X,W/2),{left},{right})':cb=512:cr=512"
+    source = "color=black:size=1280x720:rate=30:duration=20,format=yuv420p10le"
+    _record(path, f"{source},trim=end_frame=1,{grey},loop=-1:1,trim=duration=20")
+
+
+def _record(path: Path, source: str) -> None:
+    marks = "colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc:log-level=error"
+    # A film looks at many frames of its videos: with a key frame twice a second each is near.
+    marks += ":keyint=15"
+    command = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", source]
+    command += ["-f", "lavfi", "-i", "sine=frequency=300:duration=20", "-vf"]
+    command += ["setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc"]
+    command += ["-pix_fmt", "yuv420p10le", "-c:v", "libx265", "-preset", "ultrafast"]
+    command += ["-x265-params", marks, "-tag:v", "hvc1", "-c:a", "aac", "-shortest", str(path)]
+    subprocess.run(command, check=True, capture_output=True)
+
+
+def film_format(film: Path) -> dict[str, str]:
+    """The pixel format and colour marks of a film file."""
+    wanted = ("pix_fmt", "color_transfer", "color_primaries", "color_space")
+    command = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-of", "json"]
+    command += ["-show_entries", f"stream={','.join(wanted)}", str(film)]
+    found = subprocess.run(command, check=True, capture_output=True, text=True).stdout
+    stream = json.loads(found)["streams"][0]
+    return {name: str(stream.get(name, "")) for name in wanted}
+
+
+class WrongKindOfFilm(Exception):
+    """A film of another kind than the case is about: what is measured in it says nothing.
+
+    It isn't an AssertionError, so a case that is expected to fail doesn't hide it.
+    """
+
+
+def assert_hdr(film: Path, transfer: str) -> None:
+    """The film is 10-bit and says which HDR it is, in every mark a player reads."""
+    primaries, matrix = "bt2020", "bt2020nc"
+    _assert_format(film, ("yuv420p10le", transfer, primaries, matrix))
+
+
+def assert_standard(film: Path) -> None:
+    _assert_format(film, ("yuv420p", STANDARD, STANDARD, STANDARD))
+
+
+def _assert_format(film: Path, wanted: tuple[str, ...]) -> None:
+    found = tuple(film_format(film).values())
+    if found != wanted:
+        raise WrongKindOfFilm(f"{film.name} is {found}, not {wanted}")
+
+
+def frames_of(
+    film: Path, start: float = 0.0, seconds: float | None = None, rate: int | None = None
+) -> np.ndarray:
+    """The frames of a stretch of a film, every one or `rate` a second: frames, rows, columns, and
+    the codes of Y, Cb and Cr.
+
+    Pixels are picked, not averaged: between two pictures an average is a third colour.
+    """
+    command = ["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(film)]
+    command += ["-t", f"{seconds:.3f}"] if seconds is not None else []
+    picked = f"scale={_SMALL}:{_SMALL}:flags=neighbor" + (f",fps={rate}" if rate else "")
+    command += ["-vf", picked, "-fps_mode", "passthrough"]
+    command += ["-pix_fmt", "yuv444p10le", "-f", "rawvideo", "-"]
+    raw = subprocess.run(command, check=True, capture_output=True).stdout
+    planes = np.frombuffer(raw, "<u2").reshape(-1, 3, _SMALL, _SMALL)
+    return planes.transpose(0, 2, 3, 1).astype(np.int32)
+
+
+def frame_at(film: Path, second: float) -> np.ndarray:
+    """The frame of a film at one of its seconds."""
+    return frames_of(film, second, 0.2)[0]
+
+
+def colour_of(frame: np.ndarray) -> Colour:
+    """The colour in the middle of a frame."""
+    third = _SMALL // 3
+    middle = frame[third:-third, third:-third].reshape(-1, 3)
+    y, cb, cr = (round(float(code)) for code in np.median(middle, axis=0))
+    return y, cb, cr
+
+
+def share_of(frame: np.ndarray, colour: Colour, within: int) -> float:
+    """How much of a frame has this colour, to this many of the 1024 codes in each channel."""
+    return float((np.abs(frame - np.array(colour)).max(axis=-1) <= within).mean())
+
+
+def light_of(codes: np.ndarray, transfer: str) -> np.ndarray:
+    """The light a screen shows for these codes, 1 being the white of titles and paper: 203 nits
+    in an HDR film (ITU-R BT.2408). A standard one goes through a gamma of 2.4 (BT.1886)."""
+    luma = (codes[..., 0] - 64) / 876
+    blue, red = ((codes[..., n] - 512) / 896 for n in (1, 2))
+    red_share, blue_share = (0.2126, 0.0722) if transfer == STANDARD else (0.2627, 0.0593)
+    r, b = luma + 2 * (1 - red_share) * red, luma + 2 * (1 - blue_share) * blue
+    g = (luma - red_share * r - blue_share * b) / (1 - red_share - blue_share)
+    shares = np.array([red_share, 1 - red_share - blue_share, blue_share])
+    rgb = np.clip(np.stack([r, g, b], axis=-1), 0, 1)
+    if transfer == STANDARD:
+        return (rgb**2.4) @ shares
+    if transfer == HLG:
+        a, c = 0.17883277, 0.55991073
+        scene = np.where(rgb <= 0.5, rgb**2 / 3, (np.exp((rgb - c) / a) + 0.28466892) / 12)
+        return 1000 / 203 * (scene @ shares) ** 1.2
+    power = rgb ** (32 / 2523)
+    lifted = np.maximum(power - 3424 / 4096, 0) / (2413 / 128 - 2392 / 128 * power)
+    return 10_000 / 203 * (lifted ** (16384 / 2610)) @ shares
+
+
+def lightness(light: float) -> float:
+    """How light it looks beside that white, from 0 to 100: the L of CIELAB."""
+    return 116 * light ** (1 / 3) - 16 if light > 0.0089 else 903.3 * light
+
+
+def behind_an_inset(film: Path, second: float, transfer: str) -> float:
+    """How much of its light the picture behind an inset keeps while the small one stands on it.
+
+    `second` is the whole second its cut lies in, which is all `runs story` tells. The small one
+    comes in at most 1.5 seconds before the cut, so the first frame here is without it.
+    """
+    frames = frames_of(film, second - 1.6, 2.6)
+    # The shadow of the small picture reaches some corners, so the lightest of them counts.
+    edge = _SMALL // 12
+    rows, columns = (slice(0, edge), slice(-edge, None)), (slice(0, edge), slice(-edge, None))
+    corners = np.stack(
+        [np.median(frames[:, row, column], axis=(1, 2)) for row in rows for column in columns]
+    )
+    light = light_of(corners, transfer)
+    left = (light / light[:, :1]).max(axis=0)
+    # Dimmed it keeps its hue, a little paler. After the cut it is another picture.
+    hues = corners[..., 1:] - 512
+    strength = np.maximum((hues[:, :1] ** 2).sum(-1), 1)
+    paler = np.clip((hues * hues[:, :1]).sum(-1) / strength, 0.7, 1)
+    same = np.abs(hues - paler[..., None] * hues[:, :1]).max(axis=(0, 2)) <= 8
+    return float(left[same].min())
+
+
+def round_a_shape(film: Path, second: float, transfer: str) -> float | None:
+    """The lightness of the bands round a colour shape whose cut lies in this whole second, or
+    None where they look like a picture."""
+    beside = [frame_at(film, second - 0.6), frame_at(film, second + 2.1)]
+    bands = []
+    for frame in frames_of(film, second - 0.3, 2.3):
+        neither = np.min([np.abs(frame - one).max(axis=-1) for one in beside], axis=0) > 16
+        if neither.mean() >= 0.1:
+            bands.append(light_of(np.median(frame[neither], axis=0), transfer))
+    return lightness(float(np.median(bands))) if bands else None
+
+
+def ground_and_shadow(
+    frame: np.ndarray, transfer: str, pictures: Iterable[Colour]
+) -> tuple[float, float]:
+    """The lightness of what a group stands on, and what its deepest shadow leaves of that light.
+
+    A picture has one place; the ground shows between all of them, so it is the colour in most
+    rows and columns.
+    """
+    colours, counts = np.unique(frame.reshape(-1, 3), axis=0, return_counts=True)
+    often = colours[np.argsort(counts)[-40:]]
+    near = [np.abs(frame - one).max(axis=-1) <= 3 for one in often]
+    seen_in = [same.any(axis=0).sum() + same.any(axis=1).sum() for same in near]
+    ground = often[int(np.argmax(seen_in))]
+    light = light_of(ground, transfer)
+    # A shadow has the colour of the ground, with less light; the edge of a picture hasn't.
+    shaded = np.abs(frame - ground)[..., 1:].max(axis=-1) <= 24
+    shaded &= frame[..., 0] <= ground[0] + 3
+    # A dark picture on a light ground of its own colour is no shadow, and neither is its edge.
+    for picture in pictures:
+        if np.abs(np.subtract(picture, ground)).max() > 24:
+            shown = np.abs(frame - np.array(picture)).max(axis=-1) <= 8
+            shaded &= cv2.dilate(shown.astype(np.uint8), np.ones((9, 9), np.uint8)) == 0
+    left = light_of(frame[shaded], transfer) / light
+    return lightness(float(light)), float(np.percentile(left, 2))
+
+
+def soft_ground(picture: Colour, transfer: str) -> float:
+    """How light the soft background made of a picture is in a standard film: a dark picture is
+    lifted and a bright one calmed (`_lifted` in `group_frames` and `join_canvas`)."""
+    return min(76.0, max(57.0, lightness(float(light_of(np.array(picture), transfer)))))
+
+
+def plain_colours(
+    made: FilmSlice, kind_of: Mapping[str, tuple[int, bool]] = KIND
+) -> dict[tuple[int, bool], Colour]:
+    """What each kind of still looks like in a film without effects.
+
+    The render puts two photos on one screen where that suits them, so a shot's place in the cut
+    doesn't say where its colour is on screen. The order does: a kind the cut has for the first
+    time is the next colour the film has not shown yet.
+    """
+    stills = [row["asset_id"] for row in made.cut["carriers"] if row["asset_id"] in kind_of]
+    kinds = list(dict.fromkeys(kind_of[asset_id] for asset_id in stills))
+    colours = _flat_colours(made.film)
+    assert len(colours) == len(kinds), (kinds, colours)
+    return dict(zip(kinds, colours, strict=True))
+
+
+def _flat_colours(film: Path) -> list[Colour]:
+    """The colours that stand still over a third of the screen, in the order they come in."""
+    found: list[Colour] = []
+    # Three frames a second, without what lies under the title and the fade at the end.
+    frames = frames_of(film, rate=3)[10:-6]
+    for frame, soon in pairwise(frames):
+        for colour in _large(frame):
+            known = any(np.abs(np.subtract(colour, one)).max() <= 12 for one in found)
+            if not known and share_of(soon, colour, 4) >= 0.3:
+                found.append(colour)
+    return found
+
+
+def _large(frame: np.ndarray) -> list[Colour]:
+    """The one or two colours that each cover a third of the screen or nearly, from the top left."""
+    left, found = frame.reshape(-1, 3), []
+    enough = 0.3 * len(left)
+    for _picture in range(2):
+        values, counts = np.unique(left, axis=0, return_counts=True)
+        y, cb, cr = (int(code) for code in values[counts.argmax()])
+        near = np.abs(left - (y, cb, cr)).max(axis=1) <= 4
+        if near.sum() < enough:
+            break
+        found.append((y, cb, cr))
+        left = left[~near]
+        if len(left) < enough:
+            break
+    return sorted(found, key=lambda colour: _from_the_top_left(frame, colour))
+
+
+def _from_the_top_left(frame: np.ndarray, colour: Colour) -> float:
+    rows, columns = np.nonzero(np.abs(frame - np.array(colour)).max(axis=-1) <= 4)
+    return float(rows.mean() + columns.mean())

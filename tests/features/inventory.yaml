@@ -139,9 +139,9 @@ features:
     tests:
       - tests/integration/features/test_shared_joins.py::test_each_kind_of_join_is_in_the_film_and_there_again_when_it_is_made_again
       - tests/integration/features/test_shared_joins.py::test_joins_beside_a_card_a_pair_and_a_video_are_drawn
-      - tests/integration/features/test_shared_joins.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
+      - tests/integration/features/test_shared_joins_placed.py::test_a_join_turns_on_the_beat_of_the_song_and_takes_no_time
       - tests/integration/features/test_shared_joins.py::test_the_app_finds_a_join_by_itself_and_the_film_shows_it
-      - tests/integration/features/test_shared_joins.py::test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts
+      - tests/integration/features/test_shared_joins_placed.py::test_a_face_over_half_the_photo_gets_no_shape_and_the_film_its_cuts
       - tests/integration/features/test_shared_joins.py::test_effects_off_leaves_the_film_without_any
   - id: cut.include-exclude
     promise: "--include keeps a picture in the cut and --exclude leaves one out, whatever the editor would decide."
@@ -771,6 +771,20 @@ features:
     doc: make/photos-and-live-photos.md#hdr-end-to-end
     tests:
       - tests/integration/features/test_film_hdr.py::test_a_gain_mapped_photo_keeps_hdr_in_an_hdr_h265_film_and_is_tone_mapped_in_sdr
+  - id: hdr.effects
+    promise: "In an HDR film, a wall or mosaic keeps 10 bits, the HDR marks, and each picture as bright and coloured as on its own."
+    doc: make/photos-and-live-photos.md#hdr-end-to-end
+    tests:
+      - tests/integration/features/test_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_joins_in_hdr.py::test_a_join_meets_the_shots_beside_it_in_their_own_colours
+      - tests/integration/features/test_joins_in_hdr.py::test_an_inset_leaves_as_much_light_behind_it_as_in_a_standard_film
+      - tests/integration/features/test_joins_in_hdr.py::test_the_bands_round_a_colour_shape_are_as_light_as_in_a_standard_film
+      - tests/integration/features/test_groups_in_pq.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
+      - tests/integration/features/test_groups_in_hlg.py::test_the_ground_of_a_group_is_as_light_as_in_a_standard_film
+      - tests/integration/features/test_hdr_against_the_source.py::test_a_gain_mapped_photo_is_as_bright_as_its_file_says
+      - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_keeps_its_codes_in_an_hdr_film
+      - tests/integration/features/test_hdr_against_the_source.py::test_an_hlg_video_is_as_bright_in_a_standard_film_as_its_curve_says
   - id: privacy.privacy-mode
     promise: "--privacy-mode blurs every picture, scrambles speech and moves places in the encoded film."
     doc: run/privacy.md#privacy-mode
