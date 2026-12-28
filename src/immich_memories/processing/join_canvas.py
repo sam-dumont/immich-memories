@@ -12,8 +12,8 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
+from immich_memories.processing.film_light import as_film, as_video, share_kept
 from immich_memories.processing.frame_planes import black_of, frame_planes
-from immich_memories.processing.hdr_utilities import WHITE_10BIT
 
 __all__ = ["JOIN_RATE", "Canvas", "covering", "store", "wash_colours"]
 
@@ -49,6 +49,18 @@ class Canvas:
     def black(self, frame: np.ndarray) -> list[int]:
         return black_of(self.planes(frame), self.semi_planar)
 
+    def darkened(self, frame: np.ndarray, kept: float, shadow: np.ndarray) -> list[np.ndarray]:
+        """The planes of a frame with the share `kept` left of what a screen shows of it, and less
+        of that where `shadow` lies on it."""
+        dark: list[np.ndarray] = []
+        room = 876.0 * (64 if self.semi_planar else 1)
+        for plane, black in zip(self.planes(frame), self.black(frame), strict=True):
+            value = plane.astype(np.float32) - black
+            share = covering(shadow, plane) * -kept + kept
+            share = share_kept(value / room, share, self.transfer, colour=bool(dark))
+            dark.append(black + value * share)
+        return dark
+
 
 def covering(mask: np.ndarray, plane: np.ndarray) -> np.ndarray:
     """A mask of the whole frame at a plane's size, ready to multiply it with."""
@@ -70,7 +82,8 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     Each is one value for every plane of the film's frame.
     """
     small = _small_rgb(frame, canvas)
-    wash = _lifted(cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT))
+    soft = cv2.GaussianBlur(small, (0, 0), 4.2, borderType=cv2.BORDER_REFLECT)
+    wash = as_film(_lifted(as_video(soft, canvas.transfer)), canvas.transfer)
     half = wash.shape[0] // 2
     return [
         _in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)
@@ -89,7 +102,7 @@ def _lifted(rgb: np.ndarray) -> np.ndarray:
 
 
 def _small_rgb(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
-    """The frame 54 pixels on its short side, as RGB where 1 is the film's white."""
+    """The frame 54 pixels on its short side, as RGB in the film's own values."""
     shrink = 54 / min(canvas.width, canvas.height)
     size = (round(canvas.width * shrink), round(canvas.height * shrink))
     planes = [
@@ -125,12 +138,11 @@ def _in_planes(rgb: np.ndarray, frame: np.ndarray, canvas: Canvas) -> list[np.nd
 
 
 def _levels(frame: np.ndarray, canvas: Canvas) -> tuple[float, float, float]:
-    """Black, the film's reference white and grey, as this frame's samples have them."""
+    """Black, the top of the range and grey, as this frame's samples have them."""
     if frame.dtype == np.uint8:
         return 16.0, 235.0, 128.0
     shift = 64.0 if canvas.semi_planar else 1.0
-    white = WHITE_10BIT.get(canvas.transfer or "sdr", WHITE_10BIT["sdr"])
-    return 64.0 * shift, white * shift, 512.0 * shift
+    return 64.0 * shift, 940.0 * shift, 512.0 * shift
 
 
 def _chroma_range(luma_range: float) -> float:

@@ -10,7 +10,6 @@ import pytest
 
 from immich_memories import generate_dynamic
 from tests.integration.features.hdr_effects import (
-    AS_VIDEO,
     Film,
     assert_shows_each_picture_as_it_is_on_its_own,
     assert_the_ground_is_as_light_as_in_a_standard_film,
@@ -27,6 +26,5 @@ def test_a_group_shows_each_picture_as_it_is_on_its_own(hdr_film: Film, effect: 
 
 
 @pytest.mark.feature("hdr.effects")
-@AS_VIDEO
 def test_the_ground_of_a_group_is_as_light_as_in_a_standard_film(hdr_film: Film):
     assert_the_ground_is_as_light_as_in_a_standard_film(hdr_film, HLG)

@@ -22,9 +22,10 @@ import numpy as np
 
 from immich_memories.processing.card_joins import card_frames, change_of_pictures, seen_behind
 from immich_memories.processing.drawn_joins import INTO_CARD, OUT_OF_CARD, DrawnJoin
+from immich_memories.processing.film_light import darker
 from immich_memories.processing.frame_planes import frame_planes
 from immich_memories.processing.join_spares import Spare
-from immich_memories.processing.soft_focus import DARKER, blurred, darker, small_size
+from immich_memories.processing.soft_focus import DARKER, blurred, small_size
 from immich_memories.processing.title_background_renderer import decoding_in_software_on_failure
 from immich_memories.processing.title_divider_planner import CardProgress
 from immich_memories.progress_text import Stage

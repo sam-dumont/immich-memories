@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from itertools import pairwise
 from pathlib import Path
@@ -43,7 +43,8 @@ _COLOURS += [(34, 26, 40), (226, 220, 200)]
 # so all kinds occur.
 KIND = {picture.asset_id: (n % len(_COLOURS), n % 2 == 1) for n, picture in enumerate(_STILLS)}
 # The photo the groups of these films open on is the dark one: their soft background is made of it.
-KIND["cast-0707-pat-in-his-reading-glasses"] = (5, False)
+LEAD = "cast-0707-pat-in-his-reading-glasses"
+KIND[LEAD] = (5, False)
 
 # A film takes the HDR most of its shots have, and a photo with a gain map counts for PQ. So for an
 # HLG film only the blue ones have one: fewer in the cut than it has videos.
@@ -51,21 +52,31 @@ HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KI
 
 Colour = tuple[int, int, int]
 _SMALL = 96
+# The upright films of these tests, width and height.
+_WHOLE = (720, 1280)
 
 
 @contextmanager
 def hdr_library(
-    root: Path, library: FakeImmichServer, *, with_video: bool = False
+    root: Path,
+    library: FakeImmichServer,
+    *,
+    with_video: bool = False,
+    lead: tuple[Colour, bool] | None = None,
 ) -> Iterator[FakeImmichServer]:
-    """A fake Immich of the test's own with the stills described above."""
+    """A fake Immich of the test's own with the stills described above. `lead` is another colour for
+    the photo the groups open on, and whether it has a gain map."""
     folder = root / "originals"
     folder.mkdir(parents=True)
     originals = {}
     for picture in _STILLS:
         path = originals[picture.asset_id] = folder / f"{picture.asset_id}.jpg"
         size = (900, 1200) if picture.height > picture.width else (1200, 900)
-        colour, gain_map = (HLG_KIND if with_video else KIND)[picture.asset_id]
-        Image.new("RGB", size, _COLOURS[colour]).save(path, quality=95)
+        kind, gain_map = (HLG_KIND if with_video else KIND)[picture.asset_id]
+        colour = _COLOURS[kind]
+        if lead and picture.asset_id == LEAD:
+            colour, gain_map = lead
+        Image.new("RGB", size, colour).save(path, quality=95)
         if gain_map:
             _add_gain_map(path)
     if with_video:
@@ -134,7 +145,11 @@ def _assert_format(film: Path, wanted: tuple[str, ...]) -> None:
 
 
 def frames_of(
-    film: Path, start: float = 0.0, seconds: float | None = None, rate: int | None = None
+    film: Path,
+    start: float = 0.0,
+    seconds: float | None = None,
+    rate: int | None = None,
+    size: tuple[int, int] = (_SMALL, _SMALL),
 ) -> np.ndarray:
     """The frames of a stretch of a film, every one or `rate` a second: frames, rows, columns, and
     the codes of Y, Cb and Cr.
@@ -143,11 +158,12 @@ def frames_of(
     """
     command = ["ffmpeg", "-v", "error", "-ss", f"{start:.3f}", "-i", str(film)]
     command += ["-t", f"{seconds:.3f}"] if seconds is not None else []
-    picked = f"scale={_SMALL}:{_SMALL}:flags=neighbor" + (f",fps={rate}" if rate else "")
+    width, height = size
+    picked = f"scale={width}:{height}:flags=neighbor" + (f",fps={rate}" if rate else "")
     command += ["-vf", picked, "-fps_mode", "passthrough"]
     command += ["-pix_fmt", "yuv444p10le", "-f", "rawvideo", "-"]
     raw = subprocess.run(command, check=True, capture_output=True).stdout
-    planes = np.frombuffer(raw, "<u2").reshape(-1, 3, _SMALL, _SMALL)
+    planes = np.frombuffer(raw, "<u2").reshape(-1, 3, height, width)
     return planes.transpose(0, 2, 3, 1).astype(np.int32)
 
 
@@ -218,6 +234,12 @@ def behind_an_inset(film: Path, second: float, transfer: str) -> float:
     return float(left[same].min())
 
 
+def hue_of(colour: np.ndarray | Colour) -> float:
+    """The direction a colour leans in, in degrees round grey."""
+    _y, cb, cr = colour
+    return float(np.degrees(np.arctan2(cr - 512, cb - 512)))
+
+
 def round_a_shape(film: Path, second: float, transfer: str) -> float | None:
     """The lightness of the bands round a colour shape whose cut lies in this whole second, or
     None where they look like a picture."""
@@ -230,10 +252,8 @@ def round_a_shape(film: Path, second: float, transfer: str) -> float | None:
     return lightness(float(np.median(bands))) if bands else None
 
 
-def ground_and_shadow(
-    frame: np.ndarray, transfer: str, pictures: Iterable[Colour]
-) -> tuple[float, float]:
-    """The lightness of what a group stands on, and what its deepest shadow leaves of that light.
+def ground_of(frame: np.ndarray) -> np.ndarray:
+    """The colour of what a group stands on.
 
     A picture has one place; the ground shows between all of them, so it is the colour in most
     rows and columns.
@@ -242,18 +262,42 @@ def ground_and_shadow(
     often = colours[np.argsort(counts)[-40:]]
     near = [np.abs(frame - one).max(axis=-1) <= 3 for one in often]
     seen_in = [same.any(axis=0).sum() + same.any(axis=1).sum() for same in near]
-    ground = often[int(np.argmax(seen_in))]
-    light = light_of(ground, transfer)
+    return often[int(np.argmax(seen_in))]
+
+
+def ground_and_shadow(film: Path, second: float, transfer: str) -> tuple[float, float]:
+    """The lightness of what a group stands on, and what the shadows on it leave of that light
+    where they are deep: a few steps from a picture, out of reach of its soft edge.
+
+    It looks at the whole frame: in a small one a shadow is as narrow as the edge beside it.
+    """
+    frame = frames_of(film, second, 0.2, size=_WHOLE)[0]
+    ground = ground_of(frame[::8, ::8])
     # A shadow has the colour of the ground, with less light; the edge of a picture hasn't.
     shaded = np.abs(frame - ground)[..., 1:].max(axis=-1) <= 24
     shaded &= frame[..., 0] <= ground[0] + 3
-    # A dark picture on a light ground of its own colour is no shadow, and neither is its edge.
-    for picture in pictures:
-        if np.abs(np.subtract(picture, ground)).max() > 24:
-            shown = np.abs(frame - np.array(picture)).max(axis=-1) <= 8
-            shaded &= cv2.dilate(shown.astype(np.uint8), np.ones((9, 9), np.uint8)) == 0
+    for picture in _pictures_in(frame[::4, ::4]):
+        if np.abs(picture - ground).max() > 12:
+            shown = (np.abs(frame - picture).max(axis=-1) <= 8).astype(np.uint8)
+            # Only as a whole area: a shadow has a few of these codes too.
+            shown = cv2.morphologyEx(shown, cv2.MORPH_OPEN, np.ones((25, 25), np.uint8))
+            shaded &= cv2.dilate(shown, np.ones((13, 13), np.uint8)) == 0
+    light = light_of(ground, transfer)
     left = light_of(frame[shaded], transfer) / light
     return lightness(float(light)), float(np.percentile(left, 2))
+
+
+def _pictures_in(frame: np.ndarray) -> Iterator[np.ndarray]:
+    """The colours that each cover a fiftieth of a frame or more: its plain pictures."""
+    rows = frame.reshape(-1, 3)
+    steps, counts = np.unique(rows // 4, axis=0, return_counts=True)
+    left = np.ones(len(rows), bool)
+    for step in steps[np.argsort(-counts)][:400]:
+        colour = step * 4 + 2
+        near = left & (np.abs(rows - colour).max(axis=-1) <= 5)
+        if near.mean() >= 0.02:
+            left &= ~near
+            yield colour
 
 
 def soft_ground(picture: Colour, transfer: str) -> float:

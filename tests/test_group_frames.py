@@ -102,10 +102,9 @@ def test_the_same_seed_draws_the_same_frames_and_another_one_visibly_others(kind
         assert np.abs(frames(seed) - first).mean() > 5
 
 
-def test_a_dark_photo_gives_a_light_background_but_not_in_hdr():
+def test_a_dark_photo_gives_a_light_background():
     dark = np.full((300, 200, 3), (30, 20, 18), np.uint8)
     assert blurred_canvas(dark, CANVAS).mean() > 120
-    assert abs(blurred_canvas(dark, CANVAS, lighter=False).mean() - dark.mean()) < 1
 
 
 def test_a_picture_with_detail_does_not_shimmer_when_small():

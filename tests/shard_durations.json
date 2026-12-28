@@ -65,6 +65,7 @@
     "tests/integration/features/test_special_days.py": 70.5,
     "tests/integration/features/test_store_and_runs.py": 123.0,
     "tests/integration/features/test_store_commands.py": 115.5,
+    "tests/integration/features/test_sunny_photo_in_hdr.py": 400.0,
     "tests/integration/features/test_town_names.py": 106.5,
     "tests/integration/features/test_trip_names_and_sources.py": 75.0,
     "tests/integration/features/test_video_clock_film.py": 214.5

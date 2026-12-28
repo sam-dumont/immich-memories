@@ -46,13 +46,11 @@ step._MAKERS = ()
 
 JOINS = "joins"
 KINDS = {PQ: KIND, HLG: HLG_KIND}
-# WHY: known fault. Groups and joins darken and lighten an HDR film's values as if they were those
-# of ordinary video, so it comes out too dark; it turns red once mended.
-AS_VIDEO = pytest.mark.xfail(strict=True, raises=AssertionError, reason="#3458")
-# How far a soft background may be from its lightness in a standard film, of 100, and how much of
-# the light the deepest shadow on it leaves there at least.
+# How far a soft background may be from its lightness in a standard film, of 100. How much of the
+# light the shadows on it leave in a standard film, and how far from that an HDR film may be.
 AS_LIGHT = 5
-_SHADOW = 0.5
+_SHADOW = 0.64
+_AS_DARK = 0.1
 
 Film = Callable[[str, str], FilmSlice]
 
@@ -100,12 +98,11 @@ def assert_the_ground_is_as_light_as_in_a_standard_film(film: Film, transfer: st
     made = film(MOSAIC, transfer)
 
     for unit in _groups(made):
-        frame = frame_at(made.film, _settled(made, unit))
-        ground, shadow = ground_and_shadow(frame, transfer, colours.values())
+        ground, shadow = ground_and_shadow(made.film, _settled(made, unit), transfer)
         meant = soft_ground(colours[KINDS[transfer][unit.pictures[0].asset_id]], transfer)
         print("ground and shadow", transfer, unit.pictures[0].asset_id, ground, meant, shadow)
         assert abs(ground - meant) <= AS_LIGHT, (ground, meant)
-        assert shadow >= _SHADOW
+        assert abs(shadow - _SHADOW) <= _AS_DARK
 
 
 def _settled(made: FilmSlice, unit: Unit) -> float:
