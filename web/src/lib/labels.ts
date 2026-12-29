@@ -94,6 +94,33 @@ N_('Please enter both URL and API key');
 // The music upload's refusals (web/job_routes.py).
 N_('That file is too large for a soundtrack');
 
+// A mark on a finished film (operations/feedback_marks.py): what it is about, and why.
+const MARKED: Record<string, string> = {
+  picture: N_('Picture'),
+  join: N_('Transition'),
+  group: N_('Pictures shown together'),
+  ramp: N_('Speed change'),
+  map: N_('Map'),
+  title: N_('Title'),
+  music: N_('Music'),
+  missing: N_('Something is missing'),
+};
+const MARK_REASONS: Record<string, string> = {
+  'not-in-film': N_("Shouldn't be in it"),
+  'looks-like-another': N_('Looks like another one'),
+  'badly-cut': N_('Badly cut'),
+  'wrong-moment': N_('Wrong moment'),
+  wrong: N_('Wrong'),
+  'too-busy': N_('Too busy'),
+  'too-fast': N_('Too fast'),
+  nice: N_('Nice'),
+  other: N_('Something else'),
+  'should-be-in': N_('Should be in it'),
+};
+
+export const markedLabel = (what: string) => (MARKED[what] ? t(MARKED[what]) : what);
+export const markReasonLabel = (reason: string) => (MARK_REASONS[reason] ? t(MARK_REASONS[reason]) : reason);
+
 const PROGRESS_UNITS: Record<string, string> = {
   clips: N_('{done} of {total} clips'),
   pictures: N_('{done} of {total} pictures'),

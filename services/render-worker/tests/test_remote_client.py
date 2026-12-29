@@ -29,6 +29,7 @@ def test_remote_client_returns_a_validated_film_and_exact_cut_metadata(tmp_path)
                 clips=({"asset_id": asset_id, "duration": 3.25, "is_photo": False},),
                 music_mute_windows=[(0.5, 1.5)],
                 shot_times={asset_id: (0.0, 3.25)},
+                film_parts=[{"key": asset_id, "start": 0.0, "join": None}],
                 shots_lessened=1,
             )
 
@@ -52,6 +53,7 @@ def test_remote_client_returns_a_validated_film_and_exact_cut_metadata(tmp_path)
     ]
     assert artifact.music_mute_windows == [(0.5, 1.5)]
     assert artifact.shot_times == {asset_id: (0.0, 3.25)}
+    assert artifact.film_parts == [{"key": asset_id, "start": 0.0, "join": None}]
     assert artifact.lost_shots.warnings() == ["warn.shots_lessened?count=1&planned=1"]
     assert [(clip.start, clip.end) for clip in seen[0].plan.clips] == [(2.5, 5.75)]
     phases = [phase for phase, _, _ in progress]

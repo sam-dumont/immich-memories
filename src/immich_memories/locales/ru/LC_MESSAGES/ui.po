@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 10:19+0100\n"
+"POT-Creation-Date: 2026-12-29 19:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ru\n"
@@ -148,6 +148,10 @@ msgstr "Добавить связь"
 msgid "Add date overlay"
 msgstr "Показывать дату"
 
+#: web/lib/FilmFeedback.svelte:121
+msgid "Add mark"
+msgstr "Добавить отметку"
+
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Добавить человека, которого нет в Immich"
@@ -161,7 +165,7 @@ msgstr "Добавить файлы треков"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "Добавить: {include} · Убрать: {exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:293
 msgid "Added"
 msgstr "Добавлено"
 
@@ -222,7 +226,7 @@ msgstr "Все"
 msgid "All of them"
 msgstr "Все эти люди"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:155
 msgid "All pictures"
 msgstr "Все изображения"
 
@@ -362,11 +366,11 @@ msgstr "Автоматизация уже выполняется. Откройт
 msgid "Autumn"
 msgstr "Осень"
 
-#: web/routes/runs/[run_id]/+page.svelte:314
+#: web/routes/runs/[run_id]/+page.svelte:319
 msgid "Back to pictures"
 msgstr "Назад к изображениям"
 
-#: web/routes/runs/[run_id]/+page.svelte:163
+#: web/routes/runs/[run_id]/+page.svelte:167
 msgid "Back to runs"
 msgstr "Назад к запускам"
 
@@ -377,6 +381,10 @@ msgstr "Назад к монтажу"
 #: web/lib/settingLabels.ts:96
 msgid "Backend"
 msgstr "Бэкенд"
+
+#: web/lib/labels.ts:111
+msgid "Badly cut"
+msgstr "Плохо обрезано"
 
 #: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:126
 msgid "Base URL"
@@ -497,7 +505,7 @@ msgstr "Описания прочитаны; кадры для этого мон
 msgid "Catalogued days"
 msgstr "Каталогизированные дни"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:328
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "Изменения: {count}"
@@ -575,6 +583,10 @@ msgstr "Проверка видеокадров для семейного про
 msgid "Checks"
 msgstr "Проверки"
 
+#: web/lib/FilmFeedback.svelte:113
+msgid "Choose"
+msgstr "Выбрать"
+
 #: web/routes/create/+page.svelte:469
 msgid "Choose an album"
 msgstr "Выберите альбом"
@@ -627,6 +639,10 @@ msgstr "Секрет клиента"
 #: web/lib/RunReport.svelte:63
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Буфер обмена недоступен. Выделите отчёт ниже и скопируйте его."
+
+#: web/lib/FilmFeedback.svelte:90
+msgid "Clipboard unavailable. Select the text below and copy it."
+msgstr "Буфер обмена недоступен. Выделите текст ниже и скопируйте его."
 
 #: web/lib/stages.ts:41
 msgid "Clips prepared"
@@ -692,7 +708,7 @@ msgstr "Рассмотрено моделью"
 msgid "Constant rate factor"
 msgstr "Коэффициент постоянной скорости (CRF)"
 
-#: web/routes/runs/[run_id]/+page.svelte:146
+#: web/routes/runs/[run_id]/+page.svelte:150
 msgid "Contact sheet"
 msgstr "Контактный лист"
 
@@ -700,7 +716,7 @@ msgstr "Контактный лист"
 msgid "Cooldown (hours)"
 msgstr "Пауза (часы)"
 
-#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
+#: web/lib/FilmFeedback.svelte:145 web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "Скопировано"
 
@@ -711,6 +727,10 @@ msgstr "Копировать как команду CLI"
 #: web/lib/RunReport.svelte:76 web/lib/RunReport.svelte:81
 msgid "Copy report"
 msgstr "Скопировать отчёт"
+
+#: web/lib/FilmFeedback.svelte:145
+msgid "Copy text"
+msgstr "Копировать текст"
 
 #: web/lib/UpdateCheck.svelte:34
 msgid "Could not check for updates."
@@ -758,7 +778,7 @@ msgstr "Свой период"
 msgid "Cut"
 msgstr "Смонтировать"
 
-#: web/routes/runs/[run_id]/+page.svelte:273
+#: web/routes/runs/[run_id]/+page.svelte:278
 msgid "Cut contact sheet"
 msgstr "Контактный лист монтажа"
 
@@ -815,7 +835,7 @@ msgstr "Удалить этот файл навсегда?"
 msgid "Delete {name}"
 msgstr "Удалить {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:190
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Передано в Immich. Локальный файл удалён, чтобы освободить место на диске."
 
@@ -895,7 +915,7 @@ msgstr "Папка кэша детектора"
 msgid "Dip to the fade colour"
 msgstr "Затемнение в цвет перехода"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:337
 msgid "Discard changes"
 msgstr "Отменить изменения"
 
@@ -916,11 +936,11 @@ msgstr "Больше не спрашивать"
 msgid "Done."
 msgstr "Готово."
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:385
 msgid "Download child output"
 msgstr "Скачать журнал обработки"
 
-#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:200
+#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:204
 msgid "Download film"
 msgstr "Скачать фильм"
 
@@ -1532,7 +1552,7 @@ msgstr "Аккаунты Immich для чтения (только основно
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Передача в Immich не завершена; локальный фильм сохранён"
 
-#: web/routes/runs/[run_id]/+page.svelte:370
+#: web/routes/runs/[run_id]/+page.svelte:375
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Передача в Immich: {value}"
@@ -1593,6 +1613,10 @@ msgstr "Включить Live Photos"
 #: web/lib/RunReport.svelte:72
 msgid "Include captions of flagged photos"
 msgstr "Включить описания отмеченных фотографий"
+
+#: web/lib/FilmFeedback.svelte:137
+msgid "Include my notes"
+msgstr "Включить мои заметки"
 
 #: web/routes/create/+page.svelte:610
 msgid "Include photos"
@@ -1804,6 +1828,10 @@ msgstr "Ищем в вашей библиотеке воспоминания д�
 msgid "Looking up place names"
 msgstr "Поиск названий мест"
 
+#: web/lib/labels.ts:110
+msgid "Looks like another one"
+msgstr "Похоже на другой кадр"
+
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
 msgstr "Похоже, связан с"
@@ -1845,6 +1873,10 @@ msgid "Manual and automatic runs, including failures. Open a run to read its cut
 msgstr ""
 "Ручные и автоматические запуски, включая неудачные. Откройте запуск, чтобы увидеть монтаж и "
 "время этапов."
+
+#: web/lib/labels.ts:103
+msgid "Map"
+msgstr "Карта"
 
 #: web/lib/settingLabels.ts:165
 msgid "Map tiles"
@@ -2008,7 +2040,8 @@ msgstr "День матери"
 msgid "Multi-Person"
 msgstr "Несколько человек"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/settingLabels.ts:123
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/labels.ts:105
+#: web/lib/settingLabels.ts:123
 msgid "Music"
 msgstr "Музыка"
 
@@ -2092,6 +2125,10 @@ msgstr ""
 "Далее: выбрать снимки и сохранить монтаж. При выборе могут потребоваться дополнительные "
 "проверки."
 
+#: web/lib/labels.ts:116
+msgid "Nice"
+msgstr "Хорошо"
+
 #: web/lib/TrackFiles.svelte:179
 msgid "No GPX, TCX or FIT files in there"
 msgstr "Там нет файлов GPX, TCX или FIT"
@@ -2147,7 +2184,7 @@ msgstr ""
 "В каталоге пока нет дней. Запустите immich-memories discover-days, чтобы найти их, или "
 "выберите дату для фильма."
 
-#: web/routes/runs/[run_id]/+page.svelte:382
+#: web/routes/runs/[run_id]/+page.svelte:387
 msgid "No child output was retained for this run."
 msgstr "Для этого запуска не сохранён журнал обработки."
 
@@ -2273,7 +2310,7 @@ msgstr "Нет портрета человека: у подходящих люд
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "Для этого фильма не осталось изображений: найдено {found}, отброшено {dropped}."
 
-#: web/routes/runs/[run_id]/+page.svelte:305
+#: web/routes/runs/[run_id]/+page.svelte:310
 msgid "No pictures match this filter."
 msgstr "Нет изображений, соответствующих этому фильтру."
 
@@ -2299,7 +2336,7 @@ msgstr ""
 "Нет запусков для этого представления. Создайте воспоминание через «Воспоминание» или "
 "«Предложения»."
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:364
 msgid "No saved cut is available for this run."
 msgstr "Для этого запуска нет сохранённого монтажа."
 
@@ -2457,6 +2494,10 @@ msgstr "Это другой человек"
 msgid "Not yet"
 msgstr "Пока нет"
 
+#: web/lib/FilmFeedback.svelte:118
+msgid "Note (stays here unless you include it)"
+msgstr "Заметка (останется здесь, если вы её не включите)"
+
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
 msgstr "Заметки"
@@ -2525,7 +2566,7 @@ msgstr "Только дни рождения, столько лет назад (
 msgid "Only with (optional)"
 msgstr "Только с (необязательно)"
 
-#: web/routes/runs/[run_id]/+page.svelte:350
+#: web/routes/runs/[run_id]/+page.svelte:355
 msgid "Open"
 msgstr "Открыть"
 
@@ -2554,7 +2595,7 @@ msgstr "Открыть {name} в Immich"
 msgid "Opening and closing fade"
 msgstr "Плавное появление и исчезновение"
 
-#: web/routes/runs/[run_id]/+page.svelte:238
+#: web/routes/runs/[run_id]/+page.svelte:243
 msgid "Order and timecodes from the saved cut."
 msgstr "Порядок и таймкоды сохранённого монтажа."
 
@@ -2679,6 +2720,10 @@ msgstr "Только фото"
 msgid "Pick the people"
 msgstr "Выберите людей"
 
+#: web/lib/labels.ts:99
+msgid "Picture"
+msgstr "Кадр"
+
 #: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "Описание снимка"
@@ -2699,12 +2744,16 @@ msgstr "Изображения после каждого этапа"
 msgid "Pictures of this event"
 msgstr "Снимки этого события"
 
+#: web/lib/labels.ts:101
+msgid "Pictures shown together"
+msgstr "Кадры, показанные вместе"
+
 #: web/routes/create/+page.svelte:574
 msgid "Pictures with"
 msgstr "Изображения с"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
+#: web/routes/runs/[run_id]/+page.svelte:178 web/routes/runs/[run_id]/+page.svelte:257
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2726,7 +2775,7 @@ msgstr "Яркий и игривый"
 msgid "Please enter both URL and API key"
 msgstr "Введите URL и ключ API"
 
-#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:244 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "Доступные медиафайлы"
@@ -2946,7 +2995,7 @@ msgstr "Удалить эту связь"
 msgid "Remove {name}"
 msgstr "Убрать {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:291
 msgid "Removed"
 msgstr "Убрано"
 
@@ -2998,12 +3047,12 @@ msgstr "Повторное использование сохранённых п�
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "Проверьте отчёт, затем скопируйте его. Ничего не отправляется автоматически."
 
-#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:347
+#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:352
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "Версия {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:343
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "Версии"
 
@@ -3020,7 +3069,7 @@ msgstr "Роль (подсказки или свой текст)"
 msgid "Ruled out: {statement}"
 msgstr "Исключено: {statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:373
 msgid "Run details"
 msgstr "Подробности запуска"
 
@@ -3058,7 +3107,7 @@ msgid "Running the preflight checks..."
 msgstr "Выполняются предварительные проверки..."
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:161
 msgid "Runs"
 msgstr "Запуски"
 
@@ -3107,7 +3156,7 @@ msgstr "Сохранить событие"
 msgid "Save group"
 msgstr "Сохранить группу"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:339
 msgid "Save revision"
 msgstr "Сохранить версию"
 
@@ -3115,7 +3164,7 @@ msgstr "Сохранить версию"
 msgid "Saved - type a new key to replace it"
 msgstr "Сохранено. Введите новый ключ, чтобы заменить его"
 
-#: web/routes/runs/[run_id]/+page.svelte:337
+#: web/routes/runs/[run_id]/+page.svelte:342
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "Сохранено как версия {number}."
@@ -3148,7 +3197,7 @@ msgstr "Сохранено здесь, но {name} не может это рас
 msgid "Saved to the database"
 msgstr "Сохранено в базе данных"
 
-#: web/routes/runs/[run_id]/+page.svelte:369
+#: web/routes/runs/[run_id]/+page.svelte:374
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "Сохранено в: {output_path}"
@@ -3245,7 +3294,19 @@ msgstr "Для публикации"
 msgid "Sharing level"
 msgstr "Уровень общего доступа"
 
-#: web/routes/runs/[run_id]/+page.svelte:228
+#: web/lib/FilmFeedback.svelte:106
+msgid "Shot number or time"
+msgstr "Номер кадра или время"
+
+#: web/lib/labels.ts:118
+msgid "Should be in it"
+msgstr "Должно быть в фильме"
+
+#: web/lib/labels.ts:109
+msgid "Shouldn't be in it"
+msgstr "Не должно быть в фильме"
+
+#: web/routes/runs/[run_id]/+page.svelte:233
 msgid "Show"
 msgstr "Показать"
 
@@ -3320,6 +3381,14 @@ msgstr "Некоторые из его изображений"
 msgid "Some pictures were edited without descriptions."
 msgstr "Некоторые изображения включены в монтаж без описаний."
 
+#: web/lib/labels.ts:117
+msgid "Something else"
+msgstr "Другое"
+
+#: web/lib/labels.ts:106
+msgid "Something is missing"
+msgstr "Чего-то не хватает"
+
 #: web/routes/create/+page.svelte:461 web/routes/create/+page.svelte:462
 msgid "Sort albums by"
 msgstr "Сортировка альбомов"
@@ -3354,6 +3423,10 @@ msgstr "Особых дней в году"
 msgid "Speech"
 msgstr "Речь"
 
+#: web/lib/labels.ts:102
+msgid "Speed change"
+msgstr "Смена скорости"
+
 #: web/lib/TrackFiles.svelte:245
 msgid "Sport"
 msgstr "Вид спорта"
@@ -3382,7 +3455,7 @@ msgstr "Состояние"
 msgid "Still"
 msgstr "Статичное изображение"
 
-#: web/routes/runs/[run_id]/+page.svelte:153
+#: web/routes/runs/[run_id]/+page.svelte:157
 msgid "Stills"
 msgstr "Фото"
 
@@ -3390,7 +3463,7 @@ msgstr "Фото"
 msgid "Stop at a subject now and then"
 msgstr "Иногда останавливаться на одной теме"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:362
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr ""
 "Остановлено до сохранения фильма. Монтаж, из которого он создавался, лежит в разделе "
@@ -3400,7 +3473,7 @@ msgstr ""
 msgid "Stopped."
 msgstr "Остановлено."
 
-#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
+#: web/routes/runs/[run_id]/+page.svelte:151 web/routes/runs/[run_id]/+page.svelte:250
 msgid "Stories"
 msgstr "Истории"
 
@@ -3449,9 +3522,13 @@ msgstr "Лето"
 msgid "Supporting"
 msgstr "Второстепенная"
 
-#: web/routes/runs/[run_id]/+page.svelte:290
+#: web/routes/runs/[run_id]/+page.svelte:295
 msgid "Swapped"
 msgstr "Заменено"
+
+#: web/lib/FilmFeedback.svelte:132
+msgid "Take back"
+msgstr "Убрать"
 
 #: web/lib/ShotInspector.svelte:71
 msgid "Take out"
@@ -3464,6 +3541,10 @@ msgstr "Пройти опрос"
 #: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Проверить подключение"
+
+#: web/lib/FilmFeedback.svelte:144
+msgid "Text to share"
+msgstr "Текст для отправки"
 
 #: web/lib/reasons.ts:131
 msgid "Thanksgiving"
@@ -3572,7 +3653,7 @@ msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "Файлы создаются в этом браузере. Ничего не загружается."
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:189
-#: web/routes/runs/[run_id]/+page.svelte:182
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "The film"
 msgstr "Фильм"
 
@@ -3628,6 +3709,14 @@ msgstr "Последняя проверка завершилась ошибко�
 #: web/lib/UploadFilm.svelte:58
 msgid "The local film was removed: Immich holds it now."
 msgstr "Локальный фильм удалён: теперь он хранится в Immich."
+
+#: web/lib/FilmFeedback.svelte:58 web/lib/FilmFeedback.svelte:72
+msgid "The mark could not be saved."
+msgstr "Не удалось сохранить отметку."
+
+#: web/lib/FilmFeedback.svelte:35
+msgid "The marks could not be loaded."
+msgstr "Не удалось загрузить отметки."
 
 #: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
@@ -3694,7 +3783,7 @@ msgstr "Не удалось запустить рендер."
 msgid "The report could not be loaded."
 msgstr "Не удалось загрузить отчёт."
 
-#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:99
+#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:100
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "Не удалось сохранить версию."
@@ -3767,6 +3856,14 @@ msgstr "Эта папка пуста. Если так и задумано, уб�
 msgid "This folder is not there now."
 msgstr "Этой папки сейчас нет."
 
+#: web/lib/FilmFeedback.svelte:142
+msgid ""
+"This is all that gets shared when you copy it: no pictures, names, places or dates. Nothing "
+"is sent automatically."
+msgstr ""
+"Это всё, чем вы делитесь при копировании: без снимков, имён, мест и дат. Ничего не "
+"отправляется автоматически."
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
 msgstr ""
@@ -3802,6 +3899,10 @@ msgstr "Время пока неизвестно"
 msgid "Timeout (seconds)"
 msgstr "Тайм-аут (секунды)"
 
+#: web/lib/labels.ts:104
+msgid "Title"
+msgstr "Титр"
+
 #: web/lib/RenderPanel.svelte:231
 msgid "Title (decided as generate decides when empty)"
 msgstr "Название (если пусто, его выберет generate)"
@@ -3826,6 +3927,14 @@ msgstr "Заголовки пишет модель"
 msgid "To"
 msgstr "По"
 
+#: web/lib/labels.ts:114
+msgid "Too busy"
+msgstr "Слишком пёстро"
+
+#: web/lib/labels.ts:115
+msgid "Too fast"
+msgstr "Слишком быстро"
+
 #: web/lib/TrackFiles.svelte:20
 msgid "Too large"
 msgstr "Слишком большой"
@@ -3846,7 +3955,7 @@ msgstr "Заняло место изображения, которое моде�
 msgid "Track files"
 msgstr "Файлы треков"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/labels.ts:100 web/lib/settingLabels.ts:57
 msgid "Transition"
 msgstr "Переход"
 
@@ -3899,7 +4008,7 @@ msgstr "Включено. Смонтируйте снова, чтобы испо
 msgid "Undecided at {stage}: {reason}"
 msgstr "Не решено на этапе «{stage}»: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:336 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "Отменить решение"
 
@@ -4011,8 +4120,8 @@ msgstr "Проверка таймингов выбранных источник�
 msgid "Verdict"
 msgstr "Вердикт"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
-#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:267
+#: web/routes/runs/[run_id]/+page.svelte:299 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "Видео"
 
@@ -4028,7 +4137,7 @@ msgstr "Срок хранения кэша видео (дни)"
 msgid "Video cache size (GB)"
 msgstr "Размер кэша видео (ГБ)"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:156
 msgid "Videos"
 msgstr "Видео"
 
@@ -4037,17 +4146,17 @@ msgstr "Видео"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "Видео слишком длинные для загрузки или без длительности: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:179
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "Видео: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:220
+#: web/routes/runs/[run_id]/+page.svelte:225
 msgid "View"
 msgstr "Просмотр"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:192
 msgid "View in Immich"
 msgstr "Открыть в Immich"
 
@@ -4082,7 +4191,7 @@ msgstr "Это было {name}?"
 msgid "Watch your memories again, in films you can make your own."
 msgstr "Переживите свои воспоминания снова в фильмах, созданных по вашему вкусу."
 
-#: web/lib/AskPanel.svelte:28
+#: web/lib/AskPanel.svelte:28 web/lib/FilmFeedback.svelte:101
 msgid "What"
 msgstr "Что"
 
@@ -4093,6 +4202,10 @@ msgid ""
 msgstr ""
 "Что автоматизация создала бы следующим — тот же список, что выводит `auto suggest`. Запустите"
 " так, как это сделал бы `auto run`, или сначала проверьте без рендеринга."
+
+#: web/lib/FilmFeedback.svelte:98
+msgid "What did you think of the film?"
+msgstr "Что вы думаете о фильме?"
 
 #: web/lib/people/RelationshipRows.svelte:70 web/lib/people/RelationshipRows.svelte:72
 #, python-brace-format
@@ -4123,6 +4236,10 @@ msgstr "Где"
 msgid "Where it was found"
 msgstr "Где найдено"
 
+#: web/lib/FilmFeedback.svelte:109
+msgid "Where the film is now"
+msgstr "Текущее место фильма"
+
 #: web/lib/RenderPanel.svelte:228
 msgid "White"
 msgstr "Белый"
@@ -4150,6 +4267,10 @@ msgid ""
 msgstr ""
 "Кому принадлежит эта библиотека? От этого зависят связи с владельцем, место семьи в фильме и "
 "названия. Сканирование предлагает вариант; ваш выбор сохраняется."
+
+#: web/lib/FilmFeedback.svelte:111
+msgid "Why"
+msgstr "Почему"
 
 #: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
@@ -4199,6 +4320,14 @@ msgstr "URL воркера"
 #: web/lib/settingLabels.ts:81
 msgid "Worker token"
 msgstr "Токен воркера"
+
+#: web/lib/labels.ts:113
+msgid "Wrong"
+msgstr "Неудачно"
+
+#: web/lib/labels.ts:112
+msgid "Wrong moment"
+msgstr "Не тот момент"
 
 #: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:422
 msgid "Year"
@@ -4258,6 +4387,14 @@ msgstr ""
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "Сеанс истёк. Войдите снова, чтобы увидеть состояние задачи."
 
+#: web/lib/FilmFeedback.svelte:124
+msgid "Your marks"
+msgstr "Ваши отметки"
+
+#: web/lib/FilmFeedback.svelte:140
+msgid "Your notes are shared as you typed them. Take out anything private."
+msgstr "Ваши заметки передаются так, как вы их написали. Уберите всё личное."
+
 #: web/lib/people/OwnerSection.svelte:27
 msgid "a guess: the longest span and the most pictures"
 msgstr "догадка: самый долгий промежуток и больше всего изображений"
@@ -4275,7 +4412,7 @@ msgstr "детектор наготы пометил её видеофрагме
 msgid "a trip waits {days} days after it ends"
 msgstr "поездка ждёт после окончания, дней: {days}"
 
-#: web/routes/runs/[run_id]/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:181
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "около {film} фильма"
@@ -4780,12 +4917,12 @@ msgstr "{a} приходится близнецом человеку {b}"
 msgid "{a} is {b}'s uncle"
 msgstr "{a} приходится дядей человеку {b}"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:180
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "{content} изображений и видео"
 
-#: web/routes/runs/[run_id]/+page.svelte:326
+#: web/routes/runs/[run_id]/+page.svelte:331
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}: фильм превысит запланированную длительность {budget}, чтобы вместить всё"
@@ -4844,27 +4981,27 @@ msgstr "Дней: {days} · Изображений: {count}"
 msgid "{days}-day trip to {place}, {count} assets"
 msgstr "Поездка: {place}, дней: {days}, изображения: {count}"
 
-#: web/lib/labels.ts:104
+#: web/lib/labels.ts:131
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done} из {total}"
 
-#: web/lib/labels.ts:101
+#: web/lib/labels.ts:128
 #, python-brace-format
 msgid "{done} of {total} bytes"
 msgstr "{done} из {total} байт"
 
-#: web/lib/labels.ts:100
+#: web/lib/labels.ts:127
 #, python-brace-format
 msgid "{done} of {total} checks"
 msgstr "{done} из {total} проверок"
 
-#: web/lib/labels.ts:98
+#: web/lib/labels.ts:125
 #, python-brace-format
 msgid "{done} of {total} clips"
 msgstr "{done} из {total} клипов"
 
-#: web/lib/labels.ts:99
+#: web/lib/labels.ts:126
 #, python-brace-format
 msgid "{done} of {total} pictures"
 msgstr "{done} из {total} снимков"

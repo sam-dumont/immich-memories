@@ -249,6 +249,7 @@ from immich_memories.cli.auth_cmd import register_auth_commands  # noqa: E402
 from immich_memories.cli.auto_cmd import register_auto_commands  # noqa: E402
 from immich_memories.cli.capabilities_cmd import register_capabilities_command  # noqa: E402
 from immich_memories.cli.config_cmd import register_config_commands  # noqa: E402
+from immich_memories.cli.feedback_cmd import register_feedback_command  # noqa: E402
 from immich_memories.cli.generate import register_generate_commands  # noqa: E402
 from immich_memories.cli.hardware_cmd import register_hardware_commands  # noqa: E402
 from immich_memories.cli.models_cmd import register_models_commands  # noqa: E402
@@ -266,6 +267,7 @@ from immich_memories.cli.tracks_cmd import register_tracks_commands  # noqa: E40
 from immich_memories.cli.version_cmd import register_version_command  # noqa: E402
 
 register_report_commands(main)
+register_feedback_command(main)
 register_generate_commands(main)
 register_config_commands(main)
 register_capabilities_command(main)

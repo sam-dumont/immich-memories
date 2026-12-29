@@ -21,6 +21,8 @@ class RenderArtifact:
     music_mute_windows: list[tuple[float, float]] | None = None
     # When each shot starts in the film and how long it holds, by asset id.
     shot_times: ShotTimes = field(default_factory=dict)
+    # Everything the film plays, in order, each with the join it leaves by (`film_parts`).
+    film_parts: list[dict] = field(default_factory=list)
     clips: tuple[dict, ...] = ()
     degradations: tuple[str, ...] = field(default=())
     # The encoder family the film actually used, after any fallback from a dead pin.

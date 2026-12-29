@@ -333,6 +333,7 @@ class JobStatus(Contract):
     # Optional, so an app that predates it reads the status unchanged.
     backend: str | None = None
     shot_times: dict[str, tuple[float, float]] | None = None
+    film_parts: list[dict] | None = None
     # Shots that play with less than was chosen, because Immich did not come back in time.
     shots_lessened: int = 0
     # What became of the film's effects, for the app to lay the film out again.

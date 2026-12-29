@@ -75,6 +75,7 @@ def _title_clip(
         date=None,
         asset_id="title_screen",
         is_title_screen=True,
+        shows_map=not into_its_clip,
         # WHY: the title deblurs into its clip, so the deblur IS the
         # transition; a trip map fades into the film like any card.
         outgoing_transition=CUT if into_its_clip else None,

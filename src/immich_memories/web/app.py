@@ -14,6 +14,7 @@ from immich_memories.tracking import report_api
 from immich_memories.web import (
     connection,
     cut,
+    film_feedback,
     i18n,
     job_routes,
     library,
@@ -83,6 +84,7 @@ def mount_web(app: FastAPI, *, client_dir: Path = BUILT_CLIENT) -> None:
     app.include_router(run_event.router)
     # The same builder `immich-memories report` prints from, typed for the client (#1428).
     app.include_router(report_api.router)
+    app.include_router(film_feedback.router)
     app.include_router(cut.router)
     from immich_memories.web import model_routes
 

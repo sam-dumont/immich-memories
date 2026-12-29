@@ -8,6 +8,7 @@ export type RunPage = components['schemas']['RunPage'];
 export type Messages = components['schemas']['Messages'];
 export type RunDetail = components['schemas']['RunDetail'];
 export type ReportResponse = components['schemas']['ReportResponse'];
+export type FilmFeedback = components['schemas']['FilmFeedback'];
 export type Cut = components['schemas']['Cut'];
 export type CutShot = components['schemas']['CutShot'];
 export type Story = components['schemas']['Story'];

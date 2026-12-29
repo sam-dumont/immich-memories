@@ -1083,6 +1083,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Film Feedback
+         * @description The marks on this film and exactly what copying them would share. Nothing is sent.
+         */
+        get: operations["film_feedback_api_v1_runs__run_id__feedback_get"];
+        put?: never;
+        /**
+         * Add Mark
+         * @description Keep one remark on the run.
+         */
+        post: operations["add_mark_api_v1_runs__run_id__feedback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/feedback/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take Back
+         * @description Take back the remark with this number.
+         */
+        delete: operations["take_back_api_v1_runs__run_id__feedback__number__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/film": {
         parameters: {
             query?: never;
@@ -2164,6 +2208,36 @@ export interface components {
             /** Suggestions */
             suggestions: components["schemas"]["TreeSuggestion"][];
         };
+        /**
+         * FilmFeedback
+         * @description The film's marks, the reasons a mark may give, and the whole text that would be shared.
+         */
+        FilmFeedback: {
+            /** Marks */
+            marks: components["schemas"]["FilmMark"][];
+            /** Reasons */
+            reasons: {
+                [key: string]: string[];
+            };
+            /** Text */
+            text: string;
+        };
+        /**
+         * FilmMark
+         * @description One kept remark, by its number from 1.
+         */
+        FilmMark: {
+            /** Because */
+            because: string;
+            /** Note */
+            note: string;
+            /** Number */
+            number: number;
+            /** Seconds */
+            seconds: number | null;
+            /** What */
+            what: string;
+        };
         /** FlagAnswer */
         FlagAnswer: {
             /** Kind */
@@ -2471,6 +2545,23 @@ export interface components {
             refused: number;
             /** Stills */
             stills: number;
+        };
+        /**
+         * MarkRequest
+         * @description One remark. `at` is a shot's number or a time in the film, as somebody types it.
+         */
+        MarkRequest: {
+            /** At */
+            at?: string | null;
+            /** Because */
+            because?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** What */
+            what: string;
         };
         /** Messages */
         Messages: {
@@ -5383,6 +5474,125 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunEvent"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    film_feedback_api_v1_runs__run_id__feedback_get: {
+        parameters: {
+            query?: {
+                include_notes?: boolean;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmFeedback"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_mark_api_v1_runs__run_id__feedback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmFeedback"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    take_back_api_v1_runs__run_id__feedback__number__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilmFeedback"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

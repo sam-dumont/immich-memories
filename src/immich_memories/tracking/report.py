@@ -139,6 +139,13 @@ def _free_text_trace(data: dict[str, Any]) -> str:
     return _details("Free-text trace", trace) + "\n" if trace else ""
 
 
+def _feedback_block(feedback: dict[str, Any] | None) -> str:
+    """What somebody marked on the film, open and first: it is why they share the report."""
+    if not feedback:
+        return ""
+    return f"### What I marked\n\n<pre>{html.escape(feedback['text'], quote=False)}</pre>\n\n"
+
+
 _PREPARE_AGAIN = (
     "Some pictures are missing facts, so they could not support a group. Prepare their period "
     "again: immich-memories prepare --year YYYY [--month M]"
@@ -166,6 +173,7 @@ class RunReport:
     def markdown(self, *, limit: int = 59_000) -> str:
         """Keep complete folding blocks and whole trailing log lines below the issue limit."""
         data = {key: value for key, value in self.data.items() if key not in {"logs", "phases"}}
+        feedback = _feedback_block(data.pop("feedback", None))
         trace = _free_text_trace(data)
         sections = []
         section_limit = min(3500, max(200, (limit - 7000) // max(1, len(data))))
@@ -181,6 +189,7 @@ class RunReport:
             "## Immich Memories run report\n\nRepeated spans are summed; nested phases overlap.\n\n"
             + table
             + "\n"
+            + feedback
             + trace
             + "\n".join(sections)
         )
@@ -207,6 +216,8 @@ class RunReport:
             archive.writestr("report.md", self.markdown())
             archive.writestr("report.json", self.json())
             archive.writestr("run.log", "\n".join(self.data["logs"]))
+            if feedback := self.data.get("feedback"):
+                archive.writestr("feedback.txt", feedback["text"])
         if output.tell() > 25_000_000:
             raise ValueError("Report bundle exceeds 25 MB")
         return output.getvalue()
@@ -241,6 +252,7 @@ def build_report(
     privacy: ReportPrivacy,
     diagnostics: dict | None = None,
     include_flagged_captions: bool = False,
+    feedback: dict[str, Any] | None = None,
 ) -> RunReport:
     """Choose diagnostic fields first, then redact every selected string."""
     diagnostics = diagnostics or {}
@@ -324,4 +336,6 @@ def build_report(
         "log_counts": diagnostics.get("log_counts", {}),
     }
     data |= _sections_there(diagnostics, privacy, include_flagged_captions)
+    if feedback:
+        data["feedback"] = feedback
     return RunReport(privacy.clean(data))

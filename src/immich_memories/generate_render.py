@@ -67,7 +67,7 @@ from immich_memories.processing.render_hardware import (
 )
 from immich_memories.progress_text import Stage, coded
 from immich_memories.tracking.timed import timed
-from immich_memories.tracking.timing import span
+from immich_memories.tracking.timing import active, span
 
 if TYPE_CHECKING:
     from immich_memories.cache.prepared_source_bank import PreparedSourceBank
@@ -370,12 +370,19 @@ def render_base(params, output_path, directory, tracker, operational, progress, 
                 "Render complete",
             )
             tracker.record_shot_times(result.shot_times)
+            _note_parts(result.film_parts)
             phase_times["assembly"] = remote.duration
             return result
         # This machine draws every effect itself, whatever the worker can do.
         here = params.config.model_copy(update={"render": RenderWorkerConfig()})
         params = replace(params, config=here)
     return render_local(params, output_path, directory, tracker, operational, progress, phase_times)
+
+
+def _note_parts(parts: list[dict]) -> None:
+    """Keep with the run what its film played; nothing when a worker is too old to say."""
+    if parts and (collected := active()):
+        collected.diagnostics["film_parts"] = parts
 
 
 def render_local(
@@ -530,6 +537,7 @@ def render_local(
             if film_timeline is not None:
                 run_tracker.record_film_timeline(film_timeline)
             run_tracker.record_shot_times(settings.shot_times)
+            _note_parts(settings.film_parts)
             metrics, duration_warning = check_rendered_film(
                 params,
                 staged_result_path,
@@ -567,6 +575,7 @@ def render_local(
             clips_selected=shots_shown(assembly_clips),
             music_mute_windows=settings.music_mute_windows,
             shot_times=settings.shot_times,
+            film_parts=settings.film_parts,
             duration_warning=duration_warning,
             lost_shots=lost_shots,
             render_metrics=metrics,

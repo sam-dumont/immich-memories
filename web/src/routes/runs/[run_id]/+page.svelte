@@ -5,6 +5,7 @@
   import { api, ApiError, thumbnail, type CutShot } from '#lib/api.ts';
   import RenderPanel from '#lib/RenderPanel.svelte';
   import UploadFilm from '#lib/UploadFilm.svelte';
+  import FilmFeedback from '#lib/FilmFeedback.svelte';
   import FilmEvent from '#lib/FilmEvent.svelte';
   import MakeAlbum from '#lib/MakeAlbum.svelte';
   import RelabelFilm from '#lib/RelabelFilm.svelte';
@@ -103,6 +104,9 @@
     }
   }
 
+  // The player on this page, so a mark can take the moment it is at.
+  let film = $state<HTMLVideoElement | null>(null);
+
   let view = $state<'sheet' | 'stories'>('sheet');
   let filter = $state<'all' | 'videos' | 'stills'>('all');
   let selectedId = $state<string | null>(null);
@@ -179,7 +183,7 @@
     </p>
     {#if run.film_available}
       <!-- svelte-ignore a11y_media_has_caption -->
-      <video class="w-full max-w-3xl rounded-2xl bg-black" controls preload="metadata" aria-label={t('The film')}
+      <video bind:this={film} class="w-full max-w-3xl rounded-2xl bg-black" controls preload="metadata" aria-label={t('The film')}
         src={`/api/v1/runs/${encodeURIComponent(run.run_id)}/film`}></video>
     {:else if run.film && run.delivery_status === 'delivered'}
       <Alert color="info" size="small">
@@ -205,6 +209,7 @@
     {#if run.immich_asset_id && run.status === 'completed'}<RelabelFilm runId={run.run_id} />{/if}
     {#if run.has_cut && run.status === 'completed'}<MakeAlbum runId={run.run_id} albumUrl={run.immich_album_url ?? null} />{/if}
     {#if run.has_cut}{#key run.run_id}<FilmEvent runId={run.run_id} />{/key}{/if}
+    {#if run.film && run.status === 'completed'}{#key run.run_id}<FilmFeedback runId={run.run_id} {film} />{/key}{/if}
     {#if cut?.thesis}<p class="max-w-4xl text-lg">{cut.thesis}</p>{/if}
     {#if story?.preparation}<Text size="small" color="muted">{t(story.preparation)}</Text>{/if}
     {#each run.warnings as warning, index (index)}

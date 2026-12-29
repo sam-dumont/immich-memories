@@ -283,6 +283,28 @@ immich-memories discover-days [OPTIONS]
 | `--rescan` | boolean | false | Start over, ignoring and replacing the existing catalogue |
 | `--replace` | boolean | false | Re-scan --since..--until and replace every row those years already hold, dropping days that no longer qualify. Rows outside the period are kept, and so are the period's events when no text model can judge them again. |
 
+## `feedback`
+
+Mark what was wrong, or nice, in a film. Defaults to the latest film.
+
+Without options it lists the film's shots and your marks. `report --feedback` prints
+the marks as a text to share: no pictures, names, places or dates. Nothing is sent.
+
+```bash
+immich-memories feedback [OPTIONS] [RUN_ID]
+```
+
+| Flag | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--at` | text | - | A shot's number (7) or a film time (1:23) |
+| `--what` | choice: `picture` \| `join` \| `group` \| `ramp` \| `map` \| `title` \| `music` \| `missing` | picture | What the mark is about; `missing` is something the film should have shown |
+| `--because` | choice: `badly-cut` \| `looks-like-another` \| `nice` \| `not-in-film` \| `other` \| `should-be-in` \| `too-busy` \| `too-fast` \| `wrong` \| `wrong-moment` | - | Why. A picture: not-in-film, looks-like-another, badly-cut, wrong-moment, nice, other. Anything else: wrong, too-busy, too-fast, nice, other |
+| `--note` | text |  | In your own words; stays here unless you include it |
+| `--undo` | integer | - | Take back mark N |
+
+**Arguments:**
+- `run_id` (text; optional)
+
 ## `generate`
 
 Generate a video compilation.
@@ -778,6 +800,8 @@ immich-memories report [OPTIONS] [RUN_ID]
 | `--include-flagged-captions` | boolean | false | Include captions and reasons of flagged free-text photos; review before sharing |
 | `--wrong` | text | - | Mark a photo of a free-text film as wrong (repeatable); kept on the run (repeatable) |
 | `--missing` | text | - | Say what a free-text film is missing; kept on the run and checked against it |
+| `--feedback` | boolean | false | Print only what you marked with `feedback`, short enough for a chat |
+| `--include-notes` | boolean | false | Include the notes on your marks as you typed them; review before sharing |
 
 **Arguments:**
 - `run_id` (text; optional)

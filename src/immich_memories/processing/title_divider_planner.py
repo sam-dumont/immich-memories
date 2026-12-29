@@ -369,6 +369,7 @@ class TitleDividerPlanner:
             date=None,
             asset_id=f"location_{name}",
             is_title_screen=True,
+            shows_map=True,
         )
 
     def build_clips_with_location_dividers(

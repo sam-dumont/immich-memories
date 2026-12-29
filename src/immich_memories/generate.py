@@ -217,6 +217,8 @@ class PreparedGeneration:
     # out for itself -- they have to travel with the artifact (#466, #479).
     music_mute_windows: list[tuple[float, float]] | None = None
     shot_times: ShotTimes = field(default_factory=dict)
+    # Everything the film plays, in order, each with the join it leaves by (`film_parts`).
+    film_parts: list[dict] = field(default_factory=list)
     duration_warning: str | None = None
     # The shots an Immich that did not come back cost the film.
     lost_shots: LostShots = field(default_factory=LostShots)

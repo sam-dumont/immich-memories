@@ -171,6 +171,7 @@ class NativeRenderer:
             probe=probe,
             music_mute_windows=result.music_mute_windows,
             shot_times=result.shot_times,
+            film_parts=result.film_parts,
             clips=tuple(
                 {
                     "asset_id": clip.asset_id,
