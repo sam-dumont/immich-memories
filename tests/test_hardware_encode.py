@@ -291,6 +291,31 @@ def test_the_probe_sets_up_what_a_render_sets_up() -> None:
     assert_uploads_to_device(["ffmpeg", *check.call_args.args[0]], "vaapi")
 
 
+def test_quick_sync_gets_more_frames_than_its_encoder_keeps_back() -> None:
+    """With 8, FFmpeg stopped after some frames: "Failed to allocate frame to upload to"."""
+    from immich_memories.processing.hardware_encode import upload_filter
+
+    for pixel_format in ("yuv420p", "p010le"):
+        chain = upload_filter("qsv", pixel_format)
+        assert int(chain.split("extra_hw_frames=")[1].split(",")[0]) >= 32
+
+
+@pytest.mark.parametrize("upload", ["qsv", "vaapi", None])
+def test_the_probe_encodes_more_frames_than_the_device_can_hold(upload) -> None:
+    """One frame always fits, so a check with one picked encoders on which every film failed."""
+    from unittest.mock import patch
+
+    from immich_memories.processing import hardware
+    from immich_memories.processing.hardware_encode import QSV_UPLOAD_FRAMES
+
+    # WHY: the probe shells out to FFmpeg; its command is what is under test.
+    with patch.object(hardware, "_run_ffmpeg_check", return_value=(True, "")) as check:
+        hardware.probe_ffmpeg_encode(["-c:v", "h264_nvenc"], upload=upload)
+
+    args = check.call_args.args[0]
+    assert int(args[args.index("-frames:v") + 1]) > QSV_UPLOAD_FRAMES
+
+
 def test_burst_merge_runs_on_the_device(tmp_path) -> None:
     from unittest.mock import patch
 

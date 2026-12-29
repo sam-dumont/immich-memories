@@ -96,20 +96,19 @@ def check_ffmpeg_encoder(encoder: str) -> bool:
 # The probe has to set up exactly what a render sets up, or it proves nothing
 # about the render — which is how VAAPI and QSV came to pass detection on any
 # box with /dev/dri while every real encode failed.
-_PROBE_UPLOAD_ARGS: dict[str, list[str]] = {
-    backend: [*device_args(backend), "-vf", upload_filter(backend, "yuv420p")]
-    for backend in ("vaapi", "qsv")
-}
-
-
 # WHY: a 64x64 RGB `testsrc` frame is smaller than what some NVENC generations
 # accept, so the probe failed on a working RTX 5060 Ti and every render fell
 # back to the CPU (#772). `testsrc2` is a YUV source, at a size every encoder takes.
-_PROBE_SOURCE = "testsrc2=size=256x256:rate=1"
+_PROBE_SOURCE = "testsrc2=size=1280x720:rate=30"
+
+# WHY two seconds and not one frame: a device can take the first frames and then have no room for
+# the next one, because the encoder still holds those before it. That passed a one-frame check,
+# and every film on it failed.
+_PROBE_FRAMES = 60
 
 
 def probe_ffmpeg_encode(encoder_args: list[str], *, upload: str | None = None) -> bool:
-    """Encode one synthetic frame; the only proof a hardware encoder actually has a device.
+    """Encode two seconds of a test picture; the only proof a hardware encoder actually has a device.
 
     `ffmpeg -encoders` lists NVENC/QSV/VAAPI on any build compiled with them (Debian's is),
     so a listing check alone selects NVENC on every GPU-less Docker host (#343).
@@ -117,8 +116,8 @@ def probe_ffmpeg_encode(encoder_args: list[str], *, upload: str | None = None) -
     args = [
         "-hide_banner", "-loglevel", "error", "-nostdin",
         "-f", "lavfi", "-i", _PROBE_SOURCE,
-        *_PROBE_UPLOAD_ARGS.get(upload or "", []),
-        "-frames:v", "1", *encoder_args, "-f", "null", "-",
+        *([*device_args(upload), "-vf", upload_filter(upload, "yuv420p")] if upload else []),
+        "-frames:v", str(_PROBE_FRAMES), *encoder_args, "-f", "null", "-",
     ]  # fmt: skip
     success, output = _run_ffmpeg_check(args)
     if not success:
