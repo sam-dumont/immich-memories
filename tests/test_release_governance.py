@@ -11,6 +11,12 @@ import pytest
 import yaml
 
 
+@pytest.fixture(autouse=True)
+def no_branch_from_the_run(monkeypatch):
+    """The release run of a release/X.Y.x branch hands its name down, and that caps the version."""
+    monkeypatch.delenv("GITHUB_REF_NAME", raising=False)
+
+
 def release_workflow():
     workflow = yaml.safe_load(Path(".github/workflows/release.yml").read_text())
     # PyYAML reads the GitHub Actions `on` key as a YAML 1.1 boolean.
