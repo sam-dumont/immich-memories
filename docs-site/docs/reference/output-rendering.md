@@ -42,7 +42,9 @@ slot (shots side by side) fades into it instead, since the slot opens on its own
 dip overlaps nothing, so it
 leaves the film's length alone; a fade overlaps its two clips by its length. Between two clips,
 `smart` cuts inside one moment (10 minutes and 2 km, the same rule selection groups moments by),
-fades between moments and fades twice as long when the day changes. The sound follows the picture:
+fades between moments and fades twice as long when the day changes. A [themed
+moment](../make/photos-and-live-photos.md#themed-moments) counts as one moment: the film fades into it and
+out of it, and cuts inside. The sound follows the picture:
 it crossfades over a fade and dips with a dip. [How shots join](../make/titles-maps-music.md#how-shots-join)
 lists the other styles.
 
@@ -489,8 +491,8 @@ Where the film has no sound of its own, on photos and silent clips, the music pl
 `--music-volume` sets: 0.0 to 1.0 maps onto -20 dB to 0 dB, and the default 1.0 is the song's own level.
 It's back at that level about half a second after a clip's sound ends, and it stays low in pauses shorter than 1.3 seconds.
 When a generator gave four stems, all four duck: vocals most, drums and bass least. For a clip whose own sound is music or singing,
-the soundtrack steps aside for the whole clip, then comes back evenly over about 0.6 seconds,
-on a beat when the song's beats are known. That's for music recorded there: an edited export (a video that names no
+the soundtrack steps aside while that sound can be heard, then comes back evenly over about 0.6 seconds (or while the sound fades out),
+on a beat when the song's beats are known. If the clip falls silent for 1.3 seconds or more, the soundtrack plays there. That's for music recorded there: an edited export (a video that names no
 camera, under a name no camera writes) already has a soundtrack an app added, so it plays without its own sound under
 the film's music. A star on it in Immich keeps its sound. None of the ducking constants is a config key.
 

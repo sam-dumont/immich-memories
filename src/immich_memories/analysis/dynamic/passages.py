@@ -66,7 +66,7 @@ def arranged(cut: SettledCut, passages: Collection[Passage]) -> SettledCut:
     """The cut with these passages in place. Raises `ValueError` for one that can't be."""
     for passage in passages:
         cut = _with_passage(cut, passage)
-    return cut
+    return cut.with_its_fades() if passages else cut
 
 
 def _with_passage(cut: SettledCut, passage: Passage) -> SettledCut:
@@ -132,7 +132,7 @@ def themed_passages(
     """The passages this film has time for, each with its group. Its seed says which theme comes
     first: the stronger one is, the more often."""
     frame = shape_of_film(orientation)
-    if frame is None or cut.smart_joins:
+    if frame is None:
         return (), ()
     kinds = list(_KINDS)
     dice = random.Random(f"{cut.seed}|passages")
@@ -301,7 +301,8 @@ def _group(
     shown = _of_shape(extras, layout.wants)
     added = count - (main is not None)
     closes = main or max(shown[:added], key=lambda extra: extra.taken)
-    if not layout.takes(closes.shape, ()):
+    # None of `_KINDS` lays its pictures over the photo, so it needn't be empty.
+    if not layout.takes(closes.shape, (), empty=False):
         return None
     photo = (
         Picture(main.asset_id, starred=main.starred)

@@ -72,7 +72,7 @@ def hardware_decode_matches(hwaccel_args: tuple[str, ...], codec: str, pixel_for
         clip = Path(folder) / f"known.{codec}.mp4"
         encoded = _ffmpeg(
             ["-f", "lavfi", "-i", _PROBE_SOURCE, "-frames:v", _PROBE_FRAMES,
-             "-c:v", encoder, "-pix_fmt", pixel_format, "-y", str(clip)]
+             "-c:v", encoder, "-threads", "1", "-pix_fmt", pixel_format, "-y", str(clip)]
         )  # fmt: skip
         if encoded is None:
             logger.info("No %s clip to check the hardware decoder on; decoding in software", codec)

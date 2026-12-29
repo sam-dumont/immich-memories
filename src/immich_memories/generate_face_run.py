@@ -76,7 +76,7 @@ def draw_face_run(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Stud
 
     output = studio.directory / f"{asked.unit.key}_{asked.unit.effect}.mp4"
     encode_rgb_frames(
-        drawn(),
+        drawn,
         output,
         main.still.plan,
         pix_fmt=main.still.pix_fmt,

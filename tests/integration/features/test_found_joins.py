@@ -31,7 +31,7 @@ from itertools import pairwise
 from immich_memories.analysis.dynamic import found_joins, step
 
 COLOURS = {COLOURS!r}
-SQUARE = [(0.3, 0.3), (0.7, 0.3), (0.7, 0.7), (0.3, 0.7)]
+WINDOW = [(0.3, 0.34), (0.7, 0.34), (0.7, 0.66), (0.3, 0.66)]
 LEVEL = (0.5, 0.5)
 
 
@@ -45,7 +45,7 @@ def in_the_middle(cut):
     for before, after in pairwise(cut.shots):
         two = before.asset_id, after.asset_id
         if apart(two):
-            yield found_joins.through_an_opening(*two, SQUARE, (LEVEL, LEVEL), 4.0)
+            yield found_joins.through_an_opening(*two, WINDOW, (LEVEL, LEVEL), 4.0)
 
 
 def across_a_video(cut):
@@ -61,7 +61,7 @@ found_joins._APART = 0.0
 found_joins._FINDERS = (lambda _film: WHICH,)
 step._MAKERS = (found_joins.found_joins,)
 # Whatever this machine is: the heavy ones are drawn here too.
-step.runs_on = lambda _effect, _machine: True
+step.runs_on = lambda *_asked, **_more: True
 """
 _NOWHERE = """
 from immich_memories.analysis.dynamic import step
@@ -74,7 +74,9 @@ step._MAKERS = ()
 def library(
     tmp_path_factory: pytest.TempPathFactory, fake_immich: FakeImmichServer
 ) -> Iterator[FakeImmichServer]:
-    with slice_library(tmp_path_factory.mktemp("library"), fake_immich, marked=True) as server:
+    # Large enough to be cropped: only a photo that fills the frame can be walked into.
+    root = tmp_path_factory.mktemp("library")
+    with slice_library(root, fake_immich, marked=True, times=2) as server:
         yield server
 
 
@@ -96,8 +98,10 @@ def test_each_join_through_a_picture_is_in_the_film_and_there_again_when_it_is_m
 ):
     finder = _FINDER.replace("WHICH", "in_the_middle")
     asked = (*_YEAR, "--duration", "75")
+    # A film goes through an opening only where both photos fill the frame.
+    env = outbound_trap.env() | {"IMMICH_MEMORIES_DEFAULTS__SCALE_MODE": "crop"}
 
-    film = make_film(tmp_path, library, *asked, effects=finder, env=outbound_trap.env())
+    film = make_film(tmp_path, library, *asked, effects=finder, env=env)
 
     assert {unit.effect for unit in film.plan.units} == {OPENING}
     for shown in (film, film.again()):

@@ -22,9 +22,10 @@ from immich_memories.processing.ffmpeg_runner import (
     write_frames_to_ffmpeg,
 )
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
 from immich_memories.processing.soft_look import BLUR
+from immich_memories.processing.software_fallback import falls_back_to_software
 
 from .encoding import title_color_filter, title_encoder_args
 from .styles import TitleStyle
@@ -73,7 +74,7 @@ def _share_over_time(
 def _encode_frames(cmd: list[str], frames: Iterable[bytes]) -> None:
     returncode, said = write_frames_to_ffmpeg(cmd, frames)
     if returncode != 0:
-        raise RuntimeError(f"The ending could not be encoded: {said[-2000:]}")
+        raise EncodeFailed(f"The ending could not be encoded: {said[-2000:]}")
 
 
 class EndingService:
@@ -82,6 +83,7 @@ class EndingService:
     def __init__(self, style: TitleStyle) -> None:
         self.style = style
 
+    @falls_back_to_software
     def create_from_clip(
         self,
         clip_path: Path,
@@ -152,7 +154,7 @@ class EndingService:
         )
         result = run_ffmpeg(with_cpu_threads(cmd))
         if result.returncode != 0:
-            raise RuntimeError(f"The ending could not be encoded: {result.stderr[-2000:]}")
+            raise EncodeFailed(f"The ending could not be encoded: {result.stderr[-2000:]}")
 
     def _out_of_focus(
         self,
@@ -201,6 +203,7 @@ class EndingService:
             )
             _encode_frames(with_cpu_threads(writes), drawn)
 
+    @falls_back_to_software
     def create_ending_video(
         self,
         output_path: Path,

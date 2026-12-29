@@ -145,7 +145,7 @@ def test_runs_stats_summarises_the_history(library_home: UserHome, departure_fil
 @pytest.mark.feature("privacy.immich-only-by-default")
 @pytest.mark.feature("privacy.outside-calls-opt-in")
 def test_a_basic_film_talks_to_nothing_but_the_configured_immich(
-    library_home: UserHome, departure_film, outbound_trap: OutboundTrap
+    library_home: UserHome, departure_film, library_trap: OutboundTrap
 ):
     # The session's film, plus the commands a first run tries, all went through the trap.
     for command in (("preflight",), ("capabilities", "--json"), ("report", departure_film.run_id)):
@@ -153,7 +153,7 @@ def test_a_basic_film_talks_to_nothing_but_the_configured_immich(
         result = library_home.run(*command, scripted_selection=True)
         assert result.returncode == 0, result.explain()
 
-    assert outbound_trap.requests == []
+    assert library_trap.requests == []
 
 
 @pytest.mark.feature("store.status")

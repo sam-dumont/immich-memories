@@ -125,3 +125,28 @@ def test_hardware_hevc_matches_the_software_encode(tmp_path: Path, fresh_probe) 
     _encode([], ["-pix_fmt", "yuv420p", "-c:v", "libx265", "-preset", "fast"], software)
 
     assert _ssim(software, hardware) >= _MIN_SSIM
+
+
+def test_quick_sync_keeps_going_in_4k_hdr(tmp_path: Path) -> None:
+    from immich_memories.processing.hardware_encode import device_args, upload_filter
+
+    _run(
+        ["ffmpeg", "-v", "warning", "-y", *device_args("qsv"),
+         "-f", "lavfi", "-i", "testsrc2=size=3840x2160:rate=30:duration=2",
+         "-vf", upload_filter("qsv", "p010le"), "-c:v", "hevc_qsv", "-global_quality", "22",
+         str(tmp_path / "4k.mp4")]
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("encoder", ["h264_qsv", "hevc_qsv"])
+def test_the_hardware_check_sees_an_upload_that_runs_out_of_frames(
+    encoder: str, monkeypatch
+) -> None:
+    from immich_memories.processing import hardware_encode
+    from immich_memories.processing.hardware import probe_ffmpeg_encode
+
+    assert probe_ffmpeg_encode(["-c:v", encoder], upload="qsv")
+
+    # What the app gave it before: enough for a check of one frame, too few for a film.
+    monkeypatch.setattr(hardware_encode, "QSV_UPLOAD_FRAMES", 8)
+    assert not probe_ffmpeg_encode(["-c:v", encoder], upload="qsv")

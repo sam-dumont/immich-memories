@@ -10,7 +10,8 @@ screen, and for what it leaves out of the photo; the crop that pays least is the
 * The surroundings count where there is something to see, so a wall or a sky is cheap to lose
   (`photos.surroundings`). A little less of them costs next to nothing, most of them a lot.
 * Any band costs something, since thin ones look like a mistake, and wide ones cost more. They
-  show the photo's own background made light.
+  show the photo's own background made light. With nobody who counts in it, a photo the film goes
+  through into its next one fills the screen around its opening instead.
 * The move goes between this crop and a closer frame of it that still holds whoever the crop is
   for: them with what they ride or sit on where that is known, else heads and shoulders.
 
@@ -78,24 +79,33 @@ class _Picture:
     faces: tuple[FaceBox, ...]
     weights: tuple[float, ...]
     surroundings: Surroundings
+    opening: FaceBox | None = None
 
     @property
     def main(self) -> tuple[FaceBox, ...]:
-        """The heads worth leaving a band for, which the move has to keep as well."""
+        """The heads worth leaving a band for, which the move has to keep as well; without any,
+        the opening the film goes through."""
         pairs = zip(self.faces, self.weights, strict=True)
-        return tuple(face for face, weight in pairs if weight > 0)
+        heads = tuple(face for face, weight in pairs if weight > 0)
+        return heads or ((self.opening,) if self.opening else ())
 
     @property
     def shape(self) -> float:
         """How wide the picture is for its height, against the screen's own shape."""
         return (self.size[0] / self.size[1]) / (self.canvas[0] / self.canvas[1])
 
+    @property
+    def least_shown(self) -> float:
+        """The closest crop: a full screen, or wider where the picture has few pixels."""
+        side = 0 if self.shape >= 1 else 1
+        enough = self.canvas[side] / self.size[side] * _IN_PLACE_WHOLE / _ENLARGED
+        return min(1.0, max(self.shape if side else 1 / self.shape, enough))
+
     def best_crop(self) -> tuple[CropWindow, bool]:
         """The crop that costs least, and whether it fills the screen."""
         across = self.shape >= 1
         filling = min(self.shape, 1 / self.shape)
         side = 0 if across else 1
-        enough = self.canvas[side] / self.size[side] * _IN_PLACE_WHOLE / _ENLARGED
         people = [
             _Person((f.x1, f.x2) if across else (f.y1, f.y2), weight, _along(f.outline, across))
             for f, weight in zip(self.faces, self.weights, strict=True)
@@ -103,9 +113,15 @@ class _Picture:
         ]
         around = self.surroundings[side]
         cost, start, share = math.inf, 0.0, 1.0
-        for shown in np.linspace(min(1.0, max(filling, enough)), 1.0, _SHAPES):
+        shares = np.linspace(self.least_shown, 1.0, _SHAPES)
+        middle = 0.5
+        if self.opening is not None:
+            # Gone through on a full screen only, so all that is open is where the crop lies.
+            around, shares = Surroundings()[side], shares[:1]
+            middle = sum(_along(self.opening.outline, across) or (0.5, 0.5)) / 2
+        for shown in shares:
             starts = np.linspace(0.0, 1.0 - shown, _PLACES)
-            costs = _cost(people, around, starts, shown, filling, across=across)
+            costs = _cost(people, around, starts, shown, filling, across=across, nobody=middle)
             at = int(np.argmin(costs))
             if costs[at] < cost - _EPS:
                 cost, start, share = float(costs[at]), float(starts[at]), float(shown)
@@ -135,6 +151,7 @@ def filled_framing(
     seen_faces = tuple(face for face in faces.faces if face.area > 0)
     weights = tuple(_counted(faces.weight(face)) for face in seen_faces)
     still = _Picture(seed_key, picture, canvas, seen_faces, weights, faces.surroundings)
+    still = replace(still, opening=_held_opening(still, faces.opening))
     window, fills = still.best_crop()
     if fills:
         params = _move(still, window, film, fps=fps, duration=duration)
@@ -150,6 +167,20 @@ def filled_framing(
         short_of_pixels=kept is None,
         fills=fills and kept is not None,
     )
+
+
+def _held_opening(still: _Picture, opening: FaceBox | None) -> FaceBox | None:
+    """The opening, where a full screen can hold all of it during the move: a part of one isn't
+    gone through, and then the photo is like any other."""
+    if opening is None or still.main:
+        return None
+    width, height = faces_extent([opening])
+    across, down = min(1.0, 1 / still.shape), min(1.0, still.shape)
+    if width * _LEAST_ZOOM > across or height * _LEAST_ZOOM > down:
+        return None
+    if still.least_shown > min(across, down) + _EPS:
+        return None
+    return replace(opening, outline=(opening.x1, opening.y1, opening.x2, opening.y2))
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,9 +209,13 @@ def _cost(
     filling: float,
     *,
     across: bool,
+    nobody: float,
 ) -> np.ndarray:
-    """What crops of ``share`` that start at ``starts`` pay, ``filling`` being a full screen."""
-    aim = _weighted_middle([(person.head, person.weight) for person in people], 0.5)
+    """What crops of ``share`` that start at ``starts`` pay, ``filling`` being a full screen.
+
+    ``nobody`` is where the middle of a photo without people goes.
+    """
+    aim = _weighted_middle([(person.head, person.weight) for person in people], nobody)
     if people and not across:
         aim += _HEADROOM * share
     cost = _OFF_CENTRE * np.abs(starts + share / 2 - aim) + 1 - filling / share
@@ -244,7 +279,7 @@ def _move(
     planned = planned_move(
         still.seed_key,
         PictureFaces(one),
-        film if film is FilmSubject.OTHER else FilmSubject.PERSON,
+        film if film is FilmSubject.OTHER and not still.opening else FilmSubject.PERSON,
         fps=fps,
         duration=duration,
         portrait=window.height * still.size[1] > window.width * still.size[0],
@@ -271,8 +306,13 @@ def _around(still: _Picture, window: CropWindow, params: KenBurnsParams) -> KenB
     least = max(_LEAST_ZOOM, min(_IN_PLACE, _closest(heads)))
     zoom = min(max(least, _closest(kept)), max(params.zoom_start, params.zoom_end))
     size = 1 / zoom
-    known = any(face.outline is not None for face in still.main)
-    aim = pan_for_centre(_aim(heads, kept, size, known=known), size)
+    if still.opening is not None:
+        # The camera goes in later: until then the photo stays on its middle, as long as all of the
+        # opening shows.
+        aim = _held(heads, kept, _CENTRE, size)
+    else:
+        aim = _aim(heads, kept, size, known=any(face.outline is not None for face in still.main))
+    aim = pan_for_centre(aim, size)
     if params.zoom_end > params.zoom_start:
         return replace(params, zoom_end=zoom, pan_start=_CENTRE, pan_end=aim)
     return replace(params, zoom_start=zoom, pan_start=aim, pan_end=_CENTRE)
@@ -296,7 +336,14 @@ def _aim(
         return _CENTRE
     left, right = min(box.x1 for box in kept), max(box.x2 for box in kept)
     top, bottom = min(box.y1 for box in kept), max(box.y2 for box in kept)
-    x, y = (left + right) / 2, (top + (bottom if known else 1.0)) / 2
+    return _held(heads, kept, ((left + right) / 2, (top + (bottom if known else 1.0)) / 2), size)
+
+
+def _held(
+    heads: Sequence[FaceBox], kept: Sequence[FaceBox], middle: tuple[float, float], size: float
+) -> tuple[float, float]:
+    """The middle nearest this one of a view of ``size`` that holds these people, heads first."""
+    x, y = middle
     for held in (kept, heads):
         x = _holding([(box.x1, box.x2) for box in held], x, size)
         y = _holding([(box.y1, box.y2) for box in held], y, size)

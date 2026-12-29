@@ -66,9 +66,16 @@ class EditorialTimingPolicy:
     transition: str
     transition_duration: float
     map_seconds: float = 0.0
+    # What selection leaves free of the film for its groups. Never saved: the film is as long.
+    kept_free: float = 0.0
 
     def __post_init__(self) -> None:
-        for value in (self.target_seconds, self.transition_duration, self.map_seconds):
+        for value in (
+            self.target_seconds,
+            self.transition_duration,
+            self.map_seconds,
+            self.kept_free,
+        ):
             if isinstance(value, bool) or not math.isfinite(value) or value < 0:
                 raise ValueError("Editorial timing must be finite and nonnegative")
         if self.target_seconds == 0 or self.transition not in {
@@ -82,12 +89,14 @@ class EditorialTimingPolicy:
         _validate_title_options(json.loads(self.title_settings_json))
 
     def as_dict(self) -> dict:
-        return _without_empty_maps({**asdict(self), "version": _VERSION})
+        value = _without_empty_maps({**asdict(self), "version": _VERSION})
+        del value["kept_free"]
+        return value
 
     def selection_budget(self, assets: Mapping, *, expected_clip_duration: float = 4.0) -> float:
         """Fund story slots before picking; selected dates refine the divider reserve later."""
         options = json.loads(self.title_settings_json)
-        return plan_timeline(
+        budget = plan_timeline(
             list(assets.values()),
             TitleScreenSettings(**options) if options is not None else None,
             self.target_seconds,
@@ -96,6 +105,7 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         ).content_budget
+        return max(0.0, budget - self.kept_free)
 
     def resolve(
         self, carriers: list[dict], assets: Mapping, screen_seconds: float | None = None
@@ -133,7 +143,11 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         )
-        return replace(timeline, map_seconds=self.map_seconds)
+        return replace(
+            timeline,
+            content_budget=max(0.0, timeline.content_budget - self.kept_free),
+            map_seconds=self.map_seconds,
+        )
 
 
 def _without_empty_maps(value: dict) -> dict:
@@ -201,9 +215,18 @@ def build_editorial_timing_policy(
     )
 
 
+def _content_budget(timeline: TimelinePlan) -> float:
+    """What the titles leave of the film, with what the joins overlap."""
+    left = max(0, timeline.target_duration - timeline.title_budget)
+    return left + timeline.transition_budget
+
+
 def bind_editorial_timeline(
     policy: EditorialTimingPolicy, timeline: TimelinePlan, source_ids: list[str]
 ) -> dict:
+    if policy.kept_free:
+        # The film has that time all the same, for its groups instead of its shots.
+        timeline = replace(timeline, content_budget=_content_budget(timeline))
     timeline_dict = _without_empty_maps(asdict(timeline))
     # WHY: this dict round-trips through JSON on disk (render inputs), which has no
     # tuple type. Normalize divider_month_keys to lists here too, so an in-memory
@@ -245,10 +268,7 @@ def read_editorial_timeline(binding: dict) -> TimelinePlan:
         or timeline.transition_budget < 0
         or not math.isfinite(timeline.map_seconds)
         or timeline.map_seconds < 0
-        or not math.isclose(
-            timeline.content_budget,
-            max(0, timeline.target_duration - timeline.title_budget) + timeline.transition_budget,
-        )
+        or not math.isclose(timeline.content_budget, _content_budget(timeline))
         or len(binding["source_ids"]) != len(set(binding["source_ids"]))
     ):
         raise ValueError("Invalid editorial timeline budget")

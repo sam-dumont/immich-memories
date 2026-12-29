@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterator
 from dataclasses import replace
+from functools import partial
 from itertools import islice
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -72,8 +73,8 @@ class Backdrops:
 
     def behind(
         self, before: AssemblyClip | None, after: AssemblyClip | None, seconds: float
-    ) -> Iterator[np.ndarray] | None:
-        """The backdrop of a card of this length, frame by frame: float RGB in the film's
+    ) -> Callable[[], Iterator[np.ndarray]] | None:
+        """What draws the backdrop of a card of this length, frame by frame: float RGB in the film's
         transfer, at the size it is blurred at. None when neither shot can be read."""
         fps = self._canvas[2]
         frames = card_frames(seconds, fps)
@@ -82,7 +83,7 @@ class Backdrops:
         second = self._read(after, coming if first else frames, past_its_end=False)
         if not first and not second:
             return None
-        return self._mixed(first, second, frames)
+        return partial(self._mixed, first, second, frames)
 
     def _mixed(
         self, first: list[np.ndarray], second: list[np.ndarray], frames: int
@@ -117,7 +118,7 @@ class Backdrops:
             pictures = decoding_in_software_on_failure(
                 context, lambda attempt: read(clip, wanted, attempt)
             )
-            return pictures or []
+            return pictures
         except Exception:  # WHY: a card is drawn over the other shot, or plainly
             logger.debug("A shot beside a card could not be read", exc_info=True)
             return []

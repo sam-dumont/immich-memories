@@ -52,12 +52,15 @@ def test_millisecond_container_end_is_bound_to_actual_last_packet():
     assert entry.end == 2.967
 
 
-@pytest.mark.parametrize(
-    "end,container,video", [(2.97, 2.966667, 1778 / 600), (3.2, 3.2, 1778 / 600)]
-)
-def test_tail_is_not_an_arbitrary_epsilon_or_substantial_padding(end, container, video):
-    probes = SourceProbes(
-        source_probe(video=video, container=container), source_packet(pts=1751, ticks=27)
+class CompleteSource(SourceProbes):
+    def complete_video_presentation(self, _path):
+        return {"video_end_seconds": self.tail["end_seconds"]}
+
+
+@pytest.mark.parametrize("end,container", [(3.01, 2.966667), (3.2, 3.2)])
+def test_the_last_picture_is_never_held_past_one_of_its_own_frames(end, container):
+    probes = CompleteSource(
+        source_probe(video=1778 / 600, container=container), source_packet(pts=1751, ticks=27)
     )
     with pytest.raises(ValueError, match="exceeds actual video source"):
         renderer._source_timing(
@@ -73,12 +76,23 @@ def test_interval_cannot_consist_only_of_unavailable_tail():
         )
 
 
-@pytest.mark.parametrize("container,start,end", [(3.0, 0.0, 2.865), (2.873333, 2.84, 2.865)])
-def test_partial_cut_cannot_use_an_unqualified_container_or_only_missing_video(
-    container, start, end
-):
-    probes = SourceProbes(
+@pytest.mark.parametrize("container", [2.84, 2.873333, 3.0])
+def test_a_stored_length_less_than_a_frame_too_long_still_plays(container):
+    """Immich can say a little more than the file holds, whatever the container says."""
+    probes = CompleteSource(
         source_probe(video=2.84, container=container, fps=30),
+        source_packet(pts=1684, ticks=20),
+    )
+    evidence = renderer._source_timing(
+        probes, Path("source.mov"), LiveSourceEntry("s", "v", 0.0, 0.0, 2.865)
+    )
+    assert evidence["last_frame_hold"]["hold_seconds"] == pytest.approx(2.865 - 2.84)
+
+
+def test_a_cut_cannot_be_only_missing_video():
+    start, end = 2.84, 2.865
+    probes = CompleteSource(
+        source_probe(video=2.84, container=2.873333, fps=30),
         source_packet(pts=1684, ticks=20),
     )
     with pytest.raises(ValueError, match="exceeds actual video source"):
@@ -87,7 +101,7 @@ def test_partial_cut_cannot_use_an_unqualified_container_or_only_missing_video(
         )
 
 
-def test_qualified_container_still_requires_complete_primary_presentation():
+def test_a_held_frame_still_requires_every_picture_of_the_source():
     class IncompleteSource(SourceProbes):
         def complete_video_presentation(self, _path):
             raise ProbeError("Primary source has missing decoded samples")
@@ -96,7 +110,7 @@ def test_qualified_container_still_requires_complete_primary_presentation():
         source_probe(video=2.84, container=2.873333, fps=30),
         source_packet(pts=1684, ticks=20),
     )
-    with pytest.raises(ValueError, match="container_frame_rejection"):
+    with pytest.raises(ValueError, match="last_frame_rejection"):
         renderer._source_timing(
             probes, Path("source.mov"), LiveSourceEntry("s", "v", 0.0, 0.0, 2.865)
         )

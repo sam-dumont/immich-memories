@@ -14,9 +14,11 @@ from immich_memories.processing.group_grids import (
     CAROUSEL,
     CELLS,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
     SQUARE,
+    STILLS,
     UPRIGHT,
     WALL,
     WIDE,
@@ -27,9 +29,8 @@ from immich_memories.processing.group_grids import (
 __all__ = ["FEWEST", "Layout", "layouts", "shape_of_film"]
 
 
-# The shape of a film that has groups, by its orientation, and of a picture, by its places' shape.
-# A square film has none for now.
-_FRAMES = {"portrait": UPRIGHT, "landscape": WIDE}
+# The shape of a film, by its orientation, and of a picture, by its places' shape.
+_FRAMES = {"portrait": UPRIGHT, "landscape": WIDE, "square": SQUARE}
 _PICTURE = {UPRIGHT: "portrait", WIDE: "landscape"}
 
 # Pictures in a planned group, its photo included. A smaller one is only drawn when pictures are
@@ -37,6 +38,8 @@ _PICTURE = {UPRIGHT: "portrait", WIDE: "landscape"}
 _COUNTS = {
     CLOUD: (9, 8, 7),
     CAROUSEL: (8, 7, 6, 5),
+    STILLS: (5, 4),
+    INSET: (5, 4, 3),
     LARGE: (5, 4),
 }
 # No group is planned with fewer.
@@ -48,23 +51,19 @@ _LEAST = {WALL: 12, MOSAIC: 8}
 _LEAST_BESIDE_A_WIDE_ONE = 9
 
 # How much each kind leans, in degrees; the others stand straight, or lean by themselves.
-_LEANS = {MOSAIC: (6.0, 11.0), CLOUD: (2.5, 5.5), LARGE: (2.5, 5.5)}
+_LEANS = {MOSAIC: (6.0, 11.0), CLOUD: (2.5, 5.5), INSET: (2.5, 5.5), LARGE: (2.5, 5.5)}
 # A mosaic covers all of a wide or square screen: the more it leans, the more of it is off screen.
 _LEAN_OF_A_COVERING_MOSAIC = (2.5, 5.5)
 
-# These open on their photo or on large cards: they want the film's shape.
+# These open on their photo, or show every picture on the whole screen: they want the film's shape.
 _LIKE_THE_FILM = {
-    UPRIGHT: frozenset({WALL, CAROUSEL}),
-    WIDE: frozenset({WALL}),
+    UPRIGHT: frozenset({WALL, CAROUSEL, STILLS}),
+    WIDE: frozenset({WALL, STILLS}),
     SQUARE: frozenset[str](),
 }
-# These show the others nearly as large as the screen: one of another shape would lose most of
-# itself, or leave most of the screen empty.
-_LARGE_CARDS = {
-    UPRIGHT: frozenset({CAROUSEL}),
-    WIDE: frozenset[str](),
-    SQUARE: frozenset[str](),
-}
+# This shows the others nearly as large as the screen: one of another shape would leave most of it
+# empty.
+_LARGE_CARDS = {UPRIGHT: frozenset({CAROUSEL})}
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,14 +103,22 @@ class Layout:
     @property
     def wants(self) -> str | None:
         """The shape the extra pictures should have, None where any does as well."""
-        if self.kind in _LARGE_CARDS[self.frame]:
+        if self.kind in _LARGE_CARDS.get(self.frame, ()):
             return _PICTURE[self.frame]
         if self.kind in _IN_GRIDS and self.frame != UPRIGHT:
             return _PICTURE[self.cells]
         return None
 
-    def takes(self, photo: str, others: Sequence[str]) -> bool:
-        """Whether a photo of this shape can be the group's own, with these others of the film."""
+    def shows(self, shape: str) -> bool:
+        """Whether it has a place for an extra picture of this shape. A quick still fills the whole
+        screen: one of another shape would lose more than half of itself there."""
+        return self.kind != STILLS or shape == _PICTURE.get(self.frame)
+
+    def takes(self, photo: str, others: Sequence[str], *, empty: bool) -> bool:
+        """Whether a photo of this shape can be the group's own, with these others of the film.
+        The pictures of an inset run lie over it, so it has to be `empty`: nobody on it."""
+        if self.kind == INSET and not empty:
+            return False
         if self.kind in _LIKE_THE_FILM[self.frame]:
             shape = _PICTURE[self.frame]
             # On a wall of a wide film only its own photo fills the screen.
@@ -124,12 +131,15 @@ class Layout:
 
 
 def layouts(kind: str, frame: str) -> tuple[Layout, ...]:
-    """The ways to show a group of this kind on a film of this shape."""
+    """The ways to show a group of this kind on a film of this shape, none where it doesn't suit it:
+    no picture has the shape of a square film, and a square photo has little room beside faces."""
+    if frame == SQUARE and kind in {STILLS, INSET}:
+        return ()
     if kind in _IN_GRIDS and frame != UPRIGHT:
         return Layout(kind, frame, WIDE), Layout(kind, frame, UPRIGHT)
     return (Layout(kind, frame),)
 
 
 def shape_of_film(orientation: str | None) -> str | None:
-    """The shape of a film of this orientation, None when it has no groups or nobody knows it."""
+    """The shape of a film of this orientation, None when nobody knows."""
     return _FRAMES.get(orientation or "")

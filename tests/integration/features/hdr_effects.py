@@ -144,9 +144,7 @@ def assert_the_ground_is_as_light_as_in_a_standard_film(film: Film, transfer: st
     made = film(MOSAIC, transfer)
 
     for unit in _groups(made):
-        ground, shadow = ground_and_shadow(
-            made.film, _settled(made, unit), transfer, colours.values()
-        )
+        ground, shadow = ground_and_shadow(made.film, _settled(made, unit), transfer)
         meant = soft_ground(colours[KINDS[transfer][unit.pictures[0].asset_id]], transfer)
         print("ground and shadow", transfer, unit.pictures[0].asset_id, ground, meant, shadow)
         assert abs(ground - meant) <= AS_LIGHT, (ground, meant)

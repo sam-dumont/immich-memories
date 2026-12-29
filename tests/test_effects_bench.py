@@ -72,6 +72,9 @@ def _row(**changes):
         (Cost.CHEAP, {"memory_mb": 3000, "size": "4k"}, False),
         (Cost.CHEAP, {"cpu_per_second": 2.1, "size": "4k"}, True),
         (Cost.HEAVY, {"cpu_per_second": 99.0}, False),
+        (Cost.HEAVY_IN_4K, {"cpu_per_second": 3.9}, False),
+        (Cost.HEAVY_IN_4K, {"cpu_per_second": 4.1}, True),
+        (Cost.HEAVY_IN_4K, {"cpu_per_second": 99.0, "size": "4k"}, False),
     ],
 )
 def test_a_cheap_effect_that_takes_more_than_a_plain_photo_is_marked(

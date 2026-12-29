@@ -451,13 +451,21 @@ class PlaybackIndex:
         return np.frombuffer(decoded.stdout[:usable], dtype=np.float32) if usable else None
 
     def pictures(
-        self, start: float, end: float, *, rate: float, width: int, workdir: Path
+        self,
+        start: float,
+        end: float,
+        *,
+        rate: float,
+        width: int,
+        workdir: Path,
+        longest: bool = False,
     ) -> np.ndarray:
         """The pictures from ``start`` to ``end`` as RGB, ``rate`` a second: (n, rows, columns, 3).
 
         Each is the one on screen at its moment, so two rates agree about a second of the video.
-        They are ``width`` pixels across. Only the samples from the keyframe before the span to
-        its end are fetched. Raises ValueError when none of them decodes.
+        They are ``width`` pixels across, or along their longer side with ``longest``. Only the
+        samples from the keyframe before the span to its end are fetched. Raises ValueError when
+        none of them decodes.
         """
         track = self._video
         keys = [n for n in track.sync if track.seconds[n] <= start]
@@ -475,10 +483,13 @@ class PlaybackIndex:
         _write(
             copy, self._pieces | {span[0]: self._fetch(span) for span in spans}, self._reader.total
         )
+        size = f"{width}:-2"
+        if longest:
+            size = f"'if(gt(iw,ih),{width},-2)':'if(gt(iw,ih),-2,{width})'"
         decoded = subprocess.run(  # noqa: S603 - fixed argv, paths are not shell-interpreted
             [
                 "ffmpeg", "-v", "error", "-ss", f"{start:.6f}", "-t", f"{end - start:.6f}",
-                "-i", str(copy), "-map", "0:v:0", "-vf", f"fps={rate}:start_time=0:round=up,scale={width}:-2",
+                "-i", str(copy), "-map", "0:v:0", "-vf", f"fps={rate}:start_time=0:round=up,scale={size}",
                 "-pix_fmt", "rgb24", "-c:v", "ppm", "-f", "image2pipe", "-",
             ],
             capture_output=True, timeout=120, check=False,

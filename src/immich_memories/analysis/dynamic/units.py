@@ -170,6 +170,10 @@ class DynamicPlan:
     lengths: Mapping[str, float] = field(default_factory=dict)
     machine: str | None = None
     passages: tuple[Passage, ...] = ()
+    # What a photo of this cut gets, when that isn't the setting's.
+    photo_seconds: float | None = None
+    # What selection left free for its groups.
+    group_seconds: float = 0.0
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -190,6 +194,10 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
         "machine": plan.machine,
         "passages": [list(passage.shots) for passage in plan.passages],
     }
+    if plan.photo_seconds is not None:
+        record["photo_seconds"] = plan.photo_seconds
+    if plan.group_seconds:
+        record["group_seconds"] = plan.group_seconds
     return record | {"sha256": _digest(record)}
 
 
@@ -239,6 +247,8 @@ def plan_from(record: Any) -> DynamicPlan:
             lengths={key: float(value) for key, value in record.get("lengths", {}).items()},
             machine=record.get("machine"),
             passages=tuple(Passage(tuple(shots)) for shots in record.get("passages", ())),
+            photo_seconds=record.get("photo_seconds"),
+            group_seconds=float(record.get("group_seconds", 0.0)),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error

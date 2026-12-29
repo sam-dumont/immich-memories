@@ -300,6 +300,18 @@ def test_a_group_takes_a_live_photo_that_plays_only_when_it_may_stand_still():
     assert fit(spoken, unit).left_out == 1
 
 
+@pytest.mark.parametrize("seconds", [4.27, 3.568333, 2.96, 5.16])
+def test_a_live_photo_gives_its_half_second_whatever_its_length(seconds):
+    """Lengths are kept in thousandths: the one lost in rounding costs no effect."""
+    cut = cut_of(9, p1={"moving": True, "can_stand": True, "seconds": seconds})
+
+    # 29 beats are 5.4 s more than its three photos free: all the others give what they can.
+    film = fit(cut, group("p3", "p4", "p5", least=29, comfortable=29))
+
+    assert not film.refused
+    assert film.lengths["p1"] == pytest.approx(seconds - 0.5, abs=0.0011)
+
+
 def test_a_group_never_lands_between_the_halves_of_a_shared_screen():
     pair = ("p6", "p7")
     cut = cut_of(p6={"slot": pair}, p7={"slot": pair})

@@ -30,12 +30,15 @@ from tests.test_dynamic_plan import Maker
 pytestmark = pytest.mark.usefixtures("effects_on")
 
 LIGHT = replace(group("p5", "p6", least=8, comfortable=10), effect="light")
+LARGE = replace(group("p5", "p6", least=8, comfortable=10), effect="large")
 HEAVY = replace(group("p5", "p6", "p7", least=8, comfortable=10), effect="heavy")
 
 
 @pytest.fixture(autouse=True)
 def costs(monkeypatch):
-    monkeypatch.setattr(cost, "COSTS", {"light": Cost.CHEAP, "heavy": Cost.HEAVY})
+    monkeypatch.setattr(
+        cost, "COSTS", {"light": Cost.CHEAP, "heavy": Cost.HEAVY, "large": Cost.HEAVY_IN_4K}
+    )
 
 
 @pytest.fixture
@@ -62,6 +65,27 @@ def found(monkeypatch):
 def test_what_each_machine_draws(machine, allowed):
     effects = (None, "light", "heavy", "nobody said")
     assert {effect for effect in effects if runs_on(effect, machine)} == allowed
+
+
+@pytest.mark.parametrize(
+    ("canvas", "chip", "planned"),
+    [
+        ((1080, 1920), HWAccelBackend.NONE, ["large"]),
+        ((2160, 3840), HWAccelBackend.NONE, []),
+        ((2160, 3840), HWAccelBackend.APPLE, ["large"]),
+        (None, HWAccelBackend.NONE, ["large"]),
+    ],
+)
+def test_an_effect_heavy_in_4k_is_planned_by_the_films_own_size(
+    tmp_path, monkeypatch, found, canvas, chip, planned
+):
+    """`--resolution` can ask for another size than the settings: the film's own one counts."""
+    monkeypatch.setattr(step, "_MAKERS", (lambda _film: Maker(LARGE),))
+    found(chip)
+
+    made = production_step(Config(), replace(_film(tmp_path), canvas=canvas))
+
+    assert [unit.effect for unit in made.plan(cut_of()).units] == planned
 
 
 @pytest.mark.parametrize(

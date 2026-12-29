@@ -269,7 +269,7 @@ def test_a_step_that_fails_costs_the_film_nothing(tmp_path, monkeypatch, today, 
         )
     else:
         monkeypatch.setattr(
-            "immich_memories.analysis.runtime.composition.settled_cut", lambda *_args: fails()
+            "immich_memories.analysis.runtime.cut_effects.settled_cut", lambda *_args: fails()
         )
 
     assert _cut_of(_made(tmp_path)) == today

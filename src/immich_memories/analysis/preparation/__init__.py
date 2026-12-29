@@ -19,6 +19,7 @@ __all__ = [
     "report",
     "scene_prints",
     "scope",
+    "shot_liveliness",
     "subject_sharpness",
     "thumbnail_hashes",
     "unreadable",

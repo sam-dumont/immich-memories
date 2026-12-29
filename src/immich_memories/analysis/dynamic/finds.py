@@ -57,16 +57,16 @@ def through_an_opening(
     worth: float = 0.0,
     *,
     floor: bool = False,
-    people: tuple[Iterable[Box], Iterable[Box]] = ((), ()),
+    people: Iterable[Box] = (),
 ) -> FoundJoin:
     """Through an arch, a doorway, a ring: `outline` is what the next shot is seen in. With a
     horizon seen in it and one in the next picture, the two are kept at one height. `floor`: the
-    ground goes on through it. `people`: where they are on each picture;
+    ground goes on through it. `people`: where they are on the first picture;
     with one in the opening, the two shots cut plainly."""
     marks: dict[str, Any] = {
         "outline": _points(outline),
         "floor": floor,
-        "people": [[_numbers(box) for box in boxes] for boxes in people],
+        "people": [_numbers(box) for box in people],
     }
     if horizons is not None:
         marks["horizon"], marks["next_horizon"] = (_numbers(horizon) for horizon in horizons)

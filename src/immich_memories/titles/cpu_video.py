@@ -18,8 +18,9 @@ from PIL import Image, ImageFilter
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg, write_frames_to_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
+from immich_memories.processing.software_fallback import falls_back_to_software
 
 from .backgrounds import create_background_for_style
 from .cpu_animation import text_animation
@@ -297,9 +298,10 @@ def _encode(cmd: list[str], frames: Iterator[bytes] | None) -> None:
     else:
         failed, said = write_frames_to_ffmpeg(cmd, frames)
     if failed:
-        raise RuntimeError(f"CPU title encode failed: {said[-2000:]}")
+        raise EncodeFailed(f"CPU title encode failed: {said[-2000:]}")
 
 
+@falls_back_to_software
 def create_title_video(
     title: str,
     subtitle: str | None,
@@ -317,7 +319,7 @@ def create_title_video(
     frame_progress: Callable[[int, int], None] | None = None,
     fade_color: str = "white",
     frame_transfer: HdrTransfer = HdrTransfer.NONE,
-    backdrop: Iterator[np.ndarray] | None = None,
+    backdrop: Callable[[], Iterator[np.ndarray]] | None = None,
     opening: bool = False,
 ) -> Path:
     """Render typography once; FFmpeg moves the text over a still background.
@@ -325,7 +327,7 @@ def create_title_video(
     The resolved encoding plan owns codec, transfer, hardware upload, frame rate and
     silent audio. No full-size background or text is rebuilt in Python per frame.
     `frame_transfer` is what the background is in, as in `create_title_video_gpu`.
-    `backdrop` is a card's moving one, frame by frame and small: its words are drawn heavy with
+    `backdrop` draws a card's moving one, frame by frame and small: its words are drawn heavy with
     a soft shadow, to be read on any picture, and stand still, and `opening` brings them up at the start.
     """
     started = time.perf_counter()
@@ -368,7 +370,7 @@ def create_title_video(
                 still, background_path, fps, duration, in_film_transfer
             )
         else:
-            background_input, frames = _moving_input(backdrop, fps)
+            background_input, frames = _moving_input(backdrop(), fps)
         plate.save(plate_path)
         synthesized = time.perf_counter()
         text, position = (

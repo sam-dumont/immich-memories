@@ -14,6 +14,8 @@ __all__ = [
     "motion_facts",
     "motion_outcomes",
     "motion_rendering",
+    "peak_action",
+    "shot_actions",
     "speech",
     "unit_motion",
     "video_motion",

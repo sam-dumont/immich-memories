@@ -153,6 +153,7 @@ def render_photo_as_clip(
         scale_mode=look,
         subjects=memory_subjects(params),
         presence=film_presence(each.asset for each in params.clips),
+        opening=params.openings.get(clip.asset.id),
         film_transfer=params.photo_transfer,
         fills_cell=slot is not None,
     )

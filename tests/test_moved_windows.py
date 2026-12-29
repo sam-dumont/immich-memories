@@ -12,7 +12,7 @@ from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Picture, Unit
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
-from immich_memories.generate_dynamic import where_videos_meet
+from immich_memories.generate_dynamic import ready_for_its_joins
 from immich_memories.processing.drawn_joins import CARRY_ON
 from immich_memories.processing.join_carry_on import packed_outline
 from tests.conftest import make_clip
@@ -102,12 +102,12 @@ def _params(tmp_path, *units, **segments):
 def test_a_render_plays_the_videos_where_they_meet(tmp_path):
     params = _params(tmp_path, _join([[3.0, 7.0], [5.5, 10.5]]))
 
-    moved = where_videos_meet(params)
+    moved = ready_for_its_joins(params)
 
     assert moved.clip_segments == {"first": (3.0, 7.0), "second": (5.5, 10.5)}
     # Under the change both videos go on: the first after the cut, the next one before it.
     assert moved.clip_spares["first"][1] > 1.5 and moved.clip_spares["second"][0] > 0.8
-    assert where_videos_meet(moved) == moved
+    assert ready_for_its_joins(moved) == moved
     assert params.clip_segments["first"] == (4.0, 8.0)
 
 
@@ -124,7 +124,7 @@ def test_a_render_plays_the_videos_where_they_meet(tmp_path):
 def test_a_join_that_does_not_fit_any_more_moves_nothing(tmp_path, unit, changed):
     params = _params(tmp_path, unit, **changed)
 
-    assert where_videos_meet(params) == params
+    assert ready_for_its_joins(params) == params
 
 
 @pytest.mark.usefixtures("effects_on")
@@ -132,11 +132,11 @@ def test_what_a_live_photo_plays_is_never_moved(tmp_path):
     params = _params(tmp_path, _join([[3.0, 7.0], [5.5, 10.5]]))
     params.clips[1].editorial_live_manifest = {"selected_interval": [4.0, 9.0]}
 
-    assert where_videos_meet(params) == params
+    assert ready_for_its_joins(params) == params
 
 
 def test_with_effects_off_every_video_plays_its_own_window(tmp_path):
     params = _params(tmp_path, _join([[3.0, 7.0], [5.5, 10.5]]))
     params.config.effects.enabled = False
 
-    assert where_videos_meet(params) == params
+    assert ready_for_its_joins(params) == params

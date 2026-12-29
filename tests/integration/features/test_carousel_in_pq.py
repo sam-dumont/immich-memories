@@ -8,7 +8,7 @@ from immich_memories import generate_dynamic
 from tests.integration.features.carousel_in_hdr import (
     assert_the_cards_beside_the_middle_one_keep_their_light,
 )
-from tests.integration.features.group_films import _IN_TURN, Film
+from tests.integration.features.group_films import _IN_TURN, _OVER_THE_SCREEN, Film
 from tests.integration.features.hdr_effects import assert_shows_each_picture_as_it_is_on_its_own
 from tests.integration.features.hdr_films import PQ
 
@@ -16,7 +16,9 @@ pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
 
 @pytest.mark.feature("hdr.effects")
-@pytest.mark.parametrize("effect", sorted(generate_dynamic._DRAWERS.keys() & _IN_TURN))
+@pytest.mark.parametrize(
+    "effect", sorted(generate_dynamic._DRAWERS.keys() & (_IN_TURN - _OVER_THE_SCREEN))
+)
 def test_a_group_shows_each_picture_as_it_is_on_its_own(hdr_film: Film, effect: str):
     assert_shows_each_picture_as_it_is_on_its_own(hdr_film, effect, PQ)
 

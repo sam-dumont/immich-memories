@@ -9,6 +9,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
+from immich_memories.analysis.clips.peak_action import Action
+from immich_memories.analysis.clips.shot_actions import ShotPart
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -29,6 +31,7 @@ from immich_memories.processing.timeline_preview import cards_before
 if TYPE_CHECKING:
     from immich_memories.analysis.clips.walk_readings import WalkReadings
     from immich_memories.analysis.dynamic.looks import ShotLook
+    from immich_memories.analysis.dynamic.opening_finder import OpenedPhoto
     from immich_memories.analysis.runtime.plan import EditorialSelection
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
     from immich_memories.api.models import Asset
@@ -41,6 +44,9 @@ def settled_cut(
     look_of: Callable[[Asset], ShotLook | None] = lambda _asset: None,
     described: Callable[[Asset], str] = lambda _asset: "",
     walks: WalkReadings | None = None,
+    group_seconds: float = 0.0,
+    action_of: Callable[[ShotPart], Action | None] = lambda _part: None,
+    photo_of: Callable[[Asset], OpenedPhoto | None] = lambda _asset: None,
 ) -> SettledCut:
     """The cut selection settled, with everything it wrote about each shot."""
     if projected.render_timing is None:
@@ -54,6 +60,12 @@ def settled_cut(
         policy["transition_duration"],
     )
     played = {shot.asset_id: (row, shot) for row, shot in zip(carriers, shots, strict=True)}
+
+    def action(asset_id: str) -> tuple[ShotPart, Action] | None:
+        part = _part_of(*played[asset_id], assets)
+        found = None if part is None else action_of(part)
+        return None if part is None or found is None else (part, found)
+
     cards = _cards([assets[shot.asset_id] for shot in shots if _opens_screen(shot)], projected)
     timeline = read_editorial_timeline(projected.render_timing)
     return SettledCut(
@@ -78,7 +90,7 @@ def settled_cut(
         overlap_of_one_more=policy["transition_duration"]
         if policy["transition"] == "crossfade"
         else 0.0,
-        smart_joins=policy["transition"] == "smart",
+        smart_fade=policy["transition_duration"] if policy["transition"] == "smart" else None,
         look=cache(lambda asset_id: look_of(assets[asset_id])),
         video=cache(
             lambda asset_id: _video(
@@ -88,6 +100,11 @@ def settled_cut(
         walks=walks,
         allowed_seconds=timeline.shots_on_screen,
         map_seconds=timeline.map_seconds,
+        group_seconds=group_seconds,
+        action=cache(action),
+        photo=lambda asset_id: (
+            None if played[asset_id][1].render_mode == "motion" else photo_of(assets[asset_id])
+        ),
     )
 
 
@@ -110,6 +127,15 @@ def _video(
         tuple((float(start), float(end)) for start, end in row.get("speech_regions") or ()),
         who_walks(asset, described(asset), library),
     )
+
+
+def _part_of(
+    row: Mapping[str, Any], shot: EditorialSelection, assets: Mapping[str, Asset]
+) -> ShotPart | None:
+    """What a video shows of its clip; None for a Live Photo, which has several clips."""
+    if shot.render_mode != "motion" or row.get("live_material") or shot.end_time is None:
+        return None
+    return ShotPart(assets[shot.asset_id], shot.start_time or 0.0, shot.end_time)
 
 
 def _opens_screen(shot: EditorialSelection) -> bool:

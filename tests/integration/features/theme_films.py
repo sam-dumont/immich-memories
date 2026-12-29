@@ -3,9 +3,25 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
 
+import pytest
+
+from immich_memories.analysis.dynamic.passages import in_place
+from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import LIBRARY
 from tests.features.cli_harness import OutboundTrap
+from tests.integration.features.film_slice import (
+    _FPS,
+    COLOURS,
+    FilmSlice,
+    _frames,
+    colour_share,
+    make_film,
+    slice_library,
+)
 
 # Days apart, each with a still in the film: a subject needs shots to stop at.
 _LAKE_DAYS = ("2025-07-12", "2025-07-16", "2025-07-21", "2025-07-28")
@@ -13,6 +29,9 @@ _MONTH = (
     "--memory-type", "monthly_highlights", "--year", "2025", "--month", "7",
     "--duration", "90", "--include-photos", "--orientation", "portrait",
 )  # fmt: skip
+# The same month in fades. They save time, so it has more shots, and which ones it has depends on its
+# length: at this one, stills of the lake on several days have the screen to themselves.
+_FADES = ("--transition", "smart", "--duration", "80")
 _CAPTIONS = {
     picture.asset_id: "a kayak on a lake beside a jetty"
     if picture.local_at[:10] in _LAKE_DAYS
@@ -62,3 +81,55 @@ extra_pictures.PicturesShown = _Alike
 def _library_says(outbound_trap: OutboundTrap, captions, alike=()) -> dict[str, str]:
     said = {"FEATURE_CAPTIONS": json.dumps(captions), "FEATURE_ALIKE": json.dumps(alike)}
     return outbound_trap.env() | said
+
+
+Film = Callable[..., FilmSlice]
+
+
+@contextmanager
+def films_of_a_month(
+    tmp_path_factory: pytest.TempPathFactory, fake: FakeImmichServer, trap: OutboundTrap
+) -> Iterator[Film]:
+    """One film of the month per way to ask for it."""
+    made: dict[tuple[str, ...], FilmSlice] = {}
+    libraries = ExitStack()
+
+    def of(
+        *args: str,
+        captions: bool = True,
+        alike: tuple[str, ...] = (),
+        music: Path | None = None,
+    ) -> FilmSlice:
+        key = (*args, str(captions), *alike, str(music))
+        if key not in made:
+            root = tmp_path_factory.mktemp("themes")
+            server = libraries.enter_context(slice_library(root, fake))
+            made[key] = make_film(
+                root, server, *_MONTH, *args,
+                effects=_DESCRIBED, music=music,
+                env=_library_says(trap, _CAPTIONS if captions else {}, alike),
+            )  # fmt: skip
+        return made[key]
+
+    with libraries:
+        yield of
+
+
+def _by_date(made: FilmSlice) -> list[str]:
+    return [row["asset_id"] for row in made.cut["carriers"]]
+
+
+def _seconds_in_order(made: FilmSlice) -> dict[str, float]:
+    """When each still starts, one after the other as the plan has them. Two on one screen have
+    half of it."""
+    order = _by_date(made)
+    for passage in made.plan.passages:
+        order = in_place(order, passage) or pytest.fail("the plan names a shot the cut lacks")
+    inside = {key for unit in made.plan.units if unit.kind == "group" for key in unit.chosen}
+    stills = [key for key in order if key in COLOURS and key not in inside]
+    frames, at, seconds = _frames(made.film), 0, {}
+    for key in stills:
+        at = next((n for n in range(at, len(frames)) if colour_share(frames[n], key) > 0.4), -1)
+        assert at >= 0, f"{key} doesn't play in its place"
+        seconds[key] = at / _FPS
+    return seconds

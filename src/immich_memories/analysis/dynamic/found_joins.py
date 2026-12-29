@@ -29,6 +29,7 @@ from immich_memories.analysis.dynamic.finds import (
     through_an_opening,
     two_scenes,
 )
+from immich_memories.analysis.dynamic.opening_finder import goes_through
 from immich_memories.analysis.dynamic.shared_joins import may_join, starts_of
 from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
 from immich_memories.analysis.dynamic.walk_finder import walks_on
@@ -54,7 +55,7 @@ __all__ = [
 _APART = 18.0
 
 # What looks for them.
-_FINDERS: tuple[FinderBuilder, ...] = (walks_on,)
+_FINDERS: tuple[FinderBuilder, ...] = (walks_on, goes_through)
 
 
 class FoundJoins:

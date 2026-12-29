@@ -20,6 +20,7 @@ from immich_memories.analysis.corpus.admission import (
 from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
+from immich_memories.analysis.film.photo_pace import GROUP_SECONDS, PHOTO_SECONDS
 from immich_memories.analysis.judgments.text_artifacts import TextPromptArtifacts
 from immich_memories.analysis.judgments.text_gateway import (
     SyncTextPromptRequester,
@@ -37,6 +38,11 @@ from immich_memories.analysis.reading.episode_reader import CachedTextEpisodeRea
 from immich_memories.analysis.reading.evidence_provenance import AttemptEvidenceProvenance
 from immich_memories.analysis.reading.people_identities import adapt_editorial_people
 from immich_memories.analysis.runtime.backend import ProductionPostCardBackend
+from immich_memories.analysis.runtime.cut_effects import (
+    effects_of,
+    projected_cut,
+    settled_with_looks,
+)
 from immich_memories.analysis.runtime.evidence import (
     AnnotationReadings,
     EvidencePreparation,
@@ -49,12 +55,10 @@ from immich_memories.analysis.runtime.group_counts import count_extra_pictures
 from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
-from immich_memories.analysis.runtime.settled_cut import settled_cut
 from immich_memories.analysis.runtime.source_route import (
     CutSettled,
     EditorialSourcePlan,
     metadata_demand,
-    project_source_rendering,
 )
 from immich_memories.analysis.sources.album_index import (
     ALBUM_MEMBERS_NAME,
@@ -265,21 +269,11 @@ def _projected_rendering(
     on_settled: CutSettled | None = None,
 ) -> EditorialSourcePlan:
     """Re-time the chosen carriers and record the exact intervals the renderer will use."""
-    projected = project_source_rendering(
-        result.plan["carriers"],
-        candidates,
-        config=config,
-        include_live_photos=include_live_photos,
-        companion_assets=backend.last_companion_assets,
-        clock_offsets=backend.clock_offsets_provider,
+    projected = projected_cut(
+        result, candidates, config=config, backend=backend, include_live_photos=include_live_photos
     )
     if projected.plan.selected_asset_ids != plan.selected_asset_ids:
         raise ValueError("editorial source projection changed final membership")
-    projected = replace(
-        projected,
-        render_timing=result.plan.get("render_timing"),
-        duration_realization=result.plan.get("duration_realization"),
-    )
     write_secret_file(
         backend._context.artifact_dir / "render-projection.private.json",
         json.dumps(
@@ -303,15 +297,18 @@ def _projected_rendering(
         with ExitStack() as resources:
             dynamic = keep_dynamic_plan(
                 lambda: backend.dynamic_step(result),
-                lambda: settled_cut(
-                    result.plan["carriers"],
+                lambda: settled_with_looks(
+                    result,
                     projected,
-                    config.photos.duration,
-                    backend.look_of,
-                    backend.described,
+                    config,
+                    backend,
                     backend.walks(projected, resources),
+                    backend.actions(projected, resources),
+                    backend.photo_of,
                 ),
                 backend._context.artifact_dir,
+                result.plan.get(PHOTO_SECONDS),
+                result.plan.get(GROUP_SECONDS, 0.0),
             )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
@@ -485,6 +482,13 @@ class RuntimeEditorialPlanner:
                     hdr_only=hdr_only,
                 )
                 backend.last_structure_result = None
+                backend.effects_of = functools.partial(
+                    effects_of,
+                    candidates=candidates,
+                    config=config,
+                    backend=backend,
+                    include_live_photos=include_live_photos,
+                )
                 plan = self._planner.plan_prepared(
                     candidates,
                     prepared=prepared,
@@ -522,6 +526,7 @@ class RuntimeEditorialPlanner:
             )
         finally:
             backend.allow_live_motion = previous_live_motion
+            backend.effects_of = None
 
     def _prepared_source(
         self,

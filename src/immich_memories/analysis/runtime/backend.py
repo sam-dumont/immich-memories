@@ -15,11 +15,12 @@ from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from immich_memories.analysis.clips.budget import RESIDUAL_MIN
+from immich_memories.analysis.clips.budget import RESIDUAL_MIN, still_floor
 from immich_memories.analysis.clips.motion_facts import production_motion_resolver
 from immich_memories.analysis.corpus.collages import preview_collage_check
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.dynamic.context import FilmContext
+from immich_memories.analysis.dynamic.group_reserve import seconds_for_groups
 from immich_memories.analysis.dynamic.looks import ShotLook, look_of
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.film.contract import (
@@ -27,6 +28,7 @@ from immich_memories.analysis.film.contract import (
     StructurePlanningInput,
     StructurePlanningResult,
 )
+from immich_memories.analysis.film.photo_pace import GROUP_SECONDS, PHOTO_SECONDS, quicker_photos
 from immich_memories.analysis.film.product_brief import build_editorial_brief
 from immich_memories.analysis.judgments.text_failures import ReaderUnreachable, reader_unreachable
 from immich_memories.analysis.judgments.text_judge import StructureTextJudge
@@ -42,6 +44,7 @@ from immich_memories.analysis.preparation.scene_prints import (
     CachedScenePrints,
     pinned_encoder,
 )
+from immich_memories.analysis.preparation.shot_liveliness import liveliness_of
 from immich_memories.analysis.preparation.subject_sharpness import subject_reading
 from immich_memories.analysis.preparation.thumbnail_hashes import CachedThumbnailHasher
 from immich_memories.analysis.reading.case import Case
@@ -69,6 +72,7 @@ from immich_memories.analysis.structure.people_condition import (
 )
 from immich_memories.analysis.structure.planning_input import capture_structure_input
 from immich_memories.api.models import Asset, VideoClipInfo
+from immich_memories.cache.embedding_cache import HeadFactStore
 from immich_memories.config.tiers import nas_draft_config
 from immich_memories.processing.join_geometry import Box
 from immich_memories.security import write_secret_file
@@ -77,7 +81,10 @@ from immich_memories.store.library_catalogue import LibraryAccount
 from immich_memories.store.library_overviews import library_period_account
 
 if TYPE_CHECKING:
+    from immich_memories.analysis.clips.shot_actions import ShotActions
     from immich_memories.analysis.clips.walk_readings import WalkReadings
+    from immich_memories.analysis.dynamic.opening_finder import OpenedPhoto
+    from immich_memories.analysis.dynamic.units import DynamicPlan
     from immich_memories.analysis.runtime.composition import EditorialRunContext
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
     from immich_memories.analysis.structure.face_search import Eyes
@@ -145,6 +152,10 @@ class ProductionPostCardBackend:
         self.last_structure_result: StructurePlanningResult | None = None
         self.last_companion_assets: dict[str, Asset] = {}
         self.allow_live_motion: bool | None = None
+        # The effects a cut would get, and its seconds; None where nobody can plan them.
+        self.effects_of: (
+            Callable[[StructurePlanningResult], tuple[DynamicPlan, float] | None] | None
+        ) = None
         # One measurement engine per run: planning and the render projection
         # must re-derive the same Live stitch material (#1012).
         self._clock_offsets_provider = None
@@ -190,7 +201,7 @@ class ProductionPostCardBackend:
         resources = ExitStack()
         try:
             try:
-                result = self._planned(source, resources)
+                result = self._paced(source, resources)
             except ReaderUnreachable as exc:
                 if rules:
                     raise
@@ -199,7 +210,7 @@ class ProductionPostCardBackend:
                 trace.warnings.append(warning)
                 logger.warning(warning)
                 source, rules = _on_rules(source), True
-                result = self._planned(source, resources)
+                result = self._paced(source, resources)
         finally:
             try:
                 resources.close()
@@ -220,6 +231,43 @@ class ProductionPostCardBackend:
                 logger.warning(warning)
         _warn_of_people_condition_exclusion(result, trace)
         return self._adopt(result, source.artifact_dir, allowed_ids)
+
+    def _paced(self, source: StructurePlanningInput, resources: ExitStack):
+        """The cut; for a lively film planned once more, with shorter photos and room for more.
+
+        How lively a film is shows only in the shots it chose, so the first cut is made with the
+        owner's own photo time. A calm film, and any film without effects, keeps that cut. The
+        groups of the first cut get their time before the photos of the second one are chosen.
+        """
+        result = self._planned(source, resources)
+        config = source.config
+        if not config.effects.enabled:
+            return result
+        seconds = quicker_photos(
+            [row["asset_id"] for row in result.plan["carriers"]],
+            config.photos.duration,
+            lambda shots: liveliness_of(config, HeadFactStore(self._store), shots),
+        )
+        if seconds is None:
+            return result
+        photos = config.photos.model_copy(update={"duration": seconds})
+        faster = replace(source, config=config.model_copy(update={"photos": photos}))
+        free = self._seconds_for_groups(result, seconds)
+        if free and faster.render_timing is not None:
+            faster = replace(faster, render_timing=replace(faster.render_timing, kept_free=free))
+        result = self._planned(faster, resources)
+        result.plan[PHOTO_SECONDS] = seconds
+        if free:
+            result.plan[GROUP_SECONDS] = free
+        return result
+
+    def _seconds_for_groups(self, result: StructurePlanningResult, photo_seconds: float) -> float:
+        """What the groups of this cut need besides, once its photos are this short."""
+        found = self.effects_of(result) if self.effects_of is not None else None
+        if found is None:
+            return 0.0
+        plan, seconds = found
+        return round(seconds_for_groups(plan, seconds, still_floor(photo_seconds)), 2)
 
     def _planned(self, source: StructurePlanningInput, resources: ExitStack):
         """One structure plan of `source`, through the NAS draft when refinement is on."""
@@ -277,6 +325,17 @@ class ProductionPostCardBackend:
         record = self._annotations.get(asset.id)
         return look_of(preview, self._known_faces(asset), record.heads if record else ())
 
+    def photo_of(self, asset: Asset) -> OpenedPhoto | None:
+        """The pixels of a photo of the cut, from the preview the run already has, and who is on
+        them, for a maker that asks."""
+        from immich_memories.analysis.runtime.photo_eyes import opened_photo
+        from immich_memories.photos.body_model import body_model_path
+
+        preview = cached_preview_bytes(self._thumbnail_cache, asset.id)
+        if preview is None:
+            return None
+        return opened_photo(preview, body_model_path(self._config.triage.encoder_path))
+
     def described(self, asset: Asset) -> str:
         """The caption of a shot of the cut, empty without one."""
         return str(getattr(self._annotations.get(asset.id), "description", None) or "")
@@ -288,12 +347,26 @@ class ProductionPostCardBackend:
         from immich_memories.analysis.runtime.walk_eyes import WalkEyes
         from immich_memories.photos.body_model import body_model_path
 
-        kept = {row.clip.asset.id: row.clip.asset for row in projected.candidates}
-        read = playback_ranges(self._config, kept, self._ports.fetch_playback_range, resources)
         model = body_model_path(self._config.triage.encoder_path)
+        read = self._reads_playback(projected, resources)
         walks = WalkReadings(self._store, read, lambda: WalkEyes.open(model))
         resources.callback(walks.flush)
         return walks
+
+    def actions(self, projected: EditorialSourcePlan, resources: ExitStack) -> ShotActions:
+        """Finds the action in the cut's videos, for a maker that asks. What it measured is kept
+        when the resources close."""
+        from immich_memories.analysis.clips.shot_actions import ShotActions
+
+        actions = ShotActions(self._store, self._reads_playback(projected, resources))
+        resources.callback(actions.flush)
+        return actions
+
+    def _reads_playback(
+        self, projected: EditorialSourcePlan, resources: ExitStack
+    ) -> Callable[[str, int, int], tuple[bytes, int]]:
+        kept = {row.clip.asset.id: row.clip.asset for row in projected.candidates}
+        return playback_ranges(self._config, kept, self._ports.fetch_playback_range, resources)
 
     def _effects(self, source, resources):
         effects = (

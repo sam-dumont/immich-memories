@@ -128,7 +128,7 @@ having typed it. Delete it to get the straight cuts and the new joins.
 
 ### With effects, films can show groups of pictures
 
-Upright and landscape films can have groups: many pictures on one screen or one after another, around a photo of the cut
+Films can have groups: many pictures on one screen or one after another, around a photo of the cut
 ([Groups of pictures](../../make/photos-and-live-photos.md#groups-of-pictures)). With them, a film can run
 up to 8 % longer. A cut made before the upgrade renders as it did.
 
@@ -137,8 +137,7 @@ up to 8 % longer. A cut made before the upgrade renders as it did.
 Now and then a film with groups plays its shots of one subject together, with more pictures of it
 ([Themed moments](../../make/photos-and-live-photos.md#themed-moments)), so a few shots leave their
 place by date. To keep films strictly by date, set `effects.themes: false`, or use
-`generate --no-themes` for one film. With `transition: smart` in your settings a film has no themed
-moments. A cut made before the upgrade renders as it did.
+`generate --no-themes` for one film. A cut made before the upgrade renders as it did.
 
 ### With effects, the routes you recorded are on the maps
 
@@ -147,6 +146,13 @@ film about one recorded outing shows its [route on a map](../../make/track-files
 about 11 seconds on top of its length, and a recorded trip shows
 [the way on its maps](../../make/track-files.md#the-maps-of-a-trip). The map of a route asks one more
 host, `esa-worldcover-s2.s3.eu-central-1.amazonaws.com`. A cut made before the upgrade renders as it did.
+
+### With effects, a lively film shows its photos for less time
+
+With `effects.enabled: true`, a film of lively shots gives each photo less time, down to 3.35 seconds
+where it was 4, and shows more shots in the same length. `photos.duration` stays the most a photo
+gets. Calm and ordinary films don't change:
+[how long a photo stays](../../make/photos-and-live-photos.md#how-long-a-photo-stays).
 
 ### Titles and cards go through the pictures, not through white
 

@@ -107,7 +107,10 @@ def group_material(
         extras, of_themes = (
             [extra(asset) for asset in found] for found in (search.found, search.of_themes)
         )
-        photos = movable_photos(cut, source.assets, moment_of)
+        photos = tuple(
+            replace(row, empty=rules.nobody_on(source.assets[row.asset_id]))
+            for row in movable_photos(cut, source.assets, moment_of)
+        )
         if search.one_event:
             # The film's own photos first: an extra picture is named after the one it looks like.
             photos = tuple(replace(row, view=search.scene_of(row.asset_id)) for row in photos)

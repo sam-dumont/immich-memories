@@ -192,6 +192,29 @@ def test_every_still_alone_on_its_screen_may_move_into_a_group(tmp_path):
     assert {photo["asset_id"] for photo in extras(result)["photos"]} == alone
 
 
+def test_a_photo_is_empty_only_when_everything_read_about_it_says_so(tmp_path):
+    source = library(tmp_path)
+    cut = [dict(row) for row in film(source).plan["carriers"]]
+    alone = [row["asset_id"] for row in cut if row["kind"] == "still" and len(row["slot"]) == 1]
+    lake, behind, named, unread, faced = alone[:5]
+    for asset_id in (lake, behind, named, unread, faced):
+        heads(source, asset_id, frame_kind="place_or_scenery", people="none")
+        caption(source, asset_id, "A lake below mountains.")
+        source.assets[asset_id].people = []
+        source.assets[asset_id].faces = []
+    # Seen from behind: no face was found, and the caption names them.
+    caption(source, behind, "A woman walks towards a lake.")
+    source.assets[named].people = [Person(id="person-Robin", name="Robin")]
+    forget_head(source, unread, "people")
+    heads(source, faced, people="one")
+
+    photos = {row["asset_id"]: row["empty"] for row in beside(source, cut)["photos"]}
+
+    assert {key: photos[key] for key in (lake, behind, named, unread, faced)} == {
+        lake: True, behind: False, named: False, unread: False, faced: False,
+    }  # fmt: skip
+
+
 def test_the_same_library_gives_the_same_extra_pictures(tmp_path):
     source = library(tmp_path)
 

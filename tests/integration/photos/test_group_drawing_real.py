@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 from PIL import Image, ImageOps
 
-from immich_memories.analysis.dynamic.group_choice import layouts
+from immich_memories.analysis.dynamic.group_choice import layouts, shape_of_film
 from immich_memories.analysis.dynamic.many_pictures import (
     group_unit,
 )
@@ -38,10 +38,11 @@ from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
+    STILLS,
     WALL,
-    frame_of,
 )
 from tests.conftest import HDR_SAMPLES, lfs_fixture, make_clip
 from tests.integration.conftest import requires_ffmpeg
@@ -266,7 +267,8 @@ def test_a_spare_picture_takes_the_place_of_a_lost_one(tmp_path):
 def test_a_wide_and_a_square_film_get_groups_of_their_own_shape(tmp_path, canvas, kind, count):
     scene = Scene(tmp_path, canvas=canvas, names=NAMES[:count])
     first, *others = scene.pictures()
-    layout = layouts(kind, frame_of(canvas))[-1]
+    frame = shape_of_film("landscape" if canvas[0] > canvas[1] else "square")
+    layout = layouts(kind, frame)[-1]
     look = {"seed": 7, "way": 1, "tilt": 4.0}
     unit = group_unit(kind, Picture(first.asset_id), others, look, layout=layout)
     clip = scene.drawn(unit, unit.needs[0].comfortable * BEAT)
@@ -300,7 +302,9 @@ def _planned_and_drawn(
     return unit, scene.drawn(unit, unit.needs[0].comfortable * BEAT)
 
 
-@pytest.mark.parametrize(("kind", "count"), [(CLOUD, 9), (CAROUSEL, 6), (LARGE, 5)])
+@pytest.mark.parametrize(
+    ("kind", "count"), [(CLOUD, 9), (CAROUSEL, 6), (LARGE, 5), (STILLS, 5), (INSET, 4)]
+)
 def test_every_other_kind_is_drawn_for_its_whole_time_with_its_photo_alone(tmp_path, kind, count):
     unit, clip = _planned_and_drawn(tmp_path, kind, count)
     frames = _frames(clip)
@@ -317,7 +321,9 @@ def _recognised(frame: np.ndarray, unit: Unit) -> int:
     return int(np.argmax([_alike(frame, row.asset_id) for row in unit.pictures]))
 
 
-@pytest.mark.parametrize("kind", [CLOUD, CAROUSEL, LARGE])
+@pytest.mark.parametrize("kind", [CLOUD, CAROUSEL, LARGE, STILLS, INSET])
 def test_every_other_kind_is_drawn_in_hdr(tmp_path, kind):
-    _, clip = _planned_and_drawn(tmp_path, kind, 5 if kind == LARGE else 6, hdr=True)
+    _, clip = _planned_and_drawn(
+        tmp_path, kind, {LARGE: 5, STILLS: 5, INSET: 4}.get(kind, 6), hdr=True
+    )
     assert _stream(clip.path) == ("arib-std-b67", "yuv420p10le")

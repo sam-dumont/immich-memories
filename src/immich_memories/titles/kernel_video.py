@@ -17,7 +17,7 @@ from pathlib import Path
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import drain_stderr_tail
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 
 from .encoding import (
     frames_in_film_transfer,
@@ -129,10 +129,10 @@ def _raise_ffmpeg_errors(
     if process.returncode != 0:
         message = f"FFmpeg failed with return code {process.returncode}: {stderr}"
         if writer_errors:
-            raise RuntimeError(message) from writer_errors[0]
-        raise RuntimeError(message)
+            raise EncodeFailed(message) from writer_errors[0]
+        raise EncodeFailed(message)
     if writer_errors:
-        raise RuntimeError("FFmpeg frame writer failed") from writer_errors[0]
+        raise EncodeFailed("FFmpeg frame writer failed") from writer_errors[0]
 
 
 @runs_on_kernel_thread

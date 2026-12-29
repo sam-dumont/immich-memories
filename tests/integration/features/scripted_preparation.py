@@ -64,14 +64,52 @@ main()
 """
 
 
+# For `run_prepared(before=...)`: a film without groups of pictures. One stays longer than its photo
+# would alone, so the lengths of two films, and of one photo in them, say nothing about the photos.
+NO_GROUPS = """
+from immich_memories.analysis.dynamic import step as _step
+
+_step._MAKERS = tuple(m for m in _step._MAKERS if m is not _step.many_pictures)
+"""
+
+
+def shots_that_look(answer: str) -> str:
+    """For `run_prepared(before=...)`: the film's shots are read, and all look calm or lively.
+
+    WHY: the picture encoder is an 88 MB download. The head that reads its answer is the real one.
+    """
+    return f"""
+import numpy as np
+
+from immich_memories.analysis.preparation import shot_liveliness as _shots
+from immich_memories.triage.liveliness import LivelinessHead as _Head
+
+
+class _Encoder:
+    key = "scripted"
+
+    def embed(self, batch):
+        coef = _Head.load().coef
+        seen = coef[{["calm", "middle", "lively"].index(answer)}] - coef.mean(axis=0)
+        return np.repeat(50 * seen[np.newaxis], len(batch), axis=0)
+
+
+_shots.pinned_encoder = lambda *_: _Encoder
+"""
+
+
 def run_prepared(
     home: UserHome,
     *args: str,
     heads: Mapping[str, Mapping[str, str]] | None = None,
     log: str | None = None,
+    before: str = "",
 ) -> CliResult:
-    """`immich-memories <args>` with the real editor and the scripted model producers."""
+    """`immich-memories <args>` with the real editor and the scripted model producers.
+
+    `before` runs in the child first, for a test that swaps a seam of its own.
+    """
     env = {SCRIPTED_HEADS: json.dumps(heads or {})}
     if log:
         env[PRODUCER_LOG] = log
-    return real_editor.run(home, *args, child=_SCRIPTED_PREPARATION, env=env)
+    return real_editor.run(home, *args, child=before + _SCRIPTED_PREPARATION, env=env)

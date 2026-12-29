@@ -583,9 +583,9 @@ these helper modules:
   (`AssemblyClip.drawn_join`). A missing or damaged plan and a render worker give the film of
   plain shots
 - `generate_groups.py`: draws a group of the plan as one clip: the film's own photo full
-  screen before or after, the extra pictures in their places. Each layout is a scene that says where
+  screen before or after, the extra pictures in their places or turns. Each layout is a scene that says where
   its pictures are at any moment (`processing/group_wall.py`, `group_mosaic.py`, `group_cloud.py`,
-  `group_carousel.py`, `group_large.py`, `group_person.py`, made of the parts in
+  `group_carousel.py`, `group_large.py`, `group_person.py`, `group_inset.py`, `group_in_turn.py`, made of the parts in
   `group_scene.py`), and `group_frames.py` draws any scene; none of them knows the film. An extra
   picture that can't be shown is named, and the group is drawn again with a spare one
 - `generate_photos.py`: photo rendering, budget allocation, clip merging
@@ -724,6 +724,9 @@ src/immich_memories/
 │   ├── photo_pipeline.py       # Render one photograph as a Ken Burns clip, streamed to FFmpeg
 │   ├── encoding.py             # Photo intermediate plan: fast x264 in software; NAS H.264/SDR on hardware without HEVC
 │   ├── ultrahdr.py             # Ultra HDR JPEG (Android/Pixel): MPF parser, gain map, ISO 21496-1
+│   ├── openings.py             # An arch or doorway onto a lit view on a photo, and the horizon in it
+│   ├── opening_shapes.py       # The upright shape with a flat or round top that fits best around something lighter
+│   ├── opening_outline.py      # That shape drawn onto the photo's own edges, to the pixel
 │   ├── face_detector.py        # Faces with eyes and nose on a picture or video frame (YuNet, bundled); never who it is
 │   └── burst_dedup.py          # One photo per burst: near-duplicates shot within minutes of each other
 │
@@ -759,12 +762,15 @@ src/immich_memories/
 │   │   ├── ports.py            # Replaceable production edges for the store-backed editorial planner.
 │   │   ├── progress.py         # Elapsed time for one editorial run, as the CLI and UI displays read it.
 │   │   ├── settled_cut.py      # The projected cut as the dynamic step reads it, at the lengths the render plays
+│   │   ├── cut_effects.py      # The effects a cut gets, also for one only tried, to count its groups before its photos get shorter
+│   │   ├── photo_eyes.py       # Who is on a photo of the film: the outline model, on the processor
 │   │   ├── group_counts.py     # What the search for extra pictures came to, counted for the run report
 │   │   ├── smart_pipeline.py   # SmartPipeline: run_editorial_source() is the production entry
 │   │   ├── source_route.py     # Metadata demand and exact render projection for the production editorial route.
 │   │   └── workprint.py        # Conserved chronological workprint for the production Structure pass.
 │   ├── dynamic/                # The step after selection: a plan of units (shot, group, join, run, passage) over the settled cut. Off by default (`effects.enabled`)
 │   │   ├── balance.py          # Where a group's time comes from: the photos around it, then a film up to 8% longer
+│   │   ├── group_reserve.py    # The time a film's groups need, which selection leaves free before it shortens the photos
 │   │   ├── context.py          # FilmContext: what a maker is built from, one film at a time
 │   │   ├── cost.py             # What each effect costs, and whether the tier or the rendering machine allows it; settled before planning, measured by `make effects-bench`
 │   │   ├── cut.py              # SettledCut: the cut as makers read it and as a plan is checked against it
@@ -781,10 +787,14 @@ src/immich_memories/
 │   │   ├── saved.py            # The plan in the run folder: dynamic-plan.private.json
 │   │   ├── found_joins.py      # The maker of joins that need two particular shots, and what a finder of such shots says about them
 │   │   ├── finds.py            # What a finder of joins says about two shots, and what builds one for a film
+│   │   ├── opening_finder.py   # Two photos of the film where it can go through an opening on the first into the second
 │   │   ├── walk_finder.py      # Two videos of the film in which somebody walks on, and the moment they meet
 │   │   ├── walkers.py          # Who somebody on a video can be, and whether two videos are one recording
 │   │   ├── moved_windows.py    # Both videos cut at that moment, as long as before, no sentence cut
 │   │   ├── shared_joins.py     # The maker of joins: which cuts get one, of which kind, and how each differs from the last
+│   │   ├── speed_ramps.py      # Speed ramps: speeds for a moment of a clip, and which videos of a cut offer one
+│   │   ├── planned.py          # The effects a film has so far, and the shots near them: what every maker counts with
+│   │   ├── shot_effects.py     # Which single shots get an effect, and which one: a draw by the film's seed among all that fit
 │   │   ├── step.py             # DynamicStep: unit makers over a settled cut, the film's seed, the settings that switch them
 │   │   ├── timing.py           # The planned beat, and how much longer a film may run for its groups
 │   │   └── units.py            # DynamicPlan and its format, `dynamic-plan-v1`
@@ -903,6 +913,7 @@ src/immich_memories/
 │   │   ├── intent.py           # Typed product obligations the editorial planner must satisfy before it selects anything.
 │   │   ├── intent_validation.py # Deterministic checks of a plan against its EditorialIntent (tracker D09, D14).
 │   │   ├── lines.py            # What one picture's annotation line says, and the anchor row the memory-worthy gate reads.
+│   │   ├── photo_pace.py       # How long a photo stays, from how lively the film's shots look: never longer than the owner's setting
 │   │   ├── material.py         # The captured production wall, read into the happenings and playable units of the period.
 │   │   └── product_brief.py    # Stable product stance shared by production editorial entry points.
 │   ├── audience/               # Who may see a picture: detector holds, exposure chains, the audience reader and Laya.
@@ -973,6 +984,7 @@ src/immich_memories/
 │   │   ├── remote_facts.py     # HTTP transport for the same frozen facts the in-process producers bank.
 │   │   ├── remote_frames.py    # Remote readings of sampled frames, banked only after a complete clip answer.
 │   │   ├── report.py           # What preparation cost, per picture and per producer, in units a person can act on.
+│   │   ├── shot_liveliness.py  # How lively a film's own shots look, off their scene prints, read once and banked with the head facts
 │   │   ├── scene_prints.py     # CachedScenePrints: a preview's pooled DINOv2 pack, banked by the heads pass, for the scene half of that review
 │   │   ├── scope.py            # Prepare a scope's annotations: the pipeline `prepare` and `--ask` share.
 │   │   ├── subject_sharpness.py # Is the largest face blurred, not the frame: for shared-screen partners and waiting moments
@@ -989,6 +1001,9 @@ src/immich_memories/
 │   │   ├── bound_sample.py     # Content-bound sampled evidence; sample identities are never library asset IDs.
 │   │   ├── identity_memo.py    # Runs a pure function once per live object, for asset digests
 │   │   ├── budget.py           # The duration and motion constants the production structure editor plans against.
+│   │   ├── head_moves.py          # How fast heads in a video get about, followed against the background (CPU)
+│   │   ├── peak_action.py         # Which of that is an action, and the second it peaks
+│   │   ├── shot_actions.py        # Reads both from the part of a clip a film shows; banked
 │   │   ├── clip_facts.py       # A kept video's window facts, measured once and banked: frame sizes off the
 │   │   │                       # index, loudness and speech over at most a minute of its sound (#1949)
 │   │   ├── live_clock_offsets.py # BankedClockOffsets: a burst's companion clock offsets, measured
@@ -1120,6 +1135,7 @@ src/immich_memories/
 │   ├── soft_look.py            # joins of a film with effects: which fades play straight, how cells enter
 │   ├── join_policy.py          # join kinds and lengths; the content-aware smart policy
 │   ├── drawn_joins.py          # the joins drawn from two pictures: their names and how many frames each plays around its cut
+│   ├── speed_ramp.py           # Draws a clip that runs up fast and slows down, on its own colour planes (CPU, OpenCV)
 │   ├── join_drawings.py        # what each join draws, frame by frame
 │   ├── join_outlines.py        # the join through an opening in the picture: an arch, a doorway, a ring
 │   ├── join_crossing.py        # the join behind something that crosses the lens of a video
@@ -1144,6 +1160,8 @@ src/immich_memories/
 │   ├── group_large.py          # large and small: its photo in the middle, small ones around it
 │   ├── face_run.py             # a face on each photo with the eyes in one place, how long each stays, and how the last photo opens
 │   ├── group_person.py         # one person through time: where they stand on the screen, on every picture alike
+│   ├── group_inset.py          # the inset run: others one by one over a photo without people
+│   ├── group_in_turn.py        # quick stills: one full screen after another
 │   ├── group_frames.py         # any layout's frames, drawn over a blur of its own photo
 │   ├── unit_moments.py         # what happens inside a unit of the dynamic plan, on the song's beats
 │   ├── song_cues.py            # the song's bar lines, as the beat pass takes them
@@ -1201,6 +1219,7 @@ src/immich_memories/
 │   ├── nvidia_advice.py        # Why NVENC/NVDEC failed: missing video library, old driver or no device
 │   ├── hardware_detection.py   # detect_hardware_acceleration: the one backend resolution (pin, fallback, cache)
 │   ├── hardware_encode.py      # VAAPI/QSV device init + hwupload for built commands
+│   ├── software_fallback.py    # A photo, card, map or ending again in software when the hardware encoder fails
 │   ├── rate_control.py         # CRF -> per-encoder constant-quality flags
 │   ├── live_geometry.py        # Shared burst canvas, with a 1080p limit on NAS intermediates
 │   ├── burst_encoding.py       # A merged burst's lossless plan and the hardware it may use
@@ -1581,7 +1600,7 @@ src/immich_memories/
 │                               # Producers bank in batches (PendingHeadFacts, PendingMeasurements,
 │                               # judgment_cache's shared bank): a crash costs at most one batch
 │
-├── triage/                     # The pinned DINOv2 ONNX encoder and its eight context heads
+├── triage/                     # The pinned DINOv2 ONNX encoder, its eight context heads, and `liveliness.py`: how lively a picture looks
 │
 ├── people/                     # The library's people graph (counts and dates, no pixels)
 │   ├── signatures.py           # Tiers, onset, twins, duplicates, dyads, owner curve pairing
@@ -1863,6 +1882,7 @@ src/immich_memories/
 ├── generate_dynamic.py         # Which of a cut's planned units the render draws, and for how long
 ├── generate_face_run.py        # Draws the run of a person's faces, one photo in memory at a time
 ├── generate_groups.py          # Draws a group around one of the film's photos
+├── generate_speed_ramp.py      # A planned speed ramp as one clip of the film, with the video's own sound where it plays normally
 ├── generate_extra_pictures.py  # The files of the extra pictures a film shows, checked again: ruled out, gone or hidden since means none
 ├── generate_shot_layout.py     # The run's shared slots as selection decided them, laid out before preparation
 ├── generate_privacy.py         # GPS anonymization, fake names/cities, trip titles
