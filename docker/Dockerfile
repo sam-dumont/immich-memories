@@ -165,8 +165,10 @@ COPY docker/licenses/intel-media-driver-non-free.copyright /usr/share/licenses/i
 # WHY libfribidi0: Pillow's wheels carry HarfBuzz but load FriBiDi from the
 # system; without it an Arabic or Hebrew title is drawn unshaped (#1101).
 # WHY postgresql-client: `store backup` / `store restore` run pg_dump and
-# pg_restore when the store is on PostgreSQL (#871). Debian's client (17 on
-# this base) dumps any server up to its own major.
+# pg_restore when the store is on PostgreSQL (#871), and pg_dump reads servers up
+# to its own major. Debian's is 17, so 19 comes from the PostgreSQL project's own
+# repository; the key for it is in Debian's signed postgresql-common. Its dumps
+# restore with 17 too, which older images carry. Raise it with each new major.
 RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     --mount=type=bind,source=docker/check-ffmpeg.sh,target=/tmp/check-ffmpeg.sh \
     sh /tmp/apt-install.sh \
@@ -177,7 +179,12 @@ RUN --mount=type=bind,source=docker/apt-install.sh,target=/tmp/apt-install.sh \
     libsm6 \
     libxext6 \
     libxrender1 \
-    postgresql-client \
+    postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+    && apt-get install -y --no-install-recommends postgresql-client-19 \
+    && apt-get purge -y --auto-remove postgresql-common \
+    && rm -f /etc/apt/sources.list.d/pgdg.* \
+    && pg_dump --version \
     && sh /tmp/check-ffmpeg.sh \
     && if [ "$(dpkg --print-architecture)" = "amd64" ]; then \
          . /etc/os-release \

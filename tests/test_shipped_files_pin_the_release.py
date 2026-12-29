@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -207,3 +210,30 @@ def test_pinning_a_terraform_table_moves_only_the_image_tag(name):
 
     assert '`"1.0.0"`' in pinned.splitlines()[0]
     assert pinned.splitlines()[1:] == table.splitlines()[1:]
+
+
+@pytest.mark.parametrize(("branch", "latest"), [("main", "7.3.0-rc.1"), ("release/7.2.x", "7.2.1")])
+def test_a_release_branch_pins_its_own_line(tmp_path, monkeypatch, branch, latest):
+    def git(*args: str) -> None:
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        subprocess.run(["git", *identity, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("commit", "-qm", "start", "--allow-empty")
+    for tag in ("v7.2.0", "v7.2.1", "v7.3.0-rc.1"):
+        git("tag", tag)
+    _copy_pinned_files(tmp_path)
+    pin_repository(tmp_path, "7.2.0")
+    (tmp_path / "scripts").mkdir()
+    for name in ("release_pin.py", "release_analyze.py"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts" / name)
+    monkeypatch.setenv("GITHUB_REF_NAME", branch)
+
+    def pin(option: str) -> int:
+        script = str(tmp_path / "scripts" / "release_pin.py")
+        return subprocess.run([sys.executable, script, option], capture_output=True).returncode
+
+    assert pin("--check") == 1
+    assert pin("--latest") == 1
+    assert f"VERSION={latest}\n" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert pin("--check") == 0

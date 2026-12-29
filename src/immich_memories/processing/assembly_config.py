@@ -87,6 +87,7 @@ class TitleScreenSettings:
     # Visual settings
     locale: str = "en"
     style_mode: str = "auto"  # "auto", "random", or specific style name
+    style_seed: str | None = None  # which film it is, so "auto" keeps its style
     fade_color: str = "white"
     mood: str | None = None  # Video mood for style selection
 

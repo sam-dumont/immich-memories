@@ -177,7 +177,12 @@ PORTS = SimpleNamespace(resolve_motion=None)
 
 
 def _demote(
-    carriers: list[dict], offers: list[dict], *, era_of=None, final_content_cap=0.0
+    carriers: list[dict],
+    offers: list[dict],
+    *,
+    era_of=None,
+    final_content_cap=0.0,
+    owner_required=(),
 ) -> PlanRun:
     run = PlanRun(carriers=carriers, final_content_cap=final_content_cap)
     demote_edited_exports(
@@ -186,6 +191,7 @@ def _demote(
         replacements_for=lambda _c: [("moment", o) for o in offers],
         admits=lambda _row, _cut: True,
         era_of=era_of,
+        owner_required=owner_required,
     )
     return run
 
@@ -216,6 +222,22 @@ def test_a_suspect_never_opens_the_film():
     assert [(c["asset_id"], c["reason"]) for c in run.cut_carriers] == [
         ("export", EXPORT_WOULD_OPEN)
     ]
+
+
+def test_an_included_export_keeps_its_place_whatever_else_is_on_offer():
+    run = _demote(
+        [_shot("opening", 0), _shot("export", 5, **EXPORT), _shot("closing", 9)],
+        [_shot("phone", 6)],
+        owner_required={"export"},
+    )
+
+    assert [c["asset_id"] for c in run.carriers] == ["opening", "export", "closing"]
+
+
+def test_an_included_export_may_open_the_film():
+    run = _demote([_shot("export", 0, **EXPORT), _shot("phone", 5)], [], owner_required={"export"})
+
+    assert [c["asset_id"] for c in run.carriers] == ["export", "phone"]
 
 
 def test_a_day_with_nothing_else_still_keeps_its_suspect():

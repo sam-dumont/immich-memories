@@ -123,6 +123,7 @@ class AccessBoundClient(SyncImmichClient):
         for name, account in self._accounts.items():
             if name == PRIMARY_ACCOUNT:
                 account.client._windows = self._windows
+                account.client._rosters = self._rosters
             else:
                 account.client.remember_windows()
 

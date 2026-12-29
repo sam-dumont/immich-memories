@@ -505,6 +505,7 @@ def _prepare_in_workers(
     counted: tuple[int, int],
 ):
     from immich_memories.generate_canvas import resolve_generation_canvas
+    from immich_memories.generate_photos import preparation_dir
     from immich_memories.processing.memory_budget import source_prepare_workers
     from immich_memories.processing.probe_cache import ProbeCache
     from immich_memories.processing.source_preparation import prepare_sources
@@ -518,7 +519,7 @@ def _prepare_in_workers(
     def prepare(client, job):
         index, clip = job
         # Named by the source: videos and stills are prepared in separate passes (#2475).
-        work_dir = output_dir / ".source_preparation" / clip.asset.id
+        work_dir = preparation_dir(output_dir, clip.asset.id)
         work_dir.mkdir(parents=True, exist_ok=True)
         worker_params = replace(params, client=client, output_canvas=canvas, progress_callback=None)
         extraction = _Extraction(
@@ -620,7 +621,7 @@ def _extract_clips_into(
     is decided before its bank lookup, so a re-render never reuses a still made at another.
     """
     from immich_memories.generate_canvas import resolve_generation_canvas
-    from immich_memories.generate_settings import still_render_transfer
+    from immich_memories.generate_settings import still_render_transfer, warn_of_hdr_without_zscale
     from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
     from immich_memories.processing.probe_cache import ProbeCache
 
@@ -639,8 +640,11 @@ def _extract_clips_into(
         prepared_sources=prepared_sources,
         directives=directives,
     )
+    cache = probe_cache or ProbeCache()
     if not any(still):
-        return [clip for _position, clip in prepare(params)]
+        only = [clip for _position, clip in prepare(params)]
+        warn_of_hdr_without_zscale(only, cache)
+        return only
     # WHY (#2708): each pass copies the parameters with only its own sources. Decided
     # after the split, the canvas was voted by the stills alone (a tie falls back to
     # landscape), so a portrait still in a portrait film was fitted twice. The whole cut
@@ -654,8 +658,8 @@ def _extract_clips_into(
     moving_params = replace(params, clips=[params.clips[i] for i in moving])
     for position, clip in prepare(moving_params, counted=(0, overall)):
         prepared[moving[position]] = clip
-    cache = probe_cache or ProbeCache()
     videos = list(prepared.values())
+    warn_of_hdr_without_zscale(videos, cache)
     rate = film_frame_rate(videos, partial(probe_rate, cache))
     at_film_rate = replace(
         params,

@@ -50,22 +50,16 @@ that needs Node: the PyPI wheel and the Docker image ship the web client already
 
 ### Package, Python and FFmpeg
 
-Any FFmpeg build with the `zscale` filter works. On a Mac, start with Homebrew's plain package:
+Any FFmpeg build with the `zscale` filter works: HDR videos, which iPhones record by default, need it.
+On a Mac, install Homebrew's fuller build, because its plain `ffmpeg` (9.1) has no `zscale`:
 
 ```bash
-brew install uv ffmpeg
-ffmpeg -hide_banner -filters | grep zscale
-```
-
-If that prints a `zscale` line, keep this FFmpeg. If it prints nothing, install the fuller build:
-
-```bash
-brew install ffmpeg-full
+brew install uv ffmpeg-full
 export PATH="$(brew --prefix ffmpeg-full)/bin:$PATH"
 ffmpeg -hide_banner -filters | grep zscale
 ```
 
-Keep that PATH entry in `~/.zprofile` if you need `ffmpeg-full`. A command run over SSH does not
+The last command has to print a `zscale` line. Keep that PATH entry in `~/.zprofile`. A command run over SSH does not
 read that file unless you start a login shell, for example
 `ssh host "zsh -l -c 'immich-memories preflight'"`. Check `zscale` in the shell that will run the app.
 

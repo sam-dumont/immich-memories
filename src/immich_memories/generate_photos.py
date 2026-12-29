@@ -13,10 +13,12 @@ from immich_memories.processing.assembly_config import (
 )
 
 if TYPE_CHECKING:
-    from immich_memories.api.models import VideoClipInfo
+    from immich_memories.api.models import Asset, VideoClipInfo
     from immich_memories.generate import GenerationParams
 
 logger = logging.getLogger(__name__)
+
+_PHOTOS_DIR = "photos"
 
 
 def detect_photo_resolution(params: GenerationParams) -> tuple[int, int]:
@@ -37,6 +39,23 @@ def named_subjects(people: Iterable[str], person_name: str | None) -> tuple[str,
     named = (*people, person_name)
     # memory_people arrive casefolded and person_name as typed: one person, not two.
     return tuple(dict.fromkeys(" ".join(name.split()).casefold() for name in named if name))
+
+
+def preparation_dir(output_dir: Path, asset_id: str) -> Path:
+    """Where a run prepares one source of its film; its first render keeps the original there."""
+    return output_dir / ".source_preparation" / asset_id
+
+
+def downloaded_original(asset: Asset, output_dir: Path) -> Path | None:
+    """The original this run already downloaded for a photo, or None."""
+    from immich_memories.photos.photo_pipeline import source_photo_path
+
+    # A still that stood in for a failed clip was made for the whole run, in its own folder.
+    for folder in (preparation_dir(output_dir, asset.id), output_dir):
+        path = source_photo_path(asset, folder / _PHOTOS_DIR)
+        if path.exists():
+            return path
+    return None
 
 
 def render_photo_as_clip(
@@ -70,7 +89,7 @@ def render_photo_as_clip(
         logger.warning("No Immich client — cannot render photo clip")
         return None
 
-    photo_dir = output_dir / "photos"
+    photo_dir = output_dir / _PHOTOS_DIR
     photo_dir.mkdir(exist_ok=True)
 
     target_w, target_h = detect_photo_resolution(params)
@@ -136,7 +155,7 @@ def render_video_frame_as_clip(
     from immich_memories.processing.frame_sampling import extract_frame_at
     from immich_memories.processing.hdr_utilities import still_sdr_filter
 
-    photo_dir = output_dir / "photos"
+    photo_dir = output_dir / _PHOTOS_DIR
     photo_dir.mkdir(exist_ok=True)
     target_w, _target_h = detect_photo_resolution(params)
     frame_path = extract_frame_at(

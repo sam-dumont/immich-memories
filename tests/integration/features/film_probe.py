@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import numpy as np
+
 
 def loudness(
     path: Path, start: float = 0.0, end: float | None = None, *, tone: int | None = None
@@ -181,3 +183,32 @@ def luma_percentile(path: Path, at_seconds: float, percent: float) -> float:
     ).stdout
     assert plane, f"no frame at {at_seconds}s in {path.name}"
     return float(np.percentile(np.frombuffer(plane, np.uint8), percent))
+
+
+def stretches_apart(film: Path, other: Path, by: float) -> list[tuple[float, float]]:
+    """From which second to which the frames of two films of one length are more than `by` levels
+    apart on average, out of 255. Another picture is 20 and more; the same one a little further
+    on in its move is less, and encoding it twice makes about 1."""
+    shown, wanted = _small_frames(film), _small_frames(other)
+    assert shown.shape == wanted.shape, (len(shown) / _FPS, len(wanted) / _FPS)
+    apart = np.abs(shown - wanted).max(axis=-1).mean(axis=(1, 2))
+    places = np.flatnonzero(apart > by)
+    # A second alike between two of them makes them two.
+    stretches = np.split(places, np.flatnonzero(np.diff(places) > _FPS) + 1)
+    return [(row[0] / _FPS, row[-1] / _FPS) for row in stretches if len(row)]
+
+
+# Frames are compared small: enough to tell two pictures apart, and an encoder changes little of it.
+_FPS = 25
+_SIZE = (32, 18)
+
+
+def _small_frames(path: Path) -> np.ndarray:
+    width, height = _SIZE
+    raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
+        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={_FPS},scale={width}:{height}"]
+        + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True,
+        check=True,
+    ).stdout
+    return np.frombuffer(raw, np.uint8).reshape(-1, height, width, 3).astype(np.float32)

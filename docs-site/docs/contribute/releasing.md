@@ -163,7 +163,12 @@ write to it, and `main` was halfway to 1.2.0.
 4. **Write the notes** as for any final ([Release notes](#release-notes)), from the previous
    release of the line: `scripts/release_notes.py v1.1.1 v1.1.2`.
 
-`main` keeps its own pins. Nothing on the release branch touches it; the first commit on `main`
+A line with a branch is released from that branch only. `release/1.2.x` makes 1.2 versions, its
+candidates included, and nothing else. `main` makes the versions after it, and opens the next line
+(channel `rc`, bump `minor`) once 1.2 has a final. Neither waits for the other after that. A run on the wrong branch fails and says where
+to go. The release scripts come from the branch being released, so a fix to them goes on both.
+
+`main` keeps its own pins, and a release branch pins only its own line. Nothing on the release branch touches it; the first commit on `main`
 after the patch moves its setup files to the patch through the pin hook, and the next release
 from `main` refuses to start until it has.
 

@@ -26,7 +26,7 @@ from .animations import (
 )
 from .backgrounds import create_background_for_style
 from .backgrounds_animated import create_animated_background
-from .colors import ceil_white_for_hdr
+from .colors import HDR_GRAPHICS_WHITE, ceil_white_for_hdr
 from .font_chain import title_font
 from .fonts import get_font_path as get_cached_font_path
 from .letter_case import display_upper
@@ -61,6 +61,8 @@ class RenderSettings:
     animated_background: bool = True  # Enable animated backgrounds by default
     # Frames stay 8-bit either way; this only ceilings text to graphics white (#506)
     hdr: bool = False
+    # The brightest a white letter is then drawn, of 255 (`words_white`)
+    white: int = HDR_GRAPHICS_WHITE
 
 
 class TitleRenderer:
@@ -480,7 +482,7 @@ class TitleRenderer:
         # full white sits above the picture's own diffuse white. The dark-on-light
         # choices above are already well under the ceiling and come back untouched.
         if self.settings.hdr:
-            text_color = ceil_white_for_hdr(text_color)
+            text_color = ceil_white_for_hdr(text_color, self.settings.white)
 
         self._cached_text_settings = (text_color, blend_mode)
         return self._cached_text_settings

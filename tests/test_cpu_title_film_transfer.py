@@ -16,6 +16,7 @@ from immich_memories.titles.encoding import standalone_title_encoding_plan
 from immich_memories.titles.generator import TitleScreenConfig
 from immich_memories.titles.rendering_service import RenderingService
 from immich_memories.titles.styles import TitleStyle
+from immich_memories.titles.words_light import nits_of
 
 WIDTH, HEIGHT, FPS = 320, 180, 10
 
@@ -92,8 +93,20 @@ def test_the_picture_darkens_on_the_films_own_scale(tmp_path: Path, transfer: st
     # 0.15 of the 876 codes from black to white; the lift is nearly nothing beside the text.
     beside_the_text = frames[15][80:100, 20:40].mean()
     assert 560 - 0.15 * 876 < beside_the_text < 560 - 0.15 * 876 + 60
-    # The text is at 0.75 of full scale, the ceiling for graphics, on that same scale.
-    assert frames[15].max() == pytest.approx(64 + 0.749 * 876, abs=8)
+    # The text is 300 nits, or 2.5 times as light as a lighter picture.
+    words = {"pq": 0.6219, "hlg": 0.8129}[transfer]
+    assert frames[15].max() == pytest.approx(64 + words * 876, abs=8)
+
+
+@pytest.mark.parametrize("transfer", ["pq", "hlg"])
+def test_the_words_stay_lighter_than_a_bright_sky(tmp_path: Path, transfer: str) -> None:
+    sky = {"pq": 0.75, "hlg": 1.0}[transfer]
+    frame = _opening(tmp_path, transfer, round(64 + sky * 876))[15]
+
+    behind = nits_of((np.median(frame) - 64) / 876, HdrTransfer(transfer))
+    words = nits_of((min(frame.max(), 940) - 64) / 876, HdrTransfer(transfer))
+    assert behind > 200
+    assert 2.2 * behind < words < 1100
 
 
 def test_an_sdr_film_keeps_its_picture_at_forty_percent(tmp_path: Path) -> None:

@@ -24,6 +24,7 @@ from immich_memories.ending_timing import fading, softening
 # so we access them as `kernels._func` at call time instead.
 from . import kernels
 from .behind_text import TEXT_DARKENING
+from .colors import HDR_GRAPHICS_WHITE
 from .content_background import REVEAL_SECONDS
 from .kernel_blur import AnimatedBlur
 from .kernel_particles import ParticleField
@@ -129,6 +130,8 @@ class KernelTitleConfig:
 
     # The share of full scale that is white in the frames' transfer: 203 nits in HDR.
     white: float = 1.0
+    # The brightest a white letter is drawn there, of 255.
+    words_white: int = HDR_GRAPHICS_WHITE
 
     # Reverse blur: for ending screens — blur increases instead of decreasing
     reverse_blur: bool = False

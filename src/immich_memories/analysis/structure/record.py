@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
@@ -101,6 +101,64 @@ def _speech_safe_shave(carrier: dict, floor_for_stills: float) -> float | None:
     return duration if seconds - duration >= TIMELINE_SECONDS else None
 
 
+def _keeps_its_last_sentence(carrier: dict, floor_for_stills: float) -> tuple[float, float] | None:
+    """The start and duration half a second less leaves when it comes off the quiet around the
+    speech, or None when the shot ends in no whole sentence or has no quiet left to give.
+
+    Half a second off a shot that ends just after a sentence took the whole sentence (#3430).
+    """
+    from immich_memories.speech.cuts import safe_end
+
+    start, seconds = carrier.get("start_time", 0.0), carrier["seconds"]
+    end = start + seconds
+    lowest = hold_floor(carrier, floor_for_stills)
+    give = min(0.5, seconds - lowest)
+    last = safe_end(carrier, seconds - give, expand=True)
+    if give < TIMELINE_SECONDS or last == end - give or last > end:
+        return None
+    if end - last >= TIMELINE_SECONDS:
+        return start, last - start
+    # `safe_end` from zero: a start inside a sentence moves back to where it begins.
+    opening = safe_end({"speech_regions": carrier["speech_regions"]}, start + give)
+    return (opening, end - opening) if opening - start >= TIMELINE_SECONDS else None
+
+
+def _shorter(
+    carrier: dict, floor_for_stills: float, keeps_sentences: Collection[str]
+) -> tuple[float, float] | None:
+    """The start and duration a shot has after one turn, or None if it cannot give any more."""
+    if carrier["asset_id"] in keeps_sentences:
+        kept = _keeps_its_last_sentence(carrier, floor_for_stills)
+        if kept is not None:
+            return kept
+    duration = _speech_safe_shave(carrier, floor_for_stills)
+    return None if duration is None else (carrier.get("start_time", 0.0), duration)
+
+
+def _shave(
+    carriers: list[dict],
+    fits: Callable[[], bool],
+    shorter: Callable[[dict], tuple[float, float] | None],
+    stories: StoryTime,
+) -> int:
+    from immich_memories.speech.cuts import set_duration
+
+    turns = 0
+    while not fits():
+        offers = [(c, offer) for c in carriers if (offer := shorter(c)) is not None]
+        if not offers:
+            break
+        excess = stories.excess(carriers)
+        longest, (start, duration) = max(
+            offers, key=lambda offer: (excess[story_of(offer[0])], offer[0]["seconds"])
+        )
+        if "start_time" in longest:
+            longest["start_time"] = start
+        set_duration(longest, duration)
+        turns += 1
+    return turns
+
+
 def shave_content_duration(
     carriers,
     content_cap,
@@ -108,35 +166,30 @@ def shave_content_duration(
     floor_for_stills=MIN_CARRIER_SECONDS,
     screen_seconds=None,
     stories: StoryTime | None = None,
+    placed: Collection[str] = (),
 ):
     """Shorten holds before inspection, preserving speech and exact source intervals.
 
     ``screen_seconds`` counts the cut's time on screen (a shared slot's shots once); without
     it, every shot's seconds add up. The story furthest above its share of the time gives
     first (`stories`, else this cut's own shots), from its longest hold.
-    """
-    from immich_memories.speech.cuts import set_duration
 
+    The videos in ``placed`` have a part the app chose, so it may start later to keep the
+    sentence it ends on. When that leaves the cut too long, the sentences go as well.
+    """
     stories = stories or StoryTime.of(carriers)
 
-    def total() -> float:
+    def fits() -> bool:
         if screen_seconds is None:
-            return sum(x["seconds"] for x in carriers)
-        return screen_seconds(carriers)
+            return sum(x["seconds"] for x in carriers) <= content_cap
+        return screen_seconds(carriers) <= content_cap
 
-    shaved = 0
-    while total() > content_cap:
-        offers = [
-            (c, d) for c in carriers if (d := _speech_safe_shave(c, floor_for_stills)) is not None
-        ]
-        if not offers:
-            break
-        excess = stories.excess(carriers)
-        longest, duration = max(
-            offers, key=lambda offer: (excess[story_of(offer[0])], offer[0]["seconds"])
-        )
-        set_duration(longest, duration)
-        shaved += 1
+    before = [c.copy() for c in carriers]
+    shaved = _shave(carriers, fits, lambda c: _shorter(c, floor_for_stills, placed), stories)
+    if placed and not fits():
+        for carrier, was in zip(carriers, before, strict=True):
+            carrier.update(was)
+        shaved = _shave(carriers, fits, lambda c: _shorter(c, floor_for_stills, ()), stories)
     return shaved
 
 

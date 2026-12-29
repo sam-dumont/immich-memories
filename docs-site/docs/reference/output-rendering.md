@@ -64,8 +64,9 @@ Both ship inside the package (OFL-1.1).
 
 `style_mode: auto` (the default) picks the palette from the film's mood: happy, nostalgic and romantic get
 `warm_dark`, calm and peaceful `deep_teal`, energetic and playful `midnight`, exciting and any other mood
-`cinematic_dark`.
-`style_mode: random` picks a named style. Set `title_screens.style_mode: elegant_minimal` to choose one
+`cinematic_dark`. Without a mood it picks one of the named styles. The pick belongs to the film: render the
+same cut again and its titles look the same.
+`style_mode: random` picks a named style for each render. Set `title_screens.style_mode: elegant_minimal` to choose one
 explicitly; all five names in the table are accepted. In the web UI, use **Render → Title style**.
 
 The renderer is picked for you: GPU kernels where Metal, CUDA or Vulkan start. On a CPU or a NAS, Pillow

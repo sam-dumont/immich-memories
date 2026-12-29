@@ -46,6 +46,7 @@ class SyncImmichClient:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._loop_lock = threading.Lock()
         self._windows: dict[tuple[Any, ...], RememberedWindows] | None = None
+        self._rosters: dict[bool, list[Person]] = {}
 
     @property
     def base_url(self) -> str:
@@ -87,7 +88,7 @@ class SyncImmichClient:
             return pool.submit(self._drive, coro).result()
 
     def remember_windows(self) -> None:
-        """Read each stretch of Immich's timeline once for this client's life.
+        """Read each stretch of Immich's timeline, and its people list, once for this client's life.
 
         For a client that serves one run: discovery and the editor read the same windows,
         a sentence's request reads its period and then the days inside it, and nothing the
@@ -173,7 +174,11 @@ class SyncImmichClient:
         return self._run(self._async_client.get_current_user())
 
     def get_all_people(self, with_hidden: bool = False) -> list[Person]:
-        return self._run(self._async_client.get_all_people(with_hidden))
+        if self._windows is None:
+            return self._run(self._async_client.get_all_people(with_hidden))
+        if with_hidden not in self._rosters:
+            self._rosters[with_hidden] = self._run(self._async_client.get_all_people(with_hidden))
+        return self._rosters[with_hidden].copy()
 
     def get_people_access(self) -> list[PeopleAccess]:
         """Read the 3.3 people grants after native capability discovery."""

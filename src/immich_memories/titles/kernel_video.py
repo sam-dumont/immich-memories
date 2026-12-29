@@ -29,6 +29,7 @@ from .encoding import (
 from .hlg_frames import hlg_frame_filter, title_frames_in_hlg
 from .kernel_thread import runs_on_kernel_thread
 from .renderer_kernels import KernelTitleConfig, KernelTitleRenderer
+from .words_light import behind_words, words_white
 
 logger = logging.getLogger(__name__)
 
@@ -152,6 +153,12 @@ def create_title_video_gpu(
     cfg = config or KernelTitleConfig()
     plan = encoding_plan or standalone_title_encoding_plan()
     cfg.hdr = plan.hdr
+    transfer_matches_output = frames_in_film_transfer(plan, frame_transfer)
+    # An ending has no words, and its reader holds no frames up front.
+    behind = getattr(cfg.background_reader, "source_frames", None)
+    if transfer_matches_output and behind:
+        # One value for the whole title: the frame it holds under the words.
+        cfg.words_white = words_white(frame_transfer, behind_words(behind[0]))
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     renderer = KernelTitleRenderer(cfg)
@@ -166,7 +173,6 @@ def create_title_video_gpu(
     # A content-backed HDR title is already rendered in the final transfer.
     # Preserve the historical working path: describe that raw input precisely
     # and let the encoder quantize it, without converting HLG/PQ to SDR and back.
-    transfer_matches_output = frames_in_film_transfer(plan, frame_transfer)
     cfg.hlg = None if transfer_matches_output else title_frames_in_hlg(plan)
     # WHY: full scale in PQ is 10,000 nits. Frames already in the film's transfer fade to
     # the same white as its dips and cards.
