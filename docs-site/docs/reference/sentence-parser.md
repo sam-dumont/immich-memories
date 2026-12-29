@@ -58,7 +58,7 @@ text and trips keep the whole window. A dry run shows the same warning and prepa
      household: name the people when you mean a different group.
    - A name or a role from your people registry means that face, as Immich recognised it. A role
      word reaches the role it belongs to: "my son" or "my daughter" is the person registered as
-     your child, "my sisters" is every sister, "my parents" is your mother and your father. In
+     your son, your daughter or just your child (so a "child" matches both), "my sisters" is every sister, "my parents" is your mother and your father. In
      another language the model puts the words for people in English first, so "mon fils" and
      "min son" find the same person as "my son".
    - A relative, someone you call yours ("our neighbour") or a name that nobody in your registry

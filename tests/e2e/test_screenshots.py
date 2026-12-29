@@ -13,6 +13,7 @@ Usage:
 from __future__ import annotations
 
 import base64
+import json
 import re
 import subprocess
 from collections.abc import Generator
@@ -30,6 +31,12 @@ from tests.e2e.fake_editorial import active_cut, active_minutes
 from tests.e2e.fake_library import LIBRARY, MONTH, TRIP, YEAR
 from tests.e2e.family_tree_household import household
 from tests.e2e.redaction import redact_page
+from tests.e2e.test_job_errors import _running_job
+from tests.e2e.test_unfinished_period import (  # noqa: F401 -- the fixture is used by name
+    _monthly_brief,
+    _note,
+    mid_fixture_month,
+)
 from tests.e2e.web_flow import contact_sheet, cut_month, render, the_film
 
 pytestmark = [pytest.mark.e2e, pytest.mark.visual]
@@ -319,6 +326,72 @@ def _has_alternatives(page: Page, index: int) -> bool:
         .count()
         > 0
     )
+
+
+@pytest.mark.parametrize("theme", _THEMES)
+def test_capture_a_period_that_is_not_over(
+    page: Page,
+    launch_app_url: str,
+    mid_fixture_month: None,  # noqa: F811
+    screenshot_dir: Path,
+    theme: str,
+) -> None:
+    """The refusal of a month still running, with Make it anyway unticked under it."""
+    _open(page, f"{launch_app_url}/app/create", theme)
+    _monthly_brief(page, launch_app_url)
+    page.get_by_role("button", name="Cut", exact=True).click()
+    expect(_note(page)).to_be_visible(timeout=120_000)
+    progress = page.get_by_role("region", name="Progress")
+    expect(progress.get_by_role("alert")).to_contain_text("is not over yet")
+    # The refusal is the job panel's, the tick is the note's right under it: one picture holds both.
+    _to_top(progress, 96)
+    _settle(page)
+    top, bottom = progress.bounding_box(), _note(page).bounding_box()
+    assert top is not None and bottom is not None
+    page.screenshot(
+        path=str(screenshot_dir / f"{_name('unfinished-period', theme)}.png"),
+        clip={
+            "x": top["x"] - 8,
+            "y": top["y"] - 6,
+            "width": top["width"] + 16,
+            "height": bottom["y"] + bottom["height"] - top["y"] + 12,
+        },
+    )
+
+
+@pytest.mark.parametrize("theme", _THEMES)
+def test_capture_an_empty_cut(
+    page: Page, launch_app_url: str, screenshot_dir: Path, theme: str
+) -> None:
+    """A cut whose every picture was dropped: the count of each reason and the button that
+    turns the fix on."""
+    job = {**_running_job(), "id": "c" * 32}
+    failed = {
+        **job,
+        "status": "failed",
+        "exit_code": 1,
+        "empty_cut": {
+            "found": 24,
+            "dropped": [{"kind": "provenance", "count": 20}, {"kind": "date", "count": 4}],
+            "fix": "accept_any_provenance",
+        },
+    }
+    # WHY: the scripted editor always keeps its cut, so the API boundary supplies the answer a
+    # library of copies without camera metadata gets (`test_job_errors` checks the same one).
+    page.route("**/api/v1/jobs/active", lambda route: route.fulfill(json=job))
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/events",
+        lambda route: route.fulfill(
+            body=f"data: {json.dumps(failed)}\n\n", content_type="text/event-stream"
+        ),
+    )
+    page.route(
+        f"**/api/v1/jobs/{job['id']}/output", lambda route: route.fulfill(json={"output": ""})
+    )
+    _open(page, f"{launch_app_url}/app/create", theme)
+    note = page.get_by_role("region", name="Why the cut is empty")
+    expect(note.get_by_role("button", name="Turn it on")).to_be_visible(timeout=30_000)
+    _save_padded(page, note, screenshot_dir, _name("empty-cut", theme), pad=6)
 
 
 @pytest.mark.parametrize("theme", _THEMES)

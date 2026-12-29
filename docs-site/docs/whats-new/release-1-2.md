@@ -4,38 +4,49 @@ sidebar_label: '1.2'
 description: What you can do in Immich Memories 1.2 that you couldn't in 1.1, one line per feature, with a link to each.
 ---
 
+import Video from '@site/src/components/Video';
+
 # What's new in 1.2
 
 Coming from 1.1? Read [Upgrading from 1.1 to 1.2.0](../run/maintenance/upgrading.md#from-11-to-120)
 first: back up the store, and a few defaults moved.
 
-1.2 is about the edit: how shots share the screen, join and sit on the music.
+1.2 is about the edit: how shots share the screen, join and sit on the music. Two portraits that used
+to be two narrow strips now look like this:
+
+<Video title="Two portrait photos of one bridge slide in side by side in a landscape film, hold still, then slide out" src="/demo/examples/two-portraits.mp4" poster="/img/examples/two-portraits.jpg" controls playsInline width="100%" />
+
+And the cuts follow the song (turn the sound on):
+
+<Video title="Four shots from a summer film: two cuts, then a fade, each on a beat of the song" src="/demo/examples/joins-on-the-beat.mp4" poster="/img/examples/joins-on-the-beat.jpg" controls playsInline width="100%" />
+
+Known in 1.2: a fade in an HDR film dips too dark in the middle (render with `--transition cut`), and an HDR photo
+looks too dark in a standard film (make the film HDR).
 
 ## Films
 
-- **Portrait shots share the screen.** In a landscape film, two or three neighbouring portrait
-  shots of one occasion play side by side (landscape shots stack in a portrait film), and the time
-  they free goes to more shots. A lone portrait photo gets one the film
-  left out, from the same occasion, beside it. A shared screen stays longer than a single photo, and leaves on the music's beat like one.
-  [Photos and Live Photos](../make/photos-and-live-photos.md)
-- **The orientation that fills the screen.** An automatic film is portrait or landscape by how much of
-  the screen its shots fill, second by second. Shots used to be counted, so eight short portrait photos could
-  turn six long landscape videos into strips. [Portrait or landscape](../get-started/first-film.mdx#portrait-or-landscape)
+- **Portrait shots share the screen.** In a landscape film, two or three neighbouring portrait shots of
+  one occasion play side by side (landscape shots stack in a portrait film), and the time they free goes
+  to more shots. A lone portrait photo gets a partner the film left out.
+  [Portrait shots](../make/photos-and-live-photos.md#portrait-shots-share-the-screen)
+- **Cuts on the beat.** The music is picked or made before the film is drawn, so cuts land on the
+  track's beat. [Cuts on the beat](../make/titles-maps-music.md#cuts-on-the-beat)
+- **One song per film, from ACE Music V1 Flash.** After `make install-flash`, a Mac with 16 GB or more, or
+  an NVIDIA GPU, writes a song as long as the film. ACE-Step still works, is deprecated and goes in the
+  next major version. [Generate a soundtrack](../better/music.md)
+- **An album of a trip is a trip.** A holiday you put in an album now gets the map, the stops and the
+  chapters of a trip film, under the album's own name. [An album that is a trip](../reference/film-types.mdx#an-album-that-is-a-trip)
 - **Joins that read the shots.** The default `smart` transition cuts inside a moment, fades
   between moments, fades longer across days and dips to the fade colour around dividers and map
   moves. `defaults.transition: dip` dips everywhere. [How shots join](../make/titles-maps-music.md#how-shots-join)
-- **An ending with something in it.** The last picture plays on while it softens and goes to white, in
-  2.5 seconds. It used to be 7, mostly still blur; the rest goes to pictures.
-  [Titles and cards](../reference/output-rendering.md)
-- **Cuts on the beat.** The music is picked or made before the film is drawn, so cuts land on the
-  track's beat. [Cuts on the beat](../make/titles-maps-music.md#cuts-on-the-beat)
 - **Sound that leads its picture.** Between two videos, speech starts a moment before its picture,
   or carries over the next one until the word is done. Nothing to set. [Sound at a join](../make/titles-maps-music.md#sound-at-a-join)
-- **Music from ACE Music V1 Flash.** After `make install-flash`, a Mac with 16 GB or more, or an
-  NVIDIA GPU, generates the film's music with Flash: one song for the whole film, with the cuts on its
-  beat. `advanced.ace_step.model_variant: flash` pins it. ACE-Step still works, is deprecated and goes
-  in the next major version.
-  [Generate a soundtrack](../better/music.md)
+- **An ending with something in it.** The last picture plays on while it softens and goes to white, in
+  2.5 seconds. It used to be 7, mostly still blur; the rest goes to pictures.
+  [The ending](../make/titles-maps-music.md#the-ending)
+- **The orientation that fills the screen.** An automatic film is portrait or landscape by how much of
+  the screen its shots fill, second by second. Shots used to be counted, so eight short portrait photos
+  could turn six long landscape videos into strips. [Portrait or landscape](../get-started/first-film.mdx#portrait-or-landscape)
 - **A new bundled library, music-v5.** 79 tracks made with Flash, in five moods, trip hop and drum
   and bass included. 49 run about 90 seconds and 30 about 4 minutes: a film over about 83 seconds
   plays a long one, so it repeats less. [Music](../make/titles-maps-music.md#music)
@@ -45,8 +56,6 @@ first: back up the store, and a few defaults moved.
 - **Films dated by what they are about.** An On This Day film lands on that day this year, any other
   film at the end of its period. `upload.film_date: created` dates it when it was made.
   [Automatic films](../make/automate.md)
-- **An album of a trip is a trip.** A holiday you put in an album now gets the map, the stops and the
-  chapters of a trip film, under the album's own name. [An album that is a trip](../reference/film-types.mdx#an-album-that-is-a-trip)
 - **One story can't take half the film.** A story's share of the time follows its share of the shots,
   so long videos of one weekend leave room for the rest of the month.
   [Length and filler](../reference/selection-internals/length-and-filler.md)
@@ -62,15 +71,13 @@ first: back up the store, and a few defaults moved.
   others. [Titles and cards](../reference/output-rendering.md)
 - **Special days have a name without a model.** The holiday or the date ("Christmas · 2021"), in the
   film's language. [Titles and language](../make/titles-maps-music.md#titles-and-language)
-
 - **One way to write a day.** Titles and captions put the day first: "21 July", in English too, and the
   way each language does it elsewhere. [Titles and language](../make/titles-maps-music.md#titles-and-language)
 
 ## Automation
 
-- **One film per trip.** A trip and the album you made of it no longer both get a film, and neither do two albums
-  of the same pictures.
-  [Which one is made](../reference/automation-contract.md#closeness)
+- **One film per trip.** A trip and the album you made of it no longer both get a film, and neither do
+  two albums of the same pictures. [Which one is made](../reference/automation-contract.md#closeness)
 - **The nightly run keeps preparing the library.** After its film, a scheduled run prepares the rest
   of the library, newest first, until 4 hours after it started. `advanced.automation.prepare_hours`
   sets the window, `0` stops after the film. [After the film](../make/automate.md#after-the-film-preparing-the-rest-of-the-library)
@@ -103,9 +110,10 @@ A film from a sentence can still get your request wrong: preview it first.
 - **A season follows the calendar.** "Summer" in a sentence is 21 June to 22 September; a season film
   keeps its three whole months. A year you write is closed at both ends, so "from 2022 to 2024" stops on
   31 December 2024. [Seasons, months and years](../reference/sentence-parser.md#seasons-months-and-years)
-- **People by role, in every language.** "Mon fils" finds the same person as "my son". When nobody has
-  the role, there is no film and the preview says so. "Nobody in the photos" checks the faces, in every
-  language too. [Saying who](../make/free-text.md#saying-who)
+- **People by role, in every language.** "Mon fils" finds the same person as "my son", by the role in
+  your people: someone registered only as "child" answers to "my son" and "my daughter" alike. When nobody
+  has the role, there is no film and the preview says so. "Nobody in the photos" checks the faces.
+  [Saying who](../make/free-text.md#saying-who)
 - **Every word counts.** "Sunset on the beach" needs a sunset and a beach. When no picture shows both,
   there is no film and the preview says what it found. [Saying what](../make/free-text.md#saying-what)
 - **What you leave out stays out.** "Without Alex" or "no cars" holds for every kind of film a sentence can
@@ -121,8 +129,8 @@ A film from a sentence can still get your request wrong: preview it first.
   newest release candidate. [Immich version support](../run/tested-deployments.md#immich-version-support)
 - **Intel Macs get a reduced native install.** `immich-memories[music,auth]` on Basic renders,
   titles, maps, uploads and runs the web UI; Docker covers the rest. [Intel Mac](../run/uv-pip.md#intel-mac)
-- **Intel Quick Sync and Vulkan in the image.** On an Intel GPU from Tiger Lake on, Quick Sync encodes
-  the film and Vulkan runs title effects and HDR tone mapping. [Intel Quick Sync](../run/hardware.md#intel-quick-sync-and-amd-vaapi)
+- **Intel Quick Sync and Vulkan in the image.** On an Intel GPU from Tiger Lake on, Docker now picks
+  Quick Sync by itself to encode the film, and Vulkan runs title effects and HDR tone mapping. [Intel Quick Sync](../run/hardware.md#intel-quick-sync-and-amd-vaapi)
 - **The log names the encoder.** Each render says which encoder and backend made the film, and why
   when it didn't use the hardware you asked for. [Verify it](../run/hardware.md#verify-it)
 - **Flash music from a Mac, for other hosts.** `advanced.ace_step.flash_api_url` lets a server that
@@ -141,17 +149,15 @@ A film from a sentence can still get your request wrong: preview it first.
   [Config file](../run/config-file.md)
 - **An empty cut says why.** When every picture is dropped, the Create page and the CLI count each
   reason, and offer the fix for forwarded or downloaded copies (`--accept-any-provenance`).
-  [Troubleshooting](../reference/troubleshooting.md)
+  [What it looks like](../make/web-ui.mdx#make-and-adjust-a-film)
 - **Make it anyway stays with its film.** After a reload the form still holds the refused request, with
-  the box unticked, and changing the form takes the box away. [The web UI](../make/web-ui.mdx)
+  the box unticked. Change the form and the box goes away. [The web UI](../make/web-ui.mdx)
 - **Shots at their real times.** The run page and `runs story` list a finished film's shots when the film
   plays them, maps and cuts on the beat included. [Runs](../make/cli/runs.md)
 - **Runs names the album** a film was made from, and the player has **Use this track** for the track you
   just previewed.
-- **Reasons in your language.** A refused cut says why, with the log folded under it, and so does every
-  suggestion.
-- **Warnings in your language.** A run's warnings and the reason a picture was left out follow the page's
-  language.
+- **Reasons and warnings in your language.** A refused cut, a suggestion, a run's warnings and a picture
+  left out all say why in the page's language.
 - **A trip's length counts its maps.** The length shown before you render a trip includes the map flights.
 - **The header and the render form fit a phone** in every language.
 - **A short survey, once per version.** The CLI and the web UI show a link to an anonymous survey;

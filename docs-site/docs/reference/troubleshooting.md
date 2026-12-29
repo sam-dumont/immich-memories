@@ -134,6 +134,12 @@ checks. For a new cut, `--include <asset id>` still goes through the sharing che
 If the log says `preview unavailable at Immich (HTTP 404)`, Immich lost that picture's preview file. The run
 drops the picture and cuts the rest. Regenerate the asset's thumbnails in Immich, then cut again.
 
+## The film looks or picks wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| A starred photo is missing, and `runs why` calls it a repeat | Two starred pictures of the same scene count as one when they were taken within 10 minutes, or on different days up to 2 days apart. Tick the missing one in the run's **Pool** and press **Preview with these choices** |
+
 ## Preflight says Immich is connected, but cuts hang on thumbnails
 
 Small API calls pass, so preflight is green. Thumbnails need bigger packets, and they stall when the host's network MTU is below Docker's 1500, which VPNs, overlay networks, Kubernetes and some cloud VMs do. Set the Compose network MTU below the host's with a `docker-compose.override.yml` next to `docker-compose.yml`:
