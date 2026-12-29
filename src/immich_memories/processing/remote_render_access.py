@@ -1,21 +1,25 @@
 """Transport only the account routes and credentials needed by the selected cut."""
 
-from immich_memories.api.access_clients import AccessBoundClient
+from collections.abc import Iterable
+
+from immich_memories.api.access_clients import AccessBoundClient, AccessRoutes
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT
 from immich_memories.processing.live_material import LiveRenderMaterial
 
 
-def render_access(params, clips: list[dict]) -> dict:
-    routes: dict[str, str] = {}
+def render_access(params, clips: list[dict], extras: Iterable[str] = ()) -> dict:
+    """`extras` are the pictures of the film's effects that the cut doesn't have."""
     client = params.client
+    table = client.routes if isinstance(client, AccessBoundClient) else AccessRoutes()
+    routes: dict[str, str] = {
+        asset_id: account
+        for asset_id in extras
+        if (account := table.account_of(asset_id)) is not None
+    }
     for source, chosen in zip(params.clips, clips, strict=True):
         owner = source.asset.access_accounts[0] if source.asset.access_accounts else None
         for asset_id in _source_ids(source.asset, chosen):
-            account = (
-                client.routes.account_of(asset_id)
-                if isinstance(client, AccessBoundClient)
-                else None
-            ) or owner
+            account = table.account_of(asset_id) or owner
             if account is not None:
                 routes[asset_id] = account
     immich = params.config.immich

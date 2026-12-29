@@ -218,7 +218,7 @@ class FrameBlender:
         # The frame an underrun holds: still intact, since frames are written synchronously.
         self._last_written: np.ndarray | None = None
         self._last_preview_time = 0.0
-        self._focus = SoftFocus(width, height, semi_planar)
+        self._focus = SoftFocus(self._canvas)
         # The blur a dip ended on, which the next one starts from.
         self._left_on: np.ndarray | None = None
 

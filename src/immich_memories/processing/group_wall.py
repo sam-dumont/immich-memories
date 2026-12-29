@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from typing import Any
 
+from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.processing.group_curves import FRAME, Move, between, curve
 from immich_memories.processing.group_grids import UPRIGHT, WALL, Grid, frame_of, whole_grid
 from immich_memories.processing.group_scene import (
@@ -29,9 +31,14 @@ from immich_memories.processing.group_scene import (
     ScenePicture,
     Shadow,
     crop_to,
+    crop_to_head,
 )
 
-__all__ = ["wall"]
+__all__ = ["HEADS", "wall"]
+
+# The option of a wall of one person's face: where their head is on each picture, by its id, as
+# left, top, right and bottom of their face in shares of it.
+HEADS = "heads"
 
 # The space between two pictures, in pixels of a screen 1080 wide, like the shadow's place.
 _GAP = 14.0
@@ -76,6 +83,8 @@ class _Wall:
     # middle of the screen.
     near: float
     starts: tuple[float, float] | None = None
+    # What the photo's place shows in the end, where that is nearer than all it can.
+    closes: Crop | None = None
 
     @property
     def _gap(self) -> float:
@@ -124,9 +133,10 @@ class _Wall:
         if self.starts is None:
             # The photo itself doesn't draw back with its place: only its own slow move shows.
             held = Crop(width=drifts / (1 + _DRIFT), height=drifts / (1 + _DRIFT))
-            return replace(pose, crop=pose.crop.part(moved.part(held).towards(Crop(), pulled)))
-        seen = self.photo.also(pose.crop, moved)
-        return replace(pose, crop=seen.towards(pose.crop, pulled))
+            seen = pose.crop.part(moved.part(held).towards(Crop(), pulled))
+        else:
+            seen = self.photo.also(pose.crop, moved).towards(pose.crop, pulled)
+        return replace(pose, crop=seen.towards(self.closes, pulled) if self.closes else seen)
 
     def _pose(self, place: int, near: float, back: float, t: float) -> Pose | None:
         width, height = self.canvas
@@ -192,12 +202,15 @@ def wall(
     canvas: tuple[int, int],
     pictures: Sequence[ScenePicture],
     moments: GroupMoments,
-    look: dict[str, float],
+    look: Mapping[str, Any],
     photo: MainPicture,
     cells: str = UPRIGHT,
 ) -> _Wall:
     """The wall of these pictures around `photo`. The view pulls back from the first beat to the
-    last. Raises `FacesCut` for pictures whose faces the grid would cut."""
+    last. Raises `FacesCut` for pictures whose faces the grid would cut.
+
+    With `HEADS` in its look every place shows that person's head from near, and the photo closes
+    in on theirs while the view pulls back."""
     frame = frame_of(canvas)
     grid = whole_grid(WALL, len(pictures), frame, cells)
     if grid is None or grid.pictures != len(pictures):
@@ -208,6 +221,21 @@ def wall(
         crop_to(picture, _shape(canvas, grid, grid.span if index == photo.index else 1))
         for index, picture in enumerate(pictures)
     ]
+    closes = None
+    for index, picture in enumerate(pictures):
+        head = look.get(HEADS, {}).get(picture.key)
+        if head is None:
+            continue
+        span = grid.span if index == photo.index else 1
+        across = canvas[0] / columns * _WHOLE * span
+        x1, y1, x2, y2 = head
+        near_crop = crop_to_head(
+            picture, FaceBox(x1, y1, x2, y2, named=True), _shape(canvas, grid, span), across
+        )
+        if index == photo.index:
+            closes = near_crop
+        else:
+            crops[index] = near_crop
     if cut := [index for index, crop in enumerate(crops) if crop is None]:
         raise FacesCut(cut)
 
@@ -241,6 +269,7 @@ def wall(
         photo,
         near,
         starts,
+        closes,
     )
 
 

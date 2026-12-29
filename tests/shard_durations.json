@@ -73,6 +73,8 @@
     "tests/integration/features/test_more_groups_in_a_film.py": 765.1,
     "tests/integration/features/test_music_commands.py": 174.4,
     "tests/integration/features/test_pace_and_groups.py": 500.1,
+    "tests/integration/features/test_paper_route_map_in_hlg.py": 875.0,
+    "tests/integration/features/test_paper_route_map_in_pq.py": 872.0,
     "tests/integration/features/test_passages.py": 1009.5,
     "tests/integration/features/test_people_commands.py": 162.7,
     "tests/integration/features/test_person_run_in_a_film.py": 1264.1,
@@ -158,7 +160,21 @@
     "tests/integration/features/test_pace_beside_a_calm_film_in_pq.py": 870.1,
     "tests/integration/features/test_pace_beside_a_calm_film_in_hlg.py": 940.7,
     "tests/integration/features/test_groups_of_live_photos_in_pq.py": 820.0,
-    "tests/integration/features/test_groups_of_live_photos_in_hlg.py": 690.0
+    "tests/integration/features/test_groups_of_live_photos_in_hlg.py": 690.0,
+    "tests/integration/features/test_worker_draws_faces.py": 864.6,
+    "tests/integration/features/test_worker_draws_groups.py": 408.0,
+    "tests/integration/features/test_worker_draws_groups_in_hlg.py": 592.5,
+    "tests/integration/features/test_worker_draws_groups_in_pq.py": 831.0,
+    "tests/integration/features/test_worker_draws_live_photos.py": 288.0,
+    "tests/integration/features/test_worker_draws_routes_in_hlg.py": 708.0,
+    "tests/integration/features/test_worker_draws_routes_in_pq.py": 672.0,
+    "tests/integration/features/test_worker_draws_speed.py": 606.0,
+    "tests/integration/features/test_worker_draws_square_groups.py": 283.5,
+    "tests/integration/features/test_worker_draws_themes.py": 805.5,
+    "tests/integration/features/test_worker_from_before_effects.py": 193.5,
+    "tests/integration/features/test_worker_makes_films.py": 513.0,
+    "tests/integration/features/test_face_wall_in_hlg.py": 520.0,
+    "tests/integration/features/test_face_wall_in_pq.py": 440.0
   },
   "unit": {
     "tests/benchmarks/test_bench_config.py": 61.2,
@@ -1356,6 +1372,7 @@
     "tests/test_whole_window_checks_are_linear.py": 0.1,
     "tests/test_workflow_dispatch_inputs.py": 0.6,
     "tests/test_workflow_repo_guard.py": 1.8,
-    "tests/test_x265_lookahead.py": 26.9
+    "tests/test_x265_lookahead.py": 26.9,
+    "tests/test_render_worker_abilities.py": 2.0
   }
 }

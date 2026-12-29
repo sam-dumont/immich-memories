@@ -342,7 +342,7 @@ immich-memories generate [OPTIONS]
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override (default: config value) |
 | `--quality`, `-q` | choice: `high` \| `medium` \| `low` | - | Output quality: high, medium (balanced), low (fast); default: from config |
 | `--output`, `-o`, `-O` | path | - | Output file path. The run writes it inside its own directory and adds a recipe hash to the name; each rerun gets a new run directory |
-| `--music`, `-m` | text | - | Music: path to audio file, 'auto' to generate from config, or omit for default behavior |
+| `--music`, `-m` | text | - | Music: path to audio file, 'auto' to choose as configured, 'recordings' to play the music recorded in the videos all through (one song if there is too little of it), 'song' for one song, or omit for default behavior |
 | `--no-music` | boolean | false | Disable all music (skip both provided files and AI generation) |
 | `--original-audio`, `--no-original-audio` | boolean | true | Keep recordings from videos and Live Photos (default: on); off leaves only music |
 | `--dry-run` | boolean | false | Discover inputs and show preparation needs without selection or generation |
@@ -919,7 +919,7 @@ immich-memories runs render [OPTIONS] [RUN_ID]
 | `--scale-mode` | choice: `blur` \| `fit` \| `faces` \| `crop` \| `auto` | - | How a picture of another shape fills the frame: blurred background, black bars, a photo that fills the screen around the people in it, a photo cropped around its faces, or crop when it has faces (default: from config; with nothing there, as the cut was made) |
 | `--format` | choice: `mp4` \| `h265` \| `prores` | - | Output format override, as generate takes it (default: config value) |
 | `--quality` | choice: `high` \| `medium` \| `low` | - | Output quality: high, medium (balanced), low (fast); default: from config |
-| `--music` | text | - | A track to use, or 'auto' to choose as configured |
+| `--music` | text | - | A track to use, 'auto' to choose as configured, 'recordings' for the music recorded there, or 'song' for one song |
 | `--no-music` | boolean | false | Render without a music track |
 | `--original-audio`, `--no-original-audio` | boolean | true | Keep recordings from videos and Live Photos (default: on); off leaves only music |
 | `--music-volume` | float | 1.0 | Music volume from 0.0 to 1.0 |

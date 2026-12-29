@@ -13,8 +13,8 @@ from immich_memories.audio.film_sound_encode import (
     FILM_SOUND_BITRATE,
     FILM_SOUND_ENCODER,
     encode_within_peak,
+    final_mix_safety_filter,
 )
-from immich_memories.audio.mixer import final_mix_safety_filter
 from immich_memories.delivery_timestamp import (
     DROP_DEMUXED_TAGS,
     capture_metadata_args,

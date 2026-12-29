@@ -13,9 +13,10 @@ import json
 import os
 import statistics
 import tempfile
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from operator import itemgetter
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +30,10 @@ from immich_memories.operations.storyboard import (
     read_storyboard,
     source_intervals,
 )
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.edited_slots import slots_after_edits, stands_like
 from immich_memories.processing.editorial_owner_edits import review_interval
+from immich_memories.processing.timeline_preview import seconds_on_screen
 
 REVISIONS_DIR = "revisions"
 _VERSION = 1
@@ -87,6 +91,13 @@ def pool_assets(attempt_dir: Path) -> dict[str, Asset]:
     }
 
 
+def content_seconds(shots: Sequence[tuple[str, float, tuple[str, ...]]]) -> float:
+    """The seconds these shots play, given in order as id, seconds and the ids on its screen: the
+    ones that share a screen count once, as the longest."""
+    clips = [AssemblyClip(Path(), seconds, asset_id=key) for key, seconds, _ in shots]
+    return round(seconds_on_screen(clips, [slot for *_, slot in shots if len(slot) > 1]), 2)
+
+
 def _content_seconds(
     board: Storyboard,
     edits: CutEdits,
@@ -94,19 +105,29 @@ def _content_seconds(
     pool: Mapping[str, Asset],
 ) -> float:
     """The seconds the renderer will count: recorded intervals, not the squeezed storyboard."""
-    total = 0.0
-    for asset_id in edits.added:
-        added = edits.segments.get(asset_id)
-        measure = ((shot.seconds, shot.motion) for shot in board.shots)
-        total += added[1] - added[0] if added else added_hold(measure, pool[asset_id])[0]
-    for shot in board.shots:
-        if shot.asset_id in edits.removed:
-            continue
+    kept = [shot for shot in board.shots if shot.asset_id not in edits.removed]
+    slots = slots_after_edits(
+        {shot.asset_id: (shot.asset_id, *shot.shared_with) for shot in kept},
+        edits.swaps,
+        lambda key, playing: (
+            key in pool and playing in pool and stands_like(pool[key], pool[playing])
+        ),
+    )
+    rows = []
+    for shot in kept:
         playing = edits.swaps.get(shot.asset_id, shot.asset_id)
         recorded = intervals.get(shot.asset_id, (0.0, shot.seconds))
         start, end = edits.segments.get(playing, (0.0, recorded[1] - recorded[0]))
-        total += end - start
-    return round(total, 2)
+        rows.append((shot.taken, playing, end - start))
+    for asset_id in edits.added:
+        added = edits.segments.get(asset_id)
+        measure = ((shot.seconds, shot.motion) for shot in board.shots)
+        seconds = added[1] - added[0] if added else added_hold(measure, pool[asset_id])[0]
+        rows.append((pool[asset_id].local_taken_at.isoformat(), asset_id, seconds))
+    in_order = sorted(rows, key=itemgetter(0))
+    return content_seconds(
+        [(k, s, tuple(sorted((slots or {}).get(k, ())))) for _, k, s in in_order]
+    )
 
 
 def _as_dict(revision: CutRevision) -> dict[str, Any]:
@@ -208,7 +229,7 @@ def save_revision(attempt_dir: Path, edits: CutEdits) -> CutRevision:
     board = read_storyboard(Path(attempt_dir))
     if board is None:
         raise RevisionRefused("This run left no saved cut to revise")
-    pool = pool_assets(Path(attempt_dir)) if edits.added else {}
+    pool = pool_assets(Path(attempt_dir)) if edits.added or edits.swaps else {}
     _checked(Path(attempt_dir), board, edits, pool)
     folder = Path(attempt_dir) / REVISIONS_DIR
     # Allocation and publication must share a lock across both CLI and web writers.

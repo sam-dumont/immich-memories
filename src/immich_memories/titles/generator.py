@@ -12,13 +12,14 @@ import random
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 
 from immich_memories.ending_timing import ENDING_SECONDS
-from immich_memories.processing.encoding_plan import EncodingPlan
+from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.map_move_timing import MapMoveTiming
 from immich_memories.processing.soft_look import BLUR
 
@@ -32,8 +33,10 @@ from .cpu_video import create_title_video as create_cpu_title_video
 from .cpu_video import in_one_size, standing_words
 from .encoding import (  # noqa: F401
     ORIENTATION_RESOLUTIONS,
+    WORDS_NITS,
     get_resolution_for_orientation,
     standalone_title_encoding_plan,
+    words_nits,
 )
 from .ending_service import EndingService
 from .map_colours import NO_NAME_GROUND
@@ -423,6 +426,17 @@ class TitleScreenGenerator:
         width, height = self.config.output_resolution
         plan = self.config.encoding_plan
         style = replace(words.style, text_color="#FFFFFF")
+        transfer = plan.target_transfer if plan.hdr else HdrTransfer.NONE
+        size = (width, height)
+        lettering = partial(
+            standing_words, words.title, words.subtitle, style, size, transfer=transfer
+        )
+        plate, nits = lettering(), WORDS_NITS
+        if transfer is not HdrTransfer.NONE:
+            # One value for the whole card: nothing changes while it is read.
+            nits = words_nits(plate.light_behind(backdrop(), size, transfer.value))
+        if nits > WORDS_NITS:
+            plate = lettering(nits=nits)
         path = create_cpu_title_video(
             title=words.title,
             subtitle=words.subtitle,
@@ -436,8 +450,8 @@ class TitleScreenGenerator:
             opening=opening,
             encoding_plan=plan,
             frame_transfer=plan.target_transfer,
+            nits=nits,
         )
-        plate = standing_words(words.title, words.subtitle, style, (width, height), hdr=plan.hdr)
         return GeneratedScreen(path, duration, words.screen_type, plate)
 
     def generate_month_divider(
@@ -517,7 +531,7 @@ class TitleScreenGenerator:
 
         if content_clip_path and self.config.over_pictures:
             self._ending_over_its_picture(content_clip_path, output_path)
-        elif content_clip_path and not self._rendering.use_gpu:
+        elif content_clip_path and (self.config.encoding_plan.hdr or not self._rendering.use_gpu):
             self._ending.create_from_clip(
                 clip_path=content_clip_path,
                 output_path=output_path,

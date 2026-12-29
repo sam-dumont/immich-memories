@@ -403,7 +403,9 @@ flowchart TD
     nomusic -- yes --> silent["No music"]
     nomusic -- no --> file{"A track you chose?<br/>--music FILE, or an upload"}
     file -- yes --> yours["Your file, as you made it"]
-    file -- no --> mood["A mood for the cut"]
+    file -- no --> stage{"Recordings asked for, and enough<br/>music in the videos?"}
+    stage -- yes --> recorded["The recordings, all through"]
+    stage -- no --> mood["A mood for the cut"]
     mood --> gen{"A music generator<br/>enabled?"}
     gen -- yes --> generated["Generated track"]
     gen -- no --> own{"Your music folder<br/>has the mood?"}
@@ -415,6 +417,14 @@ flowchart TD
     bundled --> duck
     yours --> duck
 ```
+
+With `--music recordings` or `audio.soundtrack: recordings`, a film plays its recordings when the music heard in
+its videos covers the film with at most a quarter of it repeated.
+Up to 24 videos are listened to: the film's own first, then others of its days, nearest in time to
+the photos they are for. Edited exports and videos you excluded are left out.
+A video without sound of its own plays on the other recordings, like a photo.
+`--music song` turns this off for a film, and `--no-original-audio` does too.
+Where a recording has a clear beat, the cuts land on it.
 
 The mood comes from facts and text, never pictures. Without a reader, or when its call fails, the film's
 own facts pick it:
@@ -497,12 +507,18 @@ on a beat when the song's beats are known. If the clip falls silent for 1.3 seco
 camera, under a name no camera writes) already has a soundtrack an app added, so it plays without its own sound under
 the film's music. A star on it in Immich keeps its sound. None of the ducking constants is a config key.
 
+Every finished film plays at the same loudness, -14 LUFS, with a song, with your own `--music` file or without any
+music. That is one gain on the whole mix, so speech, song and quiet passages keep their distances. Silence is left
+out of the measurement the way ITU-R BS.1770 does it: anything under -70 LUFS doesn't count, and a film that is
+nothing but silence isn't turned up at all. The gain is the one the film needs with the song at its default volume.
+A lower `--music-volume` then turns down the song and nothing else: at 0.5 a film with only a song plays at -24 LUFS.
+
 The final mix stays under a -2 dBFS true-peak ceiling, so the AAC encode doesn't overshoot and clip.
 
 | Where | Switch |
 |---|---|
-| CLI | `--music PATH`, `--no-music`, `--music-volume` |
-| Web UI, Render | **Music**: Automatic (as configured), No music, a previewed track, an uploaded one, and **Music volume** |
+| CLI | `--music PATH`, `--music recordings`, `--music song`, `--no-music`, `--music-volume` |
+| Web UI, Render | **Music**: Automatic (as configured), Recorded in the videos, One song, No music, a previewed track, an uploaded one, and **Music volume** |
 | Config | `audio.no_music`, `audio.local_music_dir`, `advanced.ace_step.enabled`, `advanced.musicgen.enabled` |
 
 ### Generated music {#install-locally-on-a-mac}

@@ -1,6 +1,6 @@
 """A photo that fills the screen has the light and the colours of its file, in every kind of film.
 
-The photo is upright and striped from top to bottom: each colour once as it is and once with twice
+The photo is square and striped from top to bottom: each colour once as it is and once with twice
 the light, by its gain map. So wherever the film crops it, every stripe is there to be read. What a
 stripe has to look like is worked out here from its sRGB values (in an HDR film BT.2020 colours at
 203 nits for white, BT.2408; the curves of BT.2100), and so are the light bands round a photo whose
@@ -39,7 +39,8 @@ pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
 _COLOURS = np.array([(255, 255, 255), (190, 70, 60), (70, 150, 80), (80, 110, 200)])
 _STRIPES = 2 * len(_COLOURS)
-_SIZE = (1800, 2400)
+# Cropped to fill a wide screen it keeps 0.56 of its height: both heads of `_FACES` with their hair.
+_SIZE = (1800, 1800)
 _PHOTO_DAY = the_day_only(lambda picture: picture.hdr)
 # How wide one is, as a share of the photo.
 _STRIPE = 0.7 * 0.8 / _STRIPES

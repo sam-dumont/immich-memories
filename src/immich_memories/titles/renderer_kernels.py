@@ -24,6 +24,7 @@ from immich_memories.ending_timing import fading, softening
 # so we access them as `kernels._func` at call time instead.
 from . import kernels
 from .behind_text import TEXT_DARKENING
+from .colors import HDR_GRAPHICS_WHITE
 from .content_background import REVEAL_SECONDS
 from .kernel_blur import AnimatedBlur
 from .kernel_particles import ParticleField
@@ -39,6 +40,7 @@ from .kernels import (
 from .kernels import (
     init_kernels as init_kernels,
 )
+from .ordinary_kernel import OrdinaryLight
 from .text_layout import DEFAULT_GAP_RATIO
 
 logger = logging.getLogger(__name__)
@@ -130,8 +132,10 @@ class KernelTitleConfig:
     # HLG rather than in SDR for FFmpeg to convert on every frame (#2709).
     hlg: Any | None = None
 
-    # The share of full scale that is white in the frames' transfer: 203 nits in HDR.
-    white: float = 1.0
+    # The HDR film whose own values the frames hold already, "pq" or "hlg".
+    film: str | None = None
+    # The brightest a neutral letter is drawn there, of 255.
+    words_white: int = HDR_GRAPHICS_WHITE
 
     # Reverse blur: for ending screens — blur increases instead of decreasing
     reverse_blur: bool = False
@@ -212,6 +216,7 @@ class KernelTitleRenderer:
 
         self._blur_kernel_np = create_gaussian_kernel(self.config.blur_radius)
         self._animated_blur = animated_blur
+        self._light: OrdinaryLight | None = None
 
         self.color1 = hex_to_rgb(self.config.bg_color1)
         self.color2 = hex_to_rgb(self.config.bg_color2)
@@ -264,26 +269,8 @@ class KernelTitleRenderer:
         if cfg.reverse_blur:
             look = 0.0
 
-        # 3. Color pulse (GPU in-place, non-animated only)
-        if not has_animated_bg:
-            brightness_delta = cfg.color_pulse_amount * math.sin(progress * 2 * math.pi)
-            saturation_mult = 1.0 + 0.05 * math.sin(progress * 2 * math.pi + math.pi / 2)
-            kernels.compiled_apply_color_pulse(self.gpu.frame, brightness_delta, saturation_mult)
-
-        # 4. Vignette + noise (FUSED — one kernel launch instead of two)
-        vignette_strength = look * (
-            cfg.vignette_strength + cfg.vignette_pulse * math.sin(progress * 2 * math.pi)
-        )
-        noise_intensity = look * (
-            cfg.noise_intensity if (cfg.enable_noise and cfg.noise_intensity > 0) else 0.0
-        )
-        noise_seed = frame_number * 12345 % 1000000 if noise_intensity > 0 else 0
-        kernels.compiled_apply_vignette_and_noise(
-            self.gpu.frame, vignette_strength, noise_intensity, noise_seed, cfg.width, cfg.height
-        )
-
-        # 5. Particles (GPU)
-        self._render_particles(progress, cfg, look)
+        # 3 to 5. What a title does to the picture behind its words
+        self._apply_look(look, frame_number, progress, footage=has_animated_bg)
 
         # 6. Text (GPU)
         self.text.render(t, progress, title, subtitle)
@@ -304,6 +291,13 @@ class KernelTitleRenderer:
                 fade_color=fade_color,
             )
             return self.gpu.read_output()
+        if cfg.film is not None:
+            # WHY here: OpenCV is not loaded for the fonts, which import this package.
+            from immich_memories.processing.picture_mix import OrdinaryRgb
+
+            kernels.finalize_to_output(self.gpu.frame, self.gpu.output, max_val)
+            kept = fade_in * (1.0 - fade_out)
+            return OrdinaryRgb(cfg.film).faded(self.gpu.read_output(), kept, fade_color)
         kernels.finalize_to_output(
             self.gpu.frame,
             self.gpu.output,
@@ -311,9 +305,41 @@ class KernelTitleRenderer:
             fade_in=fade_in,
             fade_out=fade_out,
             fade_color=fade_color,
-            white=cfg.white,
         )
         return self.gpu.read_output()
+
+    def _apply_look(self, look: float, frame_number: int, progress: float, *, footage: bool):
+        """Darker, lighter in the corners, grain and bokeh: so much of it, on a gradient or on
+        footage. It is made for ordinary video, so an HDR film's picture goes there and back."""
+        cfg = self.config
+        ordinary = self._ordinary_light(cfg) if footage and look > 0 else None
+        if ordinary is not None:
+            ordinary.there(self.gpu.frame, self.gpu.temp)
+
+        # 3. Darker behind the words, or the gradient's color pulse (GPU in-place)
+        if not footage:
+            brightness_delta = cfg.color_pulse_amount * math.sin(progress * 2 * math.pi)
+            saturation_mult = 1.0 + 0.05 * math.sin(progress * 2 * math.pi + math.pi / 2)
+            kernels.compiled_apply_color_pulse(self.gpu.frame, brightness_delta, saturation_mult)
+        elif not cfg.reverse_blur:
+            kernels.compiled_apply_color_pulse(self.gpu.frame, -TEXT_DARKENING * look, 1.0)
+
+        # 4. Vignette + noise (FUSED — one kernel launch instead of two)
+        vignette_strength = look * (
+            cfg.vignette_strength + cfg.vignette_pulse * math.sin(progress * 2 * math.pi)
+        )
+        noise_intensity = look * (
+            cfg.noise_intensity if (cfg.enable_noise and cfg.noise_intensity > 0) else 0.0
+        )
+        noise_seed = frame_number * 12345 % 1000000 if noise_intensity > 0 else 0
+        kernels.compiled_apply_vignette_and_noise(
+            self.gpu.frame, vignette_strength, noise_intensity, noise_seed, cfg.width, cfg.height
+        )
+
+        # 5. Particles (GPU)
+        self._render_particles(progress, cfg, look)
+        if ordinary is not None:
+            ordinary.back(self.gpu.frame, self.gpu.temp)
 
     def _fade_in(self, frame_number: int) -> float:
         """How much of the picture has come out of the fade colour, 0 to 1."""
@@ -378,10 +404,13 @@ class KernelTitleRenderer:
         if blur_mix < 1.0:
             kernels.compiled_blend_fields(self.gpu.frame, self.gpu.sharp, 1.0 - blur_mix)
 
-        if cfg.reverse_blur:
-            return  # darkening is for a title's text; an ending only ever gets lighter
-        brightness_delta = -TEXT_DARKENING * blur_mix
-        kernels.compiled_apply_color_pulse(self.gpu.frame, brightness_delta, 1.0)
+    def _ordinary_light(self, cfg: KernelTitleConfig) -> OrdinaryLight | None:
+        """The way to ordinary video's values and back, for a frame in an HDR film's own."""
+        if cfg.film is None:
+            return None
+        if self._light is None:
+            self._light = OrdinaryLight(cfg.film)
+        return self._light
 
     def _blur_for(self, cfg: KernelTitleConfig) -> AnimatedBlur:
         """The blur for this frame's size and radius, rebuilt when either moves.

@@ -100,7 +100,7 @@ def outing_for_maps(
 ) -> Outing | None:
     """The outing a film may show on a map (`longest_outing`), None when it draws
     none: its length then leaves no time for them, and it stays the film it is without."""
-    from immich_memories.analysis.dynamic.step import draws_effects
+    from immich_memories.processing.render_worker_abilities import draws_effects
 
     if privacy_mode or not draws_effects(config):
         return None

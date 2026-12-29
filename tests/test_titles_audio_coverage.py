@@ -753,12 +753,12 @@ class TestMixAudioWithStemDucking:
                 # WHY: mock subprocess to avoid actual ffmpeg execution
                 patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
             ):
-                mock_run.return_value = MagicMock(returncode=0, stdout="")
+                mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
                 result = mix_audio_with_stem_ducking(video, vocals, accomp, output)
                 assert result == output
-                # Mixed once, then listened to.
-                assert mock_run.call_count == 2
+                # Mixed and measured, put on the film, then listened to.
+                assert mock_run.call_count == 3
 
                 # The film is the one input; the graph reads the stems itself (#3114)
                 cmd = mock_run.call_args_list[0].args[0]
@@ -799,7 +799,7 @@ class TestMixAudioWithStemDucking:
                 patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=30.0),
                 patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
             ):
-                mock_run.return_value = MagicMock(returncode=0, stdout="")
+                mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
                 mix_audio_with_stem_ducking(
                     Path("v.mp4"),
@@ -823,7 +823,7 @@ class TestMixAudioWithStemDucking:
             patch("immich_memories.audio.mixer_helpers.get_video_duration", return_value=30.0),
             patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="")
+            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
             mix_audio_with_stem_ducking(
                 Path("v.mp4"),
@@ -850,7 +850,7 @@ class TestMixAudioWith4StemDucking:
             patch("immich_memories.audio.mixer_helpers.short_gaps", return_value=[]),
             patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="")
+            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
             result = mix_audio_with_4stem_ducking(
                 Path("v.mp4"),
@@ -887,7 +887,7 @@ class TestMixAudioWith4StemDucking:
             patch("immich_memories.audio.mixer_helpers.short_gaps", return_value=[]),
             patch("immich_memories.audio.film_sound_encode.subprocess.run") as mock_run,
         ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="")
+            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
             mix_audio_with_4stem_ducking(
                 Path("v.mp4"),

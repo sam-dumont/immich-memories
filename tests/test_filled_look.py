@@ -44,6 +44,7 @@ from immich_memories.processing.screen_fill import (
     film_scale_mode,
     screen_use,
 )
+from tests.render_workers import with_worker
 
 UPRIGHT = (1080, 1920)
 PHONE = (3024, 4032)
@@ -162,9 +163,75 @@ def test_no_face_gives_a_part_of_itself_to_fill_the_screen(faces, canvas):
     assert _worst_cut(framing, *faces) <= 0.01
     # No more of the photo than they need, with the small zoom over it and a step of the search.
     along = "width" if canvas == UPRIGHT else "height"
-    low, high = (0.035, 0.82) if canvas == UPRIGHT else (0.30, 0.84)
+    low, high = (0.035, 0.82) if canvas == UPRIGHT else (0.14, 0.84)
     assert not framing.fills
     assert getattr(framing.window, along) <= (high - low) * 1.05 + 0.03
+
+
+def _crown(face: FaceBox) -> FaceBox:
+    """The hair above a face box, on three heads in four."""
+    high = face.y2 - face.y1
+    return replace(face, y1=face.y1 - 0.5 * high, y2=face.y1)
+
+
+def test_a_crop_between_two_faces_far_apart_keeps_the_crown_of_the_upper_one():
+    """The face box ends at the brow: a crop could lose the hair for thinner bands."""
+    upper, lower = _face(0.62, 0.17, 0.86, 0.35), _face(0.08, 0.62, 0.30, 0.79)
+
+    framing = _framing(upper, lower, canvas=(1920, 1080))
+
+    assert not framing.fills
+    assert _worst_cut(framing, upper, lower, _crown(upper)) <= 0.02
+
+
+@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
+def test_the_move_comes_no_closer_than_the_crown(key):
+    face = _face(0.33, 0.22, 0.67, 0.58)
+
+    framing = _framing(face, key=key)
+
+    assert framing.fills and _worst_cut(framing, face, _crown(face)) <= 1e-6
+
+
+@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
+def test_a_head_as_high_as_the_screen_still_leaves_the_photo_a_move(key):
+    """The photo fills the screen, the face is whole, and of the crown only that goes for which
+    the closest frame has no room."""
+    face = _face(0.30, 0.35, 0.70, 0.65)
+    crown = _crown(face)
+
+    framing = _framing(face, canvas=(1920, 1080), key=key)
+
+    closest = max(framing.params.zoom_start, framing.params.zoom_end)
+    assert framing.fills and framing.window is not None and closest >= 1.04 - 1e-9
+    no_room = (face.y2 - crown.y1 - framing.window.height / closest) / (crown.y2 - crown.y1)
+    assert _worst_cut(framing, face) <= 1e-6
+    assert _worst_cut(framing, crown) <= no_room + 0.01
+
+
+def test_a_little_hair_is_no_reason_for_bands():
+    """Two people just fit a wide screen, and a third of the upper one's crown doesn't."""
+    lower, upper = _face(0.415, 0.42, 0.53, 0.635), _face(0.605, 0.225, 0.72, 0.455)
+
+    framing = _framing(lower, upper, picture=(1800, 2000), canvas=(1920, 1080))
+
+    assert framing.fills and _worst_cut(framing, lower, upper) <= 1e-6
+    assert 0.1 < _worst_cut(framing, _crown(upper)) < 0.4
+
+
+def test_most_of_the_hair_is_worth_bands():
+    """The same two in a higher photo: a full screen would end at the upper one's brow."""
+    lower, upper = _face(0.415, 0.42, 0.53, 0.635), _face(0.605, 0.225, 0.72, 0.455)
+
+    framing = _framing(lower, upper, picture=(1800, 2400), canvas=(1920, 1080))
+
+    assert not framing.fills and _worst_cut(framing, _crown(upper)) <= 0.2
+
+
+def test_a_crown_the_photo_itself_cuts_off_costs_nothing():
+    face = _face(0.35, 0.05, 0.65, 0.35)
+
+    assert _framing(face).fills
 
 
 def test_a_face_at_the_photo_s_own_edge_does_not_cost_the_others_their_place():
@@ -490,7 +557,7 @@ def _config(*, effects=True, worker=False, **defaults) -> Config:
     config = Config(defaults=DefaultsConfig(**defaults))
     config.effects.enabled = effects
     if worker:
-        config.render.worker_base_url = "http://127.0.0.1:9"
+        with_worker(config)
     return config
 
 

@@ -326,7 +326,7 @@ def test_a_cut_opens_as_a_contact_sheet_that_explains_and_plays_each_shot(
     page.keyboard.press("ArrowRight")
     expect(shots.nth(1)).to_have_attribute("aria-pressed", "true")
 
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     expect(shots).to_have_count(1)
     shots.first.click()
     player = inspector.locator("video")
@@ -350,7 +350,7 @@ def test_a_trim_before_the_window_moves_the_start_and_the_time_on_screen(
         has_text="20240630_web_cut"
     ).click()
     inspector = page.get_by_role("article", name="Picture review")
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     page.get_by_role("list", name="Cut contact sheet").get_by_role("button").first.click()
     expect(inspector.get_by_text("1.5 sec on screen")).to_be_visible()
     player = inspector.locator("video")

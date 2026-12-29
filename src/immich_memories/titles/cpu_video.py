@@ -19,17 +19,20 @@ from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg, write_frames_to_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
 from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
-from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
+from immich_memories.processing.hdr_utilities import get_colorspace_filter
 from immich_memories.processing.software_fallback import falls_back_to_software
 
 from .backgrounds import create_background_for_style
 from .cpu_animation import text_animation
 from .encoding import (
+    WORDS_NITS,
     frames_in_film_transfer,
     standalone_title_encoding_plan,
     title_color_filter,
     title_encoder_args,
+    words_white,
 )
+from .redrawn import redrawn
 from .renderer_pil import RenderSettings, TitleRenderer
 from .styles import TitleStyle
 
@@ -113,13 +116,22 @@ def _words_plate(
 
 
 def standing_words(
-    title: str, subtitle: str | None, style: TitleStyle, size: tuple[int, int], *, hdr: bool
+    title: str,
+    subtitle: str | None,
+    style: TitleStyle,
+    size: tuple[int, int],
+    *,
+    transfer: HdrTransfer,
+    nits: float = WORDS_NITS,
 ) -> StandingWords:
     """The words of a card over a picture as `create_title_video` lays them there."""
     # WHY here: OpenCV is not loaded for the fonts, which import this package.
     from immich_memories.processing.card_joins import StandingWords
 
-    settings = RenderSettings(*size, animated_background=False, hdr=hdr)
+    settings = RenderSettings(
+        *size, animated_background=False,
+        hdr=transfer is not HdrTransfer.NONE, white=words_white(transfer, nits),
+    )  # fmt: skip
     renderer = TitleRenderer(style, settings, heaviest=True)
     plate, off_centre = _words_plate(renderer, title, subtitle, shadow=True)
     left, top = (
@@ -226,18 +238,14 @@ def _film_transfer_graph(
     size: tuple[int, int],
     fps: float,
     duration: float,
-    fade_in: float,
-    fade_out: tuple[float, float],
-    fade_color: str,
     moving: bool = False,
 ) -> str:
     """The picture and the text already hold the film's values: ten bits, nothing converted.
 
-    The fade's colour is a layer of its own, because `fade` only knows 8-bit colours.
+    It has no fades: those are mixed in ordinary video's values (`_fading`).
     """
     transfer = plan.target_transfer.value
     tags = f"{get_colorspace_filter(transfer)}:range=tv"
-    luma = 64 if fade_color == "black" else WHITE_10BIT[transfer]
     larger = f"scale={size[0]}:{size[1]}:flags=bicubic," if moving else ""
     held = "" if moving else ",loop=loop=-1:size=1"
     graph = (
@@ -246,21 +254,40 @@ def _film_transfer_graph(
         f"{text},{_RGB_TO_FILM},format=yuva420p10le{tags}[text];"
         f"[bg][text]overlay={position}:format=yuv420p10"
     )
-
-    def colour(name: str, seconds: float, fade: str) -> str:
-        return (
-            f"[under{name}];color=c=black:s={size[0]}x{size[1]}:r={fps}:d={seconds},"
-            f"format={_FILM_LAYOUT},lutyuv=y={luma}:u=512:v=512,format=yuva420p10le{tags},"
-            f"fade={fade}:alpha=1[{name}];"
-            f"[under{name}][{name}]overlay=eof_action=pass:format=yuv420p10"
-        )
-
-    if fade_in:
-        graph += colour("opening", fade_in, f"t=out:st=0:d={fade_in}")
-    start, seconds = fade_out
-    if seconds:
-        graph += colour("closing", duration, f"t=in:st={start}:d={seconds}")
     return f"{graph}{tags},format={plan.pixel_format}[video]"
+
+
+def _fading(
+    plan: EncodingPlan,
+    size: tuple[int, int],
+    fps: float,
+    fades: tuple[float, tuple[float, float], str],
+) -> Callable[[np.ndarray, int], np.ndarray] | None:
+    """Draws the fades of a title that holds an HDR film's values: from its colour, and to it. A card
+    over the film's own pictures has none."""
+    opens, (closes_at, closes), colour = fades
+    if not (opens or closes):
+        return None
+    # WHY here: OpenCV is not loaded for the fonts, which import this package.
+    from immich_memories.processing.join_canvas import Canvas
+    from immich_memories.processing.picture_mix import mix
+    from immich_memories.processing.streaming_frame_blender import solid_frame
+
+    transfer = plan.target_transfer.value
+    canvas = Canvas(*size, fps, transfer=transfer)
+
+    def draw(frame: np.ndarray, at: int) -> np.ndarray:
+        second = at / fps
+        covered = max(0.0, 1 - second / opens) if opens else 0.0
+        if closes:
+            covered = max(covered, min(1.0, (second - closes_at) / closes))
+        if covered <= 0:
+            return frame
+        out = np.empty_like(frame)
+        mix(frame, solid_frame(frame, colour, transfer), covered, out, canvas)
+        return out
+
+    return draw
 
 
 def _graph(
@@ -276,9 +303,7 @@ def _graph(
     text, position = words
     opens, closes, colour = fades
     if in_film_transfer:
-        return _film_transfer_graph(
-            text, position, plan, size, fps, duration, opens, closes, colour, moves
-        )
+        return _film_transfer_graph(text, position, plan, size, fps, duration, moves)
     return _sdr_graph(text, position, plan, fps, opens, closes, colour, size if moves else None)
 
 
@@ -291,7 +316,35 @@ def _still_background(
     return _still_input(path, duration)
 
 
-def _encode(cmd: list[str], frames: Iterator[bytes] | None) -> None:
+def _encode(
+    reads: list[str],
+    graph: str,
+    frames: Iterator[bytes] | None,
+    fading: Callable[[np.ndarray, int], np.ndarray] | None,
+    output_path: Path,
+    size: tuple[int, int],
+    length: tuple[int, float, float],
+    plan: EncodingPlan,
+) -> None:
+    """Write the title, each frame as `fading` draws it if there is one."""
+    _, duration, fps = length
+    if fading is not None:
+        shown = [
+            "ffmpeg", "-v", "error", *reads, "-filter_complex", graph, "-map", "[video]",
+            "-t", str(duration), "-r", str(fps),
+        ]  # fmt: skip
+        redrawn(shown, fading, output_path, size, length, plan, "title")
+        return
+    cmd = [
+        "ffmpeg", "-y", *reads,
+        "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={duration}",
+        "-filter_complex", graph, "-map", "[video]", "-map", "2:a",
+        *title_encoder_args(plan), "-c:a", "aac", "-b:a", "128k",
+        "-t", str(duration), "-r", str(fps), "-movflags", "+faststart", str(output_path),
+    ]  # fmt: skip
+    cmd = with_cpu_threads(
+        apply_hardware_encode(cmd, pixel_format=plan.pixel_format, video_label="video")
+    )
     if frames is None:
         result = run_ffmpeg(cmd)
         failed, said = result.returncode, result.stderr
@@ -321,6 +374,7 @@ def create_title_video(
     frame_transfer: HdrTransfer = HdrTransfer.NONE,
     backdrop: Callable[[], Iterator[np.ndarray]] | None = None,
     opening: bool = False,
+    nits: float = WORDS_NITS,
 ) -> Path:
     """Render typography once; FFmpeg moves the text over a still background.
 
@@ -329,6 +383,7 @@ def create_title_video(
     `frame_transfer` is what the background is in, as in `create_title_video_gpu`.
     `backdrop` draws a card's moving one, frame by frame and small: its words are drawn heavy with
     a soft shadow, to be read on any picture, and stand still, and `opening` brings them up at the start.
+    `nits` is how light the letters are in frames that hold an HDR film's own values.
     """
     started = time.perf_counter()
     plan = encoding_plan or standalone_title_encoding_plan()
@@ -347,11 +402,12 @@ def create_title_video(
         ).convert("RGB")
         background_image = still = np.asarray(background, dtype=np.float32) / 255.0
     in_film_transfer = frames_in_film_transfer(plan, frame_transfer)
+    white = words_white(frame_transfer if in_film_transfer else HdrTransfer.NONE, nits)
 
     plate, off_centre = _words_plate(
         TitleRenderer(
             style,
-            RenderSettings(width, height, fps, duration, False, plan.hdr),
+            RenderSettings(width, height, fps, duration, False, plan.hdr, white),
             background_image=background_image,
             heaviest=moves,
         ),
@@ -383,18 +439,12 @@ def create_title_video(
         closes = (duration - ends, ends)
         size, fades = (width, height), (opens, closes, fade_color)
         graph = _graph((text, position), plan, size, fps, duration, fades, moves, in_film_transfer)
-        cmd = [
-            "ffmpeg", "-y", "-filter_complex_threads", "1",
-            *background_input, *_still_input(plate_path, duration),
-            "-f", "lavfi", "-i", f"anullsrc=r=48000:cl=stereo:d={duration}",
-            "-filter_complex", graph, "-map", "[video]", "-map", "2:a",
-            *title_encoder_args(plan), "-c:a", "aac", "-b:a", "128k",
-            "-t", str(duration), "-r", str(fps), "-movflags", "+faststart", str(output_path),
+        reads = [
+            "-filter_complex_threads", "1", *background_input, *_still_input(plate_path, duration),
         ]  # fmt: skip
-        cmd = with_cpu_threads(
-            apply_hardware_encode(cmd, pixel_format=plan.pixel_format, video_label="video")
-        )
-        _encode(cmd, frames)
+        length = (math.ceil(duration * fps - 1e-6), duration, fps)
+        drawn = _fading(plan, size, fps, fades) if in_film_transfer else None
+        _encode(reads, graph, frames, drawn, output_path, size, length, plan)
     finished = time.perf_counter()
     logger.info(
         "CPU animated titles: synthesis %.2fs; encode %.2fs; %dx%d, %g fps, %.2fs",

@@ -38,11 +38,18 @@ line to the run log. It is off by default because it is a call to GitHub; the
 
 ### Update the app and a render worker together
 
-The app now sends a render worker more about the song, so the cuts can follow it, and a 1.2 worker
-doesn't understand that. If only one of the two is updated, the app stops before it sends anything and
-says which one is older: `The render worker is older than the app: update the render worker`. With
-`render.fallback_to_local: true` it renders the film itself instead, and the run log says the same.
-`immich-memories preflight` shows the mismatch before a film does.
+Update both, the app first or both at once. A 1.3.0 worker draws [effects](../../better/gpu-render.md#effects),
+which a 1.2 worker doesn't know.
+
+- **App on 1.3.0, worker on 1.2:** the worker still makes your films. The cuts follow the song less
+  closely, and there are no effects; with effects on, the run log says so. A film with an edited video that plays
+  without the music an app put under it stops with `update the render worker`: a 1.2 worker would play
+  that music.
+- **App on 1.2, worker on 1.3.0:** the app stops before it sends anything. Before 1.3.0 the two had
+  to have the same version.
+
+The app never works with a worker newer than itself, and says `The app is older than the render worker:
+update the app`. With `render.fallback_to_local: true` it renders the film itself instead.
 
 ### Update a Flash service you run yourself
 
@@ -174,6 +181,11 @@ old level, pass `--music-volume 0.5` or set the slider to 50%.
 A video an app already put a soundtrack on (it names no camera, under a name no camera writes) now plays
 without its own sound, under the film's song. Before, the song stepped aside for it. Star the video in
 Immich to keep its sound.
+
+### Every film plays equally loud
+
+A finished film now plays at -14 LUFS, the loudness most streaming services use, with or without music. Most
+films get about 3 dB louder. `--music-volume` works as before.
 
 ### Photos fill the screen around their faces
 

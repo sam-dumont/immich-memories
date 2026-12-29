@@ -120,6 +120,7 @@ const SETTINGS: Record<string, string> = {
   'llm.batch_min_requests': N_('Batch minimum requests'),
   'llm.batch_max_wait_minutes': N_('Batch maximum wait (minutes)'),
   'audio.no_music': N_('No music'),
+  'audio.soundtrack': N_('Music'),
   'audio.local_music_dir': N_('Local music folder'),
   'musicgen.enabled': N_('Enabled'),
   'musicgen.base_url': N_('Base URL'),

@@ -27,9 +27,11 @@ from typing import Any
 
 from babel.dates import format_skeleton
 
+from immich_memories.analysis.dynamic.units import DynamicPlan
 from immich_memories.analysis.facts.shot_reason import reads_as_telemetry, shot_reason_of_row
 from immich_memories.generate_privacy import extract_trip_pins
-from immich_memories.operations.groups_in_cut import groups_in_cut
+from immich_memories.operations.groups_in_cut import effects_in_cut, groups_in_cut
+from immich_memories.operations.groups_on_film import with_groups
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.location_card_route import home_area
 from immich_memories.processing.timeline_budget import TimelinePlan
@@ -91,6 +93,8 @@ class Shot:
     note: str = ""
     # Whether it plays on the same screen as the shot before it, at the same time.
     beside: bool = False
+    # The other shots of the screen it shares, as selection decided it.
+    shared_with: tuple[str, ...] = ()
     # How many pictures the cut doesn't have are shown with it, in a group.
     together: int = 0
 
@@ -210,32 +214,39 @@ def _trip_pins(clips: list[AssemblyClip], extras: Mapping[str, Any]) -> list[tup
     return pins
 
 
-def _film_timing(
-    plan: Mapping[str, Any],
-    rows: list,
-    granted: list[float],
-    title_extras: Mapping[str, Any] | None = None,
-) -> tuple[float, dict[str, tuple[float, float]], float | None]:
-    """The renderer's content squeeze, the opening card's offset and the film's length.
-
-    The squeeze is what `apply_final_content_budget` will apply: a selection over
-    its content budget is scaled down to fit, so a shot is held for less than the
-    editor granted it. Shots that share a screen count once, as they do there.
-    """
-    timeline = _recorded_timeline(plan)
-    budget = _content_budget(plan, timeline)
-    slots = [slot for row in rows if len(slot := row.get("slot") or ()) > 1]
-    clips = [
+def _cut_clips(plan: Mapping[str, Any], rows: list, granted: list[float]) -> list[AssemblyClip]:
+    locations = plan.get("locations") or {}
+    return [
         AssemblyClip(
             Path(),
             seconds,
             asset_id=str(row["asset_id"]),
             date=row.get("taken"),
             is_photo=str(row.get("kind", "")).endswith("still"),
-            **((plan.get("locations") or {}).get(row["asset_id"]) or {}),
+            **(locations.get(row["asset_id"]) or {}),
         )
         for row, seconds in zip(rows, granted, strict=True)
     ]
+
+
+def _film_timing(
+    plan: Mapping[str, Any],
+    rows: list,
+    granted: list[float],
+    title_extras: Mapping[str, Any] | None = None,
+    effects: DynamicPlan | None = None,
+) -> tuple[float, dict[str, tuple[float, float]], float | None]:
+    """The renderer's content squeeze, the opening card's offset and the film's length.
+
+    The squeeze is what `apply_final_content_budget` will apply: a selection over
+    its content budget is scaled down to fit, so a shot is held for less than the
+    editor granted it. Shots that share a screen count once, as they do there. The groups of
+    `effects` are laid over that cut, at their own length.
+    """
+    timeline = _recorded_timeline(plan)
+    budget = _content_budget(plan, timeline)
+    slots = [slot for row in rows if len(slot := row.get("slot") or ()) > 1]
+    clips = _cut_clips(plan, rows, granted)
     content_seconds = seconds_on_screen(clips, slots)
     squeeze = 1.0
     if budget is not None and 0.0 < budget < content_seconds:
@@ -250,14 +261,20 @@ def _film_timing(
     extras = dict(title_extras or {})
     if policy.get("memory_type") == "trip" and extras.get("map_tiles"):
         extras.setdefault("trip_locations", _trip_pins(clips, extras) or None)
+    clips = [replace(clip, duration=clip.duration * squeeze) for clip in clips]
+    clips, shown_by = with_groups(clips, effects) if effects else (clips, {})
+    # The film runs past its cut for its groups: nothing is shortened a second time.
+    held = max(timeline.content_budget, seconds_on_screen(clips, slots) if effects else 0.0)
+    timeline = replace(timeline, content_budget=held)
     positions, film = preview_timeline(
-        [replace(clip, duration=clip.duration * squeeze) for clip in clips],
+        clips,
         timeline,
         TitleScreenSettings(**options, **extras, memory_type=policy.get("memory_type")),
         policy.get("transition", "none"),
         float(policy.get("transition_duration") or 0.0),
         slots,
     )
+    positions |= {key: positions[first] for key, first in shown_by.items()}
     return squeeze, positions, film
 
 
@@ -266,29 +283,45 @@ def _granted_seconds(projection: Mapping[str, Any] | None, row: Mapping[str, Any
     return float(row.get("seconds") or 0.0) if seconds is None else seconds
 
 
+# A shot's shared screen, and where a film with a length has it: its start and its seconds.
+_OnFilm = tuple[tuple[str, ...], tuple[float, float] | None]
+
+
+def _on_one_screen(shot: _OnFilm, before: _OnFilm) -> bool:
+    """Whether a shot plays with the one before it: in one slot, or as shots of one group."""
+    (slot, place), (slot_before, place_before) = shot, before
+    return (len(slot) > 1 and slot == slot_before) or (place is not None and place == place_before)
+
+
+def _episode_titles(story: Mapping[str, Any]) -> dict[str, str]:
+    return {
+        str(episode.get("episode") or episode.get("key") or ""): str(episode.get("title") or "")
+        for episode in story.get("episodes") or ()
+    }
+
+
 def storyboard_from_plan(
     plan: Mapping[str, Any],
     projection: Mapping[str, Any] | None,
     *,
     title_extras: Mapping[str, Any] | None = None,
+    effects: DynamicPlan | None = None,
 ) -> Storyboard:
     """Every carrier in capture order, timed and placed the way the renderer will play it.
 
     `title_extras` are the title settings a render adds from the config and the cut's memory
     (the maps, the home base); without them the film is laid out with plain cards.
+    `effects` is the plan of its groups, which take time of their own.
     """
     story = plan.get("story") or {}
-    titles = {
-        str(episode.get("episode") or episode.get("key") or ""): str(episode.get("title") or "")
-        for episode in story.get("episodes") or ()
-    }
+    titles = _episode_titles(story)
     rows = sorted(plan.get("carriers") or (), key=lambda row: str(row.get("taken") or ""))
     granted = [_granted_seconds(projection, row) for row in rows]
-    squeeze, positions, film_seconds = _film_timing(plan, rows, granted, title_extras)
+    squeeze, positions, film_seconds = _film_timing(plan, rows, granted, title_extras, effects)
     start = 0.0
     shots: list[Shot] = []
     previous_day = previous_month = ""
-    previous_slot: tuple[str, ...] = ()
+    previous: _OnFilm = ((), None)
     for row, seconds in zip(rows, granted, strict=True):
         taken = str(row.get("taken") or "")
         day, month = taken[:10], _month(taken)
@@ -296,7 +329,8 @@ def storyboard_from_plan(
         title = titles.get(key, key)
         slot = tuple(row.get("slot") or ())
         held = round(seconds * squeeze, 2)
-        start, held = positions.get(str(row["asset_id"]), (start, held))
+        place = positions.get(str(row["asset_id"]))
+        start, held = place or (start, held)
         shots.append(
             Shot(
                 asset_id=str(row.get("asset_id", "")),
@@ -312,11 +346,12 @@ def storyboard_from_plan(
                 chapter=month if month != previous_month else "",
                 reason=carrier_reason(row, title),
                 note=str(row.get("live_note") or ""),
-                beside=len(slot) > 1 and slot == previous_slot,
+                beside=_on_one_screen((slot, place), previous),
+                shared_with=tuple(str(key) for key in slot if key != row.get("asset_id")),
             )
         )
         start += held
-        previous_day, previous_month, previous_slot = day, month, slot
+        previous_day, previous_month, previous = day, month, (slot, place)
     return Storyboard(
         thesis=str(story.get("thesis") or ""),
         shots=tuple(shots),
@@ -333,7 +368,10 @@ def read_storyboard(
     if not plan_path.is_file():
         return None
     board = storyboard_from_plan(
-        json.loads(plan_path.read_text()), _read_projection(attempt_dir), title_extras=title_extras
+        json.loads(plan_path.read_text()),
+        _read_projection(attempt_dir),
+        title_extras=title_extras,
+        effects=effects_in_cut(Path(attempt_dir)),
     )
     shown_with = {key: len(g.extra) for g in groups_in_cut(Path(attempt_dir)) for key in g.shots}
     if not shown_with:

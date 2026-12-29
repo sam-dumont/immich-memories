@@ -8,14 +8,17 @@ This module provides:
 
 from __future__ import annotations
 
+import numpy as np
+
 from immich_memories.processing.clip_encoder import encoder_args_for_plan
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.hdr_utilities import (
     RGB_TO_BT709_TV,
-    WHITE_10BIT,
     get_colorspace_filter,
     get_hdr_conversion_filter,
 )
+
+from .colors import HDR_GRAPHICS_WHITE
 
 
 def standalone_title_encoding_plan() -> EncodingPlan:
@@ -46,9 +49,28 @@ def frames_in_film_transfer(plan: EncodingPlan, frame_transfer: HdrTransfer) -> 
     return plan.hdr and frame_transfer is plan.target_transfer
 
 
-def white_share(transfer: HdrTransfer) -> float:
-    """Reference white as a share of an HDR transfer's full RGB scale."""
-    return (WHITE_10BIT[transfer.value] - 64) / (940 - 64)
+# How light the letters of a title or a card over a picture are in an HDR film, PQ and HLG alike:
+# a touch lighter than the film's own white, which is 203 nits. Over a picture so light that they
+# would turn grey they stay this many times as light as it, up to the most HLG can show.
+WORDS_NITS, _WORDS_STEP, _WORDS_MOST = 300.0, 2.5, 1000.0
+
+
+def words_nits(behind: float) -> float:
+    """How light the letters are over a picture that is this light."""
+    return min(max(WORDS_NITS, _WORDS_STEP * behind), _WORDS_MOST)
+
+
+def words_white(frame_transfer: HdrTransfer, nits: float = WORDS_NITS) -> int:
+    """The brightest a neutral letter this light is drawn in frames of this transfer, of 255.
+
+    Frames drawn in SDR and converted later keep the ceiling they have."""
+    if frame_transfer is HdrTransfer.NONE:
+        return HDR_GRAPHICS_WHITE
+    # WHY here: OpenCV is not loaded for the fonts, which import this package.
+    from immich_memories.processing.film_light import as_film
+
+    grey = np.array([(nits / 203) ** (1 / 2.4)])
+    return round(255 * float(as_film(grey, frame_transfer.value)[0]))
 
 
 def title_color_filter(plan: EncodingPlan, *, rgb_input: bool = True) -> str:

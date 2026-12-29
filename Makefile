@@ -417,7 +417,7 @@ test-integration-titles:  ## Run ONLY title screen pixel tests (~30s, FFmpeg onl
 # Feature tests: each advertised feature checked on the CC0 fixture library through the real
 # CLI, rendered with real FFmpeg, against the hermetic fake Immich (tests/integration/features/).
 # Every child run gets its own sealed HOME. FEATURE_ARGS narrows a run, e.g. FEATURE_ARGS="-k report".
-# The tests run on FEATURE_WORKERS xdist workers (4, a CI runner's cores; 0 runs them in this
+# The tests run on FEATURE_WORKERS xdist workers (4, CI takes 3; 0 runs them in this
 # process). Each worker starts its own fake Immich and homes, so workers share no state.
 # --dist loadfile keeps a file's tests on one worker, so a module-scoped render runs once.
 # --no-loadscope-reorder starts the files in the order given, longest first; xdist would start

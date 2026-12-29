@@ -1227,7 +1227,7 @@ src/immich_memories/
 │   └── live_photo_merger.py    # Live merging; measured transfer conversion and NAS hardware policy
 │
 ├── audio/                      # Audio processing
-│   ├── film_sound_encode.py    # A film's sound to AAC: heard afterwards, too loud hits turned down
+│   ├── film_sound_encode.py    # A film's sound at one loudness, then to AAC: heard afterwards, too loud hits turned down
 │   ├── mixer.py                # Audio mixing & ducking
 │   ├── mixer_class.py          # AudioMixer class
 │   ├── mixer_helpers.py        # Mixing helper functions
@@ -1811,6 +1811,7 @@ src/immich_memories/
 │   ├── store_import.py         # import_legacy(): cache.db run/automation/score tables, the by-run
 │   │                           # index and special-days.json into the store, read-only, idempotent
 │   ├── groups_in_cut.py         # The groups a cut's film shows, for the storyboard, the cut page and the pool
+│   ├── groups_on_film.py        # A cut's clips with its groups in place, for the storyboard's times before a render
 │   ├── candidate_fates.py       # Saved pool outcomes + decision-log reader shared with runs why
 │   ├── cut_review.py           # The model polish record per shot (swaps, protections, refused offers)
 │   ├── cut_revisions.py        # Owner edits to a saved cut (incl. pool additions) as numbered revisions

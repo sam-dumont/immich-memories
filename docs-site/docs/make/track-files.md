@@ -184,7 +184,8 @@ The map takes 11 seconds on top of the film's length: three minutes in all at mo
 a quarter of the film. [One in between](#the-surface-of-the-way) takes 8.5 more. A film whose length you set gets it only in time its photos left free.
 
 The map needs `effects.enabled` and [`network.map_tiles`](#the-ground-under-it), which are both off by
-default. A [render worker](../better/gpu-render.md) can't draw it yet. On a machine without a graphics
+default. A [render worker](../better/gpu-render.md#effects) draws it too: the app sends it the line of that
+day, for that film only. On a machine without a graphics
 chip, or with `effects.heavy: false`, the map is seen from straight above. In privacy mode there is
 none.
 
@@ -202,8 +203,8 @@ the way you really took, as a line that grows while the camera travels:
 Where nothing was recorded the line is open. The maps last as long as before, and a trip without a
 recording looks the same as ever. The line needs `effects.enabled` and `network.map_tiles`, and
 `title_screens.animated_background`: still map views have no line. A film
-in privacy mode, or one drawn by a [render worker](../better/gpu-render.md), has none. No new host is
-asked for anything: the line is drawn on your server.
+in privacy mode has none. No new host is asked for anything: the line is drawn on your server, or on
+your [render worker](../better/gpu-render.md#effects), which gets it for that film only.
 
 ### The figures on it
 
@@ -234,7 +235,7 @@ your own Immich server for the spot, by name, while it makes the film, and keeps
 it. Nothing else is asked.
 
 A place has no name on the map when Immich doesn't know it or doesn't answer, when two places share
-the name and the photos don't settle which one it is, when it lies outside the picture, or when
+the name and the photos don't settle which one it is, when it lies outside the picture or its edge cuts it off, or when
 there is no room for it. A name never covers the line, another name or the figures.
 
 ### The ground under it
@@ -254,8 +255,9 @@ The requests name whole map tiles, so they tell the area of the route and never 
 ride can take more than 100 MB the first time. The tiles stay in the `route-ground` folder of the
 app's cache, which holds 1 GB at most and drops the oldest first. The ground of all of a film's maps
 is fetched before the first one is drawn, in a minute at most. Without the satellite picture the ground
-is only softer. If anything else is missing, the film goes without its route maps, their seconds are gone
-from it, and the log says so. After a host failed, it isn't asked again for an hour.
+is only softer. If anything else is missing, all of the film's route maps are drawn on plain paper: the same line,
+marker, names and figures, without hills, woods or water. The log says so. After a host failed, it isn't
+asked again for an hour.
 
 ### The surface of the way
 

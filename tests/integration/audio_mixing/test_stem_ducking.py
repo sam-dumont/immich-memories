@@ -127,7 +127,7 @@ def test_the_music_comes_back_evenly_and_on_a_beat(tmp_path, use_stems):
     _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
     _write_audio(silence, np.zeros_like(time))
     config = MixConfig(
-        ducking=DuckingConfig(music_volume_db=0),
+        ducking=DuckingConfig(music_volume_db=0, usual_volume_db=0),
         normalize_audio=False,
         fade_in_seconds=0,
         fade_out_seconds=0,
@@ -143,8 +143,9 @@ def test_the_music_comes_back_evenly_and_on_a_beat(tmp_path, use_stems):
         + ["-f", "f32le", "-ac", "1", "-ar", str(RATE), "-"]
     )
     samples = np.frombuffer(pcm, dtype=np.float32)
+    alone = _amplitude(samples, 440, 0.5, 1.5)
     levels = [
-        20 * np.log10(_amplitude(samples, 440, at, at + 0.1) / 0.05)
+        20 * np.log10(_amplitude(samples, 440, at, at + 0.1) / alone)
         for at in np.arange(3.5, 5.45, 0.1)
     ]
 
@@ -165,7 +166,7 @@ def test_the_song_plays_in_a_music_clip_only_while_that_clip_is_silent(tmp_path,
     _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
     _write_audio(silence, np.zeros_like(time))
     config = MixConfig(
-        ducking=DuckingConfig(music_volume_db=0),
+        ducking=DuckingConfig(music_volume_db=0, usual_volume_db=0),
         normalize_audio=False,
         fade_in_seconds=0,
         fade_out_seconds=0,
@@ -181,8 +182,10 @@ def test_the_song_plays_in_a_music_clip_only_while_that_clip_is_silent(tmp_path,
     )
     samples = np.frombuffer(pcm, dtype=np.float32)
 
+    alone = _amplitude(samples, 440, 0.5, 1.5)
+
     def level(start: float, end: float) -> float:
-        return 20 * np.log10(_amplitude(samples, 440, start, end) / 0.05)
+        return 20 * np.log10(_amplitude(samples, 440, start, end) / alone)
 
     assert [level(*part) < -24 for part in ((2.1, 4.6), (9, 11.9))] == [True, True]
     # The song rises while the clip's sound fades, so it is all there once that has gone.
@@ -200,7 +203,7 @@ def test_the_song_plays_until_the_last_moment_of_the_film(tmp_path, mix):
     _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
     _write_audio(silence, np.zeros_like(time))
     config = MixConfig(
-        ducking=DuckingConfig(music_volume_db=0),
+        ducking=DuckingConfig(music_volume_db=0, usual_volume_db=0),
         normalize_audio=False,
         fade_in_seconds=0,
         fade_out_seconds=0,
@@ -242,7 +245,7 @@ def test_a_photo_between_two_clips_has_its_music_and_a_breath_between_words_does
     song = tmp_path / "song.wav"
     _write_audio(song, 0.05 * np.sin(2 * np.pi * 440 * time))
     config = MixConfig(
-        ducking=DuckingConfig(music_volume_db=0),
+        ducking=DuckingConfig(music_volume_db=0, usual_volume_db=0),
         normalize_audio=False,
         fade_in_seconds=0,
         fade_out_seconds=0,
@@ -260,8 +263,10 @@ def test_a_photo_between_two_clips_has_its_music_and_a_breath_between_words_does
     )
     samples = np.frombuffer(pcm, dtype=np.float32)
 
+    alone = _amplitude(samples, 440, 0.1, 0.6)
+
     def level(start: float, end: float) -> float:
-        return 20 * np.log10(_amplitude(samples, 440, start, end) / 0.05)
+        return 20 * np.log10(_amplitude(samples, 440, start, end) / alone)
 
     assert level(3.6, 6.6) == pytest.approx(0, abs=1)
     assert level(8.1, 8.7) < -6

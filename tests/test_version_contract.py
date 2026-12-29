@@ -197,7 +197,9 @@ def test_ci_runs_the_feature_suite_in_shards_with_the_music_extra() -> None:
 
     assert setup["with"]["install"] == "dev-test-features"
     assert re.search(
-        r"^\s*make test-features FEATURE_SHARD=\$\{\{ matrix\.shard \}\}/\d+\s*$", commands, re.M
+        r"^\s*make test-features FEATURE_WORKERS=\d+ FEATURE_SHARD=\$\{\{ matrix\.shard \}\}/\d+\s*$",
+        commands,
+        re.M,
     )
 
 

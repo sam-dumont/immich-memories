@@ -28,6 +28,7 @@ from tests.integration.features.hdr_films import (
     colour_of,
     flat_hlg_video,
     frame_at,
+    frames_of,
 )
 from tests.integration.features.recordings import race_files
 from tests.integration.features.route_films import RACE, maps_of, race_films
@@ -91,15 +92,15 @@ def _beside(film: FilmSlice, transfer: str, keys: tuple[str, ...]) -> list[tuple
     return [colour_of(frame_at(film.film, shots[order.index(key)].middle)) for key in keys]
 
 
-def _line(frame: np.ndarray) -> np.ndarray:
-    """The colour of the middle of the line on a map.
+def _middle_of_the_line(frame: np.ndarray) -> np.ndarray:
+    """Where the line runs on a map, without its edges.
 
-    Its edges say nothing: a film keeps colour at half its size, so they take some of the rim's,
+    They say nothing: a film keeps colour at half its size, so they take some of the rim's,
     and more of it in one kind of film than in another."""
     blue = (np.abs(frame - ON_PAPER.line).max(axis=2) < 60).astype(np.uint8)
     middle = cv2.erode(blue, np.ones((5, 5), np.uint8)) > 0
     assert middle.sum() > 200, "there is no way on this map"
-    return np.median(frame[middle], axis=0)
+    return middle
 
 
 def _as_seen(colour: np.ndarray) -> np.ndarray:
@@ -112,11 +113,14 @@ def assert_a_route_map_is_as_bright_as_in_a_standard_film(
     outbound_trap: OutboundTrap,
     transfer: str,
     effect: str,
+    ground: bool = True,
 ) -> None:
+    """`ground` False has the public hosts refuse, and so the map on plain paper."""
     make = race_films(tmp_path, fake_immich, outbound_trap)
     pictures = _pictures(transfer)
     asked = {"again": False, "pictures": pictures, "effects": _ONLY_A_MAP}
     asked |= {"originals": _originals(tmp_path, pictures, transfer), "machine": _DRAWN_ON[effect]}
+    asked |= {"ground": ground}
     bare, _, _ = make(race_files(), name="bare", env=HDR_OUTPUT, tiles=False, **asked)
 
     made, _, _ = make(race_files(), name=f"{effect}-hdr", env=HDR_OUTPUT, **asked)
@@ -135,15 +139,24 @@ def assert_a_route_map_is_as_bright_as_in_a_standard_film(
 def _assert_as_bright(made: FilmSlice, standard: FilmSlice, transfer: str) -> None:
     [ours], [theirs] = maps_of(made), maps_of(standard)
     # The marker rides, then all of the route stands still with its figures.
+    lines = []
     for left in (6.0, 1.8):
         second = made.starts_at(ours) + made.seconds_of(ours) - left
         there = standard.starts_at(theirs) + standard.seconds_of(theirs) - left
         hdr = _on_screen(made.film, second, transfer, _WHOLE)
         plain = _on_screen(standard.film, there, STANDARD, _WHOLE)
         apart = np.abs(np.median(hdr, axis=(0, 1)) - np.median(plain, axis=(0, 1))).max()
-        line = float(np.linalg.norm(_as_seen(_line(hdr)) - _as_seen(_line(plain))))
+        middle = _middle_of_the_line(hdr)
+        [codes] = frames_of(made.film, second, 0.2, size=_WHOLE)[:1]
+        lines.append(np.median(codes[middle], axis=0))
         brightest = float(np.percentile(frame_at(made.film, second)[..., 0], 99.9))
-        said = f"{transfer}, {ours.effect}, {left} s before its end: ground {apart}, line {line:.1f}, {brightest}"
+        said = f"{transfer}, {ours.effect}, {left} s before its end: ground {apart}, line {lines[-1]}, {brightest}"
         print(said)
-        assert apart <= _SAME_MAP and line <= _SAME_LINE, said
+        assert apart <= _SAME_MAP, said
         assert brightest <= _GRAPHICS_WHITE[transfer] + _SAME_SHOT, said
+    # Standing still it has the blue it was drawn in. Riding it has that too, but for what moving
+    # costs the compression: in PQ it was 3.2 from the standard film's, and 0.3 in the same film
+    # made without loss (`output.crf` 0), so the drawing itself is right.
+    blue = np.median(hdr[middle], axis=0)
+    assert np.linalg.norm(_as_seen(blue) - _as_seen(ON_PAPER.line)) <= _SAME_LINE, blue
+    assert np.abs(np.subtract(*lines)).max() <= _SAME_SHOT, lines

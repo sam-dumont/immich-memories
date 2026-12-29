@@ -13,7 +13,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from immich_memories.operations.cut_revisions import added_hold, pool_assets
+from immich_memories.operations.cut_revisions import added_hold, content_seconds, pool_assets
+from immich_memories.operations.groups_in_cut import effects_in_cut
 from immich_memories.operations.storyboard import (
     MOTION_KINDS,
     PLAN_FILE,
@@ -22,6 +23,7 @@ from immich_memories.operations.storyboard import (
     read_storyboard,
     storyboard_from_plan,
 )
+from immich_memories.processing.edited_slots import slots_after_edits, stands_like
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Asset
@@ -74,7 +76,9 @@ def film_storyboard(
     revised = _film_plan(attempt_dir, edits)
     if revised is None:
         return None
-    return storyboard_from_plan(*revised, title_extras=title_extras)
+    return storyboard_from_plan(
+        *revised, title_extras=title_extras, effects=effects_in_cut(attempt_dir)
+    )
 
 
 def run_storyboard(
@@ -192,8 +196,17 @@ def _revised(
     for trim in edits.get("interval_edits") or ():
         intervals[str(trim["asset_id"])] = list(trim["selected_interval"])
     rows += _added_rows(rows, added, intervals, pool)
+    taken = {str(row["asset_id"]): str(row.get("taken") or "") for row in rows}
     # The owner's edits are the last pass: the film grows to hold what they kept, unsqueezed.
-    content = round(sum(_seconds(row, intervals) for row in rows), 2)
+    content = content_seconds(
+        sorted(
+            (
+                (str(row["asset_id"]), _seconds(row, intervals), tuple(row.get("slot") or ()))
+                for row in rows
+            ),
+            key=lambda shot: taken[shot[0]],
+        )
+    )
     realization = {**(plan.get("duration_realization") or {}), "content_budget_seconds": content}
     revised = {**plan, "carriers": rows, "duration_realization": realization}
     return revised, {**projection, "intervals": intervals}
@@ -207,11 +220,22 @@ def _kept_rows(
     pool: Mapping[str, Asset],
 ) -> list[dict[str, Any]]:
     """The cut's rows less the removed ones, a swapped shot carrying its replacement."""
+    kept = {
+        str(row.get("asset_id")): row
+        for row in plan.get("carriers") or ()
+        if str(row.get("asset_id")) not in removed
+    }
+    slots = slots_after_edits(
+        {key: tuple(map(str, row["slot"])) if "slot" in row else None for key, row in kept.items()},
+        swaps,
+        lambda key, playing: (
+            key in pool and playing in pool and stands_like(pool[key], pool[playing])
+        ),
+    )
     rows = []
-    for row in plan.get("carriers") or ():
-        asset_id = str(row.get("asset_id"))
-        if asset_id in removed:
-            continue
+    for asset_id, row in kept.items():
+        if slots is not None:
+            row = {**row, "slot": list(slots[swaps.get(asset_id, asset_id)])}
         if asset_id in swaps:
             replacement = swaps[asset_id]
             row = {**row, "asset_id": replacement}

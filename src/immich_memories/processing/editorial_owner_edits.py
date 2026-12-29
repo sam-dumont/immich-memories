@@ -9,12 +9,14 @@ from typing import TYPE_CHECKING
 
 from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.api.models import AssetType
+from immich_memories.processing.edited_slots import slots_after_edits, stands_like
 from immich_memories.processing.editorial_live_render import validate_editorial_live_clip
 from immich_memories.processing.editorial_timing import (
     EditorialTimingPolicy,
     bind_editorial_timeline,
     read_editorial_timeline,
 )
+from immich_memories.processing.shot_layout import grouped
 
 if TYPE_CHECKING:
     from immich_memories.api.models import VideoClipInfo
@@ -168,23 +170,49 @@ def _append_addition(
     segments[clip.asset.id] = interval
 
 
+def _with_their_screens(
+    selections: Sequence[EditorialSelection],
+    decisions: Mapping[str, EditorialSelection],
+    by_id: Mapping[str, VideoClipInfo],
+    replacements: Mapping[str, VideoClipInfo],
+    selected: set[str],
+) -> list[EditorialSelection]:
+    """The film's shots, each with the screen it still shares; an added one shares none."""
+    after = slots_after_edits(
+        {key: decisions[key].slot for key in by_id if key in selected},
+        {key: clip.asset.id for key, clip in replacements.items() if key in selected},
+        lambda key, _playing: stands_like(by_id[key], replacements[key]),
+    )
+    if after is None:
+        return list(selections)
+    return [replace(row, slot=after.get(row.asset_id, (row.asset_id,))) for row in selections]
+
+
+def _seconds_on_screen(selections: Sequence[EditorialSelection]) -> float:
+    """What the film shows them for: shots that share a screen count once, as the longest."""
+    screens = grouped(selections, [row.slot for row in selections if row.slot])
+    return sum(
+        max((row.end_time or 0.0) - (row.start_time or 0.0) for row in screen) for screen in screens
+    )
+
+
 def _grown_to_hold(
     policy: EditorialTimingPolicy,
     segments: Mapping[str, tuple[float, float]],
     clips: Sequence[VideoClipInfo],
+    seconds: float,
 ) -> tuple[EditorialTimingPolicy, TimelinePlan]:
     """The timeline for what the owner kept, the film made longer when it no longer fits."""
     carriers = [{"asset_id": key, "seconds": end - start} for key, (start, end) in segments.items()]
     assets = {clip.asset.id: clip.asset for clip in clips}
-    seconds = sum(end - start for start, end in segments.values())
-    timeline = policy.resolve(carriers, assets)
+    timeline = policy.resolve(carriers, assets, seconds)
     # A title's share of the film grows with it, so one step may fall short; three always land.
     for _ in range(3):
         if seconds <= timeline.content_budget + 1e-6:
             break
         grown = policy.target_seconds + seconds - timeline.content_budget
         policy = replace(policy, target_seconds=round(grown + 0.01, 2))
-        timeline = policy.resolve(carriers, assets)
+        timeline = policy.resolve(carriers, assets, seconds)
     return policy, timeline
 
 
@@ -268,7 +296,8 @@ def project_editorial_owner_edits(
             None,
         )
 
-    policy, timeline = _grown_to_hold(policy, segments, clips)
+    selections = _with_their_screens(selections, decisions, by_id, replacements, selected)
+    policy, timeline = _grown_to_hold(policy, segments, clips, _seconds_on_screen(selections))
     binding = bind_editorial_timeline(policy, timeline, list(segments))
     record = {
         "version": "editorial-owner-edits-v1",

@@ -98,7 +98,11 @@ def register_render_command(runs: click.Group) -> None:
         default=None,
         help="Output quality: high, medium (balanced), low (fast); default: from config",
     )
-    @click.option("--music", default=None, help="A track to use, or 'auto' to choose as configured")
+    @click.option(
+        "--music",
+        default=None,
+        help="A track to use, 'auto' to choose as configured, 'recordings' for the music recorded there, or 'song' for one song",
+    )
     @click.option("--no-music", is_flag=True, default=False, help="Render without a music track")
     @click.option(
         "--original-audio/--no-original-audio",
@@ -176,6 +180,7 @@ def register_render_command(runs: click.Group) -> None:
                 sys.exit(1)
         from immich_memories.generate_captions import resolve_caption_overlays
         from immich_memories.generate_music import music_turned_off
+        from immich_memories.music_choice import music_file, plays_recordings
 
         add_date, add_place = resolve_caption_overlays(
             config, add_date=options["add_date"], add_place=options["add_place"]
@@ -195,8 +200,8 @@ def register_render_command(runs: click.Group) -> None:
             add_date_overlay=add_date,
             add_place_overlay=add_place,
             privacy_mode=options["privacy_mode"],
-            # "auto" is a request to choose, as generate reads it, not a file to load.
-            music_path=Path(options["music"]) if options["music"] not in {None, "auto"} else None,
+            music_path=music_file(options["music"]),
+            recorded_music=plays_recordings(options["music"]),
             music_volume=options["music_volume"],
             no_music=music_turned_off(config, music=options["music"], no_music=options["no_music"]),
             original_audio=options["original_audio"],

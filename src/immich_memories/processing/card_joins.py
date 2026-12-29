@@ -8,12 +8,13 @@ shot after it comes back into focus as the words go. The cut stays where it was,
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import cv2
 import numpy as np
 
+from immich_memories.processing.film_light import nits_of
 from immich_memories.processing.join_canvas import Canvas, covering, store
 from immich_memories.processing.join_drawings import JoinDrawing
 from immich_memories.processing.join_motion import share_of
@@ -33,6 +34,9 @@ __all__ = [
 
 # Red and blue in luma, as `join_canvas` has them: BT.709 for SDR, BT.2020 for HDR.
 _RED_BLUE = {8: (0.2126, 0.0722), 10: (0.2627, 0.0593)}
+# The lightest tenth of what lies behind the words says how light it is there: a few letters over a
+# bright sky have to be read too.
+_LIGHTEST = 90
 
 
 def _eased(at: float, start: float, end: float) -> float:
@@ -46,6 +50,25 @@ class StandingWords:
 
     def __init__(self, plate: np.ndarray, corner: tuple[int, int]) -> None:
         self._plate, (self._left, self._top) = plate, corner
+
+    def light_behind(
+        self, pictures: Iterable[np.ndarray], size: tuple[int, int], transfer: str
+    ) -> float:
+        """How light the pictures of an HDR film get behind the words, in nits, at their lightest
+        moment. They are float RGB in the film's transfer, and smaller than its frame of `size`."""
+        red, blue = _RED_BLUE[10]
+        weights = np.array([red, 1 - red - blue, blue])
+        ends = (self._left + self._plate.shape[1], self._top + self._plate.shape[0])
+        lightest = 0.0
+        for picture in pictures:
+            across, down = (
+                own / whole for own, whole in zip(picture.shape[1::-1], size, strict=True)
+            )
+            left, top = max(0, int(self._left * across)), max(0, int(self._top * down))
+            right, bottom = math.ceil(ends[0] * across), math.ceil(ends[1] * down)
+            light = nits_of(picture[top:bottom, left:right], transfer) @ weights
+            lightest = max(lightest, float(np.percentile(light, _LIGHTEST)))
+        return lightest
 
     def on(self, canvas: Canvas) -> list[tuple[np.ndarray, np.ndarray]]:
         """For each plane of the film's frame, how much the words cover and what they add."""

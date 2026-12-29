@@ -162,7 +162,8 @@ render:
   fallback_to_local: false     # Set true to allow local rendering after a worker failure
 ```
 
-Use the same app version on both machines. The worker receives the selected assets,
+Use the same app version on both machines; an older worker makes films
+[without effects](../better/gpu-render.md#effects). The worker receives the selected assets,
 exact cuts, Live source material, titles, locations, audio markers and the Immich API key
 so it can download the sources directly. Configure a worker you trust, reachable over
 your private network or HTTPS. The handoff request carries that Immich key, so a
@@ -450,6 +451,7 @@ and `--no-music` skips music. Music volume is per run too (`--music-volume`); th
 ```yaml
 audio:
   no_music: false                       # true: films render without music unless a run asks
+  soundtrack: "auto"                    # auto, recordings or song: what a film plays when a run doesn't say
   local_music_dir: "~/Music/Memories"   # Your own music, one folder per mood; films pick from it
 advanced:
   musicgen:
@@ -488,6 +490,11 @@ asked. The environment shorthands are `ACE_STEP_FLASH_API_URL` and `ACE_STEP_FLA
 pick from it by mood in place of the bundled tracks; a mood it lacks plays the bundled ones, and a
 configured generator still comes first. The `immich-memories music` commands read it too.
 [Your own music folder](../make/titles-maps-music.md#your-own-music-folder) has the layout.
+
+`audio.soundtrack: recordings` plays the music recorded in a film's own videos, for every film with
+enough of it. `auto` and `song` give it a song. `--music` goes first for one film.
+[The music recorded in your videos](../make/titles-maps-music.md#the-music-recorded-in-your-videos)
+says when the recordings can carry a film.
 
 `audio.no_music: true` renders every film without music: `generate`, `runs render`, automation and
 the web render panel (which opens on **No music**). `--music FILE`, `--music auto` or a track picked
@@ -880,7 +887,7 @@ groups of pictures either, except "one person through time" and "faces through t
 
 The choice of shots is the same either way, and so is their order, except for the shots of a themed
 moment, which play together. A cut made without
-effects and a film drawn by a [render worker](#render-worker) go without them.
+effects and a film drawn by a [render worker](#render-worker) from before 1.3.0 go without them.
 
 ## Trip detection
 

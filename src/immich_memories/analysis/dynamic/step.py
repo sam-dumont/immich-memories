@@ -39,6 +39,7 @@ from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, U
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import ONE_PERSON
+from immich_memories.processing.render_worker_abilities import draws_effects, say_it_draws_none
 from immich_memories.route_map.facts import surfaces_along
 
 if TYPE_CHECKING:
@@ -255,18 +256,12 @@ def allowed(effects: EffectsConfig, unit: Unit, *, in_4k: bool = False) -> bool:
     return switched_on(effects, unit.switch)
 
 
-def draws_effects(config: Config) -> bool:
-    """Whether a film made with these settings can have effects at all. A render worker draws
-    none yet."""
-    return config.effects.enabled and not config.render.enabled
-
-
 def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
     """The step for this film with the makers its settings allow; None when effects are off, or
-    when a render worker makes the film."""
+    when a render worker that draws none makes the film."""
     if not draws_effects(config):
         if config.effects.enabled:
-            logger.warning("A render worker draws no effects yet: the film shows its shots plainly")
+            say_it_draws_none()
         return None
     # Asked once, and only for a film that has an effect to choose.
     machine = cache(lambda: allowance(config))

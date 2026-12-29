@@ -22,8 +22,9 @@ def planned_clips(
     sources = {clip.asset.id: clip.asset for clip in params.clips}
     clips = []
     for row in rows:
-        # A unit of extra pictures has the date and place of the shot it stands beside.
-        asset = sources[row.get("near", row["asset_id"])]
+        # A unit of extra pictures has the date and place of the shot it stands beside, and so has
+        # a shot that moved.
+        asset = sources[row.get("dated_like") or row.get("near", row["asset_id"])]
         exif, still = asset.exif_info, row["render_mode"] == "still"
         clips.append(
             AssemblyClip(

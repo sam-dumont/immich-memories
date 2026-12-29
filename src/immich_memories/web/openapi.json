@@ -1181,6 +1181,13 @@
               }
             ]
           },
+          "shared_with": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Shared With",
+            "type": "array"
+          },
           "source_interval": {
             "anyOf": [
               {

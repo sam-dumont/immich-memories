@@ -81,7 +81,9 @@ def _true_peak(path: Path) -> float:
 
 def _config() -> MixConfig:
     return MixConfig(
-        ducking=DuckingConfig(music_volume_db=0.0), fade_in_seconds=0, fade_out_seconds=0
+        ducking=DuckingConfig(music_volume_db=0.0, usual_volume_db=0.0),
+        fade_in_seconds=0,
+        fade_out_seconds=0,
     )
 
 

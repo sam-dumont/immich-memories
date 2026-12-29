@@ -27,6 +27,8 @@ class RenderArtifact:
     backend: str | None = None
     # Shots an Immich outage left with less than was chosen (a burst as its still).
     shots_lessened: int = 0
+    # What became of the film's effects; None for a film that has none.
+    effects: dict | None = None
 
 
 class Renderer(Protocol):

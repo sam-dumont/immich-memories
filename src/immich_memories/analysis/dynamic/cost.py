@@ -28,6 +28,7 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS, ONE_PERSON
+from immich_memories.processing.render_worker_abilities import worker_abilities
 from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
@@ -75,7 +76,8 @@ class Machine(StrEnum):
     # Also one with Intel's or AMD's built-in graphics: they encode, and may draw titles, but the
     # film's frames are worked on by the processor (`gpu_backend`).
     CPU = "cpu"
-    # A render worker. It doesn't read plans yet, so a film rendered there has no effects.
+    # A render worker from before effects: a film rendered there has none. Another one is what it
+    # says it is, one of the two above.
     WORKER = "worker"
 
 
@@ -125,7 +127,10 @@ def rendering_machine(config: Config) -> Machine:
     from immich_memories.processing.hardware import detect_hardware_acceleration
 
     if config.render.enabled:
-        return Machine.WORKER
+        worker = worker_abilities(config.render)
+        if not worker.effects:
+            return Machine.WORKER
+        return Machine.GPU if worker.on_gpu else Machine.CPU
     if not config.hardware.enabled:
         return Machine.CPU
     found = detect_hardware_acceleration(config.hardware.backend)

@@ -1,4 +1,4 @@
-"""The country a ride is drawn on, from open map data. Without it there is no route map."""
+"""The country a ride is drawn on, from open map data, and the plain paper it is drawn on without."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ from immich_memories.titles.map_look import Look
 from immich_memories.titles.map_tiles import PICTURE_CREDIT
 from immich_memories.tracks.line import Floats
 
-__all__ = ["Country", "MakeRide", "ground_for_all", "mapped_country"]
+__all__ = ["Country", "MakeRide", "ground_for_all", "mapped_country", "on_plain_paper"]
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +56,7 @@ _LOOKED_AT = 10
 # Between two of the looks the camera sees a little more than on either.
 _MORE_M = 500.0
 
-_NONE = "The film goes without its route maps: %s"
+_NONE = "The film draws its route maps on plain paper: %s"
 
 # Makes the ride once the shape of the country is known.
 MakeRide = Callable[[Style, HeightAt], Ride]
@@ -73,7 +73,7 @@ def ground_for_all(
     maps: Iterable[tuple[Plane, Course, MakeRide]], folder: Path, look: Look
 ) -> bool:
     """Get the ground of all of a film's maps into the cache before the first is drawn, and say
-    whether it is all there: without it none of them is drawn. They share one wait."""
+    whether it is all there: without it all of them are drawn on paper. They share one wait."""
     failed = folder / GROUND_FAILED
     if failed_lately(failed):
         logger.warning(_NONE, "a host failed less than an hour ago")
@@ -98,8 +98,7 @@ def _looked_up(
     store: GroundStore, plane: Plane, course: Course, make: MakeRide, look: Look
 ) -> tuple[Grid, Surface, Style, Tone]:
     """What the hosts say of the ground a ride's cameras see."""
-    box = _around(course.box)
-    rough = Grid.over(box, max(_ROUGH_CELL_M, _longer(box) / _ROUGH_CELLS))
+    rough = _roughly_around(course)
     heights = coarse_heights(store, plane, rough)
     tone = Tone.of(_along(rough, heights, course))
     style = style_for(tone, look)
@@ -150,6 +149,23 @@ def mapped_country(
     terrain = Terrain.painted(grid, surface, style, tone, streets)
     # The camera stands on the fine heights now, which can differ from the rough ones.
     return Country(make(style, terrain.height_at), terrain, " · ".join(credit))
+
+
+def on_plain_paper(course: Course, make: MakeRide, look: Look) -> Country:
+    """The look's own paper, flat and empty, for a ride whose ground nobody has. It asks nothing
+    and credits nobody."""
+    grid = _roughly_around(course)
+    flat = np.zeros((grid.rows, grid.columns), np.float32)
+    style = style_for(Tone(0.0, 0.0), look)
+    paper = np.empty((*flat.shape, 3), np.uint8)
+    paper[:] = look.paper
+    terrain = Terrain(grid, flat, paper, style)
+    return Country(make(style, terrain.height_at), terrain, "")
+
+
+def _roughly_around(course: Course) -> Grid:
+    box = _around(course.box)
+    return Grid.over(box, max(_ROUGH_CELL_M, _longer(box) / _ROUGH_CELLS))
 
 
 def _longer(box: Box) -> float:

@@ -2075,6 +2075,8 @@ export interface components {
             /** Seconds */
             seconds: number;
             selection: components["schemas"]["SelectionPath"] | null;
+            /** Shared With */
+            shared_with?: string[];
             /** Source Interval */
             source_interval: [
                 number,

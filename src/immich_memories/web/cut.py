@@ -104,6 +104,7 @@ def _shot(position: int, shot: Shot, evidence: _Evidence) -> CutShot:
         caption=evidence.captions.get(shot.asset_id, ""),
         motion=shot.motion,
         together=shot.together,
+        shared_with=list(shot.shared_with),
         recorded_seconds=_recorded(evidence.intervals.get(shot.asset_id), shot.seconds),
         source_interval=evidence.intervals.get(shot.asset_id) if shot.motion else None,
         selection=_selection(evidence.fates.trace, shot.asset_id),

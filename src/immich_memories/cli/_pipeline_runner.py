@@ -706,6 +706,7 @@ def run_pipeline_and_generate(
         subtitle=resolved_subtitle,
         title_source=title_source,
         music_path=resolved.music_path,
+        recorded_music=resolved.recorded_music,
         music_volume=music_volume,
         no_music=no_music,
         original_audio=original_audio,

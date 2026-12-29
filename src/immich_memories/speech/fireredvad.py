@@ -217,21 +217,22 @@ _MUSIC_HOLDS_SECONDS = 1.0
 _MUSIC_PAUSE_MS = 200
 
 
+def _music_stretches(probs: np.ndarray) -> list[SpeechRegion]:
+    """Where singing or music holds, heard more so than speech."""
+    music_or_singing = np.maximum(probs[:, 1], probs[:, 2])
+    heard = (music_or_singing >= _MUSIC_PROB_THRESHOLD) & (music_or_singing > probs[:, 0])
+    stretches = regions_from_probs(heard, _MUSIC_PROB_THRESHOLD, _MUSIC_PAUSE_MS)
+    return [each for each in stretches if each.end - each.start >= _MUSIC_HOLDS_SECONDS]
+
+
 def _music_fraction(probs: np.ndarray) -> float:
-    """The share of the clip where singing or music holds, heard more so than speech.
+    """The share of the clip with music in it.
 
     Only called on a `_probs()` result, which is never empty: `_probs()` returns
     `None` for zero frames before this is reached.
     """
-    music_or_singing = np.maximum(probs[:, 1], probs[:, 2])
-    heard = (music_or_singing >= _MUSIC_PROB_THRESHOLD) & (music_or_singing > probs[:, 0])
-    stretches = regions_from_probs(heard, _MUSIC_PROB_THRESHOLD, _MUSIC_PAUSE_MS)
-    held = [
-        round((stretch.end - stretch.start) / _FRAME_SHIFT_S)
-        for stretch in stretches
-        if stretch.end - stretch.start >= _MUSIC_HOLDS_SECONDS
-    ]
-    return sum(held) / len(heard)
+    held = [round((each.end - each.start) / _FRAME_SHIFT_S) for each in _music_stretches(probs)]
+    return sum(held) / len(probs)
 
 
 class FireRedSpeechDetector:
@@ -287,6 +288,11 @@ class FireRedSpeechDetector:
             return [], 0.0
         regions = regions_from_probs(probs[:, 0], self.threshold, self.min_silence_ms)
         return regions, _music_fraction(probs)
+
+    def music_stretches(self, audio: np.ndarray, sample_rate: int) -> list[SpeechRegion]:
+        """Where music or singing plays in it; nothing without the detector."""
+        probs = self._probs(audio, sample_rate)
+        return [] if probs is None else _music_stretches(probs)
 
     def _probs(self, audio: np.ndarray, sample_rate: int) -> np.ndarray | None:
         # The fbank frame options below are pinned to VAD_SAMPLE_RATE, so audio

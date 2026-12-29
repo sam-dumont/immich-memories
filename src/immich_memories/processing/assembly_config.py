@@ -21,6 +21,7 @@ from immich_memories.processing.song_cues import SongCues
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from immich_memories.generate_film_effects import DrawnEffects
     from immich_memories.processing.beat_cuts import DrawnUnits, StillLengths
     from immich_memories.processing.drawn_joins import DrawnJoin
     from immich_memories.processing.film_timeline import FilmTimeline, ShotTimes
@@ -213,6 +214,8 @@ class AssemblySettings:
     stood_in: dict[str, AssemblyClip] = field(default_factory=dict)
     # Recorded the same way: the shots that played because their drawn unit gave no frame.
     undrawn: dict[str, tuple[AssemblyClip, ...]] = field(default_factory=dict)
+    # What became of the film's dynamic plan, noted by the run that laid it out.
+    drawn_effects: DrawnEffects | None = field(default=None, repr=False)
     # If provided, these override the automatic transition decisions:
     # one `join_policy` kind ("cut", "fade", "long_fade", "dip") per boundary
     predecided_transitions: list[str] | None = None

@@ -20,10 +20,12 @@ from immich_memories.analysis.dynamic.step import DynamicStep, allowed, producti
 from immich_memories.analysis.dynamic.units import plan_from, plan_record
 from immich_memories.config import tiers
 from immich_memories.config.loader import Config
+from immich_memories.config.unsupported import every_warning_said_again
 from immich_memories.preflight import CheckStatus
 from immich_memories.preflight_effects import check_effects
 from immich_memories.processing import hardware
 from immich_memories.processing.hardware import HWAccelBackend, HWAccelCapabilities
+from tests.render_workers import with_worker
 from tests.test_dynamic_fit import cut_of, group
 from tests.test_dynamic_plan import Maker
 
@@ -143,16 +145,41 @@ def test_makers_know_the_machine(tmp_path, monkeypatch, found):
 
 
 def test_a_film_for_a_render_worker_plans_no_effects_and_says_so(tmp_path, caplog):
-    config = Config(render={"worker_base_url": "https://worker.example/render"})
+    config = Config()
+    with_worker(config)
 
-    with caplog.at_level(logging.WARNING):
+    with every_warning_said_again(), caplog.at_level(logging.WARNING):
+        assert production_step(config, _film(tmp_path)) is None
         assert production_step(config, _film(tmp_path)) is None
 
-    assert "render worker" in caplog.text
+    [said] = [row.message for row in caplog.records if "render worker" in row.message]
+    assert "Update the render worker" in said
+
+
+@pytest.mark.parametrize(("gpu", "machine"), [(True, Machine.GPU), (False, Machine.CPU)])
+def test_a_worker_that_draws_effects_is_the_machine_they_are_chosen_for(
+    tmp_path, monkeypatch, found, gpu, machine
+):
+    found(HWAccelBackend.APPLE if machine is Machine.CPU else HWAccelBackend.NONE)
+    monkeypatch.setattr(step, "_MAKERS", (lambda _film: Maker(HEAVY, LIGHT),))
+    config = Config()
+    with_worker(config, ["light", "heavy"], gpu=gpu)
+
+    made = production_step(config, _film(tmp_path))
+
+    assert rendering_machine(config) is machine
+    assert [unit.effect for unit in made.plan(cut_of()).units] == ["heavy" if gpu else "light"]
 
 
 _LLM = {"enabled": True, "model": "a-model"}
 _WORKER = {"worker_base_url": "https://worker.example/render"}
+
+
+def _known_worker(settings):
+    config = Config(**settings)
+    if config.render.enabled:
+        with_worker(config)
+    return config
 
 
 @pytest.mark.parametrize("inference_answers", [True, False])
@@ -185,7 +212,9 @@ def test_the_tier_decides_when_chosen_and_else_the_machine_that_renders(
     assert allowance(config) is machine
     # Leaving the heavy ones out goes for every tier; asking for them adds none on basic.
     assert allowance(Config(tier=tier, llm=_LLM, effects={"heavy": False})) is Machine.CPU
-    assert allowance(Config(tier=tier, llm=_LLM, render=_WORKER)) is Machine.WORKER
+    elsewhere = Config(tier=tier, llm=_LLM)
+    with_worker(elsewhere)
+    assert allowance(elsewhere) is Machine.WORKER
 
 
 @pytest.mark.parametrize("tier", ["basic", "gpu", "auto"])
@@ -217,7 +246,7 @@ def test_a_saved_film_keeps_its_effects_when_the_tier_changes_but_not_when_they_
 def test_preflight_says_which_effects_a_film_may_use(found, settings, chip, status, says):
     found(chip)
 
-    row = check_effects(Config(**settings))
+    row = check_effects(_known_worker(settings))
 
     assert row.status is status
     assert says in row.message

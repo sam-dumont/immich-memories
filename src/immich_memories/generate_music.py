@@ -7,6 +7,7 @@ music resolution, and audio mixing into assembled videos.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import subprocess
@@ -348,6 +349,7 @@ def _resolve_bundled_music(
         film_seconds=None
         if from_your_folder or video_duration is None
         else _music_seconds(video_duration),
+        seed=_seed_of(assembly_clips),
     )
     if track is None:
         return MusicSelection(None, _music_outcome(warning, f"music_none_{folder}"))
@@ -356,6 +358,14 @@ def _resolve_bundled_music(
         looped = _covering(track, video_duration, run_output_dir)
     mastered = _master(looped.path if looped else track, run_output_dir)
     return MusicSelection(mastered, _music_outcome(warning, f"music_used_{folder}"), looped=looped)
+
+
+def _seed_of(clips: list[AssemblyClip]) -> int | None:
+    """The same number for the same shots, so a film made again plays the same track."""
+    shots = [clip.asset_id for clip in clips if clip.asset_id]
+    if not shots:
+        return None
+    return int.from_bytes(hashlib.sha256("\n".join(shots).encode()).digest()[:6])
 
 
 def _music_outcome(warning: str | None, outcome: str) -> str | None:
@@ -737,6 +747,19 @@ def music_staging_path(video_path: Path, encoding_plan: EncodingPlan) -> Path:
     return video_path.with_suffix(f".with_music.{encoding_plan.container}")
 
 
+def replace_sound(video_path: Path, sound: Path, encoding_plan: EncodingPlan) -> OutputProbe:
+    """Give a film this sound instead of its own, and publish it only when it matches the plan."""
+    from immich_memories.audio.film_sound_encode import put_sound_on_film
+    from immich_memories.audio.mixer import get_video_duration
+    from immich_memories.processing.ffmpeg_runner import audio_file_source
+
+    with staged_music_output(video_path, encoding_plan) as staged_path:
+        seconds = get_video_duration(video_path)
+        put_sound_on_film(video_path, audio_file_source(sound), staged_path, seconds)
+        carry_capture_instant(video_path, staged_path)
+        return publish_music_mix(video_path, encoding_plan)
+
+
 def mute_original_audio(video_path: Path, encoding_plan: EncodingPlan) -> OutputProbe:
     """Replace every source recording with silence before music is mixed or a film published."""
     duration = check_output(video_path, encoding_plan).duration_seconds
@@ -780,6 +803,23 @@ def mute_original_audio(video_path: Path, encoding_plan: EncodingPlan) -> Output
         return publish_music_mix(video_path, encoding_plan)
 
 
+def level_film_sound(video_path: Path, encoding_plan: EncodingPlan) -> None:
+    """Make a film without music as loud as the ones that have it.
+
+    A film whose sound can't be finished here keeps the sound it was drawn with.
+    """
+    from immich_memories.audio.film_sound_encode import put_sound_on_film
+    from immich_memories.audio.mixer import get_video_duration
+
+    try:
+        with staged_music_output(video_path, encoding_plan) as staged_path:
+            put_sound_on_film(video_path, "[0:a]anull", staged_path, get_video_duration(video_path))
+            carry_capture_instant(video_path, staged_path)
+            publish_music_mix(video_path, encoding_plan)
+    except (OSError, ValueError, subprocess.SubprocessError) as failed:
+        logger.warning("The film's loudness was left as it is (%s)", type(failed).__name__)
+
+
 def apply_music_file(
     video_path: Path,
     music_path: Path,
@@ -800,9 +840,7 @@ def apply_music_file(
     from immich_memories.audio.mixer_helpers import mix_audio_with_4stem_ducking
 
     mix_config = MixConfig(
-        ducking=DuckingConfig(
-            music_volume_db=-20 + (volume * 20),
-        ),
+        ducking=DuckingConfig(music_volume_db=-20 + (volume * 20), usual_volume_db=0.0),
         mute_windows=mute_windows,
         ending_seconds=ending_seconds,
         music_beats=beats,

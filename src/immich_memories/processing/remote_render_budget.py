@@ -8,6 +8,9 @@ with the cut.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 # A 4-CPU worker with an entry-level NVIDIA card animates a photo in 20 to 25 seconds,
 # prepares a video source in about 6, and encodes 2.5 to 4 seconds per second of film. These
 # allowances are two to three times that, so a slower or busier worker still finishes; a
@@ -20,6 +23,18 @@ CEILING_SECONDS = 12 * 3600.0
 # minutes is a stuck render, not a slow one. One FFmpeg run is held to the same silence
 # (`ffmpeg_runner`), whatever its length, size, rate or the machine's speed.
 STALL_SECONDS = 20 * 60.0
+
+
+# Drawing one effect counts as this many clips: a map or a wall draws every frame of its own.
+_CLIPS_PER_UNIT = 5
+
+
+def pieces_of(clips: int, effects: Mapping[str, Any] | None) -> int:
+    """How many clips' worth of work a render request holds, its effects included."""
+    if effects is None:
+        return clips
+    units = (effects.get("plan") or {}).get("units") or ()
+    return clips + len(effects.get("pictures") or ()) + _CLIPS_PER_UNIT * len(units)
 
 
 def render_budget_seconds(clip_count: int, content_seconds: float, *, floor: float) -> float:

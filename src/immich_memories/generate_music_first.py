@@ -15,7 +15,7 @@ its cuts where selection put them. So does a film whose music has no clear beat.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -26,6 +26,8 @@ if TYPE_CHECKING:
 
     from immich_memories.generate import GenerationParams
     from immich_memories.generate_music import MusicSelection
+    from immich_memories.generate_recorded_music import RecordedMusic
+    from immich_memories.processing.film_timeline import ShotTimes
 
 logger = logging.getLogger(__name__)
 
@@ -37,12 +39,18 @@ MUSIC_WORK_DIR = ".music-first"
 
 @dataclass(frozen=True)
 class FilmMusic:
-    """The track a film will be mixed with, and the beats its cuts are moved onto."""
+    """The track a film will be mixed with, and the beats its cuts are moved onto.
+
+    A film that plays on its own ``recorded`` music has no track yet: that is cut to the
+    ``shot_times`` of the drawn film.
+    """
 
     selection: MusicSelection
     beats: tuple[float, ...] = ()
     period: float = 0.0
     cues: SongCues = SongCues()
+    recorded: RecordedMusic | None = None
+    shot_times: ShotTimes = field(default_factory=dict)
 
 
 def planned_film(params: GenerationParams, directory: Path):
@@ -77,6 +85,8 @@ def make_film_music(
         return None
     work_dir = run_output_dir / MUSIC_WORK_DIR
     work_dir.mkdir(parents=True, exist_ok=True)
+    if params.music_path is None and (own := _recorded(params, clips, layout, work_dir)):
+        return own
     selection = resolve_music(
         config=params.config,
         music_path=params.music_path,
@@ -110,3 +120,24 @@ def make_film_music(
         if peak is not None:
             cues = replace(cues, peak=peak, moment=moment)
     return FilmMusic(selection, beats, period, cues)
+
+
+def _recorded(params: GenerationParams, clips, layout, work_dir: Path) -> FilmMusic | None:
+    """The music recorded in the film's videos, where it was asked for and there is enough of it."""
+    from immich_memories.generate_music import MusicSelection
+    from immich_memories.generate_recorded_music import recorded_beats, recorded_music
+
+    if layout is None:
+        return None
+    held = {clip.asset_id: clip.duration for clip in clips}
+    planned = {name: (at, held[name]) for name, at in layout.joins.items() if name in held}
+    try:
+        recorded = recorded_music(params, planned, layout.seconds, work_dir)
+        if recorded is None:
+            return None
+        beats, period = recorded_beats(recorded, planned, layout.seconds)
+    except Exception:  # WHY: recordings that can't be read cost the film its own sound, not a song
+        logger.warning("The recordings of this film could not be used: it gets a song")
+        logger.debug("Recorded music failed", exc_info=True)
+        return None
+    return FilmMusic(MusicSelection(None), beats, period, recorded=recorded)

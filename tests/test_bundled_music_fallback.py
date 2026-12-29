@@ -12,6 +12,7 @@ import pytest
 
 from immich_memories.audio.bundled_music import bundled_track_for_mood
 from immich_memories.config.loader import Config
+from immich_memories.processing.assembly_config import AssemblyClip
 
 
 @pytest.fixture
@@ -278,3 +279,42 @@ def test_the_default_source_keeps_todays_precedence(library, monkeypatch):
     )
 
     assert asked == [True]
+
+
+def _resolved(clips, library, tmp_path, monkeypatch) -> Path:
+    from immich_memories.generate_music import resolve_music
+
+    config = Config()
+    config.ace_step.enabled = False
+    config.musicgen.enabled = False
+    # WHY: mastering is FFmpeg work on files that hold no sound here; the pick is what is checked.
+    monkeypatch.setattr("immich_memories.generate_music._master", lambda track, _directory: track)
+    return resolve_music(
+        config=config,
+        music_path=None,
+        no_music=False,
+        assembly_clips=clips,
+        run_output_dir=tmp_path,
+        memory_type="year_in_review",
+        bundled_library=library,
+        transition_overlap=0.0,
+    ).path
+
+
+def test_the_same_film_gets_the_same_track_and_other_films_get_others(tmp_path, monkeypatch):
+    library = tmp_path / "library"
+    (library / "calm").mkdir(parents=True)
+    for n in range(12):
+        (library / "calm" / f"{n:02}.opus").write_bytes(b"")
+
+    def film(number: int):
+        return [
+            AssemblyClip(tmp_path / "x.mp4", 4.0, asset_id=f"film-{number}-{shot}", is_photo=True)
+            for shot in range(5)
+        ]
+
+    again = {_resolved(film(1), library, tmp_path, monkeypatch) for _ in range(10)}
+    others = {_resolved(film(n), library, tmp_path, monkeypatch) for n in range(10)}
+
+    assert len(again) == 1
+    assert len(others) > 3

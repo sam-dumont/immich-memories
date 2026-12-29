@@ -400,6 +400,21 @@ def test_a_place_outside_the_picture_has_no_name():
     assert [pin.name for pin in one._pins] == ["Halfway"]
 
 
+def test_a_place_the_edge_cuts_off_has_no_name():
+    """Its name would stand alone at the edge, right over the figures."""
+    cut_off = 0
+    for metres_off in range(4500, 5601, 50):
+        place = _beside("Next door", 0.5 * TOTAL, metres_off)
+        one = painter(said=Said(places=(place,)), starts=0.0, ends=1.0)
+        (x, y), room = one._standing(one._lens(one._at_rest()), [place])[0], 15 * one._unit
+        wide, high = one.size
+        if not (room < x < wide - room and room < y < high - room):
+            cut_off += -room < x < wide + room and -room < y < high + room
+            assert not one._pins, metres_off
+    assert cut_off
+    assert painter(said=Said(places=(on_way("Halfway", 0.5 * TOTAL),)), starts=0.0, ends=1.0)._pins
+
+
 @pytest.mark.parametrize("size", [(640, 360), (360, 640)])
 @pytest.mark.parametrize("tilted", [True, False])
 def test_no_name_lies_on_the_way_while_the_map_still_moves(size, tilted):

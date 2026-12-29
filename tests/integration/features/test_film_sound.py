@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from immich_memories.audio.generators.flash_service import FlashService, Take
+from immich_memories.audio.recorded_mix import heard_from
 from immich_memories.audio.song_loop import decode_stereo, write_wav
 from immich_memories.speech.fireredvad import FireRedSpeechDetector
 from tests.e2e import fake_immich as fake_immich_module
@@ -23,9 +24,7 @@ from tests.features.cli_harness import OutboundTrap, UserHome, basic_config, fil
 from tests.flash_service_fakes import StubWorker, serving
 from tests.integration.features import real_editor
 from tests.integration.features.cuts import story_of
-from tests.integration.features.film_probe import (
-    loudness,
-)
+from tests.integration.features.film_probe import film_loudness, loudness
 from tests.integration.features.immich_server import LibraryServer
 from tests.integration.features.library import (
     QUIET_DAY,
@@ -186,6 +185,7 @@ def test_music_volume_sets_how_loud_your_track_plays(
     assert loud_level - quiet_level > 6, (loud_level, quiet_level)
 
 
+@pytest.mark.feature("audio.film-loudness")
 @pytest.mark.feature("audio.original-audio-off")
 def test_no_original_audio_and_no_music_make_a_silent_film(
     library_home: UserHome, hum_with_track: RenderedRun, tmp_path
@@ -205,6 +205,19 @@ def test_no_original_audio_and_no_music_make_a_silent_film(
     assert film_facts(silent.film).duration == pytest.approx(
         film_facts(hum_with_track.film).duration, abs=0.1
     )
+
+
+@pytest.mark.feature("audio.film-loudness")
+def test_a_film_without_music_is_as_loud_as_one_with_a_song(
+    library_home: UserHome, hum_with_track: RenderedRun, tmp_path
+):
+    alone = render_into(library_home, tmp_path, *one_day(HUM_DAY, "--no-music"))
+
+    assert film_facts(alone.film).duration == pytest.approx(
+        film_facts(hum_with_track.film).duration, abs=0.1
+    )
+    assert film_loudness(alone.film) == pytest.approx(-14, abs=0.6)
+    assert film_loudness(hum_with_track.film) == pytest.approx(-14, abs=0.6)
 
 
 @pytest.mark.feature("music.bundled-default")
@@ -264,15 +277,20 @@ def test_a_score_outside_the_genres_tempo_still_gives_the_film_its_shaped_song(
     assert mean > -45, mean
 
 
-def _sung(clip: Path, target: Path) -> Path:
-    """The clip's own picture with singing for its sound, and nothing sung at the track's pitch."""
+def _sung(clip: Path, target: Path, times: int = 1) -> Path:
+    """The clip's own picture, played ``times`` over, with singing for its sound.
+
+    Nothing is sung at the track's pitch. It has a keyframe every second, like a phone's recording:
+    the app samples those, and with only the copies' first frames the clip would read as frozen.
+    """
     audio = np.load(SPEECH_FIXTURES / SUNG).astype(np.float32) / 32768.0
     subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
         [
-            *("ffmpeg", "-v", "error", "-y", "-i", str(clip)),
+            *("ffmpeg", "-v", "error", "-y", "-stream_loop", str(times - 1), "-i", str(clip)),
             *("-f", "f32le", "-ar", "16000", "-ac", "1", "-i", "pipe:0"),
             *("-af", f"bandreject=f={TRACK_HZ}:width_type=h:w=400"),
-            *("-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-shortest"),
+            *("-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-shortest"),
+            *("-c:v", "libx264", "-preset", "ultrafast", "-g", "25"),
             str(target),
         ],
         input=np.tile(audio, 40).tobytes(),
@@ -329,3 +347,47 @@ def test_the_track_steps_aside_for_a_concert_and_plays_on_over_an_edited_export(
     else:
         assert over_clip < over_title - 10, (over_clip, over_title)
         assert singing > -45, singing
+
+
+@pytest.mark.feature("music.recordings")
+@pytest.mark.fake_immich_only("the clip's file is changed for the test")
+@pytest.mark.parametrize("times", [4, 1], ids=["enough", "too-little"])
+def test_a_film_can_play_on_the_music_recorded_in_its_video(
+    times: int, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap, tmp_path: Path
+):
+    """The title plays the recording too, or a song where five seconds of it can't carry the film.
+
+    Either way each second of the clip is heard under its own picture.
+    """
+    if not FireRedSpeechDetector().available:
+        pytest.skip("onnxruntime or kaldi-native-fbank not installed (the editorial extra)")
+    clip = next(p for p in CARRIERS if p.day == HUM_DAY)
+    home = real_editor.home_on(tmp_path / "home", fake_immich, outbound_trap.env())
+    sung = _sung(fake_immich.original(clip.asset_id), tmp_path / "sung.mp4", times)
+
+    with fake_immich.serving({clip.asset_id: sung}):
+        day = ("--start", HUM_DAY, "--end", HUM_DAY, "--no-photos", "--quiet")
+        plain = real_editor.generate(home, *day, "--no-music")
+        run = real_editor.generate(home, *day, "--music", "recordings")
+
+    _plays_in_step(sung, plain, run, all_through=times > 1)
+
+
+def _plays_in_step(
+    sung: Path, plain: real_editor.EditedFilm, run: real_editor.EditedFilm, *, all_through: bool
+) -> None:
+    """The clip is heard under its own picture; the title has music, the clip's own or a song."""
+    (shot,) = run.shots
+    held = shot.seconds - 1.0
+    in_step = heard_from(sung, plain.film, shot.started, held)
+    under_clip = heard_from(sung, run.film, shot.started, held)
+    assert in_step is not None and under_clip is not None, (in_step, under_clip)
+    # The fixture sings the same few seconds over and over.
+    again = np.load(SPEECH_FIXTURES / SUNG).size / 16000
+    apart = (under_clip - in_step) % again
+    assert min(apart, again - apart) < 0.05, (in_step, under_clip)
+    # The shot starts somewhere in the second from `shot.at` on: before that, only the title.
+    (title, _), (silent, _) = (loudness(made.film, 0.3, shot.at) for made in (run, plain))
+    assert title > silent + 20
+    assert film_loudness(run.film) == pytest.approx(-14, abs=0.6)
+    assert (heard_from(sung, run.film, 0.0, shot.at + 0.3) is not None) == all_through

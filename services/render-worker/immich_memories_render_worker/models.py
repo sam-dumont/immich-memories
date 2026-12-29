@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from immich_memories.api.compatibility import ApiVersionPolicy
+from immich_memories.config.models.effects import EffectsConfig
 from immich_memories.config.models.network import NetworkConfig
 from immich_memories.config.models.render import TitleScreenConfig
 from immich_memories.config.models.resources import PRIMARY_ACCOUNT, is_account_name
@@ -96,7 +97,8 @@ class Clip(Contract):
 class SongCues(Contract):
     bars: list[float] = Field(default_factory=list, max_length=20_000)
     peak: float | None = Field(default=None, ge=0)
-    moment: UUID | None = None
+    # A clip of the cut, or an effect that has none of them: a map, or a wall of other pictures.
+    moment: str | None = Field(default=None, max_length=100)
 
 
 class RenderPlan(Contract):
@@ -148,6 +150,8 @@ class MemorySettings(Contract):
 
     memory_type: str | None = Field(default=None, max_length=64)
     target_duration_seconds: float = Field(gt=0, le=3600)
+    # The route maps' own time on top of it.
+    map_seconds: float = Field(default=0.0, ge=0, le=3600)
     date_start: date | None = None
     date_end: date | None = None
     person_name: str | None = Field(default=None, max_length=300)
@@ -207,7 +211,7 @@ class OutputSettings(Contract):
 
 
 class RenderOptions(Contract):
-    scale_mode: Literal["fit", "blur", "crop", "auto"] = "blur"
+    scale_mode: Literal["fit", "blur", "crop", "auto", "faces"] = "blur"
     add_date_overlay: bool = False
     add_place_overlay: bool = False
     privacy_mode: bool = False
@@ -246,6 +250,30 @@ class PlaceTexts(Contract):
     trip_stops: list[TripStopText] | None = Field(default=None, max_length=500)
 
 
+class EffectsSettings(EffectsConfig, Contract):
+    """The app's own switches: a saved film leaves out what was switched off since."""
+
+
+class FilmEffectsPart(Contract):
+    """What only the app knows of the film's effects. None of it goes in a repr or a log."""
+
+    settings: EffectsSettings
+    # The app's sealed plan (`analysis.dynamic.units.plan_record`); None for a film without one
+    # whose photos still fill the screen around their faces.
+    plan: dict | None = Field(default=None, repr=False)
+    # The playing Live Photos that may stand still in a group.
+    standing: list[UUID] = Field(default_factory=list, max_length=500)
+    # The extra pictures the app let through. Any other one is not shown.
+    pictures: list[UUID] = Field(default_factory=list, max_length=10_000)
+    # What the app saw on each photo besides the faces Immich has; None where it couldn't look.
+    heads: dict[UUID, dict | None] = Field(default_factory=dict, max_length=500, repr=False)
+    captions: dict[str, Annotated[str | None, Field(max_length=300)]] = Field(
+        default_factory=dict, max_length=1000, repr=False
+    )
+    # The ways its maps draw: real positions, of the days shown and no other.
+    routes: dict | None = Field(default=None, repr=False)
+
+
 class RenderRequest(Contract):
     version: Literal[1] = 1
     render_attempt: UUID | None = None
@@ -264,6 +292,8 @@ class RenderRequest(Contract):
     certified_content_intervals: dict[UUID, tuple[float, float]]
     output: OutputSettings = Field(default_factory=OutputSettings)
     options: RenderOptions = Field(default_factory=RenderOptions)
+    # Absent from an app that has none to send, or predates them: a film without effects.
+    effects: FilmEffectsPart | None = Field(default=None, repr=False)
 
     @model_validator(mode="after")
     def known_accounts(self):
@@ -305,3 +335,5 @@ class JobStatus(Contract):
     shot_times: dict[str, tuple[float, float]] | None = None
     # Shots that play with less than was chosen, because Immich did not come back in time.
     shots_lessened: int = 0
+    # What became of the film's effects, for the app to lay the film out again.
+    effects: dict | None = None

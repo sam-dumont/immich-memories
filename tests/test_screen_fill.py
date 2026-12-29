@@ -8,8 +8,11 @@ import pytest
 
 from immich_memories.analysis.facts.framing_target import PictureFaces
 from immich_memories.analysis.facts.subject_framing import FaceBox
+from immich_memories.photos.ken_burns_moves import FilmSubject
+from immich_memories.photos.photo_looks import prepared_size, still_framing
 from immich_memories.processing.output_canvas import resolve_output_canvas
 from immich_memories.processing.screen_fill import (
+    FILLED,
     NEAR_EQUAL,
     FilmLook,
     ScreenShot,
@@ -135,3 +138,22 @@ def test_the_resolved_canvas_weighs_the_shots_and_leaves_an_explicit_one_alone()
     assert resolve_output_canvas(orientation="auto", **asked).orientation == "landscape"
     assert resolve_output_canvas(orientation="portrait", **asked).orientation == "portrait"
     assert resolve_output_canvas(orientation="square", **asked).orientation == "square"
+
+
+def test_a_crown_the_crop_keeps_does_not_turn_the_film():
+    """The picture shows more for a whole head, and the film's shape is voted as if it didn't."""
+    faces = _faces((0.62, 0.17, 0.86, 0.35), (0.08, 0.62, 0.30, 0.79))
+    photo, canvas = _photo((3024, 4032), faces=faces), (1920, 1080)
+    size = prepared_size((3024, 4032), FILLED, canvas, has_faces=True)
+
+    def kept(crowns: bool) -> float:
+        framing = still_framing(
+            "", faces, FilmSubject.OTHER, size, canvas, FILLED, fps=30, duration=1, crowns=crowns
+        )
+        assert framing.window is not None
+        return framing.window.height
+
+    voted = 1 - screen_use(photo, canvas, FilmLook(FILLED)).cut
+
+    assert voted == pytest.approx(kept(crowns=False))
+    assert kept(crowns=True) > voted + 0.02

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -50,7 +50,9 @@ class _SeenAsset(Asset):
 class FilmHeads:
     """One film's finder, opened the first time a photo needs it and shared by every redraw."""
 
-    def __init__(self) -> None:
+    def __init__(self, told: Mapping[str, Seen | None] | None = None) -> None:
+        # What the app saw on these photos, for a render worker: it needs no finder for them.
+        self._told = told or {}
         self._finder: HeadFinder | None = None
         self._opened = False
         self._warned = False
@@ -58,7 +60,7 @@ class FilmHeads:
 
     def __deepcopy__(self, _memo: dict[int, object]) -> FilmHeads:
         # WHY: this is working state inside the render's settings, and a lock can't be copied.
-        return FilmHeads()
+        return FilmHeads(self._told)
 
     def on(
         self, asset: Asset, params: GenerationParams, *, frame: Path | None = None
@@ -85,7 +87,15 @@ class FilmHeads:
         seen = _SeenAsset.model_construct(**known, surroundings=found.surroundings)
         return _outlined(seen, found.outline)
 
+    def seen_on(self, asset: Asset, params: GenerationParams) -> Seen | None:
+        """What a photo shows besides the faces Immich has, to tell somebody else."""
+        if not face_shares(asset) and (faces := read_face_boxes(asset, params.client)):
+            asset = asset.model_copy(update={"faces": faces})
+        return self._found(asset, params, None)
+
     def _found(self, asset: Asset, params: GenerationParams, frame: Path | None) -> Seen | None:
+        if frame is None and asset.id in self._told:
+            return self._told[asset.id]
         try:
             finder = self._open(params)
             if finder is None:

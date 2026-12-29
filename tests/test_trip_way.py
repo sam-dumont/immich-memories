@@ -5,7 +5,6 @@ from datetime import UTC, date, datetime, timedelta
 import numpy as np
 import pytest
 
-from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
 from immich_memories.tracks.measuring import Source
 from immich_memories.tracks.routes import FilmRoutes, Role, RouteDay, RoutePiece, TrackPart
@@ -89,8 +88,8 @@ def test_only_a_journey_is_the_trip(role: Role, journey: bool) -> None:
     assert _trip(_recorded(_NINE, 2, 4.0, 4.2), role=role).is_the_trip is journey
 
 
-def test_a_cut_without_recordings_has_no_way(tmp_path) -> None:
-    assert trip_way(tmp_path, TrackLibrary(tmp_path / "tracks")) is None
+def test_a_cut_without_recordings_has_no_way() -> None:
+    assert trip_way(FilmRoutes()) is None
 
 
 def test_no_place_is_printed() -> None:

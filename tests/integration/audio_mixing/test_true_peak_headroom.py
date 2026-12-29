@@ -17,10 +17,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from immich_memories.audio.film_sound_encode import final_mix_safety_filter
 from immich_memories.audio.mixer import (
     DuckingConfig,
     MixConfig,
-    final_mix_safety_filter,
     mix_audio_with_ducking,
 )
 from immich_memories.audio.mixer_helpers import (
@@ -139,7 +139,7 @@ def test_4stem_mix_decodes_under_the_true_peak_ceiling(tmp_path: Path) -> None:
         *stems,
         tmp_path / "mixed.mp4",
         config=MixConfig(
-            ducking=DuckingConfig(music_volume_db=0.0),
+            ducking=DuckingConfig(music_volume_db=0.0, usual_volume_db=0.0),
             normalize_audio=False,
             fade_in_seconds=0,
             fade_out_seconds=0,
@@ -165,7 +165,7 @@ def test_basic_ducking_mix_decodes_under_the_true_peak_ceiling(tmp_path: Path) -
         music,
         tmp_path / "mixed.mp4",
         config=MixConfig(
-            ducking=DuckingConfig(music_volume_db=0.0, threshold=0.9),
+            ducking=DuckingConfig(music_volume_db=0.0, usual_volume_db=0.0, threshold=0.9),
             normalize_audio=False,
             fade_in_seconds=0,
             fade_out_seconds=0,
@@ -193,7 +193,7 @@ def test_3stem_ducking_mix_decodes_under_the_true_peak_ceiling(tmp_path: Path) -
         accompaniment,
         tmp_path / "mixed.mp4",
         config=MixConfig(
-            ducking=DuckingConfig(music_volume_db=0.0, threshold=0.9),
+            ducking=DuckingConfig(music_volume_db=0.0, usual_volume_db=0.0, threshold=0.9),
             normalize_audio=False,
             fade_in_seconds=0,
             fade_out_seconds=0,

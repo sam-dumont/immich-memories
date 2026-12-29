@@ -157,11 +157,12 @@ class FilmRoutes:
     def save(self, folder: Path) -> None:
         """Keep the days, the files and the minutes used beside a cut. Of positions only those of
         the towns and villages on the way are written."""
-        saved = {"version": 1, "role": self.role, "days": [_day_to_json(day) for day in self.days]}
+        saved = {"version": 1, "role": self.role, "days": [day_record(day) for day in self.days]}
         write_secret_file(folder / ROUTES_FILE, json.dumps(saved))
 
 
-def _day_to_json(day: RouteDay) -> dict[str, Any]:
+def day_record(day: RouteDay) -> dict[str, Any]:
+    """A day as JSON values: its pieces by the files and minutes they use, no position on them."""
     saved = asdict(replace(day, pieces=()))
     pieces = [asdict(piece.part) for piece in day.pieces]
     days = [each.isoformat() for each in day.days]

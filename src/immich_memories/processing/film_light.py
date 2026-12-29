@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["as_film", "as_video", "darker"]
+__all__ = ["as_film", "as_video", "darker", "nits_of"]
 
 _M1, _M2 = 2610 / 16384, 2523 / 32
 _C1, _C2, _C3 = 3424 / 4096, 2413 / 128, 2392 / 128
@@ -38,16 +38,19 @@ def as_video(code: np.ndarray, transfer: str | None) -> np.ndarray:
     A colour lighter than that gets as light as ordinary video can show it, and stays itself: cut
     off channel by channel, sand in the sun turns green.
     """
-    if transfer == "pq":
-        nits = _pq_light(code) * _PQ_NITS
-    elif transfer == "hlg":
-        code = np.clip(code, 0, 1)
-        scene = np.where(code <= 0.5, code**2 / 3, (np.exp((code - _C) / _A) + _B) / 12)
-        nits = scene**_HLG_GAMMA * _HLG_NITS
-    else:
+    if transfer not in ("pq", "hlg"):
         return code
-    video = (nits / _WHITE_NITS) ** (1 / _SCREEN)
+    video = (nits_of(code, transfer) / _WHITE_NITS) ** (1 / _SCREEN)
     return video / np.maximum(1, video.max(axis=-1, keepdims=True))
+
+
+def nits_of(code: np.ndarray, transfer: str) -> np.ndarray:
+    """The light a screen gives an HDR film's values, each colour by itself."""
+    if transfer == "pq":
+        return _pq_light(code) * _PQ_NITS
+    code = np.clip(code, 0, 1)
+    scene = np.where(code <= 0.5, code**2 / 3, (np.exp((code - _C) / _A) + _B) / 12)
+    return scene**_HLG_GAMMA * _HLG_NITS
 
 
 def as_film(video: np.ndarray, transfer: str | None) -> np.ndarray:

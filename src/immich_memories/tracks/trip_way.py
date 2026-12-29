@@ -5,14 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
-from pathlib import Path
 
 from immich_memories.route_map.totals import told_of_a_trip, trip_totals
 from immich_memories.titles.map_way import MapWay, Place, Told
-from immich_memories.tracks.library import TrackLibrary, track_library
 from immich_memories.tracks.line import Line, metres_between
 from immich_memories.tracks.routes import FilmRoutes, Role, Source
-from immich_memories.tracks.saved_routes import load_film_routes
 
 
 @dataclass(frozen=True)
@@ -65,9 +62,8 @@ class TripWay:
         return _way(lines) if unrecorded < _metres(came_from, destination) / 2 else None
 
 
-def trip_way(folder: Path, library: TrackLibrary | None = None) -> TripWay | None:
-    """The way saved beside a cut, read again from the owner's files; None without one."""
-    routes = load_film_routes(folder, library or track_library())
+def trip_way(routes: FilmRoutes) -> TripWay | None:
+    """The way of a film with these routes; None without any."""
     return TripWay(routes) if routes.days else None
 
 

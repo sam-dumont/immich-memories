@@ -31,7 +31,7 @@ from immich_memories.photos.photo_pipeline import download_photo, source_photo_p
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
 
-__all__ = ["PictureFile", "picture_files"]
+__all__ = ["PictureFile", "picture_files", "pictures_let_through"]
 
 logger = logging.getLogger(__name__)
 
@@ -59,11 +59,7 @@ def picture_files(
     files: dict[str, PictureFile] = {}
     lost: Counter[str] = Counter()
     try:
-        vetted = _vetted(params)
-        store = opened_store(params.config)
-        if store is None:
-            raise _NotAvailable("no store is open")
-        ruled_out = never_auto_ids(load_flags(store, wanted))
+        refused = _refused(params, wanted)
         folder = directory / "photos"
         folder.mkdir(parents=True, exist_ok=True)
     except Exception:  # WHY: what can't be checked isn't shown, and the film goes on without
@@ -72,7 +68,7 @@ def picture_files(
         wanted = []
     for asset_id in wanted:
         try:
-            files[asset_id] = _file(params, asset_id, vetted, ruled_out, folder)
+            files[asset_id] = _file(params, asset_id, refused.get(asset_id), folder)
         except _NotAvailable as why:
             lost[str(why)] += 1
         except Exception:  # WHY: one picture costs its place in a group, never the film
@@ -87,6 +83,33 @@ def picture_files(
     return files
 
 
+def pictures_let_through(params: GenerationParams, asset_ids: Iterable[str]) -> frozenset[str]:
+    """Which of these pictures the film may show, for whoever draws it; none that can't be
+    checked. Whether Immich still has them is asked when they are drawn."""
+    wanted = tuple(asset_ids)
+    try:
+        return frozenset(wanted) - _refused(params, wanted).keys()
+    except Exception:  # WHY: what can't be checked isn't shown, and the film goes on without
+        logger.debug("The extra pictures could not be checked", exc_info=True)
+        return frozenset()
+
+
+def _refused(params: GenerationParams, wanted: Collection[str]) -> dict[str, str]:
+    """Which of these pictures the film may not show, and why."""
+    if params.film_effects is not None:
+        sent = params.film_effects.pictures
+        return dict.fromkeys(set(wanted) - sent, "the app didn't let them through")
+    # A run may show what a wall may not repeat: the plan held each unit to its own rule.
+    vetted = _vetted(params)
+    never = "the film's checks never let them through"
+    refused = {key: never for key in wanted if vetted.picture(key) is None}
+    store = opened_store(params.config)
+    if store is None:
+        raise _NotAvailable("no store is open")
+    ruled_out = never_auto_ids(load_flags(store, wanted))
+    return dict.fromkeys(ruled_out, "you asked never to use them") | refused
+
+
 def _vetted(params: GenerationParams) -> GroupMaterial:
     """What the film's own search let through; nothing for a cut that kept none."""
     if params.editorial_attempt_dir is None:
@@ -99,15 +122,11 @@ def _vetted(params: GenerationParams) -> GroupMaterial:
 def _file(
     params: GenerationParams,
     asset_id: str,
-    vetted: GroupMaterial,
-    ruled_out: Collection[str],
+    refused: str | None,
     folder: Path,
 ) -> PictureFile:
-    # A run may show what a wall may not repeat: the plan held each unit to its own rule.
-    if vetted.picture(asset_id) is None:
-        raise _NotAvailable("the film's checks never let them through")
-    if asset_id in ruled_out:
-        raise _NotAvailable("you asked never to use them")
+    if refused is not None:
+        raise _NotAvailable(refused)
     if params.client is None:
         raise _NotAvailable("there is no connection to Immich")
     try:

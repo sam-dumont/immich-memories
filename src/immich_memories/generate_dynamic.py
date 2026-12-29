@@ -6,8 +6,11 @@ really reached assembly: merged shared screens, lost sources and the owner's edi
 What doesn't fit any more is left out alone.
 
 The music is made before the film is drawn, for the film the plan makes (`planned_units`).
-With no plan, one that can't be trusted, or a render worker, which doesn't know plans yet, the
-film is its plain shots, and so is the one the music is made for.
+With no plan, one that can't be trusted, or a render worker that draws no effects, the film is
+its plain shots, and so is the one the music is made for.
+
+A render worker draws the same plan with this same code and says what became of it
+(`DrawnEffects`); the app lays that out again to know which film to expect (`cut_as_drawn`).
 """
 
 from __future__ import annotations
@@ -30,15 +33,13 @@ from immich_memories.analysis.dynamic.cut import (
 from immich_memories.analysis.dynamic.fit import FittedFilm, OnScreen, Refused, fit_units
 from immich_memories.analysis.dynamic.passages import in_place
 from immich_memories.analysis.dynamic.rules import wall_clock, whole_need
-from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.step import allowed
 from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
-from immich_memories.analysis.structure.group_material import plays_without_speech
-from immich_memories.audio.film_mood import read_plan
 from immich_memories.generate_canvas import resolve_generation_canvas
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
 from immich_memories.generate_face_run import draw_face_run
+from immich_memories.generate_film_effects import DrawnEffects, plan_of, standing_photos
 from immich_memories.generate_groups import draw_group
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
@@ -50,9 +51,11 @@ from immich_memories.processing.editorial_timing import read_editorial_timeline
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS
 from immich_memories.processing.join_policy import CUT, clip_facts
+from immich_memories.processing.render_worker_abilities import draws_effects, worker_abilities
 from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.processing.timeline_preview import cards_before
 from immich_memories.processing.unit_moments import UnitMoments
+from immich_memories.progress_text import Stage, coded
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
 if TYPE_CHECKING:
@@ -127,30 +130,37 @@ _DRAWERS: Mapping[str, Drawer] = {
 _JOINS: frozenset[str] = DRAWN_JOINS
 
 
+def drawn_effects() -> frozenset[str]:
+    """Every effect this version can draw, for a render worker to say."""
+    return frozenset(_DRAWERS) | _JOINS
+
+
 def _canvas(params: GenerationParams) -> tuple[int, int]:
     canvas = resolve_generation_canvas(params)
     return canvas.width, canvas.height
 
 
-def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
+def usable_plan(params: GenerationParams) -> DynamicPlan | None:
     """The cut's plan with the units this render may and can draw, or None without any.
 
     Raises when the plan can't be read.
     """
-    effects = params.config.effects
-    if not effects.enabled or params.config.render.enabled:
+    effects, render = params.config.effects, params.config.render
+    if not draws_effects(params.config) or params.editorial_render_timing is None:
         return None
-    if params.editorial_attempt_dir is None or params.editorial_render_timing is None:
-        return None
-    plan = read_dynamic_plan(params.editorial_attempt_dir)
+    plan = plan_of(params)
     if plan is None:
         return None
     in_4k = is_4k(_canvas(params))
     wanted = [unit for unit in plan.units if allowed(effects, unit, in_4k=in_4k)]
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
+    if render.enabled:
+        units = [unit for unit in units if worker_abilities(render).draws(unit.effect)]
     if len(units) < len(wanted):
         logger.info(
-            "%d of the cut's effects are not ones this version draws", len(wanted) - len(units)
+            "%d of the cut's effects are not ones %s draws",
+            len(wanted) - len(units),
+            "the render worker" if render.enabled else "this version",
         )
     units = [unit for unit in units if unit.effect != CARRY_ON or can_meet(params, unit)]
     # The kept lengths were settled for every unit; with fewer they are worked out again.
@@ -162,7 +172,7 @@ def ready_for_its_joins(params: GenerationParams) -> GenerationParams:
     """The render with the pictures of its joins as the plan needs them: the videos at the moments
     it found, and each photo the film goes through cropped around its opening."""
     try:
-        plan = _usable_plan(params)
+        plan = usable_plan(params)
         if plan is None:
             return params
         return replace(with_moved_windows(params, plan.units), openings=_openings(plan.units))
@@ -249,8 +259,10 @@ def _fitted(
     shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]],
     titles: TitleScreenSettings | None,
     departed: Iterable[str] = (),
+    lasts: float | None = None,
 ) -> FittedFilm:
-    """The plan over these shots, each with the ones it shares a screen with."""
+    """The plan over these shots, each with the ones it shares a screen with. `lasts` is how far
+    past its cut the film was planned to run (`fit_units`)."""
     assert params.editorial_render_timing is not None  # noqa: S101
     policy = params.editorial_render_timing["policy"]
     fade = policy["transition_duration"]
@@ -260,7 +272,7 @@ def _fitted(
     cards = cards_before([shot for shot, _ in shots if shot.asset_id not in behind], titles)
     photo = plan.photo_seconds or params.config.photos.duration
     timeline = read_editorial_timeline(params.editorial_render_timing)
-    can_stand = _live_photos_without_speech(params)
+    can_stand = standing_photos(params)
     cut = SettledCut(
         tuple(
             CutShot(
@@ -287,7 +299,7 @@ def _fitted(
     gone = {*params.departed_sources, *departed}
 
     def fit(units: Sequence[Unit]) -> FittedFilm:
-        return fit_units(cut, units, plan.beat_seconds, gone, plan.lengths or None)
+        return fit_units(cut, units, plan.beat_seconds, gone, plan.lengths or None, lasts=lasts)
 
     def keeps_the_cards(film: FittedFilm) -> bool:
         return _cards_with(film, shots, titles) == cards
@@ -304,12 +316,6 @@ def _fitted(
         film = fit(units)
     moves = [(unit, "It would move one of the film's cards") for unit in plan.units]
     return replace(film, refused=(*film.refused, *(row for row in moves if row[0] not in units)))
-
-
-def _live_photos_without_speech(params: GenerationParams) -> set[str]:
-    """The playing Live Photos of the cut a group may show, as the plan was made with them."""
-    cut = read_plan(params.editorial_attempt_dir) or {}
-    return {row["asset_id"] for row in cut.get("carriers") or () if plays_without_speech(row)}
 
 
 def _behind_another(shots: Sequence[tuple[AssemblyClip, tuple[str, ...]]]) -> set[str]:
@@ -346,16 +352,30 @@ def planned_units(params: GenerationParams, cut: dict[str, Any], directory: Path
     the laid-out film (the music's length and shape, the biggest moment) sees it as one shot.
     """
     try:
-        plan = _usable_plan(params)
+        plan = usable_plan(params)
         return cut if plan is None else _cut_with_units(params, plan, cut, directory)
     except Exception:  # WHY: the render meets the same plan again, and says what is wrong
         logger.debug("The dynamic plan could not be laid out", exc_info=True)
         return cut
 
 
-def _cut_with_units(
-    params: GenerationParams, plan: DynamicPlan, cut: dict[str, Any], directory: Path
+def cut_as_drawn(
+    params: GenerationParams, drawn: DrawnEffects, cut: dict[str, Any], directory: Path
 ) -> dict[str, Any]:
+    """The cut as a film that was drawn plays it, laid out from the shots and the units it had."""
+    if not drawn.plan.units:
+        return cut
+    return _cut_with_units(params, drawn.plan, cut, directory, drawn)
+
+
+def _cut_with_units(
+    params: GenerationParams,
+    plan: DynamicPlan,
+    cut: dict[str, Any],
+    directory: Path,
+    drawn: DrawnEffects | None = None,
+) -> dict[str, Any]:
+    from immich_memories.generate_render import anonymized_params
     from immich_memories.generate_settings import build_title_settings
     from immich_memories.generate_shot_layout import shot_layout
     from immich_memories.processing.planned_clips import planned_clips
@@ -364,19 +384,28 @@ def _cut_with_units(
     layout = params.shot_layout or shot_layout(params)
     slot_of = {key: slot.asset_ids for slot in layout.slots for key in slot.asset_ids}
     clips = planned_clips(params, list(rows.values()), directory)
-    cut_clips = clips
     timed = replace(params, timeline_plan=read_editorial_timeline(cut["timing"]))
+    if drawn is not None:
+        # As they were when the units were fitted to them, a moment longer or shorter than planned.
+        clips = list(drawn.shots)
+        rows = {clip.asset_id: _as_prepared(rows[clip.asset_id], clip) for clip in clips}
+        timed = anonymized_params(timed) if params.privacy_mode else timed
+    cut_clips = clips
     titles = build_title_settings(timed, timed.config, clips)
     while True:
         clips, plan = _with_passages(cut_clips, plan)
         shots = [(clip, slot_of.get(clip.asset_id, ())) for clip in clips]
-        film = _fitted(params, plan, shots, titles)
+        gone, lasts = (drawn.gone, drawn.lasts) if drawn else ((), None)
+        film = _fitted(params, plan, shots, titles, gone, lasts)
         fewer = _without_empty_passages(plan, film)
         if fewer is None:
             break
         plan = fewer
-    laid_out = _laid_out(film, rows)
-    changed = {"clips": laid_out, "extra_seconds": film.extra}
+    laid_out = _dated(_laid_out(film, rows, drawn), plan, rows)
+    extra = film.extra
+    if drawn is not None:
+        extra += _seconds(laid_out) - _seconds(_laid_out(film, rows))
+    changed = {"clips": laid_out, "extra_seconds": extra}
     if "shared_slots" in cut["plan"]:
         left = {row["asset_id"] for row in laid_out}
         changed["shared_slots"] = [
@@ -385,25 +414,60 @@ def _cut_with_units(
     return cut | {"plan": cut["plan"] | changed}
 
 
-def _laid_out(film: FittedFilm, rows: Mapping[str, dict[str, Any]]) -> list[dict[str, Any]]:
-    """The film's rows as they play, a unit's in the place of its shots."""
+def _dated(
+    laid_out: list[dict[str, Any]], plan: DynamicPlan, rows: Mapping[str, dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The film's rows, where cards read a shot that moved like the one it now stands beside."""
+    for passage in plan.passages:
+        beside = {"dated_like": [key for key in rows if key in passage.shots][-1]}
+        laid_out = [row | beside if row["asset_id"] in passage.shots else row for row in laid_out]
+    return laid_out
+
+
+def _as_prepared(row: dict[str, Any], clip: AssemblyClip) -> dict[str, Any]:
+    still = {"render_mode": "still"} if clip.is_photo else {}
+    return row | {"end": row["start"] + clip.duration} | still
+
+
+def _seconds(rows: Iterable[Mapping[str, Any]]) -> float:
+    return sum(row["end"] - row["start"] for row in rows)
+
+
+def _laid_out(
+    film: FittedFilm, rows: Mapping[str, dict[str, Any]], drawn: DrawnEffects | None = None
+) -> list[dict[str, Any]]:
+    """The film's rows as they play, a unit's in the place of its shots. `drawn` says which units
+    gave way to their shots after all, and which photos kept their length."""
     laid_out: list[dict[str, Any]] = []
+    undrawn, kept = (drawn.undrawn, drawn.kept) if drawn is not None else ((), ())
     for screen in film.sequence:
         if screen.unit.kind == JOIN:
             continue
-        near = rows[screen.near]
-        seconds = film.lengths.get(screen.near, screen.seconds) if screen.shots else screen.seconds
-        row = near | {"end": near["start"] + seconds}
-        if screen.unit.kind in {GROUP, RUN}:
-            row |= {"members": [rows[key] for key in screen.shots]} | _STANDS_IN_THE_PLAN
-        if not screen.shots:
-            row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": "still"}
+        if screen.unit.key in undrawn:
+            laid_out += [rows[key] for key in screen.shots]
+            continue
+        settled = {} if screen.near in kept else film.lengths
+        row = _row_of(screen, rows, settled)
         if _cuts_into(laid_out, screen):
             laid_out[-1]["join_after"] = CUT
         if _cuts_out(screen):
             row["join_after"] = CUT
         laid_out.append(row)
     return laid_out
+
+
+def _row_of(
+    screen: OnScreen, rows: Mapping[str, dict[str, Any]], lengths: Mapping[str, float]
+) -> dict[str, Any]:
+    near, seconds = rows[screen.near], screen.seconds
+    if screen.shots:
+        seconds = lengths.get(screen.near, seconds)
+    row = near | {"end": near["start"] + seconds}
+    if screen.unit.kind in {GROUP, RUN}:
+        row |= {"members": [rows[key] for key in screen.shots]} | _STANDS_IN_THE_PLAN
+    if not screen.shots:
+        row |= {"asset_id": screen.unit.key, "near": screen.near, "render_mode": "still"}
+    return row
 
 
 def _cuts_into(film: Sequence[object], row: OnScreen) -> bool:
@@ -557,8 +621,9 @@ def with_dynamic_units(
 
     `stills` draws the photos whose length changes to make room.
     """
+    plan = None
     try:
-        plan = _usable_plan(params)
+        plan = usable_plan(params)
         if plan is None:
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
@@ -569,8 +634,7 @@ def with_dynamic_units(
             )
         extras = [key for unit in plan.units for key in unit.extra]
         pictures = picture_files(params, extras, directory)
-        gone = tuple(key for key in extras if key not in pictures)
-        params = replace(params, departed_sources=(*params.departed_sources, *gone))
+        gone = {key for key in extras if key not in pictures}
         names = {
             shot.asset_id: shot.location_name
             for clip in clips
@@ -578,19 +642,33 @@ def with_dynamic_units(
             if shot.location_name
         }
         lengths = UnitLengths(Studio(params, settings, drawings, pictures, names), _DRAWERS)
-        film, extra, refused = _drawn(params, plan, clips, lengths, stills)
+        film, extra, refused, drawn = _drawn(params, plan, clips, lengths, stills, gone)
     except Exception as error:  # WHY: an effect that can't be read costs only itself
         logger.warning(
             "The cut's effects could not be used; it renders without them: %s", _why(error)
         )
         logger.debug("Dynamic plan unusable", exc_info=True)
+        if plan is not None:
+            nothing = replace(plan, units=(), passages=(), lengths={})
+            why = f"the cut's effects could not be used: {_why(error)}"
+            settings.drawn_effects = DrawnEffects(nothing, _shots(clips), left_out=(why,))
         return clips, 0.0
+    left_out = [f"the film's {unit.effect} effect is left out: {why}" for unit, why in refused]
+    if gone:
+        left_out.append(f"{len(gone)} of the effects' extra pictures can't be shown")
+    settings.drawn_effects = replace(
+        drawn, gone=(*gone, *drawn.gone), left_out=(*left_out, *drawn.left_out)
+    )
     for unit, why in refused:
         logger.warning("The film's %s effect is left out: %s", unit.effect, why)
     lengths.in_film = frozenset(clip.asset_id for clip in film if clip.moments is not None)
     settings.unit_lengths = lengths
     _certify(settings, clips, film)
     return film, extra
+
+
+def _shots(clips: Iterable[AssemblyClip]) -> tuple[AssemblyClip, ...]:
+    return tuple(shot for clip in clips for shot in (clip.cells or (clip,)))
 
 
 def _why(error: Exception) -> str:
@@ -625,23 +703,28 @@ def _drawn(
     clips: list[AssemblyClip],
     lengths: UnitLengths,
     stills: StillLengths,
-) -> tuple[list[AssemblyClip], float, list[Refused]]:
+    gone: set[str],
+) -> tuple[list[AssemblyClip], float, list[Refused], DrawnEffects]:
+    """The film's clips, the seconds they run past the cut, what is left out of it, and what the
+    app is told of it. `gone` are the extra pictures that couldn't be fetched."""
     cut_clips, asked = clips, len(plan.passages)
     titles = lengths.studio.settings.title_screens
     refused, missing, losses = list[Refused](), set[str](), list[Refused]()
     done: dict[_Drawing, AssemblyClip] = {}
+    lasts = None
     while True:
         clips, plan = _with_passages(cut_clips, plan)
-        shots = [
-            (shot, tuple(cell.asset_id for cell in clip.cells))
-            for clip in clips
-            for shot in (clip.cells or (clip,))
-        ]
-        film = _fitted(params, plan, shots, titles, missing)
+        film = _fitted(params, plan, _with_their_slots(clips), titles, missing, lasts)
         if (fewer := _without_empty_passages(plan, film)) is not None:
             refused += film.refused
             plan = fewer
             continue
+        if lasts is None:
+            # With every picture there: the film its song was made for (`planned_units`).
+            lasts = film.extra
+            if gone:
+                missing |= gone
+                continue
         failed, lost = _draw_units(film, clips, lengths, done)
         # A group too small for a layout after a loss is left out for what it lost.
         refused += [
@@ -654,19 +737,46 @@ def _drawn(
         missing |= {key for _, error in lost for key in error.asset_ids}
         losses += [(unit, _why(error)) for unit, error in lost]
         # The others stay as they were drawn; the photos around them settle again.
-        gone = [unit for unit, _ in failed]
-        stand = tuple(row.unit for row in film.effects if row.unit not in gone)
+        undrawn = [unit for unit, _ in failed]
+        stand = tuple(row.unit for row in film.effects if row.unit not in undrawn)
         plan = replace(plan, units=stand, lengths={})
     result, unchanged = _in_place(film, clips, done, stills)
     if film.extra + unchanged > film.most_extra + ROUNDING:
         raise CannotDraw("The photos beside the effects could not be made shorter")
-    if left_out := asked - len(plan.passages):
-        logger.warning(
-            "%d of the film's %d themed moments are left out: their shots play by date",
-            left_out,
-            asked,
-        )
-    return result, film.extra + unchanged, refused
+    said = _say_left_out(asked - len(plan.passages), asked)
+    kept = _kept_lengths(film, result)
+    drawn = DrawnEffects(plan, _shots(cut_clips), tuple(missing), kept, left_out=said, lasts=lasts)
+    return result, film.extra + unchanged, refused, drawn
+
+
+def _say_left_out(left_out: int, asked: int) -> tuple[str, ...]:
+    if not left_out:
+        return ()
+    logger.warning(
+        "%d of the film's %d themed moments are left out: their shots play by date", left_out, asked
+    )
+    return (f"{left_out} of the film's {asked} themed moments are left out",)
+
+
+def _kept_lengths(film: FittedFilm, clips: Sequence[AssemblyClip]) -> tuple[str, ...]:
+    """The photos that should have changed their length beside a unit, and didn't."""
+    held = {clip.asset_id: clip.duration for clip in clips if clip.moments is None}
+    return tuple(
+        key
+        for key, seconds in film.lengths.items()
+        if key in held and abs(held[key] - seconds) > ROUNDING
+    )
+
+
+def _with_their_slots(
+    clips: Iterable[AssemblyClip],
+) -> list[tuple[AssemblyClip, tuple[str, ...]]]:
+    """Every shot of the film with the ids that share its screen, none for one on its own."""
+    return [
+        (shot, tuple(cell.asset_id for cell in clip.cells))
+        for clip in clips
+        for shot in (clip.cells or (clip,))
+    ]
 
 
 def _draw_units(
@@ -682,7 +792,8 @@ def _draw_units(
     todo = [row for row in film.effects if row.unit.kind != JOIN and _drawing(row) not in done]
     sketch = bool(lengths.studio.settings.beat_times)
     lengths.get_ready_for(_asked(row.unit, row.seconds, _moments(row)) for row in todo)
-    for row in todo:
+    for drawn, row in enumerate(todo):
+        _say_it_goes_on(lengths.studio.params, drawn, len(todo))
         members = tuple(clip for clip, _ in groupby(clip_of[key] for key in row.shots))
         source = _Source(row.unit, members, clip_of[row.near])
         try:
@@ -696,6 +807,13 @@ def _draw_units(
             logger.debug("A unit of the dynamic plan could not be drawn", exc_info=True)
             failed.append((row.unit, _why(error)))
     return failed, lost
+
+
+def _say_it_goes_on(params: GenerationParams, done: int, total: int) -> None:
+    """Tell the app that waits for a worker's film that it isn't stuck: drawing takes minutes."""
+    if params.film_effects is not None and params.progress_callback is not None:
+        said = coded(Stage.RENDER_SOURCES_PREPARED, done=done, total=total)
+        params.progress_callback("extract", done / total, said)
 
 
 def _ids(clip: AssemblyClip) -> set[str]:

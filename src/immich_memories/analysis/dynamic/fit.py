@@ -431,12 +431,15 @@ def fit_units(
     departed: Collection[str] = (),
     lengths: Mapping[str, float] | None = None,
     proposed: Sequence[Unit] = (),
+    lasts: float | None = None,
 ) -> FittedFilm:
     """The film these units make of the cut.
 
     `units` are a plan's, which fitted together before; `proposed` ones come on top of them, the
     best first. `departed` are sources lost since the cut was made. `lengths` are the photo
-    lengths a plan kept: they stand as long as they still work with every unit of it.
+    lengths a plan kept: they stand as long as they still work with every unit of it. `lasts` is
+    how far past the cut the film was planned to run before it lost a unit: the photos take over
+    what they can of that, so it still ends with the song made for it.
     """
     fit = _Fit(cut, beat_seconds, departed)
     refused = fit.admit(units, together=True)
@@ -453,7 +456,7 @@ def fit_units(
     fit.grow()
     room = fit.room()
     kept = lengths if lengths is not None and not refused and room.holds(lengths) else None
-    settled = dict(kept) if kept is not None else balanced(room)
+    settled = dict(kept) if kept is not None else balanced(room, lasts)
     film = FittedFilm(fit.sequence(), settled, room.over(settled), room.most_extra, tuple(refused))
     if [key for row in film.sequence for key in row.shots] != [s.asset_id for s in cut.shots]:
         raise ValueError("The dynamic plan loses, repeats or moves a shot of the cut")

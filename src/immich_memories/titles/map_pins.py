@@ -202,8 +202,8 @@ def _free(box: Box, taken: Iterable[Box], size: tuple[int, int]) -> bool:
     return all(clear_of(box, other, size) >= 1 for other in taken)
 
 
-def _outside(spot: PinSpot, size: tuple[int, int]) -> bool:
-    """Whether a name would stand there without its place."""
+def outside(spot: PinSpot, size: tuple[int, int]) -> bool:
+    """Whether the edge cuts a place off, so that a name would stand there without it."""
     room = 15 * spot.unit
     return not all(room < at < most - room for at, most in zip(spot.at, size, strict=True))
 
@@ -265,7 +265,7 @@ def _since(
     for progress, places in reversed(views):
         *before, own = [spot_of(pin, places[at], size) for pin, at in kept]
         boxes = [*taken, *(spot.box for spot in before if spot is not None)]
-        if own is None or _outside(own, size) or not _free(own.box, boxes, size):
+        if own is None or outside(own, size) or not _free(own.box, boxes, size):
             return progress
     return 0.0
 

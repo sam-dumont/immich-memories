@@ -11,25 +11,21 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import socket
 import subprocess
 import sys
-import time
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
 
-import httpx
 import pytest
 import yaml
 from tests.e2e.fake_library import MONTH, YEAR
 from tests.integration.immich_gate.seed import write_config
 from tests.integration.native_sharing.recording_proxy import RecordingProxy, recording_proxy
+from tests.integration.worker_process import render_worker
 
-REPO = Path(__file__).resolve().parents[3]
-WORKER_PACKAGE = REPO / "services" / "render-worker"
 CLI = Path(sys.executable).parent / "immich-memories"
 
 
@@ -65,64 +61,6 @@ def _owners(state: dict) -> dict[str, str]:
         owners |= dict.fromkeys(assets.values(), account)
     first, second = state["near_pair"]
     return owners | {first: "primary", second: "partner"}
-
-
-def _free_port() -> int:
-    with socket.socket() as reserved:
-        reserved.bind(("127.0.0.1", 0))
-        return reserved.getsockname()[1]
-
-
-@contextmanager
-def _render_worker(directory: Path, immich_url: str, token: str) -> Iterator[str]:
-    """The worker's own entry point in its own process, with its own store, as deployed."""
-    directory.mkdir(parents=True)
-    port = _free_port()
-    url = f"http://127.0.0.1:{port}"
-    environment = {
-        key: value for key, value in os.environ.items() if not key.startswith("IMMICH_MEMORIES_")
-    } | {
-        "PYTHONPATH": str(WORKER_PACKAGE),
-        "IMMICH_MEMORIES_DATABASE_URL": f"sqlite:///{directory / 'worker-store.db'}",
-        "IMMICH_MEMORIES_RENDER_WORKER_TOKEN": token,
-        "IMMICH_MEMORIES_RENDER_WORKER_IMMICH_URL": immich_url,
-        "IMMICH_MEMORIES_RENDER_WORKER_DIRECTORY": str(directory),
-        "IMMICH_MEMORIES_RENDER_WORKER_HOST": "127.0.0.1",
-        "IMMICH_MEMORIES_RENDER_WORKER_PORT": str(port),
-    }
-    log_path = directory / "worker.log"
-    with log_path.open("w") as log:
-        process = subprocess.Popen(  # noqa: S603 -- the worker's own entry point
-            [sys.executable, "-m", "immich_memories_render_worker"],
-            env=environment,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-        try:
-            _wait_until_ready(process, url, token)
-            yield url
-        finally:
-            process.terminate()
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait()
-
-
-def _wait_until_ready(process: subprocess.Popen, url: str, token: str) -> None:
-    with httpx.Client(trust_env=False, timeout=1) as client:
-        for _ in range(600):
-            if process.poll() is not None:
-                pytest.fail("The render worker exited during startup; see its worker.log")
-            try:
-                health = client.get(f"{url}/health", headers={"Authorization": f"Bearer {token}"})
-                if health.status_code == 200:
-                    return
-            except httpx.HTTPError:
-                pass
-            time.sleep(0.1)
-    pytest.fail("The render worker did not start; see its worker.log")
 
 
 def _household_config(tmp_path: Path, immich_url: str, state: dict, worker: str, token: str):
@@ -221,7 +159,7 @@ def test_a_two_owner_film_renders_and_rerenders_on_the_worker_through_each_owner
     keys = {name: gate_state["keys"][name] for name in ("primary", "partner", "outside")}
     with ExitStack() as running:
         immich_url, proxy = running.enter_context(recording_proxy(gate_state["url"], keys))
-        worker = running.enter_context(_render_worker(tmp_path / "worker", immich_url, token))
+        worker = running.enter_context(render_worker(tmp_path / "worker", immich_url, token))
         config = _household_config(tmp_path, immich_url, gate_state, worker, token)
         fetched = _cli(config, store_env, "models", "fetch")
         assert fetched.returncode == 0, (fetched.stdout + fetched.stderr)[-4000:]

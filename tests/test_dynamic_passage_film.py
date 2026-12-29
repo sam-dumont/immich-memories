@@ -19,6 +19,7 @@ from tests.test_dynamic_film import (  # noqa: F401 -- the fixtures among them
     _cards,
     _made,
     _music_request,
+    _only_holds_longer,
     _planned,
     _settings,
     _shots,
@@ -126,7 +127,9 @@ def test_a_passage_that_cannot_be_drawn_leaves_a_plain_film(roomy, monkeypatch, 
 
     clips, made, extra = _shown(roomy)
 
-    assert (made, extra) == (clips, 0)
+    # Its shots by date, the photos with the time of the passage: the song still ends the film.
+    _only_holds_longer(made, clips)
+    assert extra > 0
     assert "The film's ride effect is left out" in caplog.text
 
 

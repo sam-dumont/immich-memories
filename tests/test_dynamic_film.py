@@ -60,10 +60,12 @@ from immich_memories.processing.live_material import LiveRenderMaterial, LiveSou
 from immich_memories.processing.planned_clips import planned_clips
 from immich_memories.processing.remote_render_plan import build_render_request, planned_cut
 from immich_memories.processing.render_inputs import RENDER_INPUTS_FILE, write_render_inputs
+from immich_memories.processing.render_worker_abilities import worker_abilities
 from immich_memories.processing.shot_layout import SharedSlot, ShotLayout
 from immich_memories.processing.timeline_preview import cards_before, film_sequence
 from immich_memories.processing.video_assembler import VideoAssembler
 from tests.conftest import make_clip
+from tests.render_workers import with_worker
 from tests.test_dynamic_fit import day, faces, group, join
 from tests.test_dynamic_plan import Maker, fails
 from tests.test_editorial_owner_edits import original_params, timing_policy_for_params
@@ -422,6 +424,13 @@ def _shown(params, clips=None, stills=None, titles=None):
     return clips, made, extra
 
 
+def _only_holds_longer(made, clips):
+    """The cut's own shots, its photos with the time of the groups it lost and nothing else new."""
+    for shown, own in zip(made, clips, strict=True):
+        assert own.duration <= shown.duration <= (5 if own.is_photo else own.duration)
+        assert replace(shown, duration=own.duration, path=own.path) == own
+
+
 def _shots(clips):
     return [cell.asset_id for clip in clips for cell in (clip.cells or (clip,))]
 
@@ -527,7 +536,7 @@ def test_a_group_that_cannot_be_drawn_falls_back_alone(cut, monkeypatch, caplog,
     left = ["chosen-9"] if "breaks_on" in fault else []
     assert [clip.asset_id for clip in made if clip.cells] == left
     if not left:
-        assert made == clips
+        _only_holds_longer(made, clips)
     assert [row.levelname for row in caplog.records] == ["WARNING"] * (2 - len(left))
 
 
@@ -549,7 +558,7 @@ def test_a_group_whose_own_photo_is_gone_from_immich_plays_its_shots(cut, monkey
     clips, made, _ = _shown(replace(params, client=Gone()))
 
     assert asked
-    assert made == clips
+    _only_holds_longer(made, clips)
     assert [row.levelname for row in caplog.records] == ["WARNING"]
 
 
@@ -1081,16 +1090,23 @@ def test_a_group_left_out_says_which_and_why_and_gives_its_time_back(
             raise fault(ask)
         return replace(clips[0], path=Path("wall.mp4"), duration=ask.seconds)
 
-    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": draws})
     _planned(params, Maker(lost, other))
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": Drawer(), "faces": Drawer()})
+    _, _, planned = _shown(params)
+    caplog.clear()
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", {"wall": draws})
 
     clips, made, extra = _shown(params)
 
-    # Every shot plays, and the film is as long as its cut: nothing shorter, no place left empty.
+    # Every shot plays, and the photos have the time of the group: the film ends when the song
+    # that was made for it does.
     assert _shots(made) == ALL
     assert [clip.asset_id for clip in made if clip.cells] == ["chosen-10"]
-    assert _film_seconds(params, made) == pytest.approx(_film_seconds(params, clips))
-    assert extra == pytest.approx(0)
+    assert planned > 0.5
+    assert extra == pytest.approx(planned, abs=0.1)
+    played = _film_seconds(params, made) - _film_seconds(params, clips)
+    assert played == pytest.approx(planned, abs=0.1)
+    assert max(clip.duration for clip in made if clip.is_photo and not clip.cells) <= 5
     [said] = _warnings(caplog)
     assert lost.effect in said
     assert why in said
@@ -1216,15 +1232,15 @@ def test_a_shared_screen_that_moved_into_a_group_is_not_laid_out_twice(cut, tmp_
     assert len(laid_out["clips"]) == COUNT - 2
 
 
-def test_a_render_worker_gets_the_cut_and_music_for_the_cut(cut, tmp_path, drawer):
+def test_a_worker_without_effects_gets_the_cut_and_music_for_the_cut(cut, tmp_path, drawer):
     params, _ = cut
     without, plain = build_render_request(params), planned_film(params, tmp_path)
     _planned(params, Maker(wall(6, 7, 8)))
     assert planned_film(params, tmp_path) != plain
-    params.config.render.worker_base_url = "http://localhost:9999"
+    with_worker(params.config)
 
     # Each request names its own attempt; everything else is what a worker draws.
-    request = build_render_request(params)
+    request = build_render_request(params, worker_abilities(params.config.render))
     assert request | {"render_attempt": ""} == without | {"render_attempt": ""}
     assert planned_film(params, tmp_path) == plain
     clips, made, _ = _shown(params)

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from immich_memories.music_choice import is_file, plays_recordings
 from immich_memories.processing.output_canvas import OutputCanvas
 from immich_memories.processing.timeline_budget import TimelinePlan
 
@@ -71,7 +72,9 @@ def music_policy(*, config, music: str | None, no_music: bool) -> str:
     """Describe music intent without generating or inspecting media."""
     if no_music:
         return "disabled"
-    if music:
+    if plays_recordings(music, config.audio.soundtrack):
+        return "the music recorded in its videos"
+    if is_file(music):
         return "provided file"
     from immich_memories.generate_music import music_config_available, own_music_available
 

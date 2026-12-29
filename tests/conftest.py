@@ -533,6 +533,16 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 
 @pytest.fixture(autouse=True)
+def no_render_worker_is_known() -> Iterator[None]:
+    """What a render worker said in one test says nothing about another test's."""
+    from immich_memories.processing.render_worker_abilities import forget_abilities
+
+    forget_abilities()
+    yield
+    forget_abilities()
+
+
+@pytest.fixture(autouse=True)
 def isolated_inference_compute(monkeypatch) -> None:
     # WHY: optional runtimes on the developer's host must not make unit fixtures demand services.
     monkeypatch.setattr(

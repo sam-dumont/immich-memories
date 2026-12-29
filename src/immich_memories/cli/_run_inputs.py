@@ -20,13 +20,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from immich_memories.music_choice import music_file, plays_recordings
+
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
 
 __all__ = ["ResolvedRunInputs"]
-
-# The value that asks the pipeline to choose a track rather than naming one.
-_CHOOSE_MUSIC = "auto"
 
 
 @dataclass(frozen=True)
@@ -38,6 +37,7 @@ class ResolvedRunInputs:
     should_upload: bool
     person_name: str | None
     music_path: Path | None
+    recorded_music: bool | None
     preset_params: dict[str, Any]
 
     @classmethod
@@ -62,7 +62,7 @@ class ResolvedRunInputs:
             attempt_id=None if dry_run else automation_attempt_id,
             should_upload=config.upload.wanted(upload_to_immich),
             person_name=person_names[0] if person_names else None,
-            # "auto" is a request to choose, not a file to load.
-            music_path=(Path(music) if music and music != _CHOOSE_MUSIC else None),
+            music_path=music_file(music),
+            recorded_music=plays_recordings(music),
             preset_params=memory_preset_params or {},
         )

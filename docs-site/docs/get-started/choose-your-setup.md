@@ -74,12 +74,13 @@ which ones a film may use:
 - **Basic** uses the ones a processor can draw.
 - **GPU** and **Full** may use all of them.
 - **Auto** goes by the machine that renders the film.
-- A [render worker](../better/gpu-render.md) draws none yet, whatever the tier.
+- With a [render worker](../better/gpu-render.md#effects), Auto goes by the worker. One from before
+  1.3.0 draws none, whatever the tier.
 
 | Effect | Small NAS, processor only | Mac or PC with a graphics chip | Render worker |
 |---|---|---|---|
-| Groups of pictures, every kind | Yes in full HD; in 4K only "one person through time" and "faces through time" | Yes | Not yet |
-| Joins made of the two pictures | Yes | Yes | Not yet |
+| Groups of pictures, every kind | Yes in full HD; in 4K only "one person through time" and "faces through time" | Yes | With a graphics chip as in the second column, without one as in the first |
+| Joins made of the two pictures | Yes | Yes | Yes |
 
 In 4K without a graphics chip, the photos of the other groups play as ordinary shots, and the film has
 no [themed moments](../make/photos-and-live-photos.md#themed-moments). With `tier: gpu` it has them

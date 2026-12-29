@@ -5,7 +5,8 @@ screen, and for what it leaves out of the photo; the crop that pays least is the
 
 * No face is ever cut or left out of somebody who counts: by the size next to the largest one in
   the photo, or by how much of the film its person is in (`PictureFaces.weight`). A passer-by far
-  behind counts for nothing.
+  behind counts for nothing. The rest of the head, up to its crown, costs what a person costs: the
+  crop moves up for it, and leaves bands only where a lot of it would go.
 * A person is their head and shoulders, with all they reach and what they ride where that is known.
 * The surroundings count where there is something to see, so a wall or a sky is cheap to lose
   (`photos.surroundings`). A little less of them costs next to nothing, most of them a lot.
@@ -33,7 +34,12 @@ from immich_memories.analysis.facts.framing_target import (
     faces_extent,
 )
 from immich_memories.analysis.facts.subject_framing import FaceBox
-from immich_memories.photos.ken_burns_moves import FilmSubject, pan_for_centre, planned_move
+from immich_memories.photos.ken_burns_moves import (
+    FilmSubject,
+    pan_for_centre,
+    planned_move,
+    whole_head,
+)
 from immich_memories.photos.photo_looks import CropWindow, StillFraming
 from immich_memories.photos.renderer import EASINGS, KenBurnsParams
 
@@ -80,14 +86,24 @@ class _Picture:
     weights: tuple[float, ...]
     surroundings: Surroundings
     opening: FaceBox | None = None
+    crowns: bool = True
 
     @property
     def main(self) -> tuple[FaceBox, ...]:
-        """The heads worth leaving a band for, which the move has to keep as well; without any,
+        """The faces worth leaving a band for, which the move has to keep as well; without any,
         the opening the film goes through."""
         pairs = zip(self.faces, self.weights, strict=True)
-        heads = tuple(face for face, weight in pairs if weight > 0)
-        return heads or ((self.opening,) if self.opening else ())
+        faces = tuple(face for face, weight in pairs if weight > 0)
+        return faces or ((self.opening,) if self.opening else ())
+
+    @property
+    def heads(self) -> tuple[FaceBox, ...]:
+        """The same with the whole head of each."""
+        return tuple(box if box is self.opening else self.head(box) for box in self.main)
+
+    def head(self, face: FaceBox) -> FaceBox:
+        """What the crop pays for when it cuts into it."""
+        return whole_head(face) if self.crowns else face
 
     @property
     def shape(self) -> float:
@@ -107,7 +123,9 @@ class _Picture:
         filling = min(self.shape, 1 / self.shape)
         side = 0 if across else 1
         people = [
-            _Person((f.x1, f.x2) if across else (f.y1, f.y2), weight, _along(f.outline, across))
+            _Person(
+                _side(f, across), _side(self.head(f), across), weight, _along(f.outline, across)
+            )
             for f, weight in zip(self.faces, self.weights, strict=True)
             if weight > 0
         ]
@@ -146,11 +164,15 @@ def filled_framing(
     *,
     fps: int,
     duration: float,
+    crowns: bool = True,
 ) -> StillFraming:
-    """What a still of ``picture`` pixels keeps under this look, and the move over it."""
+    """What a still of ``picture`` pixels keeps under this look, and the move over it. Without
+    ``crowns`` a head ends at the brow, as the film's shape is voted for."""
     seen_faces = tuple(face for face in faces.faces if face.area > 0)
     weights = tuple(_counted(faces.weight(face)) for face in seen_faces)
-    still = _Picture(seed_key, picture, canvas, seen_faces, weights, faces.surroundings)
+    still = _Picture(
+        seed_key, picture, canvas, seen_faces, weights, faces.surroundings, crowns=crowns
+    )
     still = replace(still, opening=_held_opening(still, faces.opening))
     window, fills = still.best_crop()
     if fills:
@@ -185,12 +207,17 @@ def _held_opening(still: _Picture, opening: FaceBox | None) -> FaceBox | None:
 
 @dataclass(frozen=True, slots=True)
 class _Person:
-    """Somebody along the side that is cropped: their head, what losing them costs, and how far
-    they reach where that is known."""
+    """Somebody along the side that is cropped: their face and all of their head, what losing them
+    costs, and how far they reach where that is known."""
 
+    face: tuple[float, float]
     head: tuple[float, float]
     weight: float
     reach: tuple[float, float] | None = None
+
+
+def _side(face: FaceBox, across: bool) -> tuple[float, float]:
+    return (face.x1, face.x2) if across else (face.y1, face.y2)
 
 
 def _along(
@@ -215,7 +242,7 @@ def _cost(
 
     ``nobody`` is where the middle of a photo without people goes.
     """
-    aim = _weighted_middle([(person.head, person.weight) for person in people], nobody)
+    aim = _weighted_middle([(person.face, person.weight) for person in people], nobody)
     if people and not across:
         aim += _HEADROOM * share
     cost = _OFF_CENTRE * np.abs(starts + share / 2 - aim) + 1 - filling / share
@@ -223,14 +250,15 @@ def _cost(
         cost = cost + _ANY_BAND
     cost = cost + _SURROUNDINGS * _surroundings_lost(around, starts, share) ** _DEARER
     for person in people:
-        low, high = person.head
+        low, high = person.face
         reach, middle = _shoulders(low, high, filling), (low + high) / 2
         # What the photo itself cuts off was never there to lose.
         lost = _part_outside((max(0.0, middle - reach), min(1.0, middle + reach)), starts, share)
         if person.reach is not None:
             lost = lost + _part_outside(person.reach, starts, share)
+        lost = lost + _part_outside(person.head, starts, share)
         cost = cost + _SOMEBODY * person.weight * lost
-        cost = cost + _NEVER * _part_outside(person.head, starts, share)
+        cost = cost + _NEVER * _part_outside(person.face, starts, share)
     return cost
 
 
@@ -299,19 +327,23 @@ def _part_of(params: KenBurnsParams, part: float) -> KenBurnsParams:
 
 def _around(still: _Picture, window: CropWindow, params: KenBurnsParams) -> KenBurnsParams:
     """This zoom towards whoever the crop is for, no closer than holds them."""
-    heads = _inside(still.main, window)
-    kept = _inside([_kept(face, window) for face in still.main], window)
+    faces, heads = _inside(still.main, window), _inside(still.heads, window)
+    kept = _inside(
+        [_kept(*both, window) for both in zip(still.main, still.heads, strict=True)], window
+    )
     # Somebody from edge to edge leaves no room, but a photo never stands still: then their outer
-    # edge gives a little, and a head only where it fills the crop itself.
-    least = max(_LEAST_ZOOM, min(_IN_PLACE, _closest(heads)))
+    # edge gives a little, their crown after it, and a face only where it fills the crop itself.
+    least = max(_LEAST_ZOOM, min(_IN_PLACE, _closest(faces)))
     zoom = min(max(least, _closest(kept)), max(params.zoom_start, params.zoom_end))
     size = 1 / zoom
     if still.opening is not None:
         # The camera goes in later: until then the photo stays on its middle, as long as all of the
         # opening shows.
-        aim = _held(heads, kept, _CENTRE, size)
+        aim = _held((kept, heads, faces), _CENTRE, size)
     else:
-        aim = _aim(heads, kept, size, known=any(face.outline is not None for face in still.main))
+        aim = _aim(
+            (kept, heads, faces), size, known=any(face.outline is not None for face in still.main)
+        )
     aim = pan_for_centre(aim, size)
     if params.zoom_end > params.zoom_start:
         return replace(params, zoom_end=zoom, pan_start=_CENTRE, pan_end=aim)
@@ -323,30 +355,29 @@ def _closest(boxes: Sequence[FaceBox]) -> float:
     return 1 / max(faces_extent(boxes)) if boxes else math.inf
 
 
-def _aim(
-    heads: Sequence[FaceBox], kept: Sequence[FaceBox], size: float, *, known: bool
-) -> tuple[float, float]:
-    """The middle of a view of ``size`` on these people: it holds what is ``kept`` of them, and
-    their heads before anything else.
+def _aim(held: Sequence[Sequence[FaceBox]], size: float, *, known: bool) -> tuple[float, float]:
+    """The middle of a view of ``size`` on these people: it holds what is kept of them,
+    before that their heads, and their faces before anything else.
 
     Of somebody whose outline isn't known that is the head and shoulders, and the rest of them is
     somewhere below: the view goes as far down as it can.
     """
+    kept = held[0]
     if not kept:
         return _CENTRE
     left, right = min(box.x1 for box in kept), max(box.x2 for box in kept)
     top, bottom = min(box.y1 for box in kept), max(box.y2 for box in kept)
-    return _held(heads, kept, ((left + right) / 2, (top + (bottom if known else 1.0)) / 2), size)
+    return _held(held, ((left + right) / 2, (top + (bottom if known else 1.0)) / 2), size)
 
 
 def _held(
-    heads: Sequence[FaceBox], kept: Sequence[FaceBox], middle: tuple[float, float], size: float
+    held: Sequence[Sequence[FaceBox]], middle: tuple[float, float], size: float
 ) -> tuple[float, float]:
-    """The middle nearest this one of a view of ``size`` that holds these people, heads first."""
+    """The middle nearest this one of a view of ``size`` that holds these people, the last of ``held`` first."""
     x, y = middle
-    for held in (kept, heads):
-        x = _holding([(box.x1, box.x2) for box in held], x, size)
-        y = _holding([(box.y1, box.y2) for box in held], y, size)
+    for boxes in held:
+        x = _holding([(box.x1, box.x2) for box in boxes], x, size)
+        y = _holding([(box.y1, box.y2) for box in boxes], y, size)
     return x, y
 
 
@@ -358,17 +389,17 @@ def _holding(spans: Sequence[tuple[float, float]], middle: float, size: float) -
     return (first + last) / 2 if first > last else min(last, max(first, middle))
 
 
-def _kept(face: FaceBox, window: CropWindow) -> FaceBox:
+def _kept(face: FaceBox, head: FaceBox, window: CropWindow) -> FaceBox:
     """What the move keeps of somebody: them with what they are on, or head and shoulders."""
     if face.outline is not None:
         left, top, right, bottom = face.outline
-        return replace(face, x1=left, y1=top, x2=right, y2=bottom)
+        return replace(face, x1=left, y1=min(top, head.y1), x2=right, y2=bottom)
     spans = []
     for low, high, whole in ((face.x1, face.x2, window.width), (face.y1, face.y2, window.height)):
         reach = max((high - low) / 2, _KEPT * _shoulders(low, high, whole))
         spans.append(((low + high) / 2 - reach, (low + high) / 2 + reach))
     (left, right), (top, bottom) = spans
-    return replace(face, x1=left, y1=top, x2=right, y2=bottom)
+    return replace(face, x1=left, y1=min(top, head.y1), x2=right, y2=bottom)
 
 
 def _inside(faces: Sequence[FaceBox], window: CropWindow) -> tuple[FaceBox, ...]:

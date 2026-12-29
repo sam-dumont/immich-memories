@@ -33,6 +33,15 @@ class FilmPlaces:
 
     shots: Mapping[str, ShotPlace] = field(repr=False)
     trip_stops: tuple[tuple[float, float, str], ...] | None = field(default=None, repr=False)
+    # The captions of a film with effects, by what plays: a group has one, and a town is named
+    # where it comes up in the film's own order.
+    captions: Mapping[str, str | None] = field(default_factory=dict, repr=False)
+
+    def caption_of(self, key: str) -> str | None:
+        if key in self.captions:
+            return self.captions[key]
+        shot = self.shots.get(key)
+        return None if shot is None else shot.caption
 
 
 def resolve_film_places(

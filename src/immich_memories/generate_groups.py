@@ -62,6 +62,7 @@ from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_person import one_person
 from immich_memories.processing.group_photo import moving
 from immich_memories.processing.group_scene import (
+    MOST_ENLARGED,
     FacesCut,
     Ground,
     GroupMoments,
@@ -104,8 +105,6 @@ _WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS})
 _IN_GRIDS = frozenset({WALL, MOSAIC})
 # The layouts count in the pixels of a screen whose short side is this long.
 _COUNTED_SIDE = 1080
-# A picture is never shown at more than twice its own size.
-_MOST_ENLARGED = 2.0
 # A picture is kept this much larger than its place: it is seen from nearer while a wall draws back.
 _SPARE = 2.2
 # On the whole screen it is only ever seen a little nearer.
@@ -163,7 +162,7 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     try:
         scene = _LAYOUTS[kind](
             counted,
-            [row.to_place for row in pictures],
+            [replace(row.to_place, pixels=row.still.pixels.shape[1] / unit) for row in pictures],
             moments,
             dict(asked.unit.options),
             photo,
@@ -444,7 +443,7 @@ def _check_sizes(places: Sequence[Place], pictures: Sequence[Loaded]) -> None:
     small = [
         loaded.asset_id
         for loaded, place in list(zip(pictures, places, strict=True))[1:]
-        if place.width / place.crop.width > _MOST_ENLARGED * loaded.still.pixels.shape[1]
+        if place.width / place.crop.width > MOST_ENLARGED * loaded.still.pixels.shape[1]
     ]
     if small:
         raise _without(small, "is too small for its place")

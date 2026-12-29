@@ -304,8 +304,11 @@ linear light, with the range, gamma and offsets the file gives, for each colour 
 Display P3 and sRGB pictures both keep their colours. A file whose fields are invalid shows its
 standard picture.
 
-`pi-heif` (libheif, decode only) reads HEIC, because FFmpeg only reads a HEIC's thumbnail tiles. Title text
-over HDR is drawn at HLG graphics white, so a caption does not glare above the picture.
+`pi-heif` (libheif, decode only) reads HEIC, because FFmpeg only reads a HEIC's thumbnail tiles. In an HDR
+film, the words of a title or month card over a picture are drawn at 300 nits, in PQ and HLG alike:
+a touch lighter than the film's own white, at 203. Over a picture brighter than about 120 nits the
+words get lighter with it, always two and a half times as light, up to 1,000 nits. One card keeps one
+value from start to end. In a standard film the words are its white.
 
 `output.hdr_mode` is `auto` (HDR when H.265 is selected and any selected source is HDR), `hdr` or `sdr`.
 `auto` with H.264 still produces SDR. HDR output is H.265 only: `hdr` with H.264 or ProRes is refused, never silently flattened. Which encoders take 10-bit is on

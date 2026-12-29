@@ -2,8 +2,8 @@
 
 A film whose cards lie over its own pictures goes in and out of them through this blur
 (`card_joins`), the cards stand on it (`picture_cards`), and the film ends on it
-(`titles.last_picture`). It works on frames as they are decoded, in any layout, so nothing is
-converted on the way.
+(`titles.last_picture`). It works on frames in any layout. What is between two colours of an HDR film
+is found in ordinary video's values (`picture_mix`), like every other mix.
 """
 
 from __future__ import annotations
@@ -13,6 +13,8 @@ import numpy as np
 
 from immich_memories.processing.film_light import darker
 from immich_memories.processing.frame_planes import frame_planes
+from immich_memories.processing.join_canvas import Canvas
+from immich_memories.processing.picture_mix import ordinary_values
 
 __all__ = ["DARKER", "SOFTEST", "SoftFocus", "blurred", "small_size", "soft_and_dark"]
 
@@ -46,21 +48,27 @@ def blurred(small: np.ndarray, amount: float = 1.0) -> np.ndarray:
 class SoftFocus:
     """Takes a film's frames out of focus, by any share of the way."""
 
-    def __init__(self, width: int, height: int, semi_planar: bool = False) -> None:
-        self._width, self._height = width, height
-        self._semi_planar = semi_planar
-        self._small = small_size(width, height)
+    def __init__(self, canvas: Canvas) -> None:
+        self._space = ordinary_values(canvas)
+        self._canvas = canvas if self._space is None else self._space.canvas
+        self._small = small_size(canvas.width, canvas.height)
 
     def soften(self, frame: np.ndarray, amount: float, out: np.ndarray) -> None:
         """Write `frame` out of focus into `out`: 0 is the frame itself, 1 only its colours."""
         if amount <= 0:
             np.copyto(out, frame)
             return
-        shape = (self._width, self._height, self._semi_planar)
+        if self._space is None:
+            self._soften(frame, amount, out)
+            return
+        shot = self._space.there(frame)
+        soft = np.empty_like(shot)
+        self._soften(shot, amount, soft)
+        self._space.back(soft, out)
+
+    def _soften(self, frame: np.ndarray, amount: float, out: np.ndarray) -> None:
         kept = max(0.0, 1.0 - amount / _HANDOVER)
-        for plane, target in zip(
-            frame_planes(frame, *shape), frame_planes(out, *shape), strict=True
-        ):
+        for plane, target in zip(self._canvas.planes(frame), self._canvas.planes(out), strict=True):
             small = cv2.resize(plane, self._small, interpolation=cv2.INTER_AREA)
             size = (plane.shape[1], plane.shape[0])
             soft = cv2.resize(blurred(small, amount), size, interpolation=cv2.INTER_LINEAR)

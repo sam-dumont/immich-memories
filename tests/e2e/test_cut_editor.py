@@ -43,8 +43,9 @@ def _asset(picture: Picture) -> Asset:
     return Asset.model_validate(_asset_payload(picture))
 
 
-def _seed(workspace, run_id: str) -> str:
-    """A saved cut of five shots whose pool holds a few more pictures, one of them a clip."""
+def _seed(workspace, run_id: str, together: tuple[str, ...] = ()) -> str:
+    """A saved cut of five shots whose pool holds a few more pictures, one of them a clip; the
+    ones `together` share a screen."""
     RunDatabase(workspace.store()).save_run(
         RunMetadata(
             run_id=run_id,
@@ -67,6 +68,7 @@ def _seed(workspace, run_id: str) -> str:
                 "seconds": 3.0,
                 "why": "July: a day",
                 "depicted_moment": f"m{index}",
+                "slot": list(together if asset_id in together else (asset_id,)),
             }
         )
     plan = {
@@ -131,7 +133,7 @@ def test_a_seek_past_the_end_stays_put_and_end_here_sets_a_later_end(
     """A seek past the range's end was pulled back to its start: an end could never move later."""
     run = _seed(launch_workspace, "20250731_cut_seek")
     page.goto(f"{launch_app_url}/app/runs/{run}")
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     contact_sheet(page).first.click()
     inspector = _inspector(page)
     expect(inspector.get_by_text("1.0–2.5 sec")).to_be_visible()
@@ -197,7 +199,7 @@ def test_a_trim_and_an_earlier_addition_survive_choosing_more_from_the_pool(
     """The Pool page posted only its ticks, so a revision saved from it dropped earlier edits."""
     run = _seed(launch_workspace, "20250731_cut_pool")
     page.goto(f"{launch_app_url}/app/runs/{run}")
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     contact_sheet(page).first.click()
     inspector = _inspector(page)
     _seek(page, _ready_player(page), 0.5)
@@ -221,7 +223,7 @@ def test_a_trim_and_an_earlier_addition_survive_choosing_more_from_the_pool(
     page.wait_for_url(f"**/app/runs/{run}?revision=3", timeout=30_000)
 
     expect(contact_sheet(page).get_by_text("Added", exact=True)).to_have_count(2)
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     contact_sheet(page).first.click()
     expect(_inspector(page).get_by_text("0.5–2.5 sec")).to_be_visible()
     latest = _revisions(page, launch_app_url, run)[-1]
@@ -271,7 +273,7 @@ def test_the_pool_link_starts_from_the_asked_revision_before_it_has_loaded(
     click in between opened the pool on the cut as chosen, dropping the revision's edits."""
     run = _seed(launch_workspace, "20250731_cut_pool_early")
     page.goto(f"{launch_app_url}/app/runs/{run}")
-    page.get_by_role("radio", name="Videos").click()
+    page.get_by_role("radio", name="Videos", exact=True).click()
     contact_sheet(page).first.click()
     _seek(page, _ready_player(page), 0.5)
     _inspector(page).get_by_role("button", name="Start here").click()
@@ -290,3 +292,23 @@ def test_the_pool_link_starts_from_the_asked_revision_before_it_has_loaded(
     page.wait_for_url(f"**/app/runs/{run}/pool?revision=1", timeout=30_000)
     assert held, "the revisions request was not held, so the race was not exercised"
     page.unroute(f"**/api/v1/runs/{run}/revisions")
+
+
+@pytest.mark.feature("web.review-and-revise")
+def test_shots_on_one_screen_count_once_until_one_of_them_is_removed(
+    page: Page, launch_app_url: str, launch_workspace
+) -> None:
+    """The bar added both pictures of a shared screen up, so an edit seemed to make the film longer."""
+    run = _seed(launch_workspace, "20250731_cut_shared", together=_CUT[1:3])
+    page.goto(f"{launch_app_url}/app/runs/{run}")
+    changes = page.get_by_text("Changes: 1", exact=False)
+
+    # Four screens of 3 s, one of them a photo with a clip of 1.5 s; the first is taken out.
+    _inspector(page).get_by_role("button", name="Remove from this cut").click()
+    expect(changes).to_contain_text("0:09")
+    page.get_by_role("button", name="Undo").click()
+
+    # The clip goes: the photo keeps the screen, and the film stays as long as it was.
+    contact_sheet(page).locator(f"img[src*='{_CUT[2]}']").first.click()
+    _inspector(page).get_by_role("button", name="Remove from this cut").click()
+    expect(changes).to_contain_text("0:12")

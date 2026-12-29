@@ -15,13 +15,10 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.dynamic.units import Unit
-from immich_memories.titles.map_look import ON_PAPER
+from immich_memories.titles.map_look import BLUE, ON_PAPER
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
-from tests.integration.features.film_slice import (
-    FilmSlice,
-    colour_share,
-)
+from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.recordings import (
     race_files,
     stones_on_the_course,
@@ -30,6 +27,8 @@ from tests.integration.features.route_films import (
     MOVES,
     RACE,
     RaceFilm,
+    assert_a_whole_map,
+    draws_what_it_says,
     frame_of,
     letters_on,
     maps_of,
@@ -54,7 +53,7 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 
 
 @pytest.mark.feature("tracks.route-map")
-def test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_no_map(make):
+def test_a_film_has_its_map_on_paper_when_the_ground_does_not_come_and_none_unasked(make):
     bare, _, _ = make({}, name="bare", again=False, tiles=False)
     off, _, _ = make(race_files(), name="off", again=False, tiles=False, ground=False)
     refused, _, _ = make(race_files(), name="refused", again=False, ground=False)
@@ -63,14 +62,13 @@ def test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_no_map(ma
     assert not maps_of(off) and "route map" not in off.result.output
     assert shots_of(off) == shots_of(refused) == shots_of(bare)
     assert off.seconds == pytest.approx(bare.seconds, abs=0.1)
-    # A map was planned here, and could not be drawn: its two photos follow each other.
-    assert [refused.drawn(unit) for unit in maps_of(refused)] == [False]
-    assert "without its route maps" in refused.result.output
+    # A map was planned here, and is drawn as it is on its ground, only without it.
+    assert "plain paper" in refused.result.output
     [unit] = maps_of(refused)
-    before, after = unit.beside
-    changes = refused.changes_at(before, after)
-    assert colour_share(refused.frame_at(changes - 0.3), before) > 0.8
-    assert colour_share(refused.frame_at(changes + 0.3), after) > 0.8
+    assert_a_whole_map(refused, unit)
+    stands = refused.starts_at(unit) + refused.seconds_of(unit) - 1.8
+    assert (np.abs(frame_of(refused, stands) - BLUE.paper).max(axis=2) < 14).mean() > 0.8
+    draws_what_it_says(refused, stands, 270)
 
 
 @pytest.fixture

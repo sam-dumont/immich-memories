@@ -4,13 +4,14 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories import generate_film_effects
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
-from immich_memories.generate_settings import _recorded_way
+from immich_memories.generate_settings import recorded_way
 from immich_memories.processing.assembly_config import TitleScreenSettings
-from immich_memories.tracks import trip_way as module
+from tests.test_trip_way import _NINE, _recorded, _trip
 
-_WAY = object()
+_WAY = _trip(_recorded(_NINE, 2, 4.0, 4.2))
 
 
 def _params(folder: Path, *, effects: bool = True, **changes) -> GenerationParams:
@@ -34,12 +35,16 @@ def read(monkeypatch) -> list[Path]:
     """The folders a way was read from."""
     folders: list[Path] = []
     # WHY: reads the owner's track library
-    monkeypatch.setattr(module, "trip_way", lambda folder: folders.append(folder) or _WAY)
+    monkeypatch.setattr(
+        generate_film_effects,
+        "routes_of",
+        lambda params: folders.append(params.editorial_attempt_dir) or _WAY.routes,
+    )
     return folders
 
 
 def test_a_trip_with_effects_and_maps_reads_its_way(tmp_path, read) -> None:
-    assert _recorded_way(_params(tmp_path), _titles()) is _WAY
+    assert recorded_way(_params(tmp_path), _titles()) == _WAY
     assert read == [tmp_path]
 
 
@@ -54,15 +59,15 @@ def test_a_trip_with_effects_and_maps_reads_its_way(tmp_path, read) -> None:
     ids=["effects off", "privacy mode", "maps off", "no trip"],
 )
 def test_no_other_film_reads_where_anybody_was(tmp_path, read, film, titles) -> None:
-    assert _recorded_way(_params(tmp_path, **film), _titles(**titles)) is None
+    assert recorded_way(_params(tmp_path, **film), _titles(**titles)) is None
     assert read == []
 
 
 def test_a_way_that_cannot_be_read_stops_no_film(tmp_path, monkeypatch, caplog) -> None:
-    def broken(_folder):
+    def broken(_params):
         raise RuntimeError("near 50.123, 4.567")
 
-    monkeypatch.setattr(module, "trip_way", broken)
+    monkeypatch.setattr(generate_film_effects, "routes_of", broken)
 
-    assert _recorded_way(_params(tmp_path), _titles()) is None
+    assert recorded_way(_params(tmp_path), _titles()) is None
     assert "RuntimeError" in caplog.text and "50.123" not in caplog.text
