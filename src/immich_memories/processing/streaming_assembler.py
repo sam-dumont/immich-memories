@@ -233,6 +233,15 @@ class StreamingEncoder:
             )
 
 
+def _how_it_ended(encoder: StreamingEncoder) -> str:
+    """FFmpeg's own words, or its exit, once it has stopped taking frames."""
+    try:
+        encoder.finish()
+    except (OSError, subprocess.TimeoutExpired, RuntimeError) as ended:
+        return str(ended)
+    return "FFmpeg ended without an error"
+
+
 def _sequence_frame_counts(
     clips: list, transitions: list[str], fps: int, fade_duration: float, fade_frames: int | None
 ) -> tuple[int, int]:
@@ -406,13 +415,12 @@ def assemble_streaming(
             pipe_format=hdr_pipe_format(plan),
             straight_fades=straight_fades,
         )
-    except StreamingEncoderWriteError:
-        with contextlib.suppress(OSError, subprocess.TimeoutExpired, RuntimeError):
-            encoder.finish()
+    except StreamingEncoderWriteError as stopped:
+        ended = _how_it_ended(encoder)
         fallback_result = retry_in_software()
         if fallback_result is not None:
             return fallback_result
-        raise
+        raise StreamingEncoderWriteError(f"{stopped}: {ended}") from stopped
     except Exception:  # WHY: cleanup safety net — ensures encoder.finish() on non-encoder errors
         with contextlib.suppress(OSError, subprocess.TimeoutExpired, RuntimeError):
             encoder.finish()

@@ -152,10 +152,27 @@ features:
       - tests/integration/features/test_found_joins.py::test_each_join_through_a_picture_is_in_the_film_and_there_again_when_it_is_made_again
       - tests/integration/features/test_found_joins.py::test_a_join_behind_what_crosses_a_video_is_in_the_film_and_takes_no_time
       - tests/integration/features/test_found_joins.py::test_the_setting_for_combinations_turns_them_off
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_the_film_goes_through_the_arch_and_the_same_way_again
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_with_somebody_in_the_arch_the_film_cuts
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_without_the_model_the_film_cuts_and_one_line_says_so
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_on_basic_the_film_cuts_and_looks_for_no_opening
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_an_hdr_film_goes_through_the_arch_in_the_photos_own_colours
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_the_view_changes_over_in_an_hdr_film_as_in_an_ordinary_one
+      - tests/integration/features/test_through_an_opening_in_a_film.py::test_a_phone_photo_is_cropped_around_the_arch_the_film_goes_through
       - tests/integration/features/test_walks_on_in_a_film.py::test_they_walk_on_into_the_next_video_and_the_film_keeps_its_length
       - tests/integration/features/test_walks_on_in_a_film.py::test_without_the_models_the_film_is_as_it_was_and_one_line_says_so
       - tests/integration/features/test_walks_on_in_hlg.py::test_the_film_keeps_its_light_and_its_colours_through_the_change
       - tests/integration/features/test_walks_on_in_pq.py::test_the_film_keeps_its_light_and_its_colours_through_the_change
+  - id: render.speed-ramp
+    promise: "With effects on, a video somebody runs or jumps in goes up fast and slows down at the peak, its own sound out under the music meanwhile; not at all where faces can't be found."
+    doc: make/titles-maps-music.md#speed-ramps
+    tests:
+      - tests/integration/features/test_speed_ramp.py::test_a_runner_is_shown_fast_and_then_slowly_on_a_plain_processor
+      - tests/integration/features/test_speed_ramp.py::test_the_song_takes_over_during_a_ramp_in_a_clip_with_music_of_its_own
+      - tests/integration/features/test_speed_ramp.py::test_where_nobody_gets_about_no_video_changes_speed
+      - tests/integration/features/test_speed_ramp.py::test_a_machine_without_the_face_detector_still_makes_the_film_and_says_so_once
+      - tests/integration/features/test_speed_ramp_in_pq.py::test_a_ramp_keeps_the_colours_of_its_clip
+      - tests/integration/features/test_speed_ramp_in_hlg.py::test_a_ramp_keeps_the_colours_of_its_clip
   - id: render.photo-framing
     promise: "With effects on and no look written, photos fill the screen around their faces; a written blur keeps them whole."
     doc: make/photos-and-live-photos.md
@@ -791,8 +808,22 @@ features:
       - tests/integration/features/test_film_render.py::test_a_still_moves_while_it_is_on_screen
       - tests/integration/features/test_film_render.py::test_a_still_moves_in_even_steps_at_the_films_own_rate
       - tests/integration/features/test_film_render.py::test_a_still_moves_between_the_whole_picture_and_what_the_film_is_about
+  - id: photos.pace
+    promise: "With effects on, a film of lively shots shows its photos for less time and keeps its length; the photo time you set is the most any photo gets, a calm film keeps it, and a lively film keeps its groups of pictures."
+    doc: make/photos-and-live-photos.md#how-long-a-photo-stays
+    tests:
+      - tests/integration/features/test_photo_pace.py::test_a_lively_film_has_shorter_photos_and_the_same_length
+      - tests/integration/features/test_photo_pace.py::test_the_cuts_of_a_lively_film_are_on_the_beat
+      - tests/integration/features/test_photo_pace.py::test_a_photo_time_set_shorter_is_never_made_longer
+      - tests/integration/features/test_photo_pace.py::test_without_effects_a_lively_film_keeps_its_photo_time
+      - tests/integration/features/test_photo_pace_in_hdr.py::test_the_shorter_photos_of_a_lively_film_keep_their_colours
+      - tests/integration/features/test_pace_and_groups.py::test_a_lively_film_keeps_the_groups_of_a_calm_one
+      - tests/integration/features/test_pace_in_a_long_film.py::test_a_long_lively_film_keeps_the_groups_of_a_calm_one
+      - tests/integration/features/test_pace_and_themes.py::test_a_lively_film_with_themed_moments_keeps_them_and_its_groups
+      - tests/integration/features/test_pace_in_pq.py::test_the_groups_of_a_lively_pq_film_show_each_picture_in_its_colours
+      - tests/integration/features/test_pace_in_hlg.py::test_the_groups_of_a_lively_hlg_film_show_each_picture_in_its_colours
   - id: photos.groups
-    promise: "With effects on, an upright or landscape film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel or as small ones around a large one, with its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
+    promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, as small ones around a large one, as quick stills or over a photo without people, with its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
     doc: make/photos-and-live-photos.md#groups-of-pictures
     tests:
       - tests/integration/features/test_groups_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
@@ -800,7 +831,13 @@ features:
       - tests/integration/features/test_groups_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_more_groups_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
       - tests/integration/features/test_groups_in_wide_films.py::test_a_wide_film_shows_groups_around_its_own_photos
+      - tests/integration/features/test_wide_long_groups_in_a_film.py::test_a_wide_film_shows_groups_around_its_own_photos
       - tests/integration/features/test_groups_in_wide_films.py::test_a_wide_film_without_themes_has_groups_whose_pictures_belong_together
+      - tests/integration/features/test_wide_long_groups_in_a_film.py::test_a_wide_film_without_themes_has_groups_whose_pictures_belong_together
+      - tests/integration/features/test_groups_in_square_films.py::test_a_square_film_shows_groups_around_its_own_photos
+      - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_shows_groups_around_its_own_photos
+      - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_film_without_themes_has_groups_whose_pictures_belong_together
+      - tests/integration/features/test_stills_and_insets_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between
       - tests/integration/features/test_groups_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between
       - tests/integration/features/test_more_groups_in_a_film.py::test_a_group_plays_between_the_shots_its_photos_stood_between
       - tests/integration/features/test_groups_in_a_film.py::test_shots_that_share_a_screen_still_do_in_a_film_with_groups
@@ -829,15 +866,20 @@ features:
       - tests/integration/features/test_themes_in_a_film.py::test_the_shots_of_a_subject_play_together_and_the_dates_go_on
       - tests/integration/features/test_themes_in_a_film.py::test_two_views_of_one_scene_on_one_day_are_never_both_in_a_group
       - tests/integration/features/test_themes_in_a_film.py::test_a_theme_shows_a_place_again_as_it_was_on_another_day
-      - tests/integration/features/test_themes_in_a_film.py::test_strictly_by_date_every_shot_keeps_its_place
-      - tests/integration/features/test_themes_in_a_film.py::test_a_library_nobody_described_is_filmed_by_date_and_says_so
-      - tests/integration/features/test_themes_in_a_film.py::test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after
+      - tests/integration/features/test_themes_in_a_film.py::test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song
+      - tests/integration/features/test_themes_by_date.py::test_strictly_by_date_every_shot_keeps_its_place
+      - tests/integration/features/test_themes_by_date.py::test_a_library_nobody_described_is_filmed_by_date_and_says_so
+      - tests/integration/features/test_themes_by_date.py::test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after
       - tests/integration/features/test_themes_in_pq.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_wide_themes_in_pq.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_themes_in_pq.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_themes_in_pq.py::test_the_shots_of_a_themed_moment_keep_their_light_beside_its_group
       - tests/integration/features/test_themes_in_hlg.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_wide_themes_in_hlg.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_themes_in_hlg.py::test_a_themed_moment_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_themes_in_hlg.py::test_the_shots_of_a_themed_moment_keep_their_light_beside_its_group
+      - tests/integration/features/test_fading_themes_in_pq.py::test_a_film_that_fades_shows_the_pictures_of_its_themed_moment_alike
+      - tests/integration/features/test_fading_themes_in_hlg.py::test_a_film_that_fades_shows_the_pictures_of_its_themed_moment_alike
   - id: photos.edited-version
     promise: "A photo edited in Immich's editor plays in its edited version, and selection judges that version."
     doc: make/photos-and-live-photos.md#ken-burns-and-where-the-pan-lands
@@ -891,6 +933,14 @@ features:
       - tests/integration/features/test_wide_long_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_wide_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_wide_long_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_long_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_square_long_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_stills_and_insets_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_wide_stills_and_insets_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_stills_and_insets_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
+      - tests/integration/features/test_wide_stills_and_insets_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_carousel_in_pq.py::test_the_cards_beside_the_middle_one_keep_as_much_light_as_in_a_standard_film
       - tests/integration/features/test_carousel_in_hlg.py::test_the_cards_beside_the_middle_one_keep_as_much_light_as_in_a_standard_film
       - tests/integration/features/test_hdr_against_the_source.py::test_a_gain_mapped_photo_is_as_bright_as_its_file_says

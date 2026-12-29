@@ -10,6 +10,7 @@ from __future__ import annotations
 import subprocess
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -98,7 +99,7 @@ def _title(over_pictures: bool) -> Callable[[Drawing], Path]:
         look = generator.config
         backdrop = None
         if over_pictures:
-            backdrop = _behind(_blurred(bench, 1), look.title_duration, look.fps)
+            backdrop = partial(_behind, _blurred(bench, 1), look.title_duration, look.fps)
         return generator.generate_title_screen(
             year=2024, content_clip_path=_shot(bench), backdrop=backdrop
         ).path
@@ -112,7 +113,7 @@ def _card(over_pictures: bool) -> Callable[[Drawing], Path]:
         if not over_pictures:
             return generator.generate_month_divider(3).path
         look = generator.config
-        backdrop = _behind(_blurred(bench, 2), look.month_divider_duration, look.fps)
+        backdrop = partial(_behind, _blurred(bench, 2), look.month_divider_duration, look.fps)
         return generator.generate_picture_card(generator.month_words(3), backdrop).path
 
     return draw

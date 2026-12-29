@@ -130,9 +130,9 @@ PLAYED_JOINS = frozenset(_DRAWINGS)
 FOUND_JOINS = frozenset({OPENING, CROSSING, CARRY_ON})
 # Those that use a part of a picture, and so have to know where it is on the frame.
 PLACED_JOINS = frozenset({OPENING, CROSSING})
-# Those that see to an HDR film's values themselves: cards darken, and the found ones have their
-# own way with light.
-_IN_FILM_VALUES = CARD_JOINS | FOUND_JOINS
+# Those that see to an HDR film's values themselves: cards darken, and these two have their own way
+# with light.
+_IN_FILM_VALUES = CARD_JOINS | {CROSSING, CARRY_ON}
 
 logger = logging.getLogger(__name__)
 

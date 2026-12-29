@@ -57,6 +57,8 @@ class FilmPhoto:
     shape: Shape
     # In a film of one event, the kind of scene it shows: the same name for pictures that look alike.
     view: str = ""
+    # Nobody is on it, so another picture may lie over it.
+    empty: bool = False
 
 
 @dataclass(frozen=True, slots=True)

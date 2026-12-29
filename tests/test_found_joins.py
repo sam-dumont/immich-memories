@@ -55,7 +55,9 @@ def _units(monkeypatch, found, cut=None, seed=3):
     return DynamicStep(seed, (found_joins(FILM),)).plan(cut or _cut()).units
 
 
-def test_a_version_without_a_finder_has_nothing_to_make():
+def test_a_version_without_a_finder_has_nothing_to_make(monkeypatch):
+    monkeypatch.setattr(module, "_FINDERS", (lambda _film: None,))
+
     assert found_joins(FILM) is None
 
 

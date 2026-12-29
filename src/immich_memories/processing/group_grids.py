@@ -15,11 +15,13 @@ __all__ = [
     "CAROUSEL",
     "CLOUD",
     "Grid",
+    "INSET",
     "KINDS",
     "LARGE",
     "MOSAIC",
     "ONE_PERSON",
     "SQUARE",
+    "STILLS",
     "UPRIGHT",
     "WALL",
     "WIDE",
@@ -36,6 +38,8 @@ CAROUSEL = "carousel"
 CLOUD = "cloud"
 LARGE = "large_and_small"
 ONE_PERSON = "one_person"
+STILLS = "quick_stills"
+INSET = "inset_run"
 
 # The shapes of a film, and of the places of a grid.
 UPRIGHT = "upright"
@@ -83,6 +87,8 @@ _PLACES: dict[str, tuple[int, int]] = {
     CLOUD: (5, 10),
     LARGE: (3, 5),
     ONE_PERSON: (3, 7),
+    STILLS: (3, 5),
+    INSET: (2, 5),
 }
 KINDS = (*_IN_GRIDS, *_PLACES)
 

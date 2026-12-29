@@ -27,6 +27,10 @@ lookahead from its share. Above 1080p, a share under 4 GiB allows 5 frames, 4 to
 gets the whole budget once source preparation is done; `preflight` shows its choice on the
 Memory line.
 
+libx265 always works on one frame at a time here (`frame-threads=1`), on every core you give it.
+With more, x265 itself crashes once in a while
+([x265 issue 684](https://github.com/Multicorewareinc/x265/issues/684)) and takes the film with it.
+
 Below 3 GB there is no room for a 4K software HEVC film at all. When the film's resolution is
 `auto` and the box has no hardware HEVC encoder, a 4K film renders at 1080p instead, in the same
 orientation, and `preflight` and the run log say so. A resolution you set yourself, in the config

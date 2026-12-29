@@ -162,7 +162,7 @@ def test_words_stay_readable_over_a_picture_that_is_white(tmp_path: Path) -> Non
     )
     # What `Backdrops` makes of a white picture.
     sky = np.full((height, width, 3), 0.74, np.float32)
-    card = generator.generate_picture_card(generator.month_words(3), repeat(sky, 60))
+    card = generator.generate_picture_card(generator.month_words(3), lambda: repeat(sky, 60))
     frame = _luma(card.path, (width, height))[int(card.duration * _FPS / 2)]
     # White on it, and the shadow around the letters is darker than the sky.
     assert frame.max() > np.median(frame) + 0.15

@@ -433,3 +433,25 @@ def test_unusable_primary_frame_rate_falls_back_to_average(tmp_path: Path, monke
     monkeypatch.setattr("immich_memories.processing.probe_cache.subprocess.run", run_probe)
 
     assert ProbeCache().get(source).fps == pytest.approx(29.97, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    ("said", "pixel_format", "depth"),
+    [
+        ("8", "yuv420p", 8),
+        # HEVC: FFprobe has no number for it, whatever the clip is.
+        (None, "yuv420p10le", 10),
+        (None, "p010le", 10),
+        (None, "yuv422p12le", 12),
+        (None, "yuv420p", 8),
+        (None, None, None),
+    ],
+)
+def test_the_bit_depth_is_known_where_ffprobe_only_names_the_pixel_format(
+    said, pixel_format, depth
+) -> None:
+    from immich_memories.processing.probe_cache import _parse_video_probe
+
+    video = {"codec_type": "video", "bits_per_raw_sample": said, "pix_fmt": pixel_format}
+
+    assert _parse_video_probe({"streams": [video]}).bit_depth == depth

@@ -4,7 +4,8 @@ Only photos on their own change length, and only between the shortest and the lo
 ever holds one. A Live Photo that plays without speech may end a little earlier, never later. A
 video, a shared screen and a shot with an effect of its own keep their length. The film stays
 between `LEAST_SHARE` of its cut and `MOST_EXTRA_SHARE` past it.
-A passage is first paid from the seconds the cut was allowed and didn't use, on top of that share.
+A passage is first paid from the seconds the cut was allowed and didn't use, on top of that share,
+and the groups from the seconds selection left free for them (`group_seconds`).
 """
 
 from __future__ import annotations
@@ -25,6 +26,8 @@ __all__ = ["Ask", "Room", "balanced"]
 
 # Less than this isn't worth drawing a photo again for: nobody sees a tenth of a second.
 _SMALLEST_CHANGE = 0.1
+# Lengths are kept in whole thousandths, rounded down.
+_THOUSANDTH = 0.001
 # How much earlier a Live Photo may end: the time a photo of the usual length can give.
 _ENDS_EARLIER = NOMINAL_STILL_SECONDS - MIN_CARRIER_SECONDS
 
@@ -60,7 +63,8 @@ class Room:
     @property
     def most_extra(self) -> float:
         """The seconds the film may run past its cut."""
-        return self.cut.seconds * MOST_EXTRA_SHARE + self.unused_taken
+        free = self.cut.group_seconds + self.unused_taken
+        return self.cut.seconds * MOST_EXTRA_SHARE + free
 
     @property
     def unused_taken(self) -> float:
@@ -116,11 +120,12 @@ class Room:
             if shot is None or not math.isfinite(length) or not self.can_change(shot):
                 return False
             change = length - shot.seconds
-            if not -self.can_give(shot) - ROUNDING <= change <= self.can_take(shot) + ROUNDING:
+            least = -self.can_give(shot) - _THOUSANDTH
+            if not least - ROUNDING <= change <= self.can_take(shot) + ROUNDING:
                 return False
         over = self.over(lengths)
         # A last tenth nobody took, and the thousandths rounded off each photo.
-        unspent = _SMALLEST_CHANGE + len(shots) / 1000
+        unspent = _SMALLEST_CHANGE + len(shots) * _THOUSANDTH
         return self._most_missing - unspent <= over <= self.most_extra + ROUNDING
 
 

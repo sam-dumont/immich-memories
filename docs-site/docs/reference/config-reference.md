@@ -370,7 +370,8 @@ photos:
   duration: 4.0                  # Seconds per photo clip (1-10)
 ```
 
-`duration` is how long the cut holds a still. With no model reader, an empty scene gets half a
+`duration` is how long the cut holds a still, and with effects on the most it does: [a lively film
+holds them for less](../make/photos-and-live-photos.md#how-long-a-photo-stays). With no model reader, an empty scene gets half a
 second less and the film's first and last stills half a second more; a full film keeps fewer
 stills rather than shaving them below that. `generate --photo-duration` sets it for one run.
 
@@ -863,7 +864,7 @@ Off by default. With `enabled: true`:
 - the title, the cards and the ending lie over a blur of the film's own pictures
   (`title_screens.fade_color: blur`);
 - two shots that both show a face never fade into each other;
-- an upright or landscape film also shows some of the pictures it left out, many on one screen or one after another
+- a film also shows some of the pictures it left out, many on one screen or one after another
   ([Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures)), and may run up to 8 % longer for
   them;
 - a film can stop at a subject its pictures keep coming back to, and show a few weeks of it together

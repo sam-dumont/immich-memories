@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.clips.budget import still_floor
-from immich_memories.analysis.dynamic.cost import draws_slowly
+from immich_memories.analysis.dynamic.cost import draws_slowly, is_4k
 from immich_memories.analysis.dynamic.cut import (
     CutShot,
     SettledCut,
@@ -36,18 +36,21 @@ from immich_memories.analysis.dynamic.timing import ROUNDING
 from immich_memories.analysis.dynamic.units import GROUP, JOIN, PASSAGE, RUN, DynamicPlan, Unit
 from immich_memories.analysis.structure.group_material import plays_without_speech
 from immich_memories.audio.film_mood import read_plan
+from immich_memories.generate_canvas import resolve_generation_canvas
 from immich_memories.generate_extra_pictures import PictureFile, picture_files
 from immich_memories.generate_face_run import draw_face_run
 from immich_memories.generate_groups import draw_group
 from immich_memories.generate_moved_windows import can_meet, with_moved_windows
 from immich_memories.generate_route_map import draw_route_map, with_ground_for_all
+from immich_memories.generate_speed_ramp import draw_speed_ramp
 from immich_memories.processing.beat_layout import drawn_at_length
 from immich_memories.processing.drawn_file import CannotDraw, check_plays
-from immich_memories.processing.drawn_joins import CARRY_ON, DRAWN_JOINS, DrawnJoin
+from immich_memories.processing.drawn_joins import CARRY_ON, DRAWN_JOINS, OPENING, DrawnJoin
 from immich_memories.processing.editorial_timing import read_editorial_timeline
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS
 from immich_memories.processing.join_policy import CUT, clip_facts
+from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.processing.timeline_preview import cards_before
 from immich_memories.processing.unit_moments import UnitMoments
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
@@ -119,8 +122,14 @@ _DRAWERS: Mapping[str, Drawer] = {
     FACE_RUN: draw_face_run,
     ROUTE_TILTED: draw_route_map,
     ROUTE_ABOVE: draw_route_map,
+    SPEED_RAMP: draw_speed_ramp,
 }
 _JOINS: frozenset[str] = DRAWN_JOINS
+
+
+def _canvas(params: GenerationParams) -> tuple[int, int]:
+    canvas = resolve_generation_canvas(params)
+    return canvas.width, canvas.height
 
 
 def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
@@ -136,7 +145,8 @@ def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
     plan = read_dynamic_plan(params.editorial_attempt_dir)
     if plan is None:
         return None
-    wanted = [unit for unit in plan.units if allowed(effects, unit)]
+    in_4k = is_4k(_canvas(params))
+    wanted = [unit for unit in plan.units if allowed(effects, unit, in_4k=in_4k)]
     units = [unit for unit in wanted if unit.effect in (_JOINS if unit.kind == JOIN else _DRAWERS)]
     if len(units) < len(wanted):
         logger.info(
@@ -148,11 +158,14 @@ def _usable_plan(params: GenerationParams) -> DynamicPlan | None:
     return replace(plan, units=tuple(units), lengths=lengths) if units else None
 
 
-def where_videos_meet(params: GenerationParams) -> GenerationParams:
-    """The render with the videos of its joins at the moments the plan found for them."""
+def ready_for_its_joins(params: GenerationParams) -> GenerationParams:
+    """The render with the pictures of its joins as the plan needs them: the videos at the moments
+    it found, and each photo the film goes through cropped around its opening."""
     try:
         plan = _usable_plan(params)
-        return params if plan is None else with_moved_windows(params, plan.units)
+        if plan is None:
+            return params
+        return replace(with_moved_windows(params, plan.units), openings=_openings(plan.units))
     except Exception:  # WHY: an effect that can't be read costs the film nothing but itself
         logger.debug("Dynamic plan unusable", exc_info=True)
         return params
@@ -213,6 +226,23 @@ def _without_empty_passages(plan: DynamicPlan, film: FittedFilm) -> DynamicPlan 
     return replace(plan, passages=stand, units=units, lengths={})
 
 
+def _openings(units: Iterable[Unit]) -> dict[str, tuple[float, float, float, float]]:
+    """How far the opening in each photo the film goes through reaches, in shares of the photo."""
+    found = {}
+    for unit in units:
+        if unit.effect != OPENING:
+            continue
+        try:
+            across, down = zip(*unit.options["outline"], strict=True)
+            reach = min(across), min(down), max(across), max(down)
+            left, top, right, bottom = (float(at) for at in reach)
+        except (KeyError, TypeError, ValueError):  # WHY: read from a file, which may be damaged
+            logger.debug("An opening has no outline that can be read")
+            continue
+        found[unit.pictures[0].asset_id] = left, top, right, bottom
+    return found
+
+
 def _fitted(
     params: GenerationParams,
     plan: DynamicPlan,
@@ -228,7 +258,7 @@ def _fitted(
     # A shared screen is one clip to the card planner, under its first shot.
     behind = _behind_another(shots)
     cards = cards_before([shot for shot, _ in shots if shot.asset_id not in behind], titles)
-    photo = params.config.photos.duration
+    photo = plan.photo_seconds or params.config.photos.duration
     timeline = read_editorial_timeline(params.editorial_render_timing)
     can_stand = _live_photos_without_speech(params)
     cut = SettledCut(
@@ -252,6 +282,7 @@ def _fitted(
         overlap_of_one_more=fade if policy["transition"] == "crossfade" else 0.0,
         allowed_seconds=timeline.shots_on_screen,
         map_seconds=timeline.map_seconds,
+        group_seconds=plan.group_seconds,
     )
     gone = {*params.departed_sources, *departed}
 
@@ -532,7 +563,7 @@ def with_dynamic_units(
             return clips, 0.0
         drawings = directory / DRAWINGS_DIR
         drawings.mkdir(parents=True, exist_ok=True)
-        if draws_slowly(params.config, {unit.effect for unit in plan.units}):
+        if draws_slowly(params.config, _canvas(params), {unit.effect for unit in plan.units}):
             logger.warning(
                 "This film has heavy effects and no graphics chip to draw them: it takes long"
             )

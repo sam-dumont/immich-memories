@@ -17,11 +17,15 @@ from immich_memories.processing.group_cloud import cloud
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
+    STILLS,
     WALL,
     WIDE,
 )
+from immich_memories.processing.group_in_turn import quick_stills
+from immich_memories.processing.group_inset import inset_run
 from immich_memories.processing.group_large import large_and_small
 from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_photo import moving
@@ -44,6 +48,8 @@ LAYOUTS = {
     CAROUSEL: (carousel, 6),
     CLOUD: (cloud, 8),
     LARGE: (large_and_small, 5),
+    STILLS: (quick_stills, 5),
+    INSET: (inset_run, 4),
 }
 # These hand the screen over from the photo to the group, or back, without a cut.
 SHAPES = {"upright": 0.75, "wide": 4 / 3, "square": 4 / 3}
@@ -88,6 +94,9 @@ def _scene(
 
 def _alone(kind: str, scene: Scene, seconds: float) -> list[tuple[float, float]]:
     """When the photo has the screen to itself: a cloud's at both its ends."""
+    if kind == INSET:
+        # It moves on behind the others as well.
+        return [(0.0, seconds)]
     start, end = scene.alone
     opens = [(0.0, scene.out.start)] if kind == CLOUD else []
     return [*opens, (start, min(end, seconds))]
@@ -120,6 +129,10 @@ def _pixels(a: tuple[float, float, float], b: tuple[float, float, float]) -> flo
 @pytest.mark.parametrize("kind", LAYOUTS)
 @pytest.mark.parametrize("film", CANVASES)
 def test_the_photo_moves_in_every_tenth_of_its_time_alone(film, kind, key, faces):
+    if film == "square" and kind == INSET:
+        pytest.skip("A square film has no inset run")
+    if film == "wide" and kind == INSET and len(faces) > 1:
+        pytest.skip("Beside these two there is no room for another picture")
     scene, seconds = _scene(kind, key, faces, film)
     for start, end in _alone(kind, scene, seconds):
         views = [
@@ -141,10 +154,40 @@ def test_the_group_takes_the_photo_over_and_gives_it_back_where_it_is(film, kind
         assert before == pytest.approx(after, abs=4e-3 if kind == LARGE else 1e-4)
 
 
+def _nearer(still: MainPicture, lasts: float) -> list[float]:
+    """How much nearer a quick still is seen from one frame to the next."""
+    sizes = [still.alone(n * FRAME, lasts).crop.width for n in range(math.floor(lasts / FRAME) + 1)]
+    return [a / b - 1 for a, b in pairwise(sizes)]
+
+
+def test_a_quick_still_has_one_even_move_until_the_next():
+    """A quick zoom as it came in, on top of the slow one, looked as if it bounced."""
+    ways = set()
+    for key in ("one", "two", "three"):
+        for seed in range(6):
+            scene, seconds = _scene(STILLS, key, seed=seed)
+            starts = [turn.starts for turn in scene.turns]
+            for number, (start, end) in enumerate(pairwise([*starts, seconds])):
+                shown = [scene.at(start + (end - FRAME - start) * n / 10) for n in range(11)]
+                poses = [pose for moment in shown for pose in moment.poses]
+                assert {pose.index for pose in poses} == {number}
+                # Nothing but the move of the still itself: it always fills the same screen.
+                assert len({(pose.width, pose.height) for pose in poses}) == 1
+                turn = scene.turns[number]
+                moves = _nearer(turn.photo, turn.lasts)
+                assert max(moves) == pytest.approx(min(moves), rel=0.05)
+                assert max(map(abs, moves)) < 0.002
+                ways.add(moves[0] > 0)
+    assert ways == {True, False}
+
+
 @pytest.mark.parametrize("film", CANVASES)
-def test_the_small_ones_never_go_past_their_place_and_back(film):
+@pytest.mark.parametrize("kind", [LARGE, INSET])
+def test_nothing_goes_past_its_place_and_back(kind, film):
+    if film == "square" and kind == INSET:
+        pytest.skip("A square film has no inset run")
     for seed in range(12):
-        scene, seconds = _scene(LARGE, "one", film=film, seed=seed)
+        scene, seconds = _scene(kind, "one", film=film, seed=seed)
         places = scene.places
         seen: dict[int, list[tuple[float, float]]] = {}
         for n in range(math.floor(seconds / FRAME)):
@@ -157,7 +200,8 @@ def test_the_small_ones_never_go_past_their_place_and_back(film):
             rests = next(n for n, way in enumerate(ways) if math.hypot(*way) < 0.5)
             left = [math.hypot(*way) for way in ways]
             assert all(b <= a + 1e-6 for a, b in pairwise(left[: rests + 1])), index
-            assert max(left[rests:]) < 0.5
+            if kind == LARGE:
+                assert max(left[rests:]) < 0.5
 
 
 def test_the_same_photo_moves_the_same_and_others_differently():

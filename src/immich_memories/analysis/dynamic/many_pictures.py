@@ -1,4 +1,4 @@
-"""Where a film shows many pictures at once around a photo it already has.
+"""Where a film shows many pictures at once, or in quick turns, around a photo it already has.
 
 A group is built around one photo of the film, which has the screen to itself for a while: a wall
 opens on it and draws back, a mosaic ends with it coming forward. The pictures around it are
@@ -57,8 +57,10 @@ from immich_memories.analysis.structure.group_material import (
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
+    STILLS,
     UPRIGHT,
     WALL,
 )
@@ -117,16 +119,21 @@ _LOOK_BACK = frozenset({WALL, MOSAIC, CLOUD, CAROUSEL})
 # film has no time for its groups otherwise.
 _ONE_MORE_TAKEN, _TIME_NEEDED = 0.08, 0.5
 # The kinds take turns between two halves, so no two of a kind are ever side by side, whatever
-# pictures there are. Those that look alike are in the same half.
+# pictures there are. Those that look alike are in the same half, and each half has one that is
+# happy with few pictures.
 _HALVES = (
-    ((WALL, MOSAIC, LARGE), (CLOUD, CAROUSEL)),
-    ((WALL, MOSAIC, CLOUD), (CAROUSEL, LARGE)),
-    ((WALL, MOSAIC, CAROUSEL), (CLOUD, LARGE)),
+    ((WALL, MOSAIC, LARGE, INSET), (CLOUD, CAROUSEL, STILLS)),
+    ((WALL, MOSAIC, CLOUD, STILLS), (CAROUSEL, LARGE, INSET)),
+    ((WALL, MOSAIC, CAROUSEL, STILLS), (CLOUD, LARGE, INSET)),
+    ((WALL, MOSAIC, CLOUD, CAROUSEL), (STILLS, LARGE, INSET)),
 )
 # Kinds that look alike: none follows another of its family either.
 _FAMILY = {
     WALL: "grid",
     MOSAIC: "grid",
+    INSET: "large",
+    LARGE: "large",
+    STILLS: "turns",
 }
 # What a picture is worth more where it has the shape of its place, and a grid as a whole when all
 # of its pictures do.
@@ -160,6 +167,12 @@ class _Place:
     # The shape of its own photo, and of the others it takes in.
     shape: str
     others: tuple[str, ...] = ()
+    # Nobody is on its own photo.
+    empty: bool = False
+
+    def left_for(self, layout: Layout, used: Collection[str]) -> list[ExtraPicture]:
+        """The extra pictures such a group could still show here."""
+        return [e for e in self.extras if e.asset_id not in used and layout.shows(e.shape)]
 
 
 class ManyPictures:
@@ -327,7 +340,7 @@ def _around(
 ) -> Unit | None:
     """The group of this kind at this place, None when its pictures are too much alike for it."""
     shot, shots = cut.shots[place.shot], [cut.shots[n] for n in place.shots]
-    left = [extra for extra in place.extras if extra.asset_id not in used]
+    left = place.left_for(layout, used)
     most = layout.counts[0] - len(shots) + SPARES
     if cut.material.one_event:
         beside = {row.asset_id: row for row in cut.material.photos}
@@ -423,11 +436,13 @@ def _times(cut: SettledCut) -> list[float]:
 def _due(cut: SettledCut) -> list[float]:
     rng = random.Random(f"{cut.seed}|times")
     first = rng.uniform(*_FIRST)
+    # How long the film is, not how much of it selection filled with shots.
+    whole = cut.seconds + cut.group_seconds
     times: list[float] = []
-    while first + APART * len(times) < cut.seconds - _BEFORE_THE_END:
+    while first + APART * len(times) < whole - _BEFORE_THE_END:
         times.append(first + APART * len(times) + rng.uniform(-_GIVE, _GIVE))
     two_from = _TWO_FROM_IN_ONE_EVENT if cut.material.one_event else _TWO_FROM
-    if len(times) < 2 and cut.seconds >= two_from:
+    if len(times) < 2 and whole >= two_from:
         times = [cut.seconds * rng.uniform(*around) for around in _TWO_AT]
     enough = max(2, len(cut.material.extras) // _PICTURES_A_GROUP)
     if cut.material.one_event and enough <= len(times):
@@ -463,7 +478,9 @@ def _places(cut: SettledCut) -> list[_Place]:
                 for main in {shots[0], shots[-1]}:
                     others = tuple(photo[n].shape for n in shots if n != main)
                     row = photo[main]
-                    found.append(_Place(at, main, row.starred, extras, shots, row.shape, others))
+                    found.append(
+                        _Place(at, main, row.starred, extras, shots, row.shape, others, row.empty)
+                    )
         at += shot.seconds - shot.overlap_after
     return [place for place in found if _by_date(cut, place.start)]
 
@@ -521,8 +538,8 @@ def _best_places(
     first, none later than the second of `due`."""
     at, latest = due
 
-    def there(place: _Place) -> int:
-        return len(place.shots) + sum(extra.asset_id not in used for extra in place.extras)
+    def there(place: _Place, layout: Layout) -> int:
+        return len(place.shots) + len(place.left_for(layout, used))
 
     def in_shape(place: _Place, layout: Layout) -> float:
         """The share of its pictures that have the shape of the places."""
@@ -532,7 +549,7 @@ def _best_places(
     def worth(choice: tuple[_Place, Layout]) -> float:
         place, layout = choice
         return (
-            min(1.0, there(place) / layout.counts[0])
+            min(1.0, there(place, layout) / layout.counts[0])
             + (_TIME_NEEDED if thrifty else -_ONE_MORE_TAKEN) * (len(place.shots) - 1)
             - _LATE * abs(place.start - at)
             + _FOR_ITS_CELLS * (len(ways) > 1 and in_shape(place, layout))
@@ -544,8 +561,8 @@ def _best_places(
         for place in places
         for layout in ways
         if at - AROUND <= place.start <= latest
-        and there(place) >= min(layout.counts)
-        and layout.takes(place.shape, place.others)
+        and there(place, layout) >= min(layout.counts)
+        and layout.takes(place.shape, place.others, empty=place.empty)
         and len(place.shots) < min(layout.counts)
         and place.shot == place.shots[-1 if _SHOWN.get(layout.kind) == CLOSES else 0]
     ]

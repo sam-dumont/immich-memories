@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import logging
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -148,7 +149,7 @@ class TripService:
         output_path = self.output_dir / f"trip_map_intro{self.config.output_suffix}"
         output_path.parent.mkdir(parents=True, exist_ok=True)
         encode_map_frames(
-            drawn.frames(title_text, timing, self.config.fps, fade_color),
+            partial(drawn.frames, title_text, timing, self.config.fps, fade_color),
             size,
             timing.seconds,
             self.config.fps,

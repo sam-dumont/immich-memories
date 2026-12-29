@@ -7,6 +7,7 @@ import pytest
 from tests.integration.features.group_films import (
     _BESIDE,
     _FILMED_FIRST,
+    _OVER_THE_SCREEN,
     Film,
     _assert_belong_together,
     _assert_plays_between_its_shots,
@@ -15,7 +16,7 @@ from tests.integration.features.group_films import (
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
-_OTHERS = [kind for kind in _BESIDE if kind not in _FILMED_FIRST]
+_OTHERS = [kind for kind in _BESIDE if kind not in {*_FILMED_FIRST, *_OVER_THE_SCREEN}]
 
 
 @pytest.mark.feature("photos.groups")

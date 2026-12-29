@@ -18,7 +18,11 @@ import pytest
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.dynamic.step import DynamicStep
-from immich_memories.analysis.facts.framing_target import PictureFaces, film_presence
+from immich_memories.analysis.facts.framing_target import (
+    PictureFaces,
+    Surroundings,
+    film_presence,
+)
 from immich_memories.analysis.facts.subject_framing import FaceBox
 from immich_memories.config.loader import Config
 from immich_memories.config.models.render import DefaultsConfig
@@ -671,3 +675,80 @@ def test_two_people_as_large_are_both_kept():
     window = _wide(_at(0.3), _at(0.62)).window
 
     assert window.left < 0.3 and window.left + window.width > 0.67
+
+
+def _with_opening(opening, *faces, look=FILLED, key="an-arch", film=FilmSubject.PERSON):
+    """The approved arch's photo: upright, as a phone takes it, on an upright film."""
+    return still_framing(
+        key,
+        PictureFaces(faces, frozenset({"child"}), opening=opening),
+        film,
+        prepared_size(PHONE, look, UPRIGHT, has_faces=bool(faces)),
+        UPRIGHT,
+        look,
+        fps=30,
+        duration=4.0,
+    )
+
+
+ARCH = _face(0.176, 0.1, 0.877, 0.6)
+
+
+@pytest.mark.parametrize("film", [FilmSubject.PERSON, FilmSubject.OTHER])
+@pytest.mark.parametrize("key", ["an-arch", "a-gate", "a-door", "a-ring", "a-cave", "a-tent"])
+def test_a_photo_the_film_goes_through_is_cropped_around_its_opening(key, film):
+    ordinary = _with_opening(None, key=key, film=film)
+    framing = _with_opening(ARCH, key=key, film=film)
+
+    # At its centre the photo loses the right side of the arch.
+    assert ordinary.window.left + ordinary.window.width < 0.877
+    left = (0.176 - framing.window.left) / framing.window.width
+    right = (0.877 - framing.window.left) / framing.window.width
+    assert framing.fills and left == pytest.approx(1 - right, abs=0.01)
+    # The move never comes so close that a side of it leaves the screen.
+    assert _worst_cut(framing, ARCH) < 1e-6
+    # A calm move between the whole crop and a little closer, as in the approved clip.
+    zooms = sorted((framing.params.zoom_start, framing.params.zoom_end))
+    assert zooms[0] == 1 and 1.03 < zooms[1] < 1.08
+    # On the middle of the picture, though the arch is above it: the horizon stays where it is.
+    assert framing.params.pan_start[1] == framing.params.pan_end[1] == pytest.approx(0.5)
+
+
+def test_somebody_in_the_photo_stays_what_the_crop_is_for():
+    child = _face(0.05, 0.6, 0.2, 0.72, "child")
+
+    assert _with_opening(ARCH, child) == _with_opening(None, child)
+
+
+@pytest.mark.parametrize("opening", [_face(0.05, 0.1, 0.95, 0.6), _face(0.1, 0.1, 0.852, 0.6)])
+def test_an_opening_the_screen_can_not_hold_leaves_the_photo_as_it_was(opening):
+    assert _with_opening(opening) == _with_opening(None)
+
+
+@pytest.mark.parametrize("look", ["blur", "fit", "crop", "auto"])
+def test_a_look_somebody_chose_knows_no_opening(look):
+    assert _with_opening(ARCH, look=look) == _with_opening(None, look=look)
+
+
+def test_an_opening_on_a_photo_with_few_pixels_leaves_it_as_it_was():
+    def framed(opening):
+        return still_framing(
+            "an-arch", PictureFaces((), frozenset(), opening=opening), FilmSubject.PERSON,
+            (900, 1200), UPRIGHT, FILLED, fps=30, duration=4.0,
+        )  # fmt: skip
+
+    assert not framed(None).fills
+    assert framed(ARCH) == framed(None)
+
+
+def test_what_there_is_to_see_beside_an_opening_does_not_move_the_crop():
+    aside = Surroundings((0.9, 0.0, 0.0, 0.1), (1.0,))
+
+    def framed(around):
+        faces = PictureFaces((), frozenset(), surroundings=around, opening=ARCH)
+        size = prepared_size(PHONE, FILLED, UPRIGHT, has_faces=False)
+        return still_framing(
+            "an-arch", faces, FilmSubject.PERSON, size, UPRIGHT, FILLED, fps=30, duration=4.0
+        )
+
+    assert framed(aside) == framed(Surroundings())

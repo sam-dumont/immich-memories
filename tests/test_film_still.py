@@ -46,7 +46,7 @@ def test_frames_of_an_exact_length_are_not_held_back(tmp_path, monkeypatch, exac
     )
 
     photo_pipeline.encode_rgb_frames(
-        [], tmp_path / "a.mp4", standalone_assembly_encoding_plan(), pix_fmt="rgb24",
+        list, tmp_path / "a.mp4", standalone_assembly_encoding_plan(), pix_fmt="rgb24",
         vf="null", size=(64, 48), fps=30, seconds=1.0, exact=exact,
     )  # fmt: skip
 

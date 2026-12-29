@@ -1,5 +1,5 @@
-"""The layouts that aren't grids, in motion: cloud, carousel, and large and
-small. Whole faces, everything on its beat, and a look of its own for every seed."""
+"""The layouts that aren't grids, in motion: cloud, carousel, large and small, quick stills and
+inset run. Whole faces, everything on its beat, and a look of its own for every seed."""
 
 from __future__ import annotations
 
@@ -17,10 +17,14 @@ from immich_memories.processing.group_frames import GroupPainter, blurred_canvas
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
+    STILLS,
     least_shown,
     most_shown,
 )
+from immich_memories.processing.group_in_turn import quick_stills
+from immich_memories.processing.group_inset import inset_run
 from immich_memories.processing.group_large import large_and_small
 from immich_memories.processing.group_scene import (
     LEAST_SEEN_CUT,
@@ -39,6 +43,8 @@ MAKES = {
     CLOUD: (cloud, 9),
     CAROUSEL: (carousel, 7),
     LARGE: (large_and_small, 5),
+    STILLS: (quick_stills, 5),
+    INSET: (inset_run, 4),
 }
 KINDS = list(MAKES)
 
@@ -140,7 +146,8 @@ def test_the_same_seed_moves_the_same_and_every_other_one_differently(kind):
     looks = [_look(_scene(kind, seed), kind) for seed in range(8)]
     assert looks == [_look(_scene(kind, seed), kind) for seed in range(8)]
     pairs = [a != b for a, b in combinations(looks, 2)]
-    assert all(pairs)
+    # A quick still only goes in or out, so now and then two seeds go the same way.
+    assert any(pairs) if kind == STILLS else all(pairs)
 
 
 def test_the_pictures_come_in_on_their_beats():
@@ -151,17 +158,33 @@ def test_the_pictures_come_in_on_their_beats():
             carousel_.at(number * 2 * BEAT + 0.25).poses, key=lambda p: abs(p.x - CANVAS[0] / 2)
         )
         assert middle.index == (0 if number == 6 else number + 1)
-    large = _scene(LARGE)
+    stills = _scene(STILLS)
     for number in range(1, 5):
-        beat = (3 + 2 * (number - 1)) * BEAT
-        assert number not in {pose.index for pose in large.at(beat - 0.6).poses}
-        (there,) = (pose for pose in large.at(beat + 0.45).poses if pose.index == number)
-        assert there.presence == 1
+        beat = number * 2 * BEAT
+        assert stills.at(beat - 0.02).poses[0].index == number - 1
+        assert stills.at(beat + 0.001).poses[0].index == number
+    for kind, first in ((INSET, 2), (LARGE, 3)):
+        scene = _scene(kind)
+        step = 3 if kind == INSET else 2
+        for number in range(1, MAKES[kind][1]):
+            beat = (first + step * (number - 1)) * BEAT
+            assert number not in {pose.index for pose in scene.at(beat - 0.6).poses}
+            (there,) = (pose for pose in scene.at(beat + 0.45).poses if pose.index == number)
+            assert there.presence == 1
+
+
+def test_a_cut_shows_on_the_frame_nearest_to_its_beat():
+    rows = [ScenePicture(0.75, key=f"p{n}") for n in range(3)]
+    photo = full_screen(0, "p0", rows[0], CANVAS)
+    beats = (35.3 / 30, 70.6 / 30)
+    scene = quick_stills(CANVAS, rows, GroupMoments(beats, None, 4.0), {"seed": 1}, photo)
+    assert scene.at(34 / 30).poses[0].index == 0
+    assert scene.at(35 / 30).poses[0].index == 1
 
 
 @pytest.mark.parametrize(
     ("kind", "places"),
-    [(LARGE, [1, 2, 3, 4]), (CAROUSEL, [1, 3, 6])],
+    [(LARGE, [1, 2, 3, 4]), (CAROUSEL, [1, 3, 6]), (STILLS, [1, 2]), (INSET, [1, 2])],
 )
 def test_no_face_is_cut_by_its_place(kind, places):
     rows = [ScenePicture(0.75, key=f"p{n}") for n in range(MAKES[kind][1])]
@@ -226,6 +249,29 @@ def test_a_cloud_names_the_pictures_whose_faces_it_would_hide():
         _scene(CLOUD, rows=rows)
     assert 0 not in cut.value.indices
     assert cut.value.indices
+
+
+def test_the_inset_run_keeps_clear_of_the_faces():
+    for y in (0.3, 0.75):
+        rows = [
+            ScenePicture(0.75, (_face(0.5, y, 0.2),) if n == 0 else (), key=f"p{n}")
+            for n in range(4)
+        ]
+        scene = _scene(INSET, rows=rows)
+        photo, *_, window = scene.at(scene.stands[0]).poses
+        shown = photo.crop.within(rows[0].faces[0])
+        top = photo.y - photo.height / 2
+        faces = (top + shown.y1 * photo.height, top + shown.y2 * photo.height)
+        reach = window.height / 2
+        assert window.y - reach > faces[1] or window.y + reach < faces[0]
+
+
+def test_an_inset_run_needs_room_beside_the_faces():
+    rows = [
+        ScenePicture(0.75, (_face(0.5, 0.5, 0.9),) if n == 0 else (), key=f"p{n}") for n in range(4)
+    ]
+    with pytest.raises(ValueError, match="no room"):
+        _scene(INSET, rows=rows)
 
 
 @pytest.mark.parametrize("count", [3, 4, 5])

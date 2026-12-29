@@ -168,6 +168,14 @@ class MainPicture:
             crop.height * moved.height,
         )
 
+    def zooming(self, by: float, lasts: float, *, out: bool) -> MainPicture:
+        """The same with a slow zoom of its own, by this much in a time of this length: in from all
+        that shows, or out to it."""
+        rate = by ** (max(_A_STILL, lasts) / lasts)
+        start, end = (1 / by, rate / by) if out else (1.0, 1 / rate)
+        moves = Crop(width=start, height=start), Crop(width=end, height=end)
+        return replace(self, moves=moves, eases=_evenly)
+
     @property
     def whole(self) -> Pose:
         """All that ever shows of it on the screen."""

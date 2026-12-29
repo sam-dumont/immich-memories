@@ -110,17 +110,32 @@ def in_light(frame: np.ndarray, canvas: Canvas) -> np.ndarray:
         return cv2.pow(planes[0] / 255, _GAMMA)
     size = (canvas.width, canvas.height)
     chroma = [cv2.resize(plane, size, interpolation=cv2.INTER_LINEAR) for plane in planes[1:]]
-    return cv2.pow(np.maximum(_rgb([planes[0], *chroma], frame, canvas), 0), _GAMMA)
+    signal = _rgb([planes[0], *chroma], frame, canvas)
+    return _power(signal if _has_no_ends(frame) else np.maximum(signal, 0), _GAMMA)
 
 
 def store_light(light: np.ndarray, target: np.ndarray, canvas: Canvas) -> None:
-    signal = cv2.pow(np.maximum(light, 0).astype(np.float32), 1 / _GAMMA)
-    signal = np.minimum(signal, _peak_signal(target, canvas))
+    light = light.astype(np.float32)
+    if _has_no_ends(target):
+        signal = _power(light, 1 / _GAMMA)
+    else:
+        signal = _power(np.maximum(light, 0), 1 / _GAMMA)
+        signal = np.minimum(signal, _peak_signal(target, canvas))
     drawn = in_planes(np.moveaxis(signal, 2, 0), target, canvas)
     for plane, out in zip(drawn, canvas.planes(target), strict=True):
         size = (out.shape[1], out.shape[0])
         whole = plane.shape[:2] == out.shape[:2]
         store(plane if whole else cv2.resize(plane, size, interpolation=cv2.INTER_AREA), out)
+
+
+def _has_no_ends(frame: np.ndarray) -> bool:
+    """Whether these are an HDR film's pictures in ordinary video's values (`picture_mix`): lighter
+    than white is above 1 there, and a colour ordinary video hasn't got is below 0."""
+    return frame.dtype == np.int16
+
+
+def _power(values: np.ndarray, power: float) -> np.ndarray:
+    return np.copysign(cv2.pow(np.abs(values), power), values)
 
 
 def _peak_signal(frame: np.ndarray, canvas: Canvas) -> float:

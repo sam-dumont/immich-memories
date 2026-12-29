@@ -1,4 +1,4 @@
-"""Groups on a wide film, and drawn on a square screen: no bare corner, no face cut, every picture there, places
+"""Groups on a wide and on a square film: no bare corner, no face cut, every picture there, places
 that suit the pictures, and an upright film that is none the wiser."""
 
 from __future__ import annotations
@@ -19,9 +19,11 @@ from immich_memories.processing.group_grids import (
     CAROUSEL,
     CELLS,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
     SQUARE,
+    STILLS,
     UPRIGHT,
     WALL,
     WIDE,
@@ -41,7 +43,7 @@ from tests.test_many_pictures import _film, _planned
 
 CANVASES = {WIDE: (1920.0, 1080.0), SQUARE: (1080.0, 1080.0)}
 BEAT = 0.6
-KINDS = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE]
+KINDS = [WALL, MOSAIC, CAROUSEL, CLOUD, LARGE, STILLS, INSET]
 CASES = [
     pytest.param(layout, count, id=f"{frame}-{kind}-{layout.cells}-{count}")
     for frame in CANVASES
@@ -66,12 +68,13 @@ def _scene(layout, count: int, seed: int, *, faces: bool = False) -> tuple[Scene
     rng = random.Random(f"{layout}{count}{seed}")
     # The film's own photo, and three in four of the others, have the shape the places have.
     wants = layout.wants
-    main = next(
-        shape for shape in ("landscape", "portrait") if layout.takes(shape, ()) and shape != ""
-    )
-    rows = [_picture(rng, main, "p0", faces=faces)]
+    main = next(shape for shape in ("landscape", "portrait") if layout.takes(shape, (), empty=True))
+    # The pictures of an inset run lie over a photo without people.
+    rows = [_picture(rng, main, "p0", faces=faces and layout.kind != INSET)]
     for n in range(1, count):
         shape = wants if wants and rng.random() < 0.75 else rng.choice(("portrait", "landscape"))
+        if not layout.shows(shape):
+            shape = main
         rows.append(_picture(rng, shape, f"p{n}", faces=faces))
     times = group_times(layout.kind, count)
     moments = GroupMoments(
@@ -120,7 +123,7 @@ def test_every_picture_is_there_and_no_face_is_cut(layout, count):
             assert cut.indices
             continue
         drawn += 1
-        if layout.kind == CAROUSEL:
+        if layout.kind in (STILLS, INSET, CAROUSEL):
             assert len(scene.places) == count
             continue
         poses = scene.at(scene.stands[0] + 0.01).poses
@@ -160,6 +163,8 @@ def test_no_picture_of_a_grid_lies_over_another(layout, count):
 @pytest.mark.parametrize(("layout", "count"), CASES)
 def test_nothing_jumps(layout, count):
     scene, _ = _scene(layout, count, 5)
+    if layout.kind == STILLS:
+        return
     for a, b in pairwise(scene.at(n / 60) for n in range(60 * 6)):
         before = {pose.index: pose for pose in a.poses}
         for pose in b.poses:
@@ -179,8 +184,8 @@ def test_the_same_seed_looks_the_same_and_others_differently(layout, count):
     assert len(set(looks)) == 5
 
 
-def _of_shapes(share: float, seed: int):
-    """A wide film with this share of upright pictures among wide ones, planned."""
+def _of_shapes(share: float, orientation: str, seed: int):
+    """A film with this share of upright pictures among wide ones, planned."""
     rng = random.Random(seed)
     cut = _film(110, seed=seed)
 
@@ -193,25 +198,30 @@ def _of_shapes(share: float, seed: int):
         photos=tuple(map(shaped, known.photos)),
         extras=tuple(map(shaped, known.extras)),
     )
-    return _planned(replace(cut, material=shaped_material), "landscape")
+    return _planned(replace(cut, material=shaped_material), orientation)
 
 
-def test_the_places_of_a_grid_have_the_shape_most_pictures_have():
+@pytest.mark.parametrize("orientation", ["landscape", "square"])
+def test_the_places_of_a_grid_have_the_shape_most_pictures_have(orientation):
     for share, usual in ((0.1, WIDE), (0.9, UPRIGHT)):
         cells = [
             unit.options[CELLS]
             for seed in range(8)
-            for unit in _of_shapes(share, seed)
+            for unit in _of_shapes(share, orientation, seed)
             if CELLS in unit.options
         ]
         assert cells
         assert cells.count(usual) >= 0.75 * len(cells)
 
 
-def test_a_wide_film_gets_the_kinds_an_upright_one_does():
-    plans = [_of_shapes(0.4, seed) for seed in range(8)]
-    assert {unit.effect for plan in plans for unit in plan} == set(KINDS)
-    assert all(a.effect != b.effect for plan in plans for a, b in pairwise(plan))
+@pytest.mark.parametrize("orientation", ["landscape", "square"])
+def test_a_wide_and_a_square_film_get_the_kinds_an_upright_one_does(orientation):
+    units = [unit for seed in range(8) for unit in _of_shapes(0.4, orientation, seed)]
+    left_out = {STILLS, INSET} if orientation == "square" else set()
+    assert {unit.effect for unit in units} == set(KINDS) - left_out
+    for seed in range(8):
+        plan = _of_shapes(0.4, orientation, seed)
+        assert all(a.effect != b.effect for a, b in pairwise(plan))
 
 
 def test_an_upright_films_plan_says_nothing_of_places():

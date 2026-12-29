@@ -231,14 +231,16 @@ def _filled_framing(request: PreparationRequest) -> dict[str, Any] | None:
         # Which frame it shows is decided while it is prepared; whether anyone looks is not.
         return {"looks": params.config.triage.encoder_path.is_file()}
     seen = params.heads.on(asset, params)
+    opening = params.openings.get(asset.id)
+    through = {} if opening is None else {"opening": [round(at, 4) for at in opening]}
     if seen is None:
-        return {"faces": None}
+        return {"faces": None} | through
     presence = film_presence(clip.asset for clip in params.clips)
     faces = picture_faces(seen, (), presence)
     return {
         "faces": [[round(at, 4) for at in (f.x1, f.y1, f.x2, f.y2)] for f in faces.faces],
         "presence": sorted((who, round(share, 4)) for who, share in faces.presence),
-    }
+    } | through
 
 
 def preparation_identity(request: PreparationRequest) -> dict[str, Any]:

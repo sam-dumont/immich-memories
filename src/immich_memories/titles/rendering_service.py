@@ -19,6 +19,7 @@ import numpy as np
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
+from immich_memories.processing.software_fallback import falls_back_to_software
 from immich_memories.tracking.timing import expected_fallback_level
 
 from .behind_text import TEXT_VIGNETTE, film_transfer_blur, still_behind_text
@@ -239,6 +240,7 @@ class RenderingService:
             frame_progress=frame_progress,
         )
 
+    @falls_back_to_software
     def _create_gpu_title(
         self,
         kernels: KernelRenderer,

@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 from subprocess import SubprocessError
 
-from immich_memories.audio.clip_sound import short_gaps
+from immich_memories.audio.clip_sound import short_gaps, while_heard
 from immich_memories.audio.film_sound_encode import put_sound_on_film
 from immich_memories.audio.mixer import (
     DuckingConfig,
@@ -51,6 +51,16 @@ def stems_covering(stems: list[Path], video_duration: float) -> list[Path]:
         looped = stem.parent / f"{stem.stem}_looped.mp3"
         covered.append(loop_audio_to_duration(stem, video_duration, looped))
     return covered
+
+
+def _cut_to(video_duration: float) -> str:
+    """The finished mix at the film's own length.
+
+    WHY the mix runs to its longest input and is cut here: the compressor listens a little ahead,
+    so the last of the music comes out after the film's own sound has ended. A mix that ended
+    with that sound lost 0.3 s of the song on FFmpeg 6.
+    """
+    return f"apad=whole_dur={video_duration},atrim=0:{video_duration}"
 
 
 def mix_audio_with_stem_ducking(
@@ -139,8 +149,9 @@ def mix_audio_with_stem_ducking(
     filter_parts.extend(
         (
             sidechain_filter,
-            "[vidaud][accompaniment][ducked_vocals]amix=inputs=3:duration=first:dropout_transition=2,"
-            f"{final_mix_safety_filter()}",
+            "[vidaud][accompaniment][ducked_vocals]"
+            f"amix=inputs=3:duration=longest:dropout_transition=2,{final_mix_safety_filter()},"
+            f"{_cut_to(video_duration)}",
         )
     )
 
@@ -192,6 +203,10 @@ def mix_audio_with_4stem_ducking(
         [drums_path, bass_path, vocals_path, other_path], video_duration
     )
 
+    source_filter = film_sound_filter(config, video_duration)
+    gaps = short_gaps(video_path, source_filter, ducking.threshold, video_duration)
+    aside = while_heard(config.mute_windows or (), video_path, source_filter, video_duration)
+
     filter_parts: list[str] = []
 
     # Input 0 is the film; the graph reads each stem itself (#3114, audio_file_source).
@@ -200,7 +215,7 @@ def mix_audio_with_4stem_ducking(
     def prepare_stem(stem: Path, name: str) -> str:
         stem_filter = f"{audio_file_source(stem)},atrim=0:{video_duration}"
         stem_filter += f",volume={ducking.music_volume_db}dB"
-        stem_filter += step_aside_filter(config)
+        stem_filter += step_aside_filter(aside, config.music_beats)
         if config.fade_in_seconds > 0:
             stem_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"
         if config.fade_out_seconds > 0:
@@ -221,8 +236,6 @@ def mix_audio_with_4stem_ducking(
     # Prepare video audio
     # Each compressor needs its own sidechain; retain one copy of the source
     # for the final mix, padded to the same clock as the picture.
-    source_filter = film_sound_filter(config, video_duration)
-    gaps = short_gaps(video_path, source_filter, ducking.threshold, video_duration)
     filter_parts.extend(
         (
             f"[0:a]{source_filter}asplit=2[key][original]",
@@ -242,8 +255,8 @@ def mix_audio_with_4stem_ducking(
         (
             # Averaging five inputs divided the original speech by five.
             "[original][ducked_drums][ducked_bass][ducked_vocals][ducked_other]"
-            f"amix=inputs=5:duration=first:normalize=0,{final_mix_safety_filter()},"
-            f"apad=whole_dur={video_duration},atrim=0:{video_duration}",
+            f"amix=inputs=5:duration=longest:normalize=0,{final_mix_safety_filter()},"
+            f"{_cut_to(video_duration)}",
         )
     )
 

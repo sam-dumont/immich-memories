@@ -12,22 +12,24 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import cache, partial
 from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import allowance, is_heavy, runs_on
+from immich_memories.analysis.dynamic.cost import allowance, is_4k, is_heavy, runs_on
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
 from immich_memories.analysis.dynamic.passages import arranged, themed_passages
+from immich_memories.analysis.dynamic.planned import PlannedEffects
 from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
+from immich_memories.analysis.dynamic.shot_effects import shot_effects
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, Unit, stored_unit
 from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
@@ -57,8 +59,9 @@ class UnitMaker(Protocol):
     """Makes one family of units: effects on shots, groups, runs or joins.
 
     A pure function of the cut: the same cut gives the same units. The cut is read-only all the
-    way down, and `cut.taken` holds what the makers before this one used. Starred photos should
-    stay shots: a group that takes one marks it (`Picture.starred`), or it is refused.
+    way down; `cut.taken` holds the pictures the makers before this one used, and `cut.planned` the
+    effects they planned. Starred photos should stay shots: a group that takes one marks it
+    (`Picture.starred`), or it is refused.
 
     Units come best first. A layout that may not fit is followed by the ones to fall back on,
     with fewer of the same pictures: the first that fits takes them, and the rest are dropped.
@@ -99,7 +102,8 @@ def film_seed(film: FilmContext) -> int:
 @dataclass(frozen=True, slots=True)
 class DynamicStep:
     """The makers a film may use, its seed, what its groups can be made of, and the machine its
-    effects are chosen for: a unit that is too heavy there is not planned."""
+    effects are chosen for: a unit that is too heavy there, for a film of this size, is not
+    planned."""
 
     seed: int
     makers: tuple[UnitMaker, ...] = ()
@@ -109,6 +113,7 @@ class DynamicStep:
     orientation: str | None = None
     # Whether the film may stop at a subject; without, it runs by date from end to end.
     themes: bool = True
+    in_4k: bool = False
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
@@ -126,15 +131,8 @@ class DynamicStep:
         film = fit_units(cut, kept, PLANNED_BEAT_SECONDS)
         failed = left_out = 0
         for maker in self.makers:
-            taken = _taken_by(kept)
             try:
-                made = [
-                    stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
-                    for unit in maker.units(
-                        replace(cut, taken=taken, material=self.material.without(taken))
-                    )
-                    if self._runs(unit) and _may_show(unit, self.material)
-                ]
+                made = self._made(maker, cut, kept)
                 film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
             except Exception:  # WHY: a maker with a bug costs the film its own units, no more
                 logger.debug("A maker of effects failed", exc_info=True)
@@ -173,8 +171,23 @@ class DynamicStep:
             logger.debug("Placing the passages failed", exc_info=True)
             return (), ()
 
+    def _made(self, maker: UnitMaker, cut: SettledCut, kept: Sequence[Unit]) -> list[Unit]:
+        """What a maker proposes, knowing what those before it planned."""
+        taken = _taken_by(kept)
+        known = replace(
+            cut,
+            taken=taken,
+            planned=PlannedEffects.of([shot.asset_id for shot in cut.shots], kept),
+            material=self.material.without(taken),
+        )
+        return [
+            stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
+            for unit in maker.units(known)
+            if self._runs(unit) and _may_show(unit, self.material)
+        ]
+
     def _runs(self, unit: Unit) -> bool:
-        return self.machine is None or runs_on(unit.effect, self.machine())
+        return self.machine is None or runs_on(unit.effect, self.machine(), in_4k=self.in_4k)
 
 
 def _taken_by(units: Collection[Unit]) -> frozenset[str]:
@@ -209,13 +222,15 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 
 
 # The makers of this version, asked in this order. The run of faces comes first: it has one place it
-# can end in. So does a map. A join never stands beside a map or a group's own shots.
+# can end in. So does a map. A join never stands beside a map or a group's own shots. The effects on
+# single shots come last and keep away from all of it, so they move nothing.
 _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
     route_passages,
     many_pictures,
     found_joins,
     shared_joins,
+    shot_effects,
 )
 
 
@@ -226,10 +241,10 @@ def switched_on(effects: EffectsConfig, switch: str | None) -> bool:
     return effects.enabled and allowed.get(switch, False)
 
 
-def allowed(effects: EffectsConfig, unit: Unit) -> bool:
+def allowed(effects: EffectsConfig, unit: Unit, *, in_4k: bool = False) -> bool:
     """Whether the settings still allow a planned unit. The tier doesn't matter any more: a saved
     film keeps its effects."""
-    if not effects.heavy and is_heavy(unit.effect):
+    if not effects.heavy and is_heavy(unit.effect, in_4k=in_4k):
         return False
     return switched_on(effects, unit.switch)
 
@@ -263,6 +278,7 @@ def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
         machine=machine,
         orientation=film.orientation,
         themes=config.effects.themes,
+        in_4k=film.canvas is not None and is_4k(film.canvas),
     )
 
 

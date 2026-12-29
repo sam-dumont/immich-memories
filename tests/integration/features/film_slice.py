@@ -259,7 +259,8 @@ class FilmSlice:
         if not record.is_file():
             return None
         drawing = json.loads(record.read_text())
-        return drawing | {"beat": drawing["seconds"] / (drawing["beats"] or unit.beats)}
+        # An effect on one shot has a length and no beats: all of it counts as one.
+        return drawing | {"beat": drawing["seconds"] / (drawing["beats"] or unit.beats or 1)}
 
     def _starts(
         self, unit: Unit, from_beat: float | None = None, to_beat: float | None = None

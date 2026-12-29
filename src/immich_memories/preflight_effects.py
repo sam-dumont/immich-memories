@@ -21,7 +21,7 @@ def check_effects(config: Config) -> CheckResult:
         )
     if chosen_for is Machine.CPU:
         return CheckResult(name, CheckStatus.OK, "Those a plain processor draws well")
-    if draws_slowly(config):
+    if draws_slowly(config, config.output.resolution_tuple):
         return CheckResult(
             name,
             CheckStatus.WARNING,

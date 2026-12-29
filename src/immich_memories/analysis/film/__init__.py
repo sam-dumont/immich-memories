@@ -11,5 +11,6 @@ __all__ = [
     "intent_validation",
     "lines",
     "material",
+    "photo_pace",
     "product_brief",
 ]

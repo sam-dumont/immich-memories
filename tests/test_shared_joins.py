@@ -106,7 +106,7 @@ def test_no_join_where_there_is_no_straight_cut_between_two_shots(shot):
 
 
 def test_a_film_whose_joins_were_chosen_as_smart_gets_none_drawn():
-    assert _units(replace(_cut(), smart_joins=True)) == ()
+    assert _units(replace(_cut(), smart_fade=0.5)) == ()
 
 
 # --- which ---------------------------------------------------------------------------------

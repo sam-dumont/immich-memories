@@ -13,9 +13,11 @@ from dataclasses import dataclass
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    STILLS,
     WALL,
 )
 
@@ -78,4 +80,12 @@ def group_times(kind: str, count: int) -> GroupTimes:
     if kind == ONE_PERSON:
         # Two beats to see who it is, one for each of the others, and two for the last.
         return GroupTimes(count + 2.0, count + 2.0, tuple(2.0 + n for n in range(others)))
+    if kind == STILLS:
+        # The cut after them eats into the last one, which gets a beat more.
+        comes = tuple(2.0 * (n + 1) for n in range(others))
+        return GroupTimes(2.0 * count + 1, 2.0 * count + 1, comes)
+    if kind == INSET:
+        comes = tuple(2.0 + 3 * n for n in range(others))
+        ends = 3.0 * others + 2
+        return GroupTimes(ends, ends, comes, 0.0, ends)
     raise ValueError("Nobody knows how long such a group lasts")

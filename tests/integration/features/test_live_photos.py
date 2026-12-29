@@ -5,6 +5,7 @@ sunrise whose clip holds still, and a burst of three takes of one ride whose cli
 keeps the pictures; whether each plays as motion, and how a burst joins, is decided and projected
 by production code (`tests/e2e/fake_live_motion.py` says which). A clip plays only when it lasts
 the 2.5 s motion floor and moves (#2453): the swing's 3 s clip does, the window's does not move.
+Immich says 3.02 s for the clip that moves, which is less than a frame past its file.
 """
 
 from __future__ import annotations
@@ -112,6 +113,7 @@ def test_a_live_photo_plays_as_motion_only_when_its_clip_moves(
     assert set(shots) == {p.asset_id for p in LIVE_PICTURES if p.shipped}
     assert {shot.kind for shot in shots.values()} == {"photo"}
     assert _change(live_film.film, shots["live-fountain"]) > _MOTION_CHANGE
+    assert _unexplained_change(live_film.film, shots["live-fountain"]) > _STILL_UNEXPLAINED
     assert _unexplained_change(live_film.film, shots["live-quiet-sunrise"]) < _STILL_UNEXPLAINED
 
 

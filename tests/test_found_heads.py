@@ -6,6 +6,9 @@ everything after the encoder is the real thing.
 
 from __future__ import annotations
 
+from dataclasses import replace
+from types import SimpleNamespace
+
 import cv2
 import numpy as np
 import pytest
@@ -349,6 +352,21 @@ def test_a_banked_photo_is_not_reused_once_somebody_else_is_known_on_it(tmp_path
     found = _filled_framing(Request(_film(tmp_path, monkeypatch, Library(), encoder=True)))
 
     assert len(without["faces"]) == 1 and len(found["faces"]) == 2
+
+
+def test_a_banked_photo_is_not_reused_once_the_film_goes_through_its_opening(tmp_path, monkeypatch):
+    params = _film(tmp_path, monkeypatch, Library(), encoder=False)
+    photo = params.clips[-1]
+    arch = (0.2, 0.1, 0.8, 0.6)
+
+    def framing(params):
+        return _filled_framing(SimpleNamespace(params=params, clip=photo))
+
+    assert framing(replace(params, openings={photo.asset.id: arch})) != framing(params)
+    assert framing(replace(params, openings={"another": arch})) == framing(params)
+    assert _asked(monkeypatch, params, tmp_path)["opening"] is None
+    through = replace(params, openings={photo.asset.id: arch})
+    assert _asked(monkeypatch, through, tmp_path)["opening"] == arch
 
 
 def test_a_copy_of_the_render_s_settings_opens_its_own_finder():

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import subprocess
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from itertools import pairwise
 from pathlib import Path
@@ -25,6 +25,7 @@ import numpy as np
 from PIL import Image
 
 from tests.e2e.fake_immich import _LIVE_ENCODE, FakeImmichServer, _add_gain_map
+from tests.e2e.fake_library import HELD_PICTURES, Picture
 from tests.integration.features.film_slice import _STILLS, FilmSlice
 from tests.integration.features.real_editor import SERVED, library_with_held
 
@@ -52,8 +53,12 @@ HLG_KIND = {asset_id: (n, gain_map and n == 2) for asset_id, (n, gain_map) in KI
 # One picture an upright carousel shows, and one a wide one does; no shot of the cut has them.
 HLG_KIND["forest-0706-tervuren-02"] = (2, True)
 HLG_KIND["cast-0707-pat-with-a-grandchild-on-his"] = (2, True)
-# It stands in for a picture that fits in no place, so nothing else in its group is green.
+# The two pictures of the park stand in for one that fits in no place. So one of them is green and
+# one grey, and nothing else in their group is: the one below was grey too.
 HLG_KIND["home-0707-park-4"] = (1, False)
+HLG_KIND["cast-0707-kit-and-the-neighbours-rabbi"] = (5, False)
+# And one of the group in a film that fades.
+HLG_KIND["north-0716-0148"] = (2, True)
 
 Colour = tuple[int, int, int]
 _SMALL = 96
@@ -69,10 +74,11 @@ def hdr_library(
     with_video: bool = False,
     lead: tuple[Colour, bool] | None = None,
     clip: Path | None = None,
+    more: tuple[Picture, ...] = (),
 ) -> Iterator[FakeImmichServer]:
     """A fake Immich of the test's own with the stills described above. With `clip` every one is a
-    Live Photo that has this one. `lead` is another colour for
-    the photo the groups open on, and whether it has a gain map."""
+    Live Photo that has this one. `lead` is another colour for the photo the groups open on, and
+    whether it has a gain map. `more` are pictures it has besides."""
     folder = root / "originals"
     folder.mkdir(parents=True)
     originals = {}
@@ -91,8 +97,9 @@ def hdr_library(
         hlg_video(video)
         originals |= {key: video for key, picture in SERVED.items() if picture.is_video}
     plays = {p.asset_id: clip for p in _STILLS if clip and not p.live_video_id}
+    held = (*HELD_PICTURES, *more)
     with (
-        library_with_held(root / "immich", library, plays=plays) as server,
+        library_with_held(root / "immich", library, held, plays=plays) as server,
         server.serving(originals),
     ):
         yield server
@@ -100,7 +107,7 @@ def hdr_library(
 
 def hlg_video(path: Path) -> None:
     """Twenty seconds as a phone records them in HLG: 10 bits, BT.2020, and something moving."""
-    _record(path, "testsrc2=size=640x360:rate=30:duration=20")
+    record_hdr(path, "testsrc2=size=640x360:rate=30:duration=20")
 
 
 def live_clip(path: Path, transfer: str) -> None:
@@ -110,7 +117,7 @@ def live_clip(path: Path, transfer: str) -> None:
     grey = f"128+90*sin((X+{apart})/14)*sin(Y/11)"
     source = f"nullsrc=size=640x360:rate=30:duration=3,geq=lum='{grey}':cb=128:cr=128"
     if transfer != STANDARD:
-        _record(path, source, transfer)
+        record_hdr(path, source, transfer)
         return
     command = ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", source]
     command += ["-f", "lavfi", "-i", "anoisesrc=color=pink:seed=7:amplitude=0.05"]
@@ -121,7 +128,7 @@ def flat_hlg_video(path: Path, left: int, right: int) -> None:
     """Twenty seconds of an HLG video that is two greys, each half one luma code of 1024."""
     grey = f"geq=lum='if(lt(X,W/2),{left},{right})':cb=512:cr=512"
     source = "color=black:size=1280x720:rate=30:duration=20,format=yuv420p10le"
-    _record(path, f"{source},trim=end_frame=1,{grey},loop=-1:1,trim=duration=20")
+    record_hdr(path, f"{source},trim=end_frame=1,{grey},loop=-1:1,trim=duration=20")
 
 
 def flat_pq_video(path: Path, patches: tuple[Colour, Colour, Colour, Colour]) -> None:
@@ -136,10 +143,11 @@ def flat_pq_video(path: Path, patches: tuple[Colour, Colour, Colour, Colour]) ->
 
     source = "color=black:size=1280x720:rate=30:duration=20,format=yuv420p10le,trim=end_frame=1"
     source += f",geq=lum={plane(0)}:cb={plane(1)}:cr={plane(2)},loop=-1:1,trim=duration=20"
-    _record(path, source, PQ)
+    record_hdr(path, source, PQ)
 
 
-def _record(path: Path, source: str, transfer: str = HLG) -> None:
+def record_hdr(path: Path, source: str, transfer: str = HLG) -> None:
+    """Record an FFmpeg source as a phone does in this HDR format, with a tone for its sound."""
     marks = f"colorprim=bt2020:transfer={transfer}:colormatrix=bt2020nc:log-level=error"
     if transfer == PQ:
         # What makes PQ HDR10: a P3 mastering screen of 1000 nits, and the brightest pixel.
@@ -214,6 +222,11 @@ def frames_of(
 def frame_at(film: Path, second: float) -> np.ndarray:
     """The frame of a film at one of its seconds."""
     return frames_of(film, second, 0.2)[0]
+
+
+def whole_frame_at(film: Path, second: float) -> np.ndarray:
+    """The same, of an upright film, in its own size."""
+    return frames_of(film, second, 0.2, size=_WHOLE)[0]
 
 
 def colour_of(frame: np.ndarray) -> Colour:
@@ -297,40 +310,47 @@ def round_a_shape(film: Path, second: float, transfer: str) -> float | None:
 
 
 def ground_of(frame: np.ndarray) -> np.ndarray:
-    """The colour of what a group stands on.
+    """The colour of what a group stands on, in a frame of the film's own size.
 
-    A picture has one place; the ground shows between all of them, so it is the colour in most
-    rows and columns.
+    It goes by shape, so it needs to know none of the pictures: each of those is a whole area with
+    straight edges, however many have its colour. The ground lies between them, full of holes.
     """
-    colours, counts = np.unique(frame.reshape(-1, 3), axis=0, return_counts=True)
-    often = colours[np.argsort(counts)[-40:]]
-    near = [np.abs(frame - one).max(axis=-1) <= 3 for one in often]
-    seen_in = [same.any(axis=0).sum() + same.any(axis=1).sum() for same in near]
-    return often[int(np.argmax(seen_in))]
+    seen = frame[::4, ::4]
+    colours, counts = np.unique(seen.reshape(-1, 3), axis=0, return_counts=True)
+    for colour in colours[np.argsort(-counts)]:
+        if _wholeness(np.abs(seen - colour).max(axis=-1) <= 8) < _WHOLE_AREA:
+            return colour
+    raise AssertionError("this frame shows nothing between its pictures")
 
 
-def _ground_between(frame: np.ndarray, pictures: Collection[Colour]) -> np.ndarray:
-    """The colour most of a frame has that shows none of these pictures.
-
-    `ground_of` doesn't know the pictures: three of one colour lie in more rows and columns than
-    the ground between them.
-    """
-    rows = frame.reshape(-1, 3)
-    shown = np.any([np.abs(rows - np.array(one)).max(axis=-1) <= 8 for one in pictures], axis=0)
-    colours, counts = np.unique(rows[~shown], axis=0, return_counts=True)
-    return colours[int(counts.argmax())]
+# How much of the outline round it a picture fills at least. A tilted one with round corners fills
+# 0.98 of it, one that others lie on 0.92; the ground of a group at most half.
+_WHOLE_AREA = 0.75
 
 
-def ground_and_shadow(
-    film: Path, second: float, transfer: str, pictures: Collection[Colour]
-) -> tuple[float, float]:
-    """The lightness of what a group of `pictures` stands on, and what the shadows on it leave of
-    that light where they are deep: a few steps from a picture, out of reach of its soft edge.
+def _wholeness(colour: np.ndarray) -> float:
+    """How much of the outlines round its areas a colour fills, small specks left out."""
+    # Two pictures side by side stay two.
+    apart = cv2.morphologyEx(colour.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    count, areas = cv2.connectedComponents(apart, connectivity=4)
+    filled = outlined = 0
+    for number in range(1, count):
+        area = (areas == number).astype(np.uint8)
+        if area.sum() >= area.size / 500:
+            outline = cv2.convexHull(cv2.findNonZero(area))
+            filled += int(area.sum())
+            outlined += int(cv2.fillConvexPoly(np.zeros_like(area), outline, 1).sum())
+    return filled / outlined if outlined else 1.0
+
+
+def ground_and_shadow(film: Path, second: float, transfer: str) -> tuple[float, float]:
+    """The lightness of what a group stands on, and what the shadows on it leave of that light
+    where they are deep: a few steps from a picture, out of reach of its soft edge.
 
     It looks at the whole frame: in a small one a shadow is as narrow as the edge beside it.
     """
-    frame = frames_of(film, second, 0.2, size=_WHOLE)[0]
-    ground = _ground_between(frame[::8, ::8], pictures)
+    frame = whole_frame_at(film, second)
+    ground = ground_of(frame)
     # A shadow has the colour of the ground, with less light; the edge of a picture hasn't.
     shaded = np.abs(frame - ground)[..., 1:].max(axis=-1) <= 24
     shaded &= frame[..., 0] <= ground[0] + 3

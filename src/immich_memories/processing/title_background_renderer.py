@@ -11,13 +11,18 @@ from pathlib import Path
 from typing import TypeVar
 
 from immich_memories.processing.assembly_config import AssemblyClip, AssemblySettings
-from immich_memories.processing.encoding_plan import HdrTransfer, intermediate_encoding_plan
+from immich_memories.processing.encoding_plan import (
+    EncodingPlan,
+    HdrTransfer,
+    intermediate_encoding_plan,
+)
 from immich_memories.processing.ffmpeg_prober import FFmpegProber
 from immich_memories.processing.ffmpeg_runner import AssemblyContext, write_frames_to_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import get_colorspace_filter
 from immich_memories.processing.join_spares import Spare
+from immich_memories.processing.software_fallback import encoding_in_software_on_failure
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +51,11 @@ class TitleBackgroundRenderer:
         target_h: int,
         fps: int,
         hdr_type: str | None,
+        plan: EncodingPlan,
     ) -> list[str]:
         """Build the rawvideo-to-file command both pre-renders encode with."""
         from immich_memories.processing.clip_encoder import encoder_args_for_plan
 
-        # The title decodes this pre-render again: an intermediate (#2709).
-        plan = intermediate_encoding_plan(self.settings.encoding_plan)
         encoder_args = encoder_args_for_plan(plan)
         pix_fmt = "yuv420p10le" if hdr_type else "rgb24"
         # WHY: rawvideo pipe strips color metadata — must tag input explicitly
@@ -107,12 +111,33 @@ class TitleBackgroundRenderer:
         ctx = create_assembly_context(
             self.settings, self.prober, clips, target_w, target_h, announce_mixed_hdr=False
         )
-        return decoding_in_software_on_failure(
+        return self._pre_rendered(
+            "first",
             ctx,
-            lambda attempt: self._render_first_clip(
-                clips, output_dir, target_w, target_h, fps, hdr_type, seconds, attempt
+            lambda attempt, used: self._render_first_clip(
+                clips, output_dir, target_w, target_h, fps, hdr_type, seconds, attempt, used
             ),
         )
+
+    def _pre_rendered(
+        self,
+        which: str,
+        ctx: AssemblyContext,
+        render: Callable[[AssemblyContext, EncodingPlan], Path],
+    ) -> Path | None:
+        """The clip a render makes, in software where the hardware fails; None when nothing can."""
+        # The title decodes this pre-render again: an intermediate (#2709).
+        plan = intermediate_encoding_plan(self.settings.encoding_plan)
+        try:
+            return encoding_in_software_on_failure(
+                plan,
+                lambda used: decoding_in_software_on_failure(
+                    ctx, lambda attempt: render(attempt, used)
+                ),
+            )
+        except (EncodeFailed, OSError, subprocess.SubprocessError, ValueError) as e:
+            logger.warning("Failed to pre-render the %s clip: %s", which, e, exc_info=True)
+        return None
 
     def _render_first_clip(
         self,
@@ -124,7 +149,8 @@ class TitleBackgroundRenderer:
         hdr_type: str | None,
         seconds: float,
         ctx: AssemblyContext,
-    ) -> Path | None:
+        used: EncodingPlan,
+    ) -> Path:
         from immich_memories.processing.streaming_frame_decoder import make_decoder
 
         plan = self.settings.encoding_plan
@@ -146,7 +172,7 @@ class TitleBackgroundRenderer:
             hdr_type=hdr_type,
         )
 
-        cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type)
+        cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type, used)
 
         frame_count = 0
 
@@ -161,18 +187,11 @@ class TitleBackgroundRenderer:
                 yield frame.data
                 frame_count += 1
 
-        try:
-            returncode, stderr = write_frames_to_ffmpeg(cmd, _frames())
-            if returncode == 0 and output_path.exists():
-                logger.info(
-                    f"Pre-rendered first clip ({frame_count} frames, "
-                    f"{target_w}x{target_h}): {output_path}"
-                )
-                return output_path
-            logger.warning(f"Pre-render encode failed: {stderr[-200:]}")
-        except (OSError, subprocess.SubprocessError, ValueError) as e:
-            logger.warning("Failed to pre-render first clip: %s", e, exc_info=True)
-        return None
+        _encode(cmd, _frames(), output_path)
+        logger.info(
+            f"Pre-rendered first clip ({frame_count} frames, {target_w}x{target_h}): {output_path}"
+        )
+        return output_path
 
     def render_last_clip(
         self,
@@ -197,10 +216,12 @@ class TitleBackgroundRenderer:
         ctx = create_assembly_context(
             self.settings, self.prober, clips, target_w, target_h, announce_mixed_hdr=False
         )
-        return decoding_in_software_on_failure(
+        lengths = seconds, plays_on
+        return self._pre_rendered(
+            "last",
             ctx,
-            lambda attempt: self._render_last_clip(
-                clips, output_dir, target_w, target_h, fps, hdr_type, (seconds, plays_on), attempt
+            lambda attempt, used: self._render_last_clip(
+                clips, output_dir, target_w, target_h, fps, hdr_type, lengths, attempt, used
             ),
         )
 
@@ -227,7 +248,8 @@ class TitleBackgroundRenderer:
         hdr_type: str | None,
         lengths: tuple[float, float],
         ctx: AssemblyContext,
-    ) -> Path | None:
+        used: EncodingPlan,
+    ) -> Path:
         from immich_memories.processing.streaming_frame_decoder import make_decoder
 
         clip = clips[-1]
@@ -255,7 +277,7 @@ class TitleBackgroundRenderer:
             spare=Spare(after=after),
         )
 
-        cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type)
+        cmd = self._encode_cmd(output_path, target_w, target_h, fps, hdr_type, used)
 
         def _frames() -> Iterator[memoryview | bytes]:
             # One frame is held at a time: a second of 4K film is over a gigabyte.
@@ -270,20 +292,20 @@ class TitleBackgroundRenderer:
             if last is not None:
                 yield last
 
-        try:
-            returncode, stderr = write_frames_to_ffmpeg(cmd, _frames())
-            if returncode == 0 and output_path.exists():
-                logger.info(f"Pre-rendered last clip for ending: {output_path}")
-                return output_path
-            logger.warning("Pre-render of last clip failed: %s", stderr[-400:])
-        except (OSError, subprocess.SubprocessError, ValueError) as e:
-            logger.warning("Failed to pre-render last clip: %s", e, exc_info=True)
-        return None
+        _encode(cmd, _frames(), output_path)
+        logger.info(f"Pre-rendered last clip for ending: {output_path}")
+        return output_path
+
+
+def _encode(cmd: list[str], frames: Iterator[memoryview | bytes], output_path: Path) -> None:
+    returncode, stderr = write_frames_to_ffmpeg(cmd, frames)
+    if returncode != 0 or not output_path.exists():
+        raise EncodeFailed(f"The pre-render could not be encoded: {stderr[-400:]}")
 
 
 def decoding_in_software_on_failure(
-    ctx: AssemblyContext, render: Callable[[AssemblyContext], _Read | None]
-) -> _Read | None:
+    ctx: AssemblyContext, render: Callable[[AssemblyContext], _Read]
+) -> _Read:
     """Render with the context's hardware decoding, and again in software if that fails."""
     from immich_memories.processing.streaming_frame_decoder import HardwareDecodeFailed
 

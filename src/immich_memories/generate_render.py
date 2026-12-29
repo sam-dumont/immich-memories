@@ -16,6 +16,7 @@ from immich_memories.generate_beat_redraws import (
     BeatStills,
     slot_canvas,
     stills_at_film_rate,
+    with_film_rate,
 )
 from immich_memories.generate_clips import (
     cleanup_temp_clips,
@@ -23,7 +24,7 @@ from immich_memories.generate_clips import (
     keep_temp_clips,
     new_run_scratch,
 )
-from immich_memories.generate_dynamic import where_videos_meet, with_dynamic_units
+from immich_memories.generate_dynamic import ready_for_its_joins, with_dynamic_units
 from immich_memories.generate_lost_shots import count_lost_shots
 from immich_memories.generate_privacy import (
     anonymize_clips_for_privacy,
@@ -391,7 +392,7 @@ def render_local(
     if params.shot_layout is None:
         # Decided before preparation, which makes a still that shares a slot for its cell.
         params = replace(params, shot_layout=shot_layout(params))
-    params = where_videos_meet(params)
+    params = ready_for_its_joins(params)
     try:
         with span("render.clip_extraction", items=len(params.clips)) as extraction:
             # Phase 1: Download and extract clips
@@ -438,6 +439,7 @@ def render_local(
         assembly_clips, skipped = validate_clips(assembly_clips)
         _refuse_vanished_clips(skipped)
         validate_certified_content(params, assembly_clips)
+        prepared = assembly_clips
 
         # Privacy mode: anonymize GPS + names before title/assembly
         if params.privacy_mode:
@@ -448,6 +450,7 @@ def render_local(
 
         assembly_clips = _apply_final_content_budget(params, assembly_clips)
         validate_certified_content(params, assembly_clips)
+        params = with_film_rate(params, prepared, probe_cache)
 
         from immich_memories.generate_captions import (
             locality_place_names,

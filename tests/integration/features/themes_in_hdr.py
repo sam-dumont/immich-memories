@@ -11,7 +11,7 @@ import pytest
 
 from immich_memories.analysis.dynamic.units import Unit
 from tests.e2e.fake_immich import FakeImmichServer
-from tests.features.cli_harness import OutboundTrap
+from tests.features.cli_harness import OutboundTrap, film_facts
 from tests.integration.features.film_slice import FilmSlice, make_film
 from tests.integration.features.group_films import Film, _span
 from tests.integration.features.hdr_effects import (
@@ -30,9 +30,17 @@ from tests.integration.features.hdr_films import (
     plain_colours,
     share_of,
 )
-from tests.integration.features.theme_films import _CAPTIONS, _DESCRIBED, _MONTH, _library_says
+from tests.integration.features.theme_films import (
+    _CAPTIONS,
+    _DESCRIBED,
+    _FADES,
+    _MONTH,
+    _library_says,
+)
 
 _THEMES = "themes"
+# The same film, whose shots fade into each other.
+_FADING = "themes, smart"
 
 
 @contextmanager
@@ -55,6 +63,7 @@ def themed_films(
             made[which] = make_film(
                 root, server, *_MONTH, "--orientation", orientation,
                 *(() if effect else ("--no-themes", *_WHOLE)),
+                *(_FADES if effect == _FADING else ()),
                 effects=_DESCRIBED if effect else _NOTHING,
                 env=_library_says(outbound_trap, _CAPTIONS) | HDR_OUTPUT,
             )  # fmt: skip
@@ -87,6 +96,15 @@ def assert_the_shots_beside_its_group_keep_their_light(film: Film, transfer: str
                 looked_at += 1
                 assert max(share_of(frame, colour, SAME) for frame in around) >= 0.3, shot
     assert looked_at
+
+
+def assert_a_film_that_fades_shows_the_pictures_alike(film: Film, transfer: str) -> None:
+    made = film(_FADING, transfer)
+    assert made.plan.passages, made.result.explain()
+
+    assert_shows_each_picture_as_it_is_on_its_own(film, _FADING, transfer)
+    # The sound ends with the picture: nothing the fades take is counted twice.
+    assert film_facts(made.film).duration == pytest.approx(made.seconds, abs=0.1)
 
 
 def _group_of(made: FilmSlice, shots: tuple[str, ...]) -> Unit:

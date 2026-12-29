@@ -261,14 +261,16 @@ class TestMusicStepsAsideForSourceMusic:
     and two songs at once is what the matrix review heard."""
 
     def test_mute_windows_reach_the_music_filter(self):
+        from immich_memories.audio.clip_sound import Heard
         from immich_memories.audio.mixer import _build_ducking_filter
 
-        config = MixConfig(ducking=DuckingConfig(), mute_windows=[(10.0, 14.5)])
+        config = MixConfig(ducking=DuckingConfig())
+        aside = [Heard(10.0, 10.0, 14.5, 14.5)]
 
-        parts = _build_ducking_filter(config, config.ducking, 30.0, Path("music.mp3"))
+        parts = _build_ducking_filter(config, config.ducking, 30.0, Path("music.mp3"), aside=aside)
         music_chain = next(p for p in parts if p.startswith("amovie=music.mp3,"))
 
-        assert "between(t,10.0,14.5)" in music_chain
+        assert "between(t,10.0,15.1)" in music_chain
         assert "volume=" in music_chain
 
     @pytest.mark.parametrize(
@@ -279,7 +281,12 @@ class TestMusicStepsAsideForSourceMusic:
     def test_the_music_is_back_on_a_beat(self, beats, back):
         from immich_memories.audio.mixer import song_returns_at
 
-        assert song_returns_at(14.5, beats) == pytest.approx(back)
+        assert song_returns_at(14.5, 14.5, beats) == pytest.approx(back)
+
+    def test_the_music_is_back_once_a_long_fade_is_over(self):
+        from immich_memories.audio.mixer import song_returns_at
+
+        assert song_returns_at(14.0, 15.0, (14.6, 15.2, 15.8)) == 15.0
 
     def test_no_windows_means_the_chain_is_unchanged(self):
         from immich_memories.audio.mixer import _build_ducking_filter

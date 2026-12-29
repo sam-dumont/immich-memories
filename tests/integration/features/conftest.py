@@ -15,7 +15,7 @@ after selection (timing, canvas, scaling, naming, the run record, the report) is
 
 from __future__ import annotations
 
-from collections.abc import Generator, Iterator
+from collections.abc import Callable, Generator, Iterator
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -36,6 +36,7 @@ from tests.integration.features.library import (
     own_immich,
     render,
 )
+from tests.integration.features.pace_films import themed_films
 from tests.integration.features.trip_maps_in_hdr import Film as MapFilm
 from tests.integration.features.trip_maps_in_hdr import trip_films
 from tests.integration.features.walk_films import month_of_walks
@@ -99,6 +100,14 @@ def outbound_trap() -> Generator[OutboundTrap]:
     trap.close()
 
 
+@pytest.fixture(scope="session")
+def library_trap() -> Generator[OutboundTrap]:
+    """What `library_home` asked for alone: other films on this worker may ask for map tiles."""
+    trap = OutboundTrap()
+    yield trap
+    trap.close()
+
+
 @pytest.fixture(scope="module")
 def library(
     tmp_path_factory: pytest.TempPathFactory, fake_immich: FakeImmichServer
@@ -116,6 +125,17 @@ def hdr_film(
 ) -> Generator[Film]:
     """Makes the HDR film of an effect, once for all the tests of a file."""
     with films_in_hdr(tmp_path_factory, fake_immich, outbound_trap) as film:
+        yield film
+
+
+@pytest.fixture(scope="module")
+def themed_film(
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+    outbound_trap: OutboundTrap,
+) -> Generator[Callable[..., FilmSlice]]:
+    """Makes the month with its themed moments, calm or lively, once for the tests of a file."""
+    with themed_films(tmp_path_factory, fake_immich, outbound_trap) as film:
         yield film
 
 
@@ -144,15 +164,15 @@ def trip(
 def library_home(
     tmp_path_factory: pytest.TempPathFactory,
     immich: LibraryServer,
-    outbound_trap: OutboundTrap,
+    library_trap: OutboundTrap,
 ) -> UserHome:
     """A Basic install whose config, store, logs and films all live in one throwaway home.
 
-    Every command it runs goes through `outbound_trap`: anything that tries to leave the
+    Every command it runs goes through `library_trap`: anything that tries to leave the
     machine other than the configured Immich is recorded there.
     """
     home = UserHome(
-        tmp_path_factory.mktemp("feature-home"), extra_env=tuple(outbound_trap.env().items())
+        tmp_path_factory.mktemp("feature-home"), extra_env=tuple(library_trap.env().items())
     )
     home.write_config(basic_config(immich.base_url, immich.api_key, home))
     _knows_the_household(home, immich)

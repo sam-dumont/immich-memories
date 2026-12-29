@@ -22,9 +22,11 @@ from immich_memories.processing.drawn_joins import (
     DrawnJoin,
     played_join,
 )
+from immich_memories.processing.film_light import as_film
 from immich_memories.processing.join_canvas import Canvas
 from immich_memories.processing.join_places import with_places
-from immich_memories.processing.join_views import FittedPicture, ShotView
+from immich_memories.processing.join_views import FittedPicture, ShotView, View
+from tests.integration.features.hdr_films import HLG, PQ, STANDARD, light_of, lightness
 
 SIZE = (320, 180)
 FULL = ShotView(FittedPicture(1.0, 1.0), 0.0)
@@ -104,17 +106,142 @@ def test_each_view_keeps_its_own_light():
     assert frames[-20][8, 8, 0] >= 199
 
 
-@pytest.mark.parametrize("which", [0, 1], ids=["the first picture", "the next one"])
-def test_nobody_appears_or_vanishes_in_the_opening(which):
+def _filled(video, transfer, semi_planar):
+    """A frame that is one colour, given as ordinary video has it: 8 bits, or an HDR film's 10."""
+    kind, unit, shift = np.uint8, 1, 1
+    red, blue = 0.2126, 0.0722
+    if transfer is not None:
+        kind, unit, shift = np.uint16, 4, 64 if semi_planar else 1
+        red, blue = 0.2627, 0.0593
+    r, g, b = as_film(np.array(video, float), transfer)
+    luma = red * r + (1 - red - blue) * g + blue * b
+    colours = [(b - luma) / (2 * (1 - blue)), (r - luma) / (2 * (1 - red))]
+    y, cb, cr = (round(v * unit) for v in (16 + 219 * luma, *(128 + 224 * c for c in colours)))
+    size = SIZE[0] * SIZE[1]
+    chroma = np.tile([cb, cr], size // 4) if semi_planar else np.repeat([cb, cr], size // 4)
+    return (np.concatenate([np.full(size, y), chroma]) * shift).astype(kind)
+
+
+def _light_in_the_middle(frame, transfer, semi_planar):
+    """How light the middle of a frame looks on a screen, from 0 to 100."""
+    size, (wide, high) = SIZE[0] * SIZE[1], SIZE
+    chroma = frame[size:].reshape((-1, 2) if semi_planar else (2, -1))
+    chroma = chroma if semi_planar else chroma.T
+    at = high // 4 * (wide // 2) + wide // 4
+    codes = np.array([frame[high // 2 * wide + wide // 2], *chroma[at]], float)
+    if transfer is None:
+        return lightness(float(light_of(codes * 4, STANDARD)))
+    codes = codes / 64 if semi_planar else codes
+    return lightness(float(light_of(codes, {"pq": PQ, "hlg": HLG}[transfer])))
+
+
+_DARK, _LIGHT = (0.06, 0.06, 0.06), (0.9, 0.9, 0.9)
+_ROOM, _SNOW = (0.16, 0.14, 0.12), (0.98, 0.98, 0.98)
+_BLUE, _YELLOW = (0.1, 0.2, 0.6), (0.9, 0.7, 0.2)
+
+
+@pytest.mark.parametrize("semi_planar", [False, True], ids=["planar", "p010"])
+@pytest.mark.parametrize("transfer", ["pq", "hlg"])
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [(_DARK, _LIGHT), (_ROOM, _SNOW), (_BLUE, _YELLOW)],
+    ids=["dark to light", "a dark room to snow", "blue to yellow"],
+)
+def test_the_views_change_over_in_an_hdr_film_as_in_an_ordinary_one(
+    before, after, transfer, semi_planar
+):
+    def middles(curve, packed):
+        canvas = Canvas(*SIZE, 30.0, packed, curve)
+        options = {"places": (FULL, FULL), "outline": BOX, "seed": 3}
+        join = played_join(DrawnJoin(OPENING, "next", options), canvas)
+        one, two = (_filled(colour, curve, packed) for colour in (before, after))
+        drawn = (join.draw(one, two, join.before + at, np.empty_like(one)) for at in range(-36, 32))
+        return np.array([_light_in_the_middle(frame, curve, packed) for frame in drawn])
+
+    ordinary, hdr = middles(None, False), middles(transfer, semi_planar)
+
+    assert np.ptp(ordinary) > 20
+    # A strong colour is a little lighter or darker in HLG by itself: that isn't the join's.
+    off = np.abs(hdr - ordinary)
+    assert off.max() < max(off[0], off[-1]) + 1.5, np.c_[ordinary, hdr].round(1)
+
+
+def test_nobody_vanishes_from_the_opening():
     def drawn(box):
-        people = [(), ()]
-        people[which] = (box,)
-        options = {"places": (FULL, FULL), "outline": BOX, "people": people}
+        options = {"places": (FULL, FULL), "outline": BOX, "people": [box]}
         return played_join(DrawnJoin(OPENING, "next", options), Canvas(*SIZE, 30.0))
 
     assert drawn((0.4, 0.3, 0.6, 0.7)) is None
-    # Behind the wall: they come from behind its edge.
+    # Beside it: they pass by with the wall.
     assert drawn((0.0, 0.9, 0.2, 1.0)) is not None
+
+
+@pytest.mark.parametrize("banded", [0, 1], ids=["the first picture", "the next one"])
+def test_a_picture_with_a_band_beside_it_is_not_gone_through(banded):
+    places = [FULL, FULL]
+    places[banded] = ShotView(FittedPicture(3 / 4, 16 / 9), 0.0)
+    options = {"places": tuple(places), "outline": BOX}
+
+    assert played_join(DrawnJoin(OPENING, "next", options), Canvas(*SIZE, 30.0)) is None
+
+
+@pytest.mark.parametrize(
+    ("left", "whole"), [(-0.3, True), (-0.32, True), (-0.36, False), (-0.2, False)]
+)
+def test_an_opening_the_frame_cuts_off_is_not_gone_through(left, whole):
+    """The frame shows a part of the photo: the whole opening has to be on it."""
+
+    class Cropped:
+        def at(self, _seconds):
+            return View(left, 0.0, 1.36, 1.0)
+
+    outline = [(0.24, 0.2), (0.94, 0.2), (0.94, 0.8), (0.24, 0.8)]
+    options = {"places": (ShotView(Cropped(), 0.0), FULL), "outline": outline}
+
+    drawn = played_join(DrawnJoin(OPENING, "next", options), Canvas(*SIZE, 30.0))
+
+    assert (drawn is not None) == whole
+
+
+@pytest.mark.parametrize("size", [(180, 320), (720, 1280)])
+@pytest.mark.parametrize("sill", [(0.625, 0.625), (0.63, 0.62), (0.62, 0.63), (0.622, 0.628)])
+def test_the_camera_goes_in_through_the_middle_of_a_wide_opening(sill, size):
+    """Nearly every point of such an arch needs the same zoom, as its sill is what is in the way.
+
+    A hair's difference in the outline chose between them, from one edge to the other.
+    """
+    turns = np.linspace(np.pi, 0, 40)
+    curve = np.c_[0.5 + 0.47 * np.cos(turns), 0.34 - 0.24 * np.sin(turns)]
+    arch = [*curve.tolist(), (0.97, sill[1]), (0.03, sill[0])]
+    line = {"horizon": (0.46, 0.46), "next_horizon": (0.46, 0.46)}
+    options = {"places": (FULL, FULL), "outline": arch, **line}
+    join = played_join(DrawnJoin(OPENING, "next", options), Canvas(*size, 30.0))
+    assert join is not None
+    wall, inside = (np.full((size[1], size[0], 3), colour, np.uint8) for colour in (200, 0))
+
+    seen = join.draw(wall, inside, join.before - 16, np.empty_like(wall))
+
+    # Both shoulders of the arch have left the frame: from an edge, one of them stays.
+    assert seen[: size[1] // 3].max() < 60
+
+
+@pytest.mark.parametrize(("left", "gone_through"), [(0.152, True), (0.125, True), (0.05, False)])
+def test_an_upright_arch_like_the_approved_one_is_gone_through(left, gone_through):
+    """An arch off the middle of an upright photo, which the film crops: around it, or past it."""
+    arch = [(0.18, 0.62), (0.18, 0.33), (0.26, 0.18), (0.45, 0.1), (0.62, 0.1)]
+    arch += [(0.79, 0.18), (0.87, 0.33), (0.87, 0.62)]
+    cropped = View(-left / 0.75, 0.0, 1 / 0.75, 1.0)
+    options = {
+        "places": (lambda _at: cropped, FULL),
+        "outline": arch,
+        "horizon": (0.457, 0.457),
+        "next_horizon": (0.415, 0.415),
+        "seed": 5,
+    }
+
+    join = played_join(DrawnJoin(OPENING, "next", options), Canvas(108, 192, 30.0))
+
+    assert (join is not None) == gone_through
 
 
 def test_an_opening_that_would_rush_at_the_viewer_is_left_alone():
@@ -292,9 +419,38 @@ def test_every_other_join_is_left_as_it_is():
 
 
 @pytest.mark.parametrize("transfer", ["pq", "hlg"])
-def test_an_hdr_film_gives_it_the_pictures_in_the_films_own_values(transfer):
-    """It has its own way with light: turned into ordinary video's values first, it would go twice."""
+@pytest.mark.parametrize(
+    ("effect", "options", "turned"),
+    [(OPENING, {"outline": BOX}, True), (CROSSING, {"track": POLE}, False)],
+)
+def test_the_opening_gets_an_hdr_films_pictures_in_ordinary_values(
+    effect, options, turned, transfer
+):
+    """What crosses the lens has its own way with light, and would do it twice."""
     canvas = Canvas(*SIZE, 30.0, transfer=transfer)
-    join = played_join(DrawnJoin(OPENING, "next", {"places": (FULL, FULL), "outline": BOX}), canvas)
+    join = played_join(DrawnJoin(effect, "next", {"places": (FULL, FULL), **options}), canvas)
 
-    assert join is not None and join.space is None
+    assert join is not None and (join.space is not None) == turned
+
+
+@pytest.mark.parametrize("semi_planar", [False, True], ids=["planar", "p010"])
+@pytest.mark.parametrize("transfer", ["pq", "hlg"])
+@pytest.mark.parametrize(
+    "colour",
+    [(1.35, 1.35, 1.35), (1.3, 1.1, 0.7), (0.9, 0.0, 0.0), (0.0, 0.8, 0.1)],
+    ids=["lighter than white", "sand in the sun", "the film's own red", "its own green"],
+)
+def test_a_picture_keeps_its_light_and_colours_in_the_join_of_an_hdr_film(
+    colour, transfer, semi_planar
+):
+    """Ordinary video has no room for these: neither above its white nor beside its colours."""
+    frame = _filled(colour, transfer, semi_planar)
+    canvas = Canvas(*SIZE, 30.0, semi_planar, transfer)
+    options = {"places": (FULL, FULL), "outline": BOX, "seed": 3}
+    join = played_join(DrawnJoin(OPENING, "next", options), canvas)
+    assert join is not None
+
+    for at in (-40, -24, -8, 20):
+        drawn = join.draw(frame, frame, join.before + at, np.empty_like(frame))
+        apart = drawn.astype(int) - frame.astype(int)
+        assert np.abs(apart).max() <= (2 * 64 if semi_planar else 2), at

@@ -28,6 +28,7 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS
+from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
 if TYPE_CHECKING:
@@ -40,6 +41,7 @@ __all__ = [
     "Machine",
     "allowance",
     "draws_slowly",
+    "is_4k",
     "is_heavy",
     "rendering_machine",
     "runs_on",
@@ -48,6 +50,7 @@ __all__ = [
 # The most memory a cheap effect may take at full HD, FFmpeg's included: the app holds some of a
 # small NAS's 4 GB itself.
 CHEAP_MEMORY_MB = 1500
+_LARGEST_HD_SIDE = 2560
 
 
 class Cost(StrEnum):
@@ -59,6 +62,9 @@ class Cost(StrEnum):
     # Meant for a graphics chip that works on the frames themselves. It still draws without one,
     # slowly: `tier: gpu` may ask for it anywhere.
     HEAVY = "heavy"
+    # Up to twice a photo's work at full HD, where a film has a few seconds of it at most; heavy
+    # in 4K, where reading and writing that many frames is too much by itself.
+    HEAVY_IN_4K = "heavy in 4K"
 
 
 class Machine(StrEnum):
@@ -86,21 +92,28 @@ COSTS: Mapping[str, Cost] = {
     # Marched over the heights once for every frame.
     ROUTE_TILTED: Cost.HEAVY,
     ROUTE_ABOVE: Cost.CHEAP,
+    SPEED_RAMP: Cost.HEAVY_IN_4K,
 }
 
 
-def is_heavy(effect: str | None) -> bool:
-    """Whether an effect is declared heavy. Every effect the app ships declares its cost
-    (`tests/test_effects_bench.py`)."""
-    return COSTS.get(effect or "", Cost.CHEAP) is Cost.HEAVY
+def is_heavy(effect: str | None, *, in_4k: bool = False) -> bool:
+    """Whether an effect is declared heavy for a film of this size. Every effect the app ships
+    declares its cost (`tests/test_effects_bench.py`)."""
+    cost = COSTS.get(effect or "", Cost.CHEAP)
+    return cost is Cost.HEAVY or (in_4k and cost is Cost.HEAVY_IN_4K)
 
 
-def runs_on(effect: str | None, machine: Machine) -> bool:
+def runs_on(effect: str | None, machine: Machine, *, in_4k: bool = False) -> bool:
     """Whether a film made for this machine may use this effect, or a shot at another length
     (None)."""
     if machine is Machine.WORKER:
         return False
-    return machine is Machine.GPU or not is_heavy(effect)
+    return machine is Machine.GPU or not is_heavy(effect, in_4k=in_4k)
+
+
+def is_4k(canvas: tuple[int, int]) -> bool:
+    """Whether a film of this size counts as 4K: anything well over full HD."""
+    return max(canvas) > _LARGEST_HD_SIDE
 
 
 def rendering_machine(config: Config) -> Machine:
@@ -127,8 +140,12 @@ def allowance(config: Config) -> Machine:
     return machine if config.effects.heavy else Machine.CPU
 
 
-def draws_slowly(config: Config, effects: Collection[str | None] | None = None) -> bool:
-    """Whether one of these effects (any the app has, without them) is heavy and this machine has
-    only its processor for it."""
-    heavy = any(map(is_heavy, COSTS if effects is None else effects))
+def draws_slowly(
+    config: Config, canvas: tuple[int, int], effects: Collection[str | None] | None = None
+) -> bool:
+    """Whether one of these effects (any the app has, without them) is heavy in a film of this
+    size and this machine has only its processor for it."""
+    in_4k = is_4k(canvas)
+    asked = COSTS if effects is None else effects
+    heavy = any(is_heavy(effect, in_4k=in_4k) for effect in asked)
     return heavy and rendering_machine(config) is Machine.CPU

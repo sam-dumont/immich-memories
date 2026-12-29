@@ -12,8 +12,15 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from immich_memories.audio.audio_decode import audio_timeout
-from immich_memories.audio.clip_sound import HEARS_AHEAD_SECONDS, Gap, gap_filter, short_gaps
 from immich_memories.audio.film_sound_encode import put_sound_on_film
+from immich_memories.audio.clip_sound import (
+    HEARS_AHEAD_SECONDS,
+    Gap,
+    Heard,
+    gap_filter,
+    short_gaps,
+    while_heard,
+)
 from immich_memories.ending_timing import DUCKING_LEAVES_SECONDS, ENDING_SECONDS
 from immich_memories.delivery_timestamp import carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
@@ -108,8 +115,8 @@ class MixConfig:
     ending_seconds: float = 0.0
     music_starts_at: float = 0.0  # Seconds into video
     normalize_audio: bool = True
-    # Timeline windows [start, end) where the source audio IS music and the
-    # soundtrack must step aside (#466) — near-mute, not sidechain-lowered.
+    # Timeline windows [start, end) of the clips whose own sound is music. While it is heard the
+    # soundtrack steps aside (#466): near-mute, not sidechain-lowered.
     mute_windows: list[tuple[float, float]] | None = None
     # The song's beats in the film's seconds, where they are known: it is back on one of them.
     music_beats: tuple[float, ...] = ()
@@ -291,10 +298,10 @@ def mix_audio_with_ducking(
         music_to_use = loop_audio_to_duration(music_path, video_duration, looped_music)
 
     # Build the complex filter for ducking
-    gaps = short_gaps(
-        video_path, film_sound_filter(config, video_duration), ducking.threshold, video_duration
-    )
-    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use, gaps)
+    source_filter = film_sound_filter(config, video_duration)
+    gaps = short_gaps(video_path, source_filter, ducking.threshold, video_duration)
+    aside = while_heard(config.mute_windows or (), video_path, source_filter, video_duration)
+    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use, gaps, aside)
     filter_complex = ";".join(filter_parts)
 
     try:
@@ -356,31 +363,41 @@ def step_back(ducking: DuckingConfig, share: float = 1.0) -> str:
 # sound of the film. With known beats it ends on the first one that leaves it most of that time.
 _RETURN_SECONDS = 0.6
 _SHORTEST_RETURN = 0.4
+# A clip's sound that fades for this long covers the song's return.
+_CROSSFADE_SECONDS = 0.2
 # WHY 0.05 not 0: dead silence reads as an error; -26 dB reads as stepping aside.
 _ASIDE = 0.05
 
 
-def song_returns_at(end: float, beats: Sequence[float]) -> float:
-    """When the music is back at its own level after a clip whose own music ends at `end`."""
-    return next((at for at in beats if at >= end + _SHORTEST_RETURN), end + _RETURN_SECONDS)
+def song_returns_at(fades: float, gone: float, beats: Sequence[float]) -> float:
+    """When the music is back at its own level after a clip's own music fades and is gone.
 
-
-def step_aside_filter(config: MixConfig) -> str:
-    """The music out of the way of the clips with music of their own, then evenly back.
-
-    It leaves at once, on a clip boundary where the cut masks it, and rises by the same number
-    of dB each moment.
+    One fades into the other. A cut has no fade to hide the return, which then takes its own
+    time and lands on a beat.
     """
-    if not config.mute_windows:
+    if gone - fades >= _CROSSFADE_SECONDS:
+        return gone
+    on_beat = (at for at in beats if at >= gone + _SHORTEST_RETURN)
+    return next(on_beat, gone + _RETURN_SECONDS)
+
+
+def step_aside_filter(aside: Sequence[Heard], beats: Sequence[float]) -> str:
+    """The music out of the way of the clips' own music while that is heard, then evenly back.
+
+    It leaves as that comes in and returns as it fades, by the same number of dB each moment.
+    On a cut it leaves at once, and the cut masks it.
+    """
+    if not aside:
         return ""
     # FFmpeg sets the volume once per block of samples: 10 ms blocks make the rise a slope.
     steps = ",asetnsamples=n=480:p=0"
-    for start, end in config.mute_windows:
-        back = song_returns_at(end, config.music_beats)
-        rise = f"pow({_ASIDE},({back}-t)/{back - end})"
+    for own in aside:
+        back = song_returns_at(own.fades, own.gone, beats)
+        leaving = f"(t-{own.comes})/{max(own.full - own.comes, 0.01)}"
+        returning = f"({back}-t)/{back - own.fades}"
         steps += (
-            f",volume=eval=frame:volume='if(between(t,{start},{end}),{_ASIDE},"
-            f"if(between(t,{end},{back}),{rise},1))'"
+            f",volume=eval=frame:volume='if(between(t,{own.comes},{back}),"
+            f"pow({_ASIDE},min(1,min({leaving},{returning}))),1)'"
         )
     return steps
 
@@ -391,6 +408,7 @@ def _build_ducking_filter(
     video_duration: float,
     music_path: Path,
     gaps: Sequence[Gap] = (),
+    aside: Sequence[Heard] = (),
 ) -> list[str]:
     """Build FFmpeg filter parts for audio ducking.
 
@@ -402,7 +420,7 @@ def _build_ducking_filter(
     # Prepare music: trim to video length, apply volume, add fades
     music_filter = f"{audio_file_source(music_path)},atrim=0:{video_duration}"
     music_filter += f",volume={ducking.music_volume_db}dB"
-    music_filter += step_aside_filter(config)
+    music_filter += step_aside_filter(aside, config.music_beats)
 
     if config.fade_in_seconds > 0:
         music_filter += f",afade=t=in:st={config.music_starts_at}:d={config.fade_in_seconds}"

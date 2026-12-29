@@ -10,6 +10,7 @@ from collections import deque
 from collections.abc import Callable, Generator, Iterable, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
+from functools import partial
 from itertools import groupby, starmap
 from pathlib import Path
 from typing import NamedTuple
@@ -19,13 +20,14 @@ from PIL import Image, ImageDraw
 
 from immich_memories.processing.encoding_plan import EncodingPlan
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.map_move_timing import MapMoveTiming
 from immich_memories.processing.memory_budget import (
     available_cpus,
     map_views_at_once,
     memory_budget,
 )
+from immich_memories.processing.software_fallback import falls_back_to_software
 from immich_memories.processing.trip_opening import TripOpening
 from immich_memories.route_map.ink import Pixels, rim_of
 from immich_memories.route_map.words import Corner, credit_lines, in_corner, quietest, write
@@ -700,7 +702,7 @@ def _stand_still(
         ]
     finally:
         tile_cache.release()
-    frames = fading(drawn, total, fps, lands)
+    frames = partial(fading, drawn, total, fps, lands)
     encode_map_frames(frames, views.size, total / fps, fps, output_path, plan)
     if frame_progress is not None:
         frame_progress(total, total)
@@ -784,6 +786,7 @@ class _CardFrames:
         self._lands.close()
 
 
+@falls_back_to_software
 def _pipe_frames(
     cfg: _FlyConfig,
     output_path: Path,
@@ -857,7 +860,7 @@ def _pipe_frames(
     proc.wait()
     stderr_tail = stderr_drain.stop()
     if proc.returncode != 0:
-        raise RuntimeError(f"Map fly FFmpeg failed: {stderr_tail[-500:]}")
+        raise EncodeFailed(f"Map fly FFmpeg failed: {stderr_tail[-500:]}")
     if frame_progress is not None:
         frame_progress(total, total)
     return frames.rendered
@@ -934,8 +937,9 @@ def _render_title_overlay(
     return img
 
 
+@falls_back_to_software
 def encode_map_frames(
-    frames: Iterable[bytes],
+    frames: Callable[[], Iterable[bytes]],
     size: tuple[int, int],
     seconds: float,
     fps: float,
@@ -955,9 +959,9 @@ def encode_map_frames(
         "-movflags", "+faststart", str(output_path),
     ]  # fmt: skip
     cmd = with_cpu_threads(apply_hardware_encode(cmd, pixel_format=plan.pixel_format))
-    code, tail = write_frames_to_ffmpeg(cmd, frames)
+    code, tail = write_frames_to_ffmpeg(cmd, frames())
     if code:
-        raise RuntimeError(f"Map FFmpeg failed: {tail[-2000:]}")
+        raise EncodeFailed(f"Map FFmpeg failed: {tail[-2000:]}")
 
 
 def _create_map_video(

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import subprocess
 from dataclasses import dataclass
 from fractions import Fraction
@@ -165,6 +166,16 @@ def _shown_size(stream: dict[str, Any]) -> tuple[int, int, bool]:
     return width, height, False
 
 
+def _bit_depth(video: dict[str, Any]) -> int | None:
+    """FFprobe leaves the field for it empty for HEVC, which is what phones record."""
+    said = _integer(video.get("bits_per_raw_sample"), 0)
+    if said > 0:
+        return said
+    pixel_format = str(video.get("pix_fmt") or "")
+    deep = re.search(r"(10|12|14|16)(?:le|be)$", pixel_format)
+    return int(deep.group(1)) if deep else 8 if pixel_format else None
+
+
 def _parse_video_probe(data: dict[str, Any]) -> VideoProbe:
     streams = data.get("streams", [])
     video_streams = [stream for stream in streams if stream.get("codec_type") == "video"]
@@ -176,7 +187,6 @@ def _parse_video_probe(data: dict[str, Any]) -> VideoProbe:
     )
     audio = audio_streams[0] if audio_streams else {}
     format_data = data.get("format", {})
-    bit_depth = _integer(video.get("bits_per_raw_sample"), -1)
     width, height, container_crop = _shown_size(video)
     return VideoProbe(
         duration_seconds=_number(format_data.get("duration")),
@@ -190,7 +200,7 @@ def _parse_video_probe(data: dict[str, Any]) -> VideoProbe:
         size_bytes=_integer(format_data.get("size")),
         color_transfer=video.get("color_transfer"),
         color_primaries=video.get("color_primaries"),
-        bit_depth=None if bit_depth < 0 else bit_depth,
+        bit_depth=_bit_depth(video),
         rotation=_rotation(video),
         display_turn=_display_turn(video),
         video_stream_index=_integer(video.get("index")),

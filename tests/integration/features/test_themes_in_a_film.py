@@ -6,94 +6,41 @@ few days apart every picture says the same thing, and nothing else is said twice
 
 from __future__ import annotations
 
-import json
 from collections import Counter
-from collections.abc import Callable, Iterator
-from contextlib import ExitStack
-from dataclasses import replace
-from itertools import combinations, product
+from collections.abc import Iterator
+from itertools import combinations, pairwise
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 from immich_memories.analysis.dynamic.many_pictures import SPARE
 from immich_memories.analysis.dynamic.passages import in_place
-from immich_memories.analysis.dynamic.units import Unit
 from tests.e2e.fake_immich import FakeImmichServer
-from tests.e2e.fake_library import LIBRARY, _utc
-from tests.features.cli_harness import OutboundTrap
+from tests.e2e.fake_library import LIBRARY
+from tests.features.cli_harness import OutboundTrap, film_facts
 from tests.integration.features.film_probe import (
-    CAPTION_CONTRAST,
-    differing_columns,
-    grey_frame,
+    loudness,
 )
 from tests.integration.features.film_slice import (
     _FPS,
     COLOURS,
     FilmSlice,
     _frames,
+    click_track,
     colour_share,
-    make_film,
-    slice_library,
 )
 from tests.integration.features.theme_films import (
     _CAPTIONS,
-    _DESCRIBED,
-    _LAKE_DAYS,
-    _MONTH,
-    _library_says,
+    _FADES,
+    Film,
+    _by_date,
+    _seconds_in_order,
+    films_of_a_month,
 )
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
 _DAY = {picture.asset_id: picture.local_at[:10] for picture in LIBRARY}
-# Two months the library has nothing of: a subject on three days of April, and once more a few
-# days into May.
-_LAKE_IN_APRIL_AND_MAY = ("04-12", "04-18", "04-25", "05-04")
-_OTHER_DAYS = ("04-04", "04-08", "04-15", "04-22", "04-28", "05-01", "05-07", "05-10")
-_SPRING = tuple(
-    replace(
-        source,
-        asset_id=f"spring-{day}-{time}",
-        filename=f"spring-{day}-{time}.jpg",
-        taken_at=_utc(f"2025-{day}T{time[:2]}:{time[2:]}:00"),
-        scene=f"spring-{day}-{time}",
-        source_id=source.asset_id,
-        # Copied from days all over the map: apart, no two would be of one outing.
-        place=None,
-        is_favorite=time == "1100",
-        story_key=None,
-        drop_reason=None,
-    )
-    for at_the_lake in (True, False)
-    for (time, day), source in zip(
-        # Three outings a day at the lake, two with more than one picture, copied from days outdoors:
-        # those taken together land on different days.
-        product(("0900", "0925", "1100", "1125", "1600"), _LAKE_IN_APRIL_AND_MAY)
-        if at_the_lake
-        else product([f"{hour:02d}00" for hour in range(9, 17, 2)], _OTHER_DAYS),
-        [
-            picture
-            for picture in LIBRARY
-            if not picture.is_video
-            and picture.width >= 960
-            and (picture.local_at[:10] in _LAKE_DAYS) == at_the_lake
-        ],
-        strict=False,
-    )
-)
-_TWO_MONTHS = (
-    "--start", "2025-04-01", "--end", "2025-05-12",
-    "--duration", "90", "--include-photos", "--orientation", "portrait",
-)  # fmt: skip
-_IN_TWO_MONTHS = {
-    picture.asset_id: "a kayak on a lake beside a jetty"
-    if picture.local_at[5:10] in _LAKE_IN_APRIL_AND_MAY
-    else f"scene {n}"
-    for n, picture in enumerate((*LIBRARY, *_SPRING))
-}
-Film = Callable[..., FilmSlice]
 
 
 @pytest.fixture(scope="module")
@@ -102,31 +49,12 @@ def film(
     fake_immich: FakeImmichServer,
     outbound_trap: OutboundTrap,
 ) -> Iterator[Film]:
-    made: dict[tuple[str, ...], FilmSlice] = {}
-    libraries = ExitStack()
-
-    def of(*args: str, captions: bool = True, alike: tuple[str, ...] = ()) -> FilmSlice:
-        key = (*args, str(captions), *alike)
-        if key not in made:
-            root = tmp_path_factory.mktemp("themes")
-            server = libraries.enter_context(slice_library(root, fake_immich))
-            made[key] = make_film(
-                root, server, *_MONTH, *args,
-                effects=_DESCRIBED,
-                env=_library_says(outbound_trap, _CAPTIONS if captions else {}, alike),
-            )  # fmt: skip
-        return made[key]
-
-    with libraries:
-        yield of
-
-
-def _by_date(made: FilmSlice) -> list[str]:
-    return [row["asset_id"] for row in made.cut["carriers"]]
+    with films_of_a_month(tmp_path_factory, fake_immich, outbound_trap) as made:
+        yield made
 
 
 @pytest.mark.feature("photos.themes")
-@pytest.mark.parametrize("orientation", ["portrait", "landscape"])
+@pytest.mark.parametrize("orientation", ["portrait", "landscape", "square"])
 def test_the_shots_of_a_subject_play_together_and_the_dates_go_on(film: Film, orientation: str):
     made = film() if orientation == "portrait" else film("--orientation", orientation)
     assert made.plan.passages, made.result.explain()
@@ -208,87 +136,49 @@ def _in_groups(made: FilmSlice) -> set[str]:
 
 
 @pytest.mark.feature("photos.themes")
-def test_strictly_by_date_every_shot_keeps_its_place(film: Film):
-    made = film("--no-themes")
-
-    assert not made.plan.passages
-    # The other effects stay.
-    assert made.plan.units
-
-
-@pytest.mark.feature("photos.themes")
-def test_a_library_nobody_described_is_filmed_by_date_and_says_so(film: Film):
-    made = film(captions=False)
-
-    assert not made.plan.passages
-    assert "no subject to stop at" in made.result.stdout + made.result.stderr
-
-
-@pytest.mark.feature("photos.themes")
-def test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after(
-    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
-):
-    """The moment stands just after May's card, with shots of April in it."""
-    with slice_library(tmp_path, fake_immich, more=_SPRING) as server:
-        made = make_film(
-            tmp_path, server, *_TWO_MONTHS,
-            effects=_DESCRIBED, env=_library_says(outbound_trap, _IN_TWO_MONTHS),
-        )  # fmt: skip
-    assert made.plan.passages, _by_date(made)
-    [passage] = made.plan.passages
-    order = in_place(_by_date(made), passage) or []
-    may = [key for key in order if key.startswith("spring-05")]
-    assert passage.shots[-1] in may[:3], (order, passage)
-    assert passage.shots[0].startswith("spring-04")
-    after = order[order.index(passage.shots[-1]) + 1]
-
-    seconds = _seconds_in_order(made)
-    inside = [key for key in passage.shots if key in seconds]
-    assert inside
-    assert not [key for key in inside if _writes_a_day(made.film, seconds[key])]
-    assert _writes_a_day(made.film, seconds[after])
-    # Its group says no day either: the film shows the drawing with nothing on it.
+def test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song(film: Film, tmp_path: Path):
+    """`smart` joins what stands side by side: once the shots of a theme have moved, that is
+    other shots than before. The film fades into the moment and out of it, not inside."""
+    song = tmp_path / "song.wav"
+    clicks = click_track(song, bpm=96, seconds=150)
+    made = film(*_FADES, music=song)
+    assert made.plan.passages, made.result.explain()
+    passage = made.plan.passages[0]
     [group] = [unit for unit in made.plan.units if unit.anchor in passage.shots]
+
+    _plays_in_the_order_planned(made)
     assert made.shows(group)
-    stands = made.starts_at(group) + 0.6 * _seconds_of(made, group)
-    band = "iw/2:ih/8:iw/2:7*ih/8"
-    film = grey_frame(made.film, stands, band=band)
-    drawing = grey_frame(
-        made.drawings / f"{group.key}.mp4", 0.6 * _seconds_of(made, group), band=band
-    )
-    assert differing_columns(film, drawing) == 0
+    order = in_place(_by_date(made), passage) or []
+    first, last = (order.index(passage.shots[n]) for n in (0, -1))
+    assert first > 0
+    into, out = (order[n : n + 2] for n in (first - 1, last))
+    inside = [pair for pair in pairwise(passage.shots[:-1]) if set(pair) <= COLOURS.keys()]
+    assert inside
+    # Colours repeat by date: the moment's own changes come in the seconds before its group.
+    since = made.starts_at(group) - 15
+    assert max(_frames_mixed(made, *pair, later_than=since) for pair in inside) <= 1
+    around = [pair for pair in (into, out) if len(pair) == 2 and set(pair) <= COLOURS.keys()]
+    assert around
+    mixed = [_frames_mixed(made, *pair, later_than=since) for pair in around]
+    assert min(mixed) >= _FPS // 3, around
+
+    # Picture and sound end together, and the pictures of the group come in on the song's beat.
+    facts = film_facts(made.film)
+    assert facts.duration == pytest.approx(made.seconds, abs=0.1)
+    assert loudness(made.film, made.seconds - 6, made.seconds - 3)[1] > -40
+    come = [at for at in made.enters_at(group) if at > made.starts_at(group) + 0.5]
+    off = [min(abs(at - click) for click in clicks) for at in come]
+    assert come and max(off) < 0.09, (come, off)
 
 
-def _seconds_of(made: FilmSlice, group: Unit) -> float:
-    return json.loads((made.drawings / f"{group.key}.json").read_text())["seconds"]
-
-
-def _writes_a_day(film: Path, starts: float) -> bool:
-    """Whether the corner of the day has letters on a still of one flat colour."""
-    corner = np.frombuffer(
-        grey_frame(film, starts + 1.2, band="iw/2:ih/8:iw/2:7*ih/8"), np.uint8
-    ).astype(int)
-    return bool((abs(corner - np.median(corner)) > CAPTION_CONTRAST).mean() > 0.002)
+def _frames_mixed(made: FilmSlice, before: str, after: str, *, later_than: float) -> int:
+    """For how many frames around their join neither of two stills is on screen as it is."""
+    around = made.around_cut(before, after, later_than=later_than)
+    return sum(max(colour_share(f, before), colour_share(f, after)) < 0.3 for f in around)
 
 
 def _plays_in_the_order_planned(made: FilmSlice) -> None:
     assert len(_seconds_in_order(made)) >= 5
-
-
-def _seconds_in_order(made: FilmSlice) -> dict[str, float]:
-    """When each still starts, one after the other as the plan has them. Two on one screen have
-    half of it."""
-    order = _by_date(made)
-    for passage in made.plan.passages:
-        order = in_place(order, passage) or pytest.fail("the plan names a shot the cut lacks")
-    inside = {key for unit in made.plan.units if unit.kind == "group" for key in unit.chosen}
-    stills = [key for key in order if key in COLOURS and key not in inside]
-    frames, at, seconds = _frames(made.film), 0, {}
-    for key in stills:
-        at = next((n for n in range(at, len(frames)) if colour_share(frames[n], key) > 0.4), -1)
-        assert at >= 0, f"{key} doesn't play in its place"
-        seconds[key] = at / _FPS
-    return seconds
 
 
 def _plays_at(made: FilmSlice, asset_id: str) -> float:

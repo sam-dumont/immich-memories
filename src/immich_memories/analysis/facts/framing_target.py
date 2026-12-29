@@ -37,6 +37,9 @@ class PictureFaces:
     # (person id, part of the film's pictures they are in), for whoever is in this picture.
     presence: frozenset[tuple[str, float]] = frozenset()
     surroundings: Surroundings = Surroundings()
+    # What the crop is for when nobody is in the photo: the opening the film goes through into
+    # its next photo. None for every other photo.
+    opening: FaceBox | None = None
 
     def weight(self, face: FaceBox) -> float:
         """How much losing this face matters, from 0 to 1.

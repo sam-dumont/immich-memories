@@ -30,7 +30,7 @@ def _ffmpeg(*args: str) -> bytes:
     ).stdout
 
 
-def _source(path: Path, color: str, fps: float) -> None:
+def _source(path: Path, color: str, fps: float, sound: str) -> None:
     _ffmpeg(
         "-f",
         "lavfi",
@@ -39,7 +39,7 @@ def _source(path: Path, color: str, fps: float) -> None:
         "-f",
         "lavfi",
         "-i",
-        "anullsrc=r=48000:cl=stereo:d=1.1",
+        f"{sound}:d=1.1",
         "-c:v",
         "ffv1",
         "-c:a",
@@ -62,7 +62,11 @@ def _visible_red_window(path: Path, fps: float) -> tuple[float, float]:
 
 def _audible_duck_window(path: Path) -> tuple[float, float]:
     samples = np.frombuffer(
-        _ffmpeg("-i", str(path), "-vn", "-ac", "1", "-ar", "48000", "-f", "f32le", "-"),
+        # The music is at 500 Hz; the clip's own sound, at 3.5 kHz, is filtered out.
+        _ffmpeg(
+            *("-i", str(path), "-vn", "-af", "lowpass=f=1000,lowpass=f=1000,lowpass=f=1000"),
+            *("-ac", "1", "-ar", "48000", "-f", "f32le", "-"),
+        ),
         dtype=np.float32,
     )
     # Five-ms RMS windows ignore sine zero crossings and retain the audible edge.
@@ -100,8 +104,8 @@ def _audible_duck_window(path: Path) -> tuple[float, float]:
 )
 def test_soundtrack_mute_tracks_the_visible_clip(tmp_path, fps, engine, duration, fade):
     blue, red = tmp_path / "blue.mkv", tmp_path / "red.mkv"
-    _source(blue, "blue", fps)
-    _source(red, "red", fps)
+    _source(blue, "blue", fps, "anullsrc=r=48000:cl=stereo")
+    _source(red, "red", fps, "aevalsrc=0.5*sin(2*PI*3500*t)|0.5*sin(2*PI*3500*t):s=48000")
     clips = [AssemblyClip(blue, duration) for _ in range(20)]
     clips.extend([AssemblyClip(red, duration, has_music=True), AssemblyClip(blue, duration)])
     film = tmp_path / "film.mp4"
@@ -130,13 +134,13 @@ def test_soundtrack_mute_tracks_the_visible_clip(tmp_path, fps, engine, duration
         )
         windows = music_mute_windows(clips, transitions, fade, fps=fps)
     music = tmp_path / "music.wav"
-    _ffmpeg("-f", "lavfi", "-i", "sine=f=1000:r=48000:d=30", str(music))
+    _ffmpeg("-f", "lavfi", "-i", "sine=f=500:r=48000:d=30", str(music))
     mixed = mix_audio_with_ducking(
         film,
         music,
         tmp_path / "mixed.mp4",
         config=MixConfig(
-            ducking=DuckingConfig(),
+            ducking=DuckingConfig(threshold=1),  # only the mute, never the compressor
             fade_in_seconds=0,
             fade_out_seconds=0,
             normalize_audio=False,

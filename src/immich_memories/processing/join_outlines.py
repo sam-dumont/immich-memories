@@ -6,8 +6,10 @@ pace the eye can follow, and the next shot is seen inside from early on. With a 
 pictures (`horizon` and `next_horizon`: how high it is at the left and the right edge of each, as
 shares of the picture) the next one's lies where the first one's stood; without, the next picture
 is centred. `floor` says that the ground goes on through the opening: it has no edge down there.
-`people` is where people are on each of the two pictures, as boxes (left, top, right, bottom). One
-view goes straight over into the other, so nobody may be in the opening while it does.
+`people` is where people are on the first picture, as boxes (left, top, right, bottom). Its view goes
+straight over into the next one, so nobody there may be in the opening. The next picture is where the
+camera goes, whoever is on it. Both have to fill the frame: the wall and the view are the pictures'
+own, and a blurred band is neither. The whole opening has to be on the frame as well.
 """
 
 from __future__ import annotations
@@ -43,6 +45,10 @@ _FIRST_VIEW, _NEXT_VIEW = -35.0, -14.0
 _PEAK = 1.5
 _MOST_NEAR = _FASTEST ** ((_TO - _FROM) / 30 / _PEAK)
 
+# Points that need up to this much more than the least are as easy to go in through.
+_ABOUT_THE_LEAST = 1.05
+# A picture this close to the frame's edge reaches it.
+_AT_THE_EDGE = 0.004
 # How much of a person's box shows in the opening before they count as seen there.
 _SEEN = 0.12
 
@@ -56,6 +62,8 @@ class Opening(JoinDrawing):
         super().__init__(canvas, options)
         vary = varied(options.get("seed"))
         self._second = options["places"][1]
+        if not all(_fills(place(at)) for place in options["places"] for at in (_FROM, 0.0, 32.0)):
+            raise ValueError("A picture leaves a band beside it")
         # Held from its first frame: a wall that moved on its own would not pass by as one.
         self._rests: View = options["places"][0](_FROM)
         self._mask = self._drawn_outline(options["outline"])
@@ -69,8 +77,8 @@ class Opening(JoinDrawing):
         self._sides: tuple[np.ndarray, np.ndarray] | None = None
         if self._taking_over(0.0)[0] > self._MOST_CROPPED:
             raise ValueError("The two horizons are too far apart")
-        if any(self._somebody_inside(at) for at in (_FIRST_VIEW, _NEXT_VIEW)):
-            raise ValueError("Somebody would appear or vanish in the opening")
+        if self._somebody_inside():
+            raise ValueError("Somebody would vanish from the opening")
 
     def _drawn_outline(self, outline: Any) -> np.ndarray:
         """How much of each pixel is inside, where the photo is held."""
@@ -78,8 +86,12 @@ class Opening(JoinDrawing):
         if corners.ndim != 2 or corners.shape[1] != 2 or len(corners) < 3:
             raise ValueError("An outline needs three points or more")
         size = (self.canvas.width, self.canvas.height)
+        corners = self._rests.onto(corners, size)
+        shares = corners / size
+        if shares.min() < -_AT_THE_EDGE or shares.max() > 1 + _AT_THE_EDGE:
+            raise ValueError("The frame cuts the opening off")
         # Pixel centres are whole numbers for OpenCV, which takes sixteenths of them.
-        corners = np.round((self._rests.onto(corners, size) - 0.5) * 16).astype(np.int32)
+        corners = np.round((corners - 0.5) * 16).astype(np.int32)
         inside = np.zeros((size[1], size[0]), np.uint8)
         cv2.fillPoly(inside, [corners], 255, cv2.LINE_AA, shift=4)
         drawn = cv2.GaussianBlur(inside.astype(np.float32) / 255, (0, 0), 2.5 * self.canvas.scale)
@@ -132,24 +144,15 @@ class Opening(JoinDrawing):
             shown = shown + following * over
         return shown
 
-    def _somebody_inside(self, at: float) -> bool:
-        """Whether a person on either picture is seen in the opening at this moment."""
+    def _somebody_inside(self) -> bool:
+        """Whether a person on the first picture is seen in the opening."""
         size = (self.canvas.width, self.canvas.height)
-        # On the first photo people stand where they stood, on this side of the walls or beyond.
-        wider = nearer(self._mask, self._closest ** self._gone(at), self._into)
-        first, second = self.options.get("people") or ((), ())
-        held, turned = np.eye(2, 3), _placed(*self._taking_over(at))
-        for boxes, view, move, open_there in (
-            (first, self._rests, held, self._mask),
-            (second, self._second(at), turned, wider),
-        ):
-            for left, top, right, bottom in boxes:
-                corners = view.onto(np.array([[left, top], [right, bottom]]), size)
-                ends = corners @ move[:, :2].T + move[:, 2]
-                (x0, y0), (x1, y1) = np.clip(np.round(ends), 0, size).astype(int)
-                whole = max(float(np.prod(np.abs(ends[1] - ends[0]))), 1.0)
-                if float(open_there[y0:y1, x0:x1].sum()) > _SEEN * whole:
-                    return True
+        for left, top, right, bottom in self.options.get("people") or ():
+            ends = self._rests.onto(np.array([[left, top], [right, bottom]]), size)
+            (x0, y0), (x1, y1) = np.clip(np.round(ends), 0, size).astype(int)
+            whole = max(float(np.prod(np.abs(ends[1] - ends[0]))), 1.0)
+            if float(self._mask[y0:y1, x0:x1].sum()) > _SEEN * whole:
+                return True
         return False
 
     def _behind_walls(self, walls: np.ndarray, outside: np.ndarray, at: float) -> np.ndarray:
@@ -204,7 +207,11 @@ def _easiest(
             raise ValueError("The horizon is not in the opening")
     step = max(1, len(rows) // 150)
     needs = [_zoom_out_of(inside, x, y) for x, y in zip(columns[::step], rows[::step], strict=True)]
-    best = int(np.argmin(needs))
+    # The middle of all that need about the least: with a flat sill in the way that is nearly every
+    # point, and a hair's difference in the outline would choose between the edges.
+    good = np.flatnonzero(np.array(needs) <= _ABOUT_THE_LEAST * min(needs))
+    spots = np.c_[columns[::step], rows[::step]][good]
+    best = int(good[np.argmin(np.linalg.norm(spots - spots.mean(axis=0), axis=1))])
     column, row = columns[::step][best] + 0.5, rows[::step][best] + 0.5
     return (float(column / shrink), float(row / shrink)), needs[best]
 
@@ -298,3 +305,10 @@ def nearer(
     move = np.array([[zoom, 0, into[0] * (1 - zoom)], [0, zoom, into[1] * (1 - zoom)]], np.float32)
     size = (plane.shape[1], plane.shape[0])
     return cv2.warpAffine(plane, move, size, flags=how, borderMode=cv2.BORDER_REPLICATE)
+
+
+def _fills(view: View) -> bool:
+    return (
+        max(view.left, view.top) <= _AT_THE_EDGE
+        and min(view.left + view.width, view.top + view.height) >= 1 - _AT_THE_EDGE
+    )

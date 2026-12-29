@@ -30,8 +30,10 @@ from immich_memories.analysis.structure.group_material import (
 from immich_memories.processing.group_grids import (
     CAROUSEL,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
+    STILLS,
     WALL,
 )
 
@@ -61,7 +63,7 @@ def _film(
         for n, day in enumerate(days)
     )
     photos = tuple(
-        FilmPhoto(f"shot-{n}", day, "", n, 4.0, n in starred, "portrait")
+        FilmPhoto(f"shot-{n}", day, "", n, 4.0, n in starred, "portrait", empty=n % 3 == 0)
         for n, day in enumerate(days)
         if n not in videos and 0 < n < shots - 1
     )
@@ -166,7 +168,7 @@ def test_a_film_with_few_pictures_gets_the_kinds_that_show_few():
     for seed in range(6):
         units = _planned(_film(extras_a_day=3, seed=seed))
         assert units
-        assert {unit.effect for unit in units} == {LARGE}
+        assert {unit.effect for unit in units} <= {STILLS, INSET, LARGE}
 
 
 def _tied(cut: SettledCut, ties: dict[str, tuple[str, ...]]) -> SettledCut:
@@ -254,6 +256,8 @@ _AS_IN_THE_FILM = {
     CLOUD: (BOTH, 2, 12, {3, 4, 5}, 15),
     CAROUSEL: (CLOSES, 14, 16, {0, 2, 4, 6, 8, 10, 12}, 19),
     LARGE: (OPENS, 2, None, {3, 5, 7, 9}, 13),
+    STILLS: (OPENS, 0, None, {2, 4, 6, 8}, 11),
+    INSET: (OPENS, 0, 14, {2, 5, 8, 11}, 14),
 }
 
 
@@ -269,17 +273,17 @@ def test_every_kind_keeps_the_beats_of_the_film_it_comes_from():
 
 
 def test_never_two_of_a_kind_in_a_row_and_every_kind_before_one_comes_back():
-    alike = [{WALL, MOSAIC}]
+    alike = [{WALL, MOSAIC}, {LARGE, INSET}]
     for seed in range(20):
         kinds = [unit.effect for unit in _planned(_film(110, seed=seed))]
         for a, b in pairwise(kinds):
             assert a != b
             assert {a, b} not in alike
-        assert len(set(kinds[:8])) == 5
+        assert len(set(kinds[:8])) >= 6
 
 
 def test_kinds_that_look_alike_stay_apart_where_a_group_is_missing_between_them():
-    alike = [{WALL, MOSAIC}]
+    alike = [{WALL, MOSAIC}, {LARGE, INSET}]
     for seed in range(20):
         cut = _film(110, seed=seed)
         # Two weeks in every five have no picture to add.
@@ -307,7 +311,7 @@ def test_a_group_is_never_of_the_kind_a_passage_next_to_it_shows(kind):
 
 
 def test_none_leans_like_the_group_before_it_or_comes_like_the_last_of_its_kind():
-    leans = {MOSAIC: (6, 11), CLOUD: (2.5, 5.5), LARGE: (2.5, 5.5)}
+    leans = {MOSAIC: (6, 11), CLOUD: (2.5, 5.5), INSET: (2.5, 5.5), LARGE: (2.5, 5.5)}
     for seed in range(12):
         units = _planned(_film(200, seed=seed))
         for a, b in pairwise(unit.options.get("tilt", 0) for unit in units):
@@ -323,7 +327,7 @@ def test_none_leans_like_the_group_before_it_or_comes_like_the_last_of_its_kind(
 
 
 def test_every_group_is_as_full_as_it_can_be_and_has_spare_pictures():
-    counts = {CLOUD: 9, CAROUSEL: 8, LARGE: 5}
+    counts = {CLOUD: 9, CAROUSEL: 8, STILLS: 5, INSET: 5, LARGE: 5}
     for seed in range(6):
         for unit in _planned(_film(extras_a_day=24, seed=seed)):
             spare = [row for row in unit.pictures if row.options.get(SPARE)]
@@ -334,6 +338,40 @@ def test_every_group_is_as_full_as_it_can_be_and_has_spare_pictures():
             assert unit.pictures[-4:] == tuple(spare)
             dates = [row.taken_at for row in unit.pictures if row.role != "chosen"]
             assert dates[: shown - 1] == sorted(dates[: shown - 1])
+
+
+def test_the_pictures_of_an_inset_run_never_lie_over_somebody():
+    empty = {photo.asset_id for photo in _film().material.photos if photo.empty}
+    units = [unit for seed in range(12) for unit in _planned(_film(seed=seed))]
+    under = {unit.chosen[0] for unit in units if unit.effect == INSET}
+    assert under
+    assert under <= empty
+    assert {unit.chosen[0] for unit in units} - empty
+
+
+def test_quick_stills_show_only_pictures_of_the_shape_of_the_film():
+    """A wide photo on an upright screen lost more than half of itself."""
+    cut = _film(extras_a_day=24)
+    extras = tuple(
+        replace(extra, shape="landscape") if n % 3 else extra
+        for n, extra in enumerate(cut.material.extras)
+    )
+    wide = {extra.asset_id for extra in extras if extra.shape == "landscape"}
+    units = [
+        unit
+        for seed in range(12)
+        for unit in _planned(replace(_with_extras(cut, extras), seed=seed))
+    ]
+    assert not {key for unit in units if unit.effect == STILLS for key in unit.extra} & wide
+    assert {key for unit in units for key in unit.extra} & wide
+    only_wide = tuple(extra for extra in extras if extra.shape == "landscape")
+    kinds = {
+        unit.effect
+        for seed in range(12)
+        for unit in _planned(replace(_with_extras(cut, only_wide), seed=seed))
+    }
+    assert STILLS not in kinds
+    assert len(kinds) >= 4
 
 
 def test_a_picture_that_changes_leaves_the_other_groups_as_they_were():
@@ -359,8 +397,8 @@ def test_only_an_upright_photo_opens_a_group_that_shows_it_large():
         for photo in cut.material.photos
     )
     cut = replace(cut, material=replace(cut.material, photos=photos))
-    large = [unit for unit in _planned(cut) if unit.effect in {WALL, CAROUSEL}]
-    assert {unit.effect for unit in large} == {WALL, CAROUSEL}
+    large = [unit for unit in _planned(cut) if unit.effect in {WALL, CAROUSEL, STILLS}]
+    assert {unit.effect for unit in large} == {WALL, CAROUSEL, STILLS}
     assert all(int(unit.chosen[0].split("-")[1]) % 2 == 0 for unit in large)
 
 
@@ -372,16 +410,15 @@ def test_wide_pictures_come_last_where_they_would_lose_most_of_themselves():
     )
     cut = replace(cut, material=replace(cut.material, extras=extras))
     wide = {extra.asset_id for extra in extras if extra.shape == "landscape"}
-    units = [unit for unit in _planned(cut) if unit.effect == CAROUSEL]
+    units = [unit for unit in _planned(cut) if unit.effect in {CAROUSEL, STILLS}]
     assert units
     assert sum(row in wide for unit in units for row in unit.extra) < 0.25 * sum(
         len(unit.extra) for unit in units
     )
 
 
-@pytest.mark.parametrize("orientation", ["square", ""])
-def test_a_square_film_or_one_of_unknown_shape_has_no_groups(orientation):
-    assert _planned(_film(), orientation) == ()
+def test_a_film_whose_shape_nobody_knows_gets_no_groups():
+    assert _planned(_film(), "") == ()
 
 
 def test_the_whole_group_stands_at_least_two_and_a_half_seconds():
@@ -404,23 +441,20 @@ def test_starred_photos_keep_their_own_shot_when_another_can_take_the_group():
 
 
 def test_a_starred_photo_is_left_alone_even_by_a_kind_that_only_suits_that_one():
-    """Every starred photo here is upright, the others are wide: a wall fits only the starred ones,
-    and another kind of group takes an unstarred one instead."""
+    """Every starred photo here has nobody on it, the others have: an inset run fits only the
+    starred ones, and another kind of group takes an unstarred one instead."""
     kinds = set[str]()
     for seed in range(20):
         cut = _film(starred=tuple(range(0, 60, 2)), seed=seed)
-        photos = tuple(
-            replace(photo, shape="portrait" if photo.starred else "landscape")
-            for photo in cut.material.photos
-        )
+        photos = tuple(replace(photo, empty=photo.starred) for photo in cut.material.photos)
         units = _planned(replace(cut, material=replace(cut.material, photos=photos)))
         assert units
         assert not any(row.starred for unit in units for row in unit.pictures)
         kinds |= {unit.effect for unit in units}
-    assert not kinds & {WALL, CAROUSEL}
-    # With only starred photos around it, the wall is there again.
+    assert INSET not in kinds
+    # With only starred photos around it, the inset run is there again.
     alone = _film(starred=tuple(range(60)))
-    assert WALL in {
+    assert INSET in {
         unit.effect for seed in range(12) for unit in _planned(replace(alone, seed=seed))
     }
 

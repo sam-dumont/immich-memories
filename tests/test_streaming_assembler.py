@@ -172,6 +172,42 @@ def test_streaming_broken_pipe_retries_same_codec_in_software(
     assert all(plan.codec is OutputCodec.H265 for plan in plans)
 
 
+def test_a_film_whose_encoder_stops_says_how_ffmpeg_ended(
+    tmp_path: Path, single_frame_video: Path
+) -> None:
+    from immich_memories.processing.streaming_assembler import (
+        StreamingEncoderWriteError,
+        assemble_streaming,
+    )
+
+    class KilledEncoder:
+        def __init__(self, *_args: object, **_kwargs: object) -> None:
+            pass
+
+        def start(self) -> None:
+            pass
+
+        def write_frame(self, _frame: np.ndarray) -> None:
+            raise StreamingEncoderWriteError("Streaming encoder stopped accepting frames")
+
+        def finish(self) -> None:
+            raise RuntimeError("Streaming encode failed (exit -9): out of memory")
+
+    # WHY: a real FFmpeg can't be made to run out of memory here; decoding stays real.
+    with (
+        patch("immich_memories.processing.streaming_assembler.StreamingEncoder", KilledEncoder),
+        pytest.raises(StreamingEncoderWriteError, match=r"accepting frames.*exit -9.*memory"),
+    ):
+        assemble_streaming(
+            clips=[SimpleNamespace(duration=1 / 25, path=single_frame_video)],
+            transitions=[],
+            output_path=tmp_path / "output.mp4",
+            width=16,
+            height=16,
+            fps=25,
+        )
+
+
 def test_streaming_encoder_write_translates_broken_pipe_to_encoder_failure(tmp_path: Path) -> None:
     """Only the encoder write boundary may classify a broken pipe as retryable."""
     from immich_memories.processing.streaming_assembler import StreamingEncoder

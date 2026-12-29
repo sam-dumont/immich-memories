@@ -3,15 +3,23 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timedelta
-from itertools import pairwise
+from datetime import UTC, datetime, timedelta
+from itertools import accumulate, pairwise
+from pathlib import Path
 
 import pytest
 
-from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
 from immich_memories.analysis.dynamic.passages import arranged, in_place, themed_passages
 from immich_memories.analysis.dynamic.step import DynamicStep
-from immich_memories.analysis.dynamic.units import GROUP, Passage, Picture, Unit
+from immich_memories.analysis.dynamic.units import (
+    BEFORE,
+    GROUP,
+    DynamicPlan,
+    Passage,
+    Picture,
+    Unit,
+)
 from immich_memories.analysis.structure.group_material import (
     ExtraPicture,
     FacesInTime,
@@ -19,6 +27,9 @@ from immich_memories.analysis.structure.group_material import (
     GroupMaterial,
     Theme,
 )
+from immich_memories.generate_dynamic import _with_passages
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.join_policy import ShotFacts, clip_facts
 
 _START = datetime(2030, 5, 1, 12)
 _DAYS = 24
@@ -355,3 +366,80 @@ def test_a_theme_leaves_the_run_of_faces_its_pictures_and_its_last_photo():
     assert {key for one in plan.passages for key in one.shots} >= {"shot-3", "shot-16"}
     assert not shown & {"shot-20", *(row.asset_id for row in faces.pictures)}
     assert all("shot-20" not in passage.shots for passage in plan.passages)
+
+
+def _film_that_fades(hours, places) -> tuple[SettledCut, list[AssemblyClip]]:
+    """A `smart` film of shots this many hours apart: as the plan reads it, and the render."""
+    at = [_START + timedelta(hours=passed) for passed in accumulate(hours)]
+    clips = [
+        AssemblyClip(
+            Path(),
+            5.0,
+            asset_id=f"shot-{n}",
+            captured_at=taken.replace(tzinfo=UTC).isoformat(),
+            date=taken.isoformat(),
+            latitude=place and place[0],
+            longitude=place and place[1],
+        )
+        for n, (taken, place) in enumerate(zip(at, places, strict=True))
+    ]
+    overlaps = join_overlaps([clip_facts(clip) for clip in clips], "smart", 0.5)
+    shots = tuple(
+        CutShot(clip.asset_id, 5.0, taken_at=taken, place=place, overlap_after=overlap)
+        for clip, taken, place, overlap in zip(clips, at, places, overlaps, strict=True)
+    )
+    return SettledCut(shots, 12.0, beat_seconds=0.5, smart_fade=0.5), clips
+
+
+@pytest.mark.parametrize(
+    "passages",
+    [
+        [("shot-1", "shot-4")],
+        [("shot-2", "shot-3", "shot-6")],
+        [("shot-0", "shot-7")],
+        [("shot-0", "shot-2"), ("shot-3", "shot-5", "shot-7")],
+        [("shot-5", "shot-7"), ("shot-1", "shot-4")],
+    ],
+)
+def test_plan_and_render_fade_alike_once_the_shots_of_a_theme_have_moved(passages):
+    # In one moment, later that day, the next day; and in two places far apart, or nobody knows.
+    here, away = (50.0, 4.0), (51.0, 5.0)
+    cut, clips = _film_that_fades(
+        (0, 0.1, 3, 20, 0.1, 30, 2, 0.1, 40), (here, here, away, None, away, here, here, away, here)
+    )
+    placed = tuple(Passage(shots) for shots in passages)
+
+    planned = arranged(cut, placed)
+    groups = tuple(
+        Unit(
+            GROUP,
+            effect="wall",
+            pictures=(Picture("other", "extra"),),
+            at=BEFORE,
+            anchor=passage.shots[-1],
+        )
+        for passage in placed
+    )
+    rendered, _ = _with_passages(clips, DynamicPlan(groups, 7, 0.5, passages=placed))
+
+    assert _order(planned) == [clip.asset_id for clip in rendered]
+    fades = join_overlaps([clip_facts(clip) for clip in rendered], "smart", 0.5)
+    assert [shot.overlap_after for shot in planned.shots] == fades
+    # The last of these runs over days: a film that fades there still does.
+    assert max(fades) == 1.0
+
+
+def test_a_film_that_fades_by_its_shots_has_themed_moments_too():
+    by_date = _film()
+    fades = join_overlaps([ShotFacts(shot.taken_at) for shot in by_date.shots], "smart", 0.5)
+    shots = tuple(
+        replace(shot, overlap_after=fade) for shot, fade in zip(by_date.shots, fades, strict=True)
+    )
+    cut = replace(by_date, shots=shots, smart_fade=0.5)
+
+    (passage,), units = themed_passages(cut, "portrait")
+
+    assert units
+    # Shots of one theme count as one moment, and the film no longer fades between them.
+    there = {shot.asset_id: shot for shot in arranged(cut, (passage,)).shots}
+    assert [there[key].overlap_after for key in passage.shots] == [0.0, 0.0, 1.0]

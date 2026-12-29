@@ -23,6 +23,7 @@ from tests.integration.features.hdr_films import (
     hdr_library,
     hue_of,
     light_of,
+    whole_frame_at,
 )
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
@@ -46,7 +47,7 @@ def test_the_ground_of_a_group_keeps_the_colour_of_a_photo_in_the_sun(
     starts, ends = _span(made, unit)
     alone = starts + 1.0 if _full_screen(unit).get(OPENS) == LEAD else ends - 1.0
     photo = colour_of(frame_at(made.film, alone))
-    ground = ground_of(frame_at(made.film, _settled(made, unit)))
+    ground = ground_of(whole_frame_at(made.film, _settled(made, unit)))
     print("in the sun", photo, ground, hue_of(photo), hue_of(ground))
     assert light_of(np.array(photo), PQ) > 1
     assert abs(hue_of(ground) - hue_of(photo)) <= 5, (photo, ground)

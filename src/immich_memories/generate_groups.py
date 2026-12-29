@@ -45,14 +45,18 @@ from immich_memories.processing.group_grids import (
     CAROUSEL,
     CELLS,
     CLOUD,
+    INSET,
     LARGE,
     MOSAIC,
     ONE_PERSON,
+    STILLS,
     UPRIGHT,
     WALL,
     frame_of,
     most_shown,
 )
+from immich_memories.processing.group_in_turn import quick_stills
+from immich_memories.processing.group_inset import inset_run
 from immich_memories.processing.group_large import large_and_small
 from immich_memories.processing.group_mosaic import mosaic
 from immich_memories.processing.group_person import one_person
@@ -91,9 +95,11 @@ _LAYOUTS: dict[str, Callable[..., Scene]] = {
     CLOUD: cloud,
     LARGE: large_and_small,
     ONE_PERSON: one_person,
+    STILLS: quick_stills,
+    INSET: inset_run,
 }
 # These show every picture on the whole screen, from the first one on.
-_WHOLE_SCREEN = frozenset({ONE_PERSON})
+_WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS})
 # These have places in even rows, of a shape the plan chose for its pictures.
 _IN_GRIDS = frozenset({WALL, MOSAIC})
 # The layouts count in the pixels of a screen whose short side is this long.
@@ -180,12 +186,13 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         scene,
         canvas,
         transfer,
-        whole_screen=kind in _WHOLE_SCREEN,
+        spare=_SPARE_WHOLE if kind in _WHOLE_SCREEN else _SPARE,
+        first_too=kind == ONE_PERSON,
     )
     del pictures
     output = studio.directory / f"{asked.unit.key}_{kind}.mp4"
     encode_rgb_frames(
-        group_frames(painter, scene, fps, frames),
+        lambda: group_frames(painter, scene, fps, frames),
         output,
         like.plan,
         pix_fmt=like.pix_fmt,
@@ -272,7 +279,8 @@ def _painter(
     canvas: tuple[int, int],
     transfer: HdrTransfer,
     *,
-    whole_screen: bool,
+    spare: float,
+    first_too: bool,
 ) -> GroupPainter:
     """What draws the scene: the pictures at the size it needs them, and what lies behind."""
 
@@ -285,13 +293,13 @@ def _painter(
 
     photo = full_screen(0, pictures[0].asset_id, pictures[0].to_place, canvas)
     grounds = [ground(row) for row in scene.grounds]
-    spare = _SPARE_WHOLE if whole_screen else _SPARE
     first = pictures[0]
     return GroupPainter(
         canvas,
         [
-            # Its own photo is seen from nearer than the others where it has the screen to itself.
-            _shrunk(first, scene.places[0], spare) if whole_screen else first.still.pixels,
+            # Its own photo has a move of its own where it has the screen to itself, and is seen from
+            # nearer than the others.
+            _shrunk(first, scene.places[0], spare) if first_too else first.still.pixels,
             *(
                 _shrunk(row, place, spare)
                 for row, place in zip(pictures[1:], scene.places[1:], strict=True)
@@ -356,6 +364,7 @@ class GroupPictures:
         small = round(2 * math.sqrt(2 * self._canvas[0] * self._canvas[1] / len(rows)))
         box = (small, small)
         if whole_screen:
+            # Only the group's photo has a move of its own that needs more than the screen's size.
             width, height = prepared_box("crop", self._canvas, has_faces=True)
             box = (round(width * _LESS_WHOLE), round(height * _LESS_WHOLE))
         found = [

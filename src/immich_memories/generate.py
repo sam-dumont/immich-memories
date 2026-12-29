@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time
 from pathlib import Path
@@ -90,8 +90,8 @@ class GenerationParams:
     output_orientation: str | None = None
     output_canvas: OutputCanvas | None = None
     output_crf: int | None = None
-    # The rate a still animates at: the film's own, which its videos decide (#2475).
-    # None until preparation knows it.
+    # The film's frame rate, which its videos decide once, as they are prepared (#2475): its stills
+    # move at it and the film plays at it. None until preparation knows it.
     photo_fps: int | None = None
     # The HDR transfer a still is rendered in: the film's, when its videos settle it
     # (#2709). None leaves a still in its own transfer.
@@ -178,6 +178,10 @@ class GenerationParams:
 
     # The heads Immich has no face for, looked for once per film and shared by its redraws.
     heads: FilmHeads = field(default_factory=FilmHeads, repr=False, compare=False)
+
+    # The photos the film goes through into its next one, and the opening in each: left, top,
+    # right and bottom in shares of the photo.
+    openings: Mapping[str, tuple[float, float, float, float]] = field(default_factory=dict)
 
     # Progress callback: (phase, progress_fraction, status_message)
     progress_callback: Callable[[str, float, str], None] | None = None

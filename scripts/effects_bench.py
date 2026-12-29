@@ -59,6 +59,7 @@ class Bench:
 
 
 PHOTO, VIDEO = "photo", "video"
+SPEED_RAMP = "speed-ramp"
 # The shots each join is made between, by its name: it never stands between two others.
 BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "whip": ((PHOTO, PHOTO), (PHOTO, VIDEO), (VIDEO, VIDEO)),
@@ -69,7 +70,10 @@ BETWEEN: Mapping[str, tuple[tuple[str, str], ...]] = {
     "crossing": ((VIDEO, VIDEO),),
     "carry_on": ((VIDEO, VIDEO),),
 }
-GROUPS = ("wall", "mosaic", "carousel", "cloud", "large_and_small", "one_person", "face_run")
+GROUPS = (
+    "wall", "mosaic", "carousel", "cloud", "large_and_small", "quick_stills", "inset_run",
+    "one_person", "face_run",
+)  # fmt: skip
 # What the same two shots take with nothing drawn between them.
 CUT = "plain cut"
 SHOT_SECONDS = 2.0
@@ -182,6 +186,16 @@ def _join(effect: str) -> Callable[[Bench], Path]:
         return VideoAssembler(settings).assemble(clips, bench.folder / "film.mp4")
 
     return draw
+
+
+def _speed_ramp(bench: Bench) -> Path:
+    """A moving video at the speeds of a ramp, for as long as a film shows one."""
+    from immich_memories.processing.speed_ramp import draw_ramp
+
+    keys = [(0.7, 1.0), (1.0, 1.0), (1.25, 2.4), (2.6, 2.4), (2.85, 0.38), (3.4, 0.38), (3.65, 1.0)]
+    film = bench.folder / "film.mp4"
+    draw_ramp(bench.folder / "shot-0.mp4", [*keys, (4.4, 1.0)], film, fps=30, fits=bench.canvas)
+    return film
 
 
 def _group(kind: str) -> Callable[[Bench], Path]:
@@ -333,7 +347,10 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
     **{effect: _join(effect) for effect in BETWEEN},
     **{kind: _group(kind) for kind in GROUPS},
     **ROUTES,
+    SPEED_RAMP: _speed_ramp,
 }
+# What is drawn from one shot of its own, and the kind of shot.
+ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,)}
 
 
 def _photo(bench: Bench) -> Path:
@@ -434,13 +451,15 @@ def _memory(root: int) -> float:
 
 
 def too_much(row: Mapping[str, object], photo: Mapping[str, object]) -> bool:
-    """Whether an effect declared cheap takes more than the same second of a plain photo, or more
-    memory than it may at full HD."""
+    """Whether an effect takes more than it declares: as much as the same second of a plain photo,
+    or twice that when it is heavy in 4K only, and no more memory than it may at full HD."""
     from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, is_heavy
 
-    if is_heavy(str(row["effect"])):
+    effect = str(row["effect"])
+    if is_heavy(effect, in_4k=row["size"] == "4k"):
         return False
-    heavier = row["cpu_per_second"] > photo["cpu_per_second"]  # type: ignore[operator]
+    times = 2 if is_heavy(effect, in_4k=True) else 1
+    heavier = row["cpu_per_second"] > times * photo["cpu_per_second"]  # type: ignore[operator]
     return heavier or (row["size"] != "4k" and row["memory_mb"] > CHEAP_MEMORY_MB)  # type: ignore[operator]
 
 
@@ -573,16 +592,17 @@ def sealed() -> Iterator[Path]:
 
 
 def what_to_measure(effects: Sequence[str], pictures: Sequence[int]) -> list[tuple[str, Any]]:
-    """Each effect with what it is made of: numbers of pictures, or the two shots of a join. What
-    it is compared with comes first."""
+    """Each effect with what it is made of: numbers of pictures, or the shots it is drawn from.
+    What it is compared with comes first."""
     joins = [effect for effect in effects if effect in BETWEEN]
     pairs = sorted({pair for effect in joins for pair in BETWEEN[effect]})
-    groups = [effect for effect in effects if effect not in BETWEEN | ROUTES]
+    groups = [effect for effect in effects if effect not in {*BETWEEN, *ROUTES, *ALONE}]
     return [
         (PLAIN, 1),
         *((CUT, pair) for pair in pairs),
         *((effect, pair) for effect in joins for pair in BETWEEN[effect]),
         *((effect, 0) for effect in effects if effect in ROUTES),
+        *((effect, ALONE[effect]) for effect in effects if effect in ALONE),
         *product(groups, pictures),
     ]
 

@@ -121,14 +121,23 @@ Without effects, a film has the fades described above. So does one made by a [re
 
 ### Joins through something in the picture
 
-Two more joins need two particular shots, from different days or different places. This version can draw them, but nothing looks for such shots yet, so your films don't have them:
+Three more joins need two particular shots, from different days or different places. The app finds two of them itself.
 
-- **an opening**: the camera walks calmly through an arch, a doorway or a ring, and the next shot is seen inside it from early on. Where both pictures have a horizon, the second one lies where the first one was. An opening that is small in the picture doesn't count, because the camera would have to rush;
-- **behind what crosses the lens**: a pole or a car passes right in front of the camera in a video, and the next shot follows behind it.
+**An opening**: the camera walks calmly through an arch or another opening on one photo, and the next photo is seen inside it from early on. The app looks at photos that already follow each other in the film. The first needs an opening onto a lighter view, large in the picture, with a clear edge along the bottom, a horizon in the view and nobody in it. The next needs a horizon at about the same height, and the film puts the two on one line. When the first photo has to be cropped to fill the screen, the crop keeps the whole opening in view. A doorway into another room has no horizon, so it doesn't count. Expect this one rarely: most films don't have it. It uses the same outline model as the next join, to see whether somebody is in the opening. Without the model, the shots cut.
 
-A third join is found by the app itself. **Somebody walks on**: a person walks out of one video and into the next, on another day or in another place, and the scene around them changes from the feet up. It needs two videos that follow each other in an upright film, both with a caption that says somebody walks, runs or rides. It has to be the same person: Immich recognises them on the video or on pictures taken within three hours of it, and they need a birth date there, because the caption only says whether it's a child or a grown-up. Both have to be really going somewhere, over the ground and the same way, with a moment in each where they are seen from the same side, about as large and in the same step. The app may then show another part of the two videos, as long as before and with the moment they were chosen for still in it, and never cuts into a sentence. That goes for starred videos too. Few films have such a pair, and then nothing changes. It uses the outline model that `immich-memories models fetch` downloads, on the processor, and saves what it reads. A film without captions (tier `basic`) doesn't have this join.
+**Somebody walks on**: a person walks out of one video and into the next, on another day or in another place, and the scene around them changes from the feet up. It needs two videos that follow each other in an upright film, both with a caption that says somebody walks, runs or rides. It has to be the same person: Immich recognises them on the video or on pictures taken within three hours of it, and they need a birth date there, because the caption only says whether it's a child or a grown-up. Both have to be really going somewhere, over the ground and the same way, with a moment in each where they are seen from the same side, about as large and in the same step. The app may then show another part of the two videos, as long as before and with the moment they were chosen for still in it, and never cuts into a sentence. That goes for starred videos too. Few films have such a pair, and then nothing changes. It uses the outline model that `immich-memories models fetch` downloads, on the processor, and saves what it reads. A film without captions (tier `basic`) doesn't have this join. One gap is left: when only one of two children has a name in Immich, the app can take the child without a name for the other one.
+
+**Behind what crosses the lens**: a pole or a car passes right in front of the camera in a video, and the next shot follows behind it. This version can draw it, but nothing looks for such a video yet, so your films don't have it.
 
 None of the three takes time. A film gets one of each at most, 18 seconds or more apart, and an opening needs two shots of about two seconds. When something is missing, the shots cut and the log says so. The opening is heavy to draw, so it is kept for a machine with a graphics chip or for `tier: gpu`.
+
+### Speed ramps
+
+With `effects.enabled: true`, a video where somebody runs, jumps, swings or comes up to the camera can change speed: it runs up to the moment at more than twice its speed, then goes through it at about a third, and comes back to normal. The changes are eased, the fast part has the streaks of a photo of something moving, and the slow part gets new pictures in between, so it glides.
+
+The film's seed picks among the clear moments of all its videos, never the first or last shot, never two ramps in a row, and always with a plain shot between a ramp and the next effect. The app follows the heads in the part of each video the film shows, against the background, so turning the camera doesn't count. It needs no language model and measures each clip once. A processor alone draws ramps at full HD; for 4K the app plans them only with a graphics chip, or when you set `tier: gpu`. A clip Immich can't play back, or a machine where OpenCV can't open the bundled face detector, gets no ramp, and the log says so.
+
+The video's own sound plays at normal speed only: it fades out for the fast and slow parts. The music takes over in between.
 
 ### Sound at a join
 
@@ -251,7 +260,7 @@ With maps off, a trip uses ordinary title and location cards. The maps are drawn
 
 ## Music
 
-In **Render**, choose **Automatic**, **No music**, or upload your own MP3, M4A or WAV. **Music volume** changes the mix; the music drops under the clips' own sound. When a clip's own sound is music or singing, the soundtrack steps aside for its whole window instead of competing with it.
+In **Render**, choose **Automatic**, **No music**, or upload your own MP3, M4A or WAV. **Music volume** changes the mix; the music drops under the clips' own sound. When a clip's own sound is music or singing, the soundtrack steps aside while it can be heard instead of competing with it.
 
 Untick **Keep original audio** to remove all sound recorded in videos and Live Photos, including speech. The film keeps its motion and plays only the soundtrack. With **No music** selected too, it is silent. Original audio stays on by default.
 

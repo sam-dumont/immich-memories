@@ -39,7 +39,7 @@ group_material.shape_of = extra_pictures.shape_of = lambda _asset: "portrait"
 """
 
 
-_WANT_UPRIGHT = {"wall", "carousel"}
+_WANT_UPRIGHT = {"wall", "carousel", "quick_stills"}
 
 
 _FILM = (
@@ -61,19 +61,26 @@ _BESIDE = {
     "cloud": 6,
     "carousel": 4,
     "large_and_small": 3,
+    "quick_stills": 3,
+    "inset_run": 2,
 }
 
 
-# The kinds `test_groups_in_a_film.py` films; `test_more_groups_in_a_film.py` films the others.
+# The kinds `test_groups_in_a_film.py` films; `test_more_groups_in_a_film.py` films the others that
+# aren't in `_OVER_THE_SCREEN`.
 _FILMED_FIRST = ("wall", "mosaic")
-_IN_TURN = {"carousel"}
+_IN_TURN = {"carousel", "quick_stills", "inset_run"}
 # The film of this kind is half as long again as the others.
 _IN_LONG_FILMS = {"cloud"}
 # The upright HDR films that share a file with the long ones, so that no file takes too long.
 _BESIDE_LONG_FILMS = _IN_LONG_FILMS | {"large_and_small"}
-# Their films are about somebody or need a recording: person_run_in_hdr.py, face_run_in_hdr.py and
-# route_maps_in_hdr.py measure them.
-_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE}
+# These fill the screen, or show over a photo that does. They have files of their own:
+# `test_stills_and_insets_in_a_film.py`, and the same in PQ and in HLG. A square film has none of them:
+# no picture has its shape, which quick stills need, and an inset run has no room beside faces there.
+_OVER_THE_SCREEN = {"quick_stills", "inset_run"}
+# Their films are about somebody, need a recording or have a video with a runner:
+# person_run_in_hdr.py, face_run_in_hdr.py, route_maps_in_hdr.py and runner_films.py measure them.
+_IN_FILMS_OF_THEIR_OWN = {"one_person", "face_run", ROUTE_TILTED, ROUTE_ABOVE, "speed-ramp"}
 
 
 # The film's own dissolve into a group and out of it, which mixes two pictures into colours that

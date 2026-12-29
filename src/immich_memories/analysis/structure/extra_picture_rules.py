@@ -184,10 +184,13 @@ class ExtraPictureRules:
         )
 
     def _empty_scenery(self, asset: Asset) -> bool:
-        heads = self._heads(asset.id)
+        return self._heads(asset.id).get("frame_kind") == PLACE_KIND and self.nobody_on(asset)
+
+    def nobody_on(self, asset: Asset) -> bool:
+        """Whether everything read about the picture says that nobody is on it, seen from behind
+        or far away either. Not when nobody looked."""
         return (
-            heads.get("frame_kind") == PLACE_KIND
-            and heads.get("people") == "none"
+            self._heads(asset.id).get("people") == "none"
             and not asset.people
             and not asset.faces
             and not names_someone_alive(self._caption(asset.id))
