@@ -80,27 +80,27 @@ def test_libplacebo_tone_mapping_matches_zscale() -> None:
     assert _REAL_GPU_TRANSFER_PROBE()
 
 
+def _run(command: list[str]) -> str:
+    """Run FFmpeg and return what it said; a failure shows its words, not only its exit code."""
+    result = subprocess.run(command, capture_output=True, text=True, timeout=120, check=False)
+    assert result.returncode == 0, (
+        f"FFmpeg exited {result.returncode}: {' '.join(command)}\n{result.stderr[-3000:]}"
+    )
+    return result.stderr
+
+
 def _encode(device: list[str], encoder_args: list[str], output: Path) -> None:
     source = ["-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=4"]
-    subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", *device, *source, *encoder_args, "-an", str(output)],
-        check=True,
-        capture_output=True,
-        timeout=120,
-    )
+    _run(["ffmpeg", "-v", "warning", "-y", *device, *source, *encoder_args, "-an", str(output)])
 
 
 def _ssim(reference: Path, candidate: Path) -> float:
-    result = subprocess.run(
+    said = _run(
         ["ffmpeg", "-v", "info", "-i", str(candidate), "-i", str(reference),
-         "-lavfi", "[0:v][1:v]ssim", "-f", "null", "-"],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=120,
+         "-lavfi", "[0:v][1:v]ssim", "-f", "null", "-"]
     )  # fmt: skip
-    match = re.search(r"All:([0-9.]+)", result.stderr)
-    assert match, result.stderr[-500:]
+    match = re.search(r"All:([0-9.]+)", said)
+    assert match, said[-500:]
     return float(match.group(1))
 
 
@@ -125,3 +125,28 @@ def test_hardware_hevc_matches_the_software_encode(tmp_path: Path, fresh_probe) 
     _encode([], ["-pix_fmt", "yuv420p", "-c:v", "libx265", "-preset", "fast"], software)
 
     assert _ssim(software, hardware) >= _MIN_SSIM
+
+
+def test_quick_sync_keeps_going_in_4k_hdr(tmp_path: Path) -> None:
+    from immich_memories.processing.hardware_encode import device_args, upload_filter
+
+    _run(
+        ["ffmpeg", "-v", "warning", "-y", *device_args("qsv"),
+         "-f", "lavfi", "-i", "testsrc2=size=3840x2160:rate=30:duration=2",
+         "-vf", upload_filter("qsv", "p010le"), "-c:v", "hevc_qsv", "-global_quality", "22",
+         str(tmp_path / "4k.mp4")]
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("encoder", ["h264_qsv", "hevc_qsv"])
+def test_the_hardware_check_sees_an_upload_that_runs_out_of_frames(
+    encoder: str, monkeypatch
+) -> None:
+    from immich_memories.processing import hardware_encode
+    from immich_memories.processing.hardware import probe_ffmpeg_encode
+
+    assert probe_ffmpeg_encode(["-c:v", encoder], upload="qsv")
+
+    # What the app gave it before: enough for a check of one frame, too few for a film.
+    monkeypatch.setattr(hardware_encode, "QSV_UPLOAD_FRAMES", 8)
+    assert not probe_ffmpeg_encode(["-c:v", encoder], upload="qsv")

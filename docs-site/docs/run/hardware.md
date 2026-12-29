@@ -153,6 +153,10 @@ the film was encoded in software, so plan for software encoding on those. With t
 Vulkan driver, title effects and HDR tone mapping run on the Intel or AMD GPU too, after the same
 probes as on NVIDIA.
 
+Before it picks an encoder, the app encodes two seconds of a test picture with it. Quick Sync takes
+the memory for its frames when it starts: about 0.1 GB at 1080p and 0.8 GB for 4K HDR. An integrated
+GPU takes it from the machine's own memory, so count it in a container's limit.
+
 Pass the render device and its host numeric GID:
 
 ```bash

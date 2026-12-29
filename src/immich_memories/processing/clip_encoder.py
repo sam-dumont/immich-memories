@@ -49,12 +49,12 @@ def encoder_args_for_plan(
 ) -> list[str]:
     """Build FFmpeg arguments from a resolved plan without selecting again.
 
-    A libx265 encode also gets the lookahead the memory budget allows for
-    ``frame_size``; without a size it is sized for 4K, the largest output.
+    A libx265 encode works on one frame at a time and gets the lookahead the memory
+    budget allows for ``frame_size``; without a size it is sized for 4K, the largest output.
     """
     args = ["-c:v", plan.encoder, *plan.encoder_args]
     if plan.encoder == "libx265":
-        with_x265_lookahead(args, *(frame_size or (3840, 2160)))
+        with_x265_params(args, *(frame_size or (3840, 2160)))
     # A VAAPI/QSV encoder reads hardware surfaces; naming a software pixel
     # format here asks it to encode frames it cannot see. The plan's format
     # reaches the encode through the upload filter instead.
@@ -88,15 +88,18 @@ def encoder_args_for_plan(
     return args
 
 
-def with_x265_lookahead(args: list[str], width: int, height: int) -> list[str]:
-    """Add the budget's rc-lookahead to libx265 arguments, merged into any -x265-params."""
+def with_x265_params(args: list[str], width: int, height: int) -> list[str]:
+    """Add one frame thread and the budget's rc-lookahead, merged into any -x265-params.
+
+    x265's lookahead can tell its encoder too early that the film has ended (its issue 684,
+    still open in 4.3). Frame threads then stop taking turns in the rate control, and one of
+    them reads a reference that isn't there: the encode dies with a segmentation fault. A
+    single frame thread has nobody to take turns with. The wavefront still uses every core.
+    """
     from immich_memories.processing.memory_budget import encode_lookahead
 
     frames = encode_lookahead(width, height)
-    if frames is None:
-        return args
-    # The measured lookahead budget assumes only one concurrently encoded frame.
-    param = f"frame-threads=1:rc-lookahead={frames}"
+    param = "frame-threads=1" if frames is None else f"frame-threads=1:rc-lookahead={frames}"
     if "-x265-params" in args:
         at = args.index("-x265-params") + 1
         args[at] = f"{args[at]}:{param}"
