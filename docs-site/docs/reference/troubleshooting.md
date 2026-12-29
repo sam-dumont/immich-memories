@@ -246,7 +246,17 @@ it to its own machine. Generation and decoding need room beyond the weights: see
 ## FFmpeg not found
 
 `FileNotFoundError: [Errno 2] No such file or directory: 'ffmpeg'` at the first encode: FFmpeg isn't on
-`PATH`. Run `brew install ffmpeg` or `apt install ffmpeg`, or use the Docker image.
+`PATH`. Install `ffmpeg-full` with Homebrew and [put it on your `PATH`](../run/reference/python-install.md#package-python-and-ffmpeg),
+run `apt install ffmpeg`, or use the Docker image.
+
+## FFmpeg can't convert HDR
+
+`Required hlg-to-sdr color conversion needs FFmpeg with the zscale filter`: this FFmpeg was built without
+`zscale`, which every HDR video needs, in a standard film too. Homebrew's plain `ffmpeg` 9.1 is built that
+way and `ffmpeg-full` has the filter; [the install page](../run/reference/python-install.md#package-python-and-ffmpeg)
+has the commands. Debian's and Ubuntu's `ffmpeg` and the Docker images have it. `immich-memories preflight`
+tells you which one you have. Without the filter, a film with HDR videos warns before anything is drawn,
+and stops when it is put together.
 
 ## GPU not detected
 

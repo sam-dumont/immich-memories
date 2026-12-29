@@ -39,9 +39,12 @@ from immich_memories.processing.hardware import (
     detect_hardware_acceleration,
 )
 from immich_memories.processing.hdr_utilities import (
+    check_zscale_available,
     detect_dominant_hdr_transfer,
+    detect_hdr_type,
     dominant_transfer,
     hdr_transfer_votes,
+    how_to_get_zscale,
     quality_encoder_preset,
 )
 from immich_memories.processing.map_move_timing import MapMoveTiming
@@ -231,6 +234,21 @@ def still_render_transfer(
     return without
 
 
+def warn_of_hdr_without_zscale(videos: list[AssemblyClip], probe_cache: ProbeCache) -> None:
+    """Say before anything is drawn that this film will stop, and what to install."""
+    if check_zscale_available():
+        return
+    hdr = sum(detect_hdr_type(video.path, probe_cache=probe_cache) is not None for video in videos)
+    if hdr:
+        logger.warning(
+            "This film has %d HDR %s, and FFmpeg can't convert HDR without the zscale filter: "
+            "it will stop when it is put together. %s",
+            hdr,
+            "video" if hdr == 1 else "videos",
+            how_to_get_zscale(),
+        )
+
+
 def _warn_about_tone_mapped_sources(
     assembly_clips: list[AssemblyClip], plan: EncodingPlan, probe_cache: ProbeCache | None
 ) -> None:
@@ -299,6 +317,7 @@ def build_title_settings(
         end_date=params.date_end,
         locale=resolved_locale,
         style_mode=config.title_screens.style_mode,
+        style_seed=_film_identity(params),
         fade_color=config.title_screens.fade_color,
         title_duration=config.title_screens.title_duration,
         month_divider_duration=config.title_screens.month_divider_duration,
@@ -389,6 +408,14 @@ def build_title_settings(
             settings.trip_title_text = params.title
 
     return apply_map_tile_policy(settings)
+
+
+def _film_identity(params: GenerationParams) -> str:
+    """What stays the same between a film and its re-renders, on this machine or a worker: the
+    memory's key, which a run keeps, or the pictures of a film without one."""
+    from immich_memories.generate import build_memory_key
+
+    return build_memory_key(params) or ",".join(clip.asset.id for clip in params.clips)
 
 
 def _years_shown(params: GenerationParams, assembly_clips: list[AssemblyClip]) -> set[int]:

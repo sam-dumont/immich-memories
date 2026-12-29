@@ -6,6 +6,10 @@ interrupted publication — must be resumed with the same version on the next
 run, not become the baseline that advances the version or, with no commits
 after it, concludes there is nothing to release. "Tag exists" is not evidence
 that a release completed.
+
+A line (1.2) that has a branch of its own (release/1.2.x) is released from that branch only, and
+`main` makes the versions after it. So a patch and the next minor's candidates never wait for each
+other.
 """
 
 from __future__ import annotations
@@ -16,8 +20,11 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 _VERSION_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$")
+
+_RELEASE_BRANCH = re.compile(r"^release/(\d+\.\d+)\.x$")
 
 # Anything that changes what ships. A final must not carry one of these unless a
 # candidate did; docs, tests, ci, chore and style do not reach the artifacts.
@@ -64,6 +71,39 @@ def _is_candidate(tag: str) -> bool:
 
 def _core(tag: str) -> str:
     return tag.removeprefix("v").split("-", 1)[0]
+
+
+def _line(version: str) -> str:
+    """The line a version belongs to: 1.2 for v1.2.0-rc.3."""
+    return _core(version).rpartition(".")[0]
+
+
+def _line_key(line: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in line.split("."))
+
+
+def up_to_line(tags: list[str], line: str | None) -> list[str]:
+    """`tags` without the lines after `line`; all of them on main (None)."""
+    return [t for t in tags if line is None or _line_key(_line(t)) <= _line_key(line)]
+
+
+def _own_tags(tags: list[str], line: str | None, branch_lines: frozenset[str]) -> list[str]:
+    """The tags a run on this branch may continue: its line's, or on main those no branch has."""
+    if line is not None:
+        return [tag for tag in tags if _line(tag) == line]
+    return [tag for tag in tags if _line(tag) not in branch_lines]
+
+
+def _elsewhere(core: str, line: str | None, branch_lines: frozenset[str]) -> str:
+    """Why this branch doesn't make version `core`, or nothing when it does."""
+    if line is not None and _line(core) != line:
+        return f"release/{line}.x makes {line} patches only, not {core}: use force_version=patch"
+    if line is None and _line(core) in branch_lines:
+        return (
+            f"{core} belongs to release/{_line(core)}.x: release it from that branch. "
+            "main opens the next line once that one has a final, with force_version=minor"
+        )
+    return ""
 
 
 def _bump(previous: str, release_type: str) -> str:
@@ -118,6 +158,8 @@ def decide(
     force_version: str | None = None,
     channel: str = "stable",
     commits_since_latest: str | None = None,
+    line: str | None = None,
+    branch_lines: frozenset[str] = frozenset(),
 ) -> Decision:
     """Choose between a new version, a release candidate, and resuming one.
 
@@ -133,31 +175,35 @@ def decide(
             candidate series is open, "stable" promotes it and "rc" continues it.
         commits_since_latest: commit messages since the newest published tag,
             candidate or final; defaults to commit_bodies.
+        line: the line of the release branch this runs on, None on main.
+        branch_lines: the lines that have a release branch of their own.
     """
-    version_tags = sort_version_tags(tags)
+    version_tags = up_to_line(sort_version_tags(tags), line)
     baseline = published_baseline(version_tags, release_exists)
+    own_tags = _own_tags(version_tags, line, branch_lines)
+    own_baseline = published_baseline(own_tags, release_exists)
 
     # An interrupted publication left a tag with no release behind it. Publish
     # that exact version again regardless of what the commits since the
     # baseline would bump to: the stranded tag was already chosen, and the
     # images or manifests that reference it may already exist.
-    if version_tags and version_tags[0] != baseline:
+    if own_tags and own_tags[0] != own_baseline:
         release_type = _release_type(baseline, merged_branches, commit_bodies) or "patch"
         return Decision(
             should_release=True,
-            next_version=version_tags[0].removeprefix("v"),
+            next_version=own_tags[0].removeprefix("v"),
             release_type=release_type,
             resumed=True,
             previous_tag=baseline or "",
-            prerelease=_is_candidate(version_tags[0]),
+            prerelease=_is_candidate(own_tags[0]),
         )
 
     stable = published_baseline(
         [tag for tag in version_tags if not _is_candidate(tag)], release_exists
     )
     since_latest = commit_bodies if commits_since_latest is None else commits_since_latest
-    if baseline and _is_candidate(baseline):
-        return _continue_series(baseline, stable, channel, since_latest)
+    if own_baseline and _is_candidate(own_baseline):
+        return _continue_series(own_baseline, stable, channel, since_latest)
 
     release_type = _release_type(baseline, merged_branches, commit_bodies)
     if force_version and force_version != "auto":
@@ -165,6 +211,8 @@ def decide(
     if release_type == "none":
         return Decision(should_release=False)
     core = _bump(_core(stable) if stable else "0.0.0", release_type)
+    if note := _elsewhere(core, line, branch_lines):
+        return Decision(should_release=False, note=note)
     candidate = channel == "rc"
     return Decision(
         should_release=True,
@@ -212,6 +260,33 @@ def _release_type(baseline: str | None, merged_branches: str, commit_bodies: str
 
 def _git(*args: str) -> str:
     return subprocess.check_output(["git", *args], text=True)
+
+
+def release_lines(root: Path = Path()) -> frozenset[str]:
+    """The lines origin has a release branch for."""
+    listed = _git("-C", str(root), "branch", "-r", "--list", "origin/release/*").split()
+    found = (_RELEASE_BRANCH.match(name.removeprefix("origin/")) for name in listed)
+    return frozenset(match[1] for match in found if match)
+
+
+def line_of(root: Path = Path()) -> str | None:
+    """The line this checkout works on; None for main and what comes from it."""
+    ref = os.environ.get("GITHUB_REF_NAME", "")
+    if ref == "main":
+        return None
+    if match := _RELEASE_BRANCH.match(ref):
+        return match[1]
+    lines = sorted(release_lines(root), key=_line_key, reverse=True)
+    return next((line for line in lines if _started_on(f"origin/release/{line}.x", root)), None)
+
+
+def _started_on(branch: str, root: Path) -> bool:
+    """Whether HEAD left `branch` at a commit main doesn't have."""
+    git = ["git", "-C", str(root), "merge-base"]
+    fork = subprocess.run([*git, "HEAD", branch], capture_output=True, text=True)
+    on_main = [*git, "--is-ancestor", fork.stdout.strip(), "origin/main"]
+    # 1 is git's "no"; anything above says it could not tell.
+    return fork.returncode == 0 and subprocess.run(on_main, capture_output=True).returncode == 1
 
 
 def _release_exists(tag: str, repo: str) -> bool:
@@ -266,7 +341,8 @@ def main() -> int:
     except (subprocess.CalledProcessError, OSError):
         # A fresh or remote-less checkout still has its local tags to reason about.
         pass
-    tags = sort_version_tags(_git("tag", "--list", "v*").splitlines())
+    line, branch_lines = line_of(), release_lines()
+    tags = up_to_line(sort_version_tags(_git("tag", "--list", "v*").splitlines()), line)
 
     def released(tag: str) -> bool:
         return _release_exists(tag, repo)
@@ -275,7 +351,7 @@ def main() -> int:
     # stranded tag on HEAD must not shrink that range to nothing, and neither
     # may a candidate, which has not shipped as a final yet.
     stable = published_baseline([tag for tag in tags if not _is_candidate(tag)], released)
-    latest = published_baseline(tags, released)
+    latest = published_baseline(_own_tags(tags, line, branch_lines), released) or stable
     merged_branches = _git("log", *_since(stable), "--merges", "--pretty=format:%s")
     commit_bodies = _git("log", *_since(stable), "--pretty=format:%B")
     commits_since_latest = _git("log", *_since(latest), "--pretty=format:%B")
@@ -288,6 +364,8 @@ def main() -> int:
         force_version=args.force_version,
         channel=args.channel,
         commits_since_latest=commits_since_latest,
+        line=line,
+        branch_lines=branch_lines,
     )
 
     if decision.resumed:

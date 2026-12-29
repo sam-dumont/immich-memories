@@ -30,6 +30,8 @@ def no_external_work(monkeypatch):
 
     monkeypatch.setattr("socket.socket.connect", forbidden)
     monkeypatch.setattr("subprocess.run", forbidden)
+    # WHY: which filters FFmpeg was built with is outside the app, and asking runs FFmpeg.
+    monkeypatch.setattr("immich_memories.processing.hdr_utilities._zscale_cache", True)
 
 
 @pytest.fixture

@@ -112,8 +112,8 @@ every depth, and the top-level value wins a tie, so a hand-written
 path without `advanced.` (`llm.model`); the UI and `config show` name a file key the way you wrote
 it (`advanced.llm.model`). The product tier controls preparation.
 
-Unknown keys inside a section are ignored; unknown top-level keys and invalid values
-(`codec: av1`) fail with a validation error. Check effective values with `config show` after editing.
+Unknown sections, keys and choices (`codec: av1`) are ignored with a warning. Settings about security
+or privacy are the exception: [what still stops the app](../maintenance/upgrading.md#config-compatibility). Check effective values with `config show` after editing.
 
 
 ## Paths in the config are host paths

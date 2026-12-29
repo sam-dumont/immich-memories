@@ -94,6 +94,34 @@ on that day this year, every other film at the end of its period or window. The 
 `upload.film_date` key keeps that (`logical`, the default) or dates a film when it was made
 (`created`). Films already in Immich keep their date; a re-render takes the new one.
 
+### Words on an HDR film are equally bright everywhere
+
+White titles and captions were about 1000 nits in a PQ film and 200 in an HLG one, so the same film
+could dazzle on one screen and look grey on another. Both are about 300 now, and go up to 1000 when the
+picture behind them is that bright. Standard films don't change.
+
+### A video without a time zone plays at its own hour
+
+A video that was exported or sent through a messaging app often keeps only UTC. It now takes the time
+zone of the nearest picture, so it can move to another place in a film, or to the day before or after.
+If your library has such videos, a new film can also show other pictures and videos than before. Films
+of a library without them are chosen as before, and a film you already cut keeps its shots.
+
+### A video you ask for with `--include` stays
+
+A video that looks like an edited export, such as one an app put music on, could be replaced by another
+shot even when you asked for it with `--include`. It now stays in the film.
+
+### A setting the app doesn't know no longer stops it
+
+A section, key or choice this version doesn't know is ignored with a warning, except where it is about
+sign-in, hosts, credentials or sharing. See [Config compatibility](#config-compatibility).
+
+### Backups work with PostgreSQL 18 and 19
+
+The Docker image brings the PostgreSQL 19 client. With the one of 1.1, `store backup` failed on a server
+newer than 17.
+
 ### A render worker draws the app's place names
 
 The app now sends a render worker every place name in the film, resolved, so the film shows the same
@@ -1157,8 +1185,11 @@ overrides `automation.cooldown_hours`. Rerun `immich-memories auto install` so t
 
 ## Config compatibility
 
-Unknown fields inside a known section are ignored; invalid values or unknown top-level sections
-fail startup. A renamed setting can stop taking effect, so check the release notes. A removed key
+A section, a key or a choice this version doesn't know is ignored with a warning, wherever it is
+set: in `config.yaml`, the environment or Settings. So a setting from a newer version doesn't stop an
+older one; it uses the default instead. Three things still fail startup: a value that is wrong in any
+version, such as a negative length; an unknown choice in `auth`, `server`, `database`, `immich`,
+`network`, `render`, `llm` or `defaults.sharing`; and an unknown key in `auth`. A renamed setting can stop taking effect, so check the release notes. A removed key
 is dropped with a warning at startup that names it and says what to do, for example:
 
 ```text
@@ -1185,7 +1216,11 @@ Keep the app, inference image and render worker on matching version tags.
 
 ## Rollback
 
-Restore the backup taken before upgrading if the newer release migrated the store.
+Restore the backup taken before upgrading if the newer release migrated the store. Until you do, the
+older version leaves the store as it is and names the backup it can use, if it finds one. What the
+app recorded after that backup is lost. A film cut the newer version made can't be rendered by the
+older one if it holds something new; the message says so.
+
 Stop the app before restoring. [Container restore](./storage-backups.md#restore)
 uses a one-off process, not `exec` in the running app.
 

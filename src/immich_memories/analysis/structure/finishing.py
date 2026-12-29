@@ -125,6 +125,8 @@ class PlanRun:
     refuses_beside: Callable[..., Any] = lambda _row, _cut: None
     # Each story's share of the time, from the shots the settled selection gave it.
     stories: StoryTime | None = None
+    # The videos whose part the app chose: one an owner's edit fixed is not.
+    placed: frozenset[str] = frozenset()
 
     def screen_seconds(self, carriers: list[dict] | None = None) -> float:
         """Seconds the cut (``carriers``, else the run's own) takes on screen."""
@@ -138,6 +140,7 @@ class PlanRun:
             floor_for_stills=self.still_floor,
             screen_seconds=self.screen.seconds,
             stories=self.stories,
+            placed=self.placed,
         )
 
 
@@ -200,6 +203,7 @@ def resolve_motion_and_timing(
         c["asset_id"]: c for c in run.carriers if c["kind"] == "video" and "start_time" not in c
     }
     if ports.resolve_windows is not None:
+        run.placed = frozenset(unplaced)
         run.carriers = ports.resolve_windows(run.carriers)
     if ports.resolve_speech is not None:
         chosen = {c["asset_id"]: float(c["seconds"]) for c in run.carriers}
@@ -515,19 +519,20 @@ def demote_edited_exports(
     suspicion, never a verdict: a genuine clip somebody renamed looks the same. So it is never
     refused; the first offer of the duplicate review's own pool that the film admits and that is
     no suspect itself takes its place, and when nothing does, it stays at its short hold. A film
-    never opens on one. A starred shot is the owner's answer and stays.
+    never opens on one. A shot the owner starred or asked for (`owner_required`) is their answer
+    and stays.
 
     `era_of` is the partition the film promises a voice to (`film.intent.voiced_era_of`), None
     when it promises none. A suspect is never a partition's voice: nothing the app reads tells a
     recorded video game from a clip a relative sent. Any admitted picture of the partition
     (`pictures_of_era`) comes before it, and with none the partition is left out. Those
-    partitions are returned with the suspect each one lost. A shot the owner required stays.
+    partitions are returned with the suspect each one lost.
     """
     replaced: dict[str, dict | None] = {}
     voices: dict[str, dict] = {}
-    for carrier in [c for c in run.carriers if _suspect(c)]:
+    for carrier in [c for c in run.carriers if _suspect(c, owner_required)]:
         rest = [c for c in run.carriers if c is not carrier]
-        era = _voiced_by_a_suspect(carrier, rest, era_of)
+        era = _voiced_by_a_suspect(carrier, rest, era_of, owner_required)
         offers = [unit for _rung, unit in replacements_for(carrier)]
         if era is not None:
             offers.extend(pictures_of_era(carrier))
@@ -535,7 +540,7 @@ def demote_edited_exports(
         if row is not None:
             run.carriers[run.carriers.index(carrier)] = row
             replaced[row["asset_id"]] = carrier
-        elif era is None or carrier["asset_id"] in owner_required:
+        elif era is None:
             continue
         else:
             run.carriers.remove(carrier)
@@ -544,26 +549,28 @@ def demote_edited_exports(
         reason = EXPORT_REPLACED if row is not None else EXPORT_NO_VOICE
         run.cut_carriers.append(carrier | {"reason": reason, "review_stage": EDITED_EXPORTS_STAGE})
     run.carriers.sort(key=itemgetter("taken"))
-    _drop_suspects_at_the_opening(run, era_of)
+    _drop_suspects_at_the_opening(run, era_of, owner_required)
     # No partition here: a suspect does not come back when the film can't hold its replacement.
     _settle_replacements(run, ports, replaced, stage=EDITED_EXPORTS_STAGE, era_of=None)
     shown = {era_of(str(c["taken"])) for c in run.carriers} if era_of else set()
     return {era: carrier for era, carrier in voices.items() if era not in shown}
 
 
-def _suspect(carrier: Mapping[str, Any]) -> bool:
-    return bool(carrier.get("edited_export")) and not carrier.get("favourite")
+def _suspect(carrier: Mapping[str, Any], owner_required: Collection[str]) -> bool:
+    chosen = carrier.get("favourite") or carrier["asset_id"] in owner_required
+    return bool(carrier.get("edited_export")) and not chosen
 
 
 def _voiced_by_a_suspect(
     carrier: Mapping[str, Any],
     rest: Sequence[Mapping[str, Any]],
     era_of: Callable[[str], str | None] | None,
+    owner_required: Collection[str],
 ) -> str | None:
     """The promised partition that has nothing but suspects in the cut, this one among them."""
     if era_of is None or (era := era_of(str(carrier["taken"]))) is None:
         return None
-    real = any(not _suspect(c) and era_of(str(c["taken"])) == era for c in rest)
+    real = any(not _suspect(c, owner_required) and era_of(str(c["taken"])) == era for c in rest)
     return None if real else era
 
 
@@ -589,11 +596,12 @@ def _footage_for(
     return None
 
 
-def _drop_suspects_at_the_opening(run: PlanRun, era_of: Callable[[str], str | None] | None) -> None:
+def _drop_suspects_at_the_opening(
+    run: PlanRun, era_of: Callable[[str], str | None] | None, owner_required: Collection[str]
+) -> None:
     while (
         run.carriers
-        and run.carriers[0].get("edited_export")
-        and not run.carriers[0].get("favourite")
+        and _suspect(run.carriers[0], owner_required)
         and any(not c.get("edited_export") for c in run.carriers)
         and run.carriers[0]["asset_id"] not in sole_era_shots(run.carriers, era_of)
     ):

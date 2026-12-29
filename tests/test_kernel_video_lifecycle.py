@@ -154,6 +154,33 @@ def test_content_backed_hlg_title_preserves_transfer_without_reencoding_it(
     assert command[command.index("-colorspace") + 1] == "bt2020nc"
 
 
+class _StreamingReader:
+    """The end of the last clip: read as the ending goes, so no frames are held up front."""
+
+    blends_on_device = False
+
+
+def test_an_hdr_ending_renders_from_a_reader_that_holds_no_frames(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    process = _FakeProcess()
+    monkeypatch.setattr(kernel_video, "KernelTitleRenderer", _OneFrameRenderer)
+    monkeypatch.setattr(kernel_video.subprocess, "Popen", lambda *_args, **_kwargs: process)
+    config = KernelTitleConfig(width=1, height=1, fps=1.0, duration=1.0)
+    config.background_reader = _StreamingReader()
+
+    kernel_video.create_title_video_gpu(
+        "",
+        None,
+        tmp_path / "ending.mp4",
+        config=config,
+        encoding_plan=_hlg_plan(),
+        frame_transfer=HdrTransfer.HLG,
+    )
+
+    assert process.stdin.writes
+
+
 _DEADLOCK_BOUND_SECONDS = 10.0
 
 

@@ -286,6 +286,24 @@ def test_without_pg_dump_the_error_says_what_to_install(monkeypatch, tmp_path):
         drop_schema(pg_url(), schema)
 
 
+@requires_postgres
+def test_a_server_newer_than_pg_dump_is_named(monkeypatch, tmp_path):
+    schema = f"test_{uuid.uuid4().hex[:12]}"
+    store = open_store(location=StoreLocation(url=pg_url(), schema=schema))
+    old = tmp_path / "pg_dump"
+    old.write_text("#!/bin/sh\necho 'pg_dump (PostgreSQL) 9.6 (Debian 9.6-1)'\n")
+    old.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    try:
+        with pytest.raises(
+            BackupError, match=r"is PostgreSQL \d+ and pg_dump is 9.*postgresql-client-\d+"
+        ):
+            backup_store(store, tmp_path / "store.dump")
+    finally:
+        close_stores()
+        drop_schema(pg_url(), schema)
+
+
 def test_the_cli_backs_up_reports_and_restores(tmp_path, monkeypatch):
     from immich_memories.cli import main
 

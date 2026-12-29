@@ -346,6 +346,7 @@ features:
     covers: ["cli:people owner", "cli:people owner --account", "cli:people owner --nobody", "cli:people scan --owner"]
     tests:
       - tests/integration/features/test_people_commands.py::test_the_owner_you_name_outlasts_every_scan_and_nobody_is_an_answer
+      - tests/integration/features/test_real_editor_stories.py::test_a_year_that_names_nobody_still_knows_the_owner_after_immich_changed_their_face
   - id: people.export-import
     promise: "people export writes the registry as YAML and people import --from --replace reads an edited file back after validating all of it."
     doc: make/cli/people.md#export-and-edit
@@ -1633,6 +1634,10 @@ features:
       - tests/test_capture_local_time.py::test_a_year_fetch_reads_past_utc_and_keeps_the_pictures_own_year
       - tests/test_capture_local_time.py::test_a_year_film_holds_new_years_eve_on_its_own_clock
       - tests/test_capture_local_time.py::test_one_evening_behind_utc_is_one_photographed_day
+      - tests/integration/features/test_video_clock_film.py::test_a_clip_that_lost_its_zone_plays_between_the_photos_around_it
+      - tests/integration/features/test_video_clock_film.py::test_a_cut_saved_before_the_clock_was_corrected_still_renders_as_it_was
+      - tests/test_video_clock.py::test_a_video_labelled_utc_reads_the_clock_of_the_nearest_picture
+      - tests/test_video_clock.py::test_a_video_around_midnight_is_in_one_period_and_only_there
   - id: planning.long-range-length
     promise: "A custom range of several years asks for a length that fits the years, not 30 seconds."
     doc: reference/film-types.mdx#how-long-a-film-runs

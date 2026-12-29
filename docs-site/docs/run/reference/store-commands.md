@@ -41,7 +41,7 @@ and when it was taken. Keep the two together; a restore refuses a file without i
 Existing files are never overwritten.
 
 PostgreSQL backups need `pg_dump` on `PATH`, at least as new as the server. The Docker image ships
-it (`postgresql-client`, currently 17, which dumps any server up to 17). On a uv/pip install, install
+it (`postgresql-client-19`, which reads PostgreSQL 14 to 19). On a uv/pip install, install
 your distribution's `postgresql-client`; without it the command says so and stops.
 
 ### `store restore --from FILE [--force]`

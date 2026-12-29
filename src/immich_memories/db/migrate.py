@@ -24,6 +24,7 @@ from sqlalchemy.engine import Connection
 
 from immich_memories.db.engine import SQLITE_BEGIN
 from immich_memories.db.metadata import SCHEMA
+from immich_memories.db.newer_store import refuse_newer
 from immich_memories.db.tables import metadata
 from immich_memories.locked_file import file_lock
 
@@ -54,6 +55,11 @@ def script_directory() -> ScriptDirectory:
 def heads() -> tuple[str, ...]:
     """Every head revision of the packaged history."""
     return tuple(sorted(script_directory().get_heads()))
+
+
+def known_revisions() -> frozenset[str]:
+    """Every revision of the packaged history."""
+    return frozenset(script.revision for script in script_directory().walk_revisions())
 
 
 def revision_lineage(revision: str) -> tuple[str, ...]:
@@ -187,7 +193,11 @@ def _migrate(store: Store, run: Callable[[Config], None]) -> tuple[str, ...]:
 
 
 def upgrade(store: Store) -> tuple[str, ...]:
-    """Upgrade to every head under the migration lock; returns the revisions it applied."""
+    """Upgrade to every head under the migration lock; returns the revisions it applied.
+
+    A store a newer version upgraded raises `StoreFromNewerVersion` and stays as it is.
+    """
+    refuse_newer(store, current_revisions(store))
     return _migrate(store, lambda config: command.upgrade(config, "heads"))
 
 

@@ -28,6 +28,7 @@ from .encoding import (
 )
 from .renderer_pil import RenderSettings, TitleRenderer
 from .styles import TitleStyle
+from .words_light import words_white
 
 logger = logging.getLogger(__name__)
 
@@ -153,10 +154,11 @@ def create_title_video(
         ).convert("RGB")
         background_image = np.asarray(background, dtype=np.float32) / 255.0
     in_film_transfer = frames_in_film_transfer(plan, frame_transfer)
+    white = words_white(frame_transfer, background_image if in_film_transfer else None)
 
     renderer = TitleRenderer(
         style,
-        RenderSettings(width, height, fps, duration, False, plan.hdr),
+        RenderSettings(width, height, fps, duration, False, plan.hdr, white),
         background_image=background_image,
     )
     # Rasterize settled typography once; FFmpeg applies the preset transforms.

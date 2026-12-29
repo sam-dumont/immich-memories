@@ -15,6 +15,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:  # run as a script, `scripts/` is on the path; imported by tests, it is a package
+    from release_analyze import line_of, sort_version_tags, up_to_line
+except ModuleNotFoundError:
+    from scripts.release_analyze import line_of, sort_version_tags, up_to_line
+
 RELEASE_VERSION = re.compile(r"\d+\.\d+\.\d+(?:-rc\.\d+)?")
 # The dev docs build pins its tree to the nightly it was built from; nothing commits that.
 NIGHTLY_TAG = re.compile(r"nightly-\d{8}")
@@ -159,7 +164,10 @@ def pin_to_latest_release(root: Path, tags: list[str]) -> list[Path]:
 
 
 def _release_tags(root: Path) -> list[str]:
-    """Version tags here and on origin: a release is tagged by CI, so a clone may not have it."""
+    """Version tags here and on origin: a release is tagged by CI, so a clone may not have it.
+
+    A release branch pins its own line: a candidate of the next minor is not its latest release.
+    """
     git = ["git", "-C", str(root)]
     local = subprocess.run([*git, "tag", "--list", "v*"], capture_output=True, text=True)
     remote = subprocess.run(
@@ -169,7 +177,7 @@ def _release_tags(root: Path) -> list[str]:
         timeout=20,
     )
     names = local.stdout.split() + [ref.rpartition("/")[2] for ref in remote.stdout.split()[1::2]]
-    return list(dict.fromkeys(names))
+    return up_to_line(sort_version_tags(list(dict.fromkeys(names))), line_of(root))
 
 
 def _pin_latest(root: Path) -> int:
@@ -187,7 +195,7 @@ def _check_pin(root: Path) -> int:
     if behind is None:
         return 0
     print(
-        f"::error::main still pins an older release than v{behind}. Commit anything on main "
+        f"::error::This branch still pins an older release than v{behind}. Commit anything on it "
         f"(the pre-commit hook moves the pins) or run `make pin-release VERSION={behind}`."
     )
     return 1

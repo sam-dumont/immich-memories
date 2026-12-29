@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import Field, PrivateAttr, field_validator, model_validator
+from pydantic import Field, PrivateAttr, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from immich_memories.config.models.analysis import AnalysisConfig, SpeechConfig
@@ -52,6 +52,14 @@ from immich_memories.config.models.server import WILDCARD_HOST, ServerConfig
 from immich_memories.config.models.soundtrack import ACEStepConfig, AudioConfig, MusicGenConfig
 from immich_memories.config.models.triage import TriageConfig
 from immich_memories.config.models.updates import UpdatesConfig
+from immich_memories.config.newer import (
+    did_you_mean,
+    known_sections,
+    leaving_out,
+    unknown_choices,
+    unknown_sections,
+    without_left_out,
+)
 from immich_memories.config.presets import PresetName, apply_preset
 from immich_memories.config.tiers import TierSetting, apply_tier
 from immich_memories.config.unsupported import say_once
@@ -314,6 +322,15 @@ def _stored_settings(yaml_data: dict) -> dict:
     return nest_dotted(load_stored_settings(bootstrap))
 
 
+def _ignored_keys(model: type[BaseSettings], where: str, data: dict) -> tuple[str, ...]:
+    """The keys of one layer this version doesn't know, each with the layer it is in."""
+    from immich_memories.config.unknown import unknown_paths
+
+    return tuple(
+        f"{where}: {key}" for key in (*unknown_sections(model, data), *unknown_paths(model, data))
+    )
+
+
 def _warn_overridden_tier() -> None:
     """Name a file or saved `tier` that the deployment's TIER replaces."""
     if not deployment_tier(os.environ) or _env_value("IMMICH_MEMORIES_TIER"):
@@ -452,6 +469,11 @@ class Config(BaseSettings):
 
     @model_validator(mode="before")
     @classmethod
+    def _leave_out_unknown_choices(cls, data: Any) -> Any:
+        return without_left_out(data)
+
+    @model_validator(mode="before")
+    @classmethod
     def reject_separate_title_reader(cls, data: Any) -> Any:
         """Reject retired title settings without choosing which reader wins."""
         if isinstance(data, dict) and "title_llm" in data:
@@ -537,26 +559,49 @@ class Config(BaseSettings):
         outer = _yaml_source_data, _database_source_data
         # `${VAR}` expands here, in the file layer only: the stored layer and the
         # environment are always taken as written.
-        _yaml_source_data = expand_file_references(cls, load_yaml_data(path))
+        written = load_yaml_data(path)
+        _yaml_source_data = expand_file_references(cls, known_sections(cls, written))
         try:
             if stored is None:
-                _database_source_data = _stored_settings(_yaml_source_data)
+                saved = _stored_settings(_yaml_source_data)
             else:
                 from immich_memories.settings_store import nest_dotted
 
-                _database_source_data = nest_dotted(stored)
-            config = cls()
-            from immich_memories.config.unknown import unknown_paths
-
-            file_keys = tuple(f"file: {key}" for key in unknown_paths(cls, _yaml_source_data))
-            config._unknown_keys = tuple(dict.fromkeys((*file_keys, *config.unknown_keys)))
-            for key in file_keys:
-                logging.getLogger(__name__).warning("Ignoring unknown config key %s", key)
+                saved = nest_dotted(stored)
+            _database_source_data = known_sections(cls, saved)
+            config = cls._built()
+            ignored = (*_ignored_keys(cls, "file", written), *_ignored_keys(cls, "Settings", saved))
+            config._unknown_keys = tuple(dict.fromkeys((*ignored, *config.unknown_keys)))
+            for key in ignored:
+                logging.getLogger(__name__).warning(
+                    "Ignoring unknown config key %s%s", key, did_you_mean(cls, key.split(": ")[1])
+                )
             _warn_overridden_tier()
             _arm_log_redaction(config)
             return config
         finally:
             _yaml_source_data, _database_source_data = outer
+
+    @classmethod
+    def _built(cls) -> Config:
+        """The config of the layers, a choice this version doesn't know left at its default."""
+        left_out: tuple[tuple[str, ...], ...] = ()
+        while True:
+            try:
+                with leaving_out(left_out):
+                    config = cls()
+            except ValidationError as error:
+                found = unknown_choices(cls, error)
+                if not set(found) - set(left_out):
+                    raise
+                left_out += found
+                continue
+            for key in left_out:
+                logging.getLogger(__name__).warning(
+                    "Ignoring the value of %s: this version doesn't know it, so the default is used",
+                    ".".join(key),
+                )
+            return config
 
     @classmethod
     def settings_customise_sources(

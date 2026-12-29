@@ -247,7 +247,7 @@ def translate_ask(
             else ()
         )
         with _ask_client(config, scope_accounts) as client:
-            serve_one_run(client)
+            serve_one_run(client, scope_accounts, store=store)
             scope = resolve_account_scope(client, scope_accounts, view.pictures, store)
             view = LibraryView(
                 pictures=visible_pictures(view.pictures, scope),

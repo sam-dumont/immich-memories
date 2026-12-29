@@ -97,6 +97,7 @@
     "tests/integration/assembly/test_assembly.py": 0.0,
     "tests/integration/assembly/test_assembly_core.py": 0.0,
     "tests/integration/assembly/test_blur_work_real.py": 0.0,
+    "tests/integration/assembly/test_caption_image_depth_real.py": 1.0,
     "tests/integration/assembly/test_capture_instant_real.py": 0.0,
     "tests/integration/assembly/test_certified_live_audio_tail.py": 0.0,
     "tests/integration/assembly/test_certified_live_quantization.py": 0.0,

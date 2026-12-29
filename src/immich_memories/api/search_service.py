@@ -12,6 +12,7 @@ from immich_memories.api.models import (
     MetadataSearchResult,
     TimeBucket,
 )
+from immich_memories.api.video_clock import with_page_clocks_set
 from immich_memories.timeperiod import within
 
 if TYPE_CHECKING:
@@ -118,6 +119,8 @@ class SearchService:
             payload["ocr"] = ocr
 
         data = await self._request("POST", "/search/metadata", json=payload)
+        # Before the window below, which reads the local time.
+        data = await with_page_clocks_set(self._request, data)
         result = MetadataSearchResult(**data)
         if after_clock is not None or before_clock is not None:
             # The page keeps Immich's paging; only the margin's pictures leave it.

@@ -9,6 +9,7 @@ the store does not hold, so a run without a people store matches exactly as befo
 from __future__ import annotations
 
 import functools
+import logging
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -53,6 +54,8 @@ if TYPE_CHECKING:
     from immich_memories.api.person_scope import WindowSource
     from immich_memories.api.sync_client import SyncImmichClient
     from immich_memories.db import Store
+
+logger = logging.getLogger(__name__)
 
 
 def run_accounts(immich: ImmichConfig, names: Sequence[str]) -> tuple[str, ...]:
@@ -101,13 +104,29 @@ def run_client(immich: ImmichConfig, accounts: Sequence[str]) -> SyncImmichClien
     return client
 
 
-def serve_one_run(client: SyncImmichClient) -> None:
-    """Set this client up for the one run it serves: each window read once, outages waited out.
+def serve_one_run(
+    client: SyncImmichClient, accounts: Sequence[str], *, store: Store | None = None
+) -> None:
+    """Set this client up for the one run it serves: each window read once, outages waited out,
+    and the people store's repair saved for any face Immich changed.
 
-    An Immich that never answered at all still fails at once: that is a wrong address.
+    Every film starts here, also one that names nobody: its shots are read with everybody the
+    store holds. An Immich that never answered at all still fails at once: that is a wrong address.
     """
     client.remember_windows()
     client.ride_out_outages(OutageWatch(stops_the_run=True, announce=_announce_wait))
+    # Outside the try: a store that refuses to open or upgrade stops the film.
+    store = store or open_store()
+    try:
+        _store_people(client, _native_people(client, accounts), accounts, store)
+    except immich_api.ImmichStoppedAnswering:
+        raise
+    except Exception as error:  # noqa: BLE001 - the film goes on with the people as saved
+        logger.warning(
+            "Could not read Immich's people to follow changed faces (%s); "
+            "this film uses the people as saved",
+            type(error).__name__,
+        )
 
 
 def _announce_wait(waited: int, limit: int) -> None:
@@ -154,21 +173,10 @@ def resolve_run_people(
     the first case-insensitive match for `--person`, which exits when there is none. A
     `--person` run whose every name is one face keeps the flat id list it always used.
     """
-    native = client.native_people(accounts) if isinstance(client, AccessBoundClient) else None
+    native = _native_people(client, accounts)
     if expression is None and not person_names:
         return RunPeople()
-    # Read once, and only when somebody needs it: a store face to check, or a name to match.
-    roster = functools.cache(
-        lambda: native.roster if native is not None else client.get_all_people(with_hidden=True)
-    )
-    store = store or open_store()
-    held: Sequence[StorePerson] = store_people(load_document(store))
-    lost: Sequence[StorePerson] = ()
-    primary = _primary_faces(held, accounts, native, roster)
-    if primary is not None:
-        reader = native.opened[PRIMARY_ACCOUNT].client if native is not None else client
-        primary |= faces_found_by_name(load_document(store), primary, name_search(reader))
-        held, lost = _live_faces(store, primary, picture_counter(reader))
+    held, lost, roster = _store_people(client, native, accounts, store or open_store())
     _refuse_lost(expression.leaf_values if expression else person_names, lost)
     try:
         if expression is not None:
@@ -193,6 +201,27 @@ def resolve_run_people(
         raise click.UsageError(
             f"No person with id {error} in the people store or the Immich library"
         ) from None
+
+
+def _native_people(client: SyncImmichClient, accounts: Sequence[str]) -> NativePeople | None:
+    return client.native_people(accounts) if isinstance(client, AccessBoundClient) else None
+
+
+def _store_people(
+    client: SyncImmichClient, native: NativePeople | None, accounts: Sequence[str], store: Store
+) -> tuple[Sequence[StorePerson], Sequence[StorePerson], Callable[[], Sequence[Person]]]:
+    """The store's people with every changed face repaired, those whose faces are lost, and the
+    primary roster, read once and only when somebody needs it: a store face to check, or a name."""
+    roster = functools.cache(
+        lambda: native.roster if native is not None else client.get_all_people(with_hidden=True)
+    )
+    held = store_people(load_document(store))
+    primary = _primary_faces(held, accounts, native, roster)
+    if primary is None:
+        return held, (), roster
+    reader = native.opened[PRIMARY_ACCOUNT].client if native is not None else client
+    primary |= faces_found_by_name(load_document(store), primary, name_search(reader))
+    return *_live_faces(store, primary, picture_counter(reader)), roster
 
 
 def _primary_faces(

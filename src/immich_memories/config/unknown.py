@@ -70,13 +70,15 @@ _PROCESS_KEYS = frozenset(
 )
 
 
-def _model(annotation: Any) -> type[BaseModel] | None:
+def nested_model(annotation: Any) -> type[BaseModel] | None:
+    """The settings model a field holds, also inside a map or a list of them."""
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
         return annotation
-    return next((nested for arg in get_args(annotation) if (nested := _model(arg))), None)
+    return next((nested for arg in get_args(annotation) if (nested := nested_model(arg))), None)
 
 
-def _field(model: type[BaseModel], name: str) -> FieldInfo | None:
+def field_of(model: type[BaseModel], name: str) -> FieldInfo | None:
+    """The field `name` sets, by its own name or its alias."""
     return next(
         (
             field
@@ -88,7 +90,7 @@ def _field(model: type[BaseModel], name: str) -> FieldInfo | None:
 
 
 def _field_paths(field: FieldInfo, value: Any, key: str, *, env: bool) -> list[str]:
-    nested = _model(field.annotation)
+    nested = nested_model(field.annotation)
     if nested is None:
         return []
     children: Iterable[tuple[Any, Any]]
@@ -116,11 +118,11 @@ def unknown_paths(
             continue
         name = name.lower() if env else name
         key = prefix + name
-        field = _field(model, name)
+        field = field_of(model, name)
         if field is not None:
             result.extend(_field_paths(field, value, key, env=env))
         elif prefix:
-            # Keep strict top-level validation unchanged.
+            # Unknown sections are `config.newer`'s to name and leave out.
             result.append(key)
     return result
 
@@ -138,10 +140,10 @@ def _json_environment_keys(model: type[BaseModel], part: str, actual: str) -> li
 
 def _environment_keys(model: type[BaseModel], parts: list[str], actual: str) -> list[str]:
     part = parts[0]
-    field = _field(model, part)
+    field = field_of(model, part)
     if field is None:
         return [actual]
-    nested = _model(field.annotation)
+    nested = nested_model(field.annotation)
     if len(parts) == 1:
         return _json_environment_keys(model, part, actual) if nested else []
     if get_origin(field.annotation) is dict:
