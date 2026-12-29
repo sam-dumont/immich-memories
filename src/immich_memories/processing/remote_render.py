@@ -396,6 +396,7 @@ def check_film_length(actual: float, expected: float, clips, beat: float = 0.0) 
 
 def _validate_result(params, request, status, clips, probe, plan) -> str | None:
     """Refuse a film that is not the cut asked for; the warnings of one a little off it."""
+    from immich_memories.generate_shot_layout import shot_layout
     from immich_memories.generate_timeline import validate_final_duration
 
     _validate_cut(request, clips)
@@ -412,6 +413,9 @@ def _validate_result(params, request, status, clips, probe, plan) -> str | None:
             and 0 <= start < end <= probe.duration_seconds + 0.1
         ):
             raise GenerationError("Render worker returned an invalid audio window")
+    if params.target_duration_seconds is not None and params.shot_layout is None:
+        # Shots that share a screen play past the longest one: the budget has room for that.
+        params = replace(params, shot_layout=shot_layout(params))
     budget = validate_final_duration(
         params, probe.duration_seconds, _map_extra(params, request, clips)
     )
