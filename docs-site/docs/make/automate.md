@@ -12,6 +12,7 @@ import ThemedScreenshot from '@site/src/components/ThemedScreenshot';
 Make and review a few films manually first. Set [home and people](../get-started/who-is-who.md), then check **Suggestions** to see what it would choose.
 
 <Diagram name="seq-scheduled-run" headline="Once a day it checks what's due and makes one film at most." />
+
 ## Docker: switch on the built-in timer
 
 If your manual film completed, its required models are ready. Otherwise, finish
@@ -30,7 +31,20 @@ Change the time there, then recreate the container:
 docker compose up -d
 ```
 
-The time uses the container's timezone (`TZ`). Upload is a separate choice: `upload.enabled: true` turns on delivery for manual and automatic films alike, and `upload.album_name` names the one destination album. An uploaded film carries its title as its Immich description and is tagged with the release that made it and the day; `upload.film_tags: true` also tags it with its type, years and stories. `upload.film_date` places the film in your timeline: by what it is about (`logical`, the default: On This Day on that day this year, every other film at the end of its period) or when it was made (`created`). Leave `upload.enabled` false to keep films on disk. A key missing an upload permission still gets a completed film, kept locally with the reason named; [upload permissions and retries](../reference/automation-contract.md#docker-switch-on-the-built-in-timer) covers what happens next.
+The time uses the container's timezone (`TZ`). Upload is a separate choice: `upload.enabled: true` turns on delivery for manual and automatic films alike, and `upload.album_name` names the one destination album. An uploaded film carries its title as its Immich description and is tagged with the release that made it and the day; `upload.film_tags: true` also tags it with its type, years and stories. Leave `upload.enabled` false to keep films on disk. A key missing an upload permission still gets a completed film, kept locally with the reason named; [upload permissions and retries](../reference/automation-contract.md#docker-switch-on-the-built-in-timer) covers what happens next.
+
+`upload.film_date` places an uploaded film in your timeline, by what it is about or by when it was made:
+
+```yaml
+upload:
+  film_date: logical  # the default; created = the day the film was made
+```
+
+| Film, made on 3 January 2027 | `logical` | `created` |
+|---|---|---|
+| December 2026 | 31 December 2026 | 3 January 2027 |
+| On This Day, 3 January | 3 January 2027 | 3 January 2027 |
+| A trip from 12 to 31 July 2025 | 31 July 2025 | 3 January 2027 |
 
 Or omit those Compose lines and save **Settings > Automation > enabled** and
 **daily_at**. Settings also holds the other automation options; file and environment values win.
@@ -73,7 +87,21 @@ It keeps no bookmark. At the deadline it finishes the picture in flight and stop
 
 Some pictures can't be read at all: Immich answers 404 for the preview or for a Live Photo's clip, or the file is damaged. They're counted apart ("3 can't be read") and the log names a few of them so you can look them up in Immich. Their month still gets its readings, without them. Every night tries them again, and once you've repaired one its month is read again with it.
 
-`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose. `auto run` prints what it prepared, what is left and what can't be read, and `auto status` shows the last night's numbers. To run it once by hand, with no film and no upload:
+`advanced.automation.prepare_hours` sets the window (`0` stops after the film). It counts from the start of the run, so a 2-hour film leaves 2 hours of preparation and the run is over 4 hours after `daily_at`, whatever time you chose:
+
+```yaml
+advanced:
+  automation:
+    prepare_hours: 2  # 4 by default
+```
+
+`auto run` prints what it prepared, what is left and what can't be read, and `auto status` shows the last night's numbers:
+
+```text
+Library preparation: 2,140 pictures prepared, 6,311 left, 3 can't be read; 3 month readings banked, 41 to go (stopped at the deadline, back to 2026-09)
+```
+
+To run it once by hand, with no film and no upload:
 
 ```bash
 immich-memories prepare --library --hours 2

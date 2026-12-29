@@ -81,10 +81,13 @@ the release they were installed with.
 | Linux, CPU only | `libx265` | 692 s |
 | NAS with a Celeron J4125, CPU only | `libx265` | 1,694 s, 3.2 GB of memory at its peak |
 
+The two `libx265` times are from before x265 went to one frame at a time, so expect somewhat longer now.
+
 The Linux time is with the machine to itself: sharing it with another heavy job doubled it to
 1,387 s.
 
-Not tested on 1.2.0: a Mac with 16 GB, and films over 10 minutes, apart from one of 10:17.
+Not tested on 1.2.0: a Mac with 16 GB, and films over 10 minutes, apart from one of 10:17. The Intel
+machine encoded with VA-API: there is no film made with Quick Sync on record yet.
 
 A NAS with no usable GPU takes 28 minutes for that minute of HDR film. 1080p SDR at 30 fps is much
 lighter: [Measure your setup](../better/measured.md) has those numbers.

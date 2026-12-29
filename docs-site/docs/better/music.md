@@ -47,9 +47,11 @@ advanced:
 
 A 60 second track takes about 30 seconds on an M5 Max, and a 90 second one about 50. Flash runs in a worker process for each take, one model process at a time, and the worker is gone when the take is. An app-owned local reader releases its model memory before local music or stem separation. An external reader server owns its own memory and must leave enough free for audio.
 
-### Tempo
+### When the machine is too small
 
 Music steps down with the hardware, all the way to no generation. A film starts on the best rung its host can run: Flash as the host allows (streamed before staged), then Flash's low-memory configuration (the INT4 language model, every low-VRAM switch, a float32 decoder, compile off), then ACE-Step XL where it fits, then the bundled library. A take that fails on a rung (out of memory, a CUDA error, a worker that dies or times out, silent or non-finite audio) is tried once on the next one, and the log says which rung failed and why. The film itself never fails because of its music. `immich-memories preflight` and `capabilities` show the rung a host starts on.
+
+### Tempo
 
 The film chooses the key and a 4/4 meter, as for every generator. Flash plans the tempo itself, and left alone it once wrote 167 bpm for a serene solo piano. The app asks Flash for its plan first, moves a tempo that falls outside the mood's band to the nearest edge, and generates the take at that tempo. A tempo inside the band is kept as Flash wrote it. The log line of a take shows both numbers.
 

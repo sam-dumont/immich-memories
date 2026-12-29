@@ -7,6 +7,16 @@ description: Preview a sentence-based film before committing to its experimental
 
 Type something like "at the park with kids" or "our cat through the years" and the app tries to turn it into a film.
 
+| You type | The film's pool |
+|---|---|
+| "our cat along the years" | every picture whose caption shows a cat, in the whole library |
+| "the lake in summer" | the lake, between 21 June and 22 September of any year |
+| "sunset on the beach in 2024" | pictures that show a sunset and a beach, 1 January to 31 December 2024 |
+| "Alex in the mountains" | the pictures where Immich recognised Alex and the caption shows mountains |
+| "Christmas without the dog" | your Christmases, minus the captions with a dog |
+| "landscapes, no humans" | landscapes with no face and nobody in the caption |
+| "this year" | nothing yet: no film until 3 days after the year ends, unless you tick **Make it anyway** |
+
 :::caution Highly experimental
 This was tuned on one real library and tried on a handful of test households. It can and will
 get your request wrong on yours. Preview the scope and the pictures before trusting the result.
@@ -63,6 +73,7 @@ which on a large library can itself take a couple of minutes (Immich's own searc
 model). The web client shows the same warning in its preview, before it starts.
 
 <Diagram name="seq-ask" headline="Ask for a film in a sentence. Pictures that aren't prepared yet get prepared first." />
+
 ## Preview, then make the film
 
 In the web UI, open **Describe the film in your own words** under the memory types on **New memory** and inspect the preview. Read
@@ -107,7 +118,8 @@ the words it didn't get. Write a year, a month or a season instead.
 
 A name or a role from your people registry works in every supported language: "my son", "mon fils"
 and "min son" are the same person. If nobody has that role or name, there is no film and the preview
-says so ("nobody in your people has the role daughter"). Add the role in your people, or use a name
+says so ("nobody in your people has the role daughter"). Someone registered only as "child" answers
+to "my son" and to "my daughter": with several children, use their names. Add the role in your people, or use a name
 it knows.
 
 ## Saying what

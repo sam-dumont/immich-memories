@@ -194,6 +194,17 @@ A film over 50 MB is encoded again to fit: map fly-overs are heavy, and a trip c
 The second command makes the posters, frames of each film where the picture stands still, and the
 numbers in `docs-site/src/data/recorded-films.json`. It runs no model.
 
+The short clips on the feature pages (two portraits on one screen, the joins, the dip, an album as a
+trip, the ending) are cut out of these films, which stay as they are:
+
+```bash
+scripts/cut_doc_examples.sh
+```
+
+It writes `docs-site/static/demo/examples/*.mp4` (960 px wide, 1.5 MB at most) and their posters in
+`docs-site/static/img/examples/`. The times in the script belong to the films it was written for:
+after recording them again, find the passages again and look at every clip.
+
 The library covers one July, so nothing here shows a film across several years: On This Day and
 Holiday each have one year to show.
 
