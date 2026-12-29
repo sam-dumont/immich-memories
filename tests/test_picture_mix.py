@@ -8,7 +8,9 @@ import pytest
 
 from immich_memories.processing import picture_mix
 from immich_memories.processing.drawn_joins import (
+    CARRY_ON,
     COLOUR,
+    CROSSING,
     INSET,
     PUNCH,
     WHIP,
@@ -17,6 +19,8 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.frame_planes import frame_planes
 from immich_memories.processing.join_canvas import Canvas
+from immich_memories.processing.join_carry_on import packed_outline
+from immich_memories.processing.join_views import FittedPicture, ShotView
 from immich_memories.processing.picture_mix import Ordinary, mix
 
 _SIZE = (64, 48)
@@ -147,7 +151,19 @@ def test_a_real_looking_picture_comes_back_from_ordinary_values_as_it_was(transf
     assert off.max() <= 6
 
 
-_JOIN = {"seed": 5, "faces": [], "picture": 16 / 9, "following": 16 / 9}
+_WALKER = {
+    "boxes": [[at, 0.4, 0.4, 0.6, 0.8] for at in (-30, 60)],
+    "outlines": [[at, packed_outline(np.ones((32, 32)))] for at in (-30, 60)],
+}
+_JOIN = {"seed": 5, "faces": [], "picture": 16 / 9, "following": 16 / 9, "fps": 30}
+_JOIN |= {
+    "track": [(-20, (1.1, 1.0), (1.2, 1.1)), (20, (-0.1, -0.2), (0.0, -0.1))],
+    "places": (ShotView(FittedPicture(1.0, 1.0), 0.0),) * 2,
+    "before": _WALKER,
+    "after": _WALKER,
+    "zooms": (1.2, 1.1),
+    "spot": (0.5, 0.6),
+}
 
 
 def _bars(one: tuple[int, int, int], other: tuple[int, int, int], size: tuple[int, int], transfer):
@@ -189,6 +205,9 @@ def _as_the_film_has_it(frame: np.ndarray, size: tuple[int, int], transfer: str)
         (COLOUR, 16),
         (INSET, 20),
         (INSET, 38),
+        (CROSSING, 24),
+        (CARRY_ON, 20),
+        (CARRY_ON, 32),
     ],
 )
 def test_a_join_in_an_hdr_film_looks_as_in_an_ordinary_one(effect, index, transfer: str):

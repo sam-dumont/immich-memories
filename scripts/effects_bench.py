@@ -38,6 +38,7 @@ PICTURES = Path(__file__).resolve().parents[1] / "tests/e2e/fixtures/library"
 SIZES = {
     "1080p": (1920, 1080),
     "1080p-portrait": (1080, 1920),
+    "1080p-square": (1080, 1080),
     "4k": (3840, 2160),
     "4k-portrait": (2160, 3840),
 }
@@ -353,6 +354,11 @@ SAMPLES: dict[str, Callable[[Bench], Path]] = {
 ALONE: Mapping[str, tuple[str, ...]] = {SPEED_RAMP: (VIDEO,)}
 
 
+def _shape(canvas: tuple[int, int]) -> str:
+    width, height = canvas
+    return "square" if width == height else "portrait" if height > width else "landscape"
+
+
 def _photo(bench: Bench) -> Path:
     """The first picture as the film shows one photo on its own."""
     from datetime import UTC, datetime
@@ -369,14 +375,13 @@ def _photo(bench: Bench) -> Path:
         id=path.stem, type=AssetType.IMAGE, fileCreatedAt=day, fileModifiedAt=day,
         updatedAt=day, originalFileName=path.name,
     )  # fmt: skip
-    width, height = bench.canvas
     params = GenerationParams(
         clips=[],
         output_path=bench.folder / "film.mp4",
         # A film above full HD needs a tier that makes one.
         config=Config(tier="gpu", hardware={"enabled": bench.hardware}, output={"codec": "h265"}),
         output_resolution="4k" if max(bench.canvas) > 1920 else "1080p",
-        output_orientation="portrait" if height > width else "landscape",
+        output_orientation=_shape(bench.canvas),
         photo_fps=30,
         photo_transfer=HdrTransfer.HLG if bench.hdr else HdrTransfer.NONE,
     )

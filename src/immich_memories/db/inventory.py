@@ -17,7 +17,7 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from immich_memories.db.migrate import VERSION_TABLE
+from immich_memories.db.migrate import VERSION_TABLE, heads
 from immich_memories.db.tables import metadata
 
 _MODULUS = 2**256
@@ -48,6 +48,27 @@ def recorded_revisions(connection: Connection, schema: str | None) -> tuple[str,
         return ()
     version = sa.table(VERSION_TABLE, sa.column("version_num"), schema=schema)
     return tuple(sorted(connection.execute(sa.select(version.c.version_num)).scalars()))
+
+
+def missing_tables(connection: Connection, schema: str | None) -> tuple[str, ...]:
+    """The tables a store that says it is up to date should have and lacks.
+
+    Empty for a store from before an upgrade, which brings its newer tables.
+    """
+    if set(recorded_revisions(connection, schema)) != set(heads()):
+        return ()
+    present = set(sa.inspect(connection).get_table_names(schema=schema))
+    return tuple(sorted(table.name for table in store_tables() if table.name not in present))
+
+
+def missing_tables_notice(names: Iterable[str]) -> str:
+    """What the owner is told of them, with what to do."""
+    return (
+        f"The store says it is up to date but has no table {', '.join(names)}. What is kept there "
+        "is missing from films, such as the maps of recorded routes. Nothing was changed or "
+        "repaired. Restore a backup from before this happened with `immich-memories store "
+        "restore`, or open an issue with the names of these tables."
+    )
 
 
 def _count(connection: Connection, table: sa.Table) -> int:

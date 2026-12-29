@@ -1130,6 +1130,7 @@ src/immich_memories/
 ├── processing/                 # Video processing & assembly
 │   ├── video_assembler.py      # VideoAssembler (composes 5 services)
 │   ├── assembly_engine.py      # AssemblyEngine: strategy-based multi-clip assembly
+│   ├── picture_mix.py          # an HDR film's pictures in ordinary video's values and back: joins, the ending and groups mix and darken there, or the middle comes out too dark; cards do not, for their words
 │   ├── picture_cards.py        # cards over the blur of the shots on either side of them
 │   ├── soft_focus.py           # a frame out of focus, in any layout
 │   ├── soft_look.py            # joins of a film with effects: which fades play straight, how cells enter

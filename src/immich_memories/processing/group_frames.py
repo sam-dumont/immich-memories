@@ -1,6 +1,7 @@
 """A group's frames, drawn on the CPU from its pictures and its scene.
 
-The pictures arrive in the film's own colour, 8-bit or 16-bit, and stay in it. Behind the group
+The pictures arrive in ordinary video's values: 8-bit, or for an HDR film signed whole numbers
+(`picture_mix.OrdinaryRgb`), in which a frame is drawn before it gets the film's own. Behind the group
 is a bright blur of its own photo, so no frame has a black or white part of its own. Each picture
 is held a little larger than its place, never whole, and a frame in which nothing moves is drawn
 once.
@@ -9,15 +10,15 @@ once.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
 from functools import lru_cache
 
 import cv2
 import numpy as np
 
-from immich_memories.processing.film_light import as_film, as_video, dimmed, share_kept
 from immich_memories.processing.group_scene import Crop, Moment, Pose, Scene, Shadow
+from immich_memories.processing.picture_mix import RGB_WHITE
 
 __all__ = ["GroupPainter", "blurred_canvas", "group_frames"]
 
@@ -35,9 +36,15 @@ _GRAIN = 0.9
 _SHADOW_ROUND = 0.06
 
 
-def blurred_canvas(
-    picture: np.ndarray, canvas: tuple[int, int], transfer: str | None = None
-) -> np.ndarray:
+def _white_of(picture: np.ndarray) -> int:
+    return RGB_WHITE if picture.dtype == np.int16 else int(np.iinfo(picture.dtype).max)
+
+
+def _dimmed(picture: np.ndarray, light: float) -> np.ndarray:
+    return cv2.multiply(picture, (light,) * 4)
+
+
+def blurred_canvas(picture: np.ndarray, canvas: tuple[int, int]) -> np.ndarray:
     """The picture over the whole canvas, out of focus, and never dark."""
     width, height = canvas
     rows, columns = picture.shape[:2]
@@ -50,11 +57,12 @@ def blurred_canvas(
         (round(width * small), round(height * small)),
         interpolation=cv2.INTER_AREA,
     )
-    most = np.iinfo(picture.dtype).max
+    most = _white_of(picture)
     soft = cv2.GaussianBlur(
         part.astype(np.float32) / most, (0, 0), _BLUR, borderType=cv2.BORDER_REFLECT
     )
-    soft = as_film(_lifted(as_video(soft, transfer)), transfer).astype(np.float32)
+    # Lighter than white it stays itself: cut off channel by channel, sand turns green.
+    soft = _lifted(soft / np.maximum(1, soft.max(axis=-1, keepdims=True)))
     large = cv2.resize(soft, canvas, interpolation=cv2.INTER_CUBIC)
     large = cv2.GaussianBlur(large, (0, 0), _BLUR_AGAIN * min(canvas))
     grain = np.random.default_rng(0).normal(0, _GRAIN / 255, (height, width, 1))
@@ -73,8 +81,7 @@ def _lifted(blur: np.ndarray) -> np.ndarray:
 class GroupPainter:
     """Draws moments of one group. `backgrounds` are the scene's grounds in turn, the first one
     behind the whole group where there is no other, and `alone` is behind its photo when that has
-    the screen to itself without filling it. `white` is how light a white edge is, in shares of the
-    most a pixel can hold: in HDR that is far too bright."""
+    the screen to itself without filling it. `film` gives a drawn frame an HDR film's own values."""
 
     def __init__(
         self,
@@ -83,17 +90,19 @@ class GroupPainter:
         backgrounds: Sequence[np.ndarray],
         alone: np.ndarray | None = None,
         *,
-        white: float = 1.0,
-        transfer: str | None = None,
+        film: Callable[[np.ndarray], np.ndarray] | None = None,
     ) -> None:
-        self._transfer = transfer
+        self._film = film
         self._canvas = canvas
         self._pictures = [_smaller_ones(picture) for picture in pictures]
         self._backgrounds = backgrounds
         self._alone = backgrounds[0] if alone is None else alone
-        self._white = white
 
     def frame(self, moment: Moment) -> np.ndarray:
+        drawn = self._drawn(moment)
+        return drawn if self._film is None else self._film(drawn)
+
+    def _drawn(self, moment: Moment) -> np.ndarray:
         if moment.alone >= 1 and moment.photo is not None:
             return self._full_screen(moment.photo)
         frame = self._ground(moment.ground, moment.light)
@@ -113,10 +122,8 @@ class GroupPainter:
         frame, share = self._backgrounds[number], at - number
         if share > 1e-6 and number + 1 < len(self._backgrounds):
             following = self._backgrounds[number + 1]
-            if light < 1 and self._transfer == "pq":
-                return dimmed(cv2.addWeighted(frame, 1 - share, following, share, 0), light, "pq")
             return cv2.addWeighted(frame, (1 - share) * light, following, share * light, 0)
-        return dimmed(frame, light, self._transfer) if light < 1 else frame.copy()
+        return _dimmed(frame, light) if light < 1 else frame.copy()
 
     def _full_screen(self, photo: Pose) -> np.ndarray:
         frame = self._alone.copy()
@@ -142,7 +149,7 @@ class GroupPainter:
         if pose.border > 0 and pose.framed > 0:
             self._edge(drawn, pose, (left, top))
         if pose.light < 1:
-            drawn = dimmed(drawn, pose.light, self._transfer)
+            drawn = _dimmed(drawn, pose.light)
         part = frame[top:bottom, left:right]
         if pose.radius <= 0 and pose.presence >= 1 and _covers(pose, box):
             part[:] = drawn
@@ -165,7 +172,7 @@ class GroupPainter:
         )
         size = (drawn.shape[1], drawn.shape[0])
         outside = 255 - cv2.warpAffine(shape, _shape_to_box(inner, shape.shape, origin), size)
-        white = np.full_like(drawn, round(self._white * np.iinfo(drawn.dtype).max))
+        white = np.full_like(drawn, _white_of(drawn))
         _mix(drawn, white, outside, pose.framed)
 
     def _shade(self, frame: np.ndarray, pose: Pose, shadow: Shadow) -> None:
@@ -190,10 +197,6 @@ class GroupPainter:
         part = frame[top:bottom, left:right]
         most = np.iinfo(part.dtype).max
         dark = shadow.dark * min(1.0, pose.presence)
-        if self._transfer == "pq":
-            kept = (1.0 - dark * (cover.astype(np.float32) / 255.0))[..., None]
-            part[:] = np.rint(part * share_kept(part / np.float32(most), kept, "pq"))
-            return
         # In whole numbers of the frame's own depth: several times faster than in fractions.
         shades = np.rint(most * (1.0 - dark * np.arange(256) / 255.0)).astype(part.dtype)
         shade = shades[np.asarray(cover, np.uint8)]

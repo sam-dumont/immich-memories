@@ -111,6 +111,12 @@ def _full_screen(unit: Unit) -> dict[str, str]:
     return dict.fromkeys((OPENS, CLOSES), alone[BOTH]) if BOTH in alone else alone
 
 
+def _assert_photos_play(made: FilmSlice, photos: set[str]) -> None:
+    looks = [_frame(made, second) for second in np.arange(0, _length(made), 0.5)]
+    for key in photos:
+        assert any(colour_share(look, key) > 0.3 for look in looks), key
+
+
 def _frame(made: FilmSlice, second: float) -> np.ndarray:
     """One frame of the finished film, fine enough for the smallest picture of a full wall.
 

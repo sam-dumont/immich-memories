@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version:  immich-memories\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 18:23+0100\n"
+"POT-Creation-Date: 2026-12-29 00:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: de\n"
@@ -427,7 +427,7 @@ msgstr "Unscharfer Hintergrund"
 msgid "Browse the whole pool"
 msgstr "Alle verfügbaren Medien ansehen"
 
-#: web/lib/stages.ts:12
+#: web/lib/stages.ts:13
 msgid "Building editorial cards"
 msgstr "Schnittkarten werden erstellt"
 
@@ -517,56 +517,56 @@ msgstr "Täglich nach Updates suchen"
 msgid "Check playback"
 msgstr "Wiedergabe prüfen"
 
-#: web/lib/stages.ts:104 web/lib/stages.ts:109
+#: web/lib/stages.ts:105 web/lib/stages.ts:110
 msgid "Checking Live Photo clips"
 msgstr "Live Photo-Clips prüfen"
 
-#: web/lib/stages.ts:107
+#: web/lib/stages.ts:108
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Live Photo-Clips auf verdeckte Linse prüfen"
 
-#: web/lib/stages.ts:102
+#: web/lib/stages.ts:103
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Live Photo-Bilder auf Familientauglichkeit prüfen"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Checking for a covered lens"
 msgstr "Auf verdeckte Linse prüfen"
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Checking music service"
 msgstr "Musikdienst wird geprüft"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Checking pictures for the family audience"
 msgstr "Bilder werden auf Familientauglichkeit geprüft"
 
-#: web/lib/stages.ts:74
+#: web/lib/stages.ts:75
 msgid "Checking the downloaded film"
 msgstr "Heruntergeladener Film wird geprüft"
 
-#: web/lib/stages.ts:58
+#: web/lib/stages.ts:59
 msgid "Checking the finished film"
 msgstr "Fertiger Film wird geprüft"
 
-#: web/lib/stages.ts:59
+#: web/lib/stages.ts:60
 #, python-brace-format
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "Fertiger Film wird geprüft: {done} von {total} decodiert"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Checking the render worker"
 msgstr "Render-Worker wird geprüft"
 
-#: web/lib/stages.ts:97 web/lib/stages.ts:108
+#: web/lib/stages.ts:98 web/lib/stages.ts:109
 msgid "Checking video clips"
 msgstr "Videoclips prüfen"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Checking video clips for a covered lens"
 msgstr "Videoclips auf verdeckte Linse prüfen"
 
-#: web/lib/stages.ts:95
+#: web/lib/stages.ts:96
 msgid "Checking video frames for the family audience"
 msgstr "Videobilder auf Familientauglichkeit prüfen"
 
@@ -627,7 +627,7 @@ msgstr "Client-Secret"
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Zwischenablage nicht verfügbar. Markiere den Bericht unten und kopiere ihn."
 
-#: web/lib/stages.ts:40
+#: web/lib/stages.ts:41
 msgid "Clips prepared"
 msgstr "Clips vorbereitet"
 
@@ -643,7 +643,7 @@ msgstr "Codec-Richtlinie"
 msgid "Command"
 msgstr "Befehl"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Complete!"
 msgstr "Fertig!"
 
@@ -830,11 +830,11 @@ msgstr "Beschreibe den Film mit eigenen Worten"
 msgid "Describe the film you want"
 msgstr "Beschreibe den Film, den du willst"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Describing the pictures"
 msgstr "Bilder werden beschrieben"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Descriptions not requested"
 msgstr "Beschreibungen nicht angefordert"
 
@@ -939,34 +939,34 @@ msgstr "Bericht herunterladen"
 msgid "Download workers"
 msgstr "Download-Worker"
 
-#: web/lib/stages.ts:33
+#: web/lib/stages.ts:34
 msgid "Downloading pinned models"
 msgstr "Festgelegte Modelle werden heruntergeladen"
 
-#: web/lib/stages.ts:35
+#: web/lib/stages.ts:36
 msgid "Downloading the detector snapshots"
 msgstr "Detektor-Snapshots werden heruntergeladen"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 msgid "Downloading the finished film"
 msgstr "Fertiger Film wird heruntergeladen"
 
-#: web/lib/stages.ts:73
+#: web/lib/stages.ts:74
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "Fertiger Film wird heruntergeladen: {done} Bytes empfangen"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "Fertiger Film wird heruntergeladen: {done}/{total} Bytes"
 
-#: web/lib/stages.ts:34
+#: web/lib/stages.ts:35
 #, python-brace-format
 msgid "Downloading {name}"
 msgstr "{name} wird heruntergeladen"
 
-#: web/lib/stages.ts:41
+#: web/lib/stages.ts:42
 #, python-brace-format
 msgid "Downloading: {name}"
 msgstr "Wird heruntergeladen: {name}"
@@ -1018,21 +1018,21 @@ msgstr ""
 "Ohne Bildbeschreibungen geschnitten: Die Inhalte wurden klassifiziert, aber nicht im Detail "
 "analysiert."
 
-#: web/lib/stages.ts:13
+#: web/lib/stages.ts:14
 msgid "Editing the memory"
 msgstr "Erinnerung wird geschnitten"
 
-#: web/lib/stages.ts:15
+#: web/lib/stages.ts:16
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures after the duplicate review"
 msgstr "Erinnerung wird geschnitten: {pictures} Bilder nach der Duplikatprüfung"
 
-#: web/lib/stages.ts:14
+#: web/lib/stages.ts:15
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the family-viewing check"
 msgstr "Erinnerung wird geschnitten: {pictures} Bilder gehen in die Familientauglichkeitsprüfung"
 
-#: web/lib/stages.ts:16
+#: web/lib/stages.ts:17
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Erinnerung wird geschnitten: {pictures} Bilder gehen in die Bildprüfung"
@@ -1045,15 +1045,15 @@ msgstr "Redaktionell"
 msgid "Editorial runs size (GB)"
 msgstr "Größe der redaktionellen Läufe (GB)"
 
-#: web/lib/stages.ts:22
+#: web/lib/stages.ts:23
 msgid "Editorial selection cancelled"
 msgstr "Schnittauswahl abgebrochen"
 
-#: web/lib/stages.ts:21
+#: web/lib/stages.ts:22
 msgid "Editorial selection complete"
 msgstr "Schnittauswahl abgeschlossen"
 
-#: web/lib/stages.ts:23
+#: web/lib/stages.ts:24
 msgid "Editorial selection failed"
 msgstr "Schnittauswahl fehlgeschlagen"
 
@@ -1096,22 +1096,22 @@ msgstr "Encoder-URL"
 msgid "Encoder preset"
 msgstr "Encoder-Voreinstellung"
 
-#: web/lib/stages.ts:52
+#: web/lib/stages.ts:53
 #, python-brace-format
 msgid "Encoding ({done} / {total}) — {percent}%"
 msgstr "Kodierung ({done} / {total}) — {percent} %"
 
-#: web/lib/stages.ts:53
+#: web/lib/stages.ts:54
 #, python-brace-format
 msgid "Encoding ({time})"
 msgstr "Kodierung ({time})"
 
-#: web/lib/stages.ts:54
+#: web/lib/stages.ts:55
 #, python-brace-format
 msgid "Encoding ({time}) @ {speed}x"
 msgstr "Kodierung ({time}) mit {speed}x"
 
-#: web/lib/stages.ts:51
+#: web/lib/stages.ts:52
 msgid "Encoding video..."
 msgstr "Video wird kodiert …"
 
@@ -1194,7 +1194,7 @@ msgstr "Zusätzliche Feiertage"
 msgid "Extra parameters"
 msgstr "Zusätzliche Parameter"
 
-#: web/lib/stages.ts:42
+#: web/lib/stages.ts:43
 #, python-brace-format
 msgid "Extracting segment: {name}"
 msgstr "Abschnitt wird extrahiert: {name}"
@@ -1243,15 +1243,15 @@ msgstr "Stammbaum"
 msgid "Father's Day"
 msgstr "Vatertag"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Fetching Live Photo clip previews"
 msgstr "Vorschauen der Live Photo-Clips abrufen"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Fetching picture previews"
 msgstr "Bildvorschauen werden geladen"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Fetching video clip previews"
 msgstr "Vorschauen der Videoclips abrufen"
 
@@ -1330,7 +1330,7 @@ msgstr "Einen Namen suchen"
 msgid "Find an album"
 msgstr "Album suchen"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Finding faces"
 msgstr "Gesichter werden gesucht"
 
@@ -1386,28 +1386,28 @@ msgstr ""
 "GPX-, TCX- und FIT-Dateien von einer Uhr, einem Fahrradcomputer oder einem Handy. Sie bleiben"
 " unverändert auf deinem Server, bis du sie löschst."
 
-#: web/lib/stages.ts:26
+#: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
 msgstr "Leser nach {retries} abgebrochenen Verbindungen aufgegeben: prüfe diesen Server"
 
-#: web/lib/stages.ts:50
+#: web/lib/stages.ts:51
 msgid "Generating ending screen..."
 msgstr "Abspann wird erstellt …"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Generating music"
 msgstr "Musik wird erzeugt"
 
-#: web/lib/stages.ts:61
+#: web/lib/stages.ts:62
 msgid "Generating music..."
 msgstr "Musik wird erzeugt …"
 
-#: web/lib/stages.ts:44
+#: web/lib/stages.ts:45
 msgid "Generating title screen..."
 msgstr "Titelbild wird erstellt …"
 
-#: web/lib/stages.ts:45
+#: web/lib/stages.ts:46
 msgid "Generating trip map..."
 msgstr "Reisekarte wird erstellt …"
 
@@ -1528,7 +1528,7 @@ msgstr "Immich-Server-URL"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Zu lesende Immich-Konten (nur das primäre, wenn keins ausgewählt ist)"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Übertragung an Immich unvollständig; lokaler Film bleibt erhalten"
 
@@ -1547,7 +1547,7 @@ msgstr ""
 " mehrere Personen oder niemand diesen Namen. Gib in Immich genau einer Person diesen Namen: "
 "Diese Seite folgt ihr, wenn du sie das nächste Mal öffnest."
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 #, python-brace-format
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "Immich antwortet nicht mehr: Warten, {waited} von höchstens {limit} Minuten"
@@ -1771,7 +1771,7 @@ msgstr "Lokaler Server"
 msgid "Local vision projector"
 msgstr "Lokaler Vision-Projektor"
 
-#: web/lib/stages.ts:49
+#: web/lib/stages.ts:50
 #, python-brace-format
 msgid "Location card {index} of {count}"
 msgstr "Ortskarte {index} von {count}"
@@ -1792,13 +1792,17 @@ msgstr "Erneut suchen"
 msgid "Look for new files now"
 msgstr "Jetzt nach neuen Dateien suchen"
 
-#: web/lib/stages.ts:18
+#: web/lib/stages.ts:19
 msgid "Looking for photos of one person through time"
 msgstr "Fotos einer Person im Lauf der Zeit werden gesucht"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "Deine Mediathek wird nach passenden Erinnerungen durchsucht …"
+
+#: web/lib/stages.ts:10
+msgid "Looking up place names"
+msgstr "Ortsnamen werden nachgeschlagen"
 
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
@@ -1874,19 +1878,19 @@ msgstr "Maximale Lücke (Tage)"
 msgid "Maximum tokens parameter"
 msgstr "Parameter für maximale Tokens"
 
-#: web/lib/stages.ts:106
+#: web/lib/stages.ts:107
 msgid "Measuring motion in Live Photo clips"
 msgstr "Bewegung in Live Photo-Clips messen"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Measuring motion in the videos"
 msgstr "Bewegung in den Videos wird gemessen"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Measuring motion in video clips"
 msgstr "Bewegung in Videoclips messen"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Measuring the pictures"
 msgstr "Bilder werden vermessen"
 
@@ -1927,11 +1931,11 @@ msgstr "Minuten zwischen zwei Prüfungen der Ordner"
 msgid "Missed month"
 msgstr "Verpasster Monat"
 
-#: web/lib/stages.ts:56
+#: web/lib/stages.ts:57
 msgid "Mixing audio..."
 msgstr "Ton wird gemischt …"
 
-#: web/lib/stages.ts:62
+#: web/lib/stages.ts:63
 msgid "Mixing music..."
 msgstr "Musik wird gemischt …"
 
@@ -1943,7 +1947,7 @@ msgstr "Modus"
 msgid "Model"
 msgstr "Modell"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Model checks not requested"
 msgstr "Modellprüfungen nicht angefordert"
 
@@ -1975,7 +1979,7 @@ msgstr "Modern und warm"
 msgid "Month"
 msgstr "Monat"
 
-#: web/lib/stages.ts:48
+#: web/lib/stages.ts:49
 #, python-brace-format
 msgid "Month divider {index} of {count}"
 msgstr "Monatstrenner {index} von {count}"
@@ -2008,15 +2012,15 @@ msgstr "Mehrere Personen"
 msgid "Music"
 msgstr "Musik"
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 msgid "Music finished with a warning"
 msgstr "Musik mit einer Warnung fertig"
 
-#: web/lib/stages.ts:63
+#: web/lib/stages.ts:64
 msgid "Music ready"
 msgstr "Musik fertig"
 
-#: web/lib/stages.ts:79
+#: web/lib/stages.ts:80
 msgid "Music service failed; trying the next service"
 msgstr "Musikdienst fehlgeschlagen; nächster Dienst wird versucht"
 
@@ -2032,11 +2036,11 @@ msgstr "Musiklautstärke:"
 msgid "MusicGen"
 msgstr "MusicGen"
 
-#: web/lib/stages.ts:60
+#: web/lib/stages.ts:61
 msgid "Muting original audio..."
 msgstr "Originalton wird stummgeschaltet …"
 
-#: web/lib/stages.ts:57
+#: web/lib/stages.ts:58
 msgid "Muxing final output..."
 msgstr "Enddatei wird zusammengeführt …"
 
@@ -2755,7 +2759,7 @@ msgstr "Mediathek nach dem Film vorbereiten (Stunden)"
 msgid "Prepared source cache size (GB)"
 msgstr "Größe des Caches für vorbereitete Quellen (GB)"
 
-#: web/lib/stages.ts:43
+#: web/lib/stages.ts:44
 #, python-brace-format
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} Quellen vorbereitet"
@@ -2764,7 +2768,7 @@ msgstr "{done}/{total} Quellen vorbereitet"
 msgid "Prepared-source cache"
 msgstr "Cache vorbereiteter Quellen"
 
-#: web/lib/stages.ts:39
+#: web/lib/stages.ts:40
 msgid "Preparing clips..."
 msgstr "Clips werden vorbereitet …"
 
@@ -2772,15 +2776,15 @@ msgstr "Clips werden vorbereitet …"
 msgid "Preparing editorial evidence"
 msgstr "Schnittgrundlagen werden vorbereitet"
 
-#: web/lib/stages.ts:110
+#: web/lib/stages.ts:111
 msgid "Preparing the pictures"
 msgstr "Bilder werden vorbereitet"
 
-#: web/lib/stages.ts:31
+#: web/lib/stages.ts:32
 msgid "Preparing the pool"
 msgstr "Bildauswahl wird vorbereitet"
 
-#: web/lib/stages.ts:32
+#: web/lib/stages.ts:33
 msgid "Preparing the render"
 msgstr "Rendern wird vorbereitet"
 
@@ -2848,40 +2852,40 @@ msgstr "Parallelität der Leser"
 msgid "Reading dates, places and people"
 msgstr "Daten, Orte und Personen werden gelesen"
 
-#: web/lib/stages.ts:10 web/lib/stages.ts:11
+#: web/lib/stages.ts:11 web/lib/stages.ts:12
 msgid "Reading event evidence"
 msgstr "Ereignisse werden gelesen"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Reading picture facts"
 msgstr "Bilddaten werden gelesen"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Reading the cut for music"
 msgstr "Schnitt wird für die Musik gelesen"
 
-#: web/lib/stages.ts:37
+#: web/lib/stages.ts:38
 msgid "Reading the library"
 msgstr "Mediathek wird gelesen"
 
-#: web/lib/stages.ts:19
+#: web/lib/stages.ts:20
 #, python-brace-format
 msgid "Reading the period account: {month}"
 msgstr "Bericht über den Zeitraum wird gelesen: {month}"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Reading what each Live Photo clip shows"
 msgstr "Inhalt jedes Live Photo-Clips analysieren"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Reading what each picture shows"
 msgstr "Bildinhalte werden analysiert"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Reading what each video shows"
 msgstr "Inhalt jedes Videos analysieren"
 
-#: web/lib/stages.ts:36
+#: web/lib/stages.ts:37
 msgid "Reading your sentence"
 msgstr "Dein Satz wird gelesen"
 
@@ -2978,7 +2982,7 @@ msgstr "Auflösung"
 msgid "Reused"
 msgstr "Wiederverwendet"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Reusing saved picture checks"
 msgstr "Gespeicherte Bildprüfungen wiederverwenden"
 
@@ -3037,7 +3041,7 @@ msgstr "Läuft"
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "Läuft auf dem Server: {phase}. Geht weiter, wenn du diese Seite verlässt."
 
-#: web/lib/stages.ts:17
+#: web/lib/stages.ts:18
 msgid "Running the family-viewing check"
 msgstr "Familientauglichkeitsprüfung läuft"
 
@@ -3059,11 +3063,11 @@ msgstr "Gleiche Aktivität wie eine andere Datei, nicht verwendet"
 msgid "Same person as {name}?"
 msgstr "Dieselbe Person wie {name}?"
 
-#: web/lib/stages.ts:103
+#: web/lib/stages.ts:104
 msgid "Sampling Live Photo frames"
 msgstr "Live Photo-Einzelbilder abtasten"
 
-#: web/lib/stages.ts:96
+#: web/lib/stages.ts:97
 msgid "Sampling video frames"
 msgstr "Video-Einzelbilder abtasten"
 
@@ -3194,7 +3198,7 @@ msgstr "Bilder auswählen"
 msgid "Send image detail"
 msgstr "Bilddetailstufe senden"
 
-#: web/lib/stages.ts:80
+#: web/lib/stages.ts:81
 msgid "Separating stems"
 msgstr "Spuren werden getrennt"
 
@@ -3392,7 +3396,7 @@ msgstr "Abgebrochen."
 msgid "Stories"
 msgstr "Geschichten"
 
-#: web/lib/stages.ts:55
+#: web/lib/stages.ts:56
 msgid "Streaming video assembly..."
 msgstr "Video wird im Datenstrom zusammengesetzt …"
 
@@ -3796,7 +3800,7 @@ msgstr "Timeout (Sekunden)"
 msgid "Title (decided as generate decides when empty)"
 msgstr "Titel (von generate gewählt, wenn leer)"
 
-#: web/lib/stages.ts:46
+#: web/lib/stages.ts:47
 msgid "Title screen ready"
 msgstr "Titelbild fertig"
 
@@ -3953,7 +3957,7 @@ msgstr "Zu Immich hochgeladen, Album {album}."
 msgid "Uploaded to Immich."
 msgstr "Zu Immich hochgeladen."
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Uploading to Immich..."
 msgstr "Wird zu Immich hochgeladen …"
 
@@ -3995,7 +3999,7 @@ msgstr "Benutzername"
 msgid "Valentine's Day"
 msgstr "Valentinstag"
 
-#: web/lib/stages.ts:20
+#: web/lib/stages.ts:21
 msgid "Validating selected source timing"
 msgstr "Timing der gewählten Quellen wird geprüft"
 
@@ -4047,16 +4051,16 @@ msgstr "In Immich ansehen"
 msgid "Vintage charm"
 msgstr "Nostalgischer Charme"
 
-#: web/lib/stages.ts:25
+#: web/lib/stages.ts:26
 #, python-brace-format
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "Warten auf den Leser: Verbindung abgebrochen, Versuch {attempt} von {retries}"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 msgid "Waiting for the render worker"
 msgstr "Warten auf den Render-Worker"
 
-#: web/lib/stages.ts:24
+#: web/lib/stages.ts:25
 #, python-brace-format
 msgid "Waiting on the {provider} batch: {count} prompts, submitted {time}"
 msgstr "Warten auf den {provider}-Batch: {count} Prompts, gesendet um {time}"
@@ -4198,7 +4202,7 @@ msgstr "Worker-Token"
 msgid "Year"
 msgstr "Jahr"
 
-#: web/lib/stages.ts:47
+#: web/lib/stages.ts:48
 #, python-brace-format
 msgid "Year divider {index} of {count}"
 msgstr "Jahrestrenner {index} von {count}"
@@ -4808,7 +4812,7 @@ msgstr "{count} Bilder, noch nie verfilmt"
 msgid "{count} close people"
 msgstr "{count} nahestehende Personen"
 
-#: web/lib/stages.ts:28
+#: web/lib/stages.ts:29
 #, python-brace-format
 msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
@@ -4822,7 +4826,7 @@ msgstr ""
 msgid "{count} pictures in {month}, no film yet"
 msgstr "{count} Bilder im {month}, noch kein Film"
 
-#: web/lib/stages.ts:29
+#: web/lib/stages.ts:30
 #, python-brace-format
 msgid "{count} pictures prepared"
 msgstr "{count} Bilder vorbereitet"
@@ -4994,7 +4998,7 @@ msgstr "{season} gerade zu Ende, {count} Bilder an {days} Tagen"
 msgid "{seconds} on screen"
 msgstr "{seconds} im Bild"
 
-#: web/lib/stages.ts:119
+#: web/lib/stages.ts:120
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage} (Frame {frame}/{frames})"

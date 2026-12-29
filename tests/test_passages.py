@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from immich_memories.analysis.dynamic.cost import Machine
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
 from immich_memories.analysis.dynamic.passages import arranged, in_place, themed_passages
 from immich_memories.analysis.dynamic.step import DynamicStep
@@ -93,6 +94,21 @@ def test_a_theme_becomes_a_passage_with_its_pictures_before_its_last_shot():
     assert not unit.chosen
     assert (unit.at, unit.anchor) == ("before", "shot-14")
     assert set(unit.extra) <= {extra.asset_id for extra in cut.material.extras}
+
+
+@pytest.mark.parametrize(
+    ("machine", "in_4k", "passages"),
+    [(Machine.CPU, False, 1), (Machine.CPU, True, 0), (Machine.GPU, True, 1)],
+)
+def test_a_theme_without_a_group_the_machine_draws_stays_by_date(machine, in_4k, passages):
+    cut = _film()
+    step = DynamicStep(
+        7, material=cut.material, machine=lambda: machine, orientation="portrait", in_4k=in_4k
+    )
+
+    plan = step.plan(cut)
+
+    assert (len(plan.passages), len(plan.units)) == (passages, passages)
 
 
 def test_the_dates_go_on_after_a_passage():

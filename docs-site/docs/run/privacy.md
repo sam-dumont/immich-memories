@@ -90,7 +90,10 @@ network:
 
 Geocoding gets city, village and trip names and names in the film's language. It sends
 coordinates rounded to two decimals (about a kilometre) to Nominatim, once per place. That can
-include home. Answers stay in the store. Set `geocoding_url` for your own Nominatim.
+include home. Answers stay in the store. A film of one person asks only
+about that person's pictures and the events and trips they are part of. The run counts the places as
+it asks, one a second. If the service fails or is far slower than that, the film keeps Immich's own
+names for the rest. Set `geocoding_url` for your own Nominatim.
 
 Place names are requested in the film's language; a place without a name in that language keeps
 its local name instead of an English fallback.

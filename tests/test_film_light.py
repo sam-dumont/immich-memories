@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from immich_memories.processing.film_light import as_film, as_video, darker, dimmed, share_kept
+from immich_memories.processing.film_light import as_film, as_video, darker
 
 # BT.2408: where an ordinary film's white lies in each, as shares of the range.
 _WHITE = {"pq": 0.581, "hlg": 0.75}
@@ -41,39 +41,11 @@ def test_a_colour_lighter_than_white_stays_the_same_colour(transfer):
 def test_a_share_of_a_pq_value_leaves_the_light_it_leaves_on_an_ordinary_screen(kept):
     code = np.array([0.3, 0.45, 0.581, 0.75])
 
-    left = _pq_nits(code * share_kept(code, np.full(4, kept), "pq")) / _pq_nits(code)
+    left = _pq_nits(darker(code, kept, "pq")) / _pq_nits(code)
 
     assert left == pytest.approx(np.full(4, kept**2.2), abs=0.02)
-    assert _pq_nits(darker(code, kept, "pq")) / _pq_nits(code) == pytest.approx(left, abs=0.02)
 
 
 @pytest.mark.parametrize("transfer", [None, "none", "hlg"])
 def test_ordinary_and_hlg_films_keep_the_share_itself(transfer):
-    code, kept = np.array([0.2, 0.9]), np.array([0.5, 0.77])
-
-    assert share_kept(code, kept, transfer) is kept
-    assert darker(code, kept, transfer) == pytest.approx([0.1, 0.693])
-
-
-def test_colour_fades_less_than_light_in_pq_and_nothing_gets_lighter():
-    code, kept = (
-        grid.ravel() for grid in np.meshgrid(np.linspace(0, 1, 60), np.linspace(0, 1, 60))
-    )
-
-    light, colour = share_kept(code, kept, "pq"), share_kept(code, kept, "pq", colour=True)
-
-    assert light.max() <= 1 and light.min() >= 0
-    assert share_kept(np.array([0.5]), np.array([1.0]), "pq")[0] == pytest.approx(1, abs=0.002)
-    seen = (kept > 0.3) & (code > 0.2)
-    assert np.all(colour[seen] >= kept[seen] - 0.003)
-
-
-@pytest.mark.parametrize(("transfer", "expected"), [("pq", 0.88**2.2), (None, 0.88)])
-def test_a_dimmed_picture_keeps_its_share(transfer, expected):
-    picture = np.full((2, 2, 3), 0.581 * 65535, np.uint16)
-
-    dark = dimmed(picture, 0.88, transfer)
-
-    assert dark.dtype == np.uint16
-    share = _pq_nits(dark / 65535) / _pq_nits(picture / 65535) if transfer else dark / picture
-    assert share == pytest.approx(np.full((2, 2, 3), expected), abs=0.005)
+    assert darker(np.array([0.2, 0.9]), 0.5, transfer) == pytest.approx([0.1, 0.45])

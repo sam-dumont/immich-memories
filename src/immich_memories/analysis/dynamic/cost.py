@@ -27,7 +27,7 @@ from immich_memories.processing.drawn_joins import (
     WHIP,
 )
 from immich_memories.processing.face_run import FACE_RUN
-from immich_memories.processing.group_grids import KINDS
+from immich_memories.processing.group_grids import KINDS, ONE_PERSON
 from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
@@ -62,8 +62,9 @@ class Cost(StrEnum):
     # Meant for a graphics chip that works on the frames themselves. It still draws without one,
     # slowly: `tier: gpu` may ask for it anywhere.
     HEAVY = "heavy"
-    # Up to twice a photo's work at full HD, where a film has a few seconds of it at most; heavy
-    # in 4K, where reading and writing that many frames is too much by itself.
+    # Up to twice a photo's work each time it is drawn at full HD, which a film has little of;
+    # heavy in 4K, where reading and writing that many frames is too much by itself.
+    # A group stays under twice only when it is drawn once: drawn twice, it takes up to 3.3 times.
     HEAVY_IN_4K = "heavy in 4K"
 
 
@@ -84,7 +85,9 @@ COSTS: Mapping[str, Cost] = {
     PUNCH: Cost.CHEAP,
     COLOUR: Cost.CHEAP,
     INSET: Cost.CHEAP,
-    **dict.fromkeys(KINDS, Cost.CHEAP),
+    # In a wide HDR film each of them takes more than a photo does.
+    **dict.fromkeys(KINDS, Cost.HEAVY_IN_4K),
+    ONE_PERSON: Cost.CHEAP,
     FACE_RUN: Cost.CHEAP,
     OPENING: Cost.HEAVY,
     CROSSING: Cost.CHEAP,

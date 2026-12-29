@@ -9,12 +9,9 @@ Values are shares of the film's full range, 0 for black and 1 for its brightest.
 
 from __future__ import annotations
 
-from functools import lru_cache
-
-import cv2
 import numpy as np
 
-__all__ = ["as_film", "as_video", "darker", "dimmed", "share_kept"]
+__all__ = ["as_film", "as_video", "darker"]
 
 _M1, _M2 = 2610 / 16384, 2523 / 32
 _C1, _C2, _C3 = 3424 / 4096, 2413 / 128, 2392 / 128
@@ -26,39 +23,13 @@ _WHITE_NITS = 203.0
 _PQ_NITS, _HLG_NITS, _HLG_GAMMA = 10_000.0, 1000.0, 1.2
 # The light a share of a value leaves, as the month cards always had it.
 _SHARE = 2.2
-_CODES, _SHARES = 1024, 256
 
 
-def darker(code: np.ndarray, kept: float | np.ndarray, transfer: str | None) -> np.ndarray:
+def darker(code: np.ndarray, kept: float, transfer: str | None) -> np.ndarray:
     """Values with this share left of what a screen shows."""
     if transfer != "pq":
         return code * kept
     return _pq(_pq_light(code) * kept**_SHARE)
-
-
-def dimmed(picture: np.ndarray, kept: float, transfer: str | None) -> np.ndarray:
-    """A whole picture with this share left of what a screen shows, in whole numbers."""
-    if transfer != "pq":
-        return cv2.multiply(picture, (kept,) * 4)
-    top = np.iinfo(picture.dtype).max
-    values = np.arange(top + 1, dtype=np.float32) / top
-    return np.rint(darker(values, kept, transfer) * top).astype(picture.dtype)[picture]
-
-
-def share_kept(
-    code: np.ndarray, kept: np.ndarray, transfer: str | None, *, colour: bool = False
-) -> np.ndarray:
-    """What to multiply each value with to leave this share of what a screen shows.
-
-    `colour` is for a plane of colour differences, which follow the light far less in PQ.
-    """
-    if transfer != "pq":
-        return kept
-    level = np.rint(np.clip(kept, 0, 1) * (_SHARES - 1)).astype(np.intp)
-    if colour:
-        return _colour_shares()[level]
-    row = np.rint(np.clip(code, 0, 1) * (_CODES - 1)).astype(np.intp)
-    return _light_shares()[row, level]
 
 
 def as_video(code: np.ndarray, transfer: str | None) -> np.ndarray:
@@ -100,18 +71,3 @@ def _pq_light(code: np.ndarray) -> np.ndarray:
 def _pq(light: np.ndarray) -> np.ndarray:
     power = light**_M1
     return ((_C1 + _C2 * power) / (1 + _C3 * power)) ** _M2
-
-
-@lru_cache(maxsize=1)
-def _light_shares() -> np.ndarray:
-    code = np.arange(_CODES, dtype=np.float64)[:, None] / (_CODES - 1)
-    kept = np.arange(_SHARES, dtype=np.float64)[None] / (_SHARES - 1)
-    shares = darker(code, kept, "pq") / np.maximum(code, 1e-9)
-    # WHY: at no light the curve is not quite zero, and nothing may get lighter.
-    return np.clip(shares, 0, 1).astype(np.float32)
-
-
-@lru_cache(maxsize=1)
-def _colour_shares() -> np.ndarray:
-    # A tenth less at most, where a quarter of the light goes.
-    return (np.arange(_SHARES, dtype=np.float32) / (_SHARES - 1)) ** np.float32(0.33)

@@ -25,7 +25,11 @@ from immich_memories.analysis.dynamic.face_passage import face_passage
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
-from immich_memories.analysis.dynamic.passages import arranged, themed_passages
+from immich_memories.analysis.dynamic.passages import (
+    PASSAGE_KINDS,
+    arranged,
+    themed_passages,
+)
 from immich_memories.analysis.dynamic.planned import PlannedEffects
 from immich_memories.analysis.dynamic.route_passages import route_passages
 from immich_memories.analysis.dynamic.shared_joins import shared_joins
@@ -160,11 +164,13 @@ class DynamicStep:
         )
 
     def _passages(self, cut: SettledCut) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
-        if not self.themes:
+        if not self.themes or not self.material.themes:
             return (), ()
         try:
             return themed_passages(
-                replace(cut, material=self.material.beside_the_faces()), self.orientation
+                replace(cut, material=self.material.beside_the_faces()),
+                self.orientation,
+                [kind for kind in PASSAGE_KINDS if self._drawn_here(kind)],
             )
         except Exception:  # WHY: a film without passages runs by date, as it does with none found
             logger.warning("The film's subjects could not be placed; it runs by date")
@@ -183,11 +189,11 @@ class DynamicStep:
         return [
             stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
             for unit in maker.units(known)
-            if self._runs(unit) and _may_show(unit, self.material)
+            if self._drawn_here(unit.effect) and _may_show(unit, self.material)
         ]
 
-    def _runs(self, unit: Unit) -> bool:
-        return self.machine is None or runs_on(unit.effect, self.machine(), in_4k=self.in_4k)
+    def _drawn_here(self, effect: str | None) -> bool:
+        return self.machine is None or runs_on(effect, self.machine(), in_4k=self.in_4k)
 
 
 def _taken_by(units: Collection[Unit]) -> frozenset[str]:

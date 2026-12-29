@@ -99,11 +99,15 @@ def themed_films(
         yield of
 
 
+def assert_a_lively_hdr_film_keeps_the_groups_of_a_calm_one(
+    themed_film: Callable[..., FilmSlice], transfer: str
+) -> None:
+    _keeps_its_groups(themed_film("calm", transfer), themed_film("lively", transfer))
+
+
 def assert_groups_of_a_lively_hdr_film_keep_their_colours(
     themed_film: Callable[..., FilmSlice], transfer: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A picture of the lively film's mosaic, and of no shot: in HLG none of them had a gain map.
     monkeypatch.setitem(HLG_KIND, "trip-0712-cargo-bike", (2, True))
-    _keeps_its_groups(themed_film("calm", transfer), themed_film("lively", transfer))
-
     assert_shows_each_picture_as_it_is_on_its_own(themed_film, "lively", transfer)

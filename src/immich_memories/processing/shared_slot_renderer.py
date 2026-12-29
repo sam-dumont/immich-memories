@@ -34,7 +34,9 @@ from immich_memories.processing.encoding_plan import (
     software_fallback_plan,
 )
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
+from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
 from immich_memories.processing.join_policy import FADE, fitting_join, overlap_seconds
+from immich_memories.processing.picture_mix import mix
 from immich_memories.processing.shot_layout import (
     CellBox,
     SharedSlot,
@@ -43,6 +45,7 @@ from immich_memories.processing.shot_layout import (
     grouped,
 )
 from immich_memories.processing.slot_motion import (
+    CellPose,
     cell_pose,
     cell_shift,
     paint_cell,
@@ -67,6 +70,7 @@ class CanvasFrame:
     width: int
     height: int
     ten_bit: bool
+    transfer: str | None = None
 
     def blank(self) -> np.ndarray:
         """Black at video range: Y 16 (64 in 10 bits), chroma at its middle."""
@@ -90,6 +94,16 @@ class CanvasFrame:
         stacked = self.height > self.width
         poses = [cell_pose(index, t, timing, stacked=stacked) for index in range(len(cells))]
         shifts = [cell_shift(pose, box, canvas) for pose, box in zip(poses, boxes, strict=True)]
+        coming = {
+            index: pose.opacity
+            for index, pose in enumerate(poses)
+            if self.transfer is not None and 0 < pose.opacity < 1
+        }
+        # In an HDR film a cell that fades in is drawn whole, and mixed with what was there below.
+        poses = [
+            replace(pose, opacity=0.0) if index in coming else pose
+            for index, pose in enumerate(poses)
+        ]
         for plane, scale in zip(range(3), (1, 2, 2), strict=True):
             target = _plane(frame, self.width, self.height, plane)
             planes = [
@@ -99,6 +113,41 @@ class CanvasFrame:
             wash(planes, boxes, target)
             for picture, box, pose, shift in zip(planes, boxes, poses, shifts, strict=True):
                 paint_cell(target, picture, box, pose, scale, shift)
+        for index, share in coming.items():
+            self._fade_in(frame, cells[index], boxes[index], shifts[index], share)
+
+    def _fade_in(
+        self,
+        frame: np.ndarray,
+        cell: np.ndarray,
+        box: CellBox,
+        shift: tuple[int, int],
+        share: float,
+    ) -> None:
+        """Mix one cell with what the frame shows in its place."""
+        # Boxes and shifts are even: whole pixels of the planes of colour too.
+        x, y = box.x + shift[0], box.y + shift[1]
+        left, right = max(0, x), min(self.width, x + box.width)
+        top, bottom = max(0, y), min(self.height, y + box.height)
+        if left >= right or top >= bottom:
+            return
+        parts = [
+            _plane(frame, self.width, self.height, plane)[
+                top // scale : bottom // scale, left // scale : right // scale
+            ]
+            for plane, scale in zip(range(3), (1, 2, 2), strict=True)
+        ]
+        before = np.concatenate([part.ravel() for part in parts])
+        whole = CellPose()
+        for plane, scale in zip(range(3), (1, 2, 2), strict=True):
+            target = _plane(frame, self.width, self.height, plane)
+            paint_cell(target, _plane(cell, box.width, box.height, plane), box, whole, scale, shift)
+        after = np.concatenate([part.ravel() for part in parts])
+        mixed = np.empty_like(before)
+        size = right - left, bottom - top
+        mix(before, after, share, mixed, Canvas(*size, JOIN_RATE, transfer=self.transfer))
+        for plane, part in enumerate(parts):
+            part[:] = _plane(mixed, *size, plane)
 
 
 def _plane(frame: np.ndarray, width: int, height: int, index: int) -> np.ndarray:
@@ -225,7 +274,7 @@ def _encode(
     plan = intermediate_encoding_plan(software_fallback_plan(settings.encoding_plan))
     hdr_type = plan.target_transfer.value if plan.hdr else None
     pipe_format = hdr_pipe_format(plan)
-    layout = CanvasFrame(*canvas, ten_bit=plan.hdr)
+    layout = CanvasFrame(*canvas, ten_bit=plan.hdr, transfer=hdr_type)
     frames_total = max(1, round(timing.seconds * fps))
     lead = round(timing.lead * fps)
     sources = [

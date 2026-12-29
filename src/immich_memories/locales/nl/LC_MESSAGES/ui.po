@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 18:23+0100\n"
+"POT-Creation-Date: 2026-12-29 00:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: nl\n"
@@ -428,7 +428,7 @@ msgstr "Wazige achtergrond"
 msgid "Browse the whole pool"
 msgstr "Alle beschikbare media bekijken"
 
-#: web/lib/stages.ts:12
+#: web/lib/stages.ts:13
 msgid "Building editorial cards"
 msgstr "Montagekaarten opbouwen"
 
@@ -518,56 +518,56 @@ msgstr "Dagelijks op updates controleren"
 msgid "Check playback"
 msgstr "Afspelen controleren"
 
-#: web/lib/stages.ts:104 web/lib/stages.ts:109
+#: web/lib/stages.ts:105 web/lib/stages.ts:110
 msgid "Checking Live Photo clips"
 msgstr "Live Photo-clips controleren"
 
-#: web/lib/stages.ts:107
+#: web/lib/stages.ts:108
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Live Photo-clips controleren op een bedekte lens"
 
-#: web/lib/stages.ts:102
+#: web/lib/stages.ts:103
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Live Photo-beelden controleren op geschiktheid voor het gezin"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Checking for a covered lens"
 msgstr "Controleren op een bedekte lens"
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Checking music service"
 msgstr "Muziekdienst controleren"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Checking pictures for the family audience"
 msgstr "Beelden worden gecontroleerd voor het familiepubliek"
 
-#: web/lib/stages.ts:74
+#: web/lib/stages.ts:75
 msgid "Checking the downloaded film"
 msgstr "Gedownloade film controleren"
 
-#: web/lib/stages.ts:58
+#: web/lib/stages.ts:59
 msgid "Checking the finished film"
 msgstr "Afgewerkte film controleren"
 
-#: web/lib/stages.ts:59
+#: web/lib/stages.ts:60
 #, python-brace-format
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "Afgewerkte film controleren: {done} van {total} gedecodeerd"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Checking the render worker"
 msgstr "Renderserver controleren"
 
-#: web/lib/stages.ts:97 web/lib/stages.ts:108
+#: web/lib/stages.ts:98 web/lib/stages.ts:109
 msgid "Checking video clips"
 msgstr "Videoclips controleren"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Checking video clips for a covered lens"
 msgstr "Videoclips controleren op een bedekte lens"
 
-#: web/lib/stages.ts:95
+#: web/lib/stages.ts:96
 msgid "Checking video frames for the family audience"
 msgstr "Videobeelden controleren op geschiktheid voor het gezin"
 
@@ -628,7 +628,7 @@ msgstr "Clientgeheim"
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Klembord niet beschikbaar. Selecteer het rapport hieronder en kopieer het."
 
-#: web/lib/stages.ts:40
+#: web/lib/stages.ts:41
 msgid "Clips prepared"
 msgstr "Clips voorbereid"
 
@@ -644,7 +644,7 @@ msgstr "Codecbeleid"
 msgid "Command"
 msgstr "Opdracht"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Complete!"
 msgstr "Klaar!"
 
@@ -831,11 +831,11 @@ msgstr "Beschrijf de film in je eigen woorden"
 msgid "Describe the film you want"
 msgstr "Beschrijf de film die je wilt"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Describing the pictures"
 msgstr "Beelden worden beschreven"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Descriptions not requested"
 msgstr "Beschrijvingen niet aangevraagd"
 
@@ -940,34 +940,34 @@ msgstr "Rapport downloaden"
 msgid "Download workers"
 msgstr "Downloadworkers"
 
-#: web/lib/stages.ts:33
+#: web/lib/stages.ts:34
 msgid "Downloading pinned models"
 msgstr "Vastgezette modellen downloaden"
 
-#: web/lib/stages.ts:35
+#: web/lib/stages.ts:36
 msgid "Downloading the detector snapshots"
 msgstr "Detectorsnapshots downloaden"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 msgid "Downloading the finished film"
 msgstr "Afgewerkte film downloaden"
 
-#: web/lib/stages.ts:73
+#: web/lib/stages.ts:74
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "Afgewerkte film downloaden: {done} bytes ontvangen"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "Afgewerkte film downloaden: {done}/{total} bytes"
 
-#: web/lib/stages.ts:34
+#: web/lib/stages.ts:35
 #, python-brace-format
 msgid "Downloading {name}"
 msgstr "{name} downloaden"
 
-#: web/lib/stages.ts:41
+#: web/lib/stages.ts:42
 #, python-brace-format
 msgid "Downloading: {name}"
 msgstr "Downloaden: {name}"
@@ -1019,21 +1019,21 @@ msgstr ""
 "Gemonteerd zonder beschrijvingen: de beelden zijn geclassificeerd, maar niet inhoudelijk "
 "geanalyseerd."
 
-#: web/lib/stages.ts:13
+#: web/lib/stages.ts:14
 msgid "Editing the memory"
 msgstr "Herinnering monteren"
 
-#: web/lib/stages.ts:15
+#: web/lib/stages.ts:16
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures after the duplicate review"
 msgstr "Herinnering monteren: {pictures} beelden na de controle op duplicaten"
 
-#: web/lib/stages.ts:14
+#: web/lib/stages.ts:15
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the family-viewing check"
 msgstr "Herinnering monteren: {pictures} beelden gaan naar de controle voor het familiepubliek"
 
-#: web/lib/stages.ts:16
+#: web/lib/stages.ts:17
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Herinnering monteren: {pictures} beelden gaan naar de beeldcontrole"
@@ -1046,15 +1046,15 @@ msgstr "Redactioneel"
 msgid "Editorial runs size (GB)"
 msgstr "Grootte redactionele runs (GB)"
 
-#: web/lib/stages.ts:22
+#: web/lib/stages.ts:23
 msgid "Editorial selection cancelled"
 msgstr "Montageselectie geannuleerd"
 
-#: web/lib/stages.ts:21
+#: web/lib/stages.ts:22
 msgid "Editorial selection complete"
 msgstr "Montageselectie voltooid"
 
-#: web/lib/stages.ts:23
+#: web/lib/stages.ts:24
 msgid "Editorial selection failed"
 msgstr "Montageselectie mislukt"
 
@@ -1097,22 +1097,22 @@ msgstr "Encoder-URL"
 msgid "Encoder preset"
 msgstr "Encoderpreset"
 
-#: web/lib/stages.ts:52
+#: web/lib/stages.ts:53
 #, python-brace-format
 msgid "Encoding ({done} / {total}) — {percent}%"
 msgstr "Coderen ({done} / {total}) — {percent}%"
 
-#: web/lib/stages.ts:53
+#: web/lib/stages.ts:54
 #, python-brace-format
 msgid "Encoding ({time})"
 msgstr "Coderen ({time})"
 
-#: web/lib/stages.ts:54
+#: web/lib/stages.ts:55
 #, python-brace-format
 msgid "Encoding ({time}) @ {speed}x"
 msgstr "Coderen ({time}) @ {speed}x"
 
-#: web/lib/stages.ts:51
+#: web/lib/stages.ts:52
 msgid "Encoding video..."
 msgstr "Video coderen…"
 
@@ -1195,7 +1195,7 @@ msgstr "Extra feestdagen"
 msgid "Extra parameters"
 msgstr "Extra parameters"
 
-#: web/lib/stages.ts:42
+#: web/lib/stages.ts:43
 #, python-brace-format
 msgid "Extracting segment: {name}"
 msgstr "Fragment uitknippen: {name}"
@@ -1244,15 +1244,15 @@ msgstr "Stamboom"
 msgid "Father's Day"
 msgstr "Vaderdag"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Fetching Live Photo clip previews"
 msgstr "Voorbeelden van Live Photo-clips ophalen"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Fetching picture previews"
 msgstr "Voorbeelden van beelden worden opgehaald"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Fetching video clip previews"
 msgstr "Voorbeelden van videoclips ophalen"
 
@@ -1331,7 +1331,7 @@ msgstr "Een naam zoeken"
 msgid "Find an album"
 msgstr "Album zoeken"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Finding faces"
 msgstr "Gezichten worden gezocht"
 
@@ -1387,28 +1387,28 @@ msgstr ""
 "GPX-, TCX- en FIT-bestanden van een horloge, een fietscomputer of een telefoon. Ze blijven "
 "ongewijzigd op je server tot je ze verwijdert."
 
-#: web/lib/stages.ts:26
+#: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
 msgstr "Lezer opgegeven na {retries} verbroken verbindingen: controleer die server"
 
-#: web/lib/stages.ts:50
+#: web/lib/stages.ts:51
 msgid "Generating ending screen..."
 msgstr "Eindscherm maken…"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Generating music"
 msgstr "Muziek maken"
 
-#: web/lib/stages.ts:61
+#: web/lib/stages.ts:62
 msgid "Generating music..."
 msgstr "Muziek maken…"
 
-#: web/lib/stages.ts:44
+#: web/lib/stages.ts:45
 msgid "Generating title screen..."
 msgstr "Titelscherm maken…"
 
-#: web/lib/stages.ts:45
+#: web/lib/stages.ts:46
 msgid "Generating trip map..."
 msgstr "Reiskaart maken…"
 
@@ -1529,7 +1529,7 @@ msgstr "Immich-server-URL"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Immich-accounts om te gebruiken (alleen het hoofdaccount als je niets kiest)"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Levering aan Immich onvolledig; lokale film bewaard"
 
@@ -1548,7 +1548,7 @@ msgstr ""
 "mensen, of niemand, daar deze naam. Geef in Immich precies één persoon deze naam: deze pagina"
 " volgt die de volgende keer dat je haar opent."
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 #, python-brace-format
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "Immich reageert niet meer: wachten, {waited} van maximaal {limit} minuten"
@@ -1772,7 +1772,7 @@ msgstr "Lokale server"
 msgid "Local vision projector"
 msgstr "Lokale visieprojector"
 
-#: web/lib/stages.ts:49
+#: web/lib/stages.ts:50
 #, python-brace-format
 msgid "Location card {index} of {count}"
 msgstr "Locatiekaart {index} van {count}"
@@ -1793,13 +1793,17 @@ msgstr "Opnieuw zoeken"
 msgid "Look for new files now"
 msgstr "Nu naar nieuwe bestanden zoeken"
 
-#: web/lib/stages.ts:18
+#: web/lib/stages.ts:19
 msgid "Looking for photos of one person through time"
 msgstr "Foto's van één persoon door de tijd heen zoeken"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "Bibliotheek wordt doorzocht naar herinneringen om voor te stellen..."
+
+#: web/lib/stages.ts:10
+msgid "Looking up place names"
+msgstr "Plaatsnamen opzoeken"
 
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
@@ -1875,19 +1879,19 @@ msgstr "Maximale tussenruimte (dagen)"
 msgid "Maximum tokens parameter"
 msgstr "Parameter voor maximaal aantal tokens"
 
-#: web/lib/stages.ts:106
+#: web/lib/stages.ts:107
 msgid "Measuring motion in Live Photo clips"
 msgstr "Beweging in Live Photo-clips meten"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Measuring motion in the videos"
 msgstr "Beweging in de video's wordt gemeten"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Measuring motion in video clips"
 msgstr "Beweging in videoclips meten"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Measuring the pictures"
 msgstr "Beeldkenmerken worden gemeten"
 
@@ -1928,11 +1932,11 @@ msgstr "Minuten tussen twee controles van de mappen"
 msgid "Missed month"
 msgstr "Gemiste maand"
 
-#: web/lib/stages.ts:56
+#: web/lib/stages.ts:57
 msgid "Mixing audio..."
 msgstr "Geluid mixen…"
 
-#: web/lib/stages.ts:62
+#: web/lib/stages.ts:63
 msgid "Mixing music..."
 msgstr "Muziek mixen…"
 
@@ -1944,7 +1948,7 @@ msgstr "Modus"
 msgid "Model"
 msgstr "Model"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Model checks not requested"
 msgstr "Modelcontroles niet aangevraagd"
 
@@ -1976,7 +1980,7 @@ msgstr "Modern en warm"
 msgid "Month"
 msgstr "Maand"
 
-#: web/lib/stages.ts:48
+#: web/lib/stages.ts:49
 #, python-brace-format
 msgid "Month divider {index} of {count}"
 msgstr "Maandscheiding {index} van {count}"
@@ -2009,15 +2013,15 @@ msgstr "Meerdere personen"
 msgid "Music"
 msgstr "Muziek"
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 msgid "Music finished with a warning"
 msgstr "Muziek klaar met een waarschuwing"
 
-#: web/lib/stages.ts:63
+#: web/lib/stages.ts:64
 msgid "Music ready"
 msgstr "Muziek klaar"
 
-#: web/lib/stages.ts:79
+#: web/lib/stages.ts:80
 msgid "Music service failed; trying the next service"
 msgstr "Muziekdienst mislukt; volgende dienst proberen"
 
@@ -2033,11 +2037,11 @@ msgstr "Muziekvolume:"
 msgid "MusicGen"
 msgstr "MusicGen"
 
-#: web/lib/stages.ts:60
+#: web/lib/stages.ts:61
 msgid "Muting original audio..."
 msgstr "Origineel geluid dempen…"
 
-#: web/lib/stages.ts:57
+#: web/lib/stages.ts:58
 msgid "Muxing final output..."
 msgstr "Eindbestand samenvoegen…"
 
@@ -2762,7 +2766,7 @@ msgstr "Bibliotheek voorbereiden na de film (uren)"
 msgid "Prepared source cache size (GB)"
 msgstr "Grootte cache voorbereide bronnen (GB)"
 
-#: web/lib/stages.ts:43
+#: web/lib/stages.ts:44
 #, python-brace-format
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} bronnen voorbereid"
@@ -2771,7 +2775,7 @@ msgstr "{done}/{total} bronnen voorbereid"
 msgid "Prepared-source cache"
 msgstr "Cache van voorbereide bronnen"
 
-#: web/lib/stages.ts:39
+#: web/lib/stages.ts:40
 msgid "Preparing clips..."
 msgstr "Clips voorbereiden…"
 
@@ -2779,15 +2783,15 @@ msgstr "Clips voorbereiden…"
 msgid "Preparing editorial evidence"
 msgstr "Montagegegevens voorbereiden"
 
-#: web/lib/stages.ts:110
+#: web/lib/stages.ts:111
 msgid "Preparing the pictures"
 msgstr "Beelden voorbereiden"
 
-#: web/lib/stages.ts:31
+#: web/lib/stages.ts:32
 msgid "Preparing the pool"
 msgstr "Beeldenpool voorbereiden"
 
-#: web/lib/stages.ts:32
+#: web/lib/stages.ts:33
 msgid "Preparing the render"
 msgstr "Renderen voorbereiden"
 
@@ -2855,40 +2859,40 @@ msgstr "Gelijktijdigheid lezers"
 msgid "Reading dates, places and people"
 msgstr "Datums, plaatsen en personen lezen"
 
-#: web/lib/stages.ts:10 web/lib/stages.ts:11
+#: web/lib/stages.ts:11 web/lib/stages.ts:12
 msgid "Reading event evidence"
 msgstr "Gebeurtenissen lezen"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Reading picture facts"
 msgstr "Beeldgegevens worden ingelezen"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Reading the cut for music"
 msgstr "Montage lezen voor de muziek"
 
-#: web/lib/stages.ts:37
+#: web/lib/stages.ts:38
 msgid "Reading the library"
 msgstr "Bibliotheek lezen"
 
-#: web/lib/stages.ts:19
+#: web/lib/stages.ts:20
 #, python-brace-format
 msgid "Reading the period account: {month}"
 msgstr "Verslag van de periode lezen: {month}"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Reading what each Live Photo clip shows"
 msgstr "Analyseren wat elke Live Photo-clip toont"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Reading what each picture shows"
 msgstr "De inhoud van de beelden wordt geanalyseerd"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Reading what each video shows"
 msgstr "Analyseren wat elke video toont"
 
-#: web/lib/stages.ts:36
+#: web/lib/stages.ts:37
 msgid "Reading your sentence"
 msgstr "Je zin lezen"
 
@@ -2985,7 +2989,7 @@ msgstr "Resolutie"
 msgid "Reused"
 msgstr "Hergebruikt"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Reusing saved picture checks"
 msgstr "Opgeslagen beeldcontroles hergebruiken"
 
@@ -3044,7 +3048,7 @@ msgstr "Bezig"
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "Actief op de server: {phase}. Dit gaat door als je deze pagina verlaat."
 
-#: web/lib/stages.ts:17
+#: web/lib/stages.ts:18
 msgid "Running the family-viewing check"
 msgstr "Controle voor het familiepubliek uitvoeren"
 
@@ -3066,11 +3070,11 @@ msgstr "Zelfde activiteit als een ander bestand, niet gebruikt"
 msgid "Same person as {name}?"
 msgstr "Dezelfde persoon als {name}?"
 
-#: web/lib/stages.ts:103
+#: web/lib/stages.ts:104
 msgid "Sampling Live Photo frames"
 msgstr "Live Photo-frames bemonsteren"
 
-#: web/lib/stages.ts:96
+#: web/lib/stages.ts:97
 msgid "Sampling video frames"
 msgstr "Videoframes bemonsteren"
 
@@ -3201,7 +3205,7 @@ msgstr "Beelden selecteren"
 msgid "Send image detail"
 msgstr "Afbeeldingsdetail meesturen"
 
-#: web/lib/stages.ts:80
+#: web/lib/stages.ts:81
 msgid "Separating stems"
 msgstr "Stems scheiden"
 
@@ -3399,7 +3403,7 @@ msgstr "Gestopt."
 msgid "Stories"
 msgstr "Verhalen"
 
-#: web/lib/stages.ts:55
+#: web/lib/stages.ts:56
 msgid "Streaming video assembly..."
 msgstr "Video in één stroom samenstellen…"
 
@@ -3804,7 +3808,7 @@ msgstr "Time-out (seconden)"
 msgid "Title (decided as generate decides when empty)"
 msgstr "Titel (gekozen door generate als dit leeg is)"
 
-#: web/lib/stages.ts:46
+#: web/lib/stages.ts:47
 msgid "Title screen ready"
 msgstr "Titelscherm klaar"
 
@@ -3959,7 +3963,7 @@ msgstr "Geüpload naar Immich, album {album}."
 msgid "Uploaded to Immich."
 msgstr "Geüpload naar Immich."
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Uploading to Immich..."
 msgstr "Uploaden naar Immich…"
 
@@ -4001,7 +4005,7 @@ msgstr "Gebruikersnaam"
 msgid "Valentine's Day"
 msgstr "Valentijnsdag"
 
-#: web/lib/stages.ts:20
+#: web/lib/stages.ts:21
 msgid "Validating selected source timing"
 msgstr "Timing van de gekozen bronnen controleren"
 
@@ -4053,16 +4057,16 @@ msgstr "Bekijken in Immich"
 msgid "Vintage charm"
 msgstr "Retrocharme"
 
-#: web/lib/stages.ts:25
+#: web/lib/stages.ts:26
 #, python-brace-format
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "Wachten op de lezer: verbinding verbroken, poging {attempt} van {retries}"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 msgid "Waiting for the render worker"
 msgstr "Wachten op de renderserver"
 
-#: web/lib/stages.ts:24
+#: web/lib/stages.ts:25
 #, python-brace-format
 msgid "Waiting on the {provider} batch: {count} prompts, submitted {time}"
 msgstr "Wachten op de {provider}-batch: {count} prompts, ingediend om {time}"
@@ -4202,7 +4206,7 @@ msgstr "Workertoken"
 msgid "Year"
 msgstr "Jaar"
 
-#: web/lib/stages.ts:47
+#: web/lib/stages.ts:48
 #, python-brace-format
 msgid "Year divider {index} of {count}"
 msgstr "Jaarscheiding {index} van {count}"
@@ -4810,7 +4814,7 @@ msgstr "{count} beelden, nog nooit verfilmd"
 msgid "{count} close people"
 msgstr "{count} naasten"
 
-#: web/lib/stages.ts:28
+#: web/lib/stages.ts:29
 #, python-brace-format
 msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
@@ -4822,7 +4826,7 @@ msgstr "{count} beelden in deze periode zijn nog niet voorbereid; dat duurt eers
 msgid "{count} pictures in {month}, no film yet"
 msgstr "{count} beelden in {month}, nog geen film"
 
-#: web/lib/stages.ts:29
+#: web/lib/stages.ts:30
 #, python-brace-format
 msgid "{count} pictures prepared"
 msgstr "{count} beelden voorbereid"
@@ -4992,7 +4996,7 @@ msgstr "{season} is net voorbij, {count} beelden over {days} dagen"
 msgid "{seconds} on screen"
 msgstr "{seconds} in beeld"
 
-#: web/lib/stages.ts:119
+#: web/lib/stages.ts:120
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage} (frame {frame}/{frames})"

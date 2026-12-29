@@ -875,7 +875,8 @@ Off by default. With `enabled: true`:
   [the way on its maps](../make/track-files.md#the-maps-of-a-trip).
 
 `heavy: false` leaves out the effects that need a graphics chip to be quick: the map of a route is then
-seen from straight above, as it is on a machine without one.
+seen from straight above, as it is on a machine without one. A 4K film then has no speed ramps and no
+groups of pictures either, except "one person through time" and "faces through time".
 
 The choice of shots is the same either way, and so is their order, except for the shots of a themed
 moment, which play together. A cut made without

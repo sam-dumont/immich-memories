@@ -9,7 +9,7 @@ from typing import Any
 import sqlalchemy as sa
 
 from immich_memories.db.bootstrap import StoreLocation
-from immich_memories.db.inventory import present_counts, recorded_revisions
+from immich_memories.db.inventory import missing_tables, present_counts, recorded_revisions
 from immich_memories.db.legacy_import import read_import_record
 from immich_memories.db.migrate import heads
 from immich_memories.db.network_guard import NetworkFilesystemError, network_filesystem
@@ -28,6 +28,7 @@ class StoreStatus:
     at_head: bool = False
     import_record: dict[str, Any] | None = None
     counts: dict[str, int] = field(default_factory=dict)
+    missing: tuple[str, ...] = ()
     size_bytes: int | None = None
     network_filesystem: str | None = None
 
@@ -52,6 +53,7 @@ def store_status(location: StoreLocation) -> StoreStatus:
         with store.connect() as connection:
             revisions = recorded_revisions(connection, store.schema)
             counts = present_counts(connection, store.schema)
+            missing = missing_tables(connection, store.schema)
             record = read_import_record(connection) if "store_meta" in counts else None
             size = (
                 _sqlite_size(path) if path is not None else _schema_size(connection, store.schema)
@@ -64,6 +66,7 @@ def store_status(location: StoreLocation) -> StoreStatus:
         at_head=set(revisions) == set(heads()),
         import_record=record,
         counts=counts,
+        missing=missing,
         size_bytes=size,
         **base,
     )

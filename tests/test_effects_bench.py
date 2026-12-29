@@ -14,7 +14,14 @@ from scripts.effects_bench import Bench, measured, table, too_much
 
 from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import cost
-from immich_memories.analysis.dynamic.cost import CHEAP_MEMORY_MB, COSTS, Cost
+from immich_memories.analysis.dynamic.cost import (
+    CHEAP_MEMORY_MB,
+    COSTS,
+    Cost,
+    Machine,
+    runs_on,
+)
+from immich_memories.processing.group_grids import KINDS, ONE_PERSON
 from immich_memories.route_map.pace import MAP_SECONDS
 
 REPOSITORY = Path(effects_bench.__file__).resolve().parents[1]
@@ -25,6 +32,40 @@ def test_every_effect_says_what_it_costs_and_can_be_measured():
 
     assert set(COSTS) == effects
     assert set(effects_bench.SAMPLES) == effects
+
+
+@pytest.mark.parametrize("kind", [kind for kind in KINDS if kind != ONE_PERSON])
+def test_a_processor_draws_a_group_in_full_hd_and_leaves_it_out_in_4k(kind):
+    # Measured in every shape of film, each of them takes more than a plain photo in a wide HDR one.
+    assert runs_on(kind, Machine.CPU)
+    assert not runs_on(kind, Machine.CPU, in_4k=True)
+    assert runs_on(kind, Machine.GPU, in_4k=True)
+
+
+def test_the_bench_measures_films_of_every_shape(tmp_path):
+    assert {effects_bench._shape(size) for size in effects_bench.SIZES.values()} == {
+        "landscape",
+        "portrait",
+        "square",
+    }
+    pictures = {path.stem: path for path in sorted(effects_bench.PICTURES.glob("*.jpg"))[:1]}
+    square = effects_bench.SIZES["1080p-square"]
+
+    film = effects_bench._photo(Bench(pictures, square, False, False, tmp_path))
+
+    asked = [
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height",
+        "-of",
+        "json",
+    ]
+    probed = subprocess.run(["ffprobe", *asked, film], check=True, capture_output=True, text=True)
+    [stream] = json.loads(probed.stdout)["streams"]
+    assert (stream["width"], stream["height"]) == square
 
 
 def test_every_join_is_measured_between_its_shots_and_beside_a_plain_cut_of_them():

@@ -36,6 +36,7 @@ from tests.integration.features.library import (
     own_immich,
     render,
 )
+from tests.integration.features.opening_films import month_with_an_arch
 from tests.integration.features.pace_films import themed_films
 from tests.integration.features.trip_maps_in_hdr import Film as MapFilm
 from tests.integration.features.trip_maps_in_hdr import trip_films
@@ -137,6 +138,17 @@ def themed_film(
     """Makes the month with its themed moments, calm or lively, once for the tests of a file."""
     with themed_films(tmp_path_factory, fake_immich, outbound_trap) as film:
         yield film
+
+
+@pytest.fixture(scope="module")
+def month_with_arch(
+    request: pytest.FixtureRequest,
+    tmp_path_factory: pytest.TempPathFactory,
+    fake_immich: FakeImmichServer,
+) -> Iterator[FakeImmichServer]:
+    """The month with the photo of an arch a film can go through, as the test asks for it."""
+    with month_with_an_arch(request.param, tmp_path_factory, fake_immich) as server:
+        yield server
 
 
 @pytest.fixture(scope="module")

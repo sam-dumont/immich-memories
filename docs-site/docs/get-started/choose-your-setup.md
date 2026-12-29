@@ -78,8 +78,12 @@ which ones a film may use:
 
 | Effect | Small NAS, processor only | Mac or PC with a graphics chip | Render worker |
 |---|---|---|---|
-| Groups of pictures, every kind | Yes | Yes | Not yet |
+| Groups of pictures, every kind | Yes in full HD; in 4K only "one person through time" and "faces through time" | Yes | Not yet |
 | Joins made of the two pictures | Yes | Yes | Not yet |
+
+In 4K without a graphics chip, the photos of the other groups play as ordinary shots, and the film has
+no [themed moments](../make/photos-and-live-photos.md#themed-moments). With `tier: gpu` it has them
+anyway, and takes much longer to render.
 
 This is the processor time for one second of film, in seconds, for a group drawn once. The film
 usually draws a group twice, once to know its length and once on the beat of the song, so in a film

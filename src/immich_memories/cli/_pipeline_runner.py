@@ -78,18 +78,20 @@ def _configure_output_canvas(
 ) -> OutputCanvas:
     """Resolve the one pixel canvas this run renders to."""
     from immich_memories.processing.output_canvas import (
+        capped_for,
         hardware_hevc_available,
         resolve_output_canvas,
     )
 
     planning_sources = [*clips, *(photo_assets or [])]
-    return resolve_output_canvas(
+    canvas = resolve_output_canvas(
         resolution=output_resolution,
         orientation=output_orientation,
         configured_resolution=config.output.resolution_tuple,
         clips=planning_sources,
         hardware_hevc=lambda: hardware_hevc_available(config),
     )
+    return capped_for(config.tier, canvas)
 
 
 def _canvas_of_the_cut(

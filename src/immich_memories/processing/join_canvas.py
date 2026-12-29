@@ -12,7 +12,6 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from immich_memories.processing.film_light import as_film, as_video, share_kept
 from immich_memories.processing.frame_planes import black_of, frame_planes
 
 __all__ = [
@@ -64,11 +63,9 @@ class Canvas:
         """The planes of a frame with the share `kept` left of what a screen shows of it, and less
         of that where `shadow` lies on it."""
         dark: list[np.ndarray] = []
-        room = 876.0 * (64 if self.semi_planar else 1)
         for plane, black in zip(self.planes(frame), self.black(frame), strict=True):
             value = plane.astype(np.float32) - black
             share = covering(shadow, plane) * -kept + kept
-            share = share_kept(value / room, share, self.transfer, colour=bool(dark))
             dark.append(black + value * share)
         return dark
 
@@ -155,7 +152,7 @@ def wash_colours(frame: np.ndarray, canvas: Canvas) -> list[list[np.ndarray]]:
     if frame.dtype == np.int16:
         # Lighter than white it stays itself: cut off channel by channel, sand turns green.
         soft = soft / np.maximum(1, soft.max(axis=-1, keepdims=True))
-    wash = as_film(lifted(as_video(soft, canvas.transfer)), canvas.transfer)
+    wash = lifted(soft)
     half = wash.shape[0] // 2
     return [
         in_planes(part.reshape(-1, 3).mean(axis=0), frame, canvas)

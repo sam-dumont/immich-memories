@@ -63,6 +63,7 @@ def _register_migrate(group: click.Group) -> None:
 
 
 def _print_status(state: Any) -> None:
+    from immich_memories.db.inventory import missing_tables_notice
     from immich_memories.db.migrate import heads
 
     console.print(f"Backend:   {state.backend}")
@@ -79,6 +80,8 @@ def _print_status(state: Any) -> None:
         return
     head = "at head" if state.at_head else f"not at head ({', '.join(heads())})"
     console.print(f"Revision:  {', '.join(state.revisions) or 'none'} ({head})")
+    if state.missing:
+        console.print(f"[red]Missing:   {missing_tables_notice(state.missing)}[/red]")
     record = state.import_record
     imported = (
         f"from {record.get('home')} at {record.get('completed_at')}" if record else "not recorded"

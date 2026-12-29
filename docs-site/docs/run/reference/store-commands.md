@@ -19,6 +19,10 @@ import record, rows per table, and the file size (SQLite, WAL included) or schem
 (PostgreSQL). It reads the database as it is: it never migrates it, and a SQLite file that does not
 exist yet is reported, not created. A SQLite file on NFS, SMB or CIFS gets a warning line.
 
+When the store says it is at head but lacks tables of that schema, a `Missing` line names them.
+`preflight` shows the same as an error, and the log says it once each time the app starts. The app repairs nothing
+by itself: restore a backup from before it happened, or open an issue with the names of the tables.
+
 ### `store migrate`
 
 Upgrade the configured store to this release's schema. `ui`, `generate` and `auto` also upgrade
