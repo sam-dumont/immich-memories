@@ -197,3 +197,89 @@ def test_a_multi_script_name_already_stored_reads_in_one_script(store):
     with store.connect() as connection:
         kept = connection.execute(sa.select(geocoded_places.c.address)).scalar_one()
     assert kept == stored  # the store keeps what Nominatim said
+
+
+class _Clock:
+    """A clock the fake service moves: how long each answer took."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _along_a_road(places: int) -> list[tuple[float, float]]:
+    return [(50.0 + place / 10, 4.0) for place in range(places)]
+
+
+def test_the_run_says_which_place_it_is_at(store):
+    from immich_memories.operations.cut_progress import announcing_stages
+
+    told: list[tuple[str, int | None, int | None]] = []
+    places = PlaceGeocoder(store, "nl", _Nominatim())
+    places.address(50.0, 4.0)
+
+    with announcing_stages(lambda at: told.append((at.label, at.done, at.total))):
+        places.look_up([*_along_a_road(3), *_along_a_road(3)])
+
+    # The first is stored already, and two pictures of one place are one question.
+    assert told == [("cut.places", 1, 2), ("cut.places", 2, 2)]
+
+
+def test_places_already_answered_are_not_announced_or_asked(store):
+    from immich_memories.operations.cut_progress import announcing_stages
+
+    PlaceGeocoder(store, "nl", _Nominatim()).look_up(_along_a_road(3))
+    told: list[object] = []
+
+    with announcing_stages(told.append):
+        PlaceGeocoder(store, "nl", _refuse).look_up(_along_a_road(3))
+
+    assert told == []
+
+
+def test_a_service_at_its_normal_pace_is_waited_for_however_many_places_there_are(store):
+    clock, nominatim = _Clock(), _Nominatim()
+
+    def one_a_second(latitude: float, longitude: float) -> dict[str, str] | None:
+        clock.now += 1.2
+        return nominatim(latitude, longitude)
+
+    PlaceGeocoder(store, "nl", one_a_second, clock=clock).look_up(_along_a_road(300))
+
+    assert len(nominatim.asked) == 300
+
+
+def test_a_service_much_slower_than_its_pace_is_given_up_with_one_line(store, caplog):
+    clock, nominatim = _Clock(), _Nominatim()
+
+    def crawling(latitude: float, longitude: float) -> dict[str, str] | None:
+        clock.now += 9.0
+        return nominatim(latitude, longitude)
+
+    places = PlaceGeocoder(store, "nl", crawling, clock=clock)
+    with caplog.at_level("INFO"):
+        places.look_up(_along_a_road(300))
+
+    assert 1 < len(nominatim.asked) < 10
+    assert clock.now < 60
+    [line] = [r.getMessage() for r in caplog.records if "too slowly" in r.getMessage()]
+    assert "of 300" in line
+    # What was answered stays; the film goes on without the rest and asks nothing more.
+    asked = len(nominatim.asked)
+    assert places.address(50.0, 4.0) == WILRIJK
+    assert places.address(60.0, 4.0) == {}
+    assert len(nominatim.asked) == asked
+
+
+def test_one_slow_answer_does_not_end_the_asking(store):
+    clock, nominatim = _Clock(), _Nominatim()
+
+    def once_slow(latitude: float, longitude: float) -> dict[str, str] | None:
+        clock.now += 1.0 if nominatim.asked else 9.0
+        return nominatim(latitude, longitude)
+
+    PlaceGeocoder(store, "nl", once_slow, clock=clock).look_up(_along_a_road(20))
+
+    assert len(nominatim.asked) == 20

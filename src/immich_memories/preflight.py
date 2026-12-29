@@ -429,7 +429,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
     )
     from immich_memories.preflight_settings import check_stored_settings
     from immich_memories.preflight_sign_in import check_sign_in
-    from immich_memories.preflight_store import check_store_location
+    from immich_memories.preflight_store import check_store_location, check_store_tables
 
     inference_gpu = inference_gpu_available(config)
     return [
@@ -449,6 +449,7 @@ def run_preflight_checks(config: Config) -> list[CheckResult]:
         check_laya(config),
         check_host_paths(config),
         check_store_location(config),
+        check_store_tables(config),
         *output_directory_rows(config),
         check_notifications(config),
         check_render_worker(config),

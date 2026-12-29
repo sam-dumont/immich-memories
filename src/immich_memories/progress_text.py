@@ -38,6 +38,7 @@ class Stage(StrEnum):
     # The cut: editing the pictures into a memory.
     CUT_EVIDENCE = "cut.evidence"
     CUT_METADATA = "cut.metadata"
+    CUT_PLACES = "cut.places"
     CUT_EVENT_EVIDENCE = "cut.event_evidence"
     CUT_EVENT_PACKS = "cut.event_packs"
     CUT_CARDS = "cut.cards"
@@ -116,6 +117,7 @@ class Stage(StrEnum):
 _KEYED_TEXTS: dict[str, str] = {
     Stage.CUT_EVIDENCE: "Preparing editorial evidence",
     Stage.CUT_METADATA: "Reading dates, places and people",
+    Stage.CUT_PLACES: "Looking up place names",
     Stage.CUT_EVENT_EVIDENCE: "Reading event evidence",
     Stage.CUT_EVENT_PACKS: "Reading event evidence",
     Stage.CUT_CARDS: "Building editorial cards",

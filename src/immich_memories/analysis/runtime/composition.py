@@ -53,6 +53,7 @@ from immich_memories.analysis.runtime.film_preparation import FilmPreparation
 from immich_memories.analysis.runtime.film_reach import film_reach
 from immich_memories.analysis.runtime.group_counts import count_extra_pictures
 from immich_memories.analysis.runtime.orchestration import TextEditorialPlanner
+from immich_memories.analysis.runtime.places_to_name import pictures_to_name
 from immich_memories.analysis.runtime.plan import EditorialPlan
 from immich_memories.analysis.runtime.ports import EditorialRuntimePorts, KnownEditedCache
 from immich_memories.analysis.runtime.source_route import (
@@ -650,14 +651,15 @@ def build_editorial_planner(
     source_snapshot = source_pool.sources
     source_snapshots = AttemptSourceSnapshots()
     evidence_provenance = AttemptEvidenceProvenance()
-    # Every place a viewer reads is named here, once, and travels on the pictures (#1591).
+    # Every place a film can read is named here, once, and travels on the pictures (#1591).
     place_names = place_names_for(config)
     named = False
 
     def source_fetcher(requested_scope: SourceScope) -> Sequence[Asset | VideoClipInfo]:
         nonlocal named
         if not named:
-            place_names.name(source_snapshot)
+            others = (*source_pool.context, *source_pool.companions)
+            place_names.name(pictures_to_name(source_pool.selectable, others, config.trips))
             named = True
         source_snapshots.capture(
             source_snapshot,

@@ -78,7 +78,12 @@ def held_chains(rows: Iterable[tuple[str, datetime, bool]]) -> dict[str, ChainHo
     return held
 
 
-def runs_holding(rows: Iterable[tuple[str, datetime]], asset_ids: Collection[str]) -> set[str]:
+def runs_holding(
+    rows: Iterable[tuple[str, datetime]],
+    asset_ids: Collection[str],
+    *,
+    window_seconds: float = WINDOW_SECONDS,
+) -> set[str]:
     """Every capture in a run that holds one of these ids, the ids included.
 
     ``rows`` are ``(asset_id, taken)``, the same clock ``held_chains`` runs on. Whether a run
@@ -89,18 +94,18 @@ def runs_holding(rows: Iterable[tuple[str, datetime]], asset_ids: Collection[str
     ordered = sorted(((asset_id, taken, False) for asset_id, taken in rows), key=itemgetter(1, 0))
     return {
         row[0]
-        for chain in _chains(ordered)
+        for chain in _chains(ordered, window_seconds)
         if any(row[0] in asset_ids for row in chain)
         for row in chain
     }
 
 
 def _chains(
-    ordered: Sequence[tuple[str, datetime, bool]],
+    ordered: Sequence[tuple[str, datetime, bool]], window_seconds: float = WINDOW_SECONDS
 ) -> list[list[tuple[str, datetime, bool]]]:
     chains: list[list[tuple[str, datetime, bool]]] = []
     for row in ordered:
-        if chains and (row[1] - chains[-1][-1][1]).total_seconds() <= WINDOW_SECONDS:
+        if chains and (row[1] - chains[-1][-1][1]).total_seconds() <= window_seconds:
             chains[-1].append(row)
         else:
             chains.append([row])

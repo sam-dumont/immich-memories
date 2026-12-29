@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.engine import Connection, Engine
 
-from immich_memories.db import automatic_upgrade, migrate
+from immich_memories.db import automatic_upgrade, inventory, migrate
 from immich_memories.db.bootstrap import StoreLocation, resolve_location
 from immich_memories.db.engine import SQLITE_BEGIN, create_store_engine, effective_schema
 
@@ -131,6 +131,10 @@ def _open(location: StoreLocation, key: tuple[str, str], *, on_purpose: bool) ->
         if applied:
             logger.info("store %s upgraded: %s", location, ", ".join(applied))
         store = Store(location=location, engine=engine, applied=applied)
+        with store.connect() as connection:
+            missing = inventory.missing_tables(connection, store.schema)
+        if missing:
+            logger.warning("%s", inventory.missing_tables_notice(missing))
         _stores[key] = store
         return store
 

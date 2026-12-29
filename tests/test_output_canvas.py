@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from immich_memories.cli._pipeline_runner import _configure_output_canvas
 from immich_memories.config.loader import Config
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_photos import detect_photo_resolution
@@ -120,3 +121,23 @@ def test_generation_tier_bounds_both_photo_and_assembly_canvas(
     )
     assert detect_photo_resolution(params) == expected
     assert build_assembly_settings(params, []).target_resolution == expected
+
+
+@pytest.mark.parametrize(
+    ("tier", "size"), [("basic", (1080, 1920)), ("gpu", (2160, 3840)), ("full", (2160, 3840))]
+)
+def test_a_film_is_planned_at_the_size_its_tier_renders(tier, size):
+    """Basic stops at 1080p. Planned in 4K, its film would go without the effects that are too
+    much there, and then be drawn in full HD."""
+    config = Config()
+    config.tier = tier
+
+    canvas = _configure_output_canvas(
+        clips=[],
+        photo_assets=None,
+        config=config,
+        output_resolution="4k",
+        output_orientation="portrait",
+    )
+
+    assert (canvas.width, canvas.height) == size

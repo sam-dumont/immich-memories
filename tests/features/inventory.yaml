@@ -156,8 +156,10 @@ features:
       - tests/integration/features/test_through_an_opening_in_a_film.py::test_with_somebody_in_the_arch_the_film_cuts
       - tests/integration/features/test_through_an_opening_in_a_film.py::test_without_the_model_the_film_cuts_and_one_line_says_so
       - tests/integration/features/test_through_an_opening_in_a_film.py::test_on_basic_the_film_cuts_and_looks_for_no_opening
-      - tests/integration/features/test_through_an_opening_in_a_film.py::test_an_hdr_film_goes_through_the_arch_in_the_photos_own_colours
-      - tests/integration/features/test_through_an_opening_in_a_film.py::test_the_view_changes_over_in_an_hdr_film_as_in_an_ordinary_one
+      - tests/integration/features/test_through_an_opening_in_pq.py::test_an_hdr_film_goes_through_the_arch_in_the_photos_own_colours
+      - tests/integration/features/test_through_an_opening_in_hlg.py::test_an_hdr_film_goes_through_the_arch_in_the_photos_own_colours
+      - tests/integration/features/test_through_an_opening_in_pq.py::test_the_view_changes_over_in_an_hdr_film_as_in_an_ordinary_one
+      - tests/integration/features/test_through_an_opening_in_hlg.py::test_the_view_changes_over_in_an_hdr_film_as_in_an_ordinary_one
       - tests/integration/features/test_through_an_opening_in_a_film.py::test_a_phone_photo_is_cropped_around_the_arch_the_film_goes_through
       - tests/integration/features/test_walks_on_in_a_film.py::test_they_walk_on_into_the_next_video_and_the_film_keeps_its_length
       - tests/integration/features/test_walks_on_in_a_film.py::test_without_the_models_the_film_is_as_it_was_and_one_line_says_so
@@ -820,7 +822,9 @@ features:
       - tests/integration/features/test_pace_and_groups.py::test_a_lively_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_a_long_film.py::test_a_long_lively_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_and_themes.py::test_a_lively_film_with_themed_moments_keeps_them_and_its_groups
+      - tests/integration/features/test_pace_beside_a_calm_film_in_pq.py::test_a_lively_pq_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_pq.py::test_the_groups_of_a_lively_pq_film_show_each_picture_in_its_colours
+      - tests/integration/features/test_pace_beside_a_calm_film_in_hlg.py::test_a_lively_hlg_film_keeps_the_groups_of_a_calm_one
       - tests/integration/features/test_pace_in_hlg.py::test_the_groups_of_a_lively_hlg_film_show_each_picture_in_its_colours
   - id: photos.groups
     promise: "With effects on, a film with enough pictures shows some it left out on a wall, in a mosaic, in a cloud, on a carousel, as small ones around a large one, as quick stills or over a photo without people, with its own photos, which stay full screen; no shot is dropped, and with effects off every film plays every shot on its own."
@@ -848,6 +852,7 @@ features:
       - tests/integration/features/test_groups_beside_others.py::test_a_film_of_one_day_shows_pictures_from_before_the_shots_beside_its_groups
       - tests/integration/features/test_groups_beside_others.py::test_the_pictures_of_a_group_come_in_on_the_beat_of_the_song
       - tests/integration/features/test_groups_on_any_machine.py::test_a_film_has_groups_without_a_graphics_chip_or_a_model_that_answers
+      - tests/integration/features/test_groups_in_4k.py::test_a_4k_film_without_a_graphics_chip_shows_the_photos_of_its_groups_as_shots
       - tests/integration/features/test_groups_left_out.py::test_pictures_nobody_checked_are_in_no_group
       - tests/integration/features/test_groups_left_out.py::test_a_group_that_cannot_be_drawn_leaves_its_photos_in_the_film
       - tests/integration/features/test_groups_in_a_film.py::test_a_joined_cut_is_never_a_groups_own
@@ -912,8 +917,8 @@ features:
     tests:
       - tests/integration/features/test_groups_in_pq.py::test_a_group_shows_each_picture_as_it_is_on_its_own
       - tests/integration/features/test_groups_in_hlg.py::test_a_group_shows_each_picture_as_it_is_on_its_own
-      - tests/integration/features/test_groups_in_pq.py::test_a_group_shows_the_photos_of_live_photos_that_play
-      - tests/integration/features/test_groups_in_hlg.py::test_a_group_shows_the_photos_of_live_photos_that_play
+      - tests/integration/features/test_groups_of_live_photos_in_pq.py::test_a_group_shows_the_photos_of_live_photos_that_play
+      - tests/integration/features/test_groups_of_live_photos_in_hlg.py::test_a_group_shows_the_photos_of_live_photos_that_play
       - tests/integration/features/test_joins_in_pq.py::test_a_join_meets_the_shots_beside_it_in_their_own_colours
       - tests/integration/features/test_joins_in_hlg.py::test_a_join_meets_the_shots_beside_it_in_their_own_colours
       - tests/integration/features/test_joins_in_pq.py::test_an_inset_leaves_as_much_light_behind_it_as_in_a_standard_film

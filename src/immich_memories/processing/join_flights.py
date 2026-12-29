@@ -16,7 +16,6 @@ from typing import Any
 
 import numpy as np
 
-from immich_memories.processing.film_light import as_film
 from immich_memories.processing.join_canvas import JOIN_RATE, Canvas, covering, in_planes, store
 from immich_memories.processing.join_drawings import SmallPicture
 from immich_memories.processing.join_motion import between, share_of
@@ -81,7 +80,7 @@ class _Flight(SmallPicture):
         # Rim and picture each bring their own soft edge; a warped edge would streak.
         card = self.card(at, width + rim, lean, 0) * share if rim > 0.3 else None
         picture = self.card(at, width, lean, 0) * share
-        cream = in_planes(as_film(_CREAM, self.canvas.transfer), ground, self.canvas)
+        cream = in_planes(_CREAM, ground, self.canvas)
         shaded = self.canvas.darkened(ground, 1.0, shadow)
         planes = map(self.canvas.planes, (shot, out))
         for shown, light, over, target in zip(shaded, cream, *planes, strict=True):

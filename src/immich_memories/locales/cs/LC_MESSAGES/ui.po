@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 18:23+0100\n"
+"POT-Creation-Date: 2026-12-29 00:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: cs\n"
@@ -427,7 +427,7 @@ msgstr "Rozostřené pozadí"
 msgid "Browse the whole pool"
 msgstr "Procházet všechny dostupné záběry"
 
-#: web/lib/stages.ts:12
+#: web/lib/stages.ts:13
 msgid "Building editorial cards"
 msgstr "Příprava podkladů pro střih"
 
@@ -517,56 +517,56 @@ msgstr "Denně kontrolovat aktualizace"
 msgid "Check playback"
 msgstr "Ověřit přehrávání"
 
-#: web/lib/stages.ts:104 web/lib/stages.ts:109
+#: web/lib/stages.ts:105 web/lib/stages.ts:110
 msgid "Checking Live Photo clips"
 msgstr "Kontrola klipů Live Photo"
 
-#: web/lib/stages.ts:107
+#: web/lib/stages.ts:108
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Kontrola zakrytého objektivu u klipů Live Photo"
 
-#: web/lib/stages.ts:102
+#: web/lib/stages.ts:103
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Kontrola vhodnosti snímků Live Photo pro rodinu"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Checking for a covered lens"
 msgstr "Kontrola zakrytého objektivu"
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Checking music service"
 msgstr "Kontrola hudební služby"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Checking pictures for the family audience"
 msgstr "Kontrola vhodnosti snímků pro rodinu"
 
-#: web/lib/stages.ts:74
+#: web/lib/stages.ts:75
 msgid "Checking the downloaded film"
 msgstr "Kontrola staženého filmu"
 
-#: web/lib/stages.ts:58
+#: web/lib/stages.ts:59
 msgid "Checking the finished film"
 msgstr "Kontrola hotového filmu"
 
-#: web/lib/stages.ts:59
+#: web/lib/stages.ts:60
 #, python-brace-format
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "Kontrola hotového filmu: dekódováno {done} z {total}"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Checking the render worker"
 msgstr "Kontrola vykreslovacího procesu"
 
-#: web/lib/stages.ts:97 web/lib/stages.ts:108
+#: web/lib/stages.ts:98 web/lib/stages.ts:109
 msgid "Checking video clips"
 msgstr "Kontrola videoklipů"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Checking video clips for a covered lens"
 msgstr "Kontrola zakrytého objektivu u videoklipů"
 
-#: web/lib/stages.ts:95
+#: web/lib/stages.ts:96
 msgid "Checking video frames for the family audience"
 msgstr "Kontrola vhodnosti snímků videa pro rodinu"
 
@@ -627,7 +627,7 @@ msgstr "Tajný klíč klienta"
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Schránka není dostupná. Označte zprávu níže a zkopírujte ji."
 
-#: web/lib/stages.ts:40
+#: web/lib/stages.ts:41
 msgid "Clips prepared"
 msgstr "Připravené klipy"
 
@@ -643,7 +643,7 @@ msgstr "Pravidla pro výběr kodeku"
 msgid "Command"
 msgstr "Příkaz"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Complete!"
 msgstr "Hotovo!"
 
@@ -830,11 +830,11 @@ msgstr "Popište film vlastními slovy"
 msgid "Describe the film you want"
 msgstr "Popište, jaký film chcete"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Describing the pictures"
 msgstr "Popisování snímků"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Descriptions not requested"
 msgstr "Popisy nebyly vyžádány"
 
@@ -939,34 +939,34 @@ msgstr "Stáhnout zprávu"
 msgid "Download workers"
 msgstr "Počet procesů pro stahování"
 
-#: web/lib/stages.ts:33
+#: web/lib/stages.ts:34
 msgid "Downloading pinned models"
 msgstr "Stahování určených verzí modelů"
 
-#: web/lib/stages.ts:35
+#: web/lib/stages.ts:36
 msgid "Downloading the detector snapshots"
 msgstr "Stahování verzí detektorů"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 msgid "Downloading the finished film"
 msgstr "Stahování hotového filmu"
 
-#: web/lib/stages.ts:73
+#: web/lib/stages.ts:74
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "Stahování hotového filmu: přijato {done} bajtů"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "Stahování hotového filmu: {done}/{total} bajtů"
 
-#: web/lib/stages.ts:34
+#: web/lib/stages.ts:35
 #, python-brace-format
 msgid "Downloading {name}"
 msgstr "Stahování souboru {name}"
 
-#: web/lib/stages.ts:41
+#: web/lib/stages.ts:42
 #, python-brace-format
 msgid "Downloading: {name}"
 msgstr "Stahování: {name}"
@@ -1015,21 +1015,21 @@ msgstr ""
 msgid "Edited without descriptions — picture content was classified, not read."
 msgstr "Střih vznikl bez popisů. Obsah snímků prošel klasifikací, ale nebyl podrobně rozebrán."
 
-#: web/lib/stages.ts:13
+#: web/lib/stages.ts:14
 msgid "Editing the memory"
 msgstr "Střih vzpomínky"
 
-#: web/lib/stages.ts:15
+#: web/lib/stages.ts:16
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures after the duplicate review"
 msgstr "Střih vzpomínky: po kontrole duplicit zbývá {pictures} snímků"
 
-#: web/lib/stages.ts:14
+#: web/lib/stages.ts:15
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the family-viewing check"
 msgstr "Střih vzpomínky: kontrola vhodnosti {pictures} snímků pro rodinu"
 
-#: web/lib/stages.ts:16
+#: web/lib/stages.ts:17
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "Střih vzpomínky: k posouzení jde {pictures} snímků"
@@ -1042,15 +1042,15 @@ msgstr "Střihová skladba"
 msgid "Editorial runs size (GB)"
 msgstr "Velikost dat střihu (GB)"
 
-#: web/lib/stages.ts:22
+#: web/lib/stages.ts:23
 msgid "Editorial selection cancelled"
 msgstr "Výběr záběrů byl zrušen"
 
-#: web/lib/stages.ts:21
+#: web/lib/stages.ts:22
 msgid "Editorial selection complete"
 msgstr "Výběr záběrů je dokončen"
 
-#: web/lib/stages.ts:23
+#: web/lib/stages.ts:24
 msgid "Editorial selection failed"
 msgstr "Výběr záběrů se nezdařil"
 
@@ -1093,22 +1093,22 @@ msgstr "URL kodéru"
 msgid "Encoder preset"
 msgstr "Předvolba kodéru"
 
-#: web/lib/stages.ts:52
+#: web/lib/stages.ts:53
 #, python-brace-format
 msgid "Encoding ({done} / {total}) — {percent}%"
 msgstr "Kódování ({done} / {total}), {percent} %"
 
-#: web/lib/stages.ts:53
+#: web/lib/stages.ts:54
 #, python-brace-format
 msgid "Encoding ({time})"
 msgstr "Kódování ({time})"
 
-#: web/lib/stages.ts:54
+#: web/lib/stages.ts:55
 #, python-brace-format
 msgid "Encoding ({time}) @ {speed}x"
 msgstr "Kódování ({time}), rychlost {speed}×"
 
-#: web/lib/stages.ts:51
+#: web/lib/stages.ts:52
 msgid "Encoding video..."
 msgstr "Kódování videa…"
 
@@ -1190,7 +1190,7 @@ msgstr "Další svátky"
 msgid "Extra parameters"
 msgstr "Další parametry"
 
-#: web/lib/stages.ts:42
+#: web/lib/stages.ts:43
 #, python-brace-format
 msgid "Extracting segment: {name}"
 msgstr "Vystřihování úseku: {name}"
@@ -1239,15 +1239,15 @@ msgstr "Rodokmen"
 msgid "Father's Day"
 msgstr "Den otců"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Fetching Live Photo clip previews"
 msgstr "Načítání náhledů klipů Live Photo"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Fetching picture previews"
 msgstr "Načítání náhledů snímků"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Fetching video clip previews"
 msgstr "Načítání náhledů videoklipů"
 
@@ -1326,7 +1326,7 @@ msgstr "Najít jméno"
 msgid "Find an album"
 msgstr "Najít album"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Finding faces"
 msgstr "Hledání obličejů"
 
@@ -1382,30 +1382,30 @@ msgstr ""
 "Soubory GPX, TCX a FIT z hodinek, cyklopočítače nebo telefonu. Zůstávají beze změny na vašem "
 "serveru, dokud je nesmažete."
 
-#: web/lib/stages.ts:26
+#: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
 msgstr ""
 "Počet přerušených spojení s modelem: {retries}. Další pokusy byly ukončeny. Zkontrolujte "
 "server."
 
-#: web/lib/stages.ts:50
+#: web/lib/stages.ts:51
 msgid "Generating ending screen..."
 msgstr "Vytváření závěrečné obrazovky…"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Generating music"
 msgstr "Vytváření hudby"
 
-#: web/lib/stages.ts:61
+#: web/lib/stages.ts:62
 msgid "Generating music..."
 msgstr "Vytváření hudby…"
 
-#: web/lib/stages.ts:44
+#: web/lib/stages.ts:45
 msgid "Generating title screen..."
 msgstr "Vytváření titulní obrazovky…"
 
-#: web/lib/stages.ts:45
+#: web/lib/stages.ts:46
 msgid "Generating trip map..."
 msgstr "Vytváření mapy výletu…"
 
@@ -1526,7 +1526,7 @@ msgstr "URL serveru Immich"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "Účty Immich ke čtení (bez výběru se použije pouze hlavní účet)"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Doručení do Immich není úplné. Místní film zůstal uložený."
 
@@ -1545,7 +1545,7 @@ msgstr ""
 "nikdo. Přiřaďte toto jméno právě jedné osobě v Immich. Při dalším otevření stránky se "
 "propojení obnoví."
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 #, python-brace-format
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "Immich přestal odpovídat: čekání, {waited} z nejvýše {limit} min"
@@ -1769,7 +1769,7 @@ msgstr "Místní server"
 msgid "Local vision projector"
 msgstr "Projekční modul místního obrazového modelu"
 
-#: web/lib/stages.ts:49
+#: web/lib/stages.ts:50
 #, python-brace-format
 msgid "Location card {index} of {count}"
 msgstr "Karta místa {index} z {count}"
@@ -1790,13 +1790,17 @@ msgstr "Hledat znovu"
 msgid "Look for new files now"
 msgstr "Vyhledat nové soubory"
 
-#: web/lib/stages.ts:18
+#: web/lib/stages.ts:19
 msgid "Looking for photos of one person through time"
 msgstr "Hledání fotek jedné osoby v průběhu času"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "Hledání návrhů na vzpomínky ve vaší knihovně…"
+
+#: web/lib/stages.ts:10
+msgid "Looking up place names"
+msgstr "Hledání názvů míst"
 
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
@@ -1870,19 +1874,19 @@ msgstr "Největší mezera (dny)"
 msgid "Maximum tokens parameter"
 msgstr "Parametr pro maximální počet tokenů"
 
-#: web/lib/stages.ts:106
+#: web/lib/stages.ts:107
 msgid "Measuring motion in Live Photo clips"
 msgstr "Měření pohybu v klipech Live Photo"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Measuring motion in the videos"
 msgstr "Měření pohybu ve videích"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Measuring motion in video clips"
 msgstr "Měření pohybu ve videoklipech"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Measuring the pictures"
 msgstr "Měření vlastností snímků"
 
@@ -1923,11 +1927,11 @@ msgstr "Minuty mezi dvěma kontrolami složek"
 msgid "Missed month"
 msgstr "Vynechaný měsíc"
 
-#: web/lib/stages.ts:56
+#: web/lib/stages.ts:57
 msgid "Mixing audio..."
 msgstr "Míchání zvuku…"
 
-#: web/lib/stages.ts:62
+#: web/lib/stages.ts:63
 msgid "Mixing music..."
 msgstr "Míchání hudby…"
 
@@ -1939,7 +1943,7 @@ msgstr "Režim"
 msgid "Model"
 msgstr "Model"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Model checks not requested"
 msgstr "Kontroly modelu nebyly vyžádány"
 
@@ -1971,7 +1975,7 @@ msgstr "Moderní teplé tóny"
 msgid "Month"
 msgstr "Měsíc"
 
-#: web/lib/stages.ts:48
+#: web/lib/stages.ts:49
 #, python-brace-format
 msgid "Month divider {index} of {count}"
 msgstr "Předěl měsíce {index} z {count}"
@@ -2004,15 +2008,15 @@ msgstr "Více osob"
 msgid "Music"
 msgstr "Hudba"
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 msgid "Music finished with a warning"
 msgstr "Příprava hudby skončila s upozorněním"
 
-#: web/lib/stages.ts:63
+#: web/lib/stages.ts:64
 msgid "Music ready"
 msgstr "Hudba je připravená"
 
-#: web/lib/stages.ts:79
+#: web/lib/stages.ts:80
 msgid "Music service failed; trying the next service"
 msgstr "Hudební služba selhala, zkouší se další"
 
@@ -2028,11 +2032,11 @@ msgstr "Hlasitost hudby:"
 msgid "MusicGen"
 msgstr "MusicGen"
 
-#: web/lib/stages.ts:60
+#: web/lib/stages.ts:61
 msgid "Muting original audio..."
 msgstr "Ztlumení původního zvuku…"
 
-#: web/lib/stages.ts:57
+#: web/lib/stages.ts:58
 msgid "Muxing final output..."
 msgstr "Spojování obrazu a zvuku do výsledného souboru…"
 
@@ -2743,7 +2747,7 @@ msgstr "Příprava knihovny po filmu (hodiny)"
 msgid "Prepared source cache size (GB)"
 msgstr "Velikost mezipaměti připravených zdrojů (GB)"
 
-#: web/lib/stages.ts:43
+#: web/lib/stages.ts:44
 #, python-brace-format
 msgid "Prepared {done}/{total} sources"
 msgstr "Připravené zdroje: {done}/{total}"
@@ -2752,7 +2756,7 @@ msgstr "Připravené zdroje: {done}/{total}"
 msgid "Prepared-source cache"
 msgstr "Mezipaměť připravených zdrojů"
 
-#: web/lib/stages.ts:39
+#: web/lib/stages.ts:40
 msgid "Preparing clips..."
 msgstr "Příprava klipů…"
 
@@ -2760,15 +2764,15 @@ msgstr "Příprava klipů…"
 msgid "Preparing editorial evidence"
 msgstr "Příprava podkladů pro výběr záběrů"
 
-#: web/lib/stages.ts:110
+#: web/lib/stages.ts:111
 msgid "Preparing the pictures"
 msgstr "Příprava snímků"
 
-#: web/lib/stages.ts:31
+#: web/lib/stages.ts:32
 msgid "Preparing the pool"
 msgstr "Příprava dostupných záběrů"
 
-#: web/lib/stages.ts:32
+#: web/lib/stages.ts:33
 msgid "Preparing the render"
 msgstr "Příprava vykreslování"
 
@@ -2836,40 +2840,40 @@ msgstr "Počet souběžných požadavků na model"
 msgid "Reading dates, places and people"
 msgstr "Načítání dat, míst a osob"
 
-#: web/lib/stages.ts:10 web/lib/stages.ts:11
+#: web/lib/stages.ts:11 web/lib/stages.ts:12
 msgid "Reading event evidence"
 msgstr "Načítání podkladů o událostech"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Reading picture facts"
 msgstr "Načítání údajů o snímcích"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Reading the cut for music"
 msgstr "Posuzování střihu pro výběr hudby"
 
-#: web/lib/stages.ts:37
+#: web/lib/stages.ts:38
 msgid "Reading the library"
 msgstr "Čtení knihovny"
 
-#: web/lib/stages.ts:19
+#: web/lib/stages.ts:20
 #, python-brace-format
 msgid "Reading the period account: {month}"
 msgstr "Čtení přehledu období: {month}"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Reading what each Live Photo clip shows"
 msgstr "Rozpoznávání obsahu klipů Live Photo"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Reading what each picture shows"
 msgstr "Rozpoznávání obsahu snímků"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Reading what each video shows"
 msgstr "Rozpoznávání obsahu videí"
 
-#: web/lib/stages.ts:36
+#: web/lib/stages.ts:37
 msgid "Reading your sentence"
 msgstr "Zpracování vaší věty"
 
@@ -2966,7 +2970,7 @@ msgstr "Rozlišení"
 msgid "Reused"
 msgstr "Znovu použito"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Reusing saved picture checks"
 msgstr "Použití uložených výsledků kontrol snímků"
 
@@ -3025,7 +3029,7 @@ msgstr "Probíhá"
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "Na serveru probíhá fáze {phase}. Bude pokračovat i po opuštění stránky."
 
-#: web/lib/stages.ts:17
+#: web/lib/stages.ts:18
 msgid "Running the family-viewing check"
 msgstr "Kontrola vhodnosti pro rodinné publikum"
 
@@ -3047,11 +3051,11 @@ msgstr "Stejná aktivita jako v jiném souboru, nepoužívá se"
 msgid "Same person as {name}?"
 msgstr "Jde o stejnou osobu jako {name}?"
 
-#: web/lib/stages.ts:103
+#: web/lib/stages.ts:104
 msgid "Sampling Live Photo frames"
 msgstr "Výběr ukázkových snímků z Live Photos"
 
-#: web/lib/stages.ts:96
+#: web/lib/stages.ts:97
 msgid "Sampling video frames"
 msgstr "Výběr ukázkových snímků z videa"
 
@@ -3182,7 +3186,7 @@ msgstr "Vybrat snímky"
 msgid "Send image detail"
 msgstr "Odesílat úroveň detailu obrázku"
 
-#: web/lib/stages.ts:80
+#: web/lib/stages.ts:81
 msgid "Separating stems"
 msgstr "Oddělování zvukových stop"
 
@@ -3380,7 +3384,7 @@ msgstr "Zastaveno."
 msgid "Stories"
 msgstr "Příběhy"
 
-#: web/lib/stages.ts:55
+#: web/lib/stages.ts:56
 msgid "Streaming video assembly..."
 msgstr "Průběžné sestavování videa…"
 
@@ -3774,7 +3778,7 @@ msgstr "Časový limit (sekundy)"
 msgid "Title (decided as generate decides when empty)"
 msgstr "Název (prázdné pole ponechá volbu na příkazu generate)"
 
-#: web/lib/stages.ts:46
+#: web/lib/stages.ts:47
 msgid "Title screen ready"
 msgstr "Titulní obrazovka je připravena"
 
@@ -3929,7 +3933,7 @@ msgstr "Nahráno do alba {album} v Immich."
 msgid "Uploaded to Immich."
 msgstr "Nahráno do Immich."
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Uploading to Immich..."
 msgstr "Nahrávání do Immich…"
 
@@ -3971,7 +3975,7 @@ msgstr "Uživatelské jméno"
 msgid "Valentine's Day"
 msgstr "Valentýn"
 
-#: web/lib/stages.ts:20
+#: web/lib/stages.ts:21
 msgid "Validating selected source timing"
 msgstr "Ověřování časů vybraných záběrů"
 
@@ -4023,16 +4027,16 @@ msgstr "Zobrazit v Immich"
 msgid "Vintage charm"
 msgstr "Retro styl"
 
-#: web/lib/stages.ts:25
+#: web/lib/stages.ts:26
 #, python-brace-format
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "Čekání na model po ztrátě spojení. Pokus {attempt} z {retries}"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 msgid "Waiting for the render worker"
 msgstr "Čekání na vykreslovací proces"
 
-#: web/lib/stages.ts:24
+#: web/lib/stages.ts:25
 #, python-brace-format
 msgid "Waiting on the {provider} batch: {count} prompts, submitted {time}"
 msgstr "Čekání na dávku u poskytovatele {provider}. Počet zadání: {count}. Odesláno: {time}"
@@ -4172,7 +4176,7 @@ msgstr "Token pracovního procesu"
 msgid "Year"
 msgstr "Rok"
 
-#: web/lib/stages.ts:47
+#: web/lib/stages.ts:48
 #, python-brace-format
 msgid "Year divider {index} of {count}"
 msgstr "Předěl roku {index} z {count}"
@@ -4778,7 +4782,7 @@ msgstr "Počet snímků: {count}, zatím bez filmu"
 msgid "{count} close people"
 msgstr "blízké osoby: {count}"
 
-#: web/lib/stages.ts:28
+#: web/lib/stages.ts:29
 #, python-brace-format
 msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
@@ -4790,7 +4794,7 @@ msgstr "V tomto období čekají snímky na přípravu. Počet: {count}. Odhad d
 msgid "{count} pictures in {month}, no film yet"
 msgstr "{month}, počet snímků: {count}, zatím bez filmu"
 
-#: web/lib/stages.ts:29
+#: web/lib/stages.ts:30
 #, python-brace-format
 msgid "{count} pictures prepared"
 msgstr "Počet připravených snímků: {count}"
@@ -4963,7 +4967,7 @@ msgstr "{season}: období právě skončilo, počet snímků: {count}, dní: {da
 msgid "{seconds} on screen"
 msgstr "Doba na obrazovce: {seconds}"
 
-#: web/lib/stages.ts:119
+#: web/lib/stages.ts:120
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage} (snímek {frame}/{frames})"

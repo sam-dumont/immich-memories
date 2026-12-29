@@ -90,6 +90,12 @@ class PlaceNames:
         where possible, rather than showing nothing at all (#1954 follow-up).
         """
         positioned = list(points)
+        if self._geocoder is not None:
+            self._geocoder.look_up(
+                (lat, lon)
+                for lat, lon, _ in positioned
+                if lat is not None and lon is not None and valid_coordinates(lat, lon)
+            )
         known: list[str | None] = (
             [None] * len(positioned) if known_names is None else list(known_names)
         )

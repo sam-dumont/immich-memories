@@ -73,8 +73,8 @@ from immich_memories.processing.group_scene import (
     full_screen,
 )
 from immich_memories.processing.group_wall import wall
-from immich_memories.processing.hdr_utilities import WHITE_10BIT
 from immich_memories.processing.join_policy import parse_taken_at
+from immich_memories.processing.picture_mix import OrdinaryRgb
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -112,8 +112,6 @@ _SPARE = 2.2
 _SPARE_WHOLE = 1.1
 # A still is decoded at one and a half times the screen: this much of that is a little over it.
 _LESS_WHOLE = 0.75
-# White on the scale of 10-bit luma: 64 is black, and 876 steps up is the most there is.
-_BLACK, _STEPS = 64, 876
 
 
 @dataclass(frozen=True, slots=True)
@@ -282,14 +280,19 @@ def _painter(
     spare: float,
     first_too: bool,
 ) -> GroupPainter:
-    """What draws the scene: the pictures at the size it needs them, and what lies behind."""
+    """What draws the scene: the pictures at the size it needs them, and what lies behind. An HDR
+    film's are drawn in ordinary video's values, or everything that fades gets too dark."""
+    space = None if transfer is HdrTransfer.NONE else OrdinaryRgb(transfer.value)
+
+    def ordinary(pixels: np.ndarray) -> np.ndarray:
+        return pixels if space is None else space.there(pixels)
 
     def ground(row: Ground) -> np.ndarray:
         loaded = pictures[row.index]
         photo = full_screen(row.index, loaded.asset_id, loaded.to_place, canvas)
         pixels = loaded.still.pixels
         part = _part(pixels, photo) if row.shown and not photo.fills else pixels
-        return blurred_canvas(part, canvas, transfer.value)
+        return blurred_canvas(ordinary(part), canvas)
 
     photo = full_screen(0, pictures[0].asset_id, pictures[0].to_place, canvas)
     grounds = [ground(row) for row in scene.grounds]
@@ -299,24 +302,16 @@ def _painter(
         [
             # Its own photo has a move of its own where it has the screen to itself, and is seen from
             # nearer than the others.
-            _shrunk(first, scene.places[0], spare) if first_too else first.still.pixels,
+            ordinary(_shrunk(first, scene.places[0], spare) if first_too else first.still.pixels),
             *(
-                _shrunk(row, place, spare)
+                ordinary(_shrunk(row, place, spare))
                 for row, place in zip(pictures[1:], scene.places[1:], strict=True)
             ),
         ],
         grounds,
         None if photo.fills else ground(Ground(shown=True)),
-        white=white_in(transfer),
-        transfer=transfer.value,
+        film=None if space is None else space.back,
     )
-
-
-def white_in(transfer: HdrTransfer) -> float:
-    """How far up its scale a film with these colours has the white of a photo."""
-    if transfer is HdrTransfer.NONE:
-        return 1.0
-    return (WHITE_10BIT[transfer.value] - _BLACK) / _STEPS
 
 
 class GroupPictures:

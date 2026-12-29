@@ -2,23 +2,20 @@
 
 from __future__ import annotations
 
-import logging
 from functools import partial
 from typing import TYPE_CHECKING
 
 from immich_memories.generate_shot_layout import film_look, voting_shots
 from immich_memories.processing.output_canvas import (
     OutputCanvas,
+    capped_for,
     hardware_hevc_available,
-    oriented,
     resolve_output_canvas,
 )
 from immich_memories.processing.screen_fill import FilmLook
 
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
-
-logger = logging.getLogger(__name__)
 
 
 def resolve_generation_canvas(params: GenerationParams) -> OutputCanvas:
@@ -37,10 +34,5 @@ def resolve_generation_canvas(params: GenerationParams) -> OutputCanvas:
             shots=shots,
             look=look,
         )
-    canvas = params.output_canvas
-    if params.config.tier == "basic" and (
-        max(canvas.width, canvas.height) > 1920 or min(canvas.width, canvas.height) > 1080
-    ):
-        logger.info("Basic tier renders at most 1080p; capping the shared output canvas")
-        params.output_canvas = oriented(1920, 1080, canvas.orientation)
+    params.output_canvas = capped_for(params.config.tier, params.output_canvas)
     return params.output_canvas

@@ -38,13 +38,13 @@ from immich_memories.analysis.structure.group_material import (
 )
 from immich_memories.processing.group_grids import CAROUSEL, CLOUD, MOSAIC, WALL
 
-__all__ = ["arranged", "in_place", "themed_passages"]
+__all__ = ["PASSAGE_KINDS", "arranged", "in_place", "themed_passages"]
 
 logger = logging.getLogger(__name__)
 
 # These show pictures by date and end with the film's photo, or show them all at once: older ones
 # around it are no step back in time.
-_KINDS = (WALL, MOSAIC, CLOUD, CAROUSEL)
+PASSAGE_KINDS = (WALL, MOSAIC, CLOUD, CAROUSEL)
 
 
 def in_place(order: Sequence[str], passage: Passage) -> list[str] | None:
@@ -127,14 +127,14 @@ def _cards(shots: Sequence[CutShot], members: Sequence[str]) -> dict[str, str]:
 
 
 def themed_passages(
-    cut: SettledCut, orientation: str | None
+    cut: SettledCut, orientation: str | None, kinds: Sequence[str] = PASSAGE_KINDS
 ) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
-    """The passages this film has time for, each with its group. Its seed says which theme comes
-    first: the stronger one is, the more often."""
+    """The passages this film has time for, each with its group of one of these kinds. Its
+    seed says which theme comes first: the stronger one is, the more often."""
     frame = shape_of_film(orientation)
     if frame is None:
         return (), ()
-    kinds = list(_KINDS)
+    kinds = list(kinds)
     dice = random.Random(f"{cut.seed}|passages")
     dice.shuffle(kinds)
     themes = sorted(
@@ -301,7 +301,7 @@ def _group(
     shown = _of_shape(extras, layout.wants)
     added = count - (main is not None)
     closes = main or max(shown[:added], key=lambda extra: extra.taken)
-    # None of `_KINDS` lays its pictures over the photo, so it needn't be empty.
+    # None of `PASSAGE_KINDS` lays its pictures over the photo, so it needn't be empty.
     if not layout.takes(closes.shape, (), empty=False):
         return None
     photo = (

@@ -18,7 +18,6 @@ from typing import Any
 import cv2
 import numpy as np
 
-from immich_memories.processing.film_light import share_kept
 from immich_memories.processing.join_canvas import Canvas, covering, store
 from immich_memories.processing.join_drawings import JoinDrawing
 from immich_memories.processing.join_motion import between
@@ -230,9 +229,7 @@ class CarryOn(JoinDrawing):
             if number == 0:
                 # A little shade runs ahead of the change, where the new ground lies on the old.
                 black = self.canvas.black(before)[0]
-                value, room = old - black, 876 * (64 if self.canvas.semi_planar else 1)
-                kept = covering(shade, a)
-                old = black + value * share_kept(value / room, kept, self.canvas.transfer)
+                old = black + (old - black) * covering(shade, a)
             store(old + (new.astype(np.float32) - old) * share, target)
 
 

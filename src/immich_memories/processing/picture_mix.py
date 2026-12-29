@@ -4,6 +4,7 @@ Ordinary video mixes by its values, and half of each looks halfway. PQ's and HLG
 light in another way: the same sum gets too dark, and strong colours turn. So the pictures go to
 ordinary video's values first, are mixed there, and come back. There 1 is white, and what is
 lighter stays lighter. A drawn join gets its two shots like that, and is drawn as in any other film.
+So are the film's last picture and a group of pictures.
 """
 
 from __future__ import annotations
@@ -22,7 +23,15 @@ from immich_memories.processing.frame_planes import frame_planes
 if TYPE_CHECKING:
     from immich_memories.processing.join_canvas import Canvas
 
-__all__ = ["Ordinary", "mix", "ordinary_values"]
+__all__ = [
+    "RGB_WHITE",
+    "Ordinary",
+    "OrdinaryRgb",
+    "as_film_rgb",
+    "as_ordinary_rgb",
+    "mix",
+    "ordinary_values",
+]
 
 # Two pictures and where to draw; gives what it drew on, or one of the pictures.
 _Draw = Callable[[np.ndarray, np.ndarray, np.ndarray], np.ndarray]
@@ -38,6 +47,8 @@ _LUMA_2020, _LUMA_709 = (0.2627, 0.0593), (0.2126, 0.0722)
 _FINE, _TOP = 4096, 6 * 876
 # Rows of colour in one strip, and how many strips are worked on at a time.
 _STRIP, _MOST_STRIPS = 128, 8
+# White in a picture of whole signed numbers: the lightest colour a film can hold still fits.
+RGB_WHITE = 5000
 
 
 def ordinary_values(canvas: Canvas) -> Ordinary | None:
@@ -133,6 +144,64 @@ class Ordinary:
         )
 
 
+class OrdinaryRgb:
+    """Red, green and blue pictures of an HDR film in ordinary video's values and back: signed whole
+    numbers, `RGB_WHITE` being white, without a top."""
+
+    def __init__(self, transfer: str) -> None:
+        assert transfer in _PEAK  # noqa: S101
+        self._transfer = transfer
+
+    def there(self, picture: np.ndarray) -> np.ndarray:
+        out = np.empty(picture.shape, np.int16)
+
+        def strip(rows: slice) -> None:
+            shares = picture[rows].astype(np.float32) / np.iinfo(picture.dtype).max
+            video = as_ordinary_rgb(shares, self._transfer)
+            out[rows] = np.floor(video * RGB_WHITE + 0.5)
+
+        _side_by_side(strip, len(picture))
+        return out
+
+    def back(self, picture: np.ndarray) -> np.ndarray:
+        out = np.empty(picture.shape, np.uint16)
+
+        def strip(rows: slice) -> None:
+            shares = as_film_rgb(picture[rows].astype(np.float32) / RGB_WHITE, self._transfer)
+            out[rows] = shares * 65535 + 0.5
+
+        _side_by_side(strip, len(picture))
+        return out
+
+
+def as_ordinary_rgb(shares: np.ndarray, transfer: str) -> np.ndarray:
+    """Red, green and blue as an HDR film has them, 0 to 1, in ordinary video's values."""
+    steps = np.clip(shares * (_FINE - 1) + 0.5, 0, _FINE - 1).astype(np.uint16)
+    light = _curves(transfer)[0][steps]
+    if transfer == "hlg":
+        light = _bent(light, _HLG - 1)
+    return _signed_power(cv2.transform(light, _NARROW.astype(np.float32)), 1 / _GAMMA)
+
+
+def as_film_rgb(video: np.ndarray, transfer: str) -> np.ndarray:
+    """The way back."""
+    light = np.maximum(cv2.transform(_signed_power(video, _GAMMA), _WIDE.astype(np.float32)), 0)
+    if transfer == "hlg":
+        light = _bent(light, 1 / _HLG - 1)
+    # Even steps for the eye: the table goes by the fourth root of the light.
+    steps = cv2.sqrt(cv2.sqrt(light)) * (_curves(transfer)[2] * (4 * _FINE - 1)) + 0.5
+    return _curves(transfer)[1][np.minimum(steps, 4 * _FINE - 1).astype(np.uint16)]
+
+
+def _side_by_side(strip: Callable[[slice], None], rows: int) -> None:
+    """A picture a few rows at a time, several of them at once."""
+    strips = [slice(start, min(start + _STRIP, rows)) for start in range(0, rows, _STRIP)]
+    workers = min(_MOST_STRIPS, cv2.getNumThreads())
+    # Asked for one by one, so that a strip that fails is heard of.
+    for _done in map(strip, strips) if workers < 2 else _pool(workers).map(strip, strips):
+        pass
+
+
 def _in_strips(
     planes: list[np.ndarray],
     out: list[np.ndarray],
@@ -143,23 +212,15 @@ def _in_strips(
     the way stays small and near, and strips run side by side."""
     rows = out[1].shape[0]
 
-    def strip(start: int) -> None:
-        end = min(start + _STRIP, rows)
+    def strip(part: slice) -> None:
+        start, end = part.start, part.stop
         # A row more on both sides: how much a colour adds is spread between rows.
         first = max(0, start - 1)
         inside = slice(start - first, end - first)
         turned = _turned(_samples(_rows(planes, slice(first, end + 1))), turn, grey)
         _store(_rows(turned, inside), _rows(out, slice(start, end)))
 
-    workers = min(_MOST_STRIPS, cv2.getNumThreads())
-    starts = range(0, rows, _STRIP)
-    if workers < 2:
-        for start in starts:
-            strip(start)
-        return
-    # Asked for one by one, so that a strip that fails is heard of.
-    for _done in _pool(workers).map(strip, starts):
-        pass
+    _side_by_side(strip, rows)
 
 
 @lru_cache(maxsize=1)
@@ -221,24 +282,14 @@ def _looked_up(table: np.ndarray, codes: np.ndarray) -> np.ndarray:
 def _to_ordinary(codes: np.ndarray, transfer: str) -> np.ndarray:
     """Y, Cb and Cr of the film, each pixel with its colour, in ordinary video's."""
     there, back = _matrices(_LUMA_2020)[0], _matrices(_LUMA_709)[1]
-    rgb = cv2.transform(codes.astype(np.float32), _scaled(there, _FINE - 1))
-    light = _curves(transfer)[0][np.clip(rgb + 0.5, 0, _FINE - 1).astype(np.uint16)]
-    if transfer == "hlg":
-        light = _bent(light, _HLG - 1)
-    light = cv2.transform(light, _NARROW.astype(np.float32))
-    return cv2.transform(_signed_power(light, 1 / _GAMMA), back)
+    rgb = cv2.transform(codes.astype(np.float32), there)
+    return cv2.transform(as_ordinary_rgb(rgb, transfer), back)
 
 
 def _to_film(codes: np.ndarray, transfer: str) -> np.ndarray:
     there, back = _matrices(_LUMA_709)[0], _matrices(_LUMA_2020)[1]
     video = cv2.transform(codes.astype(np.float32), there)
-    light = np.maximum(cv2.transform(_signed_power(video, _GAMMA), _WIDE.astype(np.float32)), 0)
-    if transfer == "hlg":
-        light = _bent(light, 1 / _HLG - 1)
-    # Even steps for the eye: the table goes by the fourth root of the light.
-    steps = cv2.sqrt(cv2.sqrt(light)) * (_curves(transfer)[2] * (4 * _FINE - 1)) + 0.5
-    rgb = _curves(transfer)[1][np.minimum(steps, 4 * _FINE - 1).astype(np.uint16)]
-    return cv2.transform(rgb, back)
+    return cv2.transform(as_film_rgb(video, transfer), back)
 
 
 def _signed_power(values: np.ndarray, power: float) -> np.ndarray:
@@ -252,10 +303,6 @@ def _bent(light: np.ndarray, power: float) -> np.ndarray:
     whole = cv2.transform(light, np.array([[red, 1 - red - blue, blue]], np.float32))
     bend = cv2.pow(np.maximum(whole, _NONE), power)
     return light * bend.reshape(*light.shape[:2], 1)
-
-
-def _scaled(matrix: np.ndarray, by: float) -> np.ndarray:
-    return (matrix * by).astype(np.float32)
 
 
 @lru_cache(maxsize=2)

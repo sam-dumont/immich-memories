@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 18:23+0100\n"
+"POT-Creation-Date: 2026-12-29 00:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -421,7 +421,7 @@ msgstr "ぼかした背景"
 msgid "Browse the whole pool"
 msgstr "候補の素材をすべて見る"
 
-#: web/lib/stages.ts:12
+#: web/lib/stages.ts:13
 msgid "Building editorial cards"
 msgstr "編集カードを作成中"
 
@@ -511,56 +511,56 @@ msgstr "毎日アップデートを確認"
 msgid "Check playback"
 msgstr "再生を確認"
 
-#: web/lib/stages.ts:104 web/lib/stages.ts:109
+#: web/lib/stages.ts:105 web/lib/stages.ts:110
 msgid "Checking Live Photo clips"
 msgstr "Live Photoクリップを確認中"
 
-#: web/lib/stages.ts:107
+#: web/lib/stages.ts:108
 msgid "Checking Live Photo clips for a covered lens"
 msgstr "Live Photoクリップのレンズ遮蔽を確認中"
 
-#: web/lib/stages.ts:102
+#: web/lib/stages.ts:103
 msgid "Checking Live Photo frames for the family audience"
 msgstr "Live Photoのフレームが家族向けか確認中"
 
-#: web/lib/stages.ts:93
+#: web/lib/stages.ts:94
 msgid "Checking for a covered lens"
 msgstr "レンズ遮蔽を確認中"
 
-#: web/lib/stages.ts:77
+#: web/lib/stages.ts:78
 msgid "Checking music service"
 msgstr "音楽サービスを確認中"
 
-#: web/lib/stages.ts:89
+#: web/lib/stages.ts:90
 msgid "Checking pictures for the family audience"
 msgstr "家族向けかどうかを確認しています"
 
-#: web/lib/stages.ts:74
+#: web/lib/stages.ts:75
 msgid "Checking the downloaded film"
 msgstr "ダウンロードしたムービーを確認中"
 
-#: web/lib/stages.ts:58
+#: web/lib/stages.ts:59
 msgid "Checking the finished film"
 msgstr "完成したムービーを確認中"
 
-#: web/lib/stages.ts:59
+#: web/lib/stages.ts:60
 #, python-brace-format
 msgid "Checking the finished film: {done} of {total} decoded"
 msgstr "完成したムービーを確認中：{total} のうち {done} をデコード済み"
 
-#: web/lib/stages.ts:69
+#: web/lib/stages.ts:70
 msgid "Checking the render worker"
 msgstr "レンダリングサーバーを確認中"
 
-#: web/lib/stages.ts:97 web/lib/stages.ts:108
+#: web/lib/stages.ts:98 web/lib/stages.ts:109
 msgid "Checking video clips"
 msgstr "動画クリップを確認中"
 
-#: web/lib/stages.ts:100
+#: web/lib/stages.ts:101
 msgid "Checking video clips for a covered lens"
 msgstr "動画クリップのレンズ遮蔽を確認中"
 
-#: web/lib/stages.ts:95
+#: web/lib/stages.ts:96
 msgid "Checking video frames for the family audience"
 msgstr "動画フレームが家族向けか確認中"
 
@@ -619,7 +619,7 @@ msgstr "クライアントシークレット"
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "クリップボードを使用できません。下のレポートを選択してコピーしてください。"
 
-#: web/lib/stages.ts:40
+#: web/lib/stages.ts:41
 msgid "Clips prepared"
 msgstr "クリップの準備完了"
 
@@ -635,7 +635,7 @@ msgstr "コーデックポリシー"
 msgid "Command"
 msgstr "コマンド"
 
-#: web/lib/stages.ts:68
+#: web/lib/stages.ts:69
 msgid "Complete!"
 msgstr "完了しました！"
 
@@ -822,11 +822,11 @@ msgstr "自分の言葉でムービーを説明"
 msgid "Describe the film you want"
 msgstr "作りたいムービーを説明してください"
 
-#: web/lib/stages.ts:91
+#: web/lib/stages.ts:92
 msgid "Describing the pictures"
 msgstr "素材の説明を作成しています"
 
-#: web/lib/stages.ts:84
+#: web/lib/stages.ts:85
 msgid "Descriptions not requested"
 msgstr "説明は要求されていません"
 
@@ -931,34 +931,34 @@ msgstr "レポートをダウンロード"
 msgid "Download workers"
 msgstr "ダウンロードワーカー数"
 
-#: web/lib/stages.ts:33
+#: web/lib/stages.ts:34
 msgid "Downloading pinned models"
 msgstr "固定されたモデルをダウンロード中"
 
-#: web/lib/stages.ts:35
+#: web/lib/stages.ts:36
 msgid "Downloading the detector snapshots"
 msgstr "検出器のスナップショットをダウンロード中"
 
-#: web/lib/stages.ts:71
+#: web/lib/stages.ts:72
 msgid "Downloading the finished film"
 msgstr "完成したムービーをダウンロード中"
 
-#: web/lib/stages.ts:73
+#: web/lib/stages.ts:74
 #, python-brace-format
 msgid "Downloading the finished film: {done} bytes received"
 msgstr "完成したムービーをダウンロード中：{done} バイト受信"
 
-#: web/lib/stages.ts:72
+#: web/lib/stages.ts:73
 #, python-brace-format
 msgid "Downloading the finished film: {done}/{total} bytes"
 msgstr "完成したムービーをダウンロード中：{done}/{total} バイト"
 
-#: web/lib/stages.ts:34
+#: web/lib/stages.ts:35
 #, python-brace-format
 msgid "Downloading {name}"
 msgstr "{name} をダウンロード中"
 
-#: web/lib/stages.ts:41
+#: web/lib/stages.ts:42
 #, python-brace-format
 msgid "Downloading: {name}"
 msgstr "ダウンロード中：{name}"
@@ -1001,21 +1001,21 @@ msgstr "メタデータのみを使って編集しました。素材の内容は
 msgid "Edited without descriptions — picture content was classified, not read."
 msgstr "説明文なしで編集しました。素材の内容は分類しましたが、詳しい分析はしていません。"
 
-#: web/lib/stages.ts:13
+#: web/lib/stages.ts:14
 msgid "Editing the memory"
 msgstr "思い出を編集中"
 
-#: web/lib/stages.ts:15
+#: web/lib/stages.ts:16
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures after the duplicate review"
 msgstr "思い出を編集中：重複チェック後の素材 {pictures} 件"
 
-#: web/lib/stages.ts:14
+#: web/lib/stages.ts:15
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the family-viewing check"
 msgstr "思い出を編集中：家族向けチェックに進む素材 {pictures} 件"
 
-#: web/lib/stages.ts:16
+#: web/lib/stages.ts:17
 #, python-brace-format
 msgid "Editing the memory: {pictures} pictures going into the picture review"
 msgstr "思い出を編集中：素材レビューに進む素材 {pictures} 件"
@@ -1028,15 +1028,15 @@ msgstr "編集"
 msgid "Editorial runs size (GB)"
 msgstr "編集実行データのサイズ（GB）"
 
-#: web/lib/stages.ts:22
+#: web/lib/stages.ts:23
 msgid "Editorial selection cancelled"
 msgstr "編集の選定を取り消しました"
 
-#: web/lib/stages.ts:21
+#: web/lib/stages.ts:22
 msgid "Editorial selection complete"
 msgstr "編集の選定が完了しました"
 
-#: web/lib/stages.ts:23
+#: web/lib/stages.ts:24
 msgid "Editorial selection failed"
 msgstr "編集の選定に失敗しました"
 
@@ -1079,22 +1079,22 @@ msgstr "エンコーダーURL"
 msgid "Encoder preset"
 msgstr "エンコーダープリセット"
 
-#: web/lib/stages.ts:52
+#: web/lib/stages.ts:53
 #, python-brace-format
 msgid "Encoding ({done} / {total}) — {percent}%"
 msgstr "エンコード中（{done} / {total}）— {percent}%"
 
-#: web/lib/stages.ts:53
+#: web/lib/stages.ts:54
 #, python-brace-format
 msgid "Encoding ({time})"
 msgstr "エンコード中（{time}）"
 
-#: web/lib/stages.ts:54
+#: web/lib/stages.ts:55
 #, python-brace-format
 msgid "Encoding ({time}) @ {speed}x"
 msgstr "エンコード中（{time}）{speed}倍速"
 
-#: web/lib/stages.ts:51
+#: web/lib/stages.ts:52
 msgid "Encoding video..."
 msgstr "動画をエンコード中…"
 
@@ -1172,7 +1172,7 @@ msgstr "追加の祝日"
 msgid "Extra parameters"
 msgstr "追加パラメーター"
 
-#: web/lib/stages.ts:42
+#: web/lib/stages.ts:43
 #, python-brace-format
 msgid "Extracting segment: {name}"
 msgstr "区間を切り出し中：{name}"
@@ -1218,15 +1218,15 @@ msgstr "家系図"
 msgid "Father's Day"
 msgstr "父の日"
 
-#: web/lib/stages.ts:101
+#: web/lib/stages.ts:102
 msgid "Fetching Live Photo clip previews"
 msgstr "Live Photoクリップのプレビューを取得中"
 
-#: web/lib/stages.ts:85
+#: web/lib/stages.ts:86
 msgid "Fetching picture previews"
 msgstr "素材のプレビューを取得しています"
 
-#: web/lib/stages.ts:94
+#: web/lib/stages.ts:95
 msgid "Fetching video clip previews"
 msgstr "動画クリップのプレビューを取得中"
 
@@ -1305,7 +1305,7 @@ msgstr "名前を検索"
 msgid "Find an album"
 msgstr "アルバムを検索"
 
-#: web/lib/stages.ts:87
+#: web/lib/stages.ts:88
 msgid "Finding faces"
 msgstr "顔を検出しています"
 
@@ -1359,28 +1359,28 @@ msgid ""
 "unchanged, until you delete them."
 msgstr "時計、サイクルコンピューター、スマートフォンの GPX、TCX、FIT ファイルです。削除するまで、変更されずにサーバーに残ります。"
 
-#: web/lib/stages.ts:26
+#: web/lib/stages.ts:27
 #, python-brace-format
 msgid "Gave up on the reader after {retries} dropped connections: check that server"
 msgstr "{retries} 回接続が切れたため読み取りを断念しました：サーバーを確認してください"
 
-#: web/lib/stages.ts:50
+#: web/lib/stages.ts:51
 msgid "Generating ending screen..."
 msgstr "エンディング画面を生成中…"
 
-#: web/lib/stages.ts:78
+#: web/lib/stages.ts:79
 msgid "Generating music"
 msgstr "音楽を生成中"
 
-#: web/lib/stages.ts:61
+#: web/lib/stages.ts:62
 msgid "Generating music..."
 msgstr "音楽を生成中…"
 
-#: web/lib/stages.ts:44
+#: web/lib/stages.ts:45
 msgid "Generating title screen..."
 msgstr "タイトル画面を生成中…"
 
-#: web/lib/stages.ts:45
+#: web/lib/stages.ts:46
 msgid "Generating trip map..."
 msgstr "旅行マップを生成中…"
 
@@ -1500,7 +1500,7 @@ msgstr "Immichサーバーの URL"
 msgid "Immich accounts to read (primary alone when none are picked)"
 msgstr "読み込むImmichアカウント(選択がなければプライマリのみ)"
 
-#: web/lib/stages.ts:67
+#: web/lib/stages.ts:68
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich への送信が完了していません。ローカルのムービーは残しています"
 
@@ -1518,7 +1518,7 @@ msgstr ""
 "この人物にリンクされていた顔は Immich にもうありません。現在その名前を持つ人物は複数いるか、誰もいません。Immich "
 "でこの名前をちょうど1人に付けてください。次にこのページを開いたときに、その人物に追従します。"
 
-#: web/lib/stages.ts:65
+#: web/lib/stages.ts:66
 #, python-brace-format
 msgid "Immich stopped answering: waiting for it, {waited} of at most {limit} minutes"
 msgstr "Immichが応答しません。復帰を待っています：{waited}分経過（最長{limit}分）"
@@ -1742,7 +1742,7 @@ msgstr "ローカルサーバー"
 msgid "Local vision projector"
 msgstr "ローカルのビジョンプロジェクター"
 
-#: web/lib/stages.ts:49
+#: web/lib/stages.ts:50
 #, python-brace-format
 msgid "Location card {index} of {count}"
 msgstr "場所カード {index}/{count}"
@@ -1763,13 +1763,17 @@ msgstr "再検索"
 msgid "Look for new files now"
 msgstr "今すぐ新しいファイルを探す"
 
-#: web/lib/stages.ts:18
+#: web/lib/stages.ts:19
 msgid "Looking for photos of one person through time"
 msgstr "同じ人物の時の流れがわかる写真を検索中"
 
 #: web/routes/suggestions/+page.svelte:99
 msgid "Looking through your library for memories to suggest..."
 msgstr "提案できる思い出をライブラリから探しています..."
+
+#: web/lib/stages.ts:10
+msgid "Looking up place names"
+msgstr "地名を調べています"
 
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
@@ -1843,19 +1847,19 @@ msgstr "最大間隔（日）"
 msgid "Maximum tokens parameter"
 msgstr "最大トークン数パラメーター"
 
-#: web/lib/stages.ts:106
+#: web/lib/stages.ts:107
 msgid "Measuring motion in Live Photo clips"
 msgstr "Live Photoクリップの動きを計測中"
 
-#: web/lib/stages.ts:90
+#: web/lib/stages.ts:91
 msgid "Measuring motion in the videos"
 msgstr "動画内の動きを測定しています"
 
-#: web/lib/stages.ts:99
+#: web/lib/stages.ts:100
 msgid "Measuring motion in video clips"
 msgstr "動画クリップの動きを計測中"
 
-#: web/lib/stages.ts:86
+#: web/lib/stages.ts:87
 msgid "Measuring the pictures"
 msgstr "素材の特徴を分析しています"
 
@@ -1896,11 +1900,11 @@ msgstr "フォルダーを確認する間隔（分）"
 msgid "Missed month"
 msgstr "作っていない月"
 
-#: web/lib/stages.ts:56
+#: web/lib/stages.ts:57
 msgid "Mixing audio..."
 msgstr "音声をミックス中…"
 
-#: web/lib/stages.ts:62
+#: web/lib/stages.ts:63
 msgid "Mixing music..."
 msgstr "音楽をミックス中…"
 
@@ -1912,7 +1916,7 @@ msgstr "モード"
 msgid "Model"
 msgstr "モデル"
 
-#: web/lib/stages.ts:83
+#: web/lib/stages.ts:84
 msgid "Model checks not requested"
 msgstr "モデルによる確認は要求されていません"
 
@@ -1944,7 +1948,7 @@ msgstr "モダンで温かみのある雰囲気"
 msgid "Month"
 msgstr "月"
 
-#: web/lib/stages.ts:48
+#: web/lib/stages.ts:49
 #, python-brace-format
 msgid "Month divider {index} of {count}"
 msgstr "月の区切り {index}/{count}"
@@ -1977,15 +1981,15 @@ msgstr "複数の人物"
 msgid "Music"
 msgstr "音楽"
 
-#: web/lib/stages.ts:64
+#: web/lib/stages.ts:65
 msgid "Music finished with a warning"
 msgstr "音楽は警告付きで完了しました"
 
-#: web/lib/stages.ts:63
+#: web/lib/stages.ts:64
 msgid "Music ready"
 msgstr "音楽の準備完了"
 
-#: web/lib/stages.ts:79
+#: web/lib/stages.ts:80
 msgid "Music service failed; trying the next service"
 msgstr "音楽サービスが失敗しました。次のサービスを試しています"
 
@@ -2001,11 +2005,11 @@ msgstr "音楽の音量："
 msgid "MusicGen"
 msgstr "MusicGen"
 
-#: web/lib/stages.ts:60
+#: web/lib/stages.ts:61
 msgid "Muting original audio..."
 msgstr "元の音声をミュート中…"
 
-#: web/lib/stages.ts:57
+#: web/lib/stages.ts:58
 msgid "Muxing final output..."
 msgstr "最終ファイルを結合中…"
 
@@ -2691,7 +2695,7 @@ msgstr "動画の後にライブラリを準備 (時間)"
 msgid "Prepared source cache size (GB)"
 msgstr "準備済みソースのキャッシュサイズ（GB）"
 
-#: web/lib/stages.ts:43
+#: web/lib/stages.ts:44
 #, python-brace-format
 msgid "Prepared {done}/{total} sources"
 msgstr "{done}/{total} 件のソースを準備済み"
@@ -2700,7 +2704,7 @@ msgstr "{done}/{total} 件のソースを準備済み"
 msgid "Prepared-source cache"
 msgstr "準備済みソースのキャッシュ"
 
-#: web/lib/stages.ts:39
+#: web/lib/stages.ts:40
 msgid "Preparing clips..."
 msgstr "クリップを準備中…"
 
@@ -2708,15 +2712,15 @@ msgstr "クリップを準備中…"
 msgid "Preparing editorial evidence"
 msgstr "編集の材料を準備中"
 
-#: web/lib/stages.ts:110
+#: web/lib/stages.ts:111
 msgid "Preparing the pictures"
 msgstr "素材を準備中"
 
-#: web/lib/stages.ts:31
+#: web/lib/stages.ts:32
 msgid "Preparing the pool"
 msgstr "素材の候補を準備中"
 
-#: web/lib/stages.ts:32
+#: web/lib/stages.ts:33
 msgid "Preparing the render"
 msgstr "レンダリングを準備中"
 
@@ -2784,40 +2788,40 @@ msgstr "リーダーの同時実行数"
 msgid "Reading dates, places and people"
 msgstr "日付・場所・人物を読み取り中"
 
-#: web/lib/stages.ts:10 web/lib/stages.ts:11
+#: web/lib/stages.ts:11 web/lib/stages.ts:12
 msgid "Reading event evidence"
 msgstr "出来事の手がかりを読み取り中"
 
-#: web/lib/stages.ts:92
+#: web/lib/stages.ts:93
 msgid "Reading picture facts"
 msgstr "素材の情報を読み取っています"
 
-#: web/lib/stages.ts:76
+#: web/lib/stages.ts:77
 msgid "Reading the cut for music"
 msgstr "音楽用に編集内容を読み取り中"
 
-#: web/lib/stages.ts:37
+#: web/lib/stages.ts:38
 msgid "Reading the library"
 msgstr "ライブラリを読み取り中"
 
-#: web/lib/stages.ts:19
+#: web/lib/stages.ts:20
 #, python-brace-format
 msgid "Reading the period account: {month}"
 msgstr "期間の記録を読み取り中：{month}"
 
-#: web/lib/stages.ts:105
+#: web/lib/stages.ts:106
 msgid "Reading what each Live Photo clip shows"
 msgstr "各Live Photoクリップの内容を解析中"
 
-#: web/lib/stages.ts:88
+#: web/lib/stages.ts:89
 msgid "Reading what each picture shows"
 msgstr "素材の内容を分析しています"
 
-#: web/lib/stages.ts:98
+#: web/lib/stages.ts:99
 msgid "Reading what each video shows"
 msgstr "各動画の内容を解析中"
 
-#: web/lib/stages.ts:36
+#: web/lib/stages.ts:37
 msgid "Reading your sentence"
 msgstr "入力した文を読み取り中"
 
@@ -2914,7 +2918,7 @@ msgstr "解像度"
 msgid "Reused"
 msgstr "再利用済み"
 
-#: web/lib/stages.ts:82
+#: web/lib/stages.ts:83
 msgid "Reusing saved picture checks"
 msgstr "保存済みの画像確認結果を再利用中"
 
@@ -2973,7 +2977,7 @@ msgstr "実行中"
 msgid "Running on the server: {phase}. It continues if you leave this page."
 msgstr "サーバーで実行中：{phase}。このページを離れても続行します。"
 
-#: web/lib/stages.ts:17
+#: web/lib/stages.ts:18
 msgid "Running the family-viewing check"
 msgstr "家族向けチェックを実行中"
 
@@ -2995,11 +2999,11 @@ msgstr "別のファイルと同じアクティビティのため使用しませ
 msgid "Same person as {name}?"
 msgstr "{name}と同じ人物ですか?"
 
-#: web/lib/stages.ts:103
+#: web/lib/stages.ts:104
 msgid "Sampling Live Photo frames"
 msgstr "Live Photoのフレームを抽出中"
 
-#: web/lib/stages.ts:96
+#: web/lib/stages.ts:97
 msgid "Sampling video frames"
 msgstr "動画フレームを抽出中"
 
@@ -3128,7 +3132,7 @@ msgstr "画像を選択"
 msgid "Send image detail"
 msgstr "画像の詳細度を送信"
 
-#: web/lib/stages.ts:80
+#: web/lib/stages.ts:81
 msgid "Separating stems"
 msgstr "パートを分離中"
 
@@ -3322,7 +3326,7 @@ msgstr "停止しました。"
 msgid "Stories"
 msgstr "ストーリー"
 
-#: web/lib/stages.ts:55
+#: web/lib/stages.ts:56
 msgid "Streaming video assembly..."
 msgstr "動画をストリーミングで組み立て中…"
 
@@ -3712,7 +3716,7 @@ msgstr "タイムアウト（秒）"
 msgid "Title (decided as generate decides when empty)"
 msgstr "タイトル（空欄の場合は `generate` が決定）"
 
-#: web/lib/stages.ts:46
+#: web/lib/stages.ts:47
 msgid "Title screen ready"
 msgstr "タイトル画面の準備完了"
 
@@ -3867,7 +3871,7 @@ msgstr "Immichにアップロードしました（アルバム: {album}）。"
 msgid "Uploaded to Immich."
 msgstr "Immichにアップロードしました。"
 
-#: web/lib/stages.ts:66
+#: web/lib/stages.ts:67
 msgid "Uploading to Immich..."
 msgstr "Immich にアップロード中…"
 
@@ -3907,7 +3911,7 @@ msgstr "ユーザー名"
 msgid "Valentine's Day"
 msgstr "バレンタインデー"
 
-#: web/lib/stages.ts:20
+#: web/lib/stages.ts:21
 msgid "Validating selected source timing"
 msgstr "選んだ素材のタイミングを検証中"
 
@@ -3959,16 +3963,16 @@ msgstr "Immich で見る"
 msgid "Vintage charm"
 msgstr "懐かしいレトロな雰囲気"
 
-#: web/lib/stages.ts:25
+#: web/lib/stages.ts:26
 #, python-brace-format
 msgid "Waiting for the reader: connection dropped, retry {attempt} of {retries}"
 msgstr "読み取りを待機中：接続が切れました。再試行 {attempt}/{retries}"
 
-#: web/lib/stages.ts:70
+#: web/lib/stages.ts:71
 msgid "Waiting for the render worker"
 msgstr "レンダリングサーバーを待機中"
 
-#: web/lib/stages.ts:24
+#: web/lib/stages.ts:25
 #, python-brace-format
 msgid "Waiting on the {provider} batch: {count} prompts, submitted {time}"
 msgstr "{provider} のバッチを待機中：プロンプト {count} 件、{time} に送信"
@@ -4102,7 +4106,7 @@ msgstr "ワーカートークン"
 msgid "Year"
 msgstr "年"
 
-#: web/lib/stages.ts:47
+#: web/lib/stages.ts:48
 #, python-brace-format
 msgid "Year divider {index} of {count}"
 msgstr "年の区切り {index}/{count}"
@@ -4706,7 +4710,7 @@ msgstr "素材 {count} 件、ムービー未作成"
 msgid "{count} close people"
 msgstr "親しい人 {count} 人"
 
-#: web/lib/stages.ts:28
+#: web/lib/stages.ts:29
 #, python-brace-format
 msgid ""
 "{count} pictures in this period aren't prepared yet; preparing them first takes about "
@@ -4718,7 +4722,7 @@ msgstr "この期間の素材 {count} 件がまだ準備されていません。
 msgid "{count} pictures in {month}, no film yet"
 msgstr "{month}の素材 {count} 件、ムービー未作成"
 
-#: web/lib/stages.ts:29
+#: web/lib/stages.ts:30
 #, python-brace-format
 msgid "{count} pictures prepared"
 msgstr "素材 {count} 件の準備完了"
@@ -4877,7 +4881,7 @@ msgstr "{season}が終わったばかり、{days} 日間に素材 {count} 件"
 msgid "{seconds} on screen"
 msgstr "画面に{seconds}"
 
-#: web/lib/stages.ts:119
+#: web/lib/stages.ts:120
 #, python-brace-format
 msgid "{stage} (frame {frame}/{frames})"
 msgstr "{stage}（フレーム {frame}/{frames}）"

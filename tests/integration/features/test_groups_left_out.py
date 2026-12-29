@@ -4,15 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
 import pytest
 
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.film_slice import (
     COLOURS,
-    FilmSlice,
-    colour_share,
     make_film,
     slice_library,
 )
@@ -20,8 +17,8 @@ from tests.integration.features.group_films import (
     _FILM,
     _ONLY,
     _PROCESSOR_ONLY,
+    _assert_photos_play,
     _assert_plays,
-    _frame,
     _groups,
     _length,
     _only,
@@ -47,12 +44,6 @@ def _no_room(*_asked):
 
 generate_dynamic._DRAWERS = dict.fromkeys(generate_dynamic._DRAWERS, _no_room)
 """
-
-
-def _assert_photos_play(made: FilmSlice, photos: set[str]) -> None:
-    looks = [_frame(made, second) for second in np.arange(0, _length(made), 0.5)]
-    for key in photos:
-        assert any(colour_share(look, key) > 0.3 for look in looks), key
 
 
 @pytest.mark.feature("photos.groups")

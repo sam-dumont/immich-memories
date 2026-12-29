@@ -114,6 +114,20 @@ def orientation_of(canvas: tuple[int, int]) -> Orientation:
     return "landscape" if width > height else "portrait"
 
 
+def capped_for(tier: str, canvas: OutputCanvas) -> OutputCanvas:
+    """The canvas this product tier renders: basic stops at 1080p.
+
+    A cut is planned for this one too, or a film drawn in full HD would go without the
+    effects that are too much in 4K.
+    """
+    if tier != "basic" or (
+        max(canvas.width, canvas.height) <= 1920 and min(canvas.width, canvas.height) <= 1080
+    ):
+        return canvas
+    logger.info("Basic tier renders at most 1080p; capping the shared output canvas")
+    return oriented(1920, 1080, canvas.orientation)
+
+
 def _memory_bounded(tier: str, hardware_hevc: Callable[[], bool], *, explicit: bool) -> str:
     """Drop an automatic 4K below the floor; keep an explicit one, but say it may not fit."""
     from immich_memories.processing.memory_budget import (

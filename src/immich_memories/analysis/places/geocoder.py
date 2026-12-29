@@ -9,13 +9,15 @@ leaves the host. With it on, each coordinate is rounded to two decimals (about a
 before it is sent, and the answer is kept per rounded cell and language in the store, so a
 library is asked about once, not once per render. Nominatim's usage policy is one request a
 second with an identifying User-Agent; a self-hosted Nominatim takes the same requests.
-Anything that fails leaves Immich's own name in place: a film is never held up by a geocoder.
+Anything that fails leaves Immich's own name in place: a service that fails, or answers far slower
+than that, is not asked again in the same run.
 """
 
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+import time
+from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
@@ -27,7 +29,9 @@ from immich_memories.config.models.network import GEOCODING_HOST
 from immich_memories.db import Store, now_db
 from immich_memories.db.tables import geocoded_places
 from immich_memories.db.upsert import upsert
+from immich_memories.operations.cut_progress import ANALYSIS_PHASE, StageUpdate, announce_stage
 from immich_memories.place_names import in_film_script, one_script_name
+from immich_memories.progress_text import Stage
 from immich_memories.tracking.report_context import private_place_name
 
 if TYPE_CHECKING:
@@ -44,6 +48,10 @@ _PRECISION = 2
 # lookup carries the containing suburb instead. We still send rounded GPS and keep only
 # administrative names, never the street itself.
 _DISTRICT_ZOOM = 16
+# The service answers one question a second. One that takes three times that for each place, past
+# a slow start, is not going to name the film's places in time.
+_SECONDS_A_PLACE = 3.0
+_SLOW_START_SECONDS = 30.0
 # What is kept of an answer. Anything finer (road, house number, postcode) is dropped.
 _ADMINISTRATIVE = frozenset(
     {
@@ -173,31 +181,73 @@ def nominatim_fetch(language: str, url: str = "") -> Fetch:
     return fetch
 
 
+def _cell_key(latitude: float, longitude: float) -> str:
+    """The key a place is stored under.
+
+    Old zoom/language-policy answers must not mask the corrected query. The "en" cache key from
+    #1947 is deliberately abandoned, not renamed: those cells cached an English fallback answer
+    that #1954 removed, and must be asked again rather than reused, with the film's own
+    accept-language chain (never "en").
+    """
+    return f"z{_DISTRICT_ZOOM}-film:{latitude:.{_PRECISION}f},{longitude:.{_PRECISION}f}"
+
+
 class PlaceGeocoder:
     """Administrative names around a coordinate, by rounded cell and language.
 
     `fetch` is the one outside call. An answer, including "nothing here", is written to the
     store as soon as it arrives; an error is not, and stops this instance asking, so an
-    outage costs one failed call rather than one per place.
+    outage costs one failed call rather than one per place. A service that does answer, but
+    far slower than its one a second, ends the asking the same way.
     """
 
-    def __init__(self, store: Store, language: str, fetch: Fetch) -> None:
+    def __init__(
+        self,
+        store: Store,
+        language: str,
+        fetch: Fetch,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self._store = store
         self._language = language
         self._fetch: Fetch | None = fetch
         # Many pictures share one rounded cell: the store is asked once per cell and run.
         self._answered: dict[str, Address] = {}
+        self._clock = clock
 
-    def address(self, latitude: float, longitude: float) -> Address:
-        """The names around this point, `{}` when nobody can say."""
-        latitude, longitude = cell_of(latitude, longitude)
-        # Old zoom/language-policy answers must not mask the corrected query. The "en"
-        # cache key from #1947 is deliberately abandoned, not renamed: those cells cached
-        # an English fallback answer that #1954 removed, and must be asked again rather
-        # than reused, with the film's own accept-language chain (never "en").
-        cell = f"z{_DISTRICT_ZOOM}-film:{latitude:.{_PRECISION}f},{longitude:.{_PRECISION}f}"
+    def look_up(self, points: Iterable[tuple[float, float]]) -> None:
+        """Ask for every place among `points` the store has no answer for, one after the other.
+
+        The run says which place it is at. However many there are, a service that keeps its
+        pace is waited for, so the same film gets the same names every time.
+        """
+        asking = [
+            cell for cell in dict.fromkeys(cell_of(*p) for p in points) if not self._has(cell)
+        ]
+        started = self._clock()
+        for number, cell in enumerate(asking, 1):
+            if self._fetch is None:
+                return
+            if self._clock() - started > _SLOW_START_SECONDS + _SECONDS_A_PLACE * (number - 1):
+                logger.info(
+                    "The place service answers too slowly: asked for %d of %d places, "
+                    "keeping Immich's names for the rest",
+                    number - 1,
+                    len(asking),
+                )
+                self._fetch = None
+                return
+            announce_stage(
+                StageUpdate(Stage.CUT_PLACES, ANALYSIS_PHASE, done=number, total=len(asking))
+            )
+            self.address(*cell)
+
+    def _has(self, cell: tuple[float, float]) -> bool:
+        return self._stored(_cell_key(*cell)) is not None
+
+    def _stored(self, cell: str) -> Address | None:
         if cell in self._answered:
-            return self._answered[cell].copy()
+            return self._answered[cell]
         with self._store.connect() as connection:
             known = connection.execute(
                 sa.select(geocoded_places.c.address).where(
@@ -205,9 +255,17 @@ class PlaceGeocoder:
                     geocoded_places.c.language == self._language,
                 )
             ).scalar_one_or_none()
-        if known is not None:
-            self._answered[cell] = _in_one_script(dict(known), self._language)
-            return self._answered[cell].copy()
+        if known is None:
+            return None
+        self._answered[cell] = _in_one_script(dict(known), self._language)
+        return self._answered[cell]
+
+    def address(self, latitude: float, longitude: float) -> Address:
+        """The names around this point, `{}` when nobody can say."""
+        latitude, longitude = cell_of(latitude, longitude)
+        cell = _cell_key(latitude, longitude)
+        if (known := self._stored(cell)) is not None:
+            return known.copy()
         if self._fetch is None:
             return {}
         try:

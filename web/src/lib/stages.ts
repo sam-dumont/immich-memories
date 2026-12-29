@@ -7,6 +7,7 @@ const STAGES: Record<string, string> = {
   // The cut.
   'cut.evidence': N_('Preparing editorial evidence'),
   'cut.metadata': N_('Reading dates, places and people'),
+  'cut.places': N_('Looking up place names'),
   'cut.event_evidence': N_('Reading event evidence'),
   'cut.event_packs': N_('Reading event evidence'),
   'cut.cards': N_('Building editorial cards'),

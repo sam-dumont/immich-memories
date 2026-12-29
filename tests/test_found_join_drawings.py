@@ -420,17 +420,13 @@ def test_every_other_join_is_left_as_it_is():
 
 @pytest.mark.parametrize("transfer", ["pq", "hlg"])
 @pytest.mark.parametrize(
-    ("effect", "options", "turned"),
-    [(OPENING, {"outline": BOX}, True), (CROSSING, {"track": POLE}, False)],
+    ("effect", "options"), [(OPENING, {"outline": BOX}), (CROSSING, {"track": POLE})]
 )
-def test_the_opening_gets_an_hdr_films_pictures_in_ordinary_values(
-    effect, options, turned, transfer
-):
-    """What crosses the lens has its own way with light, and would do it twice."""
+def test_a_found_join_gets_an_hdr_films_pictures_in_ordinary_values(effect, options, transfer):
     canvas = Canvas(*SIZE, 30.0, transfer=transfer)
     join = played_join(DrawnJoin(effect, "next", {"places": (FULL, FULL), **options}), canvas)
 
-    assert join is not None and (join.space is not None) == turned
+    assert join is not None and join.space is not None
 
 
 @pytest.mark.parametrize("semi_planar", [False, True], ids=["planar", "p010"])
