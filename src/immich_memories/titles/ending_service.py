@@ -15,8 +15,9 @@ from immich_memories.ending_timing import FADE_FROM, SOFT_BY, motion_shape, smoo
 from immich_memories.processing.encoding_plan import EncodingPlan
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
+from immich_memories.processing.software_fallback import falls_back_to_software
 from immich_memories.titles.ffmpeg_pipe import StderrDrain
 
 from .encoding import title_color_filter, title_encoder_args
@@ -69,6 +70,7 @@ class EndingService:
     def __init__(self, style: TitleStyle) -> None:
         self.style = style
 
+    @falls_back_to_software
     def create_from_clip(
         self,
         clip_path: Path,
@@ -130,8 +132,9 @@ class EndingService:
         )
         result = run_ffmpeg(with_cpu_threads(cmd))
         if result.returncode != 0:
-            raise RuntimeError(f"The ending could not be encoded: {result.stderr[-2000:]}")
+            raise EncodeFailed(f"The ending could not be encoded: {result.stderr[-2000:]}")
 
+    @falls_back_to_software
     def create_ending_video(
         self,
         output_path: Path,
@@ -233,18 +236,16 @@ class EndingService:
                 process.stdin.write(frame.tobytes())
                 del frame  # Immediate cleanup
 
-            if process.stdin is not None and not process.stdin.closed:
-                process.stdin.close()
-
         # WHY: Python 3.12's communicate() calls stdin.flush() even after
         # stdin.close(), crashing with ValueError. Verified: FFmpeg succeeds
         # (returncode=0, output exists) but communicate() aborts the pipeline.
         # The background stderr drain plus wait() avoids that code path.
-        if process.stdin and not process.stdin.closed:
-            process.stdin.close()
+        with contextlib.suppress(BrokenPipeError):
+            if process.stdin and not process.stdin.closed:
+                process.stdin.close()
 
         process.wait()
         stderr_tail = stderr_drain.stop()
 
         if process.returncode != 0:
-            raise RuntimeError(f"FFmpeg failed: {stderr_tail[-500:]}")
+            raise EncodeFailed(f"The ending could not be encoded: {stderr_tail[-500:]}")

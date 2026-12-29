@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import patch
@@ -134,17 +136,33 @@ def test_a_ui_stopped_while_its_answers_work_ends_without_the_interpreter_teardo
         raise KeyboardInterrupt  # what uvicorn re-raises after a graceful Ctrl-C
 
     # WHY: uvicorn.run is the listening server; this one serves no socket, only the lifespan.
-    # WHY: atexit's handlers are the test run's own; the record shows they run before the exit.
+    # WHY: the threads and atexit's handlers are the test run's own; the record shows both come
+    # before the exit.
     # WHY: os._exit would end the test run itself.
     with (
         patch("uvicorn.run", serve_then_ctrl_c),
+        patch("threading._shutdown", lambda: steps.append("threads")),
         patch("atexit._run_exitfuncs", lambda: steps.append("exit handlers")),
         patch("os._exit", lambda code: steps.append(f"exit {code}")),
     ):
         server.main(port=0)
     answer_working.set()
 
-    assert steps == ["exit handlers", "exit 0"]
+    assert steps == ["threads", "exit handlers", "exit 0"]
+
+
+def test_a_stopped_ui_ends_with_a_thread_pool_still_open():
+    """A pool that is kept for the next film has idle threads, and nobody ends them but the exit."""
+    script = """
+from concurrent.futures import ThreadPoolExecutor
+from immich_memories.web import server
+pool = ThreadPoolExecutor(2)
+pool.submit(int).result()
+server._exit_past_the_answers_still_working()
+"""
+    ended = subprocess.run([sys.executable, "-c", script], timeout=60, check=False)  # noqa: S603
+
+    assert ended.returncode == 0
 
 
 def test_a_ui_that_never_served_returns_to_its_caller(monkeypatch):

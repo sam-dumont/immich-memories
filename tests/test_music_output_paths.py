@@ -855,6 +855,10 @@ def test_optional_music_failure_preserves_base_and_uploads_valid_artifact(
         "run",
         output_tools(_final_probe_payload()),
     )
+    # WHY: the song is no real audio file, and the ffprobe above only knows the film.
+    monkeypatch.setattr(
+        "immich_memories.audio.mixer.get_audio_duration", lambda _song: float("inf")
+    )
     tracker = MagicMock()
     uploaded: list[bytes] = []
 

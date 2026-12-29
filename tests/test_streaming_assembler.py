@@ -1281,7 +1281,7 @@ class TestAudioFilterChain:
         assert all(g.count("amovie=") <= _MERGE_GROUP_SIZE for g in graphs)
         assert all("loudnorm" not in g for g in graphs), "merging must not re-normalise"
 
-        renders = [c for c in commands if "-af" in c]
+        renders = [c for c in commands if Path(c[-1]).name.startswith("segment_")]
         assert len(renders) == n_clips
         assert all(c[c.index("-af") + 1].count("loudnorm") == 1 for c in renders)
 

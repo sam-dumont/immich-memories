@@ -99,7 +99,7 @@ def test_interval_cannot_consist_only_of_the_missing_lead():
 
 
 def test_rejection_carries_the_measured_numbers():
-    probes = Probes(probe(video=2.0, container=2.0))
+    probes = Probes(probe(video=2.0, container=2.0), tail=packet(pts=1180, ticks=20))
     with pytest.raises(ValueError, match=r'"video_end_seconds": 2\.0') as caught:
         renderer._source_timing(probes, Path("short.mov"), LiveSourceEntry("s", "v", 0.0, 0.0, 3.5))
     assert '"declared_end_seconds": 3.5' in str(caught.value)
@@ -119,9 +119,8 @@ def test_container_end_is_accepted_at_either_millisecond_reading(declared_end):
 
 
 @pytest.mark.parametrize("declared_end", [2.965, 2.9675, 2.968])
-def test_container_end_more_than_a_millisecond_off_is_not_a_reading(declared_end):
-    # The shorter 2.965 s cut now needs independent complete-presentation proof.
-    # Clock-only metadata cannot certify it; the later ends still exceed the bound.
+def test_an_end_the_container_does_not_name_needs_every_picture_of_the_source(declared_end):
+    # Clock-only metadata cannot vouch for the last frame here: the source has to decode whole.
     tail = packet(pts=1751, ticks=27)
     probes = Probes(probe(video=1778 / 600, container=2.966667), tail=tail)
     with pytest.raises(ValueError, match="exceeds actual video source"):

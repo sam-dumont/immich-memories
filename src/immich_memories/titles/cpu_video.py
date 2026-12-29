@@ -15,8 +15,9 @@ from PIL import Image
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import run_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
+from immich_memories.processing.software_fallback import falls_back_to_software
 
 from .backgrounds import create_background_for_style
 from .cpu_animation import text_animation
@@ -116,6 +117,7 @@ def _film_transfer_graph(
     return f"{graph}{tags},format={plan.pixel_format}[video]"
 
 
+@falls_back_to_software
 def create_title_video(
     title: str,
     subtitle: str | None,
@@ -215,7 +217,7 @@ def create_title_video(
         )
         result = run_ffmpeg(cmd)
         if result.returncode:
-            raise RuntimeError(f"CPU title encode failed: {result.stderr[-2000:]}")
+            raise EncodeFailed(f"CPU title encode failed: {result.stderr[-2000:]}")
     finished = time.perf_counter()
     logger.info(
         "CPU animated titles: synthesis %.2fs; encode %.2fs; %dx%d, %g fps, %.2fs",

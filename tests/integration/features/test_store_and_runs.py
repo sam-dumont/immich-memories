@@ -136,6 +136,8 @@ def test_the_first_command_after_an_upgrade_migrates_the_store_and_keeps_everyth
     assert people.returncode == 0, people.explain()
     assert "(at head)" in status.stdout, status.explain()
     assert _lost(before, _rows(store)) == []
+    [backup] = (home.root / "backups").glob("*.db")
+    assert _rows(backup) == before
     for name in ("Ana Example", "Luc Sample"):
         assert name in people.stdout
     assert "pair" in groups.stdout, groups.explain()

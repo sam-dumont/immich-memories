@@ -184,6 +184,10 @@ def test_a_run_with_music_decodes_only_the_mixed_film_and_publishes_nothing_befo
 
     # WHY: the FFmpeg audio mix is a write; its output is what the check must read.
     monkeypatch.setattr("immich_memories.audio.mixer.mix_audio_with_ducking", mix)
+    # WHY: the song is no real audio file, and the stand-in ffprobe only knows the film.
+    monkeypatch.setattr(
+        "immich_memories.audio.mixer.get_audio_duration", lambda _song: float("inf")
+    )
 
     result = generate_memory(params, run_tracker=tracker)
 

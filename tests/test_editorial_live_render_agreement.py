@@ -72,7 +72,13 @@ def probes(monkeypatch):
 
     class FakeProbeCache:
         def last_video_frame(self, _path):
-            return {"pts": round(state.source_duration * state.fps) - 1}
+            frames, clock = round(state.source_duration * state.fps), f"1/{int(state.fps)}"
+            return {
+                "pts": frames - 1,
+                "duration_ticks": 1,
+                "time_base": clock,
+                "end_seconds": state.source_duration,
+            }
 
         def render_frame_rate(self, _path):
             return {"basis": "matching-stream-rates", "rate": str(int(state.fps)), "fps": state.fps}

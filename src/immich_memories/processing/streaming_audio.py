@@ -9,6 +9,12 @@ import subprocess
 from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple
 
+from immich_memories.audio.film_sound_encode import (
+    FILM_SOUND_BITRATE,
+    FILM_SOUND_ENCODER,
+    encode_within_peak,
+)
+from immich_memories.audio.mixer import final_mix_safety_filter
 from immich_memories.delivery_timestamp import (
     DROP_DEMUXED_TAGS,
     capture_metadata_args,
@@ -160,18 +166,14 @@ def _edge_fades(
     ]
 
 
-def _build_merge_graph(
-    segments: list[Path],
-    joins: list[SoundJoin],
-    tail: str = "",
-) -> str:
+def _build_merge_graph(segments: list[Path], joins: list[SoundJoin]) -> str:
     """Build the crossfade/concat chain over already-rendered audio segments.
 
     The graph reads the segments itself rather than taking them as `-i` inputs:
     see audio_file_source for why a join must not race its inputs (#3114).
     """
     if not joins:
-        return f"{audio_file_source(segments[0])},{AUDIO_FORMAT}[aout]{tail}"
+        return f"{audio_file_source(segments[0])},{AUDIO_FORMAT}[aout]"
     filter_parts = [
         f"{audio_file_source(segment)},{AUDIO_FORMAT}[a{i}]" for i, segment in enumerate(segments)
     ]
@@ -188,7 +190,7 @@ def _build_merge_graph(
         else:
             filter_parts.append(f"[{current_label}][{next_label}]concat=n=2:v=0:a=1[{out_label}]")
         current_label = out_label
-    return ";".join(filter_parts) + tail
+    return ";".join(filter_parts)
 
 
 def _silence(duration: float, fps: int) -> list[str]:
@@ -316,23 +318,21 @@ def _run_merge(
     segments: list[Path],
     joins: list[SoundJoin],
     output_path: Path,
-    tail: str,
-    map_label: str,
-    encode_args: list[str],
 ) -> None:
-    """Crossfade one bounded group of segments into a single output."""
+    """Crossfade one bounded group of segments into a single WAV."""
     # WHY: the graph grows by ~250 bytes per clip and Linux caps one argv string
     # at 128 KB, so past ~500 clips exec fails with "Argument list too long"
     # before FFmpeg even starts (#780). A script file has no such cap.
     graph_path = output_path.with_suffix(".filter_complex.txt")
-    graph_path.write_text(_build_merge_graph(segments, joins, tail), encoding="utf-8")
+    graph_path.write_text(_build_merge_graph(segments, joins), encoding="utf-8")
     cmd = [
         "ffmpeg",
         "-y",
         *filter_complex_from_file(graph_path),
         "-map",
-        map_label,
-        *encode_args,
+        "[aout]",
+        "-c:a",
+        "pcm_f32le",
         str(output_path),
     ]
     try:
@@ -354,9 +354,6 @@ def _merge_segments(
     output_path: Path,
     work_dir: Path,
     *,
-    tail: str,
-    map_label: str,
-    encode_args: list[str],
     depth: int = 0,
 ) -> None:
     """Crossfade segments together, never more than _MERGE_GROUP_SIZE at once.
@@ -367,7 +364,7 @@ def _merge_segments(
     same total duration, as one flat chain over every segment.
     """
     if len(segments) <= _MERGE_GROUP_SIZE:
-        _run_merge(segments, joins, output_path, tail, map_label, encode_args)
+        _run_merge(segments, joins, output_path)
         return
 
     groups: list[Path] = []
@@ -379,37 +376,18 @@ def _merge_segments(
             groups.append(chunk[0])
         else:
             group_out = work_dir / f"group_{depth}_{start:05d}.wav"
-            _run_merge(
-                chunk,
-                joins[start : end - 1],
-                group_out,
-                "",
-                "[aout]",
-                ["-c:a", "pcm_f32le"],
-            )
+            _run_merge(chunk, joins[start : end - 1], group_out)
             for consumed in chunk:
                 consumed.unlink(missing_ok=True)
             groups.append(group_out)
         if end - 1 < len(joins):
             boundaries.append(joins[end - 1])
 
-    _merge_segments(
-        groups,
-        boundaries,
-        output_path,
-        work_dir,
-        tail=tail,
-        map_label=map_label,
-        encode_args=encode_args,
-        depth=depth + 1,
-    )
+    _merge_segments(groups, boundaries, output_path, work_dir, depth=depth + 1)
 
 
 def _probe_max_audio_bitrate(clips: list, *, probe_cache: ProbeCache | None = None) -> str:
-    """Probe clips for highest audio bitrate. Returns e.g. "256k".
-
-    Falls back to 192k if probing fails (reasonable for iPhone/modern cameras).
-    """
+    """Probe clips for highest audio bitrate, never under what a film's sound needs."""
     max_bitrate = 0
     for clip in clips:
         if probe_cache is not None:
@@ -442,14 +420,7 @@ def _probe_max_audio_bitrate(clips: list, *, probe_cache: ProbeCache | None = No
         except (ValueError, subprocess.TimeoutExpired):
             continue
 
-    if max_bitrate <= 0:
-        return "192k"
-    # Round up to nearest standard AAC bitrate
-    kbps = max_bitrate // 1000
-    for standard in (96, 128, 160, 192, 256, 320):
-        if kbps <= standard:
-            return f"{standard}k"
-    return "320k"
+    return FILM_SOUND_BITRATE if max_bitrate // 1000 <= 256 else "320k"
 
 
 class _Margins(NamedTuple):
@@ -554,6 +525,38 @@ def _margin_source(margins: Path, index: int, privacy_mode: bool, work_dir: Path
     return ["-i", str(muffled)]
 
 
+def _encode_film_sound(
+    source: list[str],
+    output_path: Path,
+    seconds: float,
+    bitrate: str,
+    *,
+    fit: float | None = None,
+) -> None:
+    """Encode the finished sound of a film, which may be published as it is, without music."""
+    # WHY: the sound is fitted to the video here, before the AAC encode, so it comes out at
+    # the exact right length. Re-encoding it in the mux step would add ~200 ms of priming
+    # delay that varies by hardware encoder.
+    fitted = f",apad=whole_dur={fit},atrim=0:{fit}" if fit else ""
+
+    def render(dip: str) -> None:
+        sound = f"{final_mix_safety_filter()}{fitted}{dip}"
+        result = subprocess.run(  # noqa: S603
+            ["ffmpeg", "-y", *source, "-vn", "-af", sound]
+            + [*FILM_SOUND_ENCODER, "-b:a", bitrate, str(output_path)],
+            capture_output=True,
+            text=True,
+            timeout=_MERGE_TIMEOUT_S,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"Audio encoding failed ({ffmpeg_exit_reason(result.returncode)}): "
+                f"{ffmpeg_error_excerpt(result.stderr)}"
+            )
+
+    encode_within_peak(render, output_path, seconds)
+
+
 def extract_and_mix_audio(
     clips: list,
     transitions: list[str],
@@ -609,42 +612,13 @@ def extract_and_mix_audio(
             if sound[0]
             else _silence(clips[0].duration, fps)
         )
-        result = subprocess.run(  # noqa: S603, S607
-            [
-                "ffmpeg",
-                "-y",
-                *audio_input,
-                "-vn",
-                "-c:a",
-                "aac",
-                "-b:a",
-                audio_bitrate,
-                str(output_path),
-            ],
-            capture_output=True,
-            text=True,
-            timeout=120,
-        )
-        _cleanup_temp_files(reversed_paths)
-        if result.returncode != 0:
-            raise RuntimeError(
-                f"Audio extraction failed ({ffmpeg_exit_reason(result.returncode)}): "
-                f"{ffmpeg_error_excerpt(result.stderr)}"
-            )
+        try:
+            _encode_film_sound(audio_input, output_path, clips[0].duration, audio_bitrate)
+        finally:
+            _cleanup_temp_files(reversed_paths)
         return
 
     sources = _clip_sources(clips, fps, reversed_paths, pre_extracted_audio, privacy_mode, sound)
-
-    # WHY: Clamp final audio to video duration INSIDE the filter graph,
-    # so the AAC encode produces the exact right length. This avoids
-    # re-encoding in the mux step (double AAC encode adds ~200ms of
-    # priming delay that varies by hardware encoder).
-    if video_duration:
-        tail = f";[aout]apad=whole_dur={video_duration},atrim=0:{video_duration}[afinal]"
-        map_label = "[afinal]"
-    else:
-        tail = ""
-        map_label = "[aout]"
 
     work_dir = output_path.parent / f".audio_segments_{output_path.stem}"
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -670,14 +644,11 @@ def extract_and_mix_audio(
         segments = _render_segments(
             clips, sources, work_dir, fps, normalize_audio, privacy_mode, fades, windows
         )
-        _merge_segments(
-            segments,
-            joins,
-            output_path,
-            work_dir,
-            tail=tail,
-            map_label=map_label,
-            encode_args=["-c:a", "aac", "-b:a", audio_bitrate],
+        finished = work_dir / "film.wav"
+        _merge_segments(segments, joins, finished, work_dir)
+        length = video_duration or sum(clip.duration for clip in clips)
+        _encode_film_sound(
+            ["-i", str(finished)], output_path, length, audio_bitrate, fit=video_duration
         )
     finally:
         _cleanup_temp_files(reversed_paths)

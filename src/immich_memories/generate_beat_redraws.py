@@ -36,6 +36,15 @@ def slot_canvas(params: GenerationParams, settings: AssemblySettings) -> tuple[i
     return settings.target_resolution or (canvas.width, canvas.height)
 
 
+def with_film_rate(
+    params: GenerationParams, prepared: list[AssemblyClip], probe_cache: ProbeCache
+) -> GenerationParams:
+    """The run with its film's frame rate, from the same prepared videos its stills followed."""
+    from immich_memories.processing.ffmpeg_prober import film_frame_rate, probe_rate
+
+    return replace(params, photo_fps=film_frame_rate(prepared, partial(probe_rate, probe_cache)))
+
+
 def stills_at_film_rate(
     params: GenerationParams,
     assembly_clips: list,

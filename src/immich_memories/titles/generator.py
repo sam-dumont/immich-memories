@@ -30,6 +30,7 @@ from .encoding import (  # noqa: F401
     standalone_title_encoding_plan,
 )
 from .ending_service import EndingService
+from .month_letters import month_letters
 from .rendering_service import RenderingService
 from .styles import TitleStyle, get_random_style, get_style_for_mood
 from .text_builder import (
@@ -343,11 +344,21 @@ class TitleScreenGenerator:
             animation_preset = "bounce_in"
             logger.info(f"Adding birthday celebration to month divider: {month_text}")
 
+        width, height = self.config.output_resolution
+        letters = month_letters(
+            (width, height),
+            self.style.font_family,
+            year,
+            self.config.locale,
+            wanted=0.10,
+            on_gpu=self._rendering.use_gpu,
+        )
         divider_style = TitleStyle(
             name=f"{self.style.name}_divider",
             font_family=self.style.font_family,
             font_weight="medium",
-            title_size_ratio=0.10,
+            title_size_ratio=letters,
+            subtitle_size_ratio=0.75 * 0.10 / letters,
             text_color=self.style.text_color,
             background_type=self.style.background_type,
             background_colors=self.style.background_colors,
@@ -356,7 +367,6 @@ class TitleScreenGenerator:
         )
 
         output_path = self.output_dir / (f"month_divider_{month:02d}{self.config.output_suffix}")
-        width, height = self.config.output_resolution
 
         self._rendering.create_title_video(
             title=month_text,

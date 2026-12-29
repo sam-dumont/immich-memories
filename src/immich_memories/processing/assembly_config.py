@@ -160,6 +160,9 @@ class AssemblySettings:
     # Resolution settings
     auto_resolution: bool = True  # Auto-detect resolution from clips
     target_resolution: tuple[int, int] | None = None  # Override resolution (width, height)
+    # The film's frame rate, decided by the run on its prepared videos. Without one, the clips
+    # that are asked about decide.
+    frame_rate: int | None = None
     # Title screens
     title_screens: TitleScreenSettings | None = None
     # Recorded by the title inserter from the composed sequence: content, titles at

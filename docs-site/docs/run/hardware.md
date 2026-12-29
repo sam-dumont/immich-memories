@@ -149,9 +149,13 @@ Quick Sync and `mesa-vulkan-drivers` for Vulkan.
 On an Intel GPU from Tiger Lake on (Arc included), Quick Sync encodes the film. On older Intel
 chips the app tries VA-API on the same chip, and the log says once why Quick Sync didn't start.
 That fallback is not confirmed on Gemini Lake (J4125-class NAS chips): there both have failed and
-the film was encoded in software, so plan for software encoding on those. With the
-Vulkan driver, title effects and HDR tone mapping run on the Intel or AMD GPU too, after the same
-probes as on NVIDIA.
+the film was encoded in software, so plan for software encoding on those.
+
+If the encoder fails later on a photo, title, card, map or ending, that clip is encoded in software and
+the log says why.
+
+With the Vulkan driver, title effects and HDR tone mapping run on the Intel or AMD GPU too, after
+the same probes as on NVIDIA.
 
 Before it picks an encoder, the app encodes two seconds of a test picture with it. Quick Sync takes
 the memory for its frames when it starts: about 0.1 GB at 1080p and 0.8 GB for 4K HDR. An integrated

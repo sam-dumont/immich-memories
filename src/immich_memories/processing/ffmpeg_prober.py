@@ -152,8 +152,12 @@ class FFmpegProber:
         return probe_rate(self.probe_cache, video_path)
 
     def detect_max_framerate(self, clips: list[AssemblyClip]) -> int:
-        """The film's frame rate, from its videos (`film_frame_rate`)."""
-        return film_frame_rate(clips, self.detect_framerate)
+        """The film's frame rate: the one the run decided, else its videos' (`film_frame_rate`).
+
+        WHY: beats, groups and the ending change the clips' lengths after that, and in a film
+        near the edge a second count gave another rate than its stills and titles have.
+        """
+        return self.settings.frame_rate or film_frame_rate(clips, self.detect_framerate)
 
     def estimate_duration(self, clips: list[AssemblyClip]) -> float:
         """Estimate final duration, accounting for transition overlaps."""

@@ -224,6 +224,8 @@ def _companion_payload(still: Picture) -> dict[str, Any]:
     # Taken at the still's own instant: the shutter sits in the middle of the clip. A video's
     # container holds whole seconds, so a burst take's half second is not in it.
     stamp = _whole_seconds(still.taken_at)
+    # Immich can say a little more than the file holds: less than one of its frames.
+    beyond = 0.02 if still.motion == "moving" else 0.0
     return _asset_payload(still) | {
         "id": still.live_video_id,
         "type": "VIDEO",
@@ -231,7 +233,7 @@ def _companion_payload(still: Picture) -> dict[str, Any]:
         "originalMimeType": "video/quicktime",
         "fileCreatedAt": stamp,
         "localDateTime": _whole_seconds(_local_stamp(still)),
-        "duration": int(LIVE_CLIP_SECONDS * 1000),
+        "duration": round((LIVE_CLIP_SECONDS + beyond) * 1000),
         "width": _VIDEO_SIZE[0],
         "height": _VIDEO_SIZE[1],
         "livePhotoVideoId": None,
