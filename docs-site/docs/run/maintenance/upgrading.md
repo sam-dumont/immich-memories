@@ -215,6 +215,21 @@ already did. If a script or a service manager stops it, expect exit code 1. A st
 leaves the finished film on disk with its upload pending. Before the render, while the pictures are
 being chosen, nothing changes.
 
+### Docker on Intel encodes with Quick Sync
+
+The image now has Intel's Quick Sync runtime, which the 1.1 image lacked. On an Intel GPU from Tiger
+Lake on, with `/dev/dri` passed to the container, the film is encoded with Quick Sync instead of
+VA-API, with nothing to set. The render log and `immich-memories hardware` name the encoder.
+
+Quick Sync takes memory for its frames from the machine: about 0.1 GB at 1080p and 0.8 GB for 4K HDR.
+If your container has a tight memory limit, leave room for it. See
+[Intel Quick Sync](../hardware.md#intel-quick-sync-and-amd-vaapi).
+
+### HEVC on a CPU is a bit slower
+
+Without a hardware encoder, an HEVC film (every HDR film is one) now encodes one frame at a time. x265
+could crash with more. It takes somewhat longer; H.264 films don't change.
+
 ### Privacy mode blurs large videos properly
 
 `--privacy-mode` blurred a video before scaling it to the film, so one larger than the film, such as a
@@ -231,7 +246,7 @@ cut also finds a second photo of the same occasion for a lone portrait one; ever
 have shown stays in. A shared screen stays for one photo's time plus a quarter of each other photo's, so a
 film runs a few seconds longer for each one. The
 **Fit with bars** look (`defaults.scale_mode: fit`) keeps one shot per screen. See
-[Portrait shots](../../make/photos-and-live-photos.md).
+[Portrait shots](../../make/photos-and-live-photos.md#portrait-shots-share-the-screen).
 
 ### Portrait or landscape goes by the time on screen
 

@@ -26,6 +26,7 @@ camera roll:
   into its blur and goes to `title_screens.fade_color` (`white` by default, or `black`) in one move. It plays on
   for its last second meanwhile, so a video keeps moving and its sound runs to its end. Every film
   keeps its ending; a short film squeezes it to 2 s rather than dropping it.
+  [See one](../make/titles-maps-music.md#the-ending).
 
 Under the default `smart` transition, a divider, a location card or a map move is entered and left
 with a dip to the same `fade_color`: the clip before it fades to the colour over the transition
@@ -353,7 +354,7 @@ flowchart TD
     nomusic -- no --> file{"A track you chose?<br/>--music FILE, or an upload"}
     file -- yes --> yours["Your file, as you made it"]
     file -- no --> mood["A mood for the cut"]
-    mood --> gen{"ACE-Step or MusicGen<br/>enabled?"}
+    mood --> gen{"A music generator<br/>enabled?"}
     gen -- yes --> generated["Generated track"]
     gen -- no --> own{"Your music folder<br/>has the mood?"}
     own -- yes --> owntrack["Your track for the mood"]
@@ -448,7 +449,7 @@ The final mix stays under a -2 dBFS true-peak ceiling, so the AAC encode doesn't
 
 ### Generated music {#install-locally-on-a-mac}
 
-Generated music (ACE-Step on a Mac or a GPU box, MusicGen on a server) is an add-on with its own install and
+Generated music (ACE Music V1 Flash on a Mac or an NVIDIA card, or MusicGen on a server) is an add-on with its own install and
 memory needs: [Generated music](../better/music.md).
 
 ### The music commands
