@@ -2,6 +2,8 @@
 title: runs
 ---
 
+import ThemedScreenshot from '@site/src/components/ThemedScreenshot';
+
 # runs
 
 Find previous cuts and films, read their decisions, or render another version. CLI and browser runs share the same history.
@@ -28,8 +30,25 @@ immich-memories runs story RUN_ID
 immich-memories runs why ASSET_ID --run RUN_ID
 ```
 
-`story` shows shots in playback order, with timecode, capture date and why each one plays: who is on it, what it shows or where it was taken, and what set it apart (a star, a video, the only frame with someone in it). A story that
-joins many places is named by its first two and a count of the rest. For a finished film the timecodes are the film's own, cuts moved onto the beat included; before a render, or for a film whose run holds no recorded times, they are what the render is expected to give, and the length reads "about". Pictures that share a screen have the same timecode. `why` shows where one picture was kept or dropped and your current persistent decision about it.
+```text
+Run 20261225_084024_d137: 22 pictures, 1:17 of pictures and video, about 1:06 of film
+
+  July 2025
+   0:03  2025-07-01  photo     3 s  Days at home, 1–6 July: Charlie
+   0:05  2025-07-03  photo  7.57 s  Days at home, 1–6 July: Forest - Vorst
+   0:05  2025-07-03  photo  7.57 s  Days at home, 1–6 July: Forest - Vorst
+   0:12  2025-07-05  photo   3.5 s  Kit's birthday: Pentagon · starred
+   0:15  2025-07-05  photo   3.5 s  Kit's birthday: Kit
+   0:17  2025-07-06  photo   3.5 s  Days at home, 1–6 July: Pat · starred · the only one with Pat
+```
+
+The two shots at 0:05 share a screen. The run page in the browser shows the same list as pictures:
+
+<ThemedScreenshot name="memory-story" alt="A finished cut of July 2025: how many pictures and seconds it holds, the numbered contact sheet with each shot's date, timecode and reason, and the first shot open on the right" />
+
+`story` shows shots in playback order, with timecode, capture date and why each one plays: who is on it, what it shows or where it was taken, and what set it apart (a star, a video, the only frame with someone in it). A story that joins many places is named by its first two and a count of the rest. For a finished film the timecodes are the film's own, cuts moved onto the beat included; before a render, or for a film whose run holds no recorded times, they are what the render is expected to give, and the length reads "about".
+
+`why` shows where one picture was kept or dropped and your current persistent decision about it.
 
 Without an ID, `story` reads the most recent completed run; `why` uses that run unless `--run` selects another. The command reports when a decision log is unavailable.
 

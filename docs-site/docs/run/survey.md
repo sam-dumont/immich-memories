@@ -58,5 +58,13 @@ Any one of these is enough:
 - `immich-memories survey --never`.
 - **Don't ask me again** on the banner.
 
-`immich-memories survey --status` says what this install did with the invitation, and
+`immich-memories survey --status` says what this install did with the invitation:
+
+```console
+$ immich-memories survey --never
+Done. It won't ask again.
+$ immich-memories survey --status
+You chose never: it will never ask again.
+```
+
 `immich-memories survey` prints the link without opening it.

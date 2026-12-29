@@ -3,6 +3,8 @@ title: Titles, maps and music
 description: Change your film's title, language, soundtrack and optional trip maps.
 ---
 
+import Video from '@site/src/components/Video';
+
 # Titles, maps and music
 
 These are render choices. You can change them after reviewing the cut, without asking the app to choose the shots again.
@@ -100,7 +102,15 @@ A colour you choose is also the one a film dips through between shots: see [How 
 
 The same cut always gets the same joins. **Crossfade** fades everywhere, **Hard cut** cuts everywhere and **Dip to the fade colour** dips at every join. With effects on, two shots that both show a face never fade into each other: they cut in the middle of that fade, so the film keeps its length and its beat.
 
-The opening title always deblurs straight into the first clip, and the last clip always cuts into the ending.
+This one has two cuts inside a moment, then a fade to the next:
+
+<Video title="Four shots from a summer film: two cuts, then a fade, each on a beat of the song" src="/demo/examples/joins-on-the-beat.mp4" poster="/img/examples/joins-on-the-beat.jpg" controls playsInline width="100%" />
+
+And this is the dip, on the way into a map and out of it, with white as the fade colour:
+
+<Video title="White cliffs go to white, a map flies from Denmark to Gränna in Sweden, goes to white, and a forest path comes up" src="/demo/examples/dip-around-a-map.mp4" poster="/img/examples/dip-around-a-map.jpg" controls playsInline width="100%" />
+
+The opening title always deblurs straight into the first clip, and the last clip always cuts into [the ending](#the-ending).
 
 A join needs room: a fade takes its length from both shots, so a shot shorter than twice that gets a plain fade instead of a long one, or a cut.
 
@@ -141,7 +151,19 @@ The video's own sound plays at normal speed only: it fades out for the fast and 
 
 ### Sound at a join
 
-Between two videos, the sound doesn't always change with the picture. When the next video opens on someone talking, its sound starts 0.3 to 0.7 s before its picture, so the sentence is heard from its first word (a J cut). When the outgoing video ends on speech, its sound carries over the first moments of the next picture until the word is done (an L cut). The sound that plays early or late is the video's own, from just outside the part the film shows, and the film keeps its length. On a dissolve, the sound's crossfade moves the same way: earlier for a J, later for an L.
+Between two videos, the sound doesn't always change with the picture:
+
+```text
+J cut: Kit is heard 0.5 s before they are seen
+picture  | the lake      | Kit talking
+sound    | the lake | Kit talking
+
+L cut: Kit's last word runs over the lake
+picture  | Kit talking | the lake
+sound    | Kit talking      | the lake
+```
+
+When the next video opens on someone talking, its sound starts 0.3 to 0.7 s before its picture, so you hear the sentence from its first word (a J cut). When the outgoing video ends on speech, its sound carries over the first moments of the next picture until the word is done (an L cut). The sound that plays early or late is the video's own, from just outside the part the film shows, and the film keeps its length. On a dissolve, the sound's crossfade moves the same way: earlier for a J, later for an L.
 
 A split never cuts a word of the video that gives way, so when both videos talk across the join, or when one of them is a photo, a card or a video whose sound is music, the sound changes with the picture as usual. Every plain cut ramps the two sounds out and in over 10 ms, so the splice doesn't click. It uses the speech the cut heard while choosing clips: without the speech detector (`immich-memories[editorial]`), every join keeps its sound with its picture.
 
@@ -156,11 +178,31 @@ The music is chosen or made before the film is drawn, so the joins can land on i
 - a video can only run longer, by up to 150 ms of footage past the part the cut chose, and only when its file has that footage;
 - title screens, dividers, location cards, maps and Live Photos never move.
 
-The beat is read from the track itself and followed from start to end, over every loop of a song shorter than the film. The kick and the snare place it, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. It follows a song that slowly speeds up or slows down. A passage without drums leaves only its own joins alone. In a song of several minutes, so does a stretch whose drums point to another beat than the rest of the song. On a fade, the middle of the fade lands on the beat. The film's length moves by at most one beat in total. Nothing changes a fade into a cut or a cut into a fade: only the timing moves. A track without a clear beat (a solo piano, a held drone, a rock or drum and bass track whose drums don't say which of two beats is the beat) leaves every join where the cut put it, and so does music from [ACE-Step](../better/music.md#ace-step-on-a-mac), which is deprecated. The render log says how many joins landed, for example `Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s`.
+A fade lands with its middle on the beat. The film's length moves by at most one beat in total, and only the timing moves: a fade stays a fade and a cut stays a cut. The first clip under [How shots join](#how-shots-join) does this on its two cuts and its fade. The render log says how many joins landed:
+
+```text
+Cuts on the beat: 21 of 30 joins on a beat, 14 moved; the film runs +0.12 s
+```
+
+The beat is read from the track itself, from start to end, over every loop of a song shorter than the film. The kick and the snare place it, not the hi-hat between them, which is the brightest sound in a lot of pop and funk. It follows a song that slowly speeds up or slows down.
+
+Some joins stay where the cut put them:
+
+- in a passage without drums, or a stretch of a long song whose drums point to another beat than the rest;
+- in the whole film, when the track has no clear beat: a solo piano, a held drone, a rock or drum and bass track whose drums don't say which of two beats is the beat;
+- with music from [ACE-Step](../better/music.md#ace-step-on-a-mac), which is deprecated.
 
 A song made by [Flash](../better/music.md) also comes with a map of its bars. When the kick drum confirms where each bar starts, the cuts prefer those bar lines to other beats. The film never puts fewer joins on a beat to get there, and no shot gets more room than in the list above. A bundled track, a music file of your own, a song looped to cover a longer film and a map without that confirmation are all cut on the beat alone. When bar lines are in play, the log adds a line such as `Cuts on a bar line: 12 of 30 joins`.
 
 A Flash song shaped to the film also has a peak, and the film's biggest moment is cut to land on it. The peak is the [chorus](../better/music.md) nearest the moment, when the app found it in the finished song. The join into the moment's first picture goes on the beat of the peak when that is within 4 seconds of where it would fall. The photos before it each hold up to a beat longer or shorter to get there, the photos after it give the time back, and the film stays within a beat of its length. A few other joins may land off the beat to make room. When the peak is further away, or the shots around the moment can't move enough (mostly videos, or a moment right at the start or the end), nothing is moved towards it. The log says which: `The biggest moment lands on the song's peak at 0:56.10, moved -1.90 s; 9 joins off the beat (8 without the peak)`, or `The biggest moment stays off the song's peak: the song's peak is 6.2 s from it`.
+
+### The ending
+
+The last picture plays on for 2.5 seconds, with the music fading out under it. With white as the fade colour, it softens and goes to white:
+
+<Video title="A ferry at sea, the film's last picture, softens and goes to white" src="/demo/examples/ending.mp4" poster="/img/examples/ending.jpg" controls playsInline width="100%" />
+
+`title_screens.ending_duration` makes it longer or shorter.
 
 ## Styles
 

@@ -193,3 +193,5 @@ src/immich_memories/web/client/
 !docs-site/static/demo/tier-full.mp4
 # One recorded real run of each memory type, rendered from tests/e2e/fixtures/recordings.
 !docs-site/static/demo/films/*.mp4
+# Short clips cut out of those films for the feature pages (scripts/cut_doc_examples.sh, in LFS)
+!docs-site/static/demo/examples/*.mp4

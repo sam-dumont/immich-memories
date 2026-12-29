@@ -23,7 +23,7 @@ Docker:
 docker compose exec immich-memories immich-memories hardware
 ```
 
-The app tests a one-frame encode, not just whether FFmpeg lists the codec. Each render logs one
+The app runs a short test encode, not just a check that FFmpeg lists the codec. Each render logs one
 line naming the encoder that made the film, its backend, the backend you asked for and the decode
 backend, plus the reason when the film didn't go through the asked hardware:
 
@@ -208,7 +208,7 @@ SSIM measurements and bitrate comparisons are in [Encoder calibration](./referen
 
 ## Without a GPU
 
-The CPU still prepares, selects and renders films. Preflight reports `Software encoding (libx264)` as OK when no GPU is available. Titles use a static background and text drawn once by Pillow; FFmpeg slides, scales and fades the text. Hardware encoding can still encode those title frames. Moving gradients, bokeh and animated deblur need a rendering GPU. [Measured](../better/measured.md) separates picture analysis from rendering costs.
+The CPU still prepares, selects and renders films. HEVC is the slow part, and an HDR film needs it: x265 encodes one frame at a time here, which costs some speed. For a faster film on a CPU, keep the default, H.264. Preflight reports `Software encoding (libx264)` as OK when no GPU is available. Titles use a static background and text drawn once by Pillow; FFmpeg slides, scales and fades the text. Hardware encoding can still encode those title frames. Moving gradients, bokeh and animated deblur need a rendering GPU. [Measured](../better/measured.md) separates picture analysis from rendering costs.
 
 ## Title kernels
 
