@@ -394,6 +394,11 @@ def write_frames_to_ffmpeg(
             with watch.over(process):
                 _feed_frames(process.stdin, counted())
                 process.wait()
+        except BrokenPipeError as exc:
+            # The pipe only says the child is gone; what it printed says why.
+            reader.join(timeout=_THREAD_JOIN_SECONDS)
+            said = ffmpeg_error_excerpt(bytes(tail).decode(errors="replace"))
+            raise BrokenPipeError(exc.errno, f"FFmpeg stopped reading frames: {said}") from exc
         finally:
             reader.join(timeout=_THREAD_JOIN_SECONDS)
     return process.returncode, bytes(tail).decode(errors="replace").strip()

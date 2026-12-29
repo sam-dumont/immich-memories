@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.engine import Connection, Engine
 
-from immich_memories.db import migrate
+from immich_memories.db import automatic_upgrade, migrate
 from immich_memories.db.bootstrap import StoreLocation, resolve_location
 from immich_memories.db.engine import SQLITE_BEGIN, create_store_engine, effective_schema
 
@@ -101,7 +101,8 @@ def _open(location: StoreLocation, key: tuple[str, str]) -> Store:
             return cached
         engine = create_store_engine(location)
         try:
-            applied = migrate.upgrade(Store(location=location, engine=engine))
+            store = Store(location=location, engine=engine)
+            applied = migrate.upgrade(store, automatic_upgrade.back_up)
         except BaseException:
             engine.dispose()
             raise

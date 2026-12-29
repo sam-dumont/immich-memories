@@ -96,8 +96,9 @@ def bundled_track_for_mood(
     cadence_seconds: float | None = None,
     gate: StyleGate | None = None,
     film_seconds: float | None = None,
+    seed: int | None = None,
 ) -> Path | None:
-    """Pick a bundled track for a mood, at random so repeats differ.
+    """Pick a bundled track for a mood: always the same one for a `seed`, else at random.
 
     A track the library tags with a style the film has not earned (`StyleGate`: post-rock,
     drum and bass, funk) is left out, as it is from the generator's styles. A library without
@@ -125,7 +126,8 @@ def bundled_track_for_mood(
         return None
 
     songs = _songs_for_length(candidates, film_seconds)
-    chosen = random.choice(_fitting_tracks(songs, cadence_seconds) or songs)
+    rng = random.Random(seed)  # noqa: S311  # nosec B311 - a musical choice, not a secret
+    chosen = rng.choice(_fitting_tracks(songs, cadence_seconds) or songs)
     logger.info("Using music track: %s/%s", chosen.parent.name, chosen.name)
     return chosen
 

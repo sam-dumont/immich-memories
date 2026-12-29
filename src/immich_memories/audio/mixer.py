@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from immich_memories.audio.audio_decode import audio_timeout
+from immich_memories.audio.film_sound_encode import put_sound_on_film
 from immich_memories.ending_timing import DUCKING_LEAVES_SECONDS, ENDING_SECONDS
-from immich_memories.delivery_timestamp import CARRY_CONTAINER_METADATA, carry_capture_instant
+from immich_memories.delivery_timestamp import carry_capture_instant
 from immich_memories.processing.clip_probing import probe_format_duration
 from immich_memories.processing.ffmpeg_runner import audio_file_source
 from immich_memories.processing.join_policy import overlap_frames
@@ -32,8 +33,7 @@ _FINAL_MIX_CEILING_DB = -2.0
 def final_mix_safety_filter(ceiling_db: float = _FINAL_MIX_CEILING_DB) -> str:
     """FFmpeg filter fragment: a true-peak-safe ceiling for a finished mix.
 
-    Every mixer's final amix must pass its [mixed] stream through this before
-    the AAC encode — chain it in with no input/output labels of its own.
+    Every finished sound must pass through this before the AAC encode — chain it in with no input/output labels of its own.
 
     WHY latency=1: alimiter's lookahead otherwise delays every sample by its
     own buffer without reporting it, so a transition that happens at 1.000s
@@ -290,30 +290,9 @@ def mix_audio_with_ducking(
     filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use)
     filter_complex = ";".join(filter_parts)
 
-    cmd = [
-        "ffmpeg",
-        "-y",
-        "-i",
-        str(video_path),
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "0:v",  # Keep original video
-        "-map",
-        "[mixed]",  # Use mixed audio
-        "-c:v",
-        "copy",  # Don't re-encode video
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        *CARRY_CONTAINER_METADATA,
-        str(output_path),
-    ]
-
     try:
         logger.info("Mixing audio with ducking...")
-        subprocess.run(cmd, capture_output=True, check=True, timeout=audio_timeout(video_duration))
+        put_sound_on_film(video_path, filter_complex, output_path, video_duration)
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:
@@ -408,7 +387,7 @@ def _build_ducking_filter(
             "[vamix][ducked_music]amix=inputs=2:duration=longest:"
             "dropout_transition=2:normalize=0,"
             f"{final_mix_safety_filter()},"
-            f"apad=whole_dur={video_duration},atrim=0:{video_duration}[mixed]",
+            f"apad=whole_dur={video_duration},atrim=0:{video_duration}",
         )
     )
 

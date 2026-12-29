@@ -88,8 +88,8 @@ class GenerationParams:
     output_orientation: str | None = None
     output_canvas: OutputCanvas | None = None
     output_crf: int | None = None
-    # The rate a still animates at: the film's own, which its videos decide (#2475).
-    # None until preparation knows it.
+    # The film's frame rate, which its videos decide once, as they are prepared (#2475): its stills
+    # move at it and the film plays at it. None until preparation knows it.
     photo_fps: int | None = None
     # The HDR transfer a still is rendered in: the film's, when its videos settle it
     # (#2709). None leaves a still in its own transfer.

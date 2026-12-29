@@ -139,63 +139,46 @@ def _bind_leading_frame(probes, path, entry, origin: float, evidence: dict) -> N
 
 
 def _bind_trailing_frame(probes, path, entry, probe, origin: float, evidence: dict) -> None:
-    # Immich publishes the container duration in whole milliseconds, floored or
-    # rounded depending on its formatter; either reading can extend just beyond
-    # the final video packet.
-    if not -0.001 < entry.end - probe.duration_seconds <= 0.0005:
-        if _bind_container_frame(probes, path, entry, probe, origin, evidence):
-            return
-        _bind_audio_tail(probes, path, entry, probe, evidence)
-        return
+    """A video that ends within one of its own frames before the declared end holds its last one.
+
+    Past that, only sound that really plays on can carry the picture.
+    """
     tail = probes.last_video_frame(path)
-    tail_start, tail_end = tail["start_seconds"] - origin, tail["end_seconds"] - origin
     # Some MOV probes report a sample duration shorter than the observed PTS
     # cadence. That duration still defines the packet end; one held frame is
     # bounded by actual adjacent presentation timestamps, never nominal fps.
-    hold_ticks = max(tail["duration_ticks"], tail.get("presentation_spacing_ticks", 0))
-    overrun = _declared_ticks(tail, entry.end, origin) - (tail["pts"] + tail["duration_ticks"])
-    gap = entry.end - tail_end
-    if entry.start >= tail_end or entry.end < tail_start or overrun > hold_ticks:
+    observed = max(tail["duration_ticks"], tail.get("presentation_spacing_ticks", 0))
+    endpoint = tail["pts"] + tail["duration_ticks"]
+    selected = _declared_ticks(tail, entry.end, origin)
+    if (
+        _declared_ticks(tail, entry.start, origin) >= endpoint
+        or selected < tail["pts"]
+        or selected - endpoint > observed
+    ):
         _bind_audio_tail(probes, path, entry, probe, evidence)
         return
-    evidence.update(
-        final_packet=tail,
-        source_tail_seconds=gap,
-        boundary="millisecond-container-end-within-final-source-frame",
-    )
-
-
-def _bind_container_frame(probes, path, entry, probe, origin, evidence) -> bool:
-    """A shorter cut retains an independently qualified complete container boundary."""
-    if entry.end >= probe.duration_seconds:
-        return False
-    tail = probes.last_video_frame(path)
-    endpoint = tail["pts"] + tail["duration_ticks"]
-    container = _declared_ticks(tail, probe.duration_seconds, origin)
-    selected = _declared_ticks(tail, entry.end, origin)
-    observed = max(tail["duration_ticks"], tail.get("presentation_spacing_ticks", 0))
-    if (
-        not 0 <= container - endpoint <= observed
-        or selected > container
-        or _declared_ticks(tail, entry.start, origin) >= endpoint
-    ):
-        return False
+    gap = entry.end - (tail["end_seconds"] - origin)
+    evidence.update(final_packet=tail, source_tail_seconds=gap)
+    # Immich publishes the container duration in whole milliseconds, floored or
+    # rounded depending on its formatter: the file itself names that end.
+    if -0.001 < entry.end - probe.duration_seconds <= 0.0005:
+        evidence["boundary"] = "millisecond-container-end-within-final-source-frame"
+        return
+    # WHY: Immich can also read a length the container doesn't have. Any other end needs every
+    # picture of the source, or a broken file would pass for one that is a frame short.
     try:
         proof = probes.complete_video_presentation(path)
     except ProbeError as exc:
-        raise _reject(evidence | {"container_frame_rejection": str(exc)}) from exc
+        raise _reject(evidence | {"last_frame_rejection": str(exc)}) from exc
     evidence.update(
-        final_packet=tail,
-        container_frame_hold=proof
+        last_frame_hold=proof
         | {
-            "container_end_ticks": container,
             "observed_interval_ticks": observed,
             "selected_end_seconds": entry.end,
-            "hold_seconds": entry.end - (tail["end_seconds"] - origin),
+            "hold_seconds": gap,
         },
-        boundary="complete-container-end-within-final-source-frame",
+        boundary="declared-end-within-final-source-frame",
     )
-    return True
 
 
 def _bind_audio_tail(probes, path, entry, probe, evidence) -> None:
@@ -346,7 +329,7 @@ def _predicted_encode(probes, paths, material, render_rate: Fraction, source_tim
         }
         boundary.update(audio)
         evidence["certified_segment_boundary"] = boundary
-        for key in ("audio_tail_hold", "container_frame_hold", "presentation_interval"):
+        for key in ("audio_tail_hold", "last_frame_hold", "presentation_interval"):
             if key in evidence:
                 evidence[key].update(before_frames=packet_frames, **boundary)
         evidence["quantized_segment"] = segment

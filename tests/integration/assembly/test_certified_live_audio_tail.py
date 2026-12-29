@@ -175,15 +175,10 @@ def test_certified_held_segment_keeps_its_picture_and_audio_boundary(tmp_path, a
 
     record = json.loads(merged.with_suffix(".json").read_text())
     timing = record["frame_quantization"]["sources"][0]
-    proof = timing["audio_tail_hold" if audio_end == 2.4 else "container_frame_hold"]
+    proof = timing["last_frame_hold"]
     assert proof["video_end_seconds"] == 2.0
-    if audio_end < 2.4:
-        assert proof["container_end_ticks"] == 1220
-        assert proof["observed_interval_ticks"] == 20
-        assert "audio_tail_hold" not in timing
-    else:
-        assert proof["audio_end_seconds"] == 2.4
-        assert "container_frame_hold" not in timing
+    assert proof["observed_interval_ticks"] == 20
+    assert "audio_tail_hold" not in timing
     assert proof["selected_end_seconds"] == 2.02
     pixels = subprocess.check_output([
         "ffmpeg", "-v", "error", "-xerror", "-i", str(merged),
@@ -207,6 +202,25 @@ def test_certified_held_segment_keeps_its_picture_and_audio_boundary(tmp_path, a
     tone = samples[round(2.04 * 48000) : round(2.09 * 48000)]
     frequency = np.count_nonzero((tone[:-1] <= 0) & (tone[1:] > 0)) / 0.05
     assert frequency == pytest.approx(880, abs=20)
+
+
+def test_a_stored_length_a_little_past_the_file_still_plays(tmp_path):
+    """Picture, sound and container all end at 2.0 s, and Immich says 2.02."""
+    source = tmp_path / "short.mov"
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-i", str(_audio_tail_source(tmp_path / "long.mov")),
+        "-map", "0", "-t", "2.0", "-c", "copy", "-video_track_timescale", "600", str(source),
+    ], check=True)  # fmt: skip
+    material = LiveRenderMaterial((LiveSourceEntry("still", "video", 0.0, 0.0, 2.02),))
+
+    merged = certified.render_certified_live(
+        _certified_clip(material), [source], tmp_path,
+        merge=downloads._try_merge_burst, hardware_enabled=False,
+    )  # fmt: skip
+
+    video, _audio = _decode_streams(merged)
+    # The 60 pictures of the file and the last one once more.
+    assert int(video["nb_read_frames"]) == 61
 
 
 def test_decoded_audio_outside_its_visible_edit_cannot_authorize_a_hold(tmp_path):

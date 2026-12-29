@@ -56,7 +56,7 @@ def test_a_short_clip_after_a_long_one_keeps_the_whole_sound(
     # One run caught it every time on FFmpeg 7.1; a few more make a race that
     # only sometimes loses show up too.
     for run in range(5):
-        out = tmp_path / f"mix_{run}.wav"
+        out = tmp_path / f"mix_{run}.m4a"
         extract_and_mix_audio(
             clips,
             [transition],

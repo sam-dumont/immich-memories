@@ -127,8 +127,10 @@ before assembly. This applies to software and hardware encoders.
 
 Some MOV probes report a 4-tick sample duration even when successive pictures arrive every
 20 ticks. The renderer checks those actual presentation timestamps before allowing one final
-frame hold. A rounded container endpoint can use that measured interval; a larger missing tail
-still stops the render.
+frame hold. Immich can also give a clip a length a little past its file. When the picture ends
+within that measured interval of the stored length and every frame of the file decodes, the last
+one is held. A larger missing tail needs sound that really plays on; without it, the Live Photo
+shows its still.
 
 ### Original-source admission
 

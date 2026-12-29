@@ -43,7 +43,10 @@ itself the first time it opens the store, and nothing you have is rewritten. But
 the 1.2.0 candidates up to rc.3, don't start on that store: they stop with `Can't locate revision
 identified by '0020_run_shot_times'`.
 
-The app makes no backup by itself, so make one before you upgrade:
+With SQLite, the app first copies the store into `backups` beside it, as `before-upgrade-<UTC time>.db`.
+It keeps the last two of these and never removes a backup you made yourself. If there is no room or the
+copy fails, the log has a warning and the upgrade goes on. PostgreSQL gets no automatic copy. To have
+one of your own, make it with the version you run now, before you upgrade:
 
 ```bash
 immich-memories store backup
@@ -67,6 +70,24 @@ comes first: last month, a birthday, the season that just ended. After that:
 
 `auto suggest` and the Suggestions page list the new order, with what gave each film its place. There
 is nothing to set. See [How it picks one memory](../../make/automate.md#how-it-picks-one-memory).
+
+### A film made again plays the same track
+
+A film that plays a track from your music folder or the bundled library drew it at random each time. The
+same shots now get the same track. To hear another one, choose it with `--music`.
+
+A song you choose with `--music` that is shorter than the film now repeats on its own bars, so the cuts
+stay on its beat to the end. It used to fall out of step after its first pass.
+
+### The sound takes a little more room
+
+A film's sound is now stored at 256 kbit/s instead of 192, so sharp hits in a song no longer go over the
+loudness limit. That adds about 0.5 MB for each minute of film.
+
+### Month cards have one letter size
+
+In an upright film, "May" was written in much larger letters than "September". All month cards of a film
+now have the same size, the one at which the longest month fits. Wide films look the same as before.
 
 ### Titles write the day first
 

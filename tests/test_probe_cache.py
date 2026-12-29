@@ -293,7 +293,7 @@ def test_hot_assembly_metadata_consumers_share_one_probe(tmp_path: Path, monkeyp
     assert assembler.prober.get_video_resolution(source) == (1080, 1920)
     assert assembler.prober.has_audio_stream(source)
     assert assembler.encoder.resolve_encode_hdr(clip)[0] == "sdr"
-    assert _probe_max_audio_bitrate([clip], probe_cache=assembler.prober.probe_cache) == "192k"
+    assert _probe_max_audio_bitrate([clip], probe_cache=assembler.prober.probe_cache) == "256k"
     assert calls == 1
 
 

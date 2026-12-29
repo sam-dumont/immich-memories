@@ -85,6 +85,11 @@ def backup_store(store: Store, destination: Path) -> Manifest:
     destination = Path(destination).expanduser()
     if destination.exists():
         raise BackupError(f"{destination} already exists; name a new file")
+    if not _has_a_store(store):
+        raise BackupError(
+            f"There is no store at {store.location} yet, so there is nothing to back up. "
+            "The app creates it on first use"
+        )
     destination.parent.mkdir(parents=True, exist_ok=True)
     if store.dialect_name == "sqlite":
         manifest = _backup_sqlite(store, destination)
@@ -92,6 +97,11 @@ def backup_store(store: Store, destination: Path) -> Manifest:
         manifest = _backup_postgresql(store, destination)
     manifest.write(destination)
     return manifest
+
+
+def _has_a_store(store: Store) -> bool:
+    with store.connect() as connection:
+        return bool(recorded_revisions(connection, store.schema))
 
 
 def _manifest(store: Store, revisions: tuple[str, ...], counts: dict[str, int]) -> Manifest:
@@ -137,17 +147,20 @@ def _backup_postgresql(store: Store, destination: Path) -> Manifest:
         snapshot: str = connection.execute(sa.text("SELECT pg_export_snapshot()")).scalar_one()
         counts = present_counts(connection, store.schema)
         revisions = recorded_revisions(connection, store.schema)
-        _run(
-            [
-                pg_dump,
-                "--format=custom",
-                f"--schema={store.schema}",
-                f"--snapshot={snapshot}",
-                f"--file={destination}",
-                _libpq_uri(store.location),
-            ],
-            store.location,
-        )
+        command = [
+            pg_dump,
+            "--format=custom",
+            f"--schema={store.schema}",
+            f"--snapshot={snapshot}",
+            f"--file={destination}",
+            _libpq_uri(store.location),
+        ]
+        try:
+            _run(command, store.location)
+        except BackupError:
+            # pg_dump creates the file before it knows whether it can fill it.
+            destination.unlink(missing_ok=True)
+            raise
         connection.rollback()
     destination.chmod(0o600)
     return _manifest(store, revisions, counts)

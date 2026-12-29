@@ -140,6 +140,8 @@ drops the picture and cuts the rest. Regenerate the asset's thumbnails in Immich
 |---|---|
 | In an HDR film, a fade between two pictures dips too dark in the middle | The two pictures are mixed on the HDR brightness curve, which darkens the halfway point. Both ends are right, and so are cuts and standard films. Render the cut with `--transition cut`, or make the film standard with `output.hdr_mode: sdr` |
 | In a standard film, an HDR photo from a phone looks too dark | Its HDR version is brought down with the same curve as an HDR video. Make the film HDR (`output.codec: h265` with `output.hdr_mode: auto`), or edit the photo in Immich: the edited copy plays as a standard photo |
+| In an HDR film, the bright parts of an HDR photo from an Android phone are duller than on the phone | The app reads less brightness from the photo than its file asks for. An HDR photo from a Pixel is shown as a standard photo. HDR photos from an iPhone and HDR videos are read by other code and don't have this |
+| The cuts don't follow a song that repeats | A few songs with a soft beat lose it when they are repeated for a longer film, and the pictures then keep an even pace. Choose another song, or one as long as the film |
 | A starred photo is missing, and `runs why` calls it a repeat | Two starred pictures of the same scene, up to 2 days apart, count as one. Tick the missing one in the run's **Pool** and press **Preview with these choices** |
 
 ## Preflight says Immich is connected, but cuts hang on thumbnails

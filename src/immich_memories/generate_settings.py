@@ -148,6 +148,7 @@ def build_assembly_settings(
         transition_duration=params.transition_duration,
         auto_resolution=auto_resolution,
         target_resolution=target_resolution,
+        frame_rate=params.photo_fps,
         title_screens=title_screen_settings,
         scale_mode=effective_scale_mode,
         add_date_overlay=params.add_date_overlay,

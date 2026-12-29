@@ -7,8 +7,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
+from immich_memories.audio.song_loop import decode_stereo, write_wav
 from tests.features.cli_harness import UserHome, basic_config, film_facts
 from tests.integration.features.cuts import story_of
 from tests.integration.features.film_probe import (
@@ -115,6 +117,48 @@ def test_your_own_track_plays_and_drops_under_the_clips_own_sound(
     # The clip's own recording stays audible, and the track ducks while it plays.
     assert hum > -45, hum
     assert over_clip < over_title - 3, (over_clip, over_title)
+
+
+_BEAT = 60 / 117.2
+
+
+def _click_song(path: Path, seconds: float) -> Path:
+    """A song of your own with nothing in it but its beat, a click every ``_BEAT`` seconds."""
+    rng = np.random.default_rng(3)
+    mono = 0.02 * rng.standard_normal(int(seconds * 48_000)).astype(np.float32)
+    for click in np.arange(0.137, seconds - 0.1, _BEAT):
+        at = round(click * 48_000)
+        mono[at : at + 480] += np.hanning(480) * np.sign(rng.standard_normal(480))
+    write_wav(np.repeat(mono[:, None], 2, axis=1), path)
+    return path
+
+
+@pytest.mark.feature("music.own-track")
+def test_your_own_song_shorter_than_the_film_plays_on_in_step(library_home: UserHome, tmp_path):
+    """Heard in the finished film: the clicks after the song's end stay on its beat."""
+    song = _click_song(tmp_path / "song.wav", 11.3)
+
+    run = render_into(
+        library_home, tmp_path / "film", "generate", "--start", "2025-07-12", "--end",
+        "2025-07-16", "--include-photos", "--quiet", "--no-original-audio", "--music", str(song),
+    )  # fmt: skip
+
+    length = film_facts(run.film).duration
+    assert length > 23, "the film has to outlast the song twice"
+    sound = decode_stereo(run.film).mean(axis=1)
+    # What is left of each 10 ms after the song's end and before the film's closing fade.
+    heard = np.abs(sound[: sound.size // 480 * 480]).reshape(-1, 480).max(axis=1)
+    after = heard[1200 : int((length - 4) * 100)]
+    clicks = 12 + np.flatnonzero(after > 0.5 * after.max()) / 100
+    assert np.unique(np.round(clicks / _BEAT)).size > 0.9 * (length - 16) / _BEAT
+    # One phase for all of them, whatever the film's own start adds.
+    turns = np.exp(2j * np.pi * clicks / _BEAT)
+    apart = np.angle(turns * np.conj(turns.mean())) / (2 * np.pi) * _BEAT
+    assert np.abs(apart).max() < 0.05, apart
+    # And it is the phase the song opened with.
+    first = np.flatnonzero(heard[:300] > 0.5 * heard[:300].max()) / 100
+    shift = np.angle(np.exp(2j * np.pi * first / _BEAT).mean() * np.conj(turns.mean()))
+    assert abs(shift) / (2 * np.pi) * _BEAT < 0.03
 
 
 @pytest.mark.feature("music.own-track")

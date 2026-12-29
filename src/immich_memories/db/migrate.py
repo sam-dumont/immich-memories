@@ -180,10 +180,16 @@ def _locked_connection(store: Store) -> Iterator[Connection]:
         yield connection.execution_options(**{SQLITE_BEGIN: "IMMEDIATE"})
 
 
-def _migrate(store: Store, run: Callable[[Config], None]) -> tuple[str, ...]:
+def _migrate(
+    store: Store,
+    run: Callable[[Config], None],
+    prepare: Callable[[tuple[str, ...]], None] | None = None,
+) -> tuple[str, ...]:
     with _locked_connection(store) as connection:
         before = _current(connection, store.schema)
         connection.commit()
+        if prepare is not None:
+            prepare(before)
         run(alembic_config(connection, store.schema))
         connection.commit()
         after = _current(connection, store.schema)
@@ -192,13 +198,20 @@ def _migrate(store: Store, run: Callable[[Config], None]) -> tuple[str, ...]:
     return tuple(sorted({rev for head in after for rev in revision_lineage(head)} - below_before))
 
 
-def upgrade(store: Store) -> tuple[str, ...]:
+def upgrade(store: Store, before_upgrade: Callable[[Store], None] | None = None) -> tuple[str, ...]:
     """Upgrade to every head under the migration lock; returns the revisions it applied.
 
-    A store a newer version upgraded raises `StoreFromNewerVersion` and stays as it is.
+    `before_upgrade(store)` runs under the lock when the store already has a revision and this
+    app has newer ones. A store a newer version upgraded raises `StoreFromNewerVersion` and stays
+    as it is.
     """
     refuse_newer(store, current_revisions(store))
-    return _migrate(store, lambda config: command.upgrade(config, "heads"))
+
+    def prepare(current: tuple[str, ...]) -> None:
+        if before_upgrade is not None and current and set(current) != set(heads()):
+            before_upgrade(store)
+
+    return _migrate(store, lambda config: command.upgrade(config, "heads"), prepare)
 
 
 def downgrade(store: Store, target: str) -> None:

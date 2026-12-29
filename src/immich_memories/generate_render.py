@@ -16,6 +16,7 @@ from immich_memories.generate_beat_redraws import (
     BeatStills,
     slot_canvas,
     stills_at_film_rate,
+    with_film_rate,
 )
 from immich_memories.generate_clips import (
     cleanup_temp_clips,
@@ -431,6 +432,7 @@ def render_local(
         assembly_clips, skipped = validate_clips(assembly_clips)
         _refuse_vanished_clips(skipped)
         validate_certified_content(params, assembly_clips)
+        prepared = assembly_clips
 
         # Privacy mode: anonymize GPS + names before title/assembly
         if params.privacy_mode:
@@ -441,6 +443,7 @@ def render_local(
 
         assembly_clips = _apply_final_content_budget(params, assembly_clips)
         validate_certified_content(params, assembly_clips)
+        params = with_film_rate(params, prepared, probe_cache)
 
         from immich_memories.generate_captions import (
             locality_place_names,

@@ -37,7 +37,8 @@ from immich_memories.processing.clip_encoder import encoder_args_for_plan
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
 from immich_memories.processing.ffmpeg_runner import write_frames_to_ffmpeg
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
+from immich_memories.processing.software_fallback import encoding_in_software_on_failure
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -525,8 +526,6 @@ def _stream_render_to_mp4(
         output_format=output_format,
         film_transfer=film_transfer,
     )
-    plan = color.plan
-    encoder_args = encoder_args_for_plan(plan, frame_size=(target_w, target_h))
     try:
         layers, pix_fmt, vf = _frame_source(img, color, params, (target_w, target_h), scale_mode)
     except RuntimeError as exc:
@@ -545,43 +544,46 @@ def _stream_render_to_mp4(
             # so FFmpeg can read it in place instead of from a copy.
             yield frame.data
 
-    returncode, stderr_text = write_frames_to_ffmpeg(
-        with_cpu_threads(
-            apply_hardware_encode(
-                [
-                    "ffmpeg",
-                    "-y",
-                    "-f",
-                    "rawvideo",
-                    "-pix_fmt",
-                    pix_fmt,
-                    "-s",
-                    f"{target_w}x{target_h}",
-                    "-r",
-                    str(params.fps),
-                    "-i",
-                    "pipe:0",
-                    "-f",
-                    "lavfi",
-                    "-i",
-                    "anullsrc=r=48000:cl=stereo",
-                    "-vf",
-                    vf,
-                    *encoder_args,
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "128k",
-                    "-t",
-                    str(params.duration),
-                    "-shortest",
-                    str(output_path),
-                ],
-                pixel_format=plan.pixel_format,
-            )
-        ),
-        _frames(),
-    )
+    def _encode(used: EncodingPlan) -> None:
+        returncode, stderr_text = write_frames_to_ffmpeg(
+            with_cpu_threads(
+                apply_hardware_encode(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-f",
+                        "rawvideo",
+                        "-pix_fmt",
+                        pix_fmt,
+                        "-s",
+                        f"{target_w}x{target_h}",
+                        "-r",
+                        str(params.fps),
+                        "-i",
+                        "pipe:0",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "anullsrc=r=48000:cl=stereo",
+                        "-vf",
+                        vf,
+                        *encoder_args_for_plan(used, frame_size=(target_w, target_h)),
+                        "-c:a",
+                        "aac",
+                        "-b:a",
+                        "128k",
+                        "-t",
+                        str(params.duration),
+                        "-shortest",
+                        str(output_path),
+                    ],
+                    pixel_format=used.pixel_format,
+                )
+            ),
+            _frames(),
+        )
 
-    if returncode != 0:
-        raise RuntimeError(f"Photo FFmpeg encoding failed (exit {returncode}): {stderr_text}")
+        if returncode != 0:
+            raise EncodeFailed(f"Photo FFmpeg encoding failed (exit {returncode}): {stderr_text}")
+
+    encoding_in_software_on_failure(color.plan, _encode)

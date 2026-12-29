@@ -13,7 +13,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-class HardwareChainUnavailable(RuntimeError):
+class EncodeFailed(RuntimeError):
+    """FFmpeg could not encode a clip; another encoder may still manage it."""
+
+
+class HardwareChainUnavailable(EncodeFailed):
     """A hardware encode command cannot be given frames on a device."""
 
 

@@ -18,9 +18,10 @@ from PIL import Image, ImageDraw, ImageFont
 
 from immich_memories.processing.encoding_plan import EncodingPlan
 from immich_memories.processing.ffmpeg_threads import with_cpu_threads
-from immich_memories.processing.hardware_encode import apply_hardware_encode
+from immich_memories.processing.hardware_encode import EncodeFailed, apply_hardware_encode
 from immich_memories.processing.map_move_timing import MapMoveTiming
 from immich_memories.processing.memory_budget import available_cpus, memory_budget
+from immich_memories.processing.software_fallback import falls_back_to_software
 from immich_memories.titles.ffmpeg_pipe import StderrDrain
 
 from .colors import ceil_rgb_for_hdr
@@ -559,6 +560,7 @@ class _CardFrames:
         return self._composed[2]
 
 
+@falls_back_to_software
 def _pipe_frames(
     cfg: _FlyConfig,
     output_path: Path,
@@ -633,11 +635,13 @@ def _pipe_frames(
             if frame_progress is not None and (i + 1) % _FRAME_REPORT_EVERY == 0:
                 frame_progress(i + 1, total)
 
-    proc.stdin.close()
+    # An FFmpeg that stopped early says why itself: its exit is what counts.
+    with contextlib.suppress(BrokenPipeError):
+        proc.stdin.close()
     proc.wait()
     stderr_tail = stderr_drain.stop()
     if proc.returncode != 0:
-        raise RuntimeError(f"Map fly FFmpeg failed: {stderr_tail[-500:]}")
+        raise EncodeFailed(f"Map fly FFmpeg failed: {stderr_tail[-500:]}")
     if frame_progress is not None:
         frame_progress(total, total)
     return frames.rendered
@@ -719,6 +723,7 @@ def _plate_frames(
             yield raw[2]
 
 
+@falls_back_to_software
 def _pipe_map_plates(
     cfg: _FlyConfig,
     output_path: Path,
@@ -753,7 +758,7 @@ def _pipe_map_plates(
     cmd = with_cpu_threads(apply_hardware_encode(cmd, pixel_format=plan.pixel_format))
     code, tail = write_frames_to_ffmpeg(cmd, _plate_frames(plates, total, fps, arrival, fade))
     if code:
-        raise RuntimeError(f"Map plates FFmpeg failed: {tail[-2000:]}")
+        raise EncodeFailed(f"Map plates FFmpeg failed: {tail[-2000:]}")
     if frame_progress is not None:
         frame_progress(total, total)
     logger.info(
