@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 from immich_memories.processing.assembly_config import TitleScreenSettings
 from immich_memories.processing.timeline_budget import (
+    SettledShot,
     TimelinePlan,
     finalize_selected_timeline,
     plan_timeline,
@@ -106,7 +107,7 @@ class EditorialTimingPolicy:
         ids = [row["asset_id"] for row in carriers]
         if len(ids) != len(set(ids)) or any(key not in assets for key in ids):
             raise ValueError("Editorial timing escaped selected source metadata")
-        selected = [assets[key] for key in ids]
+        selected = [SettledShot(assets[row["asset_id"]], row["seconds"]) for row in carriers]
         options = json.loads(self.title_settings_json)
         titles = TitleScreenSettings(**options) if options is not None else None
         preliminary = plan_timeline(

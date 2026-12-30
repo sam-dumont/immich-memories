@@ -57,6 +57,7 @@ features:
     covers: ["cli:generate --photo-duration"]
     tests:
       - tests/integration/features/test_generate_film.py::test_photo_duration_sets_how_long_each_still_stays_on_screen
+      - tests/integration/features/test_short_photos.py::test_short_photos_over_many_days_make_a_film_of_the_length_asked
   - id: generate.scale-mode
     promise: "--scale-mode fit fills an aspect mismatch with black bars; blur fills it with a blurred copy of the picture."
     doc: reference/cli-reference.md#generate

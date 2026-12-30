@@ -78,6 +78,27 @@ def test_smart_credits_the_long_fade_between_pictures_of_different_days():
     assert plan.content_budget == pytest.approx(60 - plan.title_budget + 2.0)
 
 
+@pytest.mark.parametrize(
+    ("seconds", "each"),
+    # A long fade takes a second of each of its two shots, a plain one half a second.
+    [((4.0, 4.0, 4.0), 1.0), ((1.5, 1.5, 1.5), 0.5), ((4.0, 1.5, 4.0), 0.5), ((0.8,) * 3, 0.0)],
+)
+def test_smart_credits_only_the_fades_its_shots_are_long_enough_for(seconds, each):
+    """Counted in full, short photos got twice the time the film then had for them."""
+    policy = build_editorial_timing_policy(
+        config=Config(),
+        target_seconds=60,
+        memory_type="special_day",
+        transition="smart",
+    )
+    carriers, assets = rows()
+    for day, asset in enumerate(assets.values(), start=1):
+        asset.file_created_at = datetime(2010, 1, day)
+    carriers = [row | {"seconds": lasts} for row, lasts in zip(carriers, seconds, strict=True)]
+
+    assert policy.resolve(carriers, assets).transition_budget == 2 * each
+
+
 def test_a_binding_with_month_dividers_round_trips_through_json():
     """#2075: divider_month_keys is a tuple in memory but JSON has no tuples.
 
@@ -217,6 +238,20 @@ def test_all_year_subsets_need_no_more_than_the_frozen_title_reserve():
     for mask in range(1, 32):
         subset = [row for index, row in enumerate(carriers) if mask >> index & 1]
         assert policy.resolve(subset, assets).content_budget >= original.content_budget
+
+
+def test_trip_clips_keep_the_location_card_between_distant_shots():
+    policy = build_editorial_timing_policy(config=Config(), target_seconds=120, memory_type="trip")
+    carriers, _ = rows(2)
+    clips = {key: make_clip(key) for key in ("0", "1")}
+    for index, clip in enumerate(clips.values()):
+        exif = clip.asset.exif_info
+        assert exif is not None
+        exif.latitude = 0.0
+        exif.longitude = float(index)
+        exif.city = f"Place {index}"
+
+    assert policy.resolve(carriers, clips).max_dividers == 1
 
 
 def test_trip_new_jump_does_not_recompute_frozen_divider_cap():
