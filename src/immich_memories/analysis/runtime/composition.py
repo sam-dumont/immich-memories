@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, cast
 
 from immich_memories.analysis.clips.motion_outcomes import MotionOutcomeReplay
+from immich_memories.analysis.clips.same_recording import SameRecording
 from immich_memories.analysis.corpus.admission import (
     EditorialDependencies,
     EditorialSelectionRequest,
@@ -542,7 +543,7 @@ class RuntimeEditorialPlanner:
         # as metadata for the grouping (#1181). The preliminary pass only admits, so
         # it cuts no groups, and only the final pass belongs to the plan trace.
         preliminary = self._planner.prepare_source(
-            trace=Trace(), compare_forwarded_copies=False, group=False
+            trace=Trace(), video_reach=frozenset(), group=False
         )
         reach = film_reach(preliminary.candidates, preliminary.kept_ids(demanded))
         logger.info(
@@ -550,7 +551,7 @@ class RuntimeEditorialPlanner:
         )
         exclusions = self._prepare_annotations(preliminary, on_stage, reach)
         final = self._planner.prepare_source(
-            trace=trace, evidence_exclusions=exclusions, compare_forwarded_copies=False
+            trace=trace, evidence_exclusions=exclusions, video_reach=reach
         )
         return final, reach
 
@@ -788,6 +789,9 @@ def build_editorial_planner(
                 folded, directory=backend._context.artifact_dir
             ),
             preview_jpeg=lambda asset: cached_preview_bytes(thumbnail_cache, asset.id),
+            same_recording=SameRecording(
+                functools.partial(runtime_ports.fetch_playback_range, client)
+            ),
             stack_of=_stack_reader(client, accounts),
         ),
         episode_reader_factory=episode_reader_factory,

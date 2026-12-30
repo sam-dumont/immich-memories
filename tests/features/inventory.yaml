@@ -269,6 +269,7 @@ features:
       - tests/features/test_editor_pool.py::test_identical_bytes_fold_into_one_picture_before_the_editor_sees_the_pool
       - tests/features/test_editor_pool.py::test_another_file_of_the_same_picture_folds_and_the_newest_full_size_file_plays
       - tests/features/test_editor_pool.py::test_an_immich_stack_folds_into_its_top_picture
+      - tests/integration/features/test_video_sent_back.py::test_a_film_shows_a_video_once_when_a_copy_came_back_months_later
   - id: output.default-names
     promise: "Without --output, a trip film is named trip_<place>_<start-date> and an album film album_<slug>_<hash>, plus the run's hash and folder."
     doc: reference/film-types.mdx#trip

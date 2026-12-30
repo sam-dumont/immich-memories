@@ -163,6 +163,8 @@ class EditorialDependencies:
     # Member asset id -> stack primary asset id, from `GET /stacks` (Immich 3.3,
     # immich-app/immich#31082). Empty on a 403 (no `stack.read`) or a pre-stacks server.
     stack_of: Callable[[], Mapping[str, str]] = dict
+    same_recording: Callable[[Asset, Asset], bool] | None = None
+    video_reach: frozenset[str] | None = None
 
 
 @dataclass(frozen=True)
@@ -482,6 +484,8 @@ def _fold_copies_and_stacks(
     copies = picture_copies(
         (asset_of(source) for source in sources),
         hash_of=_preview_hash(dependencies.preview_jpeg),
+        same_recording=dependencies.same_recording,
+        video_reach=dependencies.video_reach,
     )
     stacked = fold_stacks((asset_of(source) for source in sources), dependencies.stack_of())
     # A pin, an exclusion and a person tagged on any file of a picture or a stack belong to the

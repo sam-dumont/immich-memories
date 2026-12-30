@@ -15,6 +15,7 @@ __all__ = [
     "motion_outcomes",
     "motion_rendering",
     "peak_action",
+    "same_recording",
     "shot_actions",
     "speech",
     "unit_motion",

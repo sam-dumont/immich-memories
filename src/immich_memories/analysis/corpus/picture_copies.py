@@ -28,13 +28,15 @@ February, the 13 forwarded copies sat 0 or 1 bit from their camera file and the 
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from functools import cache
 from itertools import combinations
 from pathlib import PurePath
 
 from immich_memories.analysis.corpus.duplicate_hashing import hamming_distance
-from immich_memories.api.models import Asset, Person
+from immich_memories.api.models import Asset, AssetType, Person
 
 # A forwarded copy is at most this many bits from its camera file; different photos sat 14+ apart.
 FORWARDED_COPY_BITS = 2
@@ -98,6 +100,61 @@ def _forwarded_pairs(
     return pairs
 
 
+# A re-encode rounds the last frame to the output time base. Allow one frame at
+# 24 fps (also covers 25 and 30 fps), plus a millisecond for Immich's duration rounding.
+_FRAME_SECONDS = 1 / 24 + 0.001
+
+
+def _names_camera(video: Asset) -> bool:
+    exif = video.exif_info
+    return bool(exif and (exif.make or exif.model))
+
+
+def _seconds(video: Asset) -> float:
+    return video.duration_seconds or 0.0
+
+
+def _sent_back(
+    files: list[Asset],
+    hash_of: Callable[[Asset], str | None],
+    same_recording: Callable[[Asset, Asset], bool],
+) -> dict[str, Asset]:
+    """Match each received video to at most one original, even on a busy tripod."""
+    videos = {
+        a.id: a
+        for a in files
+        if a.type == AssetType.VIDEO and _seconds(a) > 0 and min(a.width, a.height) > 0
+    }
+    cameras = sorted((a for a in videos.values() if _names_camera(a)), key=_seconds)
+    lengths = [_seconds(a) for a in cameras]
+    preview = cache(lambda key: hash_of(videos[key]))
+    copies = {}
+    for copy in videos.values():
+        if _names_camera(copy):
+            continue
+        first = bisect_left(lengths, _seconds(copy) - _FRAME_SECONDS)
+        last = bisect_right(lengths, _seconds(copy) + _FRAME_SECONDS)
+        for camera in cameras[first:last]:
+            if _possible_copy(copy, camera, preview) and same_recording(copy, camera):
+                copies[copy.id] = camera
+                break
+    return copies
+
+
+def _possible_copy(copy: Asset, camera: Asset, preview: Callable[[str], str | None]) -> bool:
+    if copy.file_created_at.replace(microsecond=0) == camera.file_created_at.replace(microsecond=0):
+        return False
+    # Scaling to even dimensions can round the shorter side by a pixel.
+    if abs(copy.width * camera.height - camera.width * copy.height) > max(
+        copy.width, copy.height, camera.width, camera.height
+    ):
+        return False
+    left, right = preview(copy.id), preview(camera.id)
+    # A tone-mapped SDR preview can move more cells across the mean than a JPEG copy.
+    # Require seven eighths of the hash to agree before fetching any playback bytes.
+    return bool(left and right and hamming_distance(left, right) <= 8)
+
+
 def _grouped(assets: list[Asset], pairs: Iterable[tuple[Asset, Asset]]) -> list[list[Asset]]:
     """The files each pair joins, merged into one group per picture."""
     parent = {asset.id: asset.id for asset in assets}
@@ -141,14 +198,19 @@ def _keeper(group: list[Asset]) -> Asset:
 
 
 def picture_copies(
-    assets: Iterable[Asset], *, hash_of: Callable[[Asset], str | None] | None = None
+    assets: Iterable[Asset],
+    *,
+    hash_of: Callable[[Asset], str | None] | None = None,
+    same_recording: Callable[[Asset, Asset], bool] | None = None,
+    video_reach: frozenset[str] | None = None,
 ) -> dict[str, Asset]:
     """Each copy's id mapped to the file that carries its picture: see `_keeper`.
 
     Files are one picture when they share the camera's file name, the kind (photo or video),
     the capture instant and, where EXIF carries one, the camera model. With `hash_of` (a cached
     preview's hash, or None when there is none), a file forwarded back under a UUID name joins
-    the picture it shares a second and its pixels with. A picture stored once has no entry.
+    the picture it shares a second and its pixels with. A caller with a prepared video pool
+    compares only videos in that pool, across capture seconds. A picture stored once has no entry.
     """
     files = list(assets)
     named: defaultdict[tuple[object, ...], list[Asset]] = defaultdict(list)
@@ -156,7 +218,7 @@ def picture_copies(
         if (key := _picture_key(asset)) is not None:
             named[key].append(asset)
     pairs = [(group[0], other) for group in named.values() for other in group[1:]]
-    if hash_of is not None:
+    if hash_of is not None and video_reach is None:
         pairs += _forwarded_pairs(files, hash_of)
     copies: dict[str, Asset] = {}
     for group in _grouped(files, pairs):
@@ -164,6 +226,15 @@ def picture_copies(
             continue
         keeper = _keeper(group)
         copies.update({asset.id: keeper for asset in group if asset.id != keeper.id})
+    if hash_of is not None and same_recording is not None:
+        # Keep the existing winner within a capture second. Across dates the camera wins,
+        # including for any files that already folded into the received video.
+        kept = [
+            a for a in files if a.id not in copies and (video_reach is None or a.id in video_reach)
+        ]
+        returned = _sent_back(kept, hash_of, same_recording)
+        copies = {key: returned.get(kept.id, kept) for key, kept in copies.items()}
+        copies.update(returned)
     return copies
 
 
