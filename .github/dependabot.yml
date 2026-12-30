@@ -41,6 +41,7 @@ updates:
     directories:
       - /web
       - /docs-site
+      - /docs-site/remotion
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
