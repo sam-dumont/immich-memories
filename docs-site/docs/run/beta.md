@@ -79,9 +79,24 @@ Everything new that changes how a film looks is off at first, so begin with a fi
 the pictures. Then turn on the effects under **Settings**, or with the commented line above, and make it again.
 The [upgrade notes](./maintenance/upgrading.md) list what is different.
 
-Tell us what you like and what you don't in a
-[GitHub issue](https://github.com/sam-dumont/immich-memories/issues). `immich-memories report` makes
-a text without your photos that says how the film was made. Read it before you post it.
+Say the fourth shot cuts off just before the jump. In **Runs**, open the film and expand
+**What did you think of the film?** Enter `4` under **Shot number or time**, choose **What** and
+**Why**, then click **Add mark** and **Copy text**.
+
+From the command line in the beta's folder, find the film with the first command and use its
+`RUN_ID` in both commands below it. Copy only the output of the last one.
+
+```bash
+docker compose exec immich-memories immich-memories runs list
+docker compose exec immich-memories immich-memories feedback RUN_ID --at 4 --because badly-cut
+docker compose exec immich-memories immich-memories report RUN_ID --feedback
+```
+
+The beta keeps your marks with the run. Nothing is sent. Your notes stay out of the text unless
+you tick **Include my notes** or add `--include-notes` to `report`.
+
+Paste the text into [Beta feedback](https://github.com/sam-dumont/immich-memories/issues/new?template=beta_feedback.yml).
+Read it before you post it. The issue is public, so leave out family photos.
 
 For the next beta, change the version in `.env` and run `docker compose pull && docker compose up -d`. To hear about
 it, turn on the daily [update check](./maintenance/upgrading.md#finding-out-a-release-is-out) in the beta.
