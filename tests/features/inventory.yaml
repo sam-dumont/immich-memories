@@ -669,6 +669,26 @@ features:
     covers: ["cli:report --wrong", "cli:report --missing", "cli:report --include-flagged-captions"]
     status: "lane_only: needs a sentence run, which needs the Full tier"
 
+  - id: feedback.marks
+    promise: "feedback marks what was wrong or nice in a film by shot number or film time, lists the marks and takes them back."
+    doc: make/cli/report.md#say-what-you-thought-of-a-film
+    covers: ["cli:feedback", "cli:feedback --at", "cli:feedback --what", "cli:feedback --because", "cli:feedback --note", "cli:feedback --undo"]
+    tests:
+      - tests/test_film_feedback.py::test_the_command_marks_lists_and_takes_back
+  - id: feedback.text
+    promise: "report --feedback prints the marks as a text without names, places, dates or ids; notes stay out unless --include-notes."
+    doc: make/cli/report.md#say-what-you-thought-of-a-film
+    covers: ["cli:report --feedback", "cli:report --include-notes"]
+    tests:
+      - tests/test_film_feedback.py::test_nothing_private_gets_into_the_text_whatever_field_holds_it
+      - tests/test_film_feedback.py::test_including_notes_warns_before_anything_is_shared
+      - tests/integration/features/test_feedback_on_a_film.py::test_a_mark_names_the_group_the_join_and_the_ramp_the_film_drew
+  - id: feedback.run-page
+    promise: "A film's run page marks the moment on screen and shows the whole text before it is copied."
+    doc: make/web-ui.mdx#find-a-finished-film
+    tests:
+      - tests/e2e/test_launch_smoke.py::test_launch_flow_renders_real_video
+
   # ── Titles, music, photos and render choices ─────────────────────────────────────────────────
   - id: titles.test-preview
     promise: "titles test renders a preview title card film at the chosen orientation and resolution to the --output file."

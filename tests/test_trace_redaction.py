@@ -108,7 +108,7 @@ def test_every_cli_option_that_takes_free_text_is_classified():
 
     # Ids, dates, periods, keys the app made up and settings that are not about anyone.
     plain = {
-        "--also-skip", "--asset", "--automation-attempt-id", "--end", "--event-id", "--exclude",
+        "--also-skip", "--asset", "--at", "--automation-attempt-id", "--end", "--event-id", "--exclude",
         "--genre", "--head", "--host", "--id", "--include", "--memory-category", "--mood",
         "--music", "--near-date", "--period", "--run", "--schema", "--start", "--to", "--type",
         "--url", "--wrong", "-g", "-h", "-m", "-u",

@@ -204,6 +204,7 @@ class RemoteRenderClient:
                 clips_selected=len(clips),
                 music_mute_windows=[tuple(window) for window in windows] if windows else None,
                 shot_times=_reported_times(status),
+                film_parts=list(status.get("film_parts") or ()),
                 duration_warning=warning,
                 lost_shots=LostShots(
                     len(params.clips), lessened=int(status.get("shots_lessened") or 0)

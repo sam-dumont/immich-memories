@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 10:19+0100\n"
+"POT-Creation-Date: 2026-12-29 19:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: ja\n"
@@ -145,6 +145,10 @@ msgstr "関係を追加"
 msgid "Add date overlay"
 msgstr "日付を表示"
 
+#: web/lib/FilmFeedback.svelte:121
+msgid "Add mark"
+msgstr "指摘を追加"
+
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Immich にいない人物を追加"
@@ -158,7 +162,7 @@ msgstr "トラックファイルを追加"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "追加：{include}・除外：{exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:293
 msgid "Added"
 msgstr "追加"
 
@@ -219,7 +223,7 @@ msgstr "すべて"
 msgid "All of them"
 msgstr "選んだ全員"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:155
 msgid "All pictures"
 msgstr "すべての素材"
 
@@ -355,11 +359,11 @@ msgstr "自動化はすでに実行中です。実行履歴を開いて確認し
 msgid "Autumn"
 msgstr "秋"
 
-#: web/routes/runs/[run_id]/+page.svelte:314
+#: web/routes/runs/[run_id]/+page.svelte:319
 msgid "Back to pictures"
 msgstr "素材一覧に戻る"
 
-#: web/routes/runs/[run_id]/+page.svelte:163
+#: web/routes/runs/[run_id]/+page.svelte:167
 msgid "Back to runs"
 msgstr "実行履歴に戻る"
 
@@ -370,6 +374,10 @@ msgstr "編集結果に戻る"
 #: web/lib/settingLabels.ts:96
 msgid "Backend"
 msgstr "バックエンド"
+
+#: web/lib/labels.ts:111
+msgid "Badly cut"
+msgstr "切り方が悪い"
 
 #: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:126
 msgid "Base URL"
@@ -490,7 +498,7 @@ msgstr "説明文を読み取り、ルールに基づいてこのカットを選
 msgid "Catalogued days"
 msgstr "記録済みの日"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:328
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "変更: {count}"
@@ -568,6 +576,10 @@ msgstr "動画フレームが家族向けか確認中"
 msgid "Checks"
 msgstr "チェック"
 
+#: web/lib/FilmFeedback.svelte:113
+msgid "Choose"
+msgstr "選択"
+
 #: web/routes/create/+page.svelte:469
 msgid "Choose an album"
 msgstr "アルバムを選択"
@@ -618,6 +630,10 @@ msgstr "クライアントシークレット"
 #: web/lib/RunReport.svelte:63
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "クリップボードを使用できません。下のレポートを選択してコピーしてください。"
+
+#: web/lib/FilmFeedback.svelte:90
+msgid "Clipboard unavailable. Select the text below and copy it."
+msgstr "クリップボードを使用できません。下のテキストを選択してコピーしてください。"
 
 #: web/lib/stages.ts:41
 msgid "Clips prepared"
@@ -683,7 +699,7 @@ msgstr "モデルが検討"
 msgid "Constant rate factor"
 msgstr "固定レート係数（CRF）"
 
-#: web/routes/runs/[run_id]/+page.svelte:146
+#: web/routes/runs/[run_id]/+page.svelte:150
 msgid "Contact sheet"
 msgstr "コンタクトシート"
 
@@ -691,7 +707,7 @@ msgstr "コンタクトシート"
 msgid "Cooldown (hours)"
 msgstr "クールダウン（時間）"
 
-#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
+#: web/lib/FilmFeedback.svelte:145 web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "コピーしました"
 
@@ -702,6 +718,10 @@ msgstr "コマンドラインのコマンドとしてコピー"
 #: web/lib/RunReport.svelte:76 web/lib/RunReport.svelte:81
 msgid "Copy report"
 msgstr "レポートをコピー"
+
+#: web/lib/FilmFeedback.svelte:145
+msgid "Copy text"
+msgstr "テキストをコピー"
 
 #: web/lib/UpdateCheck.svelte:34
 msgid "Could not check for updates."
@@ -749,7 +769,7 @@ msgstr "日付範囲を指定"
 msgid "Cut"
 msgstr "編集する"
 
-#: web/routes/runs/[run_id]/+page.svelte:273
+#: web/routes/runs/[run_id]/+page.svelte:278
 msgid "Cut contact sheet"
 msgstr "編集結果のコンタクトシート"
 
@@ -806,7 +826,7 @@ msgstr "このファイルを完全に削除しますか？"
 msgid "Delete {name}"
 msgstr "{name}を削除"
 
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:190
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Immich に送信しました。ディスク容量を節約するため、ローカルファイルを削除しました。"
 
@@ -886,7 +906,7 @@ msgstr "検出キャッシュフォルダー"
 msgid "Dip to the fade colour"
 msgstr "フェード色へのディップ"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:337
 msgid "Discard changes"
 msgstr "変更を破棄"
 
@@ -907,11 +927,11 @@ msgstr "今後は表示しない"
 msgid "Done."
 msgstr "完了しました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:385
 msgid "Download child output"
 msgstr "処理ログをダウンロード"
 
-#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:200
+#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:204
 msgid "Download film"
 msgstr "ムービーをダウンロード"
 
@@ -1504,7 +1524,7 @@ msgstr "読み込むImmichアカウント(選択がなければプライマリ�
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich への送信が完了していません。ローカルのムービーは残しています"
 
-#: web/routes/runs/[run_id]/+page.svelte:370
+#: web/routes/runs/[run_id]/+page.svelte:375
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Immich への送信：{value}"
@@ -1564,6 +1584,10 @@ msgstr "Live Photos を含める"
 #: web/lib/RunReport.svelte:72
 msgid "Include captions of flagged photos"
 msgstr "警告が付いた写真の説明文を含める"
+
+#: web/lib/FilmFeedback.svelte:137
+msgid "Include my notes"
+msgstr "メモを含める"
 
 #: web/routes/create/+page.svelte:610
 msgid "Include photos"
@@ -1775,6 +1799,10 @@ msgstr "提案できる思い出をライブラリから探しています..."
 msgid "Looking up place names"
 msgstr "地名を調べています"
 
+#: web/lib/labels.ts:110
+msgid "Looks like another one"
+msgstr "ほかの写真と似ている"
+
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
 msgstr "リンクしていそう"
@@ -1814,6 +1842,10 @@ msgstr "手動"
 #: web/routes/runs/+page.svelte:81
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "手動・自動の実行履歴です。失敗も含みます。実行を開くと編集結果と所要時間を確認できます。"
+
+#: web/lib/labels.ts:103
+msgid "Map"
+msgstr "地図"
 
 #: web/lib/settingLabels.ts:165
 msgid "Map tiles"
@@ -1977,7 +2009,8 @@ msgstr "母の日"
 msgid "Multi-Person"
 msgstr "複数の人物"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/settingLabels.ts:123
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/labels.ts:105
+#: web/lib/settingLabels.ts:123
 msgid "Music"
 msgstr "音楽"
 
@@ -2059,6 +2092,10 @@ msgstr "新しい思い出"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "次に画像を選択し、編集案を保存します。選択中に追加の確認が必要になる場合があります。"
 
+#: web/lib/labels.ts:116
+msgid "Nice"
+msgstr "良い"
+
 #: web/lib/TrackFiles.svelte:179
 msgid "No GPX, TCX or FIT files in there"
 msgstr "そこに GPX、TCX、FIT ファイルはありません"
@@ -2108,7 +2145,7 @@ msgid ""
 "its date."
 msgstr "まだ記録済みの日がありません。immich-memories discover-days で探すか、日付を指定してムービーを作れます。"
 
-#: web/routes/runs/[run_id]/+page.svelte:382
+#: web/routes/runs/[run_id]/+page.svelte:387
 msgid "No child output was retained for this run."
 msgstr "この実行の処理ログは保存されていません。"
 
@@ -2222,7 +2259,7 @@ msgstr "人物のムービーなし: 対象の人物には前年のムービー�
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "この映画に使える素材が残っていません: {found} 件見つかり、{dropped} 件除外されました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:305
+#: web/routes/runs/[run_id]/+page.svelte:310
 msgid "No pictures match this filter."
 msgstr "このフィルターに一致する素材はありません。"
 
@@ -2246,7 +2283,7 @@ msgstr "プレビューで確認したルールでは、除外される素材は
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "この表示に一致する実行はありません。「思い出」か「提案」から作成してください。"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:364
 msgid "No saved cut is available for this run."
 msgstr "この実行に保存された編集結果はありません。"
 
@@ -2395,6 +2432,10 @@ msgstr "別人"
 msgid "Not yet"
 msgstr "まだです"
 
+#: web/lib/FilmFeedback.svelte:118
+msgid "Note (stays here unless you include it)"
+msgstr "メモ(含めない限りここに残ります)"
+
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
 msgstr "メモ"
@@ -2461,7 +2502,7 @@ msgstr "誕生日だけ、この年数さかのぼる（空欄：1年分すべ�
 msgid "Only with (optional)"
 msgstr "対象を限定（任意）"
 
-#: web/routes/runs/[run_id]/+page.svelte:350
+#: web/routes/runs/[run_id]/+page.svelte:355
 msgid "Open"
 msgstr "開く"
 
@@ -2490,7 +2531,7 @@ msgstr "{name}をImmichで開く"
 msgid "Opening and closing fade"
 msgstr "開始と終了のフェード"
 
-#: web/routes/runs/[run_id]/+page.svelte:238
+#: web/routes/runs/[run_id]/+page.svelte:243
 msgid "Order and timecodes from the saved cut."
 msgstr "保存済みの編集内容の順序とタイムコードです。"
 
@@ -2615,6 +2656,10 @@ msgstr "写真のみ"
 msgid "Pick the people"
 msgstr "人物を選ぶ"
 
+#: web/lib/labels.ts:99
+msgid "Picture"
+msgstr "画像"
+
 #: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "写真の説明"
@@ -2635,12 +2680,16 @@ msgstr "各ステップ後に残った素材"
 msgid "Pictures of this event"
 msgstr "このイベントの写真"
 
+#: web/lib/labels.ts:101
+msgid "Pictures shown together"
+msgstr "一緒に表示された画像"
+
 #: web/routes/create/+page.svelte:574
 msgid "Pictures with"
 msgstr "素材の条件"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
+#: web/routes/runs/[run_id]/+page.svelte:178 web/routes/runs/[run_id]/+page.svelte:257
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2662,7 +2711,7 @@ msgstr "明るく楽しい雰囲気"
 msgid "Please enter both URL and API key"
 msgstr "URLとAPIキーの両方を入力してください"
 
-#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:244 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "候補の素材"
@@ -2882,7 +2931,7 @@ msgstr "この関係を削除"
 msgid "Remove {name}"
 msgstr "{name} を外す"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:291
 msgid "Removed"
 msgstr "外しました"
 
@@ -2934,12 +2983,12 @@ msgstr "保存済みの画像確認結果を再利用中"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "レポートを確認してからコピーしてください。自動で送信されるものはありません。"
 
-#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:347
+#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:352
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "リビジョン {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:343
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "リビジョン"
 
@@ -2956,7 +3005,7 @@ msgstr "役割（候補から選ぶか自由入力）"
 msgid "Ruled out: {statement}"
 msgstr "除外：{statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:373
 msgid "Run details"
 msgstr "実行の詳細"
 
@@ -2994,7 +3043,7 @@ msgid "Running the preflight checks..."
 msgstr "事前チェックを実行中..."
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:161
 msgid "Runs"
 msgstr "実行履歴"
 
@@ -3043,7 +3092,7 @@ msgstr "イベントを保存"
 msgid "Save group"
 msgstr "グループを保存"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:339
 msgid "Save revision"
 msgstr "リビジョンを保存"
 
@@ -3051,7 +3100,7 @@ msgstr "リビジョンを保存"
 msgid "Saved - type a new key to replace it"
 msgstr "保存済み。置き換えるには新しいキーを入力してください"
 
-#: web/routes/runs/[run_id]/+page.svelte:337
+#: web/routes/runs/[run_id]/+page.svelte:342
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "リビジョン {number} として保存しました。"
@@ -3084,7 +3133,7 @@ msgstr "ここに保存されていますが、{name} で復号できません�
 msgid "Saved to the database"
 msgstr "データベースに保存しました"
 
-#: web/routes/runs/[run_id]/+page.svelte:369
+#: web/routes/runs/[run_id]/+page.svelte:374
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "保存先：{output_path}"
@@ -3179,7 +3228,19 @@ msgstr "共有可能"
 msgid "Sharing level"
 msgstr "共有レベル"
 
-#: web/routes/runs/[run_id]/+page.svelte:228
+#: web/lib/FilmFeedback.svelte:106
+msgid "Shot number or time"
+msgstr "ショット番号または時間"
+
+#: web/lib/labels.ts:118
+msgid "Should be in it"
+msgstr "入れるべき"
+
+#: web/lib/labels.ts:109
+msgid "Shouldn't be in it"
+msgstr "入れるべきではない"
+
+#: web/routes/runs/[run_id]/+page.svelte:233
 msgid "Show"
 msgstr "表示"
 
@@ -3254,6 +3315,14 @@ msgstr "該当する素材の一部"
 msgid "Some pictures were edited without descriptions."
 msgstr "一部の素材は説明なしで編集されました。"
 
+#: web/lib/labels.ts:117
+msgid "Something else"
+msgstr "その他"
+
+#: web/lib/labels.ts:106
+msgid "Something is missing"
+msgstr "足りないものがある"
+
 #: web/routes/create/+page.svelte:461 web/routes/create/+page.svelte:462
 msgid "Sort albums by"
 msgstr "アルバムの並べ替え"
@@ -3286,6 +3355,10 @@ msgstr "年間の特別な日の数"
 msgid "Speech"
 msgstr "音声読み上げ"
 
+#: web/lib/labels.ts:102
+msgid "Speed change"
+msgstr "速度の変化"
+
 #: web/lib/TrackFiles.svelte:245
 msgid "Sport"
 msgstr "スポーツ"
@@ -3314,7 +3387,7 @@ msgstr "状態"
 msgid "Still"
 msgstr "静止画"
 
-#: web/routes/runs/[run_id]/+page.svelte:153
+#: web/routes/runs/[run_id]/+page.svelte:157
 msgid "Stills"
 msgstr "静止画"
 
@@ -3322,7 +3395,7 @@ msgstr "静止画"
 msgid "Stop at a subject now and then"
 msgstr "ときどき一つの題材で立ち止まる"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:362
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "ムービーを保存する前に停止しました。元の編集結果は「実行履歴」の、その編集を行った実行に保存されています。"
 
@@ -3330,7 +3403,7 @@ msgstr "ムービーを保存する前に停止しました。元の編集結果
 msgid "Stopped."
 msgstr "停止しました。"
 
-#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
+#: web/routes/runs/[run_id]/+page.svelte:151 web/routes/runs/[run_id]/+page.svelte:250
 msgid "Stories"
 msgstr "ストーリー"
 
@@ -3379,9 +3452,13 @@ msgstr "夏"
 msgid "Supporting"
 msgstr "補助的"
 
-#: web/routes/runs/[run_id]/+page.svelte:290
+#: web/routes/runs/[run_id]/+page.svelte:295
 msgid "Swapped"
 msgstr "差し替え"
+
+#: web/lib/FilmFeedback.svelte:132
+msgid "Take back"
+msgstr "取り消す"
 
 #: web/lib/ShotInspector.svelte:71
 msgid "Take out"
@@ -3394,6 +3471,10 @@ msgstr "アンケートに答える"
 #: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "接続をテスト"
+
+#: web/lib/FilmFeedback.svelte:144
+msgid "Text to share"
+msgstr "共有するテキスト"
 
 #: web/lib/reasons.ts:131
 msgid "Thanksgiving"
@@ -3499,7 +3580,7 @@ msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "ファイルはこのブラウザ内で作成されます。何もアップロードされません。"
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:189
-#: web/routes/runs/[run_id]/+page.svelte:182
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "The film"
 msgstr "ムービー"
 
@@ -3555,6 +3636,14 @@ msgstr "前回の確認はエラーで終了しました。詳細はサーバー
 #: web/lib/UploadFilm.svelte:58
 msgid "The local film was removed: Immich holds it now."
 msgstr "ローカルのフィルムを削除しました。現在は Immich に保存されています。"
+
+#: web/lib/FilmFeedback.svelte:58 web/lib/FilmFeedback.svelte:72
+msgid "The mark could not be saved."
+msgstr "指摘を保存できませんでした。"
+
+#: web/lib/FilmFeedback.svelte:35
+msgid "The marks could not be loaded."
+msgstr "指摘を読み込めませんでした。"
 
 #: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
@@ -3618,7 +3707,7 @@ msgstr "レンダリングを開始できませんでした。"
 msgid "The report could not be loaded."
 msgstr "レポートを読み込めませんでした。"
 
-#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:99
+#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:100
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "リビジョンを保存できませんでした。"
@@ -3691,6 +3780,12 @@ msgstr "このフォルダーは空です。意図したものなら、リスト
 msgid "This folder is not there now."
 msgstr "このフォルダーは現在見つかりません。"
 
+#: web/lib/FilmFeedback.svelte:142
+msgid ""
+"This is all that gets shared when you copy it: no pictures, names, places or dates. Nothing "
+"is sent automatically."
+msgstr "コピーしたときに共有されるのはこれだけです。画像、名前、場所、日付は含まれません。自動的に送信されるものはありません。"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
 msgstr "この実行では候補の素材一覧が保存されていません。もう一度編集すると確認できます。"
@@ -3724,6 +3819,10 @@ msgstr "時間はまだ不明"
 msgid "Timeout (seconds)"
 msgstr "タイムアウト（秒）"
 
+#: web/lib/labels.ts:104
+msgid "Title"
+msgstr "タイトル"
+
 #: web/lib/RenderPanel.svelte:231
 msgid "Title (decided as generate decides when empty)"
 msgstr "タイトル（空欄の場合は `generate` が決定）"
@@ -3748,6 +3847,14 @@ msgstr "モデルが書くタイトル"
 msgid "To"
 msgstr "終了日"
 
+#: web/lib/labels.ts:114
+msgid "Too busy"
+msgstr "ごちゃごちゃしている"
+
+#: web/lib/labels.ts:115
+msgid "Too fast"
+msgstr "速すぎる"
+
 #: web/lib/TrackFiles.svelte:20
 msgid "Too large"
 msgstr "大きすぎます"
@@ -3768,7 +3875,7 @@ msgstr "モデルがこのストーリーから外した素材の枠に入りま
 msgid "Track files"
 msgstr "トラックファイル"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/labels.ts:100 web/lib/settingLabels.ts:57
 msgid "Transition"
 msgstr "トランジション"
 
@@ -3821,7 +3928,7 @@ msgstr "オンにしました。もう一度編集すると使われます。"
 msgid "Undecided at {stage}: {reason}"
 msgstr "{stage}で未決定: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:336 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -3931,8 +4038,8 @@ msgstr "選んだ素材のタイミングを検証中"
 msgid "Verdict"
 msgstr "判定"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
-#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:267
+#: web/routes/runs/[run_id]/+page.svelte:299 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "動画"
 
@@ -3948,7 +4055,7 @@ msgstr "動画キャッシュの保持期間（日）"
 msgid "Video cache size (GB)"
 msgstr "動画キャッシュのサイズ（GB）"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:156
 msgid "Videos"
 msgstr "動画"
 
@@ -3957,17 +4064,17 @@ msgstr "動画"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "取得するには長すぎる、または長さのない動画: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:179
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "動画: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:220
+#: web/routes/runs/[run_id]/+page.svelte:225
 msgid "View"
 msgstr "表示"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:192
 msgid "View in Immich"
 msgstr "Immich で見る"
 
@@ -4002,7 +4109,7 @@ msgstr "これは{name}でしたか?"
 msgid "Watch your memories again, in films you can make your own."
 msgstr "思い出をもう一度。自分らしく仕上げたムービーで。"
 
-#: web/lib/AskPanel.svelte:28
+#: web/lib/AskPanel.svelte:28 web/lib/FilmFeedback.svelte:101
 msgid "What"
 msgstr "何"
 
@@ -4011,6 +4118,10 @@ msgid ""
 "What automation would make next, the same list `auto suggest` prints. Run one as `auto run` "
 "would, or check it first without rendering."
 msgstr "自動化が次に作成する内容で、`auto suggest` が表示するのと同じリストです。`auto run` と同じように実行するか、レンダリングせずに先に確認できます。"
+
+#: web/lib/FilmFeedback.svelte:98
+msgid "What did you think of the film?"
+msgstr "映画はいかがでしたか?"
 
 #: web/lib/people/RelationshipRows.svelte:70 web/lib/people/RelationshipRows.svelte:72
 #, python-brace-format
@@ -4041,6 +4152,10 @@ msgstr "どこ"
 msgid "Where it was found"
 msgstr "見つかった場所"
 
+#: web/lib/FilmFeedback.svelte:109
+msgid "Where the film is now"
+msgstr "現在の再生位置"
+
 #: web/lib/RenderPanel.svelte:228
 msgid "White"
 msgstr "白"
@@ -4066,6 +4181,10 @@ msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
 msgstr "このライブラリの持ち主は誰ですか？ 人物の関係、ムービーで家族をどれだけ取り上げるか、タイトルの内容に使います。スキャンで候補を挙げますが、ここで選んだ内容が保存されます。"
+
+#: web/lib/FilmFeedback.svelte:111
+msgid "Why"
+msgstr "理由"
 
 #: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
@@ -4113,6 +4232,14 @@ msgstr "ワーカーURL"
 #: web/lib/settingLabels.ts:81
 msgid "Worker token"
 msgstr "ワーカートークン"
+
+#: web/lib/labels.ts:113
+msgid "Wrong"
+msgstr "良くない"
+
+#: web/lib/labels.ts:112
+msgid "Wrong moment"
+msgstr "場面が違う"
 
 #: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:422
 msgid "Year"
@@ -4170,6 +4297,14 @@ msgstr "最新の変更はまだどのリビジョンにも入っていません
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "セッションの有効期限が切れました。ジョブの状態を見るには、再度ログインしてください。"
 
+#: web/lib/FilmFeedback.svelte:124
+msgid "Your marks"
+msgstr "あなたの指摘"
+
+#: web/lib/FilmFeedback.svelte:140
+msgid "Your notes are shared as you typed them. Take out anything private."
+msgstr "メモは入力したまま共有されます。個人的な内容は削除してください。"
+
 #: web/lib/people/OwnerSection.svelte:27
 msgid "a guess: the longest span and the most pictures"
 msgstr "推測: 最も長い期間と最も多い素材"
@@ -4187,7 +4322,7 @@ msgstr "ヌード検出器がそのモーションクリップに反応しまし
 msgid "a trip waits {days} days after it ends"
 msgstr "旅行は終わってから {days} 日待ちます"
 
-#: web/routes/runs/[run_id]/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:181
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "ムービーの長さは約{film}"
@@ -4692,12 +4827,12 @@ msgstr "{a}は{b}の双子です"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}は{b}のおじです"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:180
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "素材と動画で{content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:326
+#: web/routes/runs/[run_id]/+page.svelte:331
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}：すべて収めるため、ムービーが予定の{budget}より長くなります"
@@ -4754,27 +4889,27 @@ msgstr "{days} 日間・素材 {count} 件"
 msgid "{days}-day trip to {place}, {count} assets"
 msgstr "{days} 日間の旅行: {place}、素材 {count} 件"
 
-#: web/lib/labels.ts:104
+#: web/lib/labels.ts:131
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done}/{total}"
 
-#: web/lib/labels.ts:101
+#: web/lib/labels.ts:128
 #, python-brace-format
 msgid "{done} of {total} bytes"
 msgstr "{total}バイト中{done}バイト"
 
-#: web/lib/labels.ts:100
+#: web/lib/labels.ts:127
 #, python-brace-format
 msgid "{done} of {total} checks"
 msgstr "{total}件中{done}件の確認"
 
-#: web/lib/labels.ts:98
+#: web/lib/labels.ts:125
 #, python-brace-format
 msgid "{done} of {total} clips"
 msgstr "{total}クリップ中{done}クリップ"
 
-#: web/lib/labels.ts:99
+#: web/lib/labels.ts:126
 #, python-brace-format
 msgid "{done} of {total} pictures"
 msgstr "{total}枚中{done}枚"

@@ -77,6 +77,10 @@ def record_config(config, arguments: dict) -> None:
             "upload": config.upload.wanted(arguments.get("upload_to_immich")),
             "worker": config.render.enabled,
         },
+        film_settings={
+            "effects": config.effects.model_dump(),
+            "scale_mode": str(arguments.get("scale_mode") or config.defaults.scale_mode),
+        },
         config_shape={
             "llm": "configured" if config.llm.model else "not configured",
             "location": "local"

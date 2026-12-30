@@ -1,8 +1,12 @@
 """Local report assembly; callers receive the same sanitized object."""
 
 from pathlib import Path
+from typing import Any
 
 from immich_memories.db import Store
+from immich_memories.operations.feedback_marks import read_marks
+from immich_memories.operations.feedback_text import feedback_data
+from immich_memories.operations.film_parts import film_view
 from immich_memories.people.account_ids import entry_ids
 from immich_memories.people.companion import load_document, people_entries
 from immich_memories.security import configured_secret_values
@@ -13,7 +17,12 @@ from immich_memories.tracking.span_store import SpanStore
 
 
 def report_for_run(
-    store: Store, config, run_id: str | None = None, *, include_flagged_captions: bool = False
+    store: Store,
+    config,
+    run_id: str | None = None,
+    *,
+    include_flagged_captions: bool = False,
+    include_notes: bool = False,
 ) -> RunReport:
     """Resolve one run and its redaction vocabulary without network calls."""
     database = RunDatabase(store)
@@ -43,4 +52,13 @@ def report_for_run(
         privacy=privacy,
         diagnostics=diagnostics,
         include_flagged_captions=include_flagged_captions,
+        feedback=_feedback(store, run.run_id, include_notes=include_notes),
     )
+
+
+def _feedback(store: Store, run_id: str, *, include_notes: bool) -> dict[str, Any] | None:
+    """What somebody marked on the film, or None when nobody did."""
+    marks = read_marks(store, run_id)
+    if not marks:
+        return None
+    return feedback_data(film_view(store, run_id), marks, include_notes=include_notes)

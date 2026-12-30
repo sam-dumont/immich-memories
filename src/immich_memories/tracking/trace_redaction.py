@@ -44,6 +44,7 @@ PRIVATE_FLAGS = frozenset(
         "--holiday",
         "--memory-key",
         "--missing",
+        "--note",
         "--owner",
         "--people-expression",
         "--person",

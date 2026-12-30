@@ -190,6 +190,8 @@ class AssemblySettings:
     music_mute_windows: list[tuple[float, float]] | None = None
     # Recorded there too: when each shot starts in the film and how long it holds.
     shot_times: ShotTimes = field(default_factory=dict)
+    # Everything the film plays, in order, each with the join it leaves by (`film_parts`).
+    film_parts: list[dict] = field(default_factory=list)
     # The film's music, made before the film is drawn: the second of each beat and the
     # beat's length. The engine moves each join onto a beat it can reach (#2473).
     beat_times: tuple[float, ...] = ()
@@ -334,6 +336,8 @@ class AssemblyClip:
     sketch: bool = False
     # It shows only pictures the cut doesn't have: no shot of it, no date or place to caption.
     extra: bool = False
+    # A card that is a map: the trip's opening, or the way to the next place.
+    shows_map: bool = False
 
 
 def get_rotation_filter(rotation: int) -> str:

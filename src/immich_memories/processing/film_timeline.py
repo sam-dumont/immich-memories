@@ -8,7 +8,7 @@ the requested length rather than out of the pictures, and is reported as such.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -71,14 +71,68 @@ def lay_out(
     ``fps`` the clips and joins count whole frames, as the assembler plays them. Shots on
     one shared screen share its start and its time.
     """
+    starts, end = _starts(clips, transitions, fade_seconds, fps)
     times: ShotTimes = {}
+    for clip, (start, held) in zip(clips, starts, strict=True):
+        if not (clip.is_title_screen or clip.extra):
+            for shot in clip.cells or (clip,):
+                times[shot.asset_id] = (start, held)
+    return times, end
+
+
+def film_parts(
+    clips: Sequence[AssemblyClip],
+    transitions: Sequence[str],
+    fade_seconds: float,
+    fps: float | None = None,
+    pictures: Mapping[str, int] | None = None,
+) -> list[dict[str, Any]]:
+    """Everything the film plays, in order, each with the join it leaves by; None for the last.
+
+    Kept with the run, so that somebody who marks "the join after 12" or "the map" is
+    answered with what was drawn there, long after the film was made. A drawn unit goes by its
+    first shot's id, which is also that shot's own when the unit was left out: only a part with a
+    `unit` is the unit, and `pictures` says how many it shows in this film.
+    """
+    shown = pictures or {}
+    starts, _ = _starts(clips, transitions, fade_seconds, fps)
+    joins: list[str | None] = [*transitions[: max(0, len(clips) - 1)]]
+    joins += [None] * (len(clips) - len(joins))
+    for index, clip in enumerate(clips[:-1]):
+        if drawn := clip.drawn_join or clips[index + 1].entered_by:
+            joins[index] = drawn.effect
+    return [
+        {
+            # A card's own key can hold the name of a place, so a card says only what it is.
+            "key": "" if clip.is_title_screen else clip.asset_id,
+            "start": round(start, 2),
+            "seconds": round(held, 2),
+            "card": clip.is_title_screen,
+            "title": clip.asset_id == "title_screen",
+            "map": clip.shows_map,
+            "unit": None if clip.moments is None else {"pictures": shown.get(clip.asset_id)},
+            "shots": []
+            if clip.is_title_screen or clip.extra
+            else [shot.asset_id for shot in clip.cells or (clip,)],
+            "join": join,
+        }
+        for clip, (start, held), join in zip(clips, starts, joins, strict=True)
+    ]
+
+
+def _starts(
+    clips: Sequence[AssemblyClip],
+    transitions: Sequence[str],
+    fade_seconds: float,
+    fps: float | None,
+) -> tuple[list[tuple[float, float]], float]:
+    """When each clip starts and how long it holds, and the film's length."""
+    starts: list[tuple[float, float]] = []
     start = 0.0
     fade_frames = int(fade_seconds * fps) if fps else 0
     for index, clip in enumerate(clips):
         held = int(clip.duration * fps) / fps if fps else clip.duration
-        if not (clip.is_title_screen or clip.extra):
-            for shot in clip.cells or (clip,):
-                times[shot.asset_id] = (start, held)
+        starts.append((start, held))
         start += held
         if index < len(transitions):
             kind = transitions[index]
@@ -87,7 +141,7 @@ def lay_out(
                 if fps
                 else overlap_seconds(kind, fade_seconds)
             )
-    return times, max(0.0, start)
+    return starts, max(0.0, start)
 
 
 def shots_shown(clips: Iterable[AssemblyClip]) -> int:

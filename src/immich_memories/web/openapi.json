@@ -1434,6 +1434,80 @@
         "title": "FamilyTree",
         "type": "object"
       },
+      "FilmFeedback": {
+        "description": "The film's marks, the reasons a mark may give, and the whole text that would be shared.",
+        "properties": {
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/FilmMark"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
+          "reasons": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Reasons",
+            "type": "object"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "marks",
+          "reasons",
+          "text"
+        ],
+        "title": "FilmFeedback",
+        "type": "object"
+      },
+      "FilmMark": {
+        "description": "One kept remark, by its number from 1.",
+        "properties": {
+          "because": {
+            "title": "Because",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "what",
+          "because",
+          "seconds",
+          "note"
+        ],
+        "title": "FilmMark",
+        "type": "object"
+      },
       "FlagAnswer": {
         "properties": {
           "kind": {
@@ -2223,6 +2297,50 @@
           "stills"
         ],
         "title": "MadeAlbum",
+        "type": "object"
+      },
+      "MarkRequest": {
+        "additionalProperties": false,
+        "description": "One remark. `at` is a shot's number or a time in the film, as somebody types it.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Because"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "MarkRequest",
         "type": "object"
       },
       "Messages": {
@@ -7923,6 +8041,164 @@
         "summary": "Change Run Event",
         "tags": [
           "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/feedback": {
+      "get": {
+        "description": "The marks on this film and exactly what copying them would share. Nothing is sent.",
+        "operationId": "film_feedback_api_v1_runs__run_id__feedback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_notes",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Notes",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Film Feedback",
+        "tags": [
+          "feedback"
+        ]
+      },
+      "post": {
+        "description": "Keep one remark on the run.",
+        "operationId": "add_mark_api_v1_runs__run_id__feedback_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Add Mark",
+        "tags": [
+          "feedback"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/feedback/{number}": {
+      "delete": {
+        "description": "Take back the remark with this number.",
+        "operationId": "take_back_api_v1_runs__run_id__feedback__number__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "number",
+            "required": true,
+            "schema": {
+              "title": "Number",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilmFeedback"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Back",
+        "tags": [
+          "feedback"
         ]
       }
     },

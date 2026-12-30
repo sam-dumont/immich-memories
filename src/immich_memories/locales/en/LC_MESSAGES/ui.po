@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 10:19+0100\n"
+"POT-Creation-Date: 2026-12-29 19:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -145,6 +145,10 @@ msgstr "Add a relationship"
 msgid "Add date overlay"
 msgstr "Add date overlay"
 
+#: web/lib/FilmFeedback.svelte:121
+msgid "Add mark"
+msgstr "Add mark"
+
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "Add someone not in Immich"
@@ -158,7 +162,7 @@ msgstr "Add track files"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "Add: {include} · Take out: {exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:293
 msgid "Added"
 msgstr "Added"
 
@@ -219,7 +223,7 @@ msgstr "All"
 msgid "All of them"
 msgstr "All of them"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:155
 msgid "All pictures"
 msgstr "All pictures"
 
@@ -359,11 +363,11 @@ msgstr "Automation is already running. Open Runs to follow it."
 msgid "Autumn"
 msgstr "Autumn"
 
-#: web/routes/runs/[run_id]/+page.svelte:314
+#: web/routes/runs/[run_id]/+page.svelte:319
 msgid "Back to pictures"
 msgstr "Back to pictures"
 
-#: web/routes/runs/[run_id]/+page.svelte:163
+#: web/routes/runs/[run_id]/+page.svelte:167
 msgid "Back to runs"
 msgstr "Back to runs"
 
@@ -374,6 +378,10 @@ msgstr "Back to the cut"
 #: web/lib/settingLabels.ts:96
 msgid "Backend"
 msgstr "Backend"
+
+#: web/lib/labels.ts:111
+msgid "Badly cut"
+msgstr "Badly cut"
 
 #: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:126
 msgid "Base URL"
@@ -494,7 +502,7 @@ msgstr "Captions were read; the rules chose this cut."
 msgid "Catalogued days"
 msgstr "Catalogued days"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:328
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "Changes: {count}"
@@ -572,6 +580,10 @@ msgstr "Checking video frames for the family audience"
 msgid "Checks"
 msgstr "Checks"
 
+#: web/lib/FilmFeedback.svelte:113
+msgid "Choose"
+msgstr "Choose"
+
 #: web/routes/create/+page.svelte:469
 msgid "Choose an album"
 msgstr "Choose an album"
@@ -624,6 +636,10 @@ msgstr "Client secret"
 #: web/lib/RunReport.svelte:63
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "Clipboard unavailable. Select the report below and copy it."
+
+#: web/lib/FilmFeedback.svelte:90
+msgid "Clipboard unavailable. Select the text below and copy it."
+msgstr "Clipboard unavailable. Select the text below and copy it."
 
 #: web/lib/stages.ts:41
 msgid "Clips prepared"
@@ -689,7 +705,7 @@ msgstr "Considered by the model"
 msgid "Constant rate factor"
 msgstr "Constant rate factor"
 
-#: web/routes/runs/[run_id]/+page.svelte:146
+#: web/routes/runs/[run_id]/+page.svelte:150
 msgid "Contact sheet"
 msgstr "Contact sheet"
 
@@ -697,7 +713,7 @@ msgstr "Contact sheet"
 msgid "Cooldown (hours)"
 msgstr "Cooldown (hours)"
 
-#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
+#: web/lib/FilmFeedback.svelte:145 web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "Copied"
 
@@ -708,6 +724,10 @@ msgstr "Copy as CLI command"
 #: web/lib/RunReport.svelte:76 web/lib/RunReport.svelte:81
 msgid "Copy report"
 msgstr "Copy report"
+
+#: web/lib/FilmFeedback.svelte:145
+msgid "Copy text"
+msgstr "Copy text"
 
 #: web/lib/UpdateCheck.svelte:34
 msgid "Could not check for updates."
@@ -755,7 +775,7 @@ msgstr "Custom date range"
 msgid "Cut"
 msgstr "Cut"
 
-#: web/routes/runs/[run_id]/+page.svelte:273
+#: web/routes/runs/[run_id]/+page.svelte:278
 msgid "Cut contact sheet"
 msgstr "Cut contact sheet"
 
@@ -812,7 +832,7 @@ msgstr "Delete this file for good?"
 msgid "Delete {name}"
 msgstr "Delete {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:190
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "Delivered to Immich. The local file was removed to save disk space."
 
@@ -892,7 +912,7 @@ msgstr "Detector cache folder"
 msgid "Dip to the fade colour"
 msgstr "Dip to the fade colour"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:337
 msgid "Discard changes"
 msgstr "Discard changes"
 
@@ -913,11 +933,11 @@ msgstr "Don't ask me again"
 msgid "Done."
 msgstr "Done."
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:385
 msgid "Download child output"
 msgstr "Download child output"
 
-#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:200
+#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:204
 msgid "Download film"
 msgstr "Download film"
 
@@ -1526,7 +1546,7 @@ msgstr "Immich accounts to read (primary alone when none are picked)"
 msgid "Immich delivery incomplete; local film kept"
 msgstr "Immich delivery incomplete; local film kept"
 
-#: web/routes/runs/[run_id]/+page.svelte:370
+#: web/routes/runs/[run_id]/+page.svelte:375
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "Immich delivery: {value}"
@@ -1587,6 +1607,10 @@ msgstr "Include Live Photos"
 #: web/lib/RunReport.svelte:72
 msgid "Include captions of flagged photos"
 msgstr "Include captions of flagged photos"
+
+#: web/lib/FilmFeedback.svelte:137
+msgid "Include my notes"
+msgstr "Include my notes"
 
 #: web/routes/create/+page.svelte:610
 msgid "Include photos"
@@ -1798,6 +1822,10 @@ msgstr "Looking through your library for memories to suggest..."
 msgid "Looking up place names"
 msgstr "Looking up place names"
 
+#: web/lib/labels.ts:110
+msgid "Looks like another one"
+msgstr "Looks like another one"
+
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
 msgstr "Looks linked to"
@@ -1837,6 +1865,10 @@ msgstr "Manual"
 #: web/routes/runs/+page.svelte:81
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "Manual and automatic runs, including failures. Open a run to read its cut and timings."
+
+#: web/lib/labels.ts:103
+msgid "Map"
+msgstr "Map"
 
 #: web/lib/settingLabels.ts:165
 msgid "Map tiles"
@@ -2000,7 +2032,8 @@ msgstr "Mother's Day"
 msgid "Multi-Person"
 msgstr "Multi-Person"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/settingLabels.ts:123
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/labels.ts:105
+#: web/lib/settingLabels.ts:123
 msgid "Music"
 msgstr "Music"
 
@@ -2082,6 +2115,10 @@ msgstr "New memory"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "Next: select pictures and save the cut. More checks may be needed during selection."
 
+#: web/lib/labels.ts:116
+msgid "Nice"
+msgstr "Nice"
+
 #: web/lib/TrackFiles.svelte:179
 msgid "No GPX, TCX or FIT files in there"
 msgstr "No GPX, TCX or FIT files in there"
@@ -2135,7 +2172,7 @@ msgstr ""
 "No catalogued days yet. Run immich-memories discover-days to find them, or film any day by "
 "its date."
 
-#: web/routes/runs/[run_id]/+page.svelte:382
+#: web/routes/runs/[run_id]/+page.svelte:387
 msgid "No child output was retained for this run."
 msgstr "No child output was retained for this run."
 
@@ -2257,7 +2294,7 @@ msgstr "No person spotlight film: the eligible people already have films for the
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "No pictures left for this film: {found} found, {dropped} dropped."
 
-#: web/routes/runs/[run_id]/+page.svelte:305
+#: web/routes/runs/[run_id]/+page.svelte:310
 msgid "No pictures match this filter."
 msgstr "No pictures match this filter."
 
@@ -2281,7 +2318,7 @@ msgstr "No rule the preview can check would drop a picture."
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "No runs match this view. Make a memory from Memory or Suggestions."
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:364
 msgid "No saved cut is available for this run."
 msgstr "No saved cut is available for this run."
 
@@ -2437,6 +2474,10 @@ msgstr "Not the same person"
 msgid "Not yet"
 msgstr "Not yet"
 
+#: web/lib/FilmFeedback.svelte:118
+msgid "Note (stays here unless you include it)"
+msgstr "Note (stays here unless you include it)"
+
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
 msgstr "Notes"
@@ -2505,7 +2546,7 @@ msgstr "Only the birthdays, this many years back (empty: the whole year)"
 msgid "Only with (optional)"
 msgstr "Only with (optional)"
 
-#: web/routes/runs/[run_id]/+page.svelte:350
+#: web/routes/runs/[run_id]/+page.svelte:355
 msgid "Open"
 msgstr "Open"
 
@@ -2534,7 +2575,7 @@ msgstr "Open {name} in Immich"
 msgid "Opening and closing fade"
 msgstr "Opening and closing fade"
 
-#: web/routes/runs/[run_id]/+page.svelte:238
+#: web/routes/runs/[run_id]/+page.svelte:243
 msgid "Order and timecodes from the saved cut."
 msgstr "Order and timecodes from the saved cut."
 
@@ -2659,6 +2700,10 @@ msgstr "Photos only"
 msgid "Pick the people"
 msgstr "Pick the people"
 
+#: web/lib/labels.ts:99
+msgid "Picture"
+msgstr "Picture"
+
 #: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "Picture description"
@@ -2679,12 +2724,16 @@ msgstr "Pictures left after each step"
 msgid "Pictures of this event"
 msgstr "Pictures of this event"
 
+#: web/lib/labels.ts:101
+msgid "Pictures shown together"
+msgstr "Pictures shown together"
+
 #: web/routes/create/+page.svelte:574
 msgid "Pictures with"
 msgstr "Pictures with"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
+#: web/routes/runs/[run_id]/+page.svelte:178 web/routes/runs/[run_id]/+page.svelte:257
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2706,7 +2755,7 @@ msgstr "Playful bright"
 msgid "Please enter both URL and API key"
 msgstr "Please enter both URL and API key"
 
-#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:244 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "Pool"
@@ -2926,7 +2975,7 @@ msgstr "Remove this relationship"
 msgid "Remove {name}"
 msgstr "Remove {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:291
 msgid "Removed"
 msgstr "Removed"
 
@@ -2978,12 +3027,12 @@ msgstr "Reusing saved picture checks"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "Review the report, then copy it. Nothing is sent automatically."
 
-#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:347
+#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:352
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "Revision {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:343
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "Revisions"
 
@@ -3000,7 +3049,7 @@ msgstr "Role (suggestions; type your own)"
 msgid "Ruled out: {statement}"
 msgstr "Ruled out: {statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:373
 msgid "Run details"
 msgstr "Run details"
 
@@ -3038,7 +3087,7 @@ msgid "Running the preflight checks..."
 msgstr "Running the preflight checks..."
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:161
 msgid "Runs"
 msgstr "Runs"
 
@@ -3087,7 +3136,7 @@ msgstr "Save event"
 msgid "Save group"
 msgstr "Save group"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:339
 msgid "Save revision"
 msgstr "Save revision"
 
@@ -3095,7 +3144,7 @@ msgstr "Save revision"
 msgid "Saved - type a new key to replace it"
 msgstr "Saved - type a new key to replace it"
 
-#: web/routes/runs/[run_id]/+page.svelte:337
+#: web/routes/runs/[run_id]/+page.svelte:342
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "Saved as revision {number}."
@@ -3128,7 +3177,7 @@ msgstr "Saved here, but {name} cannot decrypt it: the default is in use"
 msgid "Saved to the database"
 msgstr "Saved to the database"
 
-#: web/routes/runs/[run_id]/+page.svelte:369
+#: web/routes/runs/[run_id]/+page.svelte:374
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "Saved to: {output_path}"
@@ -3225,7 +3274,19 @@ msgstr "Shareable"
 msgid "Sharing level"
 msgstr "Sharing level"
 
-#: web/routes/runs/[run_id]/+page.svelte:228
+#: web/lib/FilmFeedback.svelte:106
+msgid "Shot number or time"
+msgstr "Shot number or time"
+
+#: web/lib/labels.ts:118
+msgid "Should be in it"
+msgstr "Should be in it"
+
+#: web/lib/labels.ts:109
+msgid "Shouldn't be in it"
+msgstr "Shouldn't be in it"
+
+#: web/routes/runs/[run_id]/+page.svelte:233
 msgid "Show"
 msgstr "Show"
 
@@ -3300,6 +3361,14 @@ msgstr "Some of its pictures"
 msgid "Some pictures were edited without descriptions."
 msgstr "Some pictures were edited without descriptions."
 
+#: web/lib/labels.ts:117
+msgid "Something else"
+msgstr "Something else"
+
+#: web/lib/labels.ts:106
+msgid "Something is missing"
+msgstr "Something is missing"
+
 #: web/routes/create/+page.svelte:461 web/routes/create/+page.svelte:462
 msgid "Sort albums by"
 msgstr "Sort albums by"
@@ -3332,6 +3401,10 @@ msgstr "Special days per year"
 msgid "Speech"
 msgstr "Speech"
 
+#: web/lib/labels.ts:102
+msgid "Speed change"
+msgstr "Speed change"
+
 #: web/lib/TrackFiles.svelte:245
 msgid "Sport"
 msgstr "Sport"
@@ -3360,7 +3433,7 @@ msgstr "Status"
 msgid "Still"
 msgstr "Still"
 
-#: web/routes/runs/[run_id]/+page.svelte:153
+#: web/routes/runs/[run_id]/+page.svelte:157
 msgid "Stills"
 msgstr "Stills"
 
@@ -3368,7 +3441,7 @@ msgstr "Stills"
 msgid "Stop at a subject now and then"
 msgstr "Stop at a subject now and then"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:362
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 
@@ -3376,7 +3449,7 @@ msgstr "Stopped before it saved a film. The cut it came from is under Runs, in i
 msgid "Stopped."
 msgstr "Stopped."
 
-#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
+#: web/routes/runs/[run_id]/+page.svelte:151 web/routes/runs/[run_id]/+page.svelte:250
 msgid "Stories"
 msgstr "Stories"
 
@@ -3425,9 +3498,13 @@ msgstr "Summer"
 msgid "Supporting"
 msgstr "Supporting"
 
-#: web/routes/runs/[run_id]/+page.svelte:290
+#: web/routes/runs/[run_id]/+page.svelte:295
 msgid "Swapped"
 msgstr "Swapped"
+
+#: web/lib/FilmFeedback.svelte:132
+msgid "Take back"
+msgstr "Take back"
 
 #: web/lib/ShotInspector.svelte:71
 msgid "Take out"
@@ -3440,6 +3517,10 @@ msgstr "Take the survey"
 #: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "Test Connection"
+
+#: web/lib/FilmFeedback.svelte:144
+msgid "Text to share"
+msgstr "Text to share"
 
 #: web/lib/reasons.ts:131
 msgid "Thanksgiving"
@@ -3547,7 +3628,7 @@ msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "The files are made in this browser. Nothing is uploaded."
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:189
-#: web/routes/runs/[run_id]/+page.svelte:182
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "The film"
 msgstr "The film"
 
@@ -3603,6 +3684,14 @@ msgstr "The last look ended with an error. The server log says which."
 #: web/lib/UploadFilm.svelte:58
 msgid "The local film was removed: Immich holds it now."
 msgstr "The local film was removed: Immich holds it now."
+
+#: web/lib/FilmFeedback.svelte:58 web/lib/FilmFeedback.svelte:72
+msgid "The mark could not be saved."
+msgstr "The mark could not be saved."
+
+#: web/lib/FilmFeedback.svelte:35
+msgid "The marks could not be loaded."
+msgstr "The marks could not be loaded."
 
 #: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
@@ -3668,7 +3757,7 @@ msgstr "The render could not start."
 msgid "The report could not be loaded."
 msgstr "The report could not be loaded."
 
-#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:99
+#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:100
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "The revision could not be saved."
@@ -3741,6 +3830,14 @@ msgstr "This folder is empty. If that is meant, take it out of the list."
 msgid "This folder is not there now."
 msgstr "This folder is not there now."
 
+#: web/lib/FilmFeedback.svelte:142
+msgid ""
+"This is all that gets shared when you copy it: no pictures, names, places or dates. Nothing "
+"is sent automatically."
+msgstr ""
+"This is all that gets shared when you copy it: no pictures, names, places or dates. Nothing "
+"is sent automatically."
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
 msgstr "This run kept no record of its pool. Cut again to see one."
@@ -3774,6 +3871,10 @@ msgstr "Time not known yet"
 msgid "Timeout (seconds)"
 msgstr "Timeout (seconds)"
 
+#: web/lib/labels.ts:104
+msgid "Title"
+msgstr "Title"
+
 #: web/lib/RenderPanel.svelte:231
 msgid "Title (decided as generate decides when empty)"
 msgstr "Title (decided as generate decides when empty)"
@@ -3798,6 +3899,14 @@ msgstr "Titles written by the model"
 msgid "To"
 msgstr "To"
 
+#: web/lib/labels.ts:114
+msgid "Too busy"
+msgstr "Too busy"
+
+#: web/lib/labels.ts:115
+msgid "Too fast"
+msgstr "Too fast"
+
 #: web/lib/TrackFiles.svelte:20
 msgid "Too large"
 msgstr "Too large"
@@ -3818,7 +3927,7 @@ msgstr "Took the seat of a picture the model removed from this story."
 msgid "Track files"
 msgstr "Track files"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/labels.ts:100 web/lib/settingLabels.ts:57
 msgid "Transition"
 msgstr "Transition"
 
@@ -3871,7 +3980,7 @@ msgstr "Turned on. Cut again to use them."
 msgid "Undecided at {stage}: {reason}"
 msgstr "Undecided at {stage}: {reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:336 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "Undo"
 
@@ -3981,8 +4090,8 @@ msgstr "Validating selected source timing"
 msgid "Verdict"
 msgstr "Verdict"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
-#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:267
+#: web/routes/runs/[run_id]/+page.svelte:299 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "Video"
 
@@ -3998,7 +4107,7 @@ msgstr "Video cache age (days)"
 msgid "Video cache size (GB)"
 msgstr "Video cache size (GB)"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:156
 msgid "Videos"
 msgstr "Videos"
 
@@ -4007,17 +4116,17 @@ msgstr "Videos"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "Videos too long to fetch, or with no length: {n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:179
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "Videos: {count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:220
+#: web/routes/runs/[run_id]/+page.svelte:225
 msgid "View"
 msgstr "View"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:192
 msgid "View in Immich"
 msgstr "View in Immich"
 
@@ -4052,7 +4161,7 @@ msgstr "Was this {name}?"
 msgid "Watch your memories again, in films you can make your own."
 msgstr "Watch your memories again, in films you can make your own."
 
-#: web/lib/AskPanel.svelte:28
+#: web/lib/AskPanel.svelte:28 web/lib/FilmFeedback.svelte:101
 msgid "What"
 msgstr "What"
 
@@ -4063,6 +4172,10 @@ msgid ""
 msgstr ""
 "What automation would make next, the same list `auto suggest` prints. Run one as `auto run` "
 "would, or check it first without rendering."
+
+#: web/lib/FilmFeedback.svelte:98
+msgid "What did you think of the film?"
+msgstr "What did you think of the film?"
 
 #: web/lib/people/RelationshipRows.svelte:70 web/lib/people/RelationshipRows.svelte:72
 #, python-brace-format
@@ -4093,6 +4206,10 @@ msgstr "Where"
 msgid "Where it was found"
 msgstr "Where it was found"
 
+#: web/lib/FilmFeedback.svelte:109
+msgid "Where the film is now"
+msgstr "Where the film is now"
+
 #: web/lib/RenderPanel.svelte:228
 msgid "White"
 msgstr "White"
@@ -4120,6 +4237,10 @@ msgid ""
 msgstr ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
+
+#: web/lib/FilmFeedback.svelte:111
+msgid "Why"
+msgstr "Why"
 
 #: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
@@ -4169,6 +4290,14 @@ msgstr "Worker URL"
 #: web/lib/settingLabels.ts:81
 msgid "Worker token"
 msgstr "Worker token"
+
+#: web/lib/labels.ts:113
+msgid "Wrong"
+msgstr "Wrong"
+
+#: web/lib/labels.ts:112
+msgid "Wrong moment"
+msgstr "Wrong moment"
 
 #: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:422
 msgid "Year"
@@ -4228,6 +4357,14 @@ msgstr ""
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "Your login expired. Sign in again to see the job’s status."
 
+#: web/lib/FilmFeedback.svelte:124
+msgid "Your marks"
+msgstr "Your marks"
+
+#: web/lib/FilmFeedback.svelte:140
+msgid "Your notes are shared as you typed them. Take out anything private."
+msgstr "Your notes are shared as you typed them. Take out anything private."
+
 #: web/lib/people/OwnerSection.svelte:27
 msgid "a guess: the longest span and the most pictures"
 msgstr "a guess: the longest span and the most pictures"
@@ -4245,7 +4382,7 @@ msgstr "a nudity detector flagged its motion clip"
 msgid "a trip waits {days} days after it ends"
 msgstr "a trip waits {days} days after it ends"
 
-#: web/routes/runs/[run_id]/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:181
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "about {film} of film"
@@ -4750,12 +4887,12 @@ msgstr "{a} is {b}'s twin"
 msgid "{a} is {b}'s uncle"
 msgstr "{a} is {b}'s uncle"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:180
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "{content} of pictures and video"
 
-#: web/routes/runs/[run_id]/+page.svelte:326
+#: web/routes/runs/[run_id]/+page.svelte:331
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}: the film grows past its {budget} to hold them"
@@ -4814,27 +4951,27 @@ msgstr "{days} days · {count} pictures"
 msgid "{days}-day trip to {place}, {count} assets"
 msgstr "{days}-day trip to {place}, {count} assets"
 
-#: web/lib/labels.ts:104
+#: web/lib/labels.ts:131
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done} of {total}"
 
-#: web/lib/labels.ts:101
+#: web/lib/labels.ts:128
 #, python-brace-format
 msgid "{done} of {total} bytes"
 msgstr "{done} of {total} bytes"
 
-#: web/lib/labels.ts:100
+#: web/lib/labels.ts:127
 #, python-brace-format
 msgid "{done} of {total} checks"
 msgstr "{done} of {total} checks"
 
-#: web/lib/labels.ts:98
+#: web/lib/labels.ts:125
 #, python-brace-format
 msgid "{done} of {total} clips"
 msgstr "{done} of {total} clips"
 
-#: web/lib/labels.ts:99
+#: web/lib/labels.ts:126
 #, python-brace-format
 msgid "{done} of {total} pictures"
 msgstr "{done} of {total} pictures"

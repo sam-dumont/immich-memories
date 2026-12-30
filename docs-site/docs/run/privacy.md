@@ -231,6 +231,10 @@ names/places, coordinates, addresses, URLs and absolute paths removed. Asset IDs
 hashes. It contains no pictures and sends nothing automatically.
 Read it before sharing; automatic redaction is not a substitute for checking the file.
 
+Your [marks on a film](../make/cli/report.md#say-what-you-thought-of-a-film) are shared as numbers and
+words from the app's own lists. Days are compared, never named. Your notes stay in the store unless
+you include them, and are then shared as you typed them.
+
 ## Personal documents {#documents-never-ship}
 
 Every tier checks for screenshots and photographed documents, including ID cards, bank cards,

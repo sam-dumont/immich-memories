@@ -1423,6 +1423,7 @@ src/immich_memories/
 │   ├── run_upload.py           # POST /api/v1/runs/{id}/upload: a finished film to Immich, capability-checked
 │   ├── run_album.py            # POST /api/v1/runs/{id}/album: the run page's Make an album
 │   ├── run_label.py            # POST /api/v1/runs/{id}/label: re-label a delivered film in Immich
+│   ├── film_feedback.py        # /runs/{id}/feedback: marks on a finished film, and the text that would be shared
 │   ├── cut.py                  # /runs/{id}/cut (storyboard + trace + polish + siblings), /story, /revisions
 │   ├── pool.py                 # /runs/{id}/pool and /pictures/{id}/decision (Never use, Clear hold)
 │   ├── media.py                # /assets/{id}/thumbnail (shared cache), /video (Range-streamed), /people/{id}/face
@@ -1819,6 +1820,9 @@ src/immich_memories/
 │   ├── album_stills.py         # Photos-only album: each video as one still of its shot, stacked under it, reused
 │   ├── revision_render.py      # A revision projected onto the cut's render inputs, as the render reads it
 │   ├── storyboard.py           # A saved cut as shots in playback order, their intervals and moment siblings
+│   ├── feedback_marks.py       # What somebody thought of a finished film, kept on its run: where, what, and why from a short list
+│   ├── feedback_text.py        # The text to share about it: numbers and the app's own words only, so nothing identifying can be in it
+│   ├── film_parts.py           # A finished film by shot number or second: its shots, groups, ramps, cards and the joins between them
 │   ├── film_storyboard.py      # A rendered film's storyboard: its cut with the review edits and the shot times (pipeline_runs.shot_times) it was rendered with
 │   ├── extra_picture_note.py   # What `runs why` says of a picture looked at to support a group
 │   ├── story_view.py           # The stories a cut tells, heaviest first, from plan.private.json

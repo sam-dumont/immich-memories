@@ -129,6 +129,11 @@ Any finished cut, rendered or not, can become an Immich album: **Make an album**
 
 A film already in Immich can get its label again without rendering: **Update the Immich label** on the run page of a delivered run, or `immich-memories runs label RUN_ID` (`--all` for every delivered run). It writes the description and tags, removes the app's own tags the current label no longer has, and leaves a label that already matches alone. [Details](./cli/runs.md#re-label-a-film-already-in-immich).
 
+**What did you think of the film?** on the run page opens a small form: pause the film at the moment, choose
+what the mark is about and why, and add a note if you like. Below your marks is the whole text that
+**Copy text** shares, without your notes unless you tick **Include my notes**. It is the text
+[`report --feedback`](./cli/report.md#say-what-you-thought-of-a-film) prints, and the report has it too.
+
 Every run has **Copy report** and **Download report**, including failed runs. Review the redacted report before sharing it in an issue: [report](./cli/report.md).
 
 ## Change settings

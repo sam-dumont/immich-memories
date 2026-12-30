@@ -27,7 +27,7 @@ from immich_memories.processing.output_contract import (
 from immich_memories.tracking.run_database import RunDatabase
 from tests.e2e.conftest import _build_launch_environment
 from tests.e2e.fake_library import MONTH, YEAR
-from tests.e2e.web_flow import cut_month, films, render, wait_for_the_film
+from tests.e2e.web_flow import cut_month, evidence, films, render, wait_for_the_film
 
 pytestmark = pytest.mark.e2e
 
@@ -174,6 +174,7 @@ def _validate_and_record_output(
     return probe
 
 
+@pytest.mark.feature("feedback.run-page")
 def test_launch_flow_renders_real_video(
     page: Page,
     launch_app_url: str,
@@ -240,7 +241,56 @@ def test_launch_flow_renders_real_video(
     assert len(rendered) == 1, [run.run_id for run in films(database)]
     assert rendered[0].source == "manual"
     assert database.list_runs(status="running") == []
+    _mark_the_film(page, launch_app_url, rendered[0].run_id)
     _verify_cli_timing(launch_workspace, database)
+
+
+def _mark_the_film(page: Page, launch_app_url: str, run_id: str) -> None:
+    """Say what was wrong in the film just made, read all that would be shared, and copy it."""
+    page.goto(f"{launch_app_url}/app/runs/{run_id}")
+    panel = page.get_by_test_id("film-feedback")
+    film = page.locator("video[aria-label='The film']")
+    expect(film).to_be_visible()
+    # `readyState` 1: its length is known, so it can be put at a moment.
+    page.wait_for_function("document.querySelector('video').readyState >= 1")
+    film.evaluate("video => { video.currentTime = video.duration / 2 }")
+    page.wait_for_function("document.querySelector('video').currentTime > 0")
+    expect(panel.get_by_label("Shot number or time")).to_be_hidden()
+    evidence(page, "feedback-closed")
+    panel.get_by_text("What did you think of the film?").click()
+    expect(panel.get_by_label("Shot number or time")).to_have_value(re.compile(r"\d+:\d\d"))
+    panel.get_by_role("combobox", name="Why", exact=True).select_option("badly-cut")
+    panel.get_by_label("Note").fill("the cake is cut off")
+    panel.get_by_role("button", name="Add mark").click()
+    text = panel.get_by_label("Text to share")
+    expect(text).to_contain_text("badly-cut")
+    expect(text).to_contain_text("fade")
+    expect(text).not_to_contain_text("cake")
+    text.scroll_into_view_if_needed()
+    evidence(page, "feedback-picture")
+
+    panel.get_by_role("combobox", name="What", exact=True).select_option("join")
+    panel.get_by_label("Shot number or time").fill("1")
+    panel.get_by_role("combobox", name="Why", exact=True).select_option("too-fast")
+    panel.get_by_role("button", name="Add mark").click()
+    expect(text).to_contain_text("Join after 1")
+    panel.get_by_role("combobox", name="What", exact=True).select_option("group")
+    panel.get_by_role("combobox", name="Why", exact=True).select_option("nice")
+    panel.get_by_role("button", name="Add mark").click()
+    expect(panel.get_by_role("alert")).to_contain_text("no group")
+
+    panel.get_by_label("Include my notes").check()
+    expect(text).to_contain_text("the cake is cut off")
+    expect(panel).to_contain_text("as you typed them")
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"], origin=launch_app_url)
+    panel.get_by_role("button", name="Copy text").click()
+    expect(panel.get_by_role("button", name="Copied")).to_be_visible()
+    assert "cake is cut off" in page.evaluate("navigator.clipboard.readText()")
+    text.scroll_into_view_if_needed()
+    evidence(page, "feedback-notes")
+
+    panel.get_by_role("button", name="Take back").first.click()
+    expect(text).not_to_contain_text("badly-cut")
 
 
 def _verify_cli_timing(workspace, database: RunDatabase) -> None:

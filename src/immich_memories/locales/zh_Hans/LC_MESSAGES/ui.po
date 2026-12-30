@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Immich Memories UI VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 10:19+0100\n"
+"POT-Creation-Date: 2026-12-29 19:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: zh_Hans\n"
@@ -143,6 +143,10 @@ msgstr "添加关系"
 msgid "Add date overlay"
 msgstr "显示日期"
 
+#: web/lib/FilmFeedback.svelte:121
+msgid "Add mark"
+msgstr "添加标记"
+
 #: web/routes/settings/people/+page.svelte:184
 msgid "Add someone not in Immich"
 msgstr "添加 Immich 中没有的人物"
@@ -156,7 +160,7 @@ msgstr "添加轨迹文件"
 msgid "Add: {include} · Take out: {exclude}"
 msgstr "添加：{include}·排除：{exclude}"
 
-#: web/routes/runs/[run_id]/+page.svelte:288
+#: web/routes/runs/[run_id]/+page.svelte:293
 msgid "Added"
 msgstr "已添加"
 
@@ -217,7 +221,7 @@ msgstr "全部"
 msgid "All of them"
 msgstr "所有选中的人物"
 
-#: web/routes/runs/[run_id]/+page.svelte:151
+#: web/routes/runs/[run_id]/+page.svelte:155
 msgid "All pictures"
 msgstr "全部素材"
 
@@ -353,11 +357,11 @@ msgstr "自动化已在运行。打开任务查看进度。"
 msgid "Autumn"
 msgstr "秋季"
 
-#: web/routes/runs/[run_id]/+page.svelte:314
+#: web/routes/runs/[run_id]/+page.svelte:319
 msgid "Back to pictures"
 msgstr "返回素材"
 
-#: web/routes/runs/[run_id]/+page.svelte:163
+#: web/routes/runs/[run_id]/+page.svelte:167
 msgid "Back to runs"
 msgstr "返回任务列表"
 
@@ -368,6 +372,10 @@ msgstr "返回剪辑"
 #: web/lib/settingLabels.ts:96
 msgid "Backend"
 msgstr "后端"
+
+#: web/lib/labels.ts:111
+msgid "Badly cut"
+msgstr "剪得不好"
 
 #: web/lib/settingLabels.ts:101 web/lib/settingLabels.ts:126
 msgid "Base URL"
@@ -488,7 +496,7 @@ msgstr "已读取描述，并按规则选择此剪辑。"
 msgid "Catalogued days"
 msgstr "已收录的日期"
 
-#: web/routes/runs/[run_id]/+page.svelte:323
+#: web/routes/runs/[run_id]/+page.svelte:328
 #, python-brace-format
 msgid "Changes: {count}"
 msgstr "更改：{count}"
@@ -566,6 +574,10 @@ msgstr "正在检查视频帧是否适合家庭观看"
 msgid "Checks"
 msgstr "检查"
 
+#: web/lib/FilmFeedback.svelte:113
+msgid "Choose"
+msgstr "选择"
+
 #: web/routes/create/+page.svelte:469
 msgid "Choose an album"
 msgstr "请选择相册"
@@ -616,6 +628,10 @@ msgstr "客户端密钥"
 #: web/lib/RunReport.svelte:63
 msgid "Clipboard unavailable. Select the report below and copy it."
 msgstr "剪贴板不可用。请选中下方报告并复制。"
+
+#: web/lib/FilmFeedback.svelte:90
+msgid "Clipboard unavailable. Select the text below and copy it."
+msgstr "剪贴板不可用。请选择下方文本并复制。"
 
 #: web/lib/stages.ts:41
 msgid "Clips prepared"
@@ -681,7 +697,7 @@ msgstr "模型曾考虑"
 msgid "Constant rate factor"
 msgstr "恒定速率因子（CRF）"
 
-#: web/routes/runs/[run_id]/+page.svelte:146
+#: web/routes/runs/[run_id]/+page.svelte:150
 msgid "Contact sheet"
 msgstr "缩略图总览"
 
@@ -689,7 +705,7 @@ msgstr "缩略图总览"
 msgid "Cooldown (hours)"
 msgstr "冷却时间（小时）"
 
-#: web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
+#: web/lib/FilmFeedback.svelte:145 web/lib/JobPanel.svelte:146 web/lib/RunReport.svelte:76
 msgid "Copied"
 msgstr "已复制"
 
@@ -700,6 +716,10 @@ msgstr "复制为 CLI 命令"
 #: web/lib/RunReport.svelte:76 web/lib/RunReport.svelte:81
 msgid "Copy report"
 msgstr "复制报告"
+
+#: web/lib/FilmFeedback.svelte:145
+msgid "Copy text"
+msgstr "复制文本"
 
 #: web/lib/UpdateCheck.svelte:34
 msgid "Could not check for updates."
@@ -747,7 +767,7 @@ msgstr "自定义时间范围"
 msgid "Cut"
 msgstr "剪辑"
 
-#: web/routes/runs/[run_id]/+page.svelte:273
+#: web/routes/runs/[run_id]/+page.svelte:278
 msgid "Cut contact sheet"
 msgstr "剪辑缩略图总览"
 
@@ -804,7 +824,7 @@ msgstr "永久删除此文件？"
 msgid "Delete {name}"
 msgstr "删除 {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:186
+#: web/routes/runs/[run_id]/+page.svelte:190
 msgid "Delivered to Immich. The local file was removed to save disk space."
 msgstr "已交付到 Immich。为节省磁盘空间，本地文件已删除。"
 
@@ -884,7 +904,7 @@ msgstr "检测器缓存文件夹"
 msgid "Dip to the fade colour"
 msgstr "渐隐到淡出颜色"
 
-#: web/routes/runs/[run_id]/+page.svelte:332
+#: web/routes/runs/[run_id]/+page.svelte:337
 msgid "Discard changes"
 msgstr "放弃更改"
 
@@ -905,11 +925,11 @@ msgstr "不再询问"
 msgid "Done."
 msgstr "已完成。"
 
-#: web/routes/runs/[run_id]/+page.svelte:380
+#: web/routes/runs/[run_id]/+page.svelte:385
 msgid "Download child output"
 msgstr "下载处理日志"
 
-#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:200
+#: web/lib/RenderPanel.svelte:194 web/routes/runs/[run_id]/+page.svelte:204
 msgid "Download film"
 msgstr "下载影片"
 
@@ -1501,7 +1521,7 @@ msgstr "要读取的 Immich 账户(未选择时仅主账户)"
 msgid "Immich delivery incomplete; local film kept"
 msgstr "未能完整发送到 Immich；本地影片已保留"
 
-#: web/routes/runs/[run_id]/+page.svelte:370
+#: web/routes/runs/[run_id]/+page.svelte:375
 #, python-brace-format
 msgid "Immich delivery: {value}"
 msgstr "上传到 Immich：{value}"
@@ -1559,6 +1579,10 @@ msgstr "包含 Live Photos"
 #: web/lib/RunReport.svelte:72
 msgid "Include captions of flagged photos"
 msgstr "包含已标记照片的描述"
+
+#: web/lib/FilmFeedback.svelte:137
+msgid "Include my notes"
+msgstr "包含我的备注"
 
 #: web/routes/create/+page.svelte:610
 msgid "Include photos"
@@ -1770,6 +1794,10 @@ msgstr "正在浏览媒体库以推荐回忆..."
 msgid "Looking up place names"
 msgstr "正在查找地名"
 
+#: web/lib/labels.ts:110
+msgid "Looks like another one"
+msgstr "与另一张相似"
+
 #: web/lib/people/RelationshipRows.svelte:62
 msgid "Looks linked to"
 msgstr "看起来已关联到"
@@ -1809,6 +1837,10 @@ msgstr "手动"
 #: web/routes/runs/+page.svelte:81
 msgid "Manual and automatic runs, including failures. Open a run to read its cut and timings."
 msgstr "手动和自动任务，包括失败任务。打开任务可查看剪辑和耗时。"
+
+#: web/lib/labels.ts:103
+msgid "Map"
+msgstr "地图"
 
 #: web/lib/settingLabels.ts:165
 msgid "Map tiles"
@@ -1972,7 +2004,8 @@ msgstr "母亲节"
 msgid "Multi-Person"
 msgstr "多人"
 
-#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/settingLabels.ts:123
+#: web/lib/PhaseTimeline.svelte:9 web/lib/RenderPanel.svelte:284 web/lib/labels.ts:105
+#: web/lib/settingLabels.ts:123
 msgid "Music"
 msgstr "音乐"
 
@@ -2054,6 +2087,10 @@ msgstr "新建回忆"
 msgid "Next: select pictures and save the cut. More checks may be needed during selection."
 msgstr "接下来：选择图片并保存剪辑方案。选择过程中可能还需要其他检查。"
 
+#: web/lib/labels.ts:116
+msgid "Nice"
+msgstr "不错"
+
 #: web/lib/TrackFiles.svelte:179
 msgid "No GPX, TCX or FIT files in there"
 msgstr "里面没有 GPX、TCX 或 FIT 文件"
@@ -2103,7 +2140,7 @@ msgid ""
 "its date."
 msgstr "还没有已收录的日期。运行 immich-memories discover-days 来查找，或直接选择日期制作影片。"
 
-#: web/routes/runs/[run_id]/+page.svelte:382
+#: web/routes/runs/[run_id]/+page.svelte:387
 msgid "No child output was retained for this run."
 msgstr "此任务未保留处理日志。"
 
@@ -2217,7 +2254,7 @@ msgstr "没有人物影片：符合条件的人物已有上一年的影片"
 msgid "No pictures left for this film: {found} found, {dropped} dropped."
 msgstr "这部影片没有剩下任何素材：找到 {found} 个，排除 {dropped} 个。"
 
-#: web/routes/runs/[run_id]/+page.svelte:305
+#: web/routes/runs/[run_id]/+page.svelte:310
 msgid "No pictures match this filter."
 msgstr "没有符合此筛选条件的素材。"
 
@@ -2241,7 +2278,7 @@ msgstr "预览中检查的规则不会排除任何素材。"
 msgid "No runs match this view. Make a memory from Memory or Suggestions."
 msgstr "没有符合筛选条件的任务。请从“回忆”或“建议”创建回忆。"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:359
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:364
 msgid "No saved cut is available for this run."
 msgstr "此任务没有已保存的剪辑。"
 
@@ -2388,6 +2425,10 @@ msgstr "不是同一个人"
 msgid "Not yet"
 msgstr "暂时不行"
 
+#: web/lib/FilmFeedback.svelte:118
+msgid "Note (stays here unless you include it)"
+msgstr "备注(除非您选择包含,否则只留在这里)"
+
 #: web/lib/people/PersonCard.svelte:32
 msgid "Notes"
 msgstr "备注"
@@ -2454,7 +2495,7 @@ msgstr "只要生日，往前这么多年（留空：整整一年）"
 msgid "Only with (optional)"
 msgstr "仅包含（可选）"
 
-#: web/routes/runs/[run_id]/+page.svelte:350
+#: web/routes/runs/[run_id]/+page.svelte:355
 msgid "Open"
 msgstr "打开"
 
@@ -2483,7 +2524,7 @@ msgstr "在 Immich 中打开 {name}"
 msgid "Opening and closing fade"
 msgstr "开头和结尾的淡入淡出"
 
-#: web/routes/runs/[run_id]/+page.svelte:238
+#: web/routes/runs/[run_id]/+page.svelte:243
 msgid "Order and timecodes from the saved cut."
 msgstr "已保存剪辑的顺序和时间码。"
 
@@ -2608,6 +2649,10 @@ msgstr "仅照片"
 msgid "Pick the people"
 msgstr "选择人物"
 
+#: web/lib/labels.ts:99
+msgid "Picture"
+msgstr "画面"
+
 #: web/lib/ShotInspector.svelte:111
 msgid "Picture description"
 msgstr "照片描述"
@@ -2628,12 +2673,16 @@ msgstr "每一步后剩余的素材"
 msgid "Pictures of this event"
 msgstr "此活动的图片"
 
+#: web/lib/labels.ts:101
+msgid "Pictures shown together"
+msgstr "一起显示的画面"
+
 #: web/routes/create/+page.svelte:574
 msgid "Pictures with"
 msgstr "包含以下人物的素材"
 
 #: web/lib/people/AccountLinks.svelte:63 web/lib/people/PersonCard.svelte:23
-#: web/routes/runs/[run_id]/+page.svelte:174 web/routes/runs/[run_id]/+page.svelte:252
+#: web/routes/runs/[run_id]/+page.svelte:178 web/routes/runs/[run_id]/+page.svelte:257
 #: web/routes/suggestions/+page.svelte:107
 #, python-brace-format
 msgid "Pictures: {count}"
@@ -2655,7 +2704,7 @@ msgstr "明快活泼"
 msgid "Please enter both URL and API key"
 msgstr "请同时填写地址和 API 密钥"
 
-#: web/routes/runs/[run_id]/+page.svelte:239 web/routes/runs/[run_id]/pool/+page.svelte:140
+#: web/routes/runs/[run_id]/+page.svelte:244 web/routes/runs/[run_id]/pool/+page.svelte:140
 #: web/routes/runs/[run_id]/pool/+page.svelte:147 web/routes/runs/[run_id]/pool/+page.svelte:161
 msgid "Pool"
 msgstr "候选素材"
@@ -2875,7 +2924,7 @@ msgstr "移除此关系"
 msgid "Remove {name}"
 msgstr "移除 {name}"
 
-#: web/routes/runs/[run_id]/+page.svelte:286
+#: web/routes/runs/[run_id]/+page.svelte:291
 msgid "Removed"
 msgstr "已移除"
 
@@ -2927,12 +2976,12 @@ msgstr "正在复用已保存的图片检查结果"
 msgid "Review the report, then copy it. Nothing is sent automatically."
 msgstr "请先查看报告，再复制。不会自动发送任何内容。"
 
-#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:347
+#: web/lib/RenderPanel.svelte:206 web/routes/runs/[run_id]/+page.svelte:352
 #, python-brace-format
 msgid "Revision {number}"
 msgstr "修订 {number}"
 
-#: web/routes/runs/[run_id]/+page.svelte:343
+#: web/routes/runs/[run_id]/+page.svelte:348
 msgid "Revisions"
 msgstr "修订"
 
@@ -2949,7 +2998,7 @@ msgstr "角色（可选建议或自行输入）"
 msgid "Ruled out: {statement}"
 msgstr "已排除：{statement}"
 
-#: web/routes/runs/[run_id]/+page.svelte:368
+#: web/routes/runs/[run_id]/+page.svelte:373
 msgid "Run details"
 msgstr "任务详情"
 
@@ -2987,7 +3036,7 @@ msgid "Running the preflight checks..."
 msgstr "正在运行预检..."
 
 #: web/routes/+layout.svelte:43 web/routes/runs/+page.svelte:76 web/routes/runs/+page.svelte:80
-#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:157
+#: web/routes/runs/+page.svelte:93 web/routes/runs/[run_id]/+page.svelte:161
 msgid "Runs"
 msgstr "任务"
 
@@ -3036,7 +3085,7 @@ msgstr "保存活动"
 msgid "Save group"
 msgstr "保存分组"
 
-#: web/routes/runs/[run_id]/+page.svelte:334
+#: web/routes/runs/[run_id]/+page.svelte:339
 msgid "Save revision"
 msgstr "保存修订"
 
@@ -3044,7 +3093,7 @@ msgstr "保存修订"
 msgid "Saved - type a new key to replace it"
 msgstr "已保存，输入新密钥可替换它"
 
-#: web/routes/runs/[run_id]/+page.svelte:337
+#: web/routes/runs/[run_id]/+page.svelte:342
 #, python-brace-format
 msgid "Saved as revision {number}."
 msgstr "已保存为修订 {number}。"
@@ -3077,7 +3126,7 @@ msgstr "已在此保存，但 {name} 无法解密：正在使用默认值"
 msgid "Saved to the database"
 msgstr "已保存到数据库"
 
-#: web/routes/runs/[run_id]/+page.svelte:369
+#: web/routes/runs/[run_id]/+page.svelte:374
 #, python-brace-format
 msgid "Saved to: {output_path}"
 msgstr "已保存至：{output_path}"
@@ -3172,7 +3221,19 @@ msgstr "可分享"
 msgid "Sharing level"
 msgstr "分享级别"
 
-#: web/routes/runs/[run_id]/+page.svelte:228
+#: web/lib/FilmFeedback.svelte:106
+msgid "Shot number or time"
+msgstr "镜头编号或时间"
+
+#: web/lib/labels.ts:118
+msgid "Should be in it"
+msgstr "应该出现"
+
+#: web/lib/labels.ts:109
+msgid "Shouldn't be in it"
+msgstr "不应该出现"
+
+#: web/routes/runs/[run_id]/+page.svelte:233
 msgid "Show"
 msgstr "显示"
 
@@ -3247,6 +3308,14 @@ msgstr "其中的一些素材"
 msgid "Some pictures were edited without descriptions."
 msgstr "部分素材在没有描述的情况下完成了剪辑。"
 
+#: web/lib/labels.ts:117
+msgid "Something else"
+msgstr "其他"
+
+#: web/lib/labels.ts:106
+msgid "Something is missing"
+msgstr "缺少内容"
+
 #: web/routes/create/+page.svelte:461 web/routes/create/+page.svelte:462
 msgid "Sort albums by"
 msgstr "相册排序方式"
@@ -3279,6 +3348,10 @@ msgstr "每年特殊日子数量"
 msgid "Speech"
 msgstr "语音"
 
+#: web/lib/labels.ts:102
+msgid "Speed change"
+msgstr "速度变化"
+
 #: web/lib/TrackFiles.svelte:245
 msgid "Sport"
 msgstr "运动"
@@ -3307,7 +3380,7 @@ msgstr "状态"
 msgid "Still"
 msgstr "静态素材"
 
-#: web/routes/runs/[run_id]/+page.svelte:153
+#: web/routes/runs/[run_id]/+page.svelte:157
 msgid "Stills"
 msgstr "静态图片"
 
@@ -3315,7 +3388,7 @@ msgstr "静态图片"
 msgid "Stop at a subject now and then"
 msgstr "不时停留在一个主题上"
 
-#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:357
+#: web/routes/runs/+page.svelte:104 web/routes/runs/[run_id]/+page.svelte:362
 msgid "Stopped before it saved a film. The cut it came from is under Runs, in its own run."
 msgstr "任务在保存影片前已停止。原始剪辑保存在“任务”中创建它的那次任务里。"
 
@@ -3323,7 +3396,7 @@ msgstr "任务在保存影片前已停止。原始剪辑保存在“任务”中
 msgid "Stopped."
 msgstr "已停止。"
 
-#: web/routes/runs/[run_id]/+page.svelte:147 web/routes/runs/[run_id]/+page.svelte:245
+#: web/routes/runs/[run_id]/+page.svelte:151 web/routes/runs/[run_id]/+page.svelte:250
 msgid "Stories"
 msgstr "故事"
 
@@ -3372,9 +3445,13 @@ msgstr "夏季"
 msgid "Supporting"
 msgstr "次要"
 
-#: web/routes/runs/[run_id]/+page.svelte:290
+#: web/routes/runs/[run_id]/+page.svelte:295
 msgid "Swapped"
 msgstr "已替换"
+
+#: web/lib/FilmFeedback.svelte:132
+msgid "Take back"
+msgstr "撤回"
 
 #: web/lib/ShotInspector.svelte:71
 msgid "Take out"
@@ -3387,6 +3464,10 @@ msgstr "参与问卷"
 #: web/routes/settings/+page.svelte:110
 msgid "Test Connection"
 msgstr "测试连接"
+
+#: web/lib/FilmFeedback.svelte:144
+msgid "Text to share"
+msgstr "要分享的文本"
 
 #: web/lib/reasons.ts:131
 msgid "Thanksgiving"
@@ -3490,7 +3571,7 @@ msgid "The files are made in this browser. Nothing is uploaded."
 msgstr "文件在此浏览器中生成，不会上传任何内容。"
 
 #: web/lib/AskPanel.svelte:32 web/lib/RenderPanel.svelte:189
-#: web/routes/runs/[run_id]/+page.svelte:182
+#: web/routes/runs/[run_id]/+page.svelte:186
 msgid "The film"
 msgstr "影片"
 
@@ -3546,6 +3627,14 @@ msgstr "上次检查因错误结束。详情见服务器日志。"
 #: web/lib/UploadFilm.svelte:58
 msgid "The local film was removed: Immich holds it now."
 msgstr "已删除本地影片：现在由 Immich 保存。"
+
+#: web/lib/FilmFeedback.svelte:58 web/lib/FilmFeedback.svelte:72
+msgid "The mark could not be saved."
+msgstr "无法保存标记。"
+
+#: web/lib/FilmFeedback.svelte:35
+msgid "The marks could not be loaded."
+msgstr "无法加载标记。"
 
 #: web/lib/ShotInspector.svelte:166
 msgid "The model had nothing to say about this picture."
@@ -3607,7 +3696,7 @@ msgstr "渲染无法启动。"
 msgid "The report could not be loaded."
 msgstr "无法加载报告。"
 
-#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:99
+#: web/lib/RenderPanel.svelte:112 web/routes/runs/[run_id]/+page.svelte:100
 #: web/routes/runs/[run_id]/pool/+page.svelte:122
 msgid "The revision could not be saved."
 msgstr "无法保存修订。"
@@ -3680,6 +3769,12 @@ msgstr "此文件夹为空。如果这是有意的，请将其从列表中移除
 msgid "This folder is not there now."
 msgstr "此文件夹目前不存在。"
 
+#: web/lib/FilmFeedback.svelte:142
+msgid ""
+"This is all that gets shared when you copy it: no pictures, names, places or dates. Nothing "
+"is sent automatically."
+msgstr "复制时只会分享这些内容:没有图片、姓名、地点或日期。不会自动发送任何内容。"
+
 #: web/routes/runs/[run_id]/pool/+page.svelte:159
 msgid "This run kept no record of its pool. Cut again to see one."
 msgstr "此任务未保存候选素材列表。重新剪辑即可查看。"
@@ -3713,6 +3808,10 @@ msgstr "时间尚不清楚"
 msgid "Timeout (seconds)"
 msgstr "超时（秒）"
 
+#: web/lib/labels.ts:104
+msgid "Title"
+msgstr "标题"
+
 #: web/lib/RenderPanel.svelte:231
 msgid "Title (decided as generate decides when empty)"
 msgstr "标题（留空则由 generate 决定）"
@@ -3737,6 +3836,14 @@ msgstr "由模型撰写的标题"
 msgid "To"
 msgstr "结束"
 
+#: web/lib/labels.ts:114
+msgid "Too busy"
+msgstr "太杂乱"
+
+#: web/lib/labels.ts:115
+msgid "Too fast"
+msgstr "太快"
+
 #: web/lib/TrackFiles.svelte:20
 msgid "Too large"
 msgstr "太大"
@@ -3757,7 +3864,7 @@ msgstr "替换了模型从这个故事中移除的素材。"
 msgid "Track files"
 msgstr "轨迹文件"
 
-#: web/lib/settingLabels.ts:57
+#: web/lib/labels.ts:100 web/lib/settingLabels.ts:57
 msgid "Transition"
 msgstr "转场"
 
@@ -3810,7 +3917,7 @@ msgstr "已开启。再剪辑一次即可使用它们。"
 msgid "Undecided at {stage}: {reason}"
 msgstr "在{stage}未决定：{reason}"
 
-#: web/routes/runs/[run_id]/+page.svelte:331 web/routes/runs/[run_id]/pool/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:336 web/routes/runs/[run_id]/pool/+page.svelte:177
 msgid "Undo"
 msgstr "撤销"
 
@@ -3920,8 +4027,8 @@ msgstr "正在校验所选来源的时间"
 msgid "Verdict"
 msgstr "结论"
 
-#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:262
-#: web/routes/runs/[run_id]/+page.svelte:294 web/routes/runs/[run_id]/pool/+page.svelte:168
+#: web/lib/ShotInspector.svelte:97 web/routes/runs/[run_id]/+page.svelte:267
+#: web/routes/runs/[run_id]/+page.svelte:299 web/routes/runs/[run_id]/pool/+page.svelte:168
 msgid "Video"
 msgstr "视频"
 
@@ -3937,7 +4044,7 @@ msgstr "视频缓存保留时间（天）"
 msgid "Video cache size (GB)"
 msgstr "视频缓存大小（GB）"
 
-#: web/routes/runs/[run_id]/+page.svelte:152
+#: web/routes/runs/[run_id]/+page.svelte:156
 msgid "Videos"
 msgstr "视频"
 
@@ -3946,17 +4053,17 @@ msgstr "视频"
 msgid "Videos too long to fetch, or with no length: {n}"
 msgstr "太长无法获取或没有时长的视频：{n}"
 
-#: web/routes/runs/[run_id]/+page.svelte:175
+#: web/routes/runs/[run_id]/+page.svelte:179
 #, python-brace-format
 msgid "Videos: {count}"
 msgstr "视频：{count}"
 
-#: web/routes/runs/[run_id]/+page.svelte:220
+#: web/routes/runs/[run_id]/+page.svelte:225
 msgid "View"
 msgstr "查看"
 
 #: web/lib/MakeAlbum.svelte:45 web/lib/UploadFilm.svelte:56
-#: web/routes/runs/[run_id]/+page.svelte:188
+#: web/routes/runs/[run_id]/+page.svelte:192
 msgid "View in Immich"
 msgstr "在 Immich 中查看"
 
@@ -3991,7 +4098,7 @@ msgstr "这是{name}吗?"
 msgid "Watch your memories again, in films you can make your own."
 msgstr "重温回忆，打造属于你的影片。"
 
-#: web/lib/AskPanel.svelte:28
+#: web/lib/AskPanel.svelte:28 web/lib/FilmFeedback.svelte:101
 msgid "What"
 msgstr "什么"
 
@@ -4000,6 +4107,10 @@ msgid ""
 "What automation would make next, the same list `auto suggest` prints. Run one as `auto run` "
 "would, or check it first without rendering."
 msgstr "自动化接下来会创建的内容，与 `auto suggest` 打印的列表相同。可以像 `auto run` 那样运行，也可以先不渲染检查一遍。"
+
+#: web/lib/FilmFeedback.svelte:98
+msgid "What did you think of the film?"
+msgstr "您觉得这部影片怎么样?"
 
 #: web/lib/people/RelationshipRows.svelte:70 web/lib/people/RelationshipRows.svelte:72
 #, python-brace-format
@@ -4030,6 +4141,10 @@ msgstr "何地"
 msgid "Where it was found"
 msgstr "查找来源"
 
+#: web/lib/FilmFeedback.svelte:109
+msgid "Where the film is now"
+msgstr "影片当前位置"
+
 #: web/lib/RenderPanel.svelte:228
 msgid "White"
 msgstr "白色"
@@ -4055,6 +4170,10 @@ msgid ""
 "Whose library is this? Relationships to the library owner, the family seat and the titles "
 "depend on it. A scan only guesses; what you pick here stays."
 msgstr "这是谁的媒体库？这会影响人物关系、影片中留给家人的篇幅和标题。扫描会推荐人选，你在这里的选择会被保留。"
+
+#: web/lib/FilmFeedback.svelte:111
+msgid "Why"
+msgstr "原因"
 
 #: web/routes/suggestions/+page.svelte:121
 msgid "Why other suggestions were skipped"
@@ -4102,6 +4221,14 @@ msgstr "工作进程 URL"
 #: web/lib/settingLabels.ts:81
 msgid "Worker token"
 msgstr "工作进程令牌"
+
+#: web/lib/labels.ts:113
+msgid "Wrong"
+msgstr "不对"
+
+#: web/lib/labels.ts:112
+msgid "Wrong moment"
+msgstr "时刻不对"
 
 #: web/lib/TrackFiles.svelte:241 web/routes/create/+page.svelte:422
 msgid "Year"
@@ -4159,6 +4286,14 @@ msgstr "你最近的更改还不在任何修订中。渲染前会先将它们保
 msgid "Your login expired. Sign in again to see the job’s status."
 msgstr "登录已过期。请重新登录以查看任务状态。"
 
+#: web/lib/FilmFeedback.svelte:124
+msgid "Your marks"
+msgstr "您的标记"
+
+#: web/lib/FilmFeedback.svelte:140
+msgid "Your notes are shared as you typed them. Take out anything private."
+msgstr "备注会按您输入的原样分享。请删除任何私密内容。"
+
 #: web/lib/people/OwnerSection.svelte:27
 msgid "a guess: the longest span and the most pictures"
 msgstr "猜测：时间跨度最长且素材最多"
@@ -4176,7 +4311,7 @@ msgstr "裸露检测器标记了它的动态片段"
 msgid "a trip waits {days} days after it ends"
 msgstr "旅行结束后需等待 {days} 天"
 
-#: web/routes/runs/[run_id]/+page.svelte:177
+#: web/routes/runs/[run_id]/+page.svelte:181
 #, python-brace-format
 msgid "about {film} of film"
 msgstr "影片约 {film}"
@@ -4681,12 +4816,12 @@ msgstr "{a}是{b}的双胞胎"
 msgid "{a} is {b}'s uncle"
 msgstr "{a}是{b}的叔叔或舅舅"
 
-#: web/routes/runs/[run_id]/+page.svelte:176
+#: web/routes/runs/[run_id]/+page.svelte:180
 #, python-brace-format
 msgid "{content} of pictures and video"
 msgstr "素材和视频共 {content}"
 
-#: web/routes/runs/[run_id]/+page.svelte:326
+#: web/routes/runs/[run_id]/+page.svelte:331
 #, python-brace-format
 msgid "{content}: the film grows past its {budget} to hold them"
 msgstr "{content}：为了全部收录，影片会超过原定的 {budget}"
@@ -4743,27 +4878,27 @@ msgstr "{days} 天 · {count} 个素材"
 msgid "{days}-day trip to {place}, {count} assets"
 msgstr "{days} 天的旅行：{place}，{count} 个素材"
 
-#: web/lib/labels.ts:104
+#: web/lib/labels.ts:131
 #, python-brace-format
 msgid "{done} of {total}"
 msgstr "{done}/{total}"
 
-#: web/lib/labels.ts:101
+#: web/lib/labels.ts:128
 #, python-brace-format
 msgid "{done} of {total} bytes"
 msgstr "{done} / {total} 字节"
 
-#: web/lib/labels.ts:100
+#: web/lib/labels.ts:127
 #, python-brace-format
 msgid "{done} of {total} checks"
 msgstr "{done} / {total} 项检查"
 
-#: web/lib/labels.ts:98
+#: web/lib/labels.ts:125
 #, python-brace-format
 msgid "{done} of {total} clips"
 msgstr "{done} / {total} 个片段"
 
-#: web/lib/labels.ts:99
+#: web/lib/labels.ts:126
 #, python-brace-format
 msgid "{done} of {total} pictures"
 msgstr "{done} / {total} 张图片"

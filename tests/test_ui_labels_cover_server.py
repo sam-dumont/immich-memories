@@ -48,6 +48,14 @@ def test_every_setting_the_server_sends_has_a_label_and_so_does_its_section(tmp_
     assert not [key for key in labelled if key not in keys], "labels for settings that are gone"
 
 
+def test_every_mark_on_a_film_has_words():
+    from immich_memories.operations.feedback_marks import REASONS
+
+    assert set(_table("labels.ts", "MARKED")) == set(REASONS)
+    given = {reason for reasons in REASONS.values() for reason in reasons}
+    assert set(_table("labels.ts", "MARK_REASONS")) == given
+
+
 def test_every_relationship_kind_the_server_can_send_has_a_label_and_a_statement():
     kinds = {choice.kind for choice in relationships.RELATIONSHIP_CHOICES}
     kinds |= set(relationships._RECIPROCAL) | set(relationships._RECIPROCAL.values())
