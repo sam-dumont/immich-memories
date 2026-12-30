@@ -910,6 +910,25 @@ def _a_local_mount_table(request, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _a_disk_with_room(monkeypatch):
+    """No test runs on a nearly full disk, whatever this machine has left.
+
+    Below 5 GB free the app adds a warning to every run, so tests that list a run's warnings
+    failed on a full Mac. A test about a full disk gives its own numbers.
+    """
+    read = shutil.disk_usage
+    room = 100 * 1024**3
+
+    def with_room(path):
+        usage = read(path)
+        spare = max(0, room - usage.free)
+        return usage._replace(total=usage.total + spare, free=usage.free + spare)
+
+    # WHY: free space is host state, and it changes while the suite runs.
+    monkeypatch.setattr(shutil, "disk_usage", with_room)
+
+
+@pytest.fixture(autouse=True)
 def _forget_learned_endpoints():
     """Clear what one test taught the transport about a server, before the next runs.
 

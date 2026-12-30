@@ -27,8 +27,9 @@ by itself: restore a backup from before it happened, or open an issue with the n
 
 Upgrade the configured store to this release's schema. `ui`, `generate` and `auto` also upgrade
 before writing. An unreleased build (its version ends in `+g` and a commit) upgrades an existing store
-only with `store migrate`. On SQLite, the store is first copied into `backups` beside it, as
-`before-upgrade-<UTC time>.db`; the last two copies stay. `store status`, `store backup`, `config show` and `preflight` load saved settings
+only with `store migrate`. The store is first
+[copied](../maintenance/upgrading.md#the-app-backs-up-the-store-before-it-upgrades-it); this command
+goes on without a copy when that fails, after a warning. `store status`, `store backup`, `config show` and `preflight` load saved settings
 without migrating and report an actual/expected revision mismatch. An unreadable settings table
 stops configuration loading instead of silently losing overrides.
 
@@ -47,7 +48,7 @@ and when it was taken. Keep the two together; a restore refuses a file without i
 Existing files are never overwritten.
 
 PostgreSQL backups need `pg_dump` on `PATH`, at least as new as the server. The Docker image ships
-it (`postgresql-client`, currently 17, which dumps any server up to 17). On a uv/pip install, install
+it (`postgresql-client-19`, which reads PostgreSQL 14 to 19). On a uv/pip install, install
 your distribution's `postgresql-client`; without it the command says so and stops.
 
 ### `store restore --from FILE [--force]`

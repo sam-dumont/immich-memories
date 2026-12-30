@@ -24,6 +24,7 @@ from sqlalchemy.engine import Connection
 
 from immich_memories.db.engine import SQLITE_BEGIN
 from immich_memories.db.metadata import SCHEMA
+from immich_memories.db.newer_store import refuse_newer
 from immich_memories.db.tables import metadata
 from immich_memories.locked_file import file_lock
 
@@ -54,6 +55,11 @@ def script_directory() -> ScriptDirectory:
 def heads() -> tuple[str, ...]:
     """Every head revision of the packaged history."""
     return tuple(sorted(script_directory().get_heads()))
+
+
+def known_revisions() -> frozenset[str]:
+    """Every revision of the packaged history."""
+    return frozenset(script.revision for script in script_directory().walk_revisions())
 
 
 def revision_lineage(revision: str) -> tuple[str, ...]:
@@ -192,18 +198,19 @@ def _migrate(
     return tuple(sorted({rev for head in after for rev in revision_lineage(head)} - below_before))
 
 
-def upgrade(store: Store, before_upgrade: Callable[[Store], None] | None = None) -> tuple[str, ...]:
+def upgrade(
+    store: Store, before_upgrade: Callable[[Store], object] | None = None
+) -> tuple[str, ...]:
     """Upgrade to every head under the migration lock; returns the revisions it applied.
 
     `before_upgrade(store)` runs under the lock when the store already has a revision and
-    this app has newer ones. What it raises stops the upgrade with nothing changed.
+    this app has newer ones. What it raises stops the upgrade with nothing changed. A store a
+    newer version upgraded raises `StoreFromNewerVersion` and stays as it is too.
     """
 
     def prepare(current: tuple[str, ...]) -> None:
-        known = {revision for head in heads() for revision in revision_lineage(head)}
-        # A revision this app doesn't know is Alembic's to refuse.
-        behind = set(current) <= known and set(current) != set(heads())
-        if before_upgrade is not None and current and behind:
+        refuse_newer(store, current)
+        if before_upgrade is not None and current and set(current) != set(heads()):
             before_upgrade(store)
 
     return _migrate(store, lambda config: command.upgrade(config, "heads"), prepare)

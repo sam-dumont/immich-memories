@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -136,8 +139,8 @@ TAGS = ["v0.103.0", "v1.0.0-rc.2", "v1.0.0-rc.9", "v1.0.0-rc.10", "nightly", "ni
 @pytest.mark.parametrize(
     ("pinned", "tags", "behind"),
     [
-        ("1.0.0-rc.9", TAGS, "1.0.0-rc.10"),
-        ("1.0.0-rc.10", TAGS, None),
+        ("0.102.0", TAGS, "0.103.0"),
+        ("0.103.0", TAGS, None),
         ("1.0.0-rc.10", [*TAGS, "v1.0.0"], "1.0.0"),
         ("1.0.0", [*TAGS, "v1.0.0"], None),
     ],
@@ -157,18 +160,18 @@ def _copy_pinned_files(root: Path) -> None:
 
 def test_a_commit_after_a_release_moves_every_pin_to_it(tmp_path):
     _copy_pinned_files(tmp_path)
-    pin_repository(tmp_path, "1.0.0-rc.9")
+    pin_repository(tmp_path, "0.102.0")
 
     changed = pin_to_latest_release(tmp_path, TAGS)
 
     assert changed
-    assert "VERSION=1.0.0-rc.10" in (tmp_path / "README.md").read_text(encoding="utf-8")
-    assert "IMMICH_MEMORIES_VERSION=1.0.0-rc.10" in (tmp_path / "example.env").read_text()
+    assert "VERSION=0.103.0\n" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert "IMMICH_MEMORIES_VERSION=0.103.0\n" in (tmp_path / "example.env").read_text()
 
 
-def test_a_commit_on_the_latest_release_changes_nothing(tmp_path):
+def test_the_front_page_stays_on_the_final_release_while_a_candidate_is_open(tmp_path):
     _copy_pinned_files(tmp_path)
-    pin_repository(tmp_path, "1.0.0-rc.10")
+    pin_repository(tmp_path, "0.103.0")
 
     assert pin_to_latest_release(tmp_path, TAGS) == []
 
@@ -207,3 +210,41 @@ def test_pinning_a_terraform_table_moves_only_the_image_tag(name):
 
     assert '`"1.0.0"`' in pinned.splitlines()[0]
     assert pinned.splitlines()[1:] == table.splitlines()[1:]
+
+
+@pytest.mark.parametrize(("branch", "latest"), [("main", "2.0.0"), ("release/1.2.x", "1.2.1")])
+def test_a_release_branch_pins_its_own_line(tmp_path, monkeypatch, branch, latest):
+    def git(*args: str) -> None:
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        subprocess.run(["git", *identity, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    git("commit", "-qm", "start", "--allow-empty")
+    for tag in ("v1.2.0", "v1.2.1", "v2.0.0", "v2.1.0-rc.1"):
+        git("tag", tag)
+    _copy_pinned_files(tmp_path)
+    pin_repository(tmp_path, "1.2.0")
+    (tmp_path / "scripts").mkdir()
+    for name in ("release_pin.py", "release_analyze.py"):
+        shutil.copy(ROOT / "scripts" / name, tmp_path / "scripts" / name)
+    monkeypatch.setenv("GITHUB_REF_NAME", branch)
+
+    def pin(option: str) -> int:
+        script = str(tmp_path / "scripts" / "release_pin.py")
+        return subprocess.run([sys.executable, script, option], capture_output=True).returncode
+
+    assert pin("--check") == 1
+    assert pin("--latest") == 1
+    assert f"VERSION={latest}\n" in (tmp_path / "README.md").read_text(encoding="utf-8")
+    assert pin("--check") == 0
+
+
+def test_the_docs_deploy_takes_the_pin_script_with_everything_it_imports():
+    """It runs main's script in an older tree, whose own copy of an import may lack a name."""
+    script = (ROOT / "scripts/release_pin.py").read_text(encoding="utf-8")
+    deploy = (ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8")
+    taken = re.search(r"for script in (.+?); do", deploy)
+
+    imported = set(re.findall(r"from scripts\.(\w+) import", script))
+    assert taken is not None
+    assert {f"{name}.py" for name in imported | {"release_pin"}} == set(taken[1].split())

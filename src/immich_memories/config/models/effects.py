@@ -11,8 +11,8 @@ class EffectsConfig(BaseModel):
     `combinations` isn't offered yet (`config.unsupported.UPCOMING`): nothing acts on it.
     """
 
-    # Off while the looks are being judged: a film is then the one it was without this step
-    # (`tests/integration/features/test_film_without_effects.py`). On before 1.3.0, by this line.
+    # Off unless somebody turns it on: a film is then the one it was without this step
+    # (`tests/integration/features/test_film_without_effects.py`).
     enabled: bool = Field(
         default=False,
         description="Let the app add effects to a film. Off renders every shot plainly",

@@ -203,6 +203,7 @@ def _register_preview(music: click.Group) -> None:
         from immich_memories.cli.progress_file import worded, write_progress
         from immich_memories.config import get_config
         from immich_memories.db import open_store
+        from immich_memories.processing.render_inputs import CutFromNewerVersion
         from immich_memories.progress_text import Stage, as_stage
         from immich_memories.tracking import RunDatabase
 
@@ -233,7 +234,7 @@ def _register_preview(music: click.Group) -> None:
         target = out_dir or config.cache.cache_path / "music-previews" / resolved
         try:
             track = asyncio.run(preview_music_for_cut(config, attempt, target, progress))
-        except PreviewUnavailable as exc:
+        except (PreviewUnavailable, CutFromNewerVersion) as exc:
             print_error(str(exc))
             sys.exit(1)
         write_progress(progress_file, {"done": True, "fraction": 1.0, "output_path": str(track)})

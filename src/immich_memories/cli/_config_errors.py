@@ -5,6 +5,10 @@ from __future__ import annotations
 import yaml
 from pydantic import ValidationError
 
+from immich_memories.config.newer import is_protected
+
+_UNKNOWN_TO_THIS_VERSION = ("literal_error", "enum", "extra_forbidden")
+
 
 def format_validation_error(error: ValidationError) -> str:
     """Name each bad key and what is wrong with it, never the value it holds.
@@ -16,6 +20,11 @@ def format_validation_error(error: ValidationError) -> str:
     for err in error.errors(include_input=False):
         field_path = " -> ".join(str(loc) for loc in err["loc"]) or "config"
         lines.append(f"  {field_path}: {err['msg']}")
+        if err["type"] in _UNKNOWN_TO_THIS_VERSION and is_protected(".".join(map(str, err["loc"]))):
+            lines.append(
+                "    This is a security or privacy setting, so the app doesn't start without it. If a "
+                "newer version wrote it, remove it or go back to that version."
+            )
     return "\n".join(lines)
 
 

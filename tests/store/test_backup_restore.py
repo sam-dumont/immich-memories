@@ -16,6 +16,7 @@ from immich_memories.config.loader import Config, set_config
 from immich_memories.db import StoreLocation, close_stores, heads, open_store
 from immich_memories.db.backup import BackupError, backup_store, manifest_path, restore_store
 from immich_memories.db.inventory import digests
+from immich_memories.db.store import unmigrated_store
 
 from .backends import drop_schema, pg_url, requires_postgres
 from .legacy_home import fill_every_table, write_legacy_home
@@ -248,6 +249,18 @@ def test_a_truncated_backup_into_an_empty_target_is_not_created_or_left_corrupt(
                 assert not sa.inspect(connection).has_schema(scratch.schema)
         finally:
             engine.dispose()
+
+
+def test_a_backup_before_the_first_use_says_there_is_no_store_yet(scratch, tmp_path):
+    store = unmigrated_store(scratch)
+    backup = tmp_path / "backups" / "store.backup"
+    try:
+        with pytest.raises(BackupError, match="There is no store at .* yet"):
+            backup_store(store, backup)
+    finally:
+        store.engine.dispose()
+
+    assert not backup.exists()
 
 
 def test_a_backup_never_overwrites_a_file(filled, tmp_path):

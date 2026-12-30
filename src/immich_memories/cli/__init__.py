@@ -103,11 +103,12 @@ class _MemoriesGroup(click.Group):
 
         from immich_memories.api.immich import ImmichStoppedAnswering
         from immich_memories.db.automatic_upgrade import StoreUpgradeHeld
+        from immich_memories.db.newer_store import StoreFromNewerVersion
         from immich_memories.storage_errors import storage_failure_message
 
         try:
             return super().invoke(ctx)
-        except (ImmichStoppedAnswering, StoreUpgradeHeld) as error:
+        except (ImmichStoppedAnswering, StoreFromNewerVersion, StoreUpgradeHeld) as error:
             raise click.ClickException(str(error)) from error
         except (OSError, SQLAlchemyError) as error:
             if message := storage_failure_message(error):

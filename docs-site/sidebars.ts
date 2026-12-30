@@ -69,7 +69,7 @@ const sidebars: SidebarsConfig = {
         ]},
         {type: 'category', label: 'Storage and maintenance', items: [
           'run/database', 'run/maintenance/storage-backups',
-          'run/maintenance/upgrading', 'run/maintenance/health-logs-cache', 'run/film-progress', 'run/lifecycle',
+          'run/maintenance/upgrading', 'run/beta', 'run/maintenance/health-logs-cache', 'run/film-progress', 'run/lifecycle',
         ]},
       ],
     },
