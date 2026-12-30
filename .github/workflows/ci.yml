@@ -862,10 +862,11 @@ jobs:
             /tmp/pytest-of-runner/**/launch-smoke*/output/**
 
   # The advertised features on the fixture library, through the real CLI and FFmpeg
-  # (tests/integration/features/, four xdist workers per job), in twenty shards picked the
-  # same way as the e2e ones. One store backend: the store is not their subject.
+  # (tests/integration/features/, three xdist workers per job), in twenty-four shards picked the
+  # same way as the e2e ones. Three and not four: a command of a test has ten minutes, and on a slow
+  # runner a long HDR film beside three others took more. One store backend: the store is not their subject.
   features:
-    name: Feature Tests (${{ matrix.shard }}/20)
+    name: Feature Tests (${{ matrix.shard }}/24)
     needs: [changes, setup]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -873,7 +874,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -884,7 +885,7 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
           install: dev-test-features
       - name: Run feature tests (fixture library)
-        run: make test-features FEATURE_SHARD=${{ matrix.shard }}/20
+        run: make test-features FEATURE_WORKERS=3 FEATURE_SHARD=${{ matrix.shard }}/24
       - name: Say what the kernel stopped for want of memory
         if: failure()
         run: |

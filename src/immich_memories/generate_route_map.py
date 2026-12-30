@@ -2,7 +2,7 @@
 
 The plan names a day and moments of it, never a place, and what is worth telling between them. The
 way is read again from the kept track files, so a recording the owner deleted since is on no later
-render either. A map needs its real ground: when that can't be had, the film goes without.
+render either. Where its real ground can't be had, it is on plain paper.
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
+from immich_memories.generate_film_effects import routes_of
 from immich_memories.generate_photos import detect_photo_resolution
 from immich_memories.i18n import resolve_film_locale
 from immich_memories.processing.assembly_config import AssemblyClip
-from immich_memories.processing.drawn_file import CannotDraw
 from immich_memories.processing.drawn_joins import LANDING, TAKE_OFF, DrawnJoin
 from immich_memories.processing.encoding_plan import intermediate_encoding_plan
 from immich_memories.processing.ffmpeg_prober import FILM_WITHOUT_VIDEO_FPS
@@ -26,6 +26,7 @@ from immich_memories.route_map.country import (
     MakeRide,
     ground_for_all,
     mapped_country,
+    on_plain_paper,
 )
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.facts import ground_folder, town_of
@@ -40,10 +41,8 @@ from immich_memories.route_map.terrain import Style
 from immich_memories.route_map.totals import surface_of, told_on_the_way, totals_of
 from immich_memories.titles.map_look import BLUE
 from immich_memories.titles.trip_stops import map_name
-from immich_memories.tracks.library import track_library
 from immich_memories.tracks.pictures import is_placed
 from immich_memories.tracks.routes import RouteDay
-from immich_memories.tracks.saved_routes import load_film_routes
 
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
@@ -96,7 +95,7 @@ def draw_route_map(
 
 def with_ground_for_all(asked: Sequence[UnitToDraw], studio: Studio) -> Studio:
     """The studio to draw these units in: when the real ground of one of their maps can't be had,
-    one that draws none of them."""
+    one that draws all of them on paper."""
     params = studio.params
     maps = [each for each in asked if each.unit.effect in {ROUTE_TILTED, ROUTE_ABOVE}]
     if not maps or params.privacy_mode or not params.config.network.map_tiles:
@@ -118,10 +117,10 @@ def _asking_nobody(params: GenerationParams) -> GenerationParams:
 
 
 def _day_of(params: GenerationParams, wanted: str) -> RouteDay:
-    if params.editorial_attempt_dir is None:
-        raise ValueError("This film has no routes")
-    routes = load_film_routes(params.editorial_attempt_dir, track_library())
-    return next(day for day in routes.days if day.day.isoformat() == wanted)
+    found = (day for day in routes_of(params).days if day.day.isoformat() == wanted)
+    if (day := next(found, None)) is None:
+        raise ValueError("The film has no route of that day any more")
+    return day
 
 
 def _journey(
@@ -160,18 +159,17 @@ def _painter(
     day: RouteDay, asked: UnitToDraw, params: GenerationParams, names: Mapping[str, str]
 ) -> Painter:
     plane, course, ride = _journey(day, asked, params)
-    if not params.config.network.map_tiles:
-        raise CannotDraw("its ground may not be asked for, or can't be had")
-    country = mapped_country(
-        plane,
-        course,
-        ride,
-        ground_folder(params.config),
-        BLUE,
-        town=lambda: town_of([piece.line for piece in day.pieces], params.config),
-    )
-    if country is None:
-        raise CannotDraw("its ground can't be had")
+    country = None
+    if params.config.network.map_tiles:
+        country = mapped_country(
+            plane,
+            course,
+            ride,
+            ground_folder(params.config),
+            BLUE,
+            town=lambda: town_of([piece.line for piece in day.pieces], params.config),
+        )
+    country = country or on_plain_paper(course, ride, BLUE)
     said = _said(
         day, course, asked.unit.options, resolve_film_locale(params.config.title_screens.locale)
     )

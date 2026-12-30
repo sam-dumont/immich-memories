@@ -153,10 +153,20 @@ def _some(rows: int, at_once: int = 512) -> Iterator[slice]:
 def _add_the_fine(light: Floats32, tone: Floats32, fine: NDArray[np.uint8], cell: float) -> None:
     """In place, where the two pictures agree on what is there."""
     detail = np.log(fine.astype(np.float32) / 255 + 0.10)
+    # Where nothing finer was fetched there is nothing to compare: it isn't black.
+    there = (fine > 0).astype(np.float32)
+    wide = 160 / cell
+    around = _Soft(detail * there, wide).whole()
+    around /= np.maximum(_Soft(there, wide).whole(), 1e-3)
+    detail = np.where(there > 0, detail, around)
+    del around
     near = detail - _Soft(detail, _FINE_M / cell).whole()
     one = _Soft(detail, 30 / cell).whole() - _Soft(detail, 160 / cell).whole()
     del detail
     two = _Soft(tone, 30 / cell).whole() - _Soft(tone, 160 / cell).whole()
+    one *= there
+    two *= there
+    del there
     wide = _AGREE_M / cell
     same, of_one, of_two = (_Soft(each, wide) for each in (one * two, one * one, two * two))
     del one, two

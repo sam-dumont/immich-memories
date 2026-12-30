@@ -24,11 +24,15 @@ if TYPE_CHECKING:
     from immich_memories.processing.join_canvas import Canvas
 
 __all__ = [
+    "LUMA_2020",
+    "NARROW",
     "RGB_WHITE",
+    "WIDE",
     "Ordinary",
     "OrdinaryRgb",
     "as_film_rgb",
     "as_ordinary_rgb",
+    "film_curves",
     "mix",
     "ordinary_values",
 ]
@@ -40,9 +44,9 @@ _Box = tuple[slice, slice]
 _WHITE, _GAMMA, _HLG, _NONE = 203.0, 2.4, 1.2, 1e-9
 _PEAK = {"pq": 10_000.0, "hlg": 1000.0}
 # BT.2087: the light of BT.2020 colours as BT.709 has it.
-_WIDE = np.array([[0.6274, 0.3293, 0.0433], [0.0691, 0.9195, 0.0114], [0.0164, 0.088, 0.8956]])
-_NARROW = np.linalg.inv(_WIDE)
-_LUMA_2020, _LUMA_709 = (0.2627, 0.0593), (0.2126, 0.0722)
+WIDE = np.array([[0.6274, 0.3293, 0.0433], [0.0691, 0.9195, 0.0114], [0.0164, 0.088, 0.8956]])
+NARROW = np.linalg.inv(WIDE)
+LUMA_2020, _LUMA_709 = (0.2627, 0.0593), (0.2126, 0.0722)
 # Steps of the tables: finer than ten bits, so that no picture gets bands.
 _FINE, _TOP = 4096, 6 * 876
 # Rows of colour in one strip, and how many strips are worked on at a time.
@@ -163,6 +167,14 @@ class OrdinaryRgb:
         _side_by_side(strip, len(picture))
         return out
 
+    def faded(self, picture: np.ndarray, kept: float, colour: str) -> np.ndarray:
+        """A film's picture with this share of it left, and the rest white or "black"."""
+        if kept >= 1:
+            return picture
+        edge = 0 if colour == "black" else RGB_WHITE
+        there = self.there(picture)
+        return self.back(cv2.addWeighted(there, kept, there, 0.0, edge * (1.0 - kept)))
+
     def back(self, picture: np.ndarray) -> np.ndarray:
         out = np.empty(picture.shape, np.uint16)
 
@@ -177,20 +189,20 @@ class OrdinaryRgb:
 def as_ordinary_rgb(shares: np.ndarray, transfer: str) -> np.ndarray:
     """Red, green and blue as an HDR film has them, 0 to 1, in ordinary video's values."""
     steps = np.clip(shares * (_FINE - 1) + 0.5, 0, _FINE - 1).astype(np.uint16)
-    light = _curves(transfer)[0][steps]
+    light = film_curves(transfer)[0][steps]
     if transfer == "hlg":
         light = _bent(light, _HLG - 1)
-    return _signed_power(cv2.transform(light, _NARROW.astype(np.float32)), 1 / _GAMMA)
+    return _signed_power(cv2.transform(light, NARROW.astype(np.float32)), 1 / _GAMMA)
 
 
 def as_film_rgb(video: np.ndarray, transfer: str) -> np.ndarray:
     """The way back."""
-    light = np.maximum(cv2.transform(_signed_power(video, _GAMMA), _WIDE.astype(np.float32)), 0)
+    light = np.maximum(cv2.transform(_signed_power(video, _GAMMA), WIDE.astype(np.float32)), 0)
     if transfer == "hlg":
         light = _bent(light, 1 / _HLG - 1)
     # Even steps for the eye: the table goes by the fourth root of the light.
-    steps = cv2.sqrt(cv2.sqrt(light)) * (_curves(transfer)[2] * (4 * _FINE - 1)) + 0.5
-    return _curves(transfer)[1][np.minimum(steps, 4 * _FINE - 1).astype(np.uint16)]
+    steps = cv2.sqrt(cv2.sqrt(light)) * (film_curves(transfer)[2] * (4 * _FINE - 1)) + 0.5
+    return film_curves(transfer)[1][np.minimum(steps, 4 * _FINE - 1).astype(np.uint16)]
 
 
 def _side_by_side(strip: Callable[[slice], None], rows: int) -> None:
@@ -281,13 +293,13 @@ def _looked_up(table: np.ndarray, codes: np.ndarray) -> np.ndarray:
 
 def _to_ordinary(codes: np.ndarray, transfer: str) -> np.ndarray:
     """Y, Cb and Cr of the film, each pixel with its colour, in ordinary video's."""
-    there, back = _matrices(_LUMA_2020)[0], _matrices(_LUMA_709)[1]
+    there, back = _matrices(LUMA_2020)[0], _matrices(_LUMA_709)[1]
     rgb = cv2.transform(codes.astype(np.float32), there)
     return cv2.transform(as_ordinary_rgb(rgb, transfer), back)
 
 
 def _to_film(codes: np.ndarray, transfer: str) -> np.ndarray:
-    there, back = _matrices(_LUMA_709)[0], _matrices(_LUMA_2020)[1]
+    there, back = _matrices(_LUMA_709)[0], _matrices(LUMA_2020)[1]
     video = cv2.transform(codes.astype(np.float32), there)
     return cv2.transform(as_film_rgb(video, transfer), back)
 
@@ -299,7 +311,7 @@ def _signed_power(values: np.ndarray, power: float) -> np.ndarray:
 
 def _bent(light: np.ndarray, power: float) -> np.ndarray:
     """HLG's light depends on how light the whole colour is, not on each of its parts."""
-    red, blue = _LUMA_2020
+    red, blue = LUMA_2020
     whole = cv2.transform(light, np.array([[red, 1 - red - blue, blue]], np.float32))
     bend = cv2.pow(np.maximum(whole, _NONE), power)
     return light * bend.reshape(*light.shape[:2], 1)
@@ -346,7 +358,7 @@ def _value(light: np.ndarray, transfer: str) -> np.ndarray:
 
 
 @lru_cache(maxsize=2)
-def _curves(transfer: str) -> tuple[np.ndarray, np.ndarray, float]:
+def film_curves(transfer: str) -> tuple[np.ndarray, np.ndarray, float]:
     """A film's values as light; light by its fourth root as values; and the root's unit."""
     values = np.arange(_FINE) / (_FINE - 1)
     most = float(_light(np.array(1.0), transfer))

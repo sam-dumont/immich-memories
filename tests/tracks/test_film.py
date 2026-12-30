@@ -28,6 +28,7 @@ from immich_memories.tracks.matching import TrackTally
 from immich_memories.tracks.routes import ROUTES_FILE, Role
 from immich_memories.tracks.rules import SportFamily
 from immich_memories.tracks.saved_routes import load_film_routes
+from tests.render_workers import with_worker
 from tests.tracks.outings import DAY, OFFICIAL, days, keep, out, photos
 
 READS_CAPTIONS = film_module._captions
@@ -355,7 +356,8 @@ def test_a_film_that_draws_no_maps_leaves_no_time_for_them(tracks, effects, work
     keep(tracks, "ride", ridden, sport="cycling")
     config = Config()
     config.effects.enabled = effects
-    config.render.worker_base_url = "https://worker.example" if worker else ""
+    if worker:
+        with_worker(config)
 
     outing = film_module.outing_for_maps(assets(ridden, 5), config, privacy_mode=privacy)
 

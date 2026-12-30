@@ -282,7 +282,11 @@ def output_options(command: FC) -> FC:
             "-m",
             type=str,
             default=None,
-            help="Music: path to audio file, 'auto' to generate from config, or omit for default behavior",
+            help=(
+                "Music: path to audio file, 'auto' to choose as configured, 'recordings' to play "
+                "the music recorded in the videos all through (one song if there is too little of it), "
+                "'song' for one song, or omit for default behavior"
+            ),
         ),
         click.option(
             "--no-music",

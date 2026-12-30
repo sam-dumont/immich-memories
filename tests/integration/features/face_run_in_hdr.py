@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 
 from immich_memories.analysis.dynamic.units import Unit
-from immich_memories.processing.face_run import FACES, Face, run_of
+from immich_memories.processing.face_run import FACES, OPENS, Face, run_of
 from tests.approved_evening import approved, as_ordinary, in_the_film
 from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
 from tests.e2e.fake_library import HELD_PICTURES
@@ -23,13 +23,16 @@ from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     HLG,
     PQ,
+    STANDARD,
     assert_hdr,
+    assert_standard,
     frame_at,
     frames_of,
     light_of,
     share_of,
 )
 from tests.integration.features.hlg_days import as_hlg, hlg_days
+from tests.integration.features.mixed_colours import assert_as_in_a_standard_film, video_values
 from tests.integration.features.real_editor import library_with_held
 from tests.integration.features.test_face_run_in_a_film import (
     _HEIGHT,
@@ -55,14 +58,15 @@ _GAIN = 90
 _BLUE = (120, 50, 30)
 # How far a colour may be from its own, of 1024 codes, as for every effect in HDR.
 _SAME = 8
+_IN_STANDARD = {**HDR_OUTPUT, "IMMICH_MEMORIES_OUTPUT__HDR_MODE": "sdr"}
 
 
 @contextmanager
 def library_in(
-    transfer: str, root: Path, fake_immich: FakeImmichServer
+    transfer: str, root: Path, fake_immich: FakeImmichServer, *, last_is_plain: bool = False
 ) -> Iterator[FakeImmichServer]:
-    """The same portraits before a window of two lights, every second with a gain map. HLG videos
-    make it an HLG film."""
+    """The same portraits before a window of two lights, every second with a gain map: the last of
+    a run too, unless it is to be plain. HLG videos make it an HLG film."""
     videos = hlg_days(date(2024, 8, 21), 38) if transfer == HLG else ()
     held = (*HELD_PICTURES, *_SMILING, *videos)
     with library_with_held(root / "immich", fake_immich, held) as server:
@@ -70,7 +74,7 @@ def library_in(
             path = server.photo_paths[picture.asset_id]
             _draw(number, path)
             _put_a_window(number, path)
-            if _has_gain_map(picture.asset_id):
+            if _has_gain_map(picture.asset_id) != last_is_plain:
                 _add_gain_map(path, _GAIN)
         with server.serving(as_hlg(root, videos) if videos else {}):
             yield server
@@ -98,12 +102,24 @@ def _put_a_window(number: int, path) -> None:
     cv2.imwrite(str(path), photo, [cv2.IMWRITE_JPEG_QUALITY, 95])
 
 
-def _faces(film: FilmSlice, run: Unit) -> Iterator[tuple[str, np.ndarray]]:
-    """Each photo whose face the run shows, and the frame in the middle of its time."""
+def _shown(film: FilmSlice, run: Unit) -> tuple[int, list[tuple[int, int]]]:
+    """The film's frame a run starts on, and which of its faces it shows for how many."""
     near = film.starts_at(run)
     shown = run_of(len(run.pictures) - 1, round((film.enters_at(run)[-1] - near) * _RATE))
-    stays = [stay for _, stay in shown]
-    at = _first_frame(film.film, round(near * _RATE), stays)
+    return _first_frame(film.film, round(near * _RATE), [stay for _, stay in shown]), shown
+
+
+def _opening(film: FilmSlice, run: Unit, transfer: str) -> np.ndarray:
+    """The frames in which the last face opens onto its photo, in ordinary video's values."""
+    at, shown = _shown(film, run)
+    first = at + sum(stay for _, stay in shown)
+    frames = frames_of(film.film, (first - 0.5) / _RATE, OPENS)
+    return video_values(frames.astype(float), transfer) * 255
+
+
+def _faces(film: FilmSlice, run: Unit) -> Iterator[tuple[str, np.ndarray]]:
+    """Each photo whose face the run shows, and the frame in the middle of its time."""
+    at, shown = _shown(film, run)
     for number, stay in shown:
         yield run.pictures[number].asset_id, frame_at(film.film, (at + stay // 2) / _RATE)
         at += stay
@@ -208,3 +224,24 @@ def assert_a_bright_window_keeps_its_light_and_its_colour(
         print("blue", transfer, *said)
         assert len(seen) >= 5, said
         assert off.max() <= _SAME, said
+
+
+def assert_the_last_face_opens_as_in_a_standard_film(
+    tmp_path: Path, server: FakeImmichServer, outbound_trap: OutboundTrap, transfer: str
+) -> None:
+    film = _made(tmp_path / "film", server, outbound_trap, seconds=_SECONDS, **HDR_OUTPUT)
+    assert_hdr(film.film, transfer)
+    standard = _made(tmp_path / "standard", server, outbound_trap, seconds=_SECONDS, **_IN_STANDARD)
+    assert_standard(standard.film)
+    (run,), (as_standard,) = _runs(film), _runs(standard)
+    ids = [row.asset_id for row in run.pictures]
+    assert ids == [row.asset_id for row in as_standard.pictures]
+    # Every second one, in a library whose last is plain: a gain map would make this photo lighter
+    # than a standard film can show it.
+    assert _has_gain_map(ids[-1])
+
+    seen = _opening(film, run, transfer)
+    wanted = _opening(standard, as_standard, STANDARD)
+    # The photo does open: what is measured isn't one still picture.
+    assert np.abs(wanted[-1] - wanted[0]).mean() > 10
+    assert_as_in_a_standard_film(f"opening {transfer}", seen, wanted)

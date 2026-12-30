@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from immich_memories.analysis.sources.snapshot import SNAPSHOT_NAME, source_payload
 from immich_memories.api.models import Asset, AssetType
 from immich_memories.config.loader import Config
+from immich_memories.operations.storyboard import PLAN_FILE
 from immich_memories.tracking.models import DeliveryStatus
 from tests.conftest import make_asset
 from tests.web_api_fixtures import api_client, config_in, save_run, selection_trace
@@ -317,3 +318,16 @@ def test_older_refinement_records_prove_caption_reads_without_inventing_text(cli
     cut = client.get(f"/api/v1/runs/{RUN}/cut").json()
     assert cut["captions_read"] is True
     assert all(shot["caption"] == "" for shot in cut["shots"])
+
+
+def test_a_shot_names_the_ones_on_its_screen_so_the_page_can_count_them_once(client, config):
+    attempt = save_run(config, RUN, trace=selection_trace())
+    plan_file = attempt / PLAN_FILE
+    plan = json.loads(plan_file.read_text())
+    for row in plan["carriers"]:
+        row["slot"] = [carrier["asset_id"] for carrier in plan["carriers"]]
+    plan_file.write_text(json.dumps(plan))
+
+    garden, lake = client.get(f"/api/v1/runs/{RUN}/cut").json()["shots"]
+
+    assert (garden["shared_with"], lake["shared_with"]) == (["lake-1"], ["garden-1"])

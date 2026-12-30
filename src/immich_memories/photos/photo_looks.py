@@ -183,16 +183,20 @@ def still_framing(
     fps: int,
     duration: float,
     fills_cell: bool = False,
+    crowns: bool = True,
 ) -> StillFraming:
     """What a still of ``picture`` pixels keeps under ``look``, decided without its pixels.
 
     The render frames its stills by this, and an automatic orientation reads the same
-    answer to know how much of the screen a still would fill (`processing.screen_fill`).
+    answer to know how much of the screen a still would fill (`processing.screen_fill`), there
+    without ``crowns`` (`filled_look.filled_framing`).
     """
     if look == FILLED:
         from immich_memories.photos.filled_look import filled_framing
 
-        return filled_framing(seed_key, faces, film, picture, canvas, fps=fps, duration=duration)
+        return filled_framing(
+            seed_key, faces, film, picture, canvas, fps=fps, duration=duration, crowns=crowns
+        )
     window = crop_window(faces, film, picture, canvas, look)
     if window is not None:
         x0, y0, x1, y1 = _pixel_box(window, picture)

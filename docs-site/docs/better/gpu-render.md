@@ -36,8 +36,9 @@ key, and that is then all the worker holds.
 
 ## Set it up
 
-Use the same app version on both sides: the app refuses a worker on another version before it
-sends any footage. On the GPU box, with the NVIDIA container toolkit installed, copy
+Use the same app version on both sides. An older worker still renders, back to 1.2.0, but without
+what it doesn't know, such as [effects](#effects). The app refuses a worker that is newer than itself
+before it sends any footage. On the GPU box, with the NVIDIA container toolkit installed, copy
 [`services/render-worker/compose.yaml`](https://github.com/sam-dumont/immich-memories/blob/main/services/render-worker/compose.yaml)
 into an empty directory with this `.env`:
 
@@ -102,7 +103,7 @@ conversions run on the CPU. [Measure your setup](./measured.md#gpu-render-path) 
 and after numbers.
 
 Both sides size their deadline from the film itself: 60 seconds per clip plus 10 seconds per
-second of film, capped at 12 hours. The app's `render.timeout_seconds` and the worker's
+second of film, capped at 12 hours. An effect counts as five clips, and each extra picture as one. The app's `render.timeout_seconds` and the worker's
 `IMMICH_MEMORIES_RENDER_WORKER_JOB_TIMEOUT_SECONDS` (both 3,600 seconds by default) are the least
 any film gets, so a short film keeps the hour and a 155-clip, ten-minute film gets about four and
 a quarter hours. Raise either setting only when your worker is slower than that or its queue is long:
@@ -120,6 +121,27 @@ The worker draws the names it gets and never geocodes: `network.geocoding` and
 `network.geocoding_url` are app [network settings](../run/privacy.md). The worker does follow the
 app's `network.map_tiles` switch and fetches the tiles itself. Its log and traces leave place names
 out. In privacy mode the names and stops it gets are the invented ones.
+
+## Effects
+
+With `effects.enabled: true` a worker draws the same [effects](../get-started/choose-your-setup.md#effects-by-machine)
+as the app: groups of pictures, drawn joins, themed moments, speed ramps and route maps, in standard
+films and in HDR. The app asks the worker which ones it draws, and whether a graphics chip draws
+them, and plans the film for that. It then sends the finished plan with the cut, so the worker chooses
+nothing itself. What comes back has to be the planned film, shot by shot, or the job fails.
+
+- An effect the worker can't draw is left out alone: its shots play plainly, and the run log says why.
+- A worker from before effects renders the film without them. The log says it once: `The render worker
+  is older than the app and draws no effects`.
+- A worker that doesn't answer while the film is planned gets effects a plain processor can draw.
+
+A [route map](../make/track-files.md#the-route-in-a-film) needs the way you took, so the app sends
+the worker that line: real positions with their times, from the first one recorded to the last, which can be
+your own door. Only the days a map in the film shows are sent, without the name of the
+track file. The worker holds the line in memory for that film, writes it neither to disk nor to its log,
+and drops it when the job ends, also when it fails. A film in privacy mode has no route map, and
+no line is sent. The worker fetches the ground of the map itself, from the
+[same hosts](../run/reference/privacy-egress.md) as the app.
 
 ## Check it
 

@@ -3,12 +3,15 @@
 from immich_memories.analysis.runtime.plan import EditorialSelection
 from immich_memories.api.models import AssetType, VideoClipInfo
 from immich_memories.config import Config
+from immich_memories.config.models.effects import EffectsConfig
 from immich_memories.config.models.network import NetworkConfig
 from immich_memories.config.models.render import RenderWorkerConfig, TitleScreenConfig
 from immich_memories.generate import GenerationParams
 from immich_memories.generate_film_places import FilmPlaces, ShotPlace
+from immich_memories.generate_heads import FilmHeads
 from immich_memories.generate_shot_layout import shot_layout
 from immich_memories.processing.song_cues import SongCues
+from immich_memories_render_worker.film_effects import film_effects, seen_heads
 from immich_memories_render_worker.settings import HardwareBackend
 
 
@@ -34,6 +37,8 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
     config.network = NetworkConfig.model_validate(
         request.network.model_dump() | {"geocoding": False, "geocoding_url": ""}
     )
+    if request.effects is not None:
+        config.effects = EffectsConfig.model_validate(request.effects.settings.model_dump())
     config.photos.duration = request.options.photo_duration
     config.trips.homebase_latitude = request.options.homebase_latitude
     config.trips.homebase_longitude = request.options.homebase_longitude
@@ -42,8 +47,7 @@ def worker_config(request, *, backend: HardwareBackend = "auto") -> Config:
 
 def _song_cues(request) -> SongCues:
     cues = request.plan.song_cues
-    moment = None if cues.moment is None else str(cues.moment)
-    return SongCues(tuple(cues.bars), cues.peak, moment)
+    return SongCues(tuple(cues.bars), cues.peak, cues.moment)
 
 
 def generation_params(
@@ -119,7 +123,10 @@ def generation_params(
         add_date_overlay=request.options.add_date_overlay,
         add_place_overlay=request.options.add_place_overlay,
         privacy_mode=request.options.privacy_mode,
-        film_places=film_places(request.places),
+        film_places=film_places(request.places, request.effects),
+        film_effects=film_effects(request),
+        heads=FilmHeads(seen_heads(request)),
+        map_seconds=request.memory.map_seconds,
         editorial_selections=tuple(
             EditorialSelection(
                 str(c.asset_id),
@@ -141,13 +148,14 @@ def generation_params(
     return params
 
 
-def film_places(places) -> FilmPlaces:
+def film_places(places, effects=None) -> FilmPlaces:
     """The app's place texts as the renderer reads them, keyed the way its clips are."""
     return FilmPlaces(
         {str(key): ShotPlace(place.name, place.caption) for key, place in places.shots.items()},
         None
         if places.trip_stops is None
         else tuple((stop.lat, stop.lon, stop.name) for stop in places.trip_stops),
+        {} if effects is None else effects.captions,
     )
 
 

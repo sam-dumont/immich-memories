@@ -181,3 +181,15 @@ def luma_percentile(path: Path, at_seconds: float, percent: float) -> float:
     ).stdout
     assert plane, f"no frame at {at_seconds}s in {path.name}"
     return float(np.percentile(np.frombuffer(plane, np.uint8), percent))
+
+
+def film_loudness(path: Path) -> float:
+    """How loud the whole film is, in LUFS."""
+    said = subprocess.run(
+        ["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-vn"]
+        + ["-af", "ebur128", "-f", "null", "-"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stderr
+    return float(said.rsplit("I:", 1)[1].split()[0])

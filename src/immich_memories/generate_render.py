@@ -9,6 +9,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, TypeVar, cast
 
+from immich_memories.config.models.render import RenderWorkerConfig
 from immich_memories.filename_builder import normalize_output_path
 from immich_memories.generate_beat_redraws import (
     STILL_ERRORS,
@@ -371,6 +372,9 @@ def render_base(params, output_path, directory, tracker, operational, progress, 
             tracker.record_shot_times(result.shot_times)
             phase_times["assembly"] = remote.duration
             return result
+        # This machine draws every effect itself, whatever the worker can do.
+        here = params.config.model_copy(update={"render": RenderWorkerConfig()})
+        params = replace(params, config=here)
     return render_local(params, output_path, directory, tracker, operational, progress, phase_times)
 
 
@@ -567,6 +571,8 @@ def render_local(
             lost_shots=lost_shots,
             render_metrics=metrics,
             encode_seconds=encode_seconds,
+            drawn_effects=settings.drawn_effects
+            and replace(settings.drawn_effects, undrawn=tuple(settings.undrawn)),
         )
     finally:
         _release_cut_segments(params, assembly_clips, run_output_dir, run_scratch)

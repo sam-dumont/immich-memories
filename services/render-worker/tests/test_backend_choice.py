@@ -9,6 +9,7 @@ from immich_memories_render_worker.native_plan import worker_config
 from immich_memories_render_worker.settings import WorkerSettings
 
 from conftest import WORKER_TOKEN, render_request_body
+from immich_memories.generate_dynamic import drawn_effects
 from immich_memories.processing.hardware_detection import HWAccelBackend, HWAccelCapabilities
 
 
@@ -55,6 +56,7 @@ def test_capabilities_name_the_detected_backend_and_its_encoders(backend, encode
             return_value=found,
         ) as detect,
         patch("immich_memories_render_worker.native.title_kernel_backend", return_value="CPU"),
+        patch("immich_memories_render_worker.native._effects_machine", return_value="cpu"),
     ):
         capabilities = gpu_capabilities("auto")
 
@@ -64,6 +66,8 @@ def test_capabilities_name_the_detected_backend_and_its_encoders(backend, encode
         "encoders": encoders,
         "backend": backend.value,
         "fallback_from": fallback_from,
+        "effects": sorted(drawn_effects()),
+        "effects_machine": "cpu",
     }
 
 

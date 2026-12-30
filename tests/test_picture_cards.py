@@ -9,6 +9,7 @@ import pytest
 
 from immich_memories.i18n import SUPPORTED_LOCALES
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
+from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.processing.picture_cards import PictureCards
 from immich_memories.processing.title_divider_planner import TitleDividerPlanner
 from immich_memories.titles.cpu_video import standing_words
@@ -168,7 +169,9 @@ def test_the_longest_month_takes_most_of_an_upright_film(tmp_path, monkeypatch):
         output_dir=tmp_path,
     )
     [december] = generator.in_one_size([generator.month_words(12, 2024, False)])
-    words = standing_words(december.title, None, december.style, (1080, 1920), hdr=False)
+    words = standing_words(
+        december.title, None, december.style, (1080, 1920), transfer=HdrTransfer.NONE
+    )
     across = np.flatnonzero((words._plate[..., 3] > 250).any(axis=0))
 
     assert 0.83 < (across[-1] - across[0]) / 1080 < 0.86

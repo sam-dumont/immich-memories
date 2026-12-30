@@ -28,7 +28,7 @@ The run report has a `music` section with the genre, the shortlist, what the mod
 
 With ACE Music V1 Flash, a film gets one song for its whole length, and the [cuts follow its beat](../make/titles-maps-music.md#cuts-on-the-beat). The song is asked 8 seconds longer than the film and cut at the last frame, so its closing bars never play over the ending card. Flash itself stops at 10 minutes. A longer film, or a song that ends early, goes back to an earlier bar line and plays on, and the log says so. The song gets a key and a 4/4 meter chosen with the mood, because the models left to guess did worse in every style.
 
-Without a generator, a film plays one bundled track, so it never jumps to a different piece. When the film outlasts it, the track loops before its outro: from one bar line back to another that sounds like it, a whole number of bars, so the beat never breaks and no ending plays in the middle of the film. The solo pianos, and a few rock and drum and bass tracks, have no beat clear enough to cut on; a film that plays one keeps its own timing. The bundled mix is mastered to the same loudness as a generated one.
+Without a generator, a film plays one bundled track, so it never jumps to a different piece. The same film made again gets the same track. When the film outlasts it, the track loops before its outro: from one bar line back to another that sounds like it, a whole number of bars, so the beat never breaks and no ending plays in the middle of the film. The solo pianos, and a few rock and drum and bass tracks, have no beat clear enough to cut on; a film that plays one keeps its own timing. The bundled mix is mastered to the same loudness as a generated one.
 
 Choose the route for your machine:
 

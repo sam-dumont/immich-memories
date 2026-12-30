@@ -25,6 +25,7 @@ from immich_memories.config import get_config_path
 from immich_memories.config.loader import Config
 from immich_memories.config.models.render import FadeColor, TitleStyleMode
 from immich_memories.db import open_store
+from immich_memories.music_choice import is_file
 from immich_memories.operations.cut_progress import (
     StageUpdate,
     live_progress_of,
@@ -134,7 +135,11 @@ class RenderOptions(BaseModel):
             ),
             # "auto" is said out loud, so a film can have music when audio.no_music is on.
             *(["--no-music"] if self.music == "none" else []),
-            *(["--music=auto"] if self.music == "auto" else []),
+            *(
+                [f"--music={self.music}"]
+                if self.music != "none" and not is_file(self.music)
+                else []
+            ),
             *([f"--music={music_path}"] if music_path else []),
             *(
                 []
@@ -467,8 +472,9 @@ def start_render(
     job_id = uuid4().hex
     progress_file = runner.progress_path(job_id)
     config_flag = config_flag_path()
-    track = None if options.music in {"none", "auto"} else music_file(config, options.music)
-    if options.music not in {"none", "auto"} and track is None:
+    named = options.music != "none" and is_file(options.music)
+    track = music_file(config, options.music) if named else None
+    if named and track is None:
         raise HTTPException(404, "That music track is gone; preview or upload it again.")
     argv = [
         executable,

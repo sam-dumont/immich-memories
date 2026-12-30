@@ -1,5 +1,5 @@
-"""A route map as the film gets it: held still until the beat is known, and none where its ground
-can't be had."""
+"""A route map as the film gets it: held still until the beat is known, and on plain paper where its
+ground can't be had."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ from immich_memories.processing.assembly_config import (
     standalone_assembly_encoding_plan,
 )
 from immich_memories.processing.beat_layout import drawn_in_full
-from immich_memories.processing.drawn_file import CannotDraw
 from immich_memories.processing.unit_moments import UnitMoments
 from immich_memories.route_map.course import Course, Plane
 from immich_memories.titles.map_colours import MapInk
+from immich_memories.titles.map_look import BLUE
 from immich_memories.tracks.routes import RoutePlace
 from tests.route_map.scenes import on_even_ground
 from tests.route_map.test_sources import World, _store
@@ -119,20 +119,24 @@ def test_a_map_moves_and_its_way_grows(studio, inks):
 
 
 @pytest.mark.parametrize("sketch", [True, False])
-def test_there_is_no_map_without_its_ground(studio, inks, monkeypatch, sketch):
-    # WHY: it would open a connection.
-    monkeypatch.setattr(generate_route_map, "mapped_country", lambda *_, **_named: None)
-    with pytest.raises(CannotDraw, match="can't be had"):
-        draw_route_map(_asked(sketch=sketch), (), studio)
-
+@pytest.mark.parametrize("allowed", [True, False])
+def test_without_its_ground_the_same_map_is_on_plain_paper(
+    studio, inks, monkeypatch, sketch, allowed
+):
     def asks(*_args, **_named):
-        raise AssertionError("somebody was asked for the ground")
+        assert allowed, "somebody was asked for the ground"
 
+    # WHY: it would open a connection.
     monkeypatch.setattr(generate_route_map, "mapped_country", asks)
-    studio.params.config.network.map_tiles = False
-    with pytest.raises(CannotDraw, match="may not be asked for"):
-        draw_route_map(_asked(sketch=sketch), (), studio)
-    assert inks == []
+    studio.params.config.network.map_tiles = allowed
+
+    frames = _frames(draw_route_map(_asked(sketch=sketch), (), studio))
+
+    assert _is_a_whole_map(frames[200], inks[-1])
+    # Around the way and its words there is paper, one even colour of it into the frame's corners.
+    paper = np.abs(frames[200] - BLUE.paper).max(axis=2) < 6
+    assert paper.mean() > 0.8
+    assert paper[[0, 0, -1, -1], [0, -1, 0, -1]].all()
 
 
 STONES = {"word": "cobbles", "share": 0.2, "stretches": [[0.0, 4e9]]}
@@ -302,7 +306,7 @@ def test_a_host_that_stops_after_the_first_map_changes_none(studio, tmp_path, mo
     assert real == [True, True]
 
 
-def test_ground_missing_under_one_map_leaves_all_of_them_out_and_the_host_alone(
+def test_ground_missing_under_one_map_puts_all_of_them_on_paper_and_leaves_the_host_alone(
     studio, tmp_path, monkeypatch, caplog
 ):
     first, second = _two_maps()
@@ -312,10 +316,10 @@ def test_ground_missing_under_one_map_leaves_all_of_them_out_and_the_host_alone(
 
     real = _drawn_for_the_film(studio, tmp_path, [first, second], broken, monkeypatch)
 
-    assert real == []
-    assert caplog.text.count("goes without its route maps") == 1
+    assert real == [False, False]
+    assert caplog.text.count("draws its route maps on plain paper") == 1
     asked = len(broken.asked)
     assert asked
     # The next film doesn't wait for that host again.
-    assert _drawn_for_the_film(studio, tmp_path, [second], broken, monkeypatch) == []
+    assert _drawn_for_the_film(studio, tmp_path, [second], broken, monkeypatch) == [False]
     assert len(broken.asked) == asked

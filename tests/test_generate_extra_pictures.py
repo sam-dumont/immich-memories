@@ -240,5 +240,7 @@ def test_a_group_with_no_layout_for_what_is_left_plays_its_shots(film, drawn):
     clips, made, extra = _shown(film)
 
     assert not drawn
-    assert (_shots(made), extra) == (_shots(clips), 0)
+    assert _shots(made) == _shots(clips)
+    # The photos take the group's time over: the film lasts as long as its song expects.
+    assert extra > 0
     assert not [clip for clip in made if clip.cells]

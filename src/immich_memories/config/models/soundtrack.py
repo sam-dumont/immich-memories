@@ -30,6 +30,13 @@ class AudioConfig(BaseModel):
             "track picked in the web render panel); automation follows it too"
         ),
     )
+    soundtrack: Literal["auto", "recordings", "song"] = Field(
+        default="auto",
+        description=(
+            "What a film plays when a run doesn't say. `auto` and `song`: a song. `recordings`: the "
+            "music recorded in its videos, for every film with enough of it"
+        ),
+    )
     local_music_dir: str = Field(
         default="~/Music/Memories",
         description=(

@@ -86,6 +86,7 @@ class CutRenderRequest:
     add_place_overlay: bool = False
     privacy_mode: bool = False
     music_path: Path | None = None
+    recorded_music: bool | None = None
     music_volume: float = 1.0
     no_music: bool = False
     original_audio: bool = True
@@ -236,6 +237,7 @@ def _apply_request(
     params.add_place_overlay = request.add_place_overlay
     params.privacy_mode = request.privacy_mode
     params.music_path = request.music_path
+    params.recorded_music = request.recorded_music
     params.music_volume = request.music_volume
     params.no_music = request.no_music
     params.original_audio = request.original_audio

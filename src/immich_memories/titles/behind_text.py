@@ -10,8 +10,9 @@ import numpy as np
 
 from .ending_service import BLUR_DOWNSCALE, blur_sigma
 
-#: The look of footage behind a title's text, in shares of full scale: how much darker it
-#: gets, and how far its corners lift. The GPU renderer and `still_behind_text` share it.
+#: The look of footage behind a title's text, in shares of ordinary video's white: how
+#: much darker it gets, and how far its corners lift. The GPU renderer and
+#: `still_behind_text` share it.
 TEXT_DARKENING = 0.15
 TEXT_VIGNETTE = 0.15
 
@@ -34,17 +35,23 @@ def film_transfer_blur(width: int, height: int) -> tuple[int, int, list[str]]:
     )
 
 
-def still_behind_text(small: np.ndarray, width: int, height: int) -> np.ndarray:
+def still_behind_text(small: np.ndarray, width: int, height: int, transfer: str) -> np.ndarray:
     """The GPU renderer's held opening picture, for a machine that shows it as a still.
 
-    `small` is a blurred, smaller copy: float32 RGB in the film's transfer.
+    `small` is a blurred, smaller copy: float32 RGB in the film's transfer, "pq" or "hlg".
     """
     import cv2
 
-    blurred = cv2.resize(small, (width, height), interpolation=cv2.INTER_CUBIC)
+    from immich_memories.processing.picture_mix import as_film_rgb, as_ordinary_rgb
+
+    enlarged = cv2.resize(small, (width, height), interpolation=cv2.INTER_CUBIC)
+    ordinary = as_ordinary_rgb(enlarged, transfer)
+    blurred = np.clip(ordinary, 0.0, 1.0)
+    # Lighter than white stays so much lighter.
+    rest = ordinary - blurred
     np.clip(blurred - TEXT_DARKENING, 0.0, 1.0, out=blurred)
     across = (np.arange(width, dtype=np.float32) / (width / 2) - 1.0) ** 2
     down = (np.arange(height, dtype=np.float32) / (height / 2) - 1.0) ** 2
     lift = np.minimum(1.0, TEXT_VIGNETTE * (across[None, :] + down[:, None]))[..., None]
     blurred += (1.0 - blurred) * lift
-    return blurred
+    return as_film_rgb(blurred + rest, transfer)

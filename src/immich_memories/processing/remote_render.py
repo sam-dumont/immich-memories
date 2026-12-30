@@ -33,11 +33,18 @@ from immich_memories.processing.output_contract import (
 from immich_memories.processing.remote_render_budget import (
     STALL_SECONDS,
     StallGuard,
+    pieces_of,
     render_budget_seconds,
 )
+from immich_memories.processing.remote_render_effects import PlayedFilm, film_as_drawn
 from immich_memories.processing.remote_render_plan import (
+    OLDEST_CONTRACT_VERSION,
     RENDER_CONTRACT_VERSION,
     build_render_request,
+)
+from immich_memories.processing.render_worker_abilities import (
+    remember_abilities,
+    say_it_draws_none,
 )
 from immich_memories.progress_text import Stage, coded
 
@@ -64,17 +71,24 @@ _RESET_POLL = (httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError, htt
 _POLL_ATTEMPTS = 3
 
 
-def _which_side_to_update(health: dict[str, Any]) -> str:
-    """Name the older of the two: by contract, then by release (nightlies can share one)."""
-    fix = "Both have to run the same version"
+def _which_side_to_update(health: dict[str, Any]) -> str | None:
+    """The older of the two where they can't work together, None where they can.
+
+    An older worker still makes films, down to `OLDEST_CONTRACT_VERSION`; the app sends it what
+    it knows. An app can't tell what a newer worker expects.
+    """
+    contract, version = health.get("contract_version"), health.get("app_version")
+    if contract == RENDER_CONTRACT_VERSION and version == __version__:
+        return None
     try:
-        ours = (RENDER_CONTRACT_VERSION, Version(__version__))
-        theirs = (int(health["contract_version"]), Version(str(health["app_version"])))
-    except (InvalidVersion, TypeError, ValueError):
-        return f"The render worker and the app run different versions: update the older one. {fix}"
-    if theirs < ours:
-        return f"The render worker is older than the app: update the render worker. {fix}"
-    return f"The app is older than the render worker: update the app. {fix}"
+        theirs, worker, app = int(str(contract)), Version(str(version)), Version(__version__)
+    except (InvalidVersion, ValueError):
+        return "The render worker and the app run different versions: update the older one"
+    if theirs < OLDEST_CONTRACT_VERSION:
+        return "The render worker is too old for the app: update the render worker"
+    if (theirs, worker) > (RENDER_CONTRACT_VERSION, app) or worker > app:
+        return "The app is older than the render worker: update the app"
+    return None
 
 
 class RemoteRenderClient:
@@ -127,11 +141,8 @@ class RemoteRenderClient:
             raise GenerationError(
                 "render.worker_base_url does not point at a render worker (does it end in /render?)"
             )
-        if (
-            health.get("app_version") != __version__
-            or health.get("contract_version") != RENDER_CONTRACT_VERSION
-        ):
-            raise GenerationError(_which_side_to_update(health))
+        if (too_far_apart := _which_side_to_update(health)) is not None:
+            raise GenerationError(too_far_apart)
         if not health.get("ready"):
             reason = health.get("reason")
             raise GenerationError(
@@ -158,8 +169,10 @@ class RemoteRenderClient:
         keep_staged = False
         try:
             progress("worker_connect", 0.0, coded(Stage.RENDER_WORKER_CHECK))
-            self.health()
-            request = build_render_request(params)
+            able = remember_abilities(self.settings, self.health())
+            if params.config.effects.enabled and not able.draws_any:
+                say_it_draws_none()
+            request = build_render_request(params, able)
             deadline = time.monotonic() + _wait_budget(request, self.settings.timeout_seconds)
             status = self._json("POST", "/jobs", json=request)
             status = self._wait(params, request, status, deadline, progress)
@@ -176,9 +189,9 @@ class RemoteRenderClient:
             except InvalidOutputArtifact:
                 keep_staged = True
                 raise
-            warning = _validate_result(params, request, status, clips, probe, plan)
+            warning, film = _validate_result(params, request, status, clips, probe, plan)
             logger.info("Render worker completed: %s, %.2fs", plan.encoder, probe.duration_seconds)
-            for message in status.get("degradations", ()):
+            for message in (*status.get("degradations", ()), *film.left_out):
                 logger.warning("Render worker: %s", self._safe_message(str(message), params))
             keep_staged = True
             return PreparedGeneration(
@@ -186,7 +199,7 @@ class RemoteRenderClient:
                 staged_path=staged,
                 verified=_worker_decode(status, probe, staged) if expected_digest else None,
                 encoding_plan=plan,
-                assembly_clips=clips,
+                assembly_clips=film.clips,
                 clips_analyzed=len(params.clips),
                 clips_selected=len(clips),
                 music_mute_windows=[tuple(window) for window in windows] if windows else None,
@@ -315,7 +328,8 @@ def _wait_budget(request: dict, configured: float) -> float:
     """The wait this film's work needs, never less than ``render.timeout_seconds``."""
     clips = request["plan"]["clips"]
     content = sum(clip["end"] - clip["start"] for clip in clips)
-    return render_budget_seconds(len(clips), content, floor=configured)
+    pieces = pieces_of(len(clips), request.get("effects"))
+    return render_budget_seconds(pieces, content, floor=configured)
 
 
 def _check_deadline(deadline: float) -> None:
@@ -425,15 +439,19 @@ def check_film_length(actual: float, expected: float, clips, beat: float = 0.0) 
     )
 
 
-def _validate_result(params, request, status, clips, probe, plan) -> str | None:
-    """Refuse a film that is not the cut asked for; the warnings of one a little off it."""
+def _validate_result(params, request, status, clips, probe, plan) -> tuple[str | None, PlayedFilm]:
+    """Refuse a film that is not the cut asked for, or not its effects; the warnings of one a
+    little off it, and the film as it plays."""
+    from immich_memories.generate_shot_layout import shot_layout
     from immich_memories.generate_timeline import validate_final_duration
 
     _validate_cut(request, clips)
     _validate_encoding(request["output"], probe, plan)
-    expected = _expected_duration(params, request, clips)
+    folder = clips[0].path.parent.parent
+    film = film_as_drawn(params, request, status, clips, folder) or PlayedFilm(clips, request)
+    expected = _expected_duration(params, film.cut, film.clips)
     beat = float(request["plan"].get("beat_period", 0.0))  # the cuts were moved onto it
-    warning = check_film_length(probe.duration_seconds, expected, clips, beat)
+    warning = check_film_length(probe.duration_seconds, expected, film.clips, beat)
     if warning:
         logger.warning("%s", operational_warnings.render_warning(warning))
     for start, end in status.get("music_mute_windows") or ():
@@ -443,10 +461,15 @@ def _validate_result(params, request, status, clips, probe, plan) -> str | None:
             and 0 <= start < end <= probe.duration_seconds + 0.1
         ):
             raise GenerationError("Render worker returned an invalid audio window")
+    longer = max(0.0, film.cut["plan"].get("extra_seconds", 0.0))
+    if params.target_duration_seconds is not None and params.shot_layout is None:
+        # Shots that share a screen play past the longest one: the budget has room for that.
+        params = replace(params, shot_layout=shot_layout(params))
     budget = validate_final_duration(
-        params, probe.duration_seconds, _map_extra(params, request, clips)
+        params, probe.duration_seconds, _map_extra(params, film.cut, film.clips) + longer
     )
-    return operational_warnings.JOINER.join(note for note in (warning, budget) if note) or None
+    said = operational_warnings.JOINER.join(note for note in (warning, budget) if note) or None
+    return said, film
 
 
 def _preview_inputs(params, request, clips):

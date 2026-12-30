@@ -229,8 +229,8 @@ Three things to know:
   sets `runtimeClassName: nvidia` and a `nvidia.com/gpu.present: "true"` node selector: change the
   selector to the label your GPU node carries.
 - **Keep the two image tags equal.** The overlay pins the worker's tag in its own
-  `kustomization.yaml` (the base pin does not reach a container a patch adds), and the app refuses
-  a worker on another version before it sends any footage.
+  `kustomization.yaml` (the base pin does not reach a container a patch adds). An older worker makes
+  films without effects, and the app refuses a newer one before it sends any footage.
 - **One Secret, one token, both sides.** `immich-memories-render-worker` holds it; the worker reads
   it as `IMMICH_MEMORIES_RENDER_WORKER_TOKEN`, the app as `IMMICH_MEMORIES_RENDER__WORKER_TOKEN`
   (`render.worker_token`). No `config.yaml` change.

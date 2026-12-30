@@ -146,10 +146,20 @@ export class CutEditor {
     });
   }
 
-  /** Seconds of pictures and video the edited cut plays; an addition not yet known counts as a typical shot. */
+  /**
+   * Seconds of pictures and video the edited cut plays. Shots that share a screen play at once, so
+   * they count as the longest of them; an addition not yet known counts as a typical shot.
+   */
   get contentSeconds() {
     const kept = this.#cut.shots.filter((shot) => !this.isRemoved(shot));
-    const total = kept.reduce((sum, shot) => sum + this.seconds(shot), 0);
+    const ids = new Set(kept.map((shot) => shot.asset_id));
+    const screens = new Map<string, number>();
+    for (const shot of kept) {
+      const partners = shot.shared_with ?? [];
+      const screen = partners.length && partners.every((id) => ids.has(id)) ? [shot.asset_id, ...partners].sort().join() : shot.asset_id;
+      screens.set(screen, Math.max(screens.get(screen) ?? 0, this.seconds(shot)));
+    }
+    const total = [...screens.values()].reduce((sum, seconds) => sum + seconds, 0);
     const typical = kept.length ? total / kept.length : 3;
     const added = this.current.added.map((id) => (this.#additions[id] ? this.seconds(this.#additions[id]) : typical));
     return added.reduce((sum, seconds) => sum + seconds, total);

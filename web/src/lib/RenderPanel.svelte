@@ -60,6 +60,7 @@
   // and Automatic makes or picks a track of its own at render time.
   const chosenMusic = $derived.by(() => {
     if (music === 'none') return t('The film will have no music.');
+    if (music === 'recordings') return t('The film will play the music recorded in its videos, if there is enough of it.');
     if (music === uploaded?.id) return t('The film will play {name}.', { name: uploaded.name });
     if (music === previewTrack) return t('The film will play the previewed track.');
     return previewTrack
@@ -285,6 +286,8 @@
         <p id="original-audio-help" class="text-sm text-gray-600 dark:text-gray-400">{t('Sound recorded in videos and Live Photos. Turn off for music only, or silence with No music.')}</p>
         <div class="flex flex-wrap gap-2 text-sm">
           <label class="flex items-center gap-2"><input type="radio" bind:group={music} value="auto" />{t('Automatic (as configured)')}</label>
+          <label class="flex items-center gap-2"><input type="radio" bind:group={music} value="recordings" disabled={!originalAudio} />{t('Recorded in the videos')}</label>
+          <label class="flex items-center gap-2"><input type="radio" bind:group={music} value="song" />{t('One song')}</label>
           <label class="flex items-center gap-2"><input type="radio" bind:group={music} value="none" />{t('No music')}</label>
           {#if previewTrack}<label class="flex items-center gap-2"><input type="radio" bind:group={music} value={previewTrack} />{t('The previewed track')}</label>{/if}
           {#if uploaded}<label class="flex items-center gap-2"><input type="radio" bind:group={music} value={uploaded.id} />{uploaded.name}</label>{/if}

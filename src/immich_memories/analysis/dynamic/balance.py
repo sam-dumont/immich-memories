@@ -129,13 +129,14 @@ class Room:
         return self._most_missing - unspent <= over <= self.most_extra + ROUNDING
 
 
-def balanced(room: Room) -> dict[str, float]:
+def balanced(room: Room, lasts: float | None = None) -> dict[str, float]:
     """The new length of every photo that changes, by asset id.
 
     Seconds the cut never used pay for the passages, and what one unit leaves pays for another.
     A unit that needs more takes it from the photos nearest to it, then further out; what is
     still missing makes the film longer. Time nobody needs goes to the shortest photos of the
-    whole film, so none drags beside the others.
+    whole film, so none drags beside the others. So does what the film is shorter than `lasts`,
+    the seconds past its cut it was planned to run.
     """
     spare = sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
     unused = room.unused_taken
@@ -150,6 +151,9 @@ def balanced(room: Room) -> dict[str, float]:
             spare -= paid
             _take(room, ask, wanted - paid, changes)
     _hand_out(room, spare, changes)
+    if lasts is not None:
+        runs = sum(ask.seconds for ask in room.asked.values()) + sum(changes.values())
+        _hand_out(room, min(lasts, room.most_extra) - runs, changes)
     # Rounded down, so the thousandths never add up to more time than there is.
     return {
         shot.asset_id: math.floor((shot.seconds + changes[shot.asset_id]) * 1000) / 1000

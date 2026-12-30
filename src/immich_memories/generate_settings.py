@@ -122,7 +122,7 @@ def build_assembly_settings(
 
     title_screen_settings = build_title_settings(params, config, assembly_clips)
     if title_screen_settings is not None:
-        title_screen_settings.trip_way = _recorded_way(params, title_screen_settings)
+        title_screen_settings.trip_way = recorded_way(params, title_screen_settings)
         if title_screen_settings.map_tiles:
             from immich_memories.processing.trip_opening import trip_opening
             from immich_memories.route_map.facts import ground_folder
@@ -284,23 +284,23 @@ def _warn_about_tone_mapped_sources(
     )
 
 
-def _recorded_way(params: GenerationParams, titles: TitleScreenSettings) -> TripWay | None:
+def recorded_way(params: GenerationParams, titles: TitleScreenSettings) -> TripWay | None:
     """What was recorded of a trip, for the maps it has anyway; None when they show none."""
-    from immich_memories.analysis.dynamic.step import draws_effects
+    from immich_memories.processing.render_worker_abilities import draws_effects
 
-    folder = params.editorial_attempt_dir
     # A film in privacy mode has invented places, which the real way would give away.
-    if params.privacy_mode or folder is None or not draws_effects(params.config):
+    if params.privacy_mode or not draws_effects(params.config):
         return None
     if titles.memory_type != "trip" or not titles.map_tiles:
         return None
     if not titles.animated_background:
         # Its maps are still views, where nothing travels.
         return None
+    from immich_memories.generate_film_effects import routes_of
     from immich_memories.tracks.trip_way import trip_way
 
     try:
-        return trip_way(folder)
+        return trip_way(routes_of(params))
     # WHY: a track is an extra. The kind of error alone: its message could hold a place.
     except Exception as error:  # noqa: BLE001
         logger.warning("The trip's maps show no recorded way: %s", type(error).__name__)
@@ -752,6 +752,8 @@ def _mix_film_music(
     """Mix the music made before the render into the drawn film."""
     from immich_memories.generate_music import MusicPhaseResult, apply_music_file
 
+    if music.recorded is not None:
+        return _play_recordings(params, music, result_path, run_tracker, encoding_plan)
     selection = music.selection
     if not selection.path:
         return MusicPhaseResult(applied=False, warning=selection.warning)
@@ -773,6 +775,39 @@ def _mix_film_music(
             exc, config=params.config, run_tracker=run_tracker, phase_started=False
         )
     return MusicPhaseResult(applied=True, warning=selection.warning)
+
+
+def _play_recordings(
+    params: GenerationParams,
+    music: FilmMusic,
+    result_path: Path,
+    run_tracker: RunTracker,
+    encoding_plan: EncodingPlan,
+) -> MusicPhaseResult:
+    """Give the drawn film the music recorded there, in place of its clips' separate sounds."""
+    from immich_memories.generate_music import MusicPhaseResult, replace_sound
+    from immich_memories.generate_recorded_music import cut_to_film
+
+    assert music.recorded is not None
+    try:
+        with TemporaryDirectory(prefix=".recorded-", dir=result_path.parent) as work:
+            seconds, _ = _assembled_video_timing(result_path)
+            if seconds is None:
+                raise ValueError("The drawn film's length could not be read")
+            sound = cut_to_film(
+                music.recorded,
+                result_path,
+                music.shot_times,
+                seconds,
+                _ending_seconds(params),
+                Path(work) / "soundtrack.wav",
+            )
+            replace_sound(result_path, sound, encoding_plan)
+    except Exception as exc:  # WHY: optional music must not invalidate the base artifact
+        return _complete_music_failure(
+            exc, config=params.config, run_tracker=run_tracker, phase_started=False
+        )
+    return MusicPhaseResult(applied=True)
 
 
 def _complete_music_without_track(

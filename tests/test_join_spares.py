@@ -48,6 +48,7 @@ from immich_memories.processing.streaming_frame_decoder import FrameDecoder
 from immich_memories.processing.unit_moments import UnitMoments
 from immich_memories.processing.video_assembler import VideoAssembler
 from tests.conftest import make_clip
+from tests.render_workers import with_worker
 
 SIZE = (320, 180)
 OPTIONS = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": 16 / 9, "following": 16 / 9}
@@ -235,7 +236,7 @@ def test_a_film_with_effects_cuts_straight_unless_someone_chose(
         defaults={"transition": written} if written else {}, effects={"enabled": effects}
     )
     if worker:
-        config.render.worker_base_url = "http://127.0.0.1:9"
+        with_worker(config)
 
     assert film_mode(asked, config) == mode
 

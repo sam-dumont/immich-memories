@@ -8,14 +8,23 @@ check on its own (#3212). Only a film well past its plan fails here.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from immich_memories.generate import GenerationError
+from immich_memories.generate_shot_layout import shot_layout
+from immich_memories.generate_timeline import _slot_room, validate_final_duration
 from immich_memories.operational_warnings import render_warning
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.remote_render import check_film_length, film_length_bounds
+from tests.test_shared_slots_decided_once import (  # noqa: F401
+    _client,
+    _every_slot_allowed,
+    _params,
+    _video,
+)
 
 
 def _clips(count: int) -> list[AssemblyClip]:
@@ -72,7 +81,7 @@ def test_music_made_for_the_longest_film_covers_every_film_accepted():
         check_film_length(longest + 0.1, 603.984, _clips(150))
 
 
-def _received(seconds: float, monkeypatch):
+def _received(seconds: float, monkeypatch, *, params=None, planned: float = 603.984):
     """Check a returned 150-clip film whose preview planned 603.984 s."""
     from types import SimpleNamespace
 
@@ -82,7 +91,7 @@ def _received(seconds: float, monkeypatch):
 
     clips = _clips(150)
     # WHY: the preview needs a whole frozen run; the plan's length is the input here.
-    monkeypatch.setattr(remote_render, "_expected_duration", lambda *_: 603.984)
+    monkeypatch.setattr(remote_render, "_expected_duration", lambda *_: planned)
     monkeypatch.setattr(remote_render, "_map_extra", lambda *_: 0.0)
     output = {"resolution": "1080p", "orientation": "portrait", "codec": "h265", "hdr_mode": "auto"}
     canvas = resolve_output_canvas(
@@ -94,9 +103,11 @@ def _received(seconds: float, monkeypatch):
     }
     probe = SimpleNamespace(width=canvas.width, height=canvas.height, duration_seconds=seconds)
     plan = SimpleNamespace(container="mp4", codec=OutputCodec.H265, codec_substituted_from=None)
-    params = SimpleNamespace(target_duration_seconds=None, timeline_plan=None)
+    params = params or SimpleNamespace(target_duration_seconds=None, timeline_plan=None)
     status = {"music_mute_windows": [(10.0, 12.0)]}
-    return remote_render._validate_result(params, request, status, clips, probe, plan)
+    warning, film = remote_render._validate_result(params, request, status, clips, probe, plan)
+    assert film.clips == clips
+    return warning
 
 
 def test_the_received_film_a_few_percent_short_is_kept_with_its_warning(monkeypatch, caplog):
@@ -118,3 +129,20 @@ def test_the_received_film_far_shorter_than_its_plan_is_kept_with_its_warning(mo
 def test_the_received_film_far_longer_than_its_plan_is_refused(monkeypatch):
     with pytest.raises(GenerationError, match=r"700\.0.*604\.0"):
         _received(700.0, monkeypatch)
+
+
+def test_a_film_with_shared_screens_may_run_as_long_as_one_rendered_here(tmp_path, monkeypatch):
+    """Two shots on one screen play past the longer one. A film rendered here has room for
+    that in its budget; the same film from a worker was refused as too long."""
+    clips = [_video("a", 0), _video("b", 1), _video("c", 30), _video("d", 31)]
+    params = _params(tmp_path, clips, target_duration_seconds=60.0, client=_client({}))
+    here = replace(params, shot_layout=shot_layout(params))
+    room = _slot_room(here)
+    assert len(here.shot_layout.slots) == 2 and room > 1.0
+
+    longest = 60.0 + room + 2.9
+    validate_final_duration(here, longest)
+    _received(longest, monkeypatch, params=params, planned=longest)
+
+    with pytest.raises(GenerationError, match="exceeds duration budget"):
+        _received(longest + 0.5, monkeypatch, params=params, planned=longest)

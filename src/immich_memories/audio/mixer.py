@@ -8,7 +8,7 @@ import math
 import subprocess
 import tempfile
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from immich_memories.audio.audio_decode import audio_timeout
@@ -29,31 +29,6 @@ from immich_memories.processing.join_policy import overlap_frames
 from immich_memories.security import validate_audio_path, validate_video_path
 
 logger = logging.getLogger(__name__)
-
-
-# #1954: a FULL-tier film's 4-stem amix (normalize=0, so it can clip) only had
-# a 0.95 sample-peak limiter ahead of AAC encoding (-0.45 dBFS of headroom).
-# AAC reconstruction rings past a limiter that only capped sample peaks, so the
-# decoded file measured +1.73 dBFS. Oversampling before the limiter approximates
-# a true-peak limit, and -2 dBFS leaves room for the encoder's own overshoot.
-_FINAL_MIX_CEILING_DB = -2.0
-
-
-def final_mix_safety_filter(ceiling_db: float = _FINAL_MIX_CEILING_DB) -> str:
-    """FFmpeg filter fragment: a true-peak-safe ceiling for a finished mix.
-
-    Every finished sound must pass through this before the AAC encode — chain it in with no input/output labels of its own.
-
-    WHY latency=1: alimiter's lookahead otherwise delays every sample by its
-    own buffer without reporting it, so a transition that happens at 1.000s
-    landed at 1.004958s measured — audible drift on hard cuts. latency=1
-    compensates the delay (FFmpeg >=5.0; this project's floor is 5.1).
-    """
-    limit = 10 ** (ceiling_db / 20)
-    return (
-        f"aresample=192000,alimiter=limit={limit:.4f}:level=disabled:attack=5:release=50:"
-        "latency=1,aresample=48000"
-    )
 
 
 def db_to_linear(db: float, min_val: float = 1.0, max_val: float = 64.0) -> float:
@@ -100,6 +75,12 @@ class DuckingConfig:
 
     # Music volume reduction in dB (base level before ducking)
     music_volume_db: float = -6.0
+
+    # What music_volume_db is when nobody sets it: the film's loudness is set for that one.
+    usual_volume_db: float = -6.0
+
+    def at_usual_volume(self) -> DuckingConfig:
+        return replace(self, music_volume_db=self.usual_volume_db)
 
 
 @dataclass
@@ -301,12 +282,21 @@ def mix_audio_with_ducking(
     source_filter = film_sound_filter(config, video_duration)
     gaps = short_gaps(video_path, source_filter, ducking.threshold, video_duration)
     aside = while_heard(config.mute_windows or (), video_path, source_filter, video_duration)
-    filter_parts = _build_ducking_filter(config, ducking, video_duration, music_to_use, gaps, aside)
-    filter_complex = ";".join(filter_parts)
+
+    def graph(at: DuckingConfig) -> str:
+        return ";".join(
+            _build_ducking_filter(config, at, video_duration, music_to_use, gaps, aside)
+        )
 
     try:
         logger.info("Mixing audio with ducking...")
-        put_sound_on_film(video_path, filter_complex, output_path, video_duration)
+        put_sound_on_film(
+            video_path,
+            graph(ducking),
+            output_path,
+            video_duration,
+            at_usual_volume=graph(ducking.at_usual_volume()),
+        )
         carry_capture_instant(video_path, output_path)
         logger.info(f"Audio mixed successfully: {output_path}")
     except subprocess.CalledProcessError as e:
@@ -456,10 +446,9 @@ def _build_ducking_filter(
             # (#2070) — the bundled-music path only ran through this function and
             # landed at -29 to -35 dBFS against generated music's -21 to -24,
             # because mix_audio_with_4stem_ducking already sets normalize=0 and
-            # leaves the limiter below to guard the ceiling instead.
+            # leaves the limiter of the finished film to guard the ceiling instead.
             "[vamix][ducked_music]amix=inputs=2:duration=longest:"
             "dropout_transition=2:normalize=0,"
-            f"{final_mix_safety_filter()},"
             f"apad=whole_dur={video_duration},atrim=0:{video_duration}",
         )
     )

@@ -52,6 +52,7 @@ if TYPE_CHECKING:
     from immich_memories.api.models import VideoClipInfo
     from immich_memories.api.outage import OutageWatch
     from immich_memories.config.loader import Config
+    from immich_memories.generate_film_effects import DrawnEffects, FilmEffects
     from immich_memories.generate_film_places import FilmPlaces
     from immich_memories.processing.assembly_config import AssemblyClip
     from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer
@@ -117,6 +118,8 @@ class GenerationParams:
 
     # Music
     music_path: Path | None = None
+    # The film plays on the music recorded there, or None for what `audio.soundtrack` says.
+    recorded_music: bool | None = None
     music_volume: float = 1.0
     no_music: bool = False
     original_audio: bool = True
@@ -137,6 +140,8 @@ class GenerationParams:
     # The film's place texts as the app resolved them, in a render worker's plan (#3245).
     # None names them here.
     film_places: FilmPlaces | None = None
+    # What the app sent a render worker of the film's effects; None reads the run's folder.
+    film_effects: FilmEffects | None = field(default=None, repr=False)
 
     # Output format and display
     scale_mode: str | None = None
@@ -226,6 +231,8 @@ class PreparedGeneration:
     # The encoder family a render worker reports it used; None for a local render or
     # a worker too old to say, where the run record keeps this machine's own probe.
     render_backend: str | None = None
+    # What became of the cut's effects, for the app that asked a worker; None without a plan.
+    drawn_effects: DrawnEffects | None = field(default=None, repr=False)
 
     @property
     def current_path(self) -> Path:
@@ -455,6 +462,8 @@ def _complete_music_phase(
 
     ``music`` is the track made before the film was drawn, which is mixed as it is.
     """
+    from immich_memories.generate_music import level_film_sound
+
     if not params.original_audio:
         from immich_memories.generate_music import mute_original_audio
 
@@ -466,6 +475,7 @@ def _complete_music_phase(
     if params.no_music:
         from immich_memories.generate_music import MusicPhaseResult
 
+        level_film_sound(result_path, encoding_plan)
         operational.emit(OperationalPhase.MUSIC, 0, 0, "Music disabled")
         return MusicPhaseResult(applied=False)
 
@@ -481,6 +491,8 @@ def _complete_music_phase(
         mute_windows=mute_windows,
         music=music,
     )
+    if not result.applied:
+        level_film_sound(result_path, encoding_plan)
     progress.report(
         "music",
         1.0,
@@ -788,7 +800,7 @@ def _generate_memory_inner(
                 operational,
                 pp,
                 mute_windows=prepared.music_mute_windows,
-                music=music,
+                music=music and replace(music, shot_times=prepared.shot_times),
             )
         _phase_times["music"] = _phase_times.get("music", 0.0) + music_span.duration
         prepared = _with_decode_kept(prepared, worker_video)

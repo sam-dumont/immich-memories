@@ -65,6 +65,7 @@ def _plan_record(artifact: RenderArtifact, probe) -> dict:
         "degradations": artifact.degradations,
         "backend": artifact.backend,
         "shots_lessened": artifact.shots_lessened,
+        "effects": artifact.effects,
     }
 
 
@@ -157,9 +158,13 @@ class RenderJobs:
         `job_timeout_seconds` is the least any job gets; a long film gets the budget the
         app also waits for, so the two give up on it together.
         """
-        from immich_memories.processing.remote_render_budget import render_budget_seconds
+        from immich_memories.processing.remote_render_budget import (
+            pieces_of,
+            render_budget_seconds,
+        )
 
         content = sum(clip.end - clip.start for clip in request.plan.clips)
+        effects = None if request.effects is None else dict(request.effects)
         return JobStatus(
             job_id=job_id,
             memory_key=request.memory_key,
@@ -167,7 +172,9 @@ class RenderJobs:
             worker_id=self.worker_id,
             submitted_at=_now(),
             deadline_seconds=render_budget_seconds(
-                len(request.plan.clips), content, floor=self.settings.job_timeout_seconds
+                pieces_of(len(request.plan.clips), effects),
+                content,
+                floor=self.settings.job_timeout_seconds,
             ),
         )
 

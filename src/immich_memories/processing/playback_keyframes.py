@@ -477,7 +477,11 @@ class PlaybackIndex:
         }
         if track.codec not in DESCRIBED_BY_INDEX:
             wanted.add(0)
-        spans = _merged([(track.offsets[n], track.offsets[n] + track.sizes[n]) for n in wanted])
+        # The sound lies between the pictures: one by one, each of them is a request of its own.
+        spans = _merged(
+            [(track.offsets[n], track.offsets[n] + track.sizes[n]) for n in wanted],
+            gap=COALESCE_GAP_BYTES,
+        )
         workdir.mkdir(parents=True, exist_ok=True)
         copy = workdir / "pictures.mp4"
         _write(

@@ -11,12 +11,14 @@ import subprocess
 from pathlib import Path
 
 from immich_memories.audio.film_sound_encode import put_sound_on_film
-from immich_memories.audio.mixer import final_mix_safety_filter, get_video_duration
+from immich_memories.audio.mixer import get_video_duration
 from immich_memories.delivery_timestamp import carry_capture_instant
 from immich_memories.processing.assembly_config import AssemblySettings
 from immich_memories.processing.ffmpeg_runner import audio_file_source
 
 logger = logging.getLogger(__name__)
+
+_USUAL_VOLUME_DB = 20 * math.log10(AssemblySettings.music_volume)
 
 
 class AudioMixerService:
@@ -76,6 +78,7 @@ class AudioMixerService:
         config = MixConfig(
             ducking=DuckingConfig(
                 music_volume_db=self._volume_db(),
+                usual_volume_db=_USUAL_VOLUME_DB,
                 threshold=0.02,
                 ratio=6.0,
                 attack_ms=50.0,
@@ -115,6 +118,7 @@ class AudioMixerService:
         config = MixConfig(
             ducking=DuckingConfig(
                 music_volume_db=self._volume_db(),
+                usual_volume_db=_USUAL_VOLUME_DB,
                 threshold=0.02,
                 ratio=6.0,
                 attack_ms=50.0,
@@ -144,16 +148,19 @@ class AudioMixerService:
         else:
             temp_output = output_path
 
-        music_vol = self.settings.music_volume
+        song = audio_file_source(self.settings.music_path)
 
-        # This fallback only runs when the stem mixers already failed, so its
-        # amix had no limiter at all before the AAC encode (#1973 review).
-        graph = (
-            f"{audio_file_source(self.settings.music_path)},volume={music_vol}[music];"
-            f"[0:a][music]amix=inputs=2:duration=first,{final_mix_safety_filter()}"
-        )
+        def graph(volume: float) -> str:
+            return f"{song},volume={volume}[music];[0:a][music]amix=inputs=2:duration=first"
+
         try:
-            put_sound_on_film(video_path, graph, temp_output, get_video_duration(video_path))
+            put_sound_on_film(
+                video_path,
+                graph(self.settings.music_volume),
+                temp_output,
+                get_video_duration(video_path),
+                at_usual_volume=graph(AssemblySettings.music_volume),
+            )
         except (OSError, ValueError, subprocess.SubprocessError) as failed:
             logger.warning("Failed to add music: %s", getattr(failed, "stderr", None) or failed)
             return video_path

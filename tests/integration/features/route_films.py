@@ -21,6 +21,7 @@ from tests.features.cli_harness import OutboundTrap, UserHome
 from tests.integration.features.film_slice import (
     FilmSlice,
     click_track,
+    colour_share,
     make_film,
     slice_library,
 )
@@ -38,12 +39,14 @@ __all__ = [
     "MOVES",
     "RACE",
     "RaceFilm",
+    "assert_a_whole_map",
     "draws_what_it_says",
     "line_on",
     "frame_of",
     "letters_on",
     "maps_of",
     "race_films",
+    "recorded_by_the_owner",
     "shots_of",
 ]
 
@@ -52,6 +55,18 @@ _DAY = ("--memory-type", "special_day", "--day", RACE_DAY, "--include-photos")
 # How much two frames a second apart differ at least while the map moves, of 255.
 MOVES = 0.4
 RaceFilm = Callable[..., tuple[FilmSlice, list[float], FilmSlice | None]]
+
+
+def recorded_by_the_owner(files: dict[str, bytes]) -> Callable[[UserHome], None]:
+    """Puts these files into a home that knows whose they are."""
+
+    def prepare(home: UserHome) -> None:
+        people = home.root / "household.yaml"
+        people.write_text(yaml.safe_dump(household_people(lambda n: f"person-{n.lower()}")))
+        assert home.run("people", "import", "--from", str(people)).returncode == 0
+        lay(home, files)
+
+    return prepare
 
 
 def race_films(
@@ -65,12 +80,6 @@ def race_films(
 
     def film(files, *asked, name="film", again=True, env=None, pictures=RACE, ground=True,
              tiles=True, originals=None, machine=None, effects=""):  # fmt: skip
-        def prepare(home: UserHome) -> None:
-            people = home.root / "household.yaml"
-            people.write_text(yaml.safe_dump(household_people(lambda n: f"person-{n.lower()}")))
-            assert home.run("people", "import", "--from", str(people)).returncode == 0
-            lay(home, files)
-
         root = tmp_path / name
         root.mkdir()
         beats = click_track(root / "click.wav", 100, seconds=240.0)
@@ -85,7 +94,7 @@ def race_films(
                 + (GROUND_FROM_HERE if ground else "")
                 + (CHOSEN_FOR.format(machine=machine.name) if machine else "")
                 + effects,
-                env=outbound_trap.env() | allowed | (env or {}), prepare=prepare,
+                env=outbound_trap.env() | allowed | (env or {}), prepare=recorded_by_the_owner(files),
             )  # fmt: skip
             return made, beats, made.again() if again else None
 
@@ -151,3 +160,35 @@ def draws_what_it_says(film: FilmSlice, at: float, degrees: float) -> None:
     [day] = json.loads(saved)["days"]
     drawn = RACE_METRES * _degrees_of_the_course(line_on(film, at)) / degrees
     assert drawn == pytest.approx(day["metres"], rel=0.03)
+
+
+def _ends(film: FilmSlice, unit: Unit) -> float:
+    """The second a map gives way to the photo after it, which then has the frame.
+
+    `starts_at` compares frames too small to hold a thin line: on plain paper, with nothing else to
+    go by, it can be a second out."""
+    about = film.starts_at(unit) + film.seconds_of(unit)
+    near = [about + n / 25 for n in range(-38, 39)]
+    filled = [at for at in near if colour_share(film.frame_at(at), unit.beside[1]) > 0.8]
+    assert filled, f"the photo after the map of {unit.options['day']} isn't there at {about:.1f} s"
+    return filled[0]
+
+
+def assert_a_whole_map(film: FilmSlice, unit: Unit) -> None:
+    """A map of a whole way on the film's frames: the photo before leaves into it, the marker
+    rides, all of the way stands still with its figures, and the next photo opens out of it."""
+    assert unit.options["whole"]
+    before, after = unit.beside
+    ends = _ends(film, unit)
+    starts = ends - film.seconds_of(unit)
+    order = shots_of(film)
+    assert order.index(after) == order.index(before) + 1
+    assert colour_share(film.frame_at(starts - 0.2), before) > 0.8
+    assert colour_share(film.frame_at(starts + 3), before) < 0.05
+    riding = [frame_of(film, starts + at) for at in (2.4, 3.4)]
+    assert np.abs(riding[0] - riding[1]).mean() > MOVES
+    standing = [frame_of(film, at) for at in (ends - 2.6, ends - 1.8)]
+    assert np.abs(standing[0] - standing[1]).mean() < MOVES / 2
+    assert len(line_on(film, ends - 1.8)) > 200
+    assert letters_on(film, ends - 1.8) >= 3
+    assert colour_share(film.frame_at(ends + 0.1), after) > 0.8

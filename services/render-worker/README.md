@@ -29,8 +29,9 @@ and BLAS thread pools from its CPU limit, so a higher limit is used rather than 
 
 ## Deploy and connect
 
-The app image includes the worker. Use the same versioned image for both roles;
-the client refuses a different app version before submitting footage.
+The app image includes the worker. Use the same versioned image for both roles. The client
+works with an older worker down to contract 3, without effects, and refuses a newer one before
+submitting footage.
 
 For Docker with the NVIDIA Container Toolkit installed, copy `compose.yaml` to
 an empty directory. Set these variables in that directory's `.env`:
@@ -130,7 +131,9 @@ request body, never a URL. Access logs are disabled by the entry point.
 ## Job API, version 1
 
 `GET /health` returns `ready`, `accelerated`, `backend`, `titles`, `encoders`,
-`worker_id`, `started_at`, `app_version` and `contract_version`. `backend` is the
+`worker_id`, `started_at`, `app_version`, `contract_version`, `effects` and `effects_machine`.
+`effects` names every effect the worker draws, and `effects_machine` is `gpu` when a graphics chip works
+on the film's frames and `cpu` otherwise; the app plans a film's effects for that. `backend` is the
 encoder family the worker picked: `IMMICH_MEMORIES_RENDER_WORKER_HARDWARE_BACKEND`
 (`auto` by default, or `nvidia`, `qsv`, `vaapi`, `none`), probed the way the app
 probes. A named backend this host can't encode with falls back to the next one
@@ -184,7 +187,16 @@ without `places` answers 422 and names the field; one that names other clips ans
 in seconds of the film, for cuts that prefer them; it is empty without a confirmed map.
 `peak` is the second the song peaks and `moment` the clip that opens the film's biggest moment,
 both null unless the join into it is to land there.
-`contract_version` 4 is the first with these three. The app refuses a worker on another version.
+`contract_version` 4 is the first with these three.
+
+`effects` is optional: without it the film is its plain shots. The app sends it only to a worker whose
+`/health` lists effects. `plan` is the app's sealed plan, `standing` the playing Live Photos that may
+stand still in a group, `pictures` the extra pictures the app let through (any other isn't
+shown), `heads` what the app saw on each photo besides the faces Immich has, `captions` the
+place captions by what plays, and `routes` the recorded lines of the days a map shows. A part that can't be
+read answers 409 without repeating what it held. The job's `effects` then says what became of the plan and
+lists the film row by row (`film`), and the app refuses a film that isn't the planned one. `routes` stays
+in memory for the job: it is in no log, error, status or file.
 
 `certified_content_intervals` has no default. An envelope that omits the key is
 refused. For a merged Live carrier, send its `editorial_live_manifest` unchanged

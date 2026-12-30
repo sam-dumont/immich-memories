@@ -109,6 +109,8 @@ class CutShot(BaseModel):
     recorded_seconds: float
     # How many pictures the cut doesn't have are shown with it, in a group.
     together: int = 0
+    # The other shots of the cut on the same screen at the same time.
+    shared_with: list[str] = Field(default_factory=list)
     source_interval: tuple[float, float] | None
     selection: SelectionPath | None
     model: ModelDecision | None

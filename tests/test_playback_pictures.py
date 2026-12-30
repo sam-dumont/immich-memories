@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import subprocess
+
 import numpy as np
 import pytest
 
@@ -58,3 +60,25 @@ def test_a_stretch_without_a_picture_says_so(numbered, tmp_path):
 
     with pytest.raises(ValueError, match="no pictures"):
         index.pictures(60, 62, rate=15, width=270, workdir=tmp_path)
+
+
+def test_pictures_with_sound_between_them_take_a_few_requests(tmp_path):
+    """A phone writes a little sound after every few pictures; each seek costs a NAS its time."""
+    film = tmp_path / "phone.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=320x240:r=30:d=6"]
+        + ["-f", "lavfi", "-i", "sine=440:d=6", "-c:v", "libx264", "-c:a", "aac"]
+        + ["-max_interleave_delta", "1", "-movflags", "+faststart", str(film)],
+        check=True,
+    )
+    data, asked = film.read_bytes(), []
+
+    def read(at: int, size: int) -> tuple[bytes, int]:
+        asked.append(size)
+        return data[at : at + size], len(data)
+
+    index = PlaybackIndex(read)
+    asked.clear()
+
+    assert len(index.pictures(1.0, 5.0, rate=10, width=320, workdir=tmp_path)) == 40
+    assert len(asked) <= 2

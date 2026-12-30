@@ -34,6 +34,7 @@ from immich_memories.titles.map_pins import (
     clear_of,
     covers,
     draw_spots,
+    outside,
     spot_of,
     with_room,
 )
@@ -232,7 +233,9 @@ class Painter:
         def clear(pin: Pin, which: int) -> bool:
             # A name pushed in from the edge would hardly show (`_places`): no room on that side.
             spot = spot_of(pin, views[0][1][which], self.size)
-            return spot is not None and spot.pushed == 0 and moves_clear(pin, which)
+            if spot is None or spot.pushed > 0 or outside(spot, self.size):
+                return False
+            return moves_clear(pin, which)
 
         kept = with_room(pins, views, taken, self.size, way, clear)
         return kept, {place.name: place for place in places}

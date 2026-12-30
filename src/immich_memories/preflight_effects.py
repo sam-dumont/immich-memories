@@ -15,9 +15,8 @@ def check_effects(config: Config) -> CheckResult:
         return CheckResult(
             name,
             CheckStatus.WARNING,
-            "None: a render worker draws no effects yet",
-            "Films rendered there show their shots plainly. Leave render.worker_base_url empty "
-            "to render here, with effects",
+            "None: the render worker is older than the app and draws no effects",
+            "Films rendered there show their shots plainly. Update the render worker",
         )
     if chosen_for is Machine.CPU:
         return CheckResult(name, CheckStatus.OK, "Those a plain processor draws well")

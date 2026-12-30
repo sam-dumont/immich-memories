@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from rich.table import Table
 
 from immich_memories.cli._helpers import print_success
+from immich_memories.music_choice import is_file, plays_recordings
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -80,9 +81,11 @@ def _add_music_rows(
     if no_music:
         table.add_row("Music", "Disabled")
         return
-    if music and music != "auto":
+    if plays_recordings(music, config.audio.soundtrack):
+        table.add_row("Music", "What the videos recorded")
+    elif is_file(music):
         table.add_row("Music", music)
-    elif music == "auto" or _has_music_backends(config):
+    elif music or _has_music_backends(config):
         from immich_memories.generate_music import ace_step_bundled_reason
 
         reason = ace_step_bundled_reason(config)

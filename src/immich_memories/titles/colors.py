@@ -156,8 +156,10 @@ _PALETTE_FRAME_WIDTH = 320
 _NEUTRAL_SATURATION = 0.15
 
 
-def ceil_rgb_for_hdr(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
-    """Bring a white or near-white down to HLG graphics white.
+def ceil_rgb_for_hdr(
+    rgb: tuple[int, int, int], white: int = HDR_GRAPHICS_WHITE
+) -> tuple[int, int, int]:
+    """Bring a white or near-white down to graphics white, or to another `white`.
 
     Graphics rendered at full white sit above the diffuse white of the HDR
     picture behind them, so title text glows rather than reads as paper white.
@@ -167,18 +169,18 @@ def ceil_rgb_for_hdr(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
     """
     r, g, b = rgb
     peak = max(r, g, b)
-    if peak <= HDR_GRAPHICS_WHITE:
+    if peak <= white:
         return rgb
     if (peak - min(r, g, b)) / peak > _NEUTRAL_SATURATION:
         return rgb
 
-    scale = HDR_GRAPHICS_WHITE / peak
+    scale = white / peak
     return (round(r * scale), round(g * scale), round(b * scale))
 
 
-def ceil_white_for_hdr(hex_color: str) -> str:
+def ceil_white_for_hdr(hex_color: str, white: int = HDR_GRAPHICS_WHITE) -> str:
     """`ceil_rgb_for_hdr` for the renderers that carry colours as hex strings."""
-    return rgb_to_hex(ceil_rgb_for_hdr(hex_to_rgb(hex_color)))
+    return rgb_to_hex(ceil_rgb_for_hdr(hex_to_rgb(hex_color), white))
 
 
 def quantize_colors(

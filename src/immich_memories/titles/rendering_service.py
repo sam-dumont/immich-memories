@@ -405,7 +405,8 @@ class RenderingService:
                 rows, columns, 3
             )
             if hdr:
-                return still_behind_text(frame.astype(np.float32) / 65535.0, width, height)
+                small = frame.astype(np.float32) / 65535.0
+                return still_behind_text(small, width, height, source_transfer.value)
             # Darken to 40% so white text pops
             return frame.astype(np.float32) / 255.0 * 0.4
         except (OSError, subprocess.SubprocessError, ValueError) as e:

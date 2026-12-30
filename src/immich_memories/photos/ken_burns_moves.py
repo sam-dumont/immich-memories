@@ -25,7 +25,7 @@ from __future__ import annotations
 import hashlib
 import random
 from collections.abc import Collection, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 from immich_memories.analysis.facts.framing_target import PictureFaces, faces_extent, framing_centre
@@ -139,6 +139,15 @@ def pan_for_centre(centre: tuple[float, float], window: float) -> tuple[float, f
         min(1.0, max(0.0, (centre[0] - window / 2) / (1.0 - window))),
         min(1.0, max(0.0, (centre[1] - window / 2) / (1.0 - window))),
     )
+
+
+def whole_head(face: FaceBox) -> FaceBox:
+    """The head this face is on, up to its crown or to the photo's edge.
+
+    Immich's box ends at the brow. The hair above is a third of it on half of the heads and half of
+    it on three in four, so this much is head too.
+    """
+    return replace(face, y1=max(0.0, face.y1 - FACE_AIR * (face.y2 - face.y1)))
 
 
 def with_air(faces: Sequence[FaceBox], air: float = FACE_AIR) -> list[FaceBox]:

@@ -983,6 +983,8 @@ def _prepare_generation(
             raise upload_result
         return upload_result or {"asset_id": "asset-success"}
 
+    # WHY: FFmpeg measures and raises the film's sound; this film is a few bytes, not a video
+    monkeypatch.setattr("immich_memories.generate_music.level_film_sound", lambda *_: None)
     monkeypatch.setattr(
         "immich_memories.tracking.run_tracker.generate_run_id", lambda: "delivery-run"
     )

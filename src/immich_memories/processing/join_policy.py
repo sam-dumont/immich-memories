@@ -28,6 +28,7 @@ from immich_memories.analysis.corpus.moment_grouping import (
     metres_between,
 )
 from immich_memories.config.unsupported import say_once
+from immich_memories.processing.render_worker_abilities import draws_effects
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -63,7 +64,7 @@ def film_mode(asked: str | None, config: Config) -> str:
     defaults = config.defaults
     if asked is not None:
         return asked
-    drawn = config.effects.enabled and not config.render.enabled
+    drawn = draws_effects(config)
     if drawn and "transition" not in defaults.model_fields_set:
         return CUT
     if drawn and defaults.transition == "smart":

@@ -269,12 +269,12 @@ class TestSimpleMixing:
         self, tmp_path: Path, music_path: Path
     ) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.4)
-        mock_result = MagicMock(returncode=0, stdout="")
+        mock_result = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:  # WHY: replaces FFmpeg
             svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")
 
-        cmd = mock_run.call_args_list[0].args[0]
+        cmd = mock_run.call_args_list[1].args[0]
         assert cmd[0] == "ffmpeg"
         assert "-filter_complex" in cmd
         filter_idx = cmd.index("-filter_complex") + 1
@@ -283,19 +283,19 @@ class TestSimpleMixing:
 
     def test_music_volume_flows_into_filter(self, tmp_path: Path, music_path: Path) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.7)
-        mock_result = MagicMock(returncode=0, stdout="")
+        mock_result = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
         with patch("subprocess.run", return_value=mock_result) as mock_run:  # WHY: replaces FFmpeg
             svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")
 
-        cmd = mock_run.call_args_list[0].args[0]
+        cmd = mock_run.call_args_list[1].args[0]
         filter_idx = cmd.index("-filter_complex") + 1
         assert "volume=0.7" in cmd[filter_idx]
 
     def test_same_input_output_uses_temp_file(self, tmp_path: Path, music_path: Path) -> None:
         video = tmp_path / "video.mp4"
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock(returncode=0, stdout="")
+        mock_result = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
         with (
             patch("subprocess.run", return_value=mock_result) as mock_run,  # WHY: replaces FFmpeg
@@ -304,7 +304,7 @@ class TestSimpleMixing:
             result = svc._add_music_simple(video, video)
 
         # FFmpeg should write to a temp file, not the input
-        cmd = mock_run.call_args_list[0].args[0]
+        cmd = mock_run.call_args_list[1].args[0]
         output_arg = cmd[-1]
         assert output_arg != str(video)
         assert output_arg.endswith(".temp.mp4")
@@ -317,7 +317,7 @@ class TestSimpleMixing:
     ) -> None:
         video = tmp_path / "video.mov"
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock(returncode=0, stdout="")
+        mock_result = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
         with (
             patch("subprocess.run", return_value=mock_result) as mock_run,
@@ -325,11 +325,11 @@ class TestSimpleMixing:
         ):
             svc._add_music_simple(video, video)
 
-        assert mock_run.call_args_list[0].args[0][-1].endswith(".temp.mov")
+        assert mock_run.call_args_list[1].args[0][-1].endswith(".temp.mov")
 
     def test_returns_output_path_on_success(self, tmp_path: Path, music_path: Path) -> None:
         svc = _make_service(music_path=music_path, music_volume=0.3)
-        mock_result = MagicMock(returncode=0, stdout="")
+        mock_result = MagicMock(returncode=0, stdout="", stderr="I: -16.0 LUFS")
 
         with patch("subprocess.run", return_value=mock_result):  # WHY: replaces FFmpeg subprocess
             result = svc._add_music_simple(tmp_path / "video.mp4", tmp_path / "out.mp4")

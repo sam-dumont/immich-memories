@@ -196,13 +196,13 @@ def _mix_command(monkeypatch, tmp_path, module, mix, inputs) -> tuple[list[str],
     # WHY: subprocess.run is the FFmpeg process boundary; carry_capture_instant reads its output
     def run(cmd, **_):
         commands.append(cmd)
-        return SimpleNamespace(stdout="")
+        return SimpleNamespace(stdout="", stderr="I: -20.0 LUFS")
 
     monkeypatch.setattr(module.subprocess, "run", run)
     monkeypatch.setattr(module, "carry_capture_instant", lambda *_: None)
     # WHY: a second FFmpeg run that listens to the film; there is no film here
     monkeypatch.setattr(module, "short_gaps", lambda *_: [])
     mix(tmp_path / "film.mp4", *inputs, tmp_path / "out.mp4")
-    # The film is mixed once, then listened to.
-    cmd, _listen = commands
+    # The film is mixed once, then finished and listened to.
+    cmd, _finish, _listen = commands
     return cmd, cmd[cmd.index("-filter_complex") + 1]

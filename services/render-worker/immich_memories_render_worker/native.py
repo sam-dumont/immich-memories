@@ -3,8 +3,11 @@
 from collections.abc import Callable
 from functools import partial
 
+from immich_memories.config.models.render import RenderWorkerConfig
+from immich_memories.generate_dynamic import drawn_effects
 from immich_memories.processing.hardware import get_ffmpeg_encoder
 from immich_memories.processing.hardware_detection import detect_hardware_acceleration
+from immich_memories_render_worker.film_effects import effects_report, shots_of, shows_the_cut
 from immich_memories_render_worker.settings import HardwareBackend
 
 # Title kernel backends that run on a GPU; "CPU" is the library's own fallback.
@@ -35,7 +38,22 @@ def gpu_capabilities(backend: HardwareBackend = "auto") -> dict:
         "encoders": encoders,
         "backend": hardware.backend.value,
         "fallback_from": hardware.fallback_from,
+        # The app plans a film's effects for the machine that draws them.
+        "effects": sorted(drawn_effects()),
+        "effects_machine": _effects_machine(backend),
     }
+
+
+def _effects_machine(backend: HardwareBackend) -> str:
+    """Whether a graphics chip works on the film's frames here, or the processor."""
+    from immich_memories.analysis.dynamic.cost import rendering_machine
+    from immich_memories.config import Config
+
+    config = Config()
+    config.render = RenderWorkerConfig()
+    config.hardware.enabled = True
+    config.hardware.backend = backend
+    return str(rendering_machine(config))
 
 
 def _wanted_encoder(request, capabilities: dict) -> str | None:
@@ -115,15 +133,15 @@ class NativeRenderer:
             )
             result = generate_memory(params, run_tracker=tracker, defer_finalization=True)
         # A shared slot (#2468) is one shot of the film and its shots are the cut's.
-        shots = [
-            shot
-            for clip in result.assembly_clips
-            if not clip.is_title_screen
-            for shot in clip.cells or (clip,)
-        ]
+        shots = shots_of(result.assembly_clips)
         actual_ids = [clip.asset_id for clip in shots]
         requested_ids = [str(clip.asset_id) for clip in request.plan.clips]
-        if actual_ids != requested_ids:
+        drawn = result.drawn_effects
+        if drawn is not None:
+            # Effects show the cut's shots in an order of their own, which the app checks against
+            # the plan. It lays the film out from the shots as they were prepared.
+            shots = list(drawn.shots)
+        if not shows_the_cut(result.assembly_clips, requested_ids, in_order=drawn is None):
             # A source that could not be prepared leaves a local film shorter (#2679); the
             # worker returns only the cut it was asked for, and the client renders locally.
             left = [asset_id for asset_id in requested_ids if asset_id not in actual_ids]
@@ -171,6 +189,7 @@ class NativeRenderer:
             degradations=tuple(degradations),
             backend=capabilities.get("backend"),
             shots_lessened=result.lost_shots.lessened,
+            effects=effects_report(request, result),
         )
 
 

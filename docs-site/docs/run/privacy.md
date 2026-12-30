@@ -29,7 +29,7 @@ your own hardware or outside your network.
 | Caption server | Small picture tiles and video-frame strips |
 | LLM captions | Pictures, only with explicit `caption_provider: llm` |
 | Inference service | Previews and sampled frames for classification; generated WAV music for stem separation |
-| Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch |
+| Render worker | Cut/timing metadata, primary and selected partner API keys, names, titles, the place names shown in the film, home coordinates and the map-tile switch. For a film with a [route map](../better/gpu-render.md#effects), the line of the days it shows, from the first position recorded to the last |
 | Geocoding/maps | Rounded coordinates or map tile requests |
 | Event search | The date, up to three places away from home, the sport, and event words and distances read on signs; then requests for the public pages found |
 | Generated music | Mood/genre/tempo text; stem separation can send audio |

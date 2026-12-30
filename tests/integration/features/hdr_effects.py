@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
-from functools import partial
 
 import numpy as np
 import pytest
@@ -34,7 +33,9 @@ from tests.integration.features.hdr_films import (
     HLG_KIND,
     KIND,
     PQ,
+    STANDARD,
     assert_hdr,
+    assert_standard,
     frame_at,
     ground_and_shadow,
     hdr_library,
@@ -55,12 +56,31 @@ from immich_memories.analysis.dynamic import step
 step._MAKERS = ()
 """
 
+# Every place of a wall as one that shows somebody's head from near, whoever is on the photo.
+_NEAR = """
+from immich_memories import generate_groups as _generate_groups
+from immich_memories.processing.group_wall import HEADS as _HEADS
+
+_whole_wall = _generate_groups._LAYOUTS["wall"]
+
+
+def _near_wall(canvas, pictures, moments, look, *args, **cells):
+    heads = {row.key: (0.4, 0.3, 0.6, 0.5) for row in pictures}
+    return _whole_wall(canvas, pictures, moments, look | {_HEADS: heads}, *args, **cells)
+
+
+_generate_groups._LAYOUTS["wall"] = _near_wall
+"""
+
 # The film without any effect shows its photos as films without effects do. The look that comes with
 # effects puts light bands of a photo's own colours beside it, which would count as another picture.
 _WHOLE = ("--scale-mode", "blur")
 
 JOINS = "joins"
 FADES = "fades"
+# With effects on, a film ends out of focus instead.
+_TO_WHITE = {"IMMICH_MEMORIES_TITLE_SCREENS__FADE_COLOR": "white"}
+_IN_STANDARD = {"IMMICH_MEMORIES_OUTPUT__HDR_MODE": "sdr"}
 KINDS = {PQ: KIND, HLG: HLG_KIND}
 # How far a soft background may be from its lightness in a standard film, of 100. How much of the
 # light the shadows on it leave in a standard film, and how far from that an HDR film may be.
@@ -73,15 +93,21 @@ _AS_DARK = 0.1
 def films_in_hdr(
     tmp_path_factory: pytest.TempPathFactory, fake: FakeImmichServer, trap: OutboundTrap
 ) -> Iterator[Film]:
-    """One film per effect, HDR format and orientation, "" being the film without any effect. With
-    `plays` all its photos are Live Photos that play."""
-    made: dict[tuple[str, str, str, bool], FilmSlice] = {}
+    """One film per effect, format and orientation, "" being the film without any effect. With
+    `plays` all its photos are Live Photos that play, and `near` makes its wall one of heads.
+    `STANDARD` is the one to compare with."""
+    made: dict[tuple[str, str, str, bool, bool], FilmSlice] = {}
     libraries = ExitStack()
 
     def of(
-        effect: str, transfer: str, orientation: str = "portrait", *, plays: bool = False
+        effect: str,
+        transfer: str,
+        orientation: str = "portrait",
+        *,
+        plays: bool = False,
+        near: bool = False,
     ) -> FilmSlice:
-        which = effect, transfer, orientation, plays
+        which = effect, transfer, orientation, plays, near
         if which not in made:
             root = tmp_path_factory.mktemp(f"hdr-{effect or 'plain'}")
             clip = root / "live.mp4" if plays else None
@@ -95,10 +121,14 @@ def films_in_hdr(
                 root, server, *_film_with(effect), "--orientation", orientation,
                 *(_WHOLE if effect in ("", FADES) else ()),
                 *(("--transition", "crossfade") if effect == FADES else ()),
-                effects=_NOTHING if effect in ("", FADES) else only,
-                env=trap.env() | HDR_OUTPUT,
+                effects=_NOTHING if effect in ("", FADES) else only + (_NEAR if near else ""),
+                env=trap.env() | HDR_OUTPUT | (_TO_WHITE if effect == FADES else {})
+                | (_IN_STANDARD if transfer == STANDARD else {}),
             )  # fmt: skip
-        assert_hdr(made[which].film, transfer)
+        if transfer == STANDARD:
+            assert_standard(made[which].film)
+        else:
+            assert_hdr(made[which].film, transfer)
         return made[which]
 
     with libraries:
@@ -110,12 +140,10 @@ def assert_shows_each_picture_as_it_is_on_its_own(
     effect: str,
     transfer: str,
     orientation: str = "portrait",
-    *,
-    plays: bool = False,
+    **asked: bool,
 ) -> None:
     colours = plain_colours(film("", transfer, orientation), KINDS[transfer])
-    asked = partial(film, plays=True) if plays else film
-    made = asked(effect, transfer, orientation)
+    made = film(effect, transfer, orientation, **asked)
 
     for unit in _groups(made):
         frames = [frame_at(made.film, second) for second in _seconds(made, unit)]

@@ -67,7 +67,9 @@ def test_a_film_that_lost_shots_to_an_outage_is_refused_with_the_reason(monkeypa
     monkeypatch.setattr(
         generate,
         "generate_memory",
-        lambda *_a, **_k: SimpleNamespace(assembly_clips=(), lost_shots=LostShots(1, 1)),
+        lambda *_a, **_k: SimpleNamespace(
+            assembly_clips=(), drawn_effects=None, lost_shots=LostShots(1, 1)
+        ),
     )
     request = RenderRequest.model_validate(
         render_request_body(

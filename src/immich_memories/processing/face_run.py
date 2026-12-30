@@ -16,6 +16,7 @@ import numpy as np
 
 from immich_memories.processing.film_light import as_film, as_video
 from immich_memories.processing.group_curves import FRAME
+from immich_memories.processing.picture_mix import OrdinaryRgb
 
 __all__ = [
     "FACES",
@@ -146,7 +147,8 @@ def _on_the_eyes(
 class FaceRun:
     """Draws the faces of one run on a screen of this size, a photo at a time.
 
-    `transfer` is the kind of HDR film its pictures are in, "pq" or "hlg".
+    `transfer` is the kind of HDR film its pictures are in, "pq" or "hlg". There they are blurred and
+    mixed in ordinary video's values (`picture_mix`).
     """
 
     def __init__(
@@ -154,6 +156,7 @@ class FaceRun:
     ) -> None:
         self._faces, self._canvas = faces, canvas
         self._transfer = transfer if transfer in ("pq", "hlg") else None
+        self._space = None if self._transfer is None else OrdinaryRgb(self._transfer)
         self._tint = np.median([face.tint for face in faces], axis=0)
 
     def face(self, number: int, photo: np.ndarray) -> np.ndarray:
@@ -162,7 +165,14 @@ class FaceRun:
         scale, shift = self._near(face, photo)
         # The rest of a large photo would cost memory for nothing.
         part, corner = _on_the_screen(photo, scale, shift, self._canvas)
-        return _laid(self._evened(part, face), scale, shift + scale * corner, self._canvas)
+        evened = self._to_mix(self._evened(part, face))
+        return self._to_film(_laid(evened, scale, shift + scale * corner, self._canvas))
+
+    def _to_mix(self, picture: np.ndarray) -> np.ndarray:
+        return picture if self._space is None else self._space.there(picture)
+
+    def _to_film(self, picture: np.ndarray) -> np.ndarray:
+        return picture if self._space is None else self._space.back(picture)
 
     def _near(self, face: Face, photo: np.ndarray) -> tuple[complex, complex]:
         rows, columns = photo.shape[:2]
@@ -176,10 +186,14 @@ class FaceRun:
         far, far_shift = self._filling(window, photo)
         eyes = (middle - near_shift) / near
         lands = far * eyes + far_shift
-        evened = self._evened(photo, face)
+        evened = self._to_mix(self._evened(photo, face))
+        photo = self._to_mix(photo)
         whole = _laid(photo, far, far_shift, self._canvas)
 
         def at(t: float) -> np.ndarray:
+            return self._to_film(drawn(t))
+
+        def drawn(t: float) -> np.ndarray:
             way = _eased(min(1.0, max(0.0, (t - _RESTS) / _MOVES)))
             if way >= 1:
                 return _nearer(whole, 1 + _NEARER * min(1.0, (t - OPENS) / _NEARER_IN))

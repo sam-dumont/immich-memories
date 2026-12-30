@@ -16,11 +16,13 @@ from typing import Protocol
 
 from immich_memories.analysis.facts.framing_target import framing_centre
 from immich_memories.analysis.facts.subject_framing import FaceBox
+from immich_memories.photos.ken_burns_moves import whole_head
 
 __all__ = [
     "Crop",
     "FacesCut",
     "LEAST_SEEN_CUT",
+    "MOST_ENLARGED",
     "Ground",
     "GroupMoments",
     "MainPicture",
@@ -31,6 +33,7 @@ __all__ = [
     "Scene",
     "Shadow",
     "crop_to",
+    "crop_to_head",
     "crops_to",
     "enlarged",
     "full_screen",
@@ -53,6 +56,8 @@ _EPS = 1e-6
 _A_STILL = 4.0
 # A face may lose this share of its box: less than anyone sees.
 LEAST_SEEN_CUT = 0.04
+# A picture is never shown at more than twice its own size.
+MOST_ENLARGED = 2.0
 
 
 class FacesCut(ValueError):
@@ -72,6 +77,8 @@ class ScenePicture:
     faces: tuple[FaceBox, ...] = ()
     subjects: frozenset[str] = frozenset()
     key: str = ""
+    # How many pixels wide it is, in those the layout counts in.
+    pixels: float = math.inf
 
 
 @dataclass(frozen=True, slots=True)
@@ -403,6 +410,30 @@ def crop_to(picture: ScenePicture, aspect: float, *, roomy: bool = False) -> Cro
     return None
 
 
+def crop_to_head(picture: ScenePicture, head: FaceBox, aspect: float, across: float) -> Crop | None:
+    """The part of this shape nearest to one head, with a little room around all of it, for a place
+    this many pixels wide. A small head is seen from further off, before it gets larger than its
+    pixels allow.
+
+    Where that would cut somebody beside them, it is the largest part with everybody's face.
+    """
+    largest = min(1.0, aspect / picture.aspect)
+    whole = whole_head(head)
+    room = _with_room(whole, *_AIRS[1])
+    down_for_across = picture.aspect / aspect
+    needed = max(room.x2 - room.x1, (room.y2 - room.y1) / down_for_across)
+    share = min(largest, max(needed, across / MOST_ENLARGED / picture.pixels))
+    shares = share, share * down_for_across
+    # Their face a little above the middle, as in every crop, and lower where the head needs it.
+    middle = (head.y1 + head.y2) / 2 + _ABOVE * shares[1]
+    middle = max(room.y2 - shares[1] / 2, min(middle, room.y1 + shares[1] / 2))
+    crop = Crop(_inside((room.x1 + room.x2) / 2, shares[0]), _inside(middle, shares[1]), *shares)
+    others = [face for face in main_faces(picture) if not _same(face, head)]
+    if holds(crop, whole) and not any(_cuts(crop, face) for face in others):
+        return crop
+    return crop_to(picture, aspect)
+
+
 def full_screen(
     index: int, key: str, picture: ScenePicture, canvas: tuple[float, float]
 ) -> MainPicture:
@@ -433,6 +464,17 @@ def holds(crop: Crop, face: FaceBox) -> bool:
     across = max(0.0, min(x2, face.x2) - max(x1, face.x1))
     down = max(0.0, min(y2, face.y2) - max(y1, face.y1))
     return across * down >= (1 - LEAST_SEEN_CUT) * face.area
+
+
+def _cuts(crop: Crop, face: FaceBox) -> bool:
+    """Whether some of the face shows, and not all of it."""
+    return crop.within(face).area > 0 and not holds(crop, face)
+
+
+def _same(one: FaceBox, other: FaceBox) -> bool:
+    """Whether two boxes are about the same head: the middle of one is in the other."""
+    x, y = (one.x1 + one.x2) / 2, (one.y1 + one.y2) / 2
+    return other.x1 < x < other.x2 and other.y1 < y < other.y2
 
 
 def _with_room(face: FaceBox, across: float, down: float) -> FaceBox:

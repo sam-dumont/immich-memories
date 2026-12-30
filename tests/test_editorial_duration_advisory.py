@@ -195,6 +195,8 @@ def test_direct_generation_persists_advisory_without_changing_completed_artifact
             return_value=AssemblySettings(encoding_plan=_h264_output_plan()),
         ),
         patch.object(generate_render_module, "create_assembler", return_value=Assembler()),
+        # WHY: FFmpeg measures and raises the film's sound; this film is a few bytes, not a video
+        patch("immich_memories.generate_music.level_film_sound"),
         patch.object(generate_module, "cleanup_temp_clips"),
     ):
         path = generate_memory(params, run_tracker=tracker)

@@ -11,6 +11,7 @@ import pytest
 
 from immich_memories.processing.encoding_plan import EncodingPlan, HdrTransfer, OutputCodec
 from immich_memories.processing.hdr_utilities import WHITE_10BIT, get_colorspace_filter
+from immich_memories.processing.picture_mix import as_ordinary_rgb
 from immich_memories.titles.cpu_video import create_title_video
 from immich_memories.titles.encoding import standalone_title_encoding_plan
 from immich_memories.titles.generator import TitleScreenConfig
@@ -85,15 +86,20 @@ def _opening(tmp_path: Path, transfer: str, code: int) -> np.ndarray:
 
 
 @pytest.mark.parametrize("transfer", ["pq", "hlg"])
-def test_the_picture_darkens_on_the_films_own_scale(tmp_path: Path, transfer: str) -> None:
+def test_the_picture_darkens_as_ordinary_video_does(tmp_path: Path, transfer: str) -> None:
     frames = _opening(tmp_path, transfer, 560)
 
     assert len(frames) == 30
-    # 0.15 of the 876 codes from black to white; the lift is nearly nothing beside the text.
-    beside_the_text = frames[15][80:100, 20:40].mean()
-    assert 560 - 0.15 * 876 < beside_the_text < 560 - 0.15 * 876 + 60
-    # The text is at 0.75 of full scale, the ceiling for graphics, on that same scale.
-    assert frames[15].max() == pytest.approx(64 + 0.749 * 876, abs=8)
+
+    def ordinary(code: float) -> float:
+        grey = np.full((1, 1, 3), (code - 64) / 876, np.float32)
+        return float(as_ordinary_rgb(grey, transfer).mean())
+
+    # 0.15 of the way from black to white; the lift is small beside the text.
+    beside_the_text = ordinary(frames[15][80:100, 20:40].mean())
+    assert ordinary(560) - 0.15 < beside_the_text < ordinary(560) - 0.15 + 0.07
+    # The text is at 300 nits in both: a touch lighter than the film's white, at 573 and 721.
+    assert frames[15].max() == pytest.approx({"pq": 608, "hlg": 776}[transfer], abs=8)
 
 
 def test_an_sdr_film_keeps_its_picture_at_forty_percent(tmp_path: Path) -> None:
@@ -130,9 +136,10 @@ def test_both_fades_reach_the_films_own_edge_colour(
 
     edge = WHITE_10BIT[transfer] if colour == "white" else 64
     assert np.abs(frames[0] - edge).max() <= 2
-    # The last frame is one short of the full fade, as a film's cut to it expects.
+    # The last frame is one short of the full fade, as a film's cut to it expects. A 15th of the
+    # picture is a 9th of PQ's codes, which has more of them in the dark.
     held = frames[12][:20].mean()
-    assert abs(frames[-1][:20].mean() - edge) < 0.1 * abs(held - edge) + 2
+    assert abs(frames[-1][:20].mean() - edge) < 0.12 * abs(held - edge) + 2
     # Between them the picture is untouched, and smooth: 8-bit values would skip codes.
     row = np.median(frames[12][:20], axis=0)
     assert row[0] == pytest.approx(64 + 0.30 * 876, abs=2)

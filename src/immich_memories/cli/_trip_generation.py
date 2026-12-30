@@ -20,6 +20,7 @@ from immich_memories.cli._helpers import console, print_error, print_info, print
 from immich_memories.cli._pipeline_runner import run_pipeline_and_generate
 from immich_memories.filename_builder import safe_slug
 from immich_memories.memory_types.date_builders import build_trip
+from immich_memories.music_choice import is_file
 from immich_memories.processing.encoding_plan import resolve_output_selection
 from immich_memories.tracking.timed import timed
 
@@ -60,13 +61,15 @@ def _filter_photos_near_trip(
 
 
 def resolve_music_arg(music: str | None) -> str | None:
-    """Resolve --music CLI argument to a file path or None.
+    """Resolve --music CLI argument to a file path, a word that says what to play, or None.
 
     "auto" or None means let generate_memory() decide based on config.
     A file path is validated to exist.
     """
     if not music or music == "auto":
         return None
+    if not is_file(music):
+        return music
     if not Path(music).exists():
         print_error(f"Music file not found: {music}")
         sys.exit(1)

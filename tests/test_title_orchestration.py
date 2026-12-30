@@ -6,12 +6,14 @@ composed services? Mocks the rendering boundary (FFmpeg subprocess).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 
 from immich_memories.ending_timing import ENDING_SECONDS
+from immich_memories.processing.encoding_plan import HdrTransfer
 from immich_memories.titles.generator import (
     GeneratedScreen,
     TitleScreenConfig,
@@ -344,6 +346,19 @@ class TestGenerateEndingScreen:
 
         assert mock_ending.create_from_clip.call_args.kwargs["clip_path"] == clip
         mock_ending.create_ending_video.assert_not_called()
+        mock_rendering.create_title_video.assert_not_called()
+
+    def test_an_hdr_ending_is_mixed_in_one_place_on_every_machine(
+        self, tmp_output, mock_rendering, mock_ending, mock_trip
+    ):
+        """The GPU renderer softens by the film's own values, which gets too dark in HDR."""
+        gen = _make_generator(tmp_output, mock_rendering, mock_ending, mock_trip)
+        gen.config.encoding_plan = replace(gen.config.encoding_plan, target_transfer=HdrTransfer.PQ)
+        mock_rendering.use_gpu = True
+
+        gen.generate_ending_screen(content_clip_path=Path("/fake/last_clip.mp4"))
+
+        mock_ending.create_from_clip.assert_called_once()
         mock_rendering.create_title_video.assert_not_called()
 
     def test_content_backed_ending_sets_reverse_flags(

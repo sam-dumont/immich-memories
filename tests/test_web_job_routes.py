@@ -165,6 +165,13 @@ def test_rescanning_people_runs_people_scan(client):
     assert job["command"] == "immich-memories people scan"
 
 
+@pytest.mark.parametrize("music", ["auto", "recordings", "song"])
+def test_what_plays_is_said_in_a_word(client, music):
+    started = client.post(f"/api/v1/runs/{RUN}/renders", json={"music": music})
+
+    assert started.json()["command"] == f"immich-memories runs render {RUN} --music={music}"
+
+
 def test_music_is_previewed_by_music_preview_uploaded_and_played_back(client, tmp_path):
     started = client.post(f"/api/v1/runs/{RUN}/music-preview")
     job = _finished(client, started.json()["id"])

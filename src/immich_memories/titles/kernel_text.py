@@ -76,6 +76,9 @@ class TextConfig(Protocol):
     def height(self) -> int: ...
 
     @property
+    def words_white(self) -> int: ...
+
+    @property
     def duration(self) -> float: ...
 
     @property
@@ -162,7 +165,7 @@ class TitleTextRenderer:
         # every text path downstream — SDF, kernel, and the PIL layers — gets it.
         text_color = config.text_color
         if config.hdr:
-            text_color = ceil_white_for_hdr(text_color)
+            text_color = ceil_white_for_hdr(text_color, config.words_white)
         self.text_rgb = hex_to_rgb(text_color)
 
         # WHY: GPU-cached text layers avoid re-uploading each frame.

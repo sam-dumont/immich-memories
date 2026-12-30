@@ -25,6 +25,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 from immich_memories.analysis.facts.framing_target import PictureFaces
 from immich_memories.config.unsupported import say_once
+from immich_memories.processing.render_worker_abilities import draws_effects
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
@@ -60,7 +61,7 @@ def film_scale_mode(asked: str | None, config: Config) -> str:
     defaults = config.defaults
     if asked is not None:
         return asked
-    if not config.effects.enabled or config.render.enabled:
+    if not draws_effects(config):
         return str(defaults.scale_mode)
     if "scale_mode" not in defaults.model_fields_set:
         return FILLED
@@ -137,9 +138,18 @@ def _kept_by_crop(
     from immich_memories.photos.photo_looks import prepared_size, still_framing
 
     size = prepared_size(picture, mode, canvas, has_faces=bool(faces.faces))
-    # Which way and how long the still moves changes nothing of what its crop keeps.
+    # Which way and how long the still moves changes nothing of what its crop keeps. The shape of
+    # the film goes by the faces: a few crowns more or less in the picture don't turn it.
     framing = still_framing(
-        asset_id, faces, film_subject(subjects), size, canvas, mode, fps=30, duration=1.0
+        asset_id,
+        faces,
+        film_subject(subjects),
+        size,
+        canvas,
+        mode,
+        fps=30,
+        duration=1.0,
+        crowns=False,
     )
     window = framing.window
     return None if window is None else (window.width, window.height)

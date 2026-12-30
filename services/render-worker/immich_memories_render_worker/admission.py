@@ -35,6 +35,7 @@ def envelope_policy(request: RenderRequest):
         memory_preset_params=request.memory.preset_params,
         transition=request.plan.transition,
         transition_duration=request.plan.transition_duration,
+        map_seconds=request.memory.map_seconds,
     )
 
 
@@ -53,6 +54,13 @@ def certify_envelope(request: RenderRequest) -> None:
         raise EnvelopeDrift("The plan's places are another cut's; replan before rendering")
     if binding["policy"] != envelope_policy(request).as_dict():
         raise EnvelopeDrift("Editorial timing settings changed; replan before rendering")
+    from immich_memories_render_worker.film_effects import film_effects, seen_heads
+
+    try:
+        film_effects(request)
+        seen_heads(request)
+    except ValueError as exc:
+        raise EnvelopeDrift(str(exc)) from None
     certified = {}
     for clip in request.plan.clips:
         if clip.live is not None:

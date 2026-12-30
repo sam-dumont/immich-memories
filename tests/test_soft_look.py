@@ -21,11 +21,13 @@ from immich_memories.processing.assembly_config import (
     TitleScreenSettings,
     standalone_assembly_encoding_plan,
 )
+from immich_memories.processing.join_canvas import Canvas
 from immich_memories.processing.join_policy import CUT, DIP, FADE, LONG_FADE
 from immich_memories.processing.soft_focus import SoftFocus
 from immich_memories.processing.soft_look import SoftLook
 from immich_memories.processing.streaming_frame_blender import FrameBlender
 from tests.conftest import make_clip
+from tests.render_workers import with_worker
 
 _WIDTH, _HEIGHT = 160, 96
 
@@ -101,7 +103,7 @@ def test_a_dip_to_a_colour_still_ends_on_it() -> None:
 
 def test_the_way_out_of_focus_has_no_jump() -> None:
     frame, out = _stripes("rgb24", 60, 120), np.empty((_HEIGHT, _WIDTH, 3), np.uint8)
-    focus = SoftFocus(_WIDTH, _HEIGHT)
+    focus = SoftFocus(Canvas(_WIDTH, _HEIGHT, 30.0))
     contrast = []
     for step in range(41):
         focus.soften(frame, step / 40, out)
@@ -210,8 +212,8 @@ def _effects_off(params) -> None:
     params.config.effects.enabled = False
 
 
-def _on_a_worker(params) -> None:
-    params.config.render.worker_base_url = "https://worker.example"
+def _on_an_older_worker(params) -> None:
+    with_worker(params.config)
 
 
 def _cut_before_plans(params) -> None:
@@ -222,7 +224,9 @@ def _broken_plan(params) -> None:
     (params.editorial_attempt_dir / DYNAMIC_PLAN_FILE).write_text(json.dumps({"units": 3}))
 
 
-@pytest.mark.parametrize("change", [_effects_off, _on_a_worker, _cut_before_plans, _broken_plan])
+@pytest.mark.parametrize(
+    "change", [_effects_off, _on_an_older_worker, _cut_before_plans, _broken_plan]
+)
 def test_any_other_film_renders_as_it_always_did(film, change) -> None:
     params, settings = film
     change(params)

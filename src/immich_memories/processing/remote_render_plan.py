@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from datetime import date, datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from immich_memories.api.models import AssetType
@@ -15,8 +15,11 @@ from immich_memories.i18n import resolve_film_locale
 from immich_memories.processing.editorial_timing import (
     bind_editorial_timeline,
     prepare_certified_timeline,
+    read_editorial_timeline,
     timing_policy_for_params,
 )
+from immich_memories.processing.remote_render_effects import effects_for_worker
+from immich_memories.processing.render_worker_abilities import SONG_CUES_CONTRACT, WorkerAbilities
 from immich_memories.processing.screen_fill import FILLED
 
 if TYPE_CHECKING:
@@ -26,12 +29,21 @@ if TYPE_CHECKING:
 # v2: the Clip plan contract swapped audio_categories for has_music (#1951).
 # v3: the plan carries the film's place texts; the worker names none itself (#3245).
 # v4: beside the song's beats, the plan carries its bar lines, its peak and the clip that opens
-# the film's biggest moment (#3136).
+# the film's biggest moment (#3136). A worker whose `/health` names the effects it draws also gets
+# the film's plan of them, with everything it needs to draw it (`remote_render_effects`).
 RENDER_CONTRACT_VERSION = 4
+# The oldest contract a worker can speak and still get a film, one without effects.
+OLDEST_CONTRACT_VERSION = 3
 
 
-def build_render_request(params: GenerationParams) -> dict:
-    """Freeze the kept intervals without running selection or reading any media."""
+def build_render_request(
+    params: GenerationParams, able: WorkerAbilities | None = None
+) -> dict[str, Any]:
+    """Freeze the kept intervals without running selection or reading any media.
+
+    `able` is what the worker said it can do. Without it, or for one that draws no effects, the
+    request is the one an app without effects sends.
+    """
     from immich_memories.generate import build_memory_key
     from immich_memories.processing.encoding_plan import resolve_output_selection
     from immich_memories.processing.remote_render_access import render_access
@@ -43,7 +55,11 @@ def build_render_request(params: GenerationParams) -> dict:
     )
     if output.container != "mp4":
         raise ValueError("Render workers support H.264 or H.265 MP4; use local rendering for MOV")
+    able = able or WorkerAbilities()
     params, cut = planned_cut(params)
+    effects = effects_for_worker(params, cut, able)
+    if effects is None and params.map_seconds:
+        cut = cut | {"timing": _without_maps(params, cut["timing"])}
     clips, binding = cut["plan"]["clips"], cut["timing"]
     canvas = resolve_generation_canvas(params)
     slots = cut["plan"].get("shared_slots", [])
@@ -51,14 +67,20 @@ def build_render_request(params: GenerationParams) -> dict:
     # decided here, before the plan leaves this process.
     titles = params.config.title_screens.model_dump() | {
         "locale": resolve_film_locale(params.config.title_screens.locale),
-        # A worker draws no effects, and one of an older version knows only colours.
-        "fade_color": params.config.title_screens.plain_fade_color,
     }
-    return {
+    look = params.scale_mode or params.config.defaults.scale_mode
+    network: dict[str, Any] = {"map_tiles": params.config.network.map_tiles}
+    if effects is None:
+        # A worker of an older version knows only colours.
+        titles["fade_color"] = params.config.title_screens.plain_fade_color
+        look = _worker_look(look)
+    elif effects["routes"] is not None:
+        network["overpass_url"] = params.config.network.overpass_url
+    request = {
         "version": 1,
         "render_attempt": str(uuid4()),
         "memory_key": build_memory_key(params) or binding["sha256"],
-        **render_access(params, clips),
+        **render_access(params, clips, effects["pictures"] if effects else ()),
         "plan": cut["plan"]
         | {"beats": list(params.beat_times), "beat_period": params.beat_period}
         | {"song_cues": _song_cues(params)},
@@ -75,7 +97,7 @@ def build_render_request(params: GenerationParams) -> dict:
         },
         "titles": titles | {"title": params.title or "", "subtitle": params.subtitle or ""},
         # Map tiles only: the names above are resolved, so no geocoder travels.
-        "network": {"map_tiles": params.config.network.map_tiles},
+        "network": network,
         "timing": binding,
         "certified_content_intervals": {
             clip["asset_id"]: clip["live"]["selected_interval"]
@@ -96,7 +118,7 @@ def build_render_request(params: GenerationParams) -> dict:
             "quality": params.config.output.quality,
         },
         "options": {
-            "scale_mode": _worker_look(params.scale_mode or params.config.defaults.scale_mode),
+            "scale_mode": look,
             "add_date_overlay": params.add_date_overlay,
             "add_place_overlay": params.add_place_overlay,
             "privacy_mode": params.privacy_mode,
@@ -105,15 +127,39 @@ def build_render_request(params: GenerationParams) -> dict:
             "homebase_longitude": params.config.trips.homebase_longitude,
         },
     }
+    if effects is not None:
+        request["effects"] = effects
+        request["memory"]["map_seconds"] = params.map_seconds
+    return request if able.contract >= SONG_CUES_CONTRACT else _for_contract_3(request)
+
+
+def _for_contract_3(request: dict[str, Any]) -> dict[str, Any]:
+    """The request without what contract 4 added. It knows no song's bar lines, which only cost
+    some cuts their best beat, and can't be told to silence a clip."""
+    clips = [dict(clip) for clip in request["plan"]["clips"]]
+    if any(clip.pop("sound_off") for clip in clips):
+        raise ValueError(
+            "This film has a video that plays without its own sound, which the render worker is "
+            "too old for: update the render worker"
+        )
+    plan = {key: value for key, value in request["plan"].items() if key != "song_cues"}
+    return request | {"plan": plan | {"clips": clips}}
+
+
+def _without_maps(params: GenerationParams, binding: dict[str, Any]) -> dict[str, Any]:
+    """The cut's timing without the seconds of the route maps, which this film doesn't show."""
+    timeline = replace(read_editorial_timeline(binding), map_seconds=0.0)
+    policy = timing_policy_for_params(replace(params, map_seconds=0.0))
+    return bind_editorial_timeline(policy, timeline, binding["source_ids"])
 
 
 def _worker_look(look: str) -> str:
-    """The look a worker is asked for: it can't search photos for people, so it crops by the
-    faces Immich knows."""
+    """The look a worker without effects is asked for: it can't search photos for people, so it
+    crops by the faces Immich knows."""
     if look != FILLED:
         return look
     say_once(
-        "Render workers don't draw `scale_mode: %s`; photos are cropped as with `crop`",
+        "This render worker doesn't draw `scale_mode: %s`; photos are cropped as with `crop`",
         FILLED,
         level=logging.INFO,
     )

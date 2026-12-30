@@ -36,7 +36,7 @@ def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
         days = [(day, [TrackPart(**part) for part in day["pieces"]]) for day in saved["days"]]
         lines = _lines_of(library, {part.track_id for _, parts in days for part in parts})
         rebuilt = [
-            _day_from_json(day, kept) for day, parts in days if (kept := _rebuilt(parts, lines))
+            day_from_record(day, kept) for day, parts in days if (kept := _rebuilt(parts, lines))
         ]
     # WHY: a film without its routes is the film it was before there were any.
     except (OSError, ValueError, KeyError, TypeError):
@@ -44,7 +44,8 @@ def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
     return FilmRoutes(role, tuple(rebuilt)) if rebuilt else FilmRoutes()
 
 
-def _day_from_json(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]) -> RouteDay:
+def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]) -> RouteDay:
+    """What `day_record` wrote, on the lines of it that are still there."""
     when = date.fromisoformat(day["day"])
     event = day["event"]
     # A total holds for all of the day, not for what is left of it.
