@@ -46,13 +46,18 @@ __all__ = [
 
 _WORD = re.compile(r"[\w-]+")
 _HEX = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
-# WHY: the clips a film is put together from are near-lossless, and x264 doesn't encode those twice
-# the same in 10 bits: 40 runs of one command gave 20 files. The film's own encode then grows that
-# to 2 codes of 1024. Lossless ones are the same each time, so the two films can be, to the pixel.
+# WHY: x264 doesn't always encode the same frames the same. In 10 bits, 40 runs of one command gave
+# 20 files. In 8 bits, one frame of a film came out differently in 5 of 42 encodes on GitHub's
+# machines, from frames that were equal to the last pixel. Lossless ones decode to what went in, so
+# the two films can be held against each other to the pixel, the clips between the steps included.
 _THE_SAME_EACH_TIME = """
-from immich_memories.processing.encoding_plan import intermediate_encoding_plan as _between
+from immich_memories.processing import encoding_plan as _encoding
 
-_between.__kwdefaults__["lossless"] = True
+_encoding.intermediate_encoding_plan.__kwdefaults__["lossless"] = True
+_with_loss = _encoding.quality_args
+_encoding.quality_args = lambda encoder, crf: (
+    ["-qp", "0"] if encoder == "libx264" else _with_loss(encoder, crf)
+)
 """
 # WHY: the scripted producers answer from the fixture library by its own names.
 KNOWS_UUIDS = (
