@@ -129,16 +129,19 @@ jobs:
       - name: Install dependencies
         run: cd docs-site && npm ci
 
-      # main pins the last release; the dev tree is the nightly's, so its Compose, Kubernetes
-      # and Terraform snippets name the nightly's images. The script comes from main, since
-      # an older nightly's own copy may not take a nightly tag. Nothing is committed.
-      - name: Pin the dev tree to its nightly
-        if: matrix.track == 'dev' && needs.plan.outputs.dev_tag != ''
+      # main pins the last final release; the dev tree is the nightly's and the next tree the
+      # candidate's, so their Compose, Kubernetes and Terraform snippets name those images. The
+      # scripts come from main, since an older tree's own may not take the tag; release_pin.py
+      # imports the other one. Nothing is committed.
+      - name: Pin the dev and next trees to their own images
+        if: matrix.track == 'next' || (matrix.track == 'dev' && needs.plan.outputs.dev_tag != '')
         env:
-          DEV_TAG: ${{ needs.plan.outputs.dev_tag }}
+          TAG: ${{ matrix.track == 'dev' && needs.plan.outputs.dev_tag || matrix.version }}
         run: |
-          git show origin/main:scripts/release_pin.py > scripts/release_pin.py
-          python3 scripts/release_pin.py "$DEV_TAG"
+          for script in release_pin.py release_analyze.py; do
+            git show "origin/main:scripts/$script" > "scripts/$script"
+          done
+          python3 scripts/release_pin.py "${TAG#v}"
 
       - name: Stamp the release version
         if: matrix.version != ''

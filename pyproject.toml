@@ -737,6 +737,8 @@ testpaths = ["tests"]
 # suite resolves it from the tree the same way.
 pythonpath = ["services/inference"]
 asyncio_mode = "auto"
+# Only a failed test's folder is worth keeping: passed ones filled the disk with films.
+tmp_path_retention_policy = "failed"
 markers = [
     "integration: requires FFmpeg (deselect with '-m not integration')",
     "kernel_thread: runs on the kernel library's own thread (calls kernels directly)",

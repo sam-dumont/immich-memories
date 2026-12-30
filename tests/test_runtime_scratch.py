@@ -87,7 +87,8 @@ def test_scratch_owned_by_someone_else_is_still_refused_and_left_alone(tmp_path,
     scratch.chmod(0o2770)
     # WHY: a second user's directory cannot be made without root; the process claiming to be
     # another uid is the same situation as seen by the ownership check.
-    monkeypatch.setattr("immich_memories.security.os.getuid", lambda: os.stat(scratch).st_uid + 1)
+    somebody_else = os.stat(scratch).st_uid + 1
+    monkeypatch.setattr("immich_memories.security.os.getuid", lambda: somebody_else)
 
     with pytest.raises(RuntimeError, match="private directory"), runtime_scratch(mounted):
         pytest.fail("a directory owned by another user must not be used")

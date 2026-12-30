@@ -15,6 +15,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:  # run as a script, `scripts/` is on the path; imported by tests, it is a package
+    from release_analyze import line_of, sort_version_tags, up_to_line
+except ModuleNotFoundError:
+    from scripts.release_analyze import line_of, sort_version_tags, up_to_line
+
+FINAL_VERSION = re.compile(r"\d+\.\d+\.\d+")
 RELEASE_VERSION = re.compile(r"\d+\.\d+\.\d+(?:-rc\.\d+)?")
 # The dev docs build pins its tree to the nightly it was built from; nothing commits that.
 NIGHTLY_TAG = re.compile(r"nightly-\d{8}")
@@ -134,7 +140,10 @@ def _release_key(version: str) -> tuple[int, int, int, int]:
 
 
 def newer_release_than_pin(readme: str, tags: list[str]) -> str | None:
-    """The latest released version when the README still pins an older one, else None.
+    """The latest final release when the README still pins an older version, else None.
+
+    A candidate never moves the pins: people copy these files from the front page, and a
+    beta is for those who choose it.
 
     A release stops here until the previous one's pin has landed on main: the files people
     copy from main never fall more than one release behind.
@@ -143,9 +152,7 @@ def newer_release_than_pin(readme: str, tags: list[str]) -> str | None:
     if pinned is None:
         raise ValueError("README.md pins no VERSION")
     current = readme[pinned.end("pre") : pinned.end()].strip()
-    released = [
-        tag[1:] for tag in tags if tag.startswith("v") and RELEASE_VERSION.fullmatch(tag[1:])
-    ]
+    released = [tag[1:] for tag in tags if tag.startswith("v") and FINAL_VERSION.fullmatch(tag[1:])]
     if not released:
         return None
     latest = max(released, key=_release_key)
@@ -153,13 +160,16 @@ def newer_release_than_pin(readme: str, tags: list[str]) -> str | None:
 
 
 def pin_to_latest_release(root: Path, tags: list[str]) -> list[Path]:
-    """Move every pin to the newest release in `tags` when the tree pins an older one."""
+    """Move every pin to the newest final release in `tags` when the tree pins an older one."""
     behind = newer_release_than_pin((root / "README.md").read_text(encoding="utf-8"), tags)
     return pin_repository(root, behind) if behind else []
 
 
 def _release_tags(root: Path) -> list[str]:
-    """Version tags here and on origin: a release is tagged by CI, so a clone may not have it."""
+    """Version tags here and on origin: a release is tagged by CI, so a clone may not have it.
+
+    A release branch pins its own line: a candidate of the next minor is not its latest release.
+    """
     git = ["git", "-C", str(root)]
     local = subprocess.run([*git, "tag", "--list", "v*"], capture_output=True, text=True)
     remote = subprocess.run(
@@ -169,7 +179,7 @@ def _release_tags(root: Path) -> list[str]:
         timeout=20,
     )
     names = local.stdout.split() + [ref.rpartition("/")[2] for ref in remote.stdout.split()[1::2]]
-    return list(dict.fromkeys(names))
+    return up_to_line(sort_version_tags(list(dict.fromkeys(names))), line_of(root))
 
 
 def _pin_latest(root: Path) -> int:
@@ -187,7 +197,7 @@ def _check_pin(root: Path) -> int:
     if behind is None:
         return 0
     print(
-        f"::error::main still pins an older release than v{behind}. Commit anything on main "
+        f"::error::This branch still pins an older release than v{behind}. Commit anything on it "
         f"(the pre-commit hook moves the pins) or run `make pin-release VERSION={behind}`."
     )
     return 1

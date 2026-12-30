@@ -12,7 +12,11 @@ from immich_memories.operations.cut_revisions import CutEdits, CutRevision
 from immich_memories.operations.revision_render import RenderUnavailable, project_revision
 from immich_memories.operations.storyboard import PLAN_FILE
 from immich_memories.processing.editorial_timing import timing_policy_for_params
-from immich_memories.processing.render_inputs import write_render_inputs
+from immich_memories.processing.render_inputs import (
+    RENDER_INPUTS_FILE,
+    CutFromNewerVersion,
+    write_render_inputs,
+)
 from tests.conftest import make_clip
 from tests.test_editorial_owner_edits import original_params
 
@@ -70,6 +74,17 @@ def test_the_cut_itself_renders_unchanged_with_its_own_binding(cut):
 def test_a_cut_without_render_inputs_says_to_cut_again(tmp_path):
     with pytest.raises(RenderUnavailable, match="Cut again"):
         project_revision(tmp_path, None, _sibling, None)
+
+
+def test_a_cut_from_a_newer_version_says_so(cut):
+    params, attempt = cut
+    kept = attempt / RENDER_INPUTS_FILE
+    record = json.loads(kept.read_text())
+    record["selections"][0]["from_a_later_release"] = True
+    kept.write_text(json.dumps(record))
+
+    with pytest.raises(CutFromNewerVersion, match="newer version"):
+        project_revision(attempt, None, _sibling, timing_policy_for_params(params))
 
 
 def test_a_saved_revision_renders_through_generate_memory_with_the_run_s_own_request(

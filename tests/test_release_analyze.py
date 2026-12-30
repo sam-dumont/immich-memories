@@ -6,11 +6,16 @@ publish that exact version again. "Tag exists" is not evidence that a release
 completed.
 """
 
+import subprocess
+
+import pytest
 from scripts.release_analyze import (
     Decision,
     decide,
     format_outputs,
+    line_of,
     published_baseline,
+    release_lines,
     sort_version_tags,
 )
 
@@ -266,3 +271,137 @@ def test_old_rehearsal_tags_never_count_as_releases():
         "v1.0.0-rc.1",
         "v0.103.0",
     ]
+
+
+# While 1.2 gets patches from release/1.2.x, main works on 1.3. Each has its own tags to continue.
+_OF_1_2 = ["v1.1.2", *(f"v1.2.0-rc.{n}" for n in range(1, 7))]
+
+
+def _run(tags: list[str], *, branch: str = "main", new: str = "fix: a bug\n", **choice) -> Decision:
+    line = branch.removeprefix("release/").removesuffix(".x") if branch != "main" else None
+    return decide(
+        tags=tags,
+        release_exists=_released(*tags),
+        merged_branches="",
+        commit_bodies=new,
+        commits_since_latest=new,
+        line=line,
+        branch_lines=frozenset({"1.1", "1.2"}),
+        **choice,
+    )
+
+
+@pytest.mark.parametrize("bump", ["auto", "patch", "minor"])
+def test_main_never_makes_a_candidate_of_a_line_that_has_its_own_branch(bump):
+    decision = _run(_OF_1_2, channel="rc", force_version=bump, new="feat: a wall\n")
+
+    assert decision.should_release is False
+    assert "release/1." in decision.note
+
+
+def test_main_opens_the_next_line_once_the_branch_published_its_final():
+    decision = _run([*_OF_1_2, "v1.2.0"], channel="rc", force_version="minor")
+
+    assert decision.next_version == "1.3.0-rc.1"
+    assert decision.previous_tag == "v1.2.0"
+
+
+def test_main_does_not_publish_a_patch_of_a_line_that_has_its_own_branch():
+    decision = _run([*_OF_1_2, "v1.2.0"], force_version="patch")
+
+    assert decision.should_release is False
+    assert "release/1.2.x" in decision.note
+
+
+def test_the_branch_continues_its_candidates_and_promotes_the_last():
+    following = _run(_OF_1_2, branch="release/1.2.x", channel="rc")
+    final = _run(_OF_1_2, branch="release/1.2.x", new="docs: a page\n")
+
+    assert following.next_version == "1.2.0-rc.7"
+    assert (final.next_version, final.previous_tag) == ("1.2.0", "v1.1.2")
+
+
+def test_a_patch_comes_out_of_the_branch_while_the_next_minor_has_a_candidate_open():
+    tags = [*_OF_1_2, "v1.2.0", "v1.3.0-rc.1"]
+
+    decision = _run(tags, branch="release/1.2.x", force_version="patch")
+
+    assert (decision.next_version, decision.previous_tag) == ("1.2.1", "v1.2.0")
+    assert decision.prerelease is False
+
+
+def test_a_patch_in_between_leaves_mains_candidates_where_they_were():
+    tags = [*_OF_1_2, "v1.2.0", "v1.3.0-rc.1", "v1.2.1"]
+
+    assert _run(tags, channel="rc").next_version == "1.3.0-rc.2"
+    final = _run(tags, new="docs: a page\n")
+    assert (final.next_version, final.previous_tag) == ("1.3.0", "v1.2.1")
+
+
+@pytest.mark.parametrize("bump", ["minor", "major"])
+@pytest.mark.parametrize("channel", ["rc", "stable"])
+def test_a_branch_makes_no_version_of_another_line(bump, channel):
+    tags = [*_OF_1_2, "v1.2.0"]
+
+    decision = _run(tags, branch="release/1.2.x", channel=channel, force_version=bump)
+
+    assert decision.should_release is False
+    assert "force_version=patch" in decision.note
+
+
+def test_an_interrupted_release_is_resumed_only_where_it_started():
+    tags = [*_OF_1_2, "v1.2.0", "v1.3.0-rc.1", "v1.2.1"]
+
+    def run(line: str | None) -> Decision:
+        return decide(
+            tags=tags,
+            release_exists=_released(*tags[:-1]),
+            merged_branches="",
+            commit_bodies="fix: a bug\n",
+            channel="stable" if line else "rc",
+            line=line,
+            branch_lines=frozenset({"1.2"}),
+        )
+
+    assert (run("1.2").next_version, run("1.2").resumed) == ("1.2.1", True)
+    assert (run(None).next_version, run(None).resumed) == ("1.3.0-rc.2", False)
+
+
+@pytest.fixture
+def clone(tmp_path, monkeypatch):
+    """A clone whose origin has main and a release/1.2.x with a commit of its own."""
+    for name in ("GITHUB_REF_NAME", "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"):
+        monkeypatch.delenv(name, raising=False)
+
+    def git(*args: str) -> None:
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+        subprocess.run(
+            ["git", *identity, "-c", "core.hooksPath=/dev/null", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
+    git("init", "-q", "-b", "main")
+    git("commit", "-qm", "feat: the start", "--allow-empty")
+    git("checkout", "-qb", "release/1.2.x")
+    git("commit", "-qm", "fix: for the patch", "--allow-empty")
+    git("checkout", "-q", "main")
+    git("commit", "-qm", "feat: the next minor", "--allow-empty")
+    for branch in ("main", "release/1.2.x"):
+        git("update-ref", f"refs/remotes/origin/{branch}", branch)
+    return git
+
+
+def test_a_checkout_knows_the_line_it_works_on(clone, tmp_path, monkeypatch):
+    assert release_lines(tmp_path) == frozenset({"1.2"})
+    assert line_of(tmp_path) is None
+
+    clone("checkout", "-qb", "fix/for-the-patch", "release/1.2.x")
+    clone("commit", "-qm", "fix: more", "--allow-empty")
+    assert line_of(tmp_path) == "1.2"
+
+    monkeypatch.setenv("GITHUB_REF_NAME", "main")
+    assert line_of(tmp_path) is None
+    monkeypatch.setenv("GITHUB_REF_NAME", "release/1.2.x")
+    assert line_of(tmp_path) == "1.2"

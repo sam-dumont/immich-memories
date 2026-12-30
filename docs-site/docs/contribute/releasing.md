@@ -163,7 +163,13 @@ write to it, and `main` was halfway to 1.2.0.
 4. **Write the notes** as for any final ([Release notes](#release-notes)), from the previous
    release of the line: `scripts/release_notes.py v1.1.1 v1.1.2`.
 
-`main` keeps its own pins. Nothing on the release branch touches it; the first commit on `main`
+A line with a branch is released from that branch only. `release/1.2.x` makes 1.2 versions, its
+candidates included, and nothing else. `main` makes the versions after it, and opens the next line
+(channel `rc`, bump `minor`) once 1.2 has a final. So a 1.2 patch can come out while a 1.3 candidate is
+open, and the next 1.3 candidate can follow a 1.2 patch. A run on the wrong branch fails and says where
+to go. The release scripts come from the branch being released, so a fix to them goes on both.
+
+`main` keeps its own pins, and a release branch pins only its own line. Nothing on the release branch touches it; the first commit on `main`
 after the patch moves its setup files to the patch through the pin hook, and the next release
 from `main` refuses to start until it has.
 
@@ -197,13 +203,15 @@ two different sets fit and three don't. Films remade a second time between two f
 deploy until a candidate carries them.
 
 The files people copy from `main` (the Unraid template, the Compose files, `example.env`, the
-README download recipe, the Kubernetes and Terraform image tags) name the last published release,
-never `latest`. Nobody pins them by hand: the pre-commit hook runs `make pin-latest`, so the first
-commit after a release moves every pin to it and stops, like a formatter; stage the files and
+README download recipe, the Kubernetes and Terraform image tags) name the last **final** release,
+never `latest` and never a candidate: a beta is for people who choose it, and has
+[a page of its own](../run/beta.md). Nobody pins them by hand: the pre-commit hook runs `make pin-latest`, so the first
+commit after a final release moves every pin to it and stops, like a formatter; stage the files and
 commit again. The hook reads the tags on `origin`, since CI tags the release and a clone may not
 have it yet. A release refuses to start while main still pins an older one
 (`release_pin.py --check`). The `/dev/` docs are built from a nightly's tree, so the deploy pins
-that tree to the nightly's own images before building; nothing is committed for that. The
+that tree to the nightly's own images before building; nothing is committed for that. The `/next/` docs
+are pinned to their candidate the same way. The
 package works the same way: its README is the PyPI page, so a release or candidate pins its build
 tree to its own version before `uv build`, and `make package-readme-check` fails the run if the
 built wheel or sdist names any other release in the download recipe. A nightly keeps main's pin,

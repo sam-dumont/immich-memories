@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Any
 
@@ -55,8 +55,15 @@ def write_render_inputs(
     write_secret_file(Path(attempt_dir) / RENDER_INPUTS_FILE, json.dumps(record, indent=2))
 
 
+class CutFromNewerVersion(ValueError):
+    """The cut holds what only a newer version can render."""
+
+
 def read_render_inputs(attempt_dir: Path) -> RenderInputs | None:
-    """The render inputs this cut kept, or None for a cut made before they were kept."""
+    """The render inputs this cut kept, or None for a cut made before they were kept.
+
+    A cut a newer version made raises `CutFromNewerVersion` when it holds more than this one reads.
+    """
     path = Path(attempt_dir) / RENDER_INPUTS_FILE
     if not path.is_file():
         return None
@@ -67,6 +74,12 @@ def read_render_inputs(attempt_dir: Path) -> RenderInputs | None:
     if any("speech" not in row for row in rows):
         heard = _carrier_speech(Path(attempt_dir))
         rows = [{"speech": heard.get(row["asset_id"], ())} | row for row in rows]
+    known = {field.name for field in fields(EditorialSelection)}
+    if any(row.keys() - known for row in rows):
+        raise CutFromNewerVersion(
+            "This cut was made by a newer version of Immich Memories, and this version can't "
+            "render it. Make the film again here, or render the cut with the newer version."
+        )
     return RenderInputs(
         clips=tuple(VideoClipInfo.model_validate(row) for row in record["clips"]),
         selections=tuple(EditorialSelection(**row) for row in rows),

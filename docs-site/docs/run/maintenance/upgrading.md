@@ -27,7 +27,8 @@ this copy was installed:
 | anything else | a link to this page |
 
 Releases are offered by channel: stable installs get stable releases, a release candidate gets
-newer candidates and stable releases, and a nightly gets the next stable release.
+newer candidates and stable releases, and a nightly gets the next stable release. To try a
+candidate, run it [beside your normal install](../beta.md).
 
 To hear about it without asking, set `updates.check_daily: true` in Settings (or under `updates:`
 in `config.yaml`). That checks at most once a day, shows a banner you can dismiss, and writes one
@@ -82,15 +83,24 @@ parts: it was cut off at twice the light of white, and a Pixel's photos showed o
 picture. Their colours were a little pale too. They now follow the file, so a lamp or the sun can be
 a lot brighter than before. iPhone photos don't change.
 
-### The app backs up a SQLite store before it upgrades it
+### The app backs up the store before it upgrades it
 
-The first time a new version opens a SQLite store from an older one, it copies the store into
-`backups` beside the store file, as `before-upgrade-<UTC time>.db`, and then upgrades it. It keeps
-the last two of these copies and never removes a backup you made yourself. Without enough free disk
-space, or if the copy fails, the log has a warning and the upgrade goes on: it runs in a transaction,
-so a failed upgrade changes nothing.
+The first time a new version opens a store from an older one, it copies it, as
+`before-upgrade-<UTC time>`, and then upgrades it. A SQLite copy (`.db`) goes into `backups` beside
+the store file, a PostgreSQL one (`.dump`) into `~/.immich-memories/backups`. The app keeps the last two
+of these copies and never removes a backup you made yourself. If you try release candidates or
+nightlies, it also keeps the copy from before the first one, until the final version upgrades the
+store: that is your way back.
 
-PostgreSQL gets no automatic copy. Run `immich-memories store backup` before you upgrade.
+If the copy fails on SQLite, for example on a full disk, the log has a warning and the upgrade goes on.
+It runs in a transaction, so a failed upgrade changes nothing. On PostgreSQL the same holds for a final
+version. A release candidate or nightly stops there and leaves the store as it is, because without a copy
+there is no way back. The copy needs `pg_dump` on `PATH`, at least as new as the server; the Docker image
+has one that reads PostgreSQL 14 to 19. `immich-memories store backup` says what is wrong. Once you have a copy, upgrade:
+
+```bash
+immich-memories store migrate
+```
 
 ### An unreleased build doesn't upgrade your store
 
@@ -1321,8 +1331,11 @@ overrides `automation.cooldown_hours`. Rerun `immich-memories auto install` so t
 
 ## Config compatibility
 
-Unknown fields inside a known section are ignored; invalid values or unknown top-level sections
-fail startup. A renamed setting can stop taking effect, so check the release notes. A removed key
+A section, a key or a choice this version doesn't know is ignored with a warning, wherever it is
+set: in `config.yaml`, the environment or Settings. So a setting from a newer version doesn't stop an
+older one; it uses the default instead. Three things still fail startup: a value that is wrong in any
+version, such as a negative length; an unknown choice in `auth`, `server`, `database`, `immich`,
+`network`, `render`, `llm` or `defaults.sharing`; and an unknown key in `auth`. A renamed setting can stop taking effect, so check the release notes. A removed key
 is dropped with a warning at startup that names it and says what to do, for example:
 
 ```text
@@ -1349,7 +1362,11 @@ Keep the app, inference image and render worker on matching version tags.
 
 ## Rollback
 
-Restore the backup taken before upgrading if the newer release migrated the store.
+Restore the backup taken before upgrading if the newer release migrated the store. Until you do, the
+older version leaves the store as it is and names the backup it can use, if it finds one. What the
+app recorded after that backup is lost. A film cut the newer version made can't be rendered by the
+older one if it holds something new; the message says so.
+
 Stop the app before restoring. [Container restore](./storage-backups.md#restore)
 uses a one-off process, not `exec` in the running app.
 

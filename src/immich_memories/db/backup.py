@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -31,6 +32,7 @@ from immich_memories.db.inventory import (
 )
 from immich_memories.db.migrate import VERSION_TABLE, current_revisions
 from immich_memories.db.migrate import upgrade as migrate_upgrade
+from immich_memories.db.newer_store import is_newer
 from immich_memories.db.sqlite_files import private_database_path
 from immich_memories.db.store import Store, close_stores, open_store, unmigrated_store
 from immich_memories.db.time import iso_from_db, now_db
@@ -83,6 +85,11 @@ def backup_store(store: Store, destination: Path) -> Manifest:
     destination = Path(destination).expanduser()
     if destination.exists():
         raise BackupError(f"{destination} already exists; name a new file")
+    if not _has_a_store(store):
+        raise BackupError(
+            f"There is no store at {store.location} yet, so there is nothing to back up. "
+            "The app creates it on first use"
+        )
     destination.parent.mkdir(parents=True, exist_ok=True)
     if store.dialect_name == "sqlite":
         manifest = _backup_sqlite(store, destination)
@@ -90,6 +97,11 @@ def backup_store(store: Store, destination: Path) -> Manifest:
         manifest = _backup_postgresql(store, destination)
     manifest.write(destination)
     return manifest
+
+
+def _has_a_store(store: Store) -> bool:
+    with store.connect() as connection:
+        return bool(recorded_revisions(connection, store.schema))
 
 
 def _manifest(store: Store, revisions: tuple[str, ...], counts: dict[str, int]) -> Manifest:
@@ -128,22 +140,27 @@ def _backup_sqlite(store: Store, destination: Path) -> Manifest:
 def _backup_postgresql(store: Store, destination: Path) -> Manifest:
     pg_dump = _tool("pg_dump")
     with store.connect() as connection:
+        _refuse_newer_server(connection, pg_dump)
+        connection.rollback()
         # The counts and the dump read one snapshot, so the manifest describes the file exactly.
         connection.execute(sa.text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"))
         snapshot: str = connection.execute(sa.text("SELECT pg_export_snapshot()")).scalar_one()
         counts = present_counts(connection, store.schema)
         revisions = recorded_revisions(connection, store.schema)
-        _run(
-            [
-                pg_dump,
-                "--format=custom",
-                f"--schema={store.schema}",
-                f"--snapshot={snapshot}",
-                f"--file={destination}",
-                _libpq_uri(store.location),
-            ],
-            store.location,
-        )
+        command = [
+            pg_dump,
+            "--format=custom",
+            f"--schema={store.schema}",
+            f"--snapshot={snapshot}",
+            f"--file={destination}",
+            _libpq_uri(store.location),
+        ]
+        try:
+            _run(command, store.location)
+        except BackupError:
+            # pg_dump creates the file before it knows whether it can fill it.
+            destination.unlink(missing_ok=True)
+            raise
         connection.rollback()
     destination.chmod(0o600)
     return _manifest(store, revisions, counts)
@@ -164,7 +181,7 @@ def restore_store(location: StoreLocation, backup: Path, *, force: bool = False)
             f"the backup is {manifest.backend} and the store is {location.dialect_name}; "
             "restore it into a store of its own backend, then use `store copy`"
         )
-    held = _rows_held(location)
+    held = _rows_held(location, force=force)
     if held and not force:
         raise BackupError(f"the store already holds {held} rows; pass --force to replace them")
     close_stores()
@@ -191,14 +208,21 @@ def _verify_restore(location: StoreLocation, manifest: Manifest) -> None:
         raise BackupError(f"the restored store does not match its manifest: {listing}")
 
 
-def _rows_held(location: StoreLocation) -> int:
+def _rows_held(location: StoreLocation, *, force: bool) -> int:
     path = location.sqlite_path
     if location.dialect_name == "sqlite" and (path is None or not path.exists()):
         return 0
     store = unmigrated_store(location)
     try:
         with store.connect() as connection:
-            if location.dialect_name == "postgresql":
+            newer = is_newer(recorded_revisions(connection, store.schema))
+            if newer and not force:
+                raise BackupError(
+                    "a newer version upgraded the store, and what it recorded since the backup "
+                    "is lost by a restore; pass --force to replace it"
+                )
+            # The tables this version doesn't know are the newer version's own.
+            if location.dialect_name == "postgresql" and not newer:
                 _refuse_foreign_tables(connection, location.schema)
             return sum(present_counts(connection, store.schema).values())
     finally:
@@ -376,6 +400,19 @@ def _tool(name: str) -> str:
             "the Docker image ships them."
         )
     return found
+
+
+def _refuse_newer_server(connection: Connection, pg_dump: str) -> None:
+    """pg_dump reads servers up to its own major; say which one is needed before it refuses."""
+    server = int(connection.execute(sa.text("SHOW server_version_num")).scalar_one()) // 10000
+    said = subprocess.run([pg_dump, "--version"], capture_output=True, text=True, check=False)  # noqa: S603
+    client = re.search(r"\) (\d+)", said.stdout)
+    if client and int(client[1]) < server:
+        raise BackupError(
+            f"the server is PostgreSQL {server} and pg_dump is {client[1]}, which can't read a "
+            f"newer server. Install the PostgreSQL {server} client tools "
+            f"(Debian/Ubuntu: postgresql-client-{server})"
+        )
 
 
 def _libpq_uri(location: StoreLocation) -> str:
