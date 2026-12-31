@@ -13,6 +13,7 @@ import cv2
 import numpy as np
 import pytest
 
+from immich_memories.analysis.facts.framing_target import picture_faces
 from immich_memories.api.models import AssetFace
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
@@ -256,7 +257,7 @@ class Library:
 
 def _film(tmp_path, monkeypatch, library, *, encoder: bool) -> GenerationParams:
     config = Config()
-    config.effects.enabled = True
+    config.effects.level = "auto"
     config.cache.directory = str(tmp_path / "cache")
     config.triage.encoder = str(tmp_path / "encoder.onnx")
     if encoder:
@@ -481,3 +482,92 @@ def test_a_photo_changed_in_immich_is_searched_again_and_no_other(tmp_path, monk
     assert found["photo-9"] == 3
     # The changed one, and five to learn from.
     assert _photos_read(session) == 6
+
+
+class Statues(Library):
+    """The last photo shows nobody: something on the left that isn't a head."""
+
+    def get_asset_faces(self, asset_id):
+        return [] if asset_id == "photo-9" else super().get_asset_faces(asset_id)
+
+    def get_asset_thumbnail(self, asset_id, _size="preview", *, edited=False):
+        if asset_id != "photo-9":
+            return super().get_asset_thumbnail(asset_id)
+        picture = _painted(seed=9)
+        picture[int(0.3 * HIGH) : int(0.8 * HIGH), int(0.1 * WIDE) : int(0.4 * WIDE)] = (
+            250,
+            200,
+            20,
+        )
+        return cv2.imencode(".png", picture)[1].tobytes()
+
+
+def test_a_photo_without_people_comes_with_what_it_was_taken_of(tmp_path, monkeypatch):
+    params = _film(tmp_path, monkeypatch, Statues(), encoder=True)
+
+    asked = _asked(monkeypatch, params, tmp_path)
+
+    thing = picture_faces(asked["asset"], ()).thing
+    assert thing is not None and thing.outline == pytest.approx((0.1, 0.3, 0.4, 0.8), abs=0.07)
+
+
+@pytest.mark.parametrize("looked", [False, True], ids=["a group's own", "seen by the film"])
+def test_a_picture_of_a_group_is_read_for_its_subject_alone(tmp_path, monkeypatch, looked):
+    params = _film(tmp_path, monkeypatch, Statues(), encoder=True)
+    asset = params.clips[-1].asset
+    if looked:
+        params.heads.on(asset, params)
+
+    found = params.heads.with_thing(asset, params)
+
+    assert picture_faces(found, ()).thing is not None
+
+
+class Told(ColourSession):
+    """Writes down every square it is given."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.told: list[bytes] = []
+
+    def run(self, names, feed):
+        self.told += [square.tobytes() for square in feed["pixels"]]
+        return super().run(names, feed)
+
+
+def test_a_photo_a_group_asked_about_is_not_read_again_for_the_film(tmp_path, monkeypatch):
+    params = _film(tmp_path, monkeypatch, Statues(), encoder=True)
+    session = Told()
+    monkeypatch.setattr(DinoEncoder, "open", lambda *_a, **_k: DinoEncoder(session, "painted"))
+    asset = params.clips[-1].asset
+
+    things = [picture_faces(params.heads.with_thing(asset, params), ()).thing for _ in range(2)]
+    seen = params.heads.on(asset, params)
+
+    assert session.told and len(session.told) == len(set(session.told))
+    assert things == [picture_faces(seen, ()).thing] * 2
+
+
+def test_a_photo_a_group_asked_about_is_not_read_for_the_next_film(tmp_path, monkeypatch):
+    params = _film(tmp_path, monkeypatch, Statues(), encoder=True)
+    asset = params.clips[-1].asset
+    first, again = ColourSession(), ColourSession()
+
+    def of(session: ColourSession, ask: str):
+        monkeypatch.setattr(DinoEncoder, "open", lambda *_a, **_k: DinoEncoder(session, "painted"))
+        params.heads = FilmHeads()
+        return picture_faces(getattr(params.heads, ask)(asset, params), ()).thing
+
+    thing = of(first, "with_thing")
+
+    assert thing is not None and of(again, "with_thing") == thing
+    assert first.squares > 0 and again.squares == 0
+    # Only its subject is known: a film that shows it looks for its heads.
+    assert of(again, "on") == thing and again.squares > 0
+
+
+def test_without_a_model_nobody_can_tell_what_a_photo_is_of(tmp_path, monkeypatch):
+    params = _film(tmp_path, monkeypatch, Statues(), encoder=False)
+    asset = params.clips[-1].asset
+
+    assert params.heads.with_thing(asset, params) is asset

@@ -13,12 +13,10 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-import httpx
 import pytest
 
 from tests.e2e.fake_library import (
     ALL_PICTURES,
-    BIRTH_DATES,
     CARRIERS,
     PARTNER_PICTURES,
     TRIP_DAYS,
@@ -290,36 +288,6 @@ def test_years_back_makes_the_birthdays_film_and_nothing_between(library_home: U
     assert "Title: Kit's birthday · 2025" in birthdays.output
 
 
-@pytest.mark.feature("memory-type.birthday")
-def test_a_birthday_refuses_a_person_with_no_birth_date(
-    library_home: UserHome, immich: LibraryServer
-):
-    """With no birth date in Immich, a birthday film says where to set one and stops."""
-    kit = immich.person_of("person-kit")
-    with httpx.Client(
-        base_url=f"{immich.base_url}/api", headers={"x-api-key": immich.api_key}
-    ) as api:
-        api.put(f"/people/{kit}", json={"birthDate": None}).raise_for_status()
-        try:
-            result = library_home.run(
-                "generate",
-                "--person",
-                "Kit",
-                "--year",
-                "2025",
-                "--birthday",
-                *_PICTURES,
-                "--no-render",
-                scripted_selection=True,
-            )
-        finally:
-            api.put(f"/people/{kit}", json={"birthDate": BIRTH_DATES["Kit"]}).raise_for_status()
-
-    assert result.returncode == 1
-    assert "Kit has no birth date" in result.output, result.explain()
-    assert "runs render" not in result.output
-
-
 # ── trips ────────────────────────────────────────────────────────────────────
 
 _TRIP_PLACE = "Denmark → Sweden → Finland → Norway"
@@ -468,6 +436,27 @@ def household_home(tmp_path_factory: pytest.TempPathFactory, immich: LibraryServ
 
 _FOREST_DAY = ("generate", "--start", "2025-07-06", "--end", "2025-07-06", *_PICTURES)
 _BOTH = (*ALL_PICTURES, *PARTNER_PICTURES)
+
+
+@pytest.mark.feature("memory-type.birthday")
+def test_a_birthday_refuses_a_person_with_no_birth_date(tmp_path: Path, immich: LibraryServer):
+    """With no birth date in Immich, a birthday film says where to set one and stops."""
+    # The partner's own library has somebody who never had one. Clearing it for one of the cast
+    # would show in every test that reads the same server at that moment.
+    home = UserHome(tmp_path / "home")
+    home.write_config(basic_config(immich.base_url, immich.partner_api_key, home))
+    result = home.run(
+        "generate",
+        *("--person", "Partner Only Friend", "--year", "2025"),
+        "--birthday",
+        *_PICTURES,
+        "--no-render",
+        scripted_selection=True,
+    )
+
+    assert result.returncode == 1
+    assert "Partner Only Friend has no birth date" in result.output, result.explain()
+    assert "runs render" not in result.output
 
 
 @pytest.mark.feature("accounts.read-both")

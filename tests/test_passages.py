@@ -9,14 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from immich_memories.analysis.dynamic.cost import Machine
+from immich_memories.analysis.dynamic.cost import Level
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
 from immich_memories.analysis.dynamic.passages import arranged, in_place, themed_passages
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import (
     BEFORE,
     GROUP,
+    PASSAGE,
     DynamicPlan,
+    Need,
     Passage,
     Picture,
     Unit,
@@ -31,11 +33,12 @@ from immich_memories.analysis.structure.group_material import (
 from immich_memories.generate_dynamic import _with_passages
 from immich_memories.processing.assembly_config import AssemblyClip
 from immich_memories.processing.join_policy import ShotFacts, clip_facts
+from immich_memories.route_map.names import ROUTE_TILTED
 
 _START = datetime(2030, 5, 1, 12)
 _DAYS = 24
 # The film shows the sea on these days, and one theme says so.
-_SEA = (6, 10, 14)
+_SEA = (12, 13, 14)
 
 
 def _film(*, cards: dict[int, str] | None = None, seed: int = 7, sea=_SEA) -> SettledCut:
@@ -65,7 +68,8 @@ def _film(*, cards: dict[int, str] | None = None, seed: int = 7, sea=_SEA) -> Se
         for m in range(3)
     )
     theme = Theme(tuple(f"shot-{n}" for n in sea), tuple(extra.asset_id for extra in extras))
-    material = GroupMaterial(photos, extras, themes=(theme,))
+    ties = dict.fromkeys((*theme.shots, *theme.extras), ("the sea",))
+    material = GroupMaterial(photos, extras, themes=(theme,), ties=ties)
     return SettledCut(shots, 12.0, seed=seed, beat_seconds=0.5, material=material)
 
 
@@ -87,8 +91,8 @@ def test_a_theme_becomes_a_passage_with_its_pictures_before_its_last_shot():
     (passage,), (unit,) = themed_passages(cut, "portrait")
     there = arranged(cut, (passage,))
 
-    assert passage.shots == ("shot-6", "shot-10", "shot-14")
-    assert _order(there)[12:15] == ["shot-6", "shot-10", "shot-14"]
+    assert passage.shots == ("shot-12", "shot-13", "shot-14")
+    assert _order(there) == _order(cut)
     assert there.passages == (passage,)
     # The film's own shots keep the screen to themselves where there is time.
     assert not unit.chosen
@@ -97,13 +101,13 @@ def test_a_theme_becomes_a_passage_with_its_pictures_before_its_last_shot():
 
 
 @pytest.mark.parametrize(
-    ("machine", "in_4k", "passages"),
-    [(Machine.CPU, False, 1), (Machine.CPU, True, 0), (Machine.GPU, True, 1)],
+    ("most", "in_4k", "passages"),
+    [(Level.MEDIUM, False, 1), (Level.MEDIUM, True, 0), (Level.HEAVY, True, 1)],
 )
-def test_a_theme_without_a_group_the_machine_draws_stays_by_date(machine, in_4k, passages):
+def test_a_theme_without_a_group_the_machine_draws_stays_by_date(most, in_4k, passages):
     cut = _film()
     step = DynamicStep(
-        7, material=cut.material, machine=lambda: machine, orientation="portrait", in_4k=in_4k
+        7, material=cut.material, ceiling=lambda: most, orientation="portrait", in_4k=in_4k
     )
 
     plan = step.plan(cut)
@@ -124,7 +128,7 @@ def test_nothing_older_shows_after_a_card(card):
     at an earlier shot instead."""
     (passage,), _units = themed_passages(_film(cards={14: card}), "portrait")
 
-    assert passage.shots == ("shot-6", "shot-10")
+    assert passage.shots == ("shot-12", "shot-13")
 
 
 def test_without_an_earlier_shot_there_is_no_passage():
@@ -134,13 +138,26 @@ def test_without_an_earlier_shot_there_is_no_passage():
     )
 
 
-def test_the_card_of_a_shot_that_moves_stays_where_it_was():
-    cut = _film(cards={6: "month_divider_2030-05"})
-    (passage,), _units = themed_passages(cut, "portrait")
+def test_shots_with_others_between_them_stay_where_they_are():
+    """The film keeps the order it was chosen in, whatever its shots have in common, and shows
+    nothing of the days it has left behind."""
+    cut = _film(sea=(6, 10, 14))
+    passages, units = themed_passages(cut, "portrait")
 
-    assert {shot.asset_id: shot.card for shot in arranged(cut, (passage,)).shots if shot.card} == {
-        "shot-7": "month_divider_2030-05"
-    }
+    assert _order(arranged(cut, passages)) == _order(cut)
+    assert not [key for unit in units for key in unit.extra if key.startswith("sea-6-")]
+
+
+def test_a_passage_shows_only_the_stories_its_shots_tell():
+    cut = _film()
+    told = {k: v for k, v in cut.material.ties.items() if not k.startswith("sea-12-")}
+    other = {f"sea-12-{m}": ("another week",) for m in range(3)}
+    material = replace(cut.material, ties=told | other)
+
+    _passages, (unit,) = themed_passages(replace(cut, material=material), "portrait")
+
+    assert unit.extra
+    assert not [key for key in unit.extra if key.startswith("sea-12-")]
 
 
 def test_a_shot_that_moves_still_knows_when_it_was_taken():
@@ -172,13 +189,60 @@ def test_the_same_request_makes_the_same_film(seed):
     )
 
 
-def test_with_themes_off_the_film_runs_by_date():
-    cut = _film()
-    off = DynamicStep(cut.seed, (), cut.material, orientation="portrait", themes=False).plan(cut)
-    on = DynamicStep(cut.seed, (), cut.material, orientation="portrait").plan(cut)
+class _Map:
+    """Plans one map, before this shot of the film."""
 
-    assert not off.passages
-    assert len(on.passages) == 1
+    extra_pictures = None
+
+    def __init__(self, before: int, beats: float = 26.0) -> None:
+        self.beside = (f"shot-{before - 1}", f"shot-{before}")
+        self.beats = beats
+
+    def units(self, _cut):
+        need = Need(0, self.beats, self.beats)
+        yield Unit(PASSAGE, (), ROUTE_TILTED, needs=(need,), beside=self.beside)
+
+
+def _with_a_map(cut: SettledCut, before: int, beats: float = 26.0) -> DynamicPlan:
+    step = DynamicStep(
+        cut.seed, (), first=(_Map(before, beats),), material=cut.material, orientation="portrait"
+    )
+    return step.plan(cut)
+
+
+def _kinds(plan: DynamicPlan) -> list[str]:
+    return sorted(unit.kind for unit in plan.units)
+
+
+@pytest.mark.parametrize(("before", "left"), [(14, (10, 11, 12)), (15, (10, 11, 12, 13))])
+def test_a_map_keeps_its_two_shots_and_the_theme_has_the_others(before, left):
+    plan = _with_a_map(_film(sea=(10, 11, 12, 13, 14)), before)
+
+    assert _kinds(plan) == [GROUP, PASSAGE]
+    (passage,) = plan.passages
+    assert passage.shots == tuple(f"shot-{n}" for n in left)
+
+
+def test_a_theme_elsewhere_stays_whole_beside_a_map():
+    plan = _with_a_map(_film(), 20)
+
+    assert _kinds(plan) == [GROUP, PASSAGE]
+    assert plan.passages[0].shots == ("shot-12", "shot-13", "shot-14")
+
+
+def test_a_theme_gets_the_time_a_map_leaves():
+    """The map goes first: the longer it is, the less there is for the subject, up to none."""
+    cut = _film()
+    cut = replace(cut, shots=tuple(replace(shot, moving=True) for shot in cut.shots))
+    cut = replace(cut, material=replace(cut.material, photos=()))
+
+    alone = DynamicStep(cut.seed, (), cut.material, orientation="portrait").plan(cut)
+    both, only_the_map = _with_a_map(cut, 20, 14.0), _with_a_map(cut, 20, 31.0)
+
+    assert _kinds(alone) == [GROUP]
+    assert _kinds(both) == [GROUP, PASSAGE]
+    assert _kinds(only_the_map) == [PASSAGE]
+    assert not only_the_map.passages
 
 
 def test_shots_that_follow_a_card_together_show_nothing_older_than_the_first_of_them():
@@ -193,9 +257,10 @@ def test_shots_that_follow_a_card_together_show_nothing_older_than_the_first_of_
 
 
 def test_a_theme_without_room_at_its_best_place_stands_whole_at_its_other_one():
-    cut = _film()
-    (sea,) = cut.material.themes
-    other = replace(sea, shots=("shot-17", "shot-20"))
+    cut = _film(sea=(*_SEA, 17, 18))
+    (both,) = cut.material.themes
+    sea = replace(both, shots=("shot-12", "shot-13", "shot-14"))
+    other = replace(both, shots=("shot-17", "shot-18"))
     material = replace(cut.material, themes=(replace(sea, or_else=other),))
     cards = tuple(
         replace(s, card="month_divider_2030-05") if s.asset_id == "shot-14" else s
@@ -203,14 +268,14 @@ def test_a_theme_without_room_at_its_best_place_stands_whole_at_its_other_one():
     )
     (passage,), _units = themed_passages(replace(cut, shots=cards, material=material), "portrait")
 
-    assert passage.shots == ("shot-17", "shot-20")
+    assert passage.shots == ("shot-17", "shot-18")
 
 
 def test_the_stronger_of_two_themes_is_in_more_films_but_not_in_all():
     """Both want the same days of the film, so it has room for one."""
     cut = _film()
     (sea,) = cut.material.themes
-    weak = replace(sea, shots=("shot-7", "shot-11", "shot-14"), strength=0.4)
+    weak = replace(sea, shots=("shot-13", "shot-14"), strength=0.4)
     cut = replace(cut, material=replace(cut.material, themes=(sea, weak)))
 
     first = [themed_passages(replace(cut, seed=seed), "portrait")[0][0].shots for seed in range(60)]
@@ -219,19 +284,20 @@ def test_the_stronger_of_two_themes_is_in_more_films_but_not_in_all():
 
 
 def test_a_film_never_goes_back_to_before_the_map_that_brought_it_here():
-    """The map arrives before shot 9: the sea of the 6th is another place, by its shot or by its
+    """The map arrives before shot 13: the sea of the 12th is another place, by its shot or by its
     other pictures. "June" is no journey."""
-    (sea,) = _film().material.themes
+    days = (12, 13, 14, 15)
+    (sea,) = _film(sea=days).material.themes
     arrived, june = (
-        _film(cards={9: card}) for card in ("location_card_1", "month_divider_2030-05")
+        _film(cards={13: card}, sea=days) for card in ("location_card_1", "month_divider_2030-05")
     )
 
     (passage,), (group,) = themed_passages(arrived, "portrait")
-    (whole,), _units = themed_passages(june, "portrait")
+    (after_june,), _units = themed_passages(june, "portrait")
 
-    assert "shot-6" not in passage.shots
-    assert not [key for key in group.extra if key.startswith("sea-6-")]
-    assert whole.shots == sea.shots
+    assert "shot-12" not in passage.shots
+    assert not [key for key in group.extra if key.startswith("sea-12-")]
+    assert set(after_june.shots) < set(sea.shots)
 
 
 def _kept_for_the_theme(cut: SettledCut, *names: str) -> GroupMaterial:
@@ -256,29 +322,28 @@ def test_no_other_effect_shows_them_or_what_looks_like_one_shown():
     """One maker asks for everything there is, on offer or not."""
     cut = _film()
     material = replace(
-        _kept_for_the_theme(cut, "sea-6-0"),
-        alike={"sea-6-0": tuple(f"sea-6-{m}" for m in (1, 2))},
-        themes=(replace(cut.material.themes[0], extras=("sea-6-0", *_all_of(10), *_all_of(14))),),
+        _kept_for_the_theme(cut, "sea-12-0"),
+        alike={"sea-12-0": tuple(f"sea-12-{m}" for m in (1, 2))},
+        themes=(replace(cut.material.themes[0], extras=("sea-12-0", *_all_of(13), *_all_of(14))),),
     )
     offered: list[set[str]] = []
 
     class _Greedy:
-        switch = None
         extra_pictures = ()
 
         def units(self, there: SettledCut):
             offered.append({extra.asset_id for extra in there.material.extras})
-            yield Unit(GROUP, (Picture("shot-2"), Picture("sea-6-0", "extra")), effect="wall")
+            yield Unit(GROUP, (Picture("shot-2"), Picture("sea-12-0", "extra")), effect="wall")
 
     step = DynamicStep(cut.seed, (_Greedy(),), material, orientation="portrait")
     plan = step.plan(cut)
-    without = replace(step, themes=False).plan(cut)
+    without = replace(step, material=replace(material, themes=())).plan(cut)
 
-    assert "sea-6-0" in {key for unit in plan.units for key in unit.extra}
+    assert "sea-12-0" in {key for unit in plan.units for key in unit.extra}
     assert not without.units
     themed, plain = offered
-    assert not themed & {"sea-6-1", "sea-6-2"}
-    assert {"sea-6-1", "sea-6-2"} <= plain
+    assert not themed & {"sea-12-1", "sea-12-2"}
+    assert {"sea-12-1", "sea-12-2"} <= plain
 
 
 def _all_of(day: int) -> tuple[str, ...]:
@@ -286,10 +351,10 @@ def _all_of(day: int) -> tuple[str, ...]:
 
 
 def test_a_second_theme_shows_nothing_that_looks_like_the_first():
-    cut = _film(sea=(3, 5, 7, 16, 18, 20))
+    cut = _film(sea=(4, 5, 6, 16, 17, 18))
     first, second = (
         Theme(tuple(f"shot-{n}" for n in days), tuple(key for n in days for key in _all_of(n)))
-        for days in ((3, 5, 7), (16, 18, 20))
+        for days in ((4, 5, 6), (16, 17, 18))
     )
     cut = replace(cut, material=replace(cut.material, themes=(first, second)))
     alike = {early: _all_of(16) for early in first.extras}
@@ -308,13 +373,13 @@ def test_a_second_theme_shows_nothing_that_looks_like_the_first():
 
 def test_a_theme_that_can_only_have_one_kind_of_group_chooses_first():
     """Six pictures make a carousel and nothing else; nine make any kind but a wall."""
-    cut = _film(sea=(3, 5, 7, 16, 18, 20))
+    cut = _film(sea=(4, 5, 6, 16, 17, 18))
     many = Theme(
-        ("shot-3", "shot-5", "shot-7"), tuple(key for n in (3, 5, 7) for key in _all_of(n))
+        ("shot-4", "shot-5", "shot-6"), tuple(key for n in (4, 5, 6) for key in _all_of(n))
     )
     few = Theme(
-        ("shot-16", "shot-18", "shot-20"),
-        tuple(key for n in (16, 18, 20) for key in _all_of(n)[:2]),
+        ("shot-16", "shot-17", "shot-18"),
+        tuple(key for n in (16, 17, 18) for key in _all_of(n)[:2]),
     )
     cut = replace(cut, material=replace(cut.material, themes=(many, few)))
 
@@ -350,7 +415,7 @@ def test_choosing_first_gives_a_theme_no_better_chance_of_a_place(many_is_strong
     """Both want the same days, so the film has room for one: the stronger one, more often."""
     cut = _film()
     (sea,) = cut.material.themes
-    few = replace(sea, shots=("shot-7", "shot-11", "shot-14"), extras=sea.extras[-6:])
+    few = replace(sea, shots=("shot-13", "shot-14"), extras=sea.extras[-6:])
     weak = replace(few if many_is_strong else sea, strength=0.4)
     strong = sea if many_is_strong else few
     cut = replace(cut, material=replace(cut.material, themes=(strong, weak)))
@@ -366,22 +431,22 @@ def _by_date(units: tuple[Unit, ...]) -> list[Unit]:
 
 def test_a_theme_leaves_the_run_of_faces_its_pictures_and_its_last_photo():
     """One picture less, and the run would not be in the film at all."""
-    cut = _film(sea=(3, 5, 7, 16, 18, 20))
+    cut = _film(sea=(4, 5, 6, 16, 17, 18))
     material = cut.material
     early, late = (
         Theme(tuple(f"shot-{n}" for n in days), tuple(key for n in days for key in _all_of(n)))
-        for days in ((3, 5, 7), (16, 18, 20))
+        for days in ((4, 5, 6), (16, 17, 18))
     )
-    faces = FacesInTime(material.extras[:3], "shot-20", {})
+    faces = FacesInTime(material.extras[:3], "shot-18", {})
     material = replace(material, themes=(early, late), faces=faces)
     step = DynamicStep(cut.seed, (), material, orientation="portrait")
 
     plan = step.plan(replace(cut, material=material))
     shown = {row.asset_id for unit in plan.units for row in unit.pictures}
 
-    assert {key for one in plan.passages for key in one.shots} >= {"shot-3", "shot-16"}
-    assert not shown & {"shot-20", *(row.asset_id for row in faces.pictures)}
-    assert all("shot-20" not in passage.shots for passage in plan.passages)
+    assert {key for one in plan.passages for key in one.shots} >= {"shot-4", "shot-16"}
+    assert not shown & {"shot-18", *(row.asset_id for row in faces.pictures)}
+    assert all("shot-18" not in passage.shots for passage in plan.passages)
 
 
 def _film_that_fades(hours, places) -> tuple[SettledCut, list[AssemblyClip]]:
@@ -413,7 +478,7 @@ def _film_that_fades(hours, places) -> tuple[SettledCut, list[AssemblyClip]]:
         [("shot-1", "shot-4")],
         [("shot-2", "shot-3", "shot-6")],
         [("shot-0", "shot-7")],
-        [("shot-0", "shot-2"), ("shot-3", "shot-5", "shot-7")],
+        [("shot-0", "shot-2"), ("shot-4", "shot-5", "shot-6")],
         [("shot-5", "shot-7"), ("shot-1", "shot-4")],
     ],
 )

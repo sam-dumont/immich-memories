@@ -318,6 +318,9 @@ msgstr "V tomto filmu chybí záběry: {count} z {planned}. Immich při jejich s
 msgid "warning.shots_lessened"
 msgstr "Záběry zobrazené jako fotka nebo bez části: {count} z {planned}. Immich při jejich stahování přestal odpovídat a nevrátil se včas"
 
+msgid "warning.effect_left_out"
+msgstr "Efekt {effect} byl ve filmu vynechán: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Volitelnou hudbu se nepodařilo přidat: {detail}"
 

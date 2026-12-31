@@ -25,7 +25,6 @@ from immich_memories.analysis.events.recognise import (
     Group,
     Lookup,
     event_title,
-    event_words,
     recognise,
     tidy,
 )
@@ -44,10 +43,10 @@ from immich_memories.analysis.events.search import (
     SearchUnavailable,
     read_page,
 )
-from immich_memories.analysis.events.signs import SignPicture, words_by_picture
+from immich_memories.analysis.events.signs import SignPicture, shows_an_event
 from immich_memories.analysis.events.sport import captions_of, sport_shown
 from immich_memories.analysis.events.start_signs import StartSign, places_on_start_signs
-from immich_memories.analysis.events.words import is_town, plain, town_words
+from immich_memories.analysis.events.words import SMALL_WORDS, is_town, plain, town_words, words_of
 from immich_memories.analysis.places.home_radius import home_of
 from immich_memories.analysis.places.names import shown_city
 from immich_memories.analysis.preparation.document_ocr import document_ocr_port
@@ -55,6 +54,8 @@ from immich_memories.api.immich import ImmichAPIError
 from immich_memories.db import now_db, open_store
 from immich_memories.home_country import home_town
 from immich_memories.i18n_places import country_code
+from immich_memories.tracks.cameras import HouseholdCameras
+from immich_memories.tracks.events import event_kind, event_shot
 
 if TYPE_CHECKING:
     from immich_memories.analysis.preparation.document_ocr import OcrTextOf
@@ -64,8 +65,6 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# A camera the household uses took pictures on this many different days.
-_HOUSEHOLD_CAMERA_DAYS = 20
 _DAYS_IN_AN_OUTING = 4
 # A picture added later was taken during the event, or this close to it.
 _MARGIN = timedelta(minutes=30)
@@ -85,6 +84,8 @@ _ALONG_THE_COURSE_DEGREES = 0.6
 _IN_REACH_DEGREES = 5.0
 # A runner's name may be two villages. Before places leave the house, more than one picture has them.
 _PICTURES_TO_SEND = 2
+# Words of a sign looked up as another name of the town.
+_WORDS_LOOKED_UP = 15
 # Belgium's signs and sites follow its regions; elsewhere the country's own languages do.
 _REGION_LANGUAGES = {"Flanders": ("nl",), "Wallonia": ("fr",), "Brussels Capital": ("fr", "nl")}
 
@@ -161,7 +162,12 @@ def _work_out(
 ) -> None:
     """Works out the events of these pictures. `unasked` gets why a search that is switched on
     could not be made or gave no answer."""
-    signs = _Signs(client, _household_people(store))
+    signs = _Signs(
+        client,
+        _household_people(store),
+        HouseholdCameras.around(assets.values(), client),
+        captions_of(store, assets),
+    )
     lookup = _lookup_for(config, store, unasked)
     point = home_of(config.trips)
     home = _Home(*point, home_town(config) if lookup else None) if point else None
@@ -179,10 +185,10 @@ def _work_out(
             unasked.append("this Immich doesn't give the text on pictures")
         return
     groups = [
-        _group(outing, signs, home if lookup else None, store)
-        for outing in around_their_signs(unsettled, signs.event_words)
+        _group(outing, signs, home if lookup else None)
+        for outing in around_their_signs(unsettled, signs.showing_an_event)
     ]
-    # The outings with the most event words first: they are the ones worth a search.
+    # The outings with the most pictures of an event first: they are the ones worth a search.
     for group in sorted(groups, key=lambda group: -group.evidence):
         # An outing worked out a moment ago may have named a festival's other day.
         if around := festival_around(store, group.span, group.place):
@@ -223,11 +229,18 @@ def _may_ask_again(known: Event, lookup: Lookup | None) -> bool:
 class _Signs:
     """Reads a picture's signs through Immich, and tells whose picture it is."""
 
-    def __init__(self, client: Any, household: set[str]) -> None:
+    def __init__(
+        self,
+        client: Any,
+        household: set[str],
+        cameras: HouseholdCameras,
+        captions: Mapping[str, str],
+    ) -> None:
         self._client = client
         self._household = household
         self._read: OcrTextOf | None = document_ocr_port(client)
-        self._cameras: dict[str, bool] = {}
+        self._cameras = cameras
+        self.captions = captions
         # Where each place read on a sign is.
         self.places: dict[str, tuple[float, float]] = {}
 
@@ -239,11 +252,14 @@ class _Signs:
 
     def of(self, asset: Asset) -> SignPicture:
         text = self._read(asset.id, True) if self._read else None
+        own = self.is_the_households(asset)
         return SignPicture(
             asset.id,
             _clock(asset),
             tuple((text or "").splitlines()),
-            proves=bool(text) and self.is_the_households(asset),
+            proves=bool(text) and own,
+            shows=event_shot(self.captions.get(asset.id, "")) if own else None,
+            captioned=bool(self.captions.get(asset.id)),
         )
 
     def along(self, assets: Sequence[Asset]) -> tuple[SignPicture, ...]:
@@ -251,19 +267,45 @@ class _Signs:
         step = max(1, -(-len(assets) // _PICTURES_READ))
         return tuple(self.of(asset) for asset in assets[::step])
 
-    def event_words(self, assets: Sequence[Asset]) -> dict[str, frozenset[str]]:
-        read = words_by_picture(self.along(assets))
-        return {asset_id: event_words(words) for asset_id, words in read.items()}
+    def showing_an_event(self, assets: Sequence[Asset]) -> set[str]:
+        return {picture.asset_id for picture in self.along(assets) if picture.is_of_an_event}
+
+    def kind_of_event(self, assets: Iterable[Asset]) -> tuple[str, ...]:
+        """The word most captions of these pictures have for an event, if any."""
+        said = Counter(
+            kind for a in assets if (kind := event_kind(self.captions.get(a.id, ""))) is not None
+        )
+        return tuple(word for word, _n in said.most_common(1))
+
+    def other_names(self, pictures: Sequence[SignPicture], towns: Sequence[str]) -> list[str]:
+        """What these signs call the towns in another language, by Immich's own list of places."""
+        if not (towns and shows_an_event(pictures)):
+            return []
+        known, called = town_words(towns), {plain(town) for town in towns}
+        said = Counter(
+            word
+            for picture in pictures
+            if picture.proves and any(str(picture.taken.year) in line for line in picture.lines)
+            for word in {word for line in picture.lines for word in words_of(line)}
+            if len(word) > 3
+            and word.isalpha()
+            and not (word in SMALL_WORDS or is_town(word, known))
+        )
+        likely = sorted(said, key=lambda word: (-said[word], word))[:_WORDS_LOOKED_UP]
+        return [word.capitalize() for word in likely if self._first_place(word) in called]
+
+    def _first_place(self, word: str) -> str | None:
+        try:
+            found = self._client.search_places(word)
+        except (ImmichAPIError, httpx.HTTPError, OSError):
+            return None
+        return plain(found[0].name) if found else None
 
     def is_the_households(self, asset: Asset) -> bool:
         if any(person.id in self._household for person in asset.people):
             return True
         camera = asset.exif_info.model if asset.exif_info else None
-        if not camera:
-            return False
-        if camera not in self._cameras:
-            self._cameras[camera] = self._used_often(camera)
-        return self._cameras[camera]
+        return self._cameras.is_own(camera, asset.local_taken_at.date())
 
     def place(self, word: str, near: tuple[float, float]) -> tuple[str, bool] | None:
         """The place of this name closest to the pictures, by Immich's own list, and whether it is
@@ -284,15 +326,6 @@ class _Signs:
             return None
         self.places[place.name] = (place.latitude, place.longitude)
         return place.name, away <= _ALONG_THE_COURSE_DEGREES
-
-    def _used_often(self, camera: str) -> bool:
-        days: set[date] = set()
-        page: int | None = 1
-        while page and len(days) < _HOUSEHOLD_CAMERA_DAYS:
-            found = self._client.search_metadata(camera_model=camera, page=page, size=1000)
-            days |= {asset.local_taken_at.date() for asset in found.all_assets}
-            page = int(found.next_page) if found.next_page else None
-        return len(days) >= _HOUSEHOLD_CAMERA_DAYS
 
 
 @dataclass(frozen=True)
@@ -329,7 +362,7 @@ class _Home:
         )
 
 
-def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None, store: Store) -> Group:
+def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None) -> Group:
     read, middle = signs.along(assets), _middle(assets)
     people = tuple({person.name for asset in assets for person in asset.people if person.name})
     start = (
@@ -337,11 +370,12 @@ def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None, store: St
         if middle
         else StartSign()
     )
-    outing = _outing(assets, home)
+    towns, outing = _towns(assets), _outing(assets, home)
     if outing is not None:
         outing = replace(
             outing,
-            sport=sport_shown(captions_of(store, (asset.id for asset in assets))),
+            sport=sport_shown(signs.captions.get(asset.id, "") for asset in assets),
+            signs=signs.kind_of_event(assets),
             places=tuple(
                 name
                 for name in start.places
@@ -354,7 +388,7 @@ def _group(assets: Sequence[Asset], signs: _Signs, home: _Home | None, store: St
         asset_ids=tuple(asset.id for asset in assets),
         span=_span(assets),
         signs=read,
-        towns=_towns(assets),
+        towns=(*towns, *signs.other_names(read, towns)),
         people=people,
         places=start.places,
         place=middle,
@@ -391,7 +425,8 @@ def _towns(assets: Iterable[Asset]) -> tuple[str, ...]:
     counted: Counter[str] = Counter()
     for asset in assets:
         exif = asset.exif_info
-        counted.update({name for name in (shown_city(exif), exif.city if exif else None) if name})
+        names = (shown_city(exif), exif.city if exif else None)
+        counted.update(name for name in dict.fromkeys(names) if name)
     return tuple(name for name, _n in counted.most_common(5))
 
 

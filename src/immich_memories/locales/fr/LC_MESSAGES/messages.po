@@ -311,6 +311,9 @@ msgstr "{count} plans sur {planned} manquent dans ce film : Immich a cessé de r
 msgid "warning.shots_lessened"
 msgstr "{count} plans sur {planned} passent en photo fixe ou sans une partie : Immich a cessé de répondre pendant leur téléchargement et n'est pas revenu à temps"
 
+msgid "warning.effect_left_out"
+msgstr "L'effet {effect} du film a été laissé de côté : {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Échec de la musique facultative : {detail}"
 

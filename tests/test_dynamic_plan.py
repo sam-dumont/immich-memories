@@ -6,10 +6,12 @@ import json
 import logging
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
+from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import read_only
 from immich_memories.analysis.dynamic.saved import (
     DYNAMIC_PLAN_FILE,
@@ -34,8 +36,8 @@ class Maker:
 
     extra_pictures = None
 
-    def __init__(self, *units, switch: str | None = None) -> None:
-        self.proposed, self.switch, self.cuts = units, switch, []
+    def __init__(self, *units) -> None:
+        self.proposed, self.cuts = units, []
 
     def units(self, cut):
         self.cuts.append(cut)
@@ -59,10 +61,10 @@ def test_without_makers_the_plan_changes_nothing():
     assert DynamicStep(7).plan(cut_of()) == DynamicPlan((), 7, 0.6)
 
 
-def test_the_plan_holds_the_units_with_their_length_and_their_maker_s_switch():
-    plan = DynamicStep(7, (Maker(WALL, switch="combinations"),)).plan(cut_of())
+def test_the_plan_holds_the_units_with_their_length():
+    plan = DynamicStep(7, (Maker(WALL),)).plan(cut_of())
 
-    assert plan.units == (replace(WALL, beats=10.0, switch="combinations"),)
+    assert plan.units == (replace(WALL, beats=10.0),)
     assert plan.lengths == dict.fromkeys((f"p{n}" for n in range(20) if n not in {5, 6, 7}), 4.352)
 
 
@@ -159,7 +161,6 @@ PLAN = DynamicPlan(
             beats=9.0,
             needs=(Need(2, 8.0, 10.0), Need(1, 4.0, 5.0)),
             leaves=8.0,
-            switch="heavy",
             options={"camera": {"ease": "out"}},
         ),
         Unit("run", (Picture("y", "extra", taken_at="2024-02-01T12:00:00"),), "faces", at="ending"),
@@ -230,3 +231,25 @@ def test_a_failure_anywhere_keeps_no_plan_and_says_so_once(tmp_path, caplog, ste
 
     assert not (tmp_path / DYNAMIC_PLAN_FILE).exists()
     assert len(caplog.records) == 1
+
+
+def test_a_plan_keeps_how_much_longer_its_film_may_get_and_an_older_one_has_no_such_limit():
+    asked, older = DynamicPlan((), 1, 0.6, may_grow=0.0), DynamicPlan((), 1, 0.6)
+
+    assert plan_from(plan_record(asked)) == asked
+    assert "may_grow" not in plan_record(older)
+    assert plan_from(plan_record(older)) == older
+
+
+@pytest.mark.parametrize(
+    ("chosen_by_the_app", "seconds", "may_grow"),
+    [(True, 60.0, 540.0), (True, 600.0, 0.0), (True, 900.0, 0.0), (False, 60.0, 0.0)],
+)
+def test_only_a_length_the_app_chose_may_grow_and_never_past_ten_minutes(
+    chosen_by_the_app, seconds, may_grow
+):
+    film = FilmContext(
+        Path(), "month", (), automatic_length=chosen_by_the_app, target_seconds=seconds
+    )
+
+    assert film.may_grow == may_grow

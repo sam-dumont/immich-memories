@@ -304,6 +304,9 @@ msgstr "이 영상에서 {planned}개 중 {count}개 장면이 빠졌습니다. 
 msgid "warning.shots_lessened"
 msgstr "{planned}개 중 {count}개 장면이 정지 사진으로 나오거나 일부가 빠졌습니다. 다운로드하는 동안 Immich가 응답을 멈췄고 제시간에 돌아오지 않았습니다"
 
+msgid "warning.effect_left_out"
+msgstr "이 영상에서 {effect} 효과가 빠졌습니다: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "선택 음악 실패: {detail}"
 

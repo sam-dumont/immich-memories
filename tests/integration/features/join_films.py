@@ -43,7 +43,7 @@ class Everywhere:
             if any(shot.slot for shot in around):
                 near.add("pair")
             options = {
-                "seed": place, "side": 1, "tilt": 3.0, "faces": [], "picture": 16 / 9, "following": 16 / 9,
+                "seed": place, "side": 1, "lean": 0.3, "faces": [], "picture": 16 / 9, "following": 16 / 9,
                 "beside": sorted(near),
             }
             pictures = (Picture(before.asset_id), Picture(after.asset_id))
@@ -62,15 +62,12 @@ step._MAKERS = ()
 
 # WHY: no picture of the library is a close-up. This face covers over half of every photo.
 _CLOSE_UPS = """
-from dataclasses import replace
-
 from immich_memories.analysis.dynamic.looks import look_of
 from immich_memories.analysis.runtime import backend
 
 
 def _close_up(preview, _faces, caption):
-    seen = look_of(preview, ((0.05, 0.02, 0.95, 0.98),), caption)
-    return seen and replace(seen, sharpness=200.0)
+    return look_of(preview, ((0.05, 0.02, 0.95, 0.98),), caption)
 
 
 backend.look_of = _close_up
@@ -120,6 +117,8 @@ def _seen(film: FilmSlice, units: Iterable[Unit]) -> list[Seen]:
         colours = COLOURS.get(before), COLOURS.get(after)
         if None in colours or np.abs(np.subtract(*colours)).max() <= 90:
             continue
+        # A place card may show two photos of these same colours long before.
+        at = max(at, film.begins(before))
         frames = film.around_cut(before, after, later_than=at)
         at = film.changes_at(before, after, later_than=at)
         seen.append(Seen(unit.effect or "", at, _looks_drawn(frames, before, after, unit.effect)))

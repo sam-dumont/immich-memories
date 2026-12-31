@@ -1,0 +1,27 @@
+"""The map of a month's outing in a finished PQ film."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tests.e2e.fake_immich import FakeImmichServer
+from tests.features.cli_harness import OutboundTrap
+from tests.integration.features.hdr_films import PQ
+from tests.integration.features.route_maps_in_hdr import (
+    assert_the_maps_of_a_month_are_as_bright_as_in_a_standard_one,
+)
+
+pytestmark = [
+    pytest.mark.fake_immich_only("films a fake Immich of its own, with a recording"),
+    pytest.mark.feature("hdr.route-map"),
+]
+
+
+def test_the_map_of_a_months_outing_is_as_bright_as_in_a_standard_film(
+    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    assert_the_maps_of_a_month_are_as_bright_as_in_a_standard_one(
+        tmp_path, fake_immich, outbound_trap, PQ
+    )

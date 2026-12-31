@@ -82,7 +82,6 @@
   let photos = $state(true);
   let live = $state(true);
   let sharing = $state<'just-us' | 'family' | 'shareable' | ''>('');
-  let themes = $state<'on' | 'off' | ''>('');
   let photoSeconds = $state<number | null>(null);
   let forwarded = $state(false);
   // One film of a period not over yet: offered only for the very request that was refused.
@@ -181,7 +180,6 @@
       include_photos: photos,
       include_live_photos: live,
       sharing: sharing || null,
-      themes: themes ? themes === 'on' : null,
       photo_duration: photoSeconds || null,
       accept_any_provenance: forwarded,
     } as CutBrief;
@@ -282,14 +280,14 @@
   const formNow = () => ({
     kind, year, month, season, hemisphere, day, yearsBack, start, end, span, period, birthdayYear, birthdayOverride,
     chosen, match, expression, groupLabel, accountsChosen, holidayPick, holidayOther, minutes, photos, live, sharing,
-    photoSeconds, forwarded, themes,
+    photoSeconds, forwarded,
   });
   type Form = ReturnType<typeof formNow>;
   function fillForm(form: Form) {
     ({
       kind, year, month, season, hemisphere, day, yearsBack, start, end, span, period, birthdayYear, birthdayOverride,
       chosen, match, expression, groupLabel, accountsChosen, holidayPick, holidayOther, minutes, photos, live, sharing,
-      photoSeconds, forwarded, themes = '',
+      photoSeconds, forwarded,
     } = form);
   }
   function rememberRequest(id: string) {
@@ -600,12 +598,6 @@
               <option value="family">{t('Family')}</option><option value="shareable">{t('Shareable')}</option>
             </select>
             {#if sharing}<span class="text-xs font-normal text-gray-600 dark:text-gray-400">{t(SHARING_LINES[sharing])}</span>{/if}
-          </label>
-          <label class={label}>{t('Themed moments')}
-            <select class={field} bind:value={themes}>
-              <option value="">{t('As configured')}</option><option value="on">{t('Stop at a subject now and then')}</option>
-              <option value="off">{t('Strictly by date')}</option>
-            </select>
           </label>
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={photos} />{t('Include photos')}</label>
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={live} />{t('Include Live Photos')}</label>

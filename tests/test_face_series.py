@@ -98,6 +98,16 @@ def test_eyes_that_are_never_very_dark_are_measured_on_the_same_person():
     assert clear_faces([*faces, glasses, closed]) == faces
 
 
+@pytest.mark.parametrize("light", [0.12, 0.2, 0.35, 0.55, 0.75])
+def test_a_face_is_in_the_dark_only_beside_the_persons_others(light: float):
+    """Fair light on the darkest skin reads below a poorly lit pale face."""
+    faces = [_face(day, light=light) for day in range(8)]
+    in_the_dark = _face(9, "in the dark", light=light / 2)
+
+    assert clear_faces([*faces, in_the_dark]) == faces
+    assert face_series([_face(day, light=light) for day in range(0, 365, 6)], _SINCE, _UNTIL, _LAST)
+
+
 def test_a_starred_photo_wins_over_one_that_is_as_clear():
     faces = [_face(day) for day in range(0, 365, 6)]
     starred = _face(120.4, "starred", starred=True)

@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, NamedTuple, Protocol
 import numpy as np
 
 from immich_memories.analysis.facts.framing_target import Surroundings
-from immich_memories.photos.main_outline import Outline, main_outline
+from immich_memories.photos.main_outline import Outline, main_outline, main_thing, whole_heads
 from immich_memories.photos.surroundings import surroundings
 from immich_memories.triage.encoder import PATCH_GRID, TOKEN_DIM
 from immich_memories.triage.preprocess import CROP_SIZE, IMAGENET_MEAN, IMAGENET_STD
@@ -60,11 +60,15 @@ class Seen(NamedTuple):
     heads: tuple[Head, ...] | None = ()
     outline: Outline | None = None
     surroundings: Surroundings = Surroundings()
+    # Its faces and heads with the hair or hat above them, and with none of them the thing it was
+    # taken of.
+    whole_heads: tuple[Box, ...] = ()
+    thing: Box | None = None
 
 
 # Part of what saved heads were found with: change it whenever the finder would see something else on
 # the same photo, and every saved one is looked for again.
-FINDER = "5"
+FINDER = "6"
 
 _PATCH = CROP_SIZE // PATCH_GRID
 # Photos to learn from. Three already find nine heads in ten, five as many as twenty do.
@@ -283,10 +287,13 @@ def _seen(
     boxes |= {h.box: h.area for h in heads if not any(_overlap(h.box, face) for face in faces)}
     around = surroundings(readings[0].features)
     if not boxes:
-        return Seen(heads, surroundings=around)
+        return Seen(heads, surroundings=around, thing=main_thing(readings[0].features))
     main = max(boxes, key=boxes.__getitem__)
     others = [box for box in boxes if box != main]
-    return Seen(heads, main_outline(readings[0].features, main, others), around)
+    features = readings[0].features
+    return Seen(
+        heads, main_outline(features, main, others), around, whole_heads(features, [*boxes])
+    )
 
 
 def _seen_best(readings: Iterable[tuple[Head, float]]) -> tuple[Head, ...]:
@@ -340,6 +347,8 @@ class HeadFinder:
         self._finder = f"{FINDER}:{encoder.key}"
         self._looks: tuple[HeadLook, ...] | None = None
         self._found: dict[str, Seen | None] = {}
+        # Photos read from afar only, for their subject, until the film looks for heads on them.
+        self._from_afar: dict[str, tuple[str, PatchReading]] = {}
         self._lock = threading.Lock()
 
     def look(
@@ -369,6 +378,31 @@ class HeadFinder:
             )
         )
 
+    def thing(self, asset_id: str, picture: Callable[[], np.ndarray | None]) -> Box | None:
+        """What a photo without faces was taken of. Nothing has to be learned for that, so a photo
+        no film searched yet is read from afar, once: neither its heads nor its next film need that
+        again."""
+        pixels = picture()
+        if pixels is None:
+            return None
+        digest = _digest(pixels)
+        with self._lock:
+            read, seen = self._earlier([asset_id]).get(asset_id, ("", Seen()))
+            if read == digest:
+                return seen.thing
+            reading = self._afar(asset_id, digest, pixels)
+            self._from_afar[asset_id] = (digest, reading)
+            features = reading.features
+            of = Seen(None, surroundings=surroundings(features), thing=main_thing(features))
+            return self._keep(asset_id, digest, of).thing
+
+    def _afar(self, asset_id: str, digest: str, pixels: np.ndarray) -> PatchReading:
+        """The photo read from afar, as it was before if it is the same picture still."""
+        read, reading = self._from_afar.pop(asset_id, ("", None))
+        if reading is None or read != digest:
+            return PatchReading(self._encoder, pixels)
+        return reading
+
     def _look_at(
         self,
         asset_id: str,
@@ -380,31 +414,43 @@ class HeadFinder:
         pixels = picture()
         if pixels is None:
             return None
+        digest = _digest(pixels)
         if not frame:
-            read, seen = self._earlier([asset_id]).get(asset_id, ("", Seen()))
-            if read == _digest(pixels):
+            read, seen = self._searched([asset_id]).get(asset_id, ("", Seen()))
+            if read == digest:
                 return seen
         if self._looks is None:
             self._looks = self._learn()
         if not frame and asset_id in self._found:  # one of those it just learned from
             return self._found[asset_id]
+        afar = (
+            PatchReading(self._encoder, pixels) if frame else self._afar(asset_id, digest, pixels)
+        )
         if not self._looks:
             # Not kept: the next film with this photo may well know what a head is.
-            around = surroundings(PatchReading(self._encoder, pixels).features)
-            return Seen(None, surroundings=around)
-        seen = _seen(self._looks, self._readings(pixels), faces)
-        return seen if frame else self._keep(asset_id, _digest(pixels), seen)
+            features = afar.features
+            around = surroundings(features)
+            if faces:
+                return Seen(None, None, around, whole_heads(features, faces))
+            return Seen(None, surroundings=around, thing=main_thing(features))
+        seen = _seen(self._looks, [afar, *self._closer(pixels)], faces)
+        return seen if frame else self._keep(asset_id, digest, seen)
 
     def _earlier(self, asset_ids: Sequence[str]) -> Mapping[str, tuple[str, Seen]]:
         return {} if self._saved is None else self._saved.found(self._finder, asset_ids)
+
+    def _searched(self, asset_ids: Sequence[str]) -> Mapping[str, tuple[str, Seen]]:
+        """Those whose heads were looked for; of the others only the subject is known."""
+        earlier = self._earlier(asset_ids)
+        return {key: row for key, row in earlier.items() if row[1].heads is not None}
 
     def _keep(self, asset_id: str, picture: str, seen: Seen) -> Seen:
         if self._saved is not None:
             self._saved.keep(self._finder, asset_id, picture, seen)
         return seen
 
-    def _readings(self, pixels: np.ndarray) -> list[PatchReading]:
-        return [PatchReading(self._encoder, pixels, closer) for closer in _DISTANCES]
+    def _closer(self, pixels: np.ndarray) -> list[PatchReading]:
+        return [PatchReading(self._encoder, pixels, closer) for closer in _DISTANCES[1:]]
 
     def _learn(self) -> tuple[HeadLook, ...]:
         """How a head looks from each distance; nothing when too few photos can teach it.
@@ -412,7 +458,7 @@ class HeadFinder:
         The photos it learns from are marked at once: the film asks for them too.
         """
         examples = list(self._examples())
-        searched = self._earlier([example.asset_id for example in examples])
+        searched = self._searched([example.asset_id for example in examples])
         # Those no film searched yet have to be read anyway; the others only make up the number.
         examples.sort(key=lambda example: example.asset_id in searched)
         read: list[tuple[Example, str, list[PatchReading]]] = []
@@ -424,7 +470,9 @@ class HeadFinder:
             if pixels is None:
                 continue
             try:
-                read.append((example, _digest(pixels), self._readings(pixels)))
+                digest = _digest(pixels)
+                afar = self._afar(example.asset_id, digest, pixels)
+                read.append((example, digest, [afar, *self._closer(pixels)]))
             except Exception:  # WHY: one photo less to learn from, never the whole search
                 unread += 1
                 logger.debug("An example could not be encoded", exc_info=True)

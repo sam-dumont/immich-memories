@@ -11,7 +11,6 @@ import hashlib
 import json
 import logging
 import subprocess
-from collections import Counter
 from collections.abc import Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
@@ -33,6 +32,7 @@ from immich_memories.progress_text import Stage, as_stage, coded
 from immich_memories.security import configured_secret_values, sanitize_error_message
 
 if TYPE_CHECKING:
+    from immich_memories.audio.film_mood import FilmFacts
     from immich_memories.audio.mood_analyzer import VideoMood
     from immich_memories.audio.music_brief import BriefChoices
     from immich_memories.audio.music_generator_models import (
@@ -202,9 +202,9 @@ def resolve_music(
     room past it; the song is shaped to the film's, at the joins of its ``layout``.
     ``work_dir`` holds disposable looped and mastered library files until mixing ends.
     """
+    from immich_memories.audio.film_mood import style_gate_for
     from immich_memories.audio.film_shape import read_film_shape
     from immich_memories.audio.music_brief import film_brief, record_brief
-    from immich_memories.audio.text_mood import music_hemisphere
 
     if no_music:
         return MusicSelection(None)
@@ -212,9 +212,11 @@ def resolve_music(
         # Missing explicit tracks are never silently replaced with bundled music.
         return _chosen_song(music_path, video_duration, work_dir or run_output_dir)
 
-    assembly_clips, music_mood, mood_detail = music_evidence(
+    assembly_clips, music_mood, mood_detail, facts = music_evidence(
         config, assembly_clips, editorial_attempt_dir, memory_type
     )
+    refused = config.audio.refused_genres
+    gate = style_gate_for(facts, music_mood, refused)
 
     warning: str | None = None
     bundled_because = ace_step_bundled_reason(config) if source is MusicSource.AUTO else None
@@ -226,12 +228,11 @@ def resolve_music(
             report_fn("music", 0.85, coded(Stage.MUSIC_GENERATING))
         try:
             brief = film_brief(
-                assembly_clips,
+                facts,
                 editorial_attempt_dir,
-                memory_type=memory_type,
                 mood=music_mood,
                 detail=mood_detail,
-                hemisphere=music_hemisphere(config),
+                refused=refused,
             )
             cards = config.title_screens
             generated = auto_generate_music(
@@ -245,6 +246,7 @@ def resolve_music(
                 mood_detail=mood_detail,
                 video_duration=video_duration,
                 planned_seconds=planned_seconds,
+                style_gate=gate,
                 brief=brief,
                 film_shape=read_film_shape(
                     assembly_clips,
@@ -281,6 +283,7 @@ def resolve_music(
         video_duration,
         work_dir if work_dir is not None else run_output_dir,
         warning,
+        gate=gate,
         fps=fps,
         from_your_folder=library is not None and library == config.audio.local_music_path,
     )
@@ -325,6 +328,7 @@ def _resolve_bundled_music(
     run_output_dir: Path,
     warning: str | None,
     *,
+    gate: StyleGate,
     fps: float = 30,
     from_your_folder: bool = False,
 ) -> MusicSelection:
@@ -344,7 +348,7 @@ def _resolve_bundled_music(
         music_mood,
         library=bundled_library,
         cadence_seconds=cadence,
-        gate=_style_gate(assembly_clips),
+        gate=gate,
         # Your own folder holds what you put in it; only the bundle comes in two lengths.
         film_seconds=None
         if from_your_folder or video_duration is None
@@ -431,20 +435,18 @@ def music_evidence(
     clips: list[AssemblyClip],
     attempt: Path | None,
     memory_type: str | None,
-) -> tuple[list[AssemblyClip], str, VideoMood | None]:
+) -> tuple[list[AssemblyClip], str, VideoMood | None, FilmFacts]:
     """Apply the film's mood to music copies; preserve facts used by titles and replay.
 
-    Returns the clips, the mood the bundled branch reads, and the reader's full judgment
-    the AI branch carries into the caption (energy, tempo, genres) when a model answered.
+    Returns the clips, the mood the bundled branch reads, the reader's full judgment the AI
+    branch carries into the caption (energy, tempo, genres) when a model answered, and the
+    film's own facts.
     Without one the mood comes from the film's own facts (#2471), and its energy is the
     mood's own.
     """
-    from immich_memories.audio.film_mood import facts_for_render, read_plan
-    from immich_memories.audio.text_mood import mood_for_cut, music_hemisphere
+    from immich_memories.audio.text_mood import film_facts, mood_for_cut
 
-    facts = facts_for_render(
-        clips, read_plan(attempt), memory_type=memory_type, hemisphere=music_hemisphere(config)
-    )
+    facts = film_facts(config, clips, attempt, memory_type=memory_type)
     asset_ids = tuple(clip.asset_id for clip in clips)
 
     def read_mood():
@@ -453,7 +455,7 @@ def music_evidence(
     choice = read_mood()
     mood = choice.mood.primary_mood
     detail = choice.mood if choice.source == "cut_text" else None
-    return [replace(clip, llm_emotion=mood) for clip in clips], mood, detail
+    return [replace(clip, llm_emotion=mood) for clip in clips], mood, detail, facts
 
 
 def _master(track: Path, run_output_dir: Path) -> Path:
@@ -506,14 +508,6 @@ def photo_cadence_seconds(
     return cadence if cadence > 0 else None
 
 
-def _style_gate(clips: list[AssemblyClip]) -> StyleGate:
-    """What the film earned of the very energetic styles, from its clips and its music mood."""
-    from immich_memories.audio.film_mood import style_gate_for_clips
-
-    moods = Counter(c.llm_emotion for c in clips if not c.is_title_screen and c.llm_emotion)
-    return style_gate_for_clips(clips, moods.most_common(1)[0][0] if moods else None)
-
-
 def auto_generate_music(
     config: Config,
     assembly_clips: list[AssemblyClip],
@@ -528,6 +522,7 @@ def auto_generate_music(
     planned_seconds: float | None = None,
     run: Callable[[Coroutine[Any, Any, Any]], Any] = asyncio.run,
     separate_stems: bool = True,
+    style_gate: StyleGate | None = None,
     brief: BriefChoices | None = None,
     film_shape: FilmShape | None = None,
 ) -> GeneratedMusic | None:
@@ -574,7 +569,7 @@ def auto_generate_music(
         ),
         memory_type=memory_type,
         mood_detail=mood_detail,
-        style_gate=_style_gate(assembly_clips),
+        style_gate=style_gate or StyleGate(),
         brief=brief,
         film_shape=film_shape,
     )

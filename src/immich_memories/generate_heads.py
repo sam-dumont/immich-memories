@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeVar
 
 import numpy as np
 
@@ -23,7 +23,6 @@ from immich_memories.processing.shot_faces import face_shares, read_face_boxes
 if TYPE_CHECKING:
     from immich_memories.generate import GenerationParams
     from immich_memories.photos.found_heads import Example, Head, HeadFinder, Seen
-    from immich_memories.photos.main_outline import Outline
     from immich_memories.store.photo_heads import PhotoHeads
 
 __all__ = ["FilmHeads"]
@@ -33,18 +32,23 @@ logger = logging.getLogger(__name__)
 # Found heads are written like Immich's boxes, in the pixels of a rendition this large.
 _SCALE = 10_000
 
+_Box = tuple[float, float, float, float]
+_Said = TypeVar("_Said")
+
 
 class _SeenFace(AssetFace):
-    """A head Immich has no face for, or a face of its own with that person's outline."""
+    """A head Immich has no face for, or a face of its own with how far that person reaches."""
 
     likely_area: float | None = None
-    outline: tuple[float, float, float, float] | None = None
+    outline: _Box | None = None
+    crown: float | None = None
 
 
 class _SeenAsset(Asset):
-    """A photo with where it has something to see besides its people."""
+    """A photo with where it has something to see besides its people, and what it is of without any."""
 
     surroundings: Surroundings = Surroundings()
+    main_thing: _Box | None = None
 
 
 class FilmHeads:
@@ -84,8 +88,25 @@ class FilmHeads:
             return asset
         known = {name: getattr(asset, name) for name in type(asset).model_fields}
         known["faces"] = [*asset.faces, *_as_faces(found.heads or ())]
-        seen = _SeenAsset.model_construct(**known, surroundings=found.surroundings)
-        return _outlined(seen, found.outline)
+        seen = _SeenAsset.model_construct(
+            **known, surroundings=found.surroundings, main_thing=found.thing
+        )
+        return _measured(seen, found)
+
+    def with_thing(self, asset: Asset, params: GenerationParams) -> Asset:
+        """``asset`` with what it was taken of, where it has no faces and somebody can tell."""
+        if face_shares(asset):
+            return asset
+        if (told := self._told.get(asset.id)) is not None:
+            thing = told.thing
+        else:
+            thing = self._asked(
+                params, lambda f: f.thing(asset.id, lambda: _preview(asset, params))
+            )
+        if thing is None:
+            return asset
+        known = {name: getattr(asset, name) for name in type(asset).model_fields}
+        return _SeenAsset.model_construct(**known, main_thing=thing)
 
     def seen_on(self, asset: Asset, params: GenerationParams) -> Seen | None:
         """What a photo shows besides the faces Immich has, to tell somebody else."""
@@ -96,16 +117,23 @@ class FilmHeads:
     def _found(self, asset: Asset, params: GenerationParams, frame: Path | None) -> Seen | None:
         if frame is None and asset.id in self._told:
             return self._told[asset.id]
-        try:
-            finder = self._open(params)
-            if finder is None:
-                return None
-            return finder.look(
+        return self._asked(
+            params,
+            lambda finder: finder.look(
                 asset.id,
                 lambda: _preview(asset, params) if frame is None else _pixels(frame.read_bytes()),
                 face_shares(asset),
                 frame="" if frame is None else str(frame),
-            )
+            ),
+        )
+
+    def _asked(
+        self, params: GenerationParams, question: Callable[[HeadFinder], _Said | None]
+    ) -> _Said | None:
+        """What the finder says, None without one or where it fails."""
+        try:
+            finder = self._open(params)
+            return None if finder is None else question(finder)
         except Exception as exc:  # noqa: BLE001 - a photo is cropped by its known faces, never lost
             # Once: what fails on one photo mostly fails on every other.
             level = logging.DEBUG if self._warned else logging.WARNING
@@ -197,28 +225,36 @@ def _without_faces(asset: Asset) -> list:
     return [person.model_copy(update={"faces": []}) for person in asset.people]
 
 
-def _outlined(asset: Asset, outline: Outline | None) -> Asset:
-    """``asset`` with the outline on every face of its main person."""
-    if outline is None:
-        return asset
-    left, top, right, bottom = outline.head
+def _measured(asset: Asset, seen: Seen) -> Asset:
+    """``asset`` with how far each of its people reaches, as far as the photo told."""
 
-    def with_it(face: AssetFace) -> AssetFace:
+    def reaches(face: AssetFace) -> AssetFace:
         if face.image_width <= 0 or face.image_height <= 0:
             return face
-        across = (face.bounding_box_x1 + face.bounding_box_x2) / 2 / face.image_width
-        down = (face.bounding_box_y1 + face.bounding_box_y2) / 2 / face.image_height
-        if not (left <= across <= right and top <= down <= bottom):
-            return face
-        return _SeenFace(**(face.model_dump() | {"outline": outline.around}))
+        middle = (
+            (face.bounding_box_x1 + face.bounding_box_x2) / 2 / face.image_width,
+            (face.bounding_box_y1 + face.bounding_box_y2) / 2 / face.image_height,
+        )
+        head = next((box for box in seen.whole_heads if _on(middle, box)), None)
+        found = {
+            "crown": None if head is None else head[1],
+            "outline": seen.outline.around
+            if seen.outline is not None and _on(middle, seen.outline.head)
+            else None,
+        }
+        return _SeenFace(**(face.model_dump() | found))
 
     people = [
-        person.model_copy(update={"faces": [with_it(face) for face in person.faces]})
+        person.model_copy(update={"faces": [reaches(face) for face in person.faces]})
         for person in asset.people
     ]
     return asset.model_copy(
-        update={"faces": [with_it(face) for face in asset.faces], "people": people}
+        update={"faces": [reaches(face) for face in asset.faces], "people": people}
     )
+
+
+def _on(place: tuple[float, float], box: _Box) -> bool:
+    return box[0] <= place[0] <= box[2] and box[1] <= place[1] <= box[3]
 
 
 def _as_faces(heads: Sequence[Head]) -> list[AssetFace]:

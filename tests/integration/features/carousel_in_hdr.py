@@ -6,7 +6,7 @@ from itertools import groupby
 
 import numpy as np
 
-from immich_memories.analysis.dynamic.many_pictures import SPARE
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.processing.group_grids import CAROUSEL
 from tests.integration.features.group_films import Film, _groups
 from tests.integration.features.hdr_effects import (

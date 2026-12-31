@@ -316,6 +316,9 @@ msgstr "W tym filmie brakuje ujęć: {count} z {planned}. Immich przestał odpow
 msgid "warning.shots_lessened"
 msgstr "Ujęcia pokazane jako zdjęcie lub bez części: {count} z {planned}. Immich przestał odpowiadać podczas ich pobierania i nie wrócił na czas"
 
+msgid "warning.effect_left_out"
+msgstr "Efekt {effect} został pominięty w filmie: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Opcjonalna muzyka nie powiodła się: {detail}"
 

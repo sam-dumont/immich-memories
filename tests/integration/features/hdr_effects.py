@@ -12,7 +12,7 @@ from contextlib import ExitStack, contextmanager
 import numpy as np
 import pytest
 
-from immich_memories.analysis.dynamic.many_pictures import SPARE
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.processing.group_grids import KINDS as KINDS_OF_GROUP
 from immich_memories.processing.group_grids import MOSAIC
@@ -58,10 +58,10 @@ step._MAKERS = ()
 
 # Every place of a wall as one that shows somebody's head from near, whoever is on the photo.
 _NEAR = """
-from immich_memories import generate_groups as _generate_groups
+from immich_memories.processing import group_layouts as _group_layouts
 from immich_memories.processing.group_wall import HEADS as _HEADS
 
-_whole_wall = _generate_groups._LAYOUTS["wall"]
+_whole_wall = _group_layouts._LAYOUTS["wall"]
 
 
 def _near_wall(canvas, pictures, moments, look, *args, **cells):
@@ -69,7 +69,7 @@ def _near_wall(canvas, pictures, moments, look, *args, **cells):
     return _whole_wall(canvas, pictures, moments, look | {_HEADS: heads}, *args, **cells)
 
 
-_generate_groups._LAYOUTS["wall"] = _near_wall
+_group_layouts._LAYOUTS["wall"] = _near_wall
 """
 
 # The film without any effect shows its photos as films without effects do. The look that comes with
@@ -172,7 +172,10 @@ def assert_the_ground_is_as_light_as_in_a_standard_film(film: Film, transfer: st
     made = film(MOSAIC, transfer)
 
     for unit in _groups(made):
-        ground, shadow = ground_and_shadow(made.film, _settled(made, unit), transfer)
+        starts, ends = _span(made, unit)
+        last = max(row.enters or 0.0 for row in unit.pictures)
+        still_open = starts + (last - 1.0) * (ends - starts) / unit.beats
+        ground, shadow = ground_and_shadow(made.film, still_open, _settled(made, unit), transfer)
         meant = soft_ground(colours[KINDS[transfer][unit.pictures[0].asset_id]], transfer)
         print("ground and shadow", transfer, unit.pictures[0].asset_id, ground, meant, shadow)
         assert abs(ground - meant) <= AS_LIGHT, (ground, meant)

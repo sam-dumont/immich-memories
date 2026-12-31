@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 from itertools import pairwise
 
+import cv2
 import numpy as np
 import pytest
 
@@ -27,10 +28,11 @@ from immich_memories.processing.drawn_joins import (
 from immich_memories.processing.film_light import as_film, as_video
 from immich_memories.processing.join_canvas import Canvas, in_planes
 from immich_memories.processing.join_carry_on import packed_outline
-from immich_memories.processing.join_drawings import CARD_WIDTH
 from immich_memories.processing.join_geometry import (
+    CARD_WIDTH,
     card_spot,
     dive_centre,
+    leaning_card,
     on_the_frame,
     opening_spot,
 )
@@ -42,7 +44,7 @@ _WALKER = {
     "boxes": [[at, 0.4, 0.4, 0.6, 0.8] for at in (-30, 60)],
     "outlines": [[at, packed_outline(np.ones((32, 32)))] for at in (-30, 60)],
 }
-OPTIONS = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": 16 / 9, "following": 16 / 9}
+OPTIONS = {"seed": 7, "side": 1, "lean": 0.3, "faces": [], "picture": 16 / 9, "following": 16 / 9}
 # What the joins that need two particular shots know: a shape in the middle, a horizon in it, and a
 # pole that passes from right to left. Both pictures fill the frame.
 OPTIONS |= {
@@ -198,6 +200,22 @@ def test_a_spot_is_the_seeds_and_covers_no_face(frame):
         down = min(y + half[1], bottom * frame[1]) - max(y - half[1], top * frame[1])
         assert max(0, across) * max(0, down) < 0.02 * frame[0] * frame[1]
     assert len({card_spot(faces, 16 / 9, frame, seed) for seed in range(12)}) > 6
+
+
+@pytest.mark.parametrize("frame", [(1920.0, 1080.0), (1080.0, 1920.0), (1080.0, 1080.0)])
+def test_the_small_picture_leans_as_far_as_it_stays_on_the_frame_and_off_the_faces(frame):
+    size = CARD_WIDTH * frame[0], CARD_WIDTH * frame[1]
+    found = set()
+    for seed in range(12):
+        at = card_spot([FACE], 16 / 9, frame, seed)
+        for lean in (-1.0, 0.0, 1.0):
+            tilt, centre = leaning_card([FACE], 16 / 9, frame, at, lean)
+            corners = cv2.boxPoints((centre, size, tilt))
+            assert corners.min() > -0.01 and (corners.max(axis=0) < np.array(frame) + 0.01).all()
+            assert tilt * lean >= 0
+            found.add(tilt)
+    assert min(found) < -10 and max(found) > 10
+    assert min(map(abs, found)) <= 2
 
 
 def test_a_shape_opens_on_the_side_it_is_given():

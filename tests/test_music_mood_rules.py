@@ -50,12 +50,27 @@ def _no_model_config(tmp_path: Path) -> Config:
     return config
 
 
-async def _mood(config: Config, attempt: Path):
+def _looks(config: Config, attempt: Path, lively: float) -> tuple[str, ...]:
+    """The cut's shots, all read as this lively (0.25 is what calm photographs read as)."""
+    from immich_memories.cache.embedding_cache import HeadFactStore
+    from immich_memories.db import open_store
+    from immich_memories.triage.heads import HeadFact
+    from immich_memories.triage.liveliness import PICTURE_HEAD, PICTURE_VERSION
+
+    plan = json.loads((attempt / "plan.private.json").read_text())
+    shots = tuple(row["asset_id"] for row in plan["carriers"])
+    fact = HeadFact(PICTURE_HEAD, "lively", lively, PICTURE_VERSION)
+    bank = HeadFactStore(open_store(config))
+    bank.remember_facts({shot: [fact] for shot in shots}, encoder_key="test")
+    return shots
+
+
+async def _mood(config: Config, attempt: Path, shots: tuple[str, ...] = ()):
     from immich_memories.audio.text_mood import mood_for_cut
 
     # WHY: without a configured model, the HTTP boundary must stay unused.
     with patch("httpx.AsyncClient.post", side_effect=AssertionError("Unexpected LLM call")):
-        return await mood_for_cut(config, attempt, ())
+        return await mood_for_cut(config, attempt, shots)
 
 
 _MIXED = ["still", "video", "still", "live-motion", "still", "still", "video", "still"]
@@ -102,44 +117,55 @@ async def test_a_lively_film_gets_a_lively_mood_without_a_model(
     assert choice.source == "rules_no_model"
 
 
-@pytest.mark.asyncio
-async def test_a_birthday_of_only_stills_still_is_not_calm(tmp_path):
-    attempt = _plan(
-        tmp_path / "a",
-        memory_type="special_day",
-        kinds=["still"] * 12,
-        stories=[{"episode": "s0", "weight": "major", "occasion": "birthday"}],
-    )
+_CALM, _BETWEEN, _LIVELY = 0.25, 0.52, 0.8
 
-    choice = await _mood(_no_model_config(tmp_path), attempt)
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("memory_type", "stories"),
+    [
+        ("special_day", [{"episode": "s0", "weight": "major", "occasion": "birthday"}]),
+        ("holiday", None),
+        ("trip", None),
+    ],
+)
+async def test_an_occasion_in_quiet_pictures_is_never_calm(tmp_path, memory_type, stories):
+    attempt = _plan(tmp_path / "a", memory_type=memory_type, kinds=["still"] * 12, stories=stories)
+    config = _no_model_config(tmp_path)
+
+    choice = await _mood(config, attempt, _looks(config, attempt, _CALM))
 
     assert choice.mood.primary_mood not in _QUIET
 
 
 @pytest.mark.asyncio
-async def test_a_quiet_month_of_still_photos_gets_calm(tmp_path):
-    attempt = _plan(tmp_path / "a", memory_type="monthly_highlights", kinds=["still"] * 14)
+@pytest.mark.parametrize(
+    "memory_type", ["monthly_highlights", "year_in_review", "special_day", "person_spotlight"]
+)
+async def test_the_mood_follows_how_lively_the_pictures_look_in_every_kind_of_film(
+    tmp_path, memory_type
+):
+    levels = []
+    for looks in (_CALM, _BETWEEN, _LIVELY):
+        root = tmp_path / str(looks)
+        attempt = _plan(root, memory_type=memory_type, kinds=["still"] * 14)
+        config = _no_model_config(root)
+        choice = await _mood(config, attempt, _looks(config, attempt, looks))
+        levels.append(choice.mood.energy_level)
 
-    choice = await _mood(_no_model_config(tmp_path), attempt)
-
-    assert choice.mood.primary_mood == "calm"
-    assert choice.mood.energy_level == "low"
+    assert levels == ["low", "medium", "high"]
 
 
 @pytest.mark.asyncio
-async def test_a_month_full_of_video_is_livelier_than_the_same_month_in_stills(tmp_path):
-    from immich_memories.audio.generators.ace_step_captions import MOOD_PROFILES
+async def test_a_film_nobody_could_read_gets_the_middle_and_the_note_says_so(tmp_path):
+    from immich_memories.audio.text_mood import music_mood_note
 
-    stills = _plan(tmp_path / "s", memory_type="monthly_highlights", kinds=["still"] * 10)
-    videos = _plan(tmp_path / "v", memory_type="monthly_highlights", kinds=["video", "still"] * 5)
-    config = _no_model_config(tmp_path)
+    attempt = _plan(tmp_path / "a", memory_type="monthly_highlights", kinds=["still"] * 14)
 
-    quiet, lively = await _mood(config, stills), await _mood(config, videos)
+    choice = await _mood(_no_model_config(tmp_path), attempt, ("a0", "a1"))
 
-    assert (
-        MOOD_PROFILES[lively.mood.primary_mood].energy
-        > MOOD_PROFILES[quiet.mood.primary_mood].energy
-    )
+    assert choice.mood.energy_level == "medium"
+    assert "nobody could say" in music_mood_note(attempt)
 
 
 @pytest.mark.asyncio
@@ -201,9 +227,11 @@ async def test_the_model_reads_the_film_facts_and_is_not_steered_to_calm(tmp_pat
         thesis="Two children sit at a table",
         stories=[{"episode": "s0", "weight": "major", "occasion": "birthday"}],
     )
+    config = _model_config(tmp_path)
+    shots = _looks(config, attempt, _LIVELY)
     # WHY: the text model's HTTP endpoint is the only external boundary.
     with patch("httpx.AsyncClient.post", return_value=_reply("happy", "high")) as post:
-        choice = await mood_for_cut(_model_config(tmp_path), attempt, ())
+        choice = await mood_for_cut(config, attempt, shots)
 
     prompt = post.call_args.kwargs["json"]["prompt"]
     assert choice.source == "cut_text"
@@ -212,6 +240,7 @@ async def test_the_model_reads_the_film_facts_and_is_not_steered_to_calm(tmp_pat
     assert "Memory type: monthly highlights" in prompt
     assert "summer" in prompt
     assert "3 of 8 shots move" in prompt
+    assert "How lively its pictures look: 100 of 100" in prompt
     # The vocabulary is ordered by energy, not alphabetically with calm near the top.
     listed = prompt.split("primary_mood (most to least energetic):")[1].split("\n")[0]
     assert listed.index("energetic") < listed.index("calm")

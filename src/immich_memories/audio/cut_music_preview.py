@@ -14,7 +14,7 @@ from immich_memories.audio.music_brief import film_brief
 from immich_memories.audio.music_generator import generate_music_for_video
 from immich_memories.audio.music_generator_client import MusicGenClientConfig
 from immich_memories.audio.music_generator_models import VideoTimeline
-from immich_memories.audio.text_mood import mood_for_cut, music_hemisphere
+from immich_memories.audio.text_mood import film_facts, mood_for_cut, music_hemisphere
 from immich_memories.processing.render_inputs import read_render_inputs
 from immich_memories.progress_text import Stage, coded
 
@@ -62,19 +62,19 @@ async def preview_music_for_cut(
     ids = tuple(clip.asset.id for clip in inputs.clips) if inputs else ()
     if progress is not None:
         progress(0, coded(Stage.MUSIC_READING_CUT), 0.0, "")
-    choice = await mood_for_cut(config, attempt_dir, ids)
+    facts = film_facts(config, (), attempt_dir, asset_ids=ids)
+    choice = await mood_for_cut(config, attempt_dir, ids, facts=facts)
     for clip in timeline.clips:
         clip.mood = choice.mood.primary_mood
     service = MusicGenClientConfig.from_app_config(config.musicgen)
     service.num_versions = 1
     output_dir.mkdir(parents=True, exist_ok=True)
     brief = film_brief(
-        (),
+        facts,
         attempt_dir,
-        memory_type=None,
         mood=choice.mood.primary_mood,
         detail=choice.mood if choice.source == "cut_text" else None,
-        hemisphere=music_hemisphere(config),
+        refused=config.audio.refused_genres,
     )
     result = await generate_music_for_video(
         timeline=timeline,

@@ -17,6 +17,7 @@ Every expectation is derived from the fixture library's own pictures (`fake_libr
 
 from __future__ import annotations
 
+import json
 import re
 from datetime import datetime
 from itertools import pairwise
@@ -67,7 +68,7 @@ def home(tmp_path: Path, held_immich: FakeImmichServer, outbound_trap: OutboundT
 @pytest.fixture
 def home_with_effects(tmp_path: Path, held_immich: FakeImmichServer, outbound_trap: OutboundTrap):
     chosen = {
-        "IMMICH_MEMORIES_EFFECTS__ENABLED": "true",
+        "IMMICH_MEMORIES_EFFECTS__LEVEL": "auto",
         # WHY a named style: "auto" draws one by lot for every render, and a film is compared
         # with its re-render here.
         "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
@@ -263,10 +264,30 @@ def _planned_joins(film: EditedFilm) -> list[Unit]:
     return list(plan.units)
 
 
+def _shot_times(film: EditedFilm) -> dict[str, list[float]]:
+    """The second each shot begins at and how long it lasts, from the run's own record:
+    `runs story` tells the whole second only."""
+    return json.loads((film.film.parent / "run_metadata.json").read_text())["shot_times"]
+
+
+def _but_for_shared_screens(
+    film: EditedFilm, stretches: list[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    """These stretches without the first second of each shared screen: its pictures are there from
+    its first frame in a film with effects, and come in one way or another in a film without."""
+    times = _shot_times(film)
+    begin = [times[row["asset_id"]][0] for row in film.carriers if len(row.get("slot") or ()) > 1]
+    return [
+        (start, end)
+        for start, end in stretches
+        if not any(at - 0.1 <= start and end < at + 1 for at in begin)
+    ]
+
+
 def assert_a_few_joins_are_drawn_over_the_same_film(home, film: EditedFilm) -> None:
     """The app's own joins stand on cuts between two shots that follow each other, and the film
     is otherwise the one it is without them: as long, and the same picture everywhere else, but for
-    the start of a photo's own move."""
+    the start of a photo's own move and the way the pictures of a shared screen come in."""
     joins = _planned_joins(film)
     kept = [picture.asset_id for picture in film.kept()]
     places = [kept.index(join.chosen[0]) for join in joins]
@@ -281,21 +302,23 @@ def assert_a_few_joins_are_drawn_over_the_same_film(home, film: EditedFilm) -> N
         assert join.effect != INSET or not before.is_video, join
 
     films = set(films_under(home.videos))
-    off = {"IMMICH_MEMORIES_EFFECTS__ENABLED": "false"}
+    off = {"IMMICH_MEMORIES_EFFECTS__LEVEL": "off"}
     plain = run(home, "runs", "render", film.run_id, "--no-music", env=off)
     assert plain.returncode == 0, plain.explain()
     [without] = set(films_under(home.videos)) - films
-    # While a join is drawn the film shows something else, for under two seconds.
-    drawn = stretches_apart(film.film, without, by=20)
+    # While a join is drawn the film shows something else, for under two seconds. A photo full of
+    # small windows is up to 22 levels from itself a second further on in its move.
+    drawn = _but_for_shared_screens(film, stretches_apart(film.film, without, by=25))
     assert len(drawn) == len(joins), drawn
     assert all(end - start < 2 for start, end in drawn), drawn
     # A photo already moves while it comes in, so it starts a little ahead. It is back where it
     # would have been before it leaves, and from there on, the ending too, the film is the same.
-    apart = stretches_apart(film.film, without, by=3)
+    apart = _but_for_shared_screens(film, stretches_apart(film.film, without, by=3))
     assert len(apart) == len(joins), apart
-    for place, (start, end) in zip(places, apart, strict=True):
-        before, after = film.shots[place], film.shots[place + 1]
-        assert before.at <= start and end < after.at + after.seconds, (before, after, apart)
+    times = _shot_times(film)
+    for join, (start, end) in zip(joins, apart, strict=True):
+        (begins, _), (cuts, lasts) = (times[asset_id] for asset_id in join.chosen)
+        assert begins <= start and end < cuts + lasts, (join.chosen, begins, cuts, lasts, apart)
 
 
 # ── the films ────────────────────────────────────────────────────────────────

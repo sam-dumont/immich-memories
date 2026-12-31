@@ -10,7 +10,7 @@ names it when it is asked (`UnitMaker.extra_pictures`), and `why_not` has the an
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from itertools import chain
@@ -19,25 +19,28 @@ from typing import Any, Literal
 from immich_memories.analysis.film.material import STILL_KINDS
 from immich_memories.api.models import Asset
 from immich_memories.processing.face_run import Face
+from immich_memories.processing.group_scene import ScenePicture
 
 __all__ = [
+    "THEMES",
     "ExtraPicture",
     "FilmPhoto",
     "FacesInTime",
     "GroupMaterial",
-    "NOBODY",
+    "GroupScreen",
     "PersonRun",
     "SCENERY",
     "STRANGERS",
     "Theme",
 ]
 
+Box = tuple[float, float, float, float]
 Shape = Literal["portrait", "landscape", "square", "unknown"]
 
 # `who` of a picture with nobody on it in a film about a person: one of them is enough for a group.
 SCENERY = "scenery"
-# In any other film: nobody is on it.
-NOBODY = "nobody"
+# The subjects a film keeps coming back to, among what it looks for.
+THEMES = "themes"
 # In a film of one event with somebody who comes back in its photos: only people it doesn't know.
 STRANGERS = "strangers"
 
@@ -55,8 +58,6 @@ class FilmPhoto:
     seconds: float
     starred: bool
     shape: Shape
-    # In a film of one event, the kind of scene it shows: the same name for pictures that look alike.
-    view: str = ""
     # Nobody is on it, so another picture may lie over it.
     empty: bool = False
 
@@ -74,12 +75,15 @@ class ExtraPicture:
     # More of that shot's own moment, or of the time around it.
     purpose: Literal["moment", "period"]
     # In a film about a person: them, someone close, company or scenery. In any other:
-    # nobody, strangers, or nothing.
+    # strangers, or nothing.
     who: str
     starred: bool
     quality: float
     shape: Shape
-    view: str = ""
+    # The share of it that is black.
+    dark: float = 0.0
+    # What kind of picture it is, in the words of the film's `kinds`.
+    kind: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +132,22 @@ class Theme:
         )
 
 
+Likeness = Callable[[str, str], float | None]
+
+
+def nobody_can_tell(_one: str, _other: str) -> None:
+    """The likeness of two pictures in a film that has no scene prints."""
+
+
+@dataclass(frozen=True, slots=True)
+class GroupScreen:
+    """The screen the film's groups are drawn on, and what placing one of its pictures needs, once
+    it is decoded into a box of this size."""
+
+    canvas: tuple[int, int]
+    picture: Callable[[str, tuple[int, int]], ScenePicture]
+
+
 @dataclass(frozen=True, slots=True)
 class GroupMaterial:
     """The pictures on offer: `photos` with the unstarred first, `extras` with the best first.
@@ -154,12 +174,24 @@ class GroupMaterial:
     # The face of the person a film is about, through all of its time. With it, there are no
     # `person_runs`: one run through time is enough for a film.
     faces: FacesInTime | None = None
+    # Where the face of the person most of the film is about is on each picture that shows it
+    # clearly and nobody else, in shares of it. With `faces` there are none: a film shows somebody
+    # through time once.
+    heads: Mapping[str, Box] = field(default_factory=dict)
     # What a passage of the film can be about (`structure.themes`), the strongest first.
     themes: tuple[Theme, ...] = ()
     # Pictures only their own theme may show, as they look like something of another day, and what
     # each looks like among the pictures on offer: once one of two is shown, the other isn't.
     of_themes: tuple[ExtraPicture, ...] = ()
     alike: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    # How many of the film's shots are of each kind, for groups that show what the film shows.
+    kinds: Mapping[str, int] = field(default_factory=dict)
+    # How much two pictures look alike, None where nobody can tell. Only for choosing: the record
+    # doesn't keep it.
+    likeness: Likeness = field(default=nobody_can_tell, compare=False, repr=False)
+    # Where a group is shown, to find out if every picture has a place there; None when nobody can
+    # tell.
+    screen: GroupScreen | None = field(default=None, compare=False, repr=False)
 
     @property
     def for_themes(self) -> tuple[ExtraPicture, ...]:
@@ -247,6 +279,7 @@ class GroupMaterial:
         """What most films don't have, and their record doesn't name."""
         some = {
             "one_event": self.one_event,
+            "kinds": dict(self.kinds),
             "themes": [asdict(theme) for theme in self.themes],
             "of_themes": [_row(extra) for extra in self.of_themes],
             "person_runs": [
@@ -257,6 +290,7 @@ class GroupMaterial:
                 for run in self.person_runs
             ],
             "faces": _faces_record(self.faces) if self.faces else None,
+            "heads": {key: list(box) for key, box in self.heads.items()},
             "alike": {key: list(others) for key, others in self.alike.items()},
         }
         return {name: value for name, value in some.items() if value}
@@ -278,8 +312,10 @@ class GroupMaterial:
                 for run in record.get("person_runs", ())
             ),
             faces=_faces_from(record["faces"]) if record.get("faces") else None,
+            heads={key: _box(box) for key, box in record.get("heads", {}).items()},
             themes=tuple(Theme.from_record(row) for row in record.get("themes", ())),
             of_themes=tuple(ExtraPicture(**_dated(row)) for row in record.get("of_themes", ())),
+            kinds=dict(record.get("kinds", {})),
             alike={key: tuple(others) for key, others in record.get("alike", {}).items()},
         )
 
@@ -301,10 +337,7 @@ def _faces_from(record: Mapping[str, Any]) -> FacesInTime:
 
 
 def _row(picture: FilmPhoto | ExtraPicture) -> dict[str, Any]:
-    row = asdict(picture) | {"taken": picture.taken.isoformat()}
-    if not picture.view:
-        del row["view"]
-    return row
+    return asdict(picture) | {"taken": picture.taken.isoformat()}
 
 
 def _dated(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -351,6 +384,6 @@ def movable_photos(
     return tuple(sorted(photos, key=lambda photo: (photo.starred, photo.position)))
 
 
-def _box(sides: Sequence[float]) -> tuple[float, float, float, float]:
+def _box(sides: Sequence[float]) -> Box:
     left, top, right, bottom = map(float, sides)
     return left, top, right, bottom

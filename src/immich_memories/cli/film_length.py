@@ -35,14 +35,12 @@ def decide_duration(
     config: Config,
     accept_any_provenance: bool = False,
     stand_ins: frozenset[str] = frozenset(),
-    maps: Sequence[float] = (),
 ) -> DurationDecision:
     """Fit the film to its material, now that the CLI has discovered some.
 
     Only the pictures a film may use count (`film_may_use`): sized on forwarded copies the
     editor refuses, a birthday film asked for 245 s from material that filled 127. A forwarded
-    copy standing in for a gap (`stand_ins`) is material too. `maps` are the seconds of each map
-    the film's recorded route would like.
+    copy standing in for a gap (`stand_ins`) is material too.
     """
     from immich_memories.analysis.corpus.validation import film_may_use
     from immich_memories.planning.auto_duration import (
@@ -67,7 +65,6 @@ def decide_duration(
         photo_duration=config.photos.duration,
         title_duration=title_config.title_duration if title_config.enabled else 0.0,
         ending_duration=title_config.ending_duration if title_config.enabled else 0.0,
-        maps=maps,
     )
     logger.info("%s memory. %s", memory_type or "Custom", decision.sentence())
     return decision
@@ -117,7 +114,6 @@ def sized_film(
     windows: Sequence[DateRange] | None,
     accept_any_provenance: bool,
     checks: Callable[[Sequence[Any]], CopyChecks],
-    maps: Sequence[float] = (),
 ) -> tuple[DurationDecision, StandIns]:
     """The film's length, and the forwarded copies that fill gaps in its camera timeline, which
     the length counts as material and the run names (`analysis.forwarded_copies_when_short`).
@@ -143,7 +139,6 @@ def sized_film(
         config=config,
         accept_any_provenance=accept_any_provenance,
         stand_ins=stand_ins.ids,
-        maps=maps,
     )
     _say_what_stands_in(stand_ins, pool)
     return decision, stand_ins

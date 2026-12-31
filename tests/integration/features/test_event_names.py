@@ -153,7 +153,7 @@ def _letters_past_the_town(film: Path, at: float) -> float:
 def test_a_race_is_named_from_its_signs_and_a_later_film_captions_a_picture_without_one(
     tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap
 ):
-    signs = dict.fromkeys(_WITH_SIGNS, "ÅLESUND\nNIGHT TRAIL")
+    signs = dict.fromkeys(_WITH_SIGNS, "ÅLESUND\nNIGHT TRAIL 2025")
     with _library(tmp_path / "signs", fake_immich, signs) as immich:
         home = home_on(tmp_path / "home", immich, outbound_trap.env())
         film = _film(home)
@@ -189,7 +189,7 @@ def _pointed_at(home: UserHome, immich: FakeImmichServer) -> dict:
 def test_a_name_corrected_in_the_web_app_is_the_next_render_s_title(
     tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap
 ):
-    signs = dict.fromkeys(_WITH_SIGNS, "ÅLESUND\nNIGHT TRAIL")
+    signs = dict.fromkeys(_WITH_SIGNS, "ÅLESUND\nNIGHT TRAIL 2025")
     with _library(tmp_path / "signs", fake_immich, signs) as immich:
         home = home_on(tmp_path / "home", immich, outbound_trap.env() | _ONE_STYLE)
         home.turn_sign_in_off()
@@ -255,13 +255,15 @@ def test_a_name_is_searched_once_and_the_next_film_needs_no_network(
     asked = len(web.questions)
 
     # Every request that is not for the fake Immich now fails, and is counted.
+    # Other films on this worker may have asked for a map before.
+    asked_before = list(outbound_trap.requests)
     cut_off = UserHome(home.root, extra_env=tuple(outbound_trap.env().items()))
     again = _film(cut_off, child=_ASKING.replace("{url}", web.url))
 
     assert _title(again) == TITLE
     assert _white(again.film, 1.5, "iw*4/5:ih/12:iw/10:ih*13/30") > 0.05
     assert len(web.questions) == asked
-    assert outbound_trap.requests == []
+    assert outbound_trap.requests == asked_before
 
 
 @pytest.mark.feature("titles.event-name")
@@ -269,11 +271,14 @@ def test_two_places_on_a_start_sign_are_looked_up_and_name_the_film(
     tmp_path: Path, fake_immich: FakeImmichServer
 ):
     ride = "Bergen-Ålesund Classic"
-    signs = dict.fromkeys(_WITH_SIGNS[:2], "BERGEN ÅLESUND\nSTART")
+    signs = dict.fromkeys(_WITH_SIGNS[:2], "BERGEN ÅLESUND")
     page = f"{ride}, 28 July 2025, finish at the harbour of Ålesund"
+    # WHY: captions come from a vision model, which a hermetic run doesn't have.
+    captions = dict.fromkeys(signs, "Riders at the start line")
+    said = f"events.captions_of = lambda *_: {captions!r}\nsys.argv ="
     with _library(tmp_path / "signs", fake_immich, signs) as immich, event_web(ride, page) as web:
         home = _searching_home(tmp_path, immich, web)
-        film = _film(home, child=_ASKING.replace("{url}", web.url))
+        film = _film(home, child=_ASKING.replace("{url}", web.url).replace("sys.argv =", said))
 
     assert _title(film) == f"{ride} · 2025"
     assert "Bergen Ålesund" in web.questions[0]
@@ -298,7 +303,7 @@ def test_a_search_without_an_answer_costs_the_film_its_name_and_nothing_else(
 def test_with_the_search_off_one_clear_banner_names_no_film_and_asks_nobody(
     tmp_path: Path, fake_immich: FakeImmichServer, web: EventWeb
 ):
-    banner = {_WITH_SIGNS[1]: "ÅLESUND\nNIGHT TRAIL"}
+    banner = {_WITH_SIGNS[1]: "ÅLESUND\nNIGHT TRAIL 2025"}
     with _library(tmp_path / "signs", fake_immich, banner) as immich:
         home = _searching_home(tmp_path, immich, web)
         config = yaml.safe_load(home.config_path.read_text())

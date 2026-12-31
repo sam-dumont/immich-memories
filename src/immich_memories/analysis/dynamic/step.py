@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 from functools import cache, partial
@@ -19,10 +20,11 @@ from itertools import chain
 from typing import TYPE_CHECKING, Protocol
 
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.cost import allowance, is_4k, is_heavy, runs_on
+from immich_memories.analysis.dynamic.cost import Level, ceiling, is_4k, level_of
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.face_passage import face_passage
-from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.face_wall import face_wall
+from immich_memories.analysis.dynamic.fit import FittedFilm, fit_units
 from immich_memories.analysis.dynamic.found_joins import found_joins
 from immich_memories.analysis.dynamic.many_pictures import many_pictures
 from immich_memories.analysis.dynamic.passages import (
@@ -36,25 +38,22 @@ from immich_memories.analysis.dynamic.shared_joins import shared_joins
 from immich_memories.analysis.dynamic.shot_effects import shot_effects
 from immich_memories.analysis.dynamic.timing import PLANNED_BEAT_SECONDS
 from immich_memories.analysis.dynamic.units import JOIN, DynamicPlan, Passage, Unit, stored_unit
-from immich_memories.analysis.structure.group_material import SCENERY, GroupMaterial
+from immich_memories.analysis.dynamic.unready import is_ready
+from immich_memories.analysis.structure.group_material import SCENERY, THEMES, GroupMaterial
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import ONE_PERSON
 from immich_memories.processing.render_worker_abilities import draws_effects, say_it_draws_none
 from immich_memories.route_map.facts import surfaces_along
 
 if TYPE_CHECKING:
-    from immich_memories.analysis.dynamic.cost import Machine
     from immich_memories.config.loader import Config
-    from immich_memories.config.models.effects import EffectsConfig
 
 __all__ = [
     "DynamicStep",
     "MakerBuilder",
     "UnitMaker",
-    "allowed",
     "film_seed",
     "production_step",
-    "switched_on",
 ]
 
 logger = logging.getLogger(__name__)
@@ -71,11 +70,6 @@ class UnitMaker(Protocol):
     Units come best first. A layout that may not fit is followed by the ones to fall back on,
     with fewer of the same pictures: the first that fits takes them, and the rest are dropped.
     """
-
-    @property
-    def switch(self) -> str | None:
-        """The `effects.<switch>` that turns this family off; None follows `effects.enabled`."""
-        ...
 
     @property
     def extra_pictures(self) -> Collection[str] | None:
@@ -105,37 +99,77 @@ def film_seed(film: FilmContext) -> int:
 
 
 @dataclass(frozen=True, slots=True)
+class _Planned:
+    """The film so far: its units, and how many were left out or could not be made."""
+
+    film: FittedFilm
+    kept: list[Unit]
+    left_out: int
+    failed: int
+
+
+@dataclass(frozen=True, slots=True)
 class DynamicStep:
-    """The makers a film may use, its seed, what its groups can be made of, and the machine its
-    effects are chosen for: a unit that is too heavy there, for a film of this size, is not
-    planned."""
+    """The makers a film may use, its seed, what its groups can be made of, and the most its
+    effects may take: a unit that takes more, in a film of this size, is not planned."""
 
     seed: int
     makers: tuple[UnitMaker, ...] = ()
     material: GroupMaterial = GroupMaterial()
-    machine: Callable[[], Machine] | None = None
+    ceiling: Callable[[], Level] | None = None
     # The film's shape, for the groups of its passages; without one it has no passage.
     orientation: str | None = None
-    # Whether the film may stop at a subject; without, it runs by date from end to end.
-    themes: bool = True
     in_4k: bool = False
+    # How much longer the film may get (`FilmContext.may_grow`).
+    may_grow: float = math.inf
+    # The makers asked before the film stops at a subject: what they plan keeps its place and its
+    # time, and the subjects get what is left.
+    first: tuple[UnitMaker, ...] = ()
 
     @property
     def extra_pictures(self) -> tuple[str, ...] | None:
         """The extra pictures the makers have in mind; None when none of them uses any."""
-        asked = map(_in_mind, self.makers)
+        asked = map(_in_mind, (*self.first, *self.makers))
         named = [ids for ids in asked if ids is not None]
         return tuple(sorted(set(chain.from_iterable(named)))) if named else None
 
+    @property
+    def looks_for(self) -> frozenset[str]:
+        """What a film looks for among its extra pictures beside its groups: the runs through time
+        it may have, and its subjects once they are ready."""
+        runs = {run for run in (FACE_RUN, ONE_PERSON) if self._drawn_here(run)}
+        return frozenset(runs | ({THEMES} if is_ready(THEMES) else set()))
+
     def plan(self, cut: SettledCut) -> DynamicPlan:
         """The units that fit this cut, and what they change around them."""
-        cut = replace(cut, seed=self.seed, beat_seconds=PLANNED_BEAT_SECONDS)
-        passages, themed = self._passages(cut)
+        cut = replace(
+            cut, seed=self.seed, beat_seconds=PLANNED_BEAT_SECONDS, may_grow=self.may_grow
+        )
+        before = self._with(self.first, cut, [])
+        passages, themed = self._passages(cut, before.kept)
         cut = arranged(cut, passages)
-        kept = list(themed)
+        after = self._with(self.makers, cut, [*before.kept, *themed])
+        if left_out := before.left_out + after.left_out:
+            logger.info("%d proposed effects don't fit this film", left_out)
+        if failed := before.failed + after.failed:
+            logger.warning(
+                "%d kinds of effects could not be planned; the film goes without", failed
+            )
+        film = after.film
+        return DynamicPlan(
+            tuple(row.unit for row in film.effects),
+            self.seed,
+            PLANNED_BEAT_SECONDS,
+            film.lengths,
+            passages=passages,
+            may_grow=self.may_grow,
+        )
+
+    def _with(self, makers: Iterable[UnitMaker], cut: SettledCut, kept: list[Unit]) -> _Planned:
+        """What these makers add to the units the film already has."""
         film = fit_units(cut, kept, PLANNED_BEAT_SECONDS)
         failed = left_out = 0
-        for maker in self.makers:
+        for maker in makers:
             try:
                 made = self._made(maker, cut, kept)
                 film = fit_units(cut, kept, PLANNED_BEAT_SECONDS, proposed=made)
@@ -149,29 +183,19 @@ class DynamicStep:
                 logger.info("%d joins gave way to a group with both their shots", swallowed)
             left_out += film.left_out - swallowed
             kept = [unit for unit in (*kept, *made) if unit in stand]
-        if left_out:
-            logger.info("%d proposed effects don't fit this film", left_out)
-        if failed:
-            logger.warning(
-                "%d kinds of effects could not be planned; the film goes without", failed
-            )
-        return DynamicPlan(
-            tuple(row.unit for row in film.effects),
-            self.seed,
-            PLANNED_BEAT_SECONDS,
-            film.lengths,
-            self.machine() if self.machine and film.effects else None,
-            passages,
-        )
+        return _Planned(film, kept, left_out, failed)
 
-    def _passages(self, cut: SettledCut) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
-        if not self.themes or not self.material.themes:
+    def _passages(
+        self, cut: SettledCut, kept: Sequence[Unit]
+    ) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
+        if not self.material.themes:
             return (), ()
         try:
             return themed_passages(
-                replace(cut, material=self.material.beside_the_faces()),
+                replace(cut, material=self.material.beside_the_faces(), taken=_taken_by(kept)),
                 self.orientation,
                 [kind for kind in PASSAGE_KINDS if self._drawn_here(kind)],
+                kept,
             )
         except Exception:  # WHY: a film without passages runs by date, as it does with none found
             logger.warning("The film's subjects could not be placed; it runs by date")
@@ -188,13 +212,13 @@ class DynamicStep:
             material=self.material.without(taken),
         )
         return [
-            stored_unit(replace(unit, switch=unit.switch or maker.switch, beats=None))
+            stored_unit(replace(unit, beats=None))
             for unit in maker.units(known)
             if self._drawn_here(unit.effect) and _may_show(unit, self.material)
         ]
 
     def _drawn_here(self, effect: str | None) -> bool:
-        return self.machine is None or runs_on(effect, self.machine(), in_4k=self.in_4k)
+        return self.ceiling is None or level_of(effect, in_4k=self.in_4k) <= self.ceiling()
 
 
 def _taken_by(units: Collection[Unit]) -> frozenset[str]:
@@ -229,11 +253,11 @@ def _may_show(unit: Unit, material: GroupMaterial) -> bool:
 
 
 # The makers of this version, asked in this order. The run of faces comes first: it has one place it
-# can end in. So does a map. A join never stands beside a map or a group's own shots. The effects on
-# single shots come last and keep away from all of it, so they move nothing.
+# can end in. A join never stands beside a map or a group's own shots. The effects on single shots
+# come last and keep away from all of it, so they move nothing.
 _MAKERS: tuple[MakerBuilder, ...] = (
     face_passage,
-    route_passages,
+    face_wall,
     many_pictures,
     found_joins,
     shared_joins,
@@ -241,44 +265,37 @@ _MAKERS: tuple[MakerBuilder, ...] = (
 )
 
 
-def switched_on(effects: EffectsConfig, switch: str | None) -> bool:
-    """Whether the settings allow a unit or maker with this switch."""
-    # A switch only a later version knows is off: this one can't tell what it would allow.
-    allowed = {None: True, "combinations": effects.combinations, "heavy": effects.heavy}
-    return effects.enabled and allowed.get(switch, False)
-
-
-def allowed(effects: EffectsConfig, unit: Unit, *, in_4k: bool = False) -> bool:
-    """Whether the settings still allow a planned unit. The tier doesn't matter any more: a saved
-    film keeps its effects."""
-    if not effects.heavy and is_heavy(unit.effect, in_4k=in_4k):
-        return False
-    return switched_on(effects, unit.switch)
+# A map stands between two shots of its outing that follow each other by date, so it has its place
+# before any shot moves to its subject. Few films have one, and a film has other subjects.
+_FIRST: tuple[MakerBuilder, ...] = (route_passages,)
 
 
 def production_step(config: Config, film: FilmContext) -> DynamicStep | None:
-    """The step for this film with the makers its settings allow; None when effects are off, or
-    when a render worker that draws none makes the film."""
+    """The step for this film; None when effects are off, or when a render worker that draws none
+    makes the film."""
     if not draws_effects(config):
         if config.effects.enabled:
             say_it_draws_none()
         return None
     # Asked once, and only for a film that has an effect to choose.
-    machine = cache(lambda: allowance(config))
+    most = cache(lambda: ceiling(config))
     film = replace(
         film,
-        machine=machine,
+        ceiling=most,
         surfaces=partial(surfaces_along, config=config),
-        maps=config.network.map_tiles,
     )
-    built = (_built(build, film) for build in _MAKERS)
-    makers = tuple(m for m in built if m is not None and switched_on(config.effects, m.switch))
+
+    def built(builders: Iterable[MakerBuilder]) -> tuple[UnitMaker, ...]:
+        makers = (_built(build, film) for build in builders)
+        return tuple(maker for maker in makers if maker is not None)
+
     return DynamicStep(
         film_seed(film),
-        makers,
-        machine=machine,
+        built(_MAKERS),
+        first=built(_FIRST),
+        ceiling=most,
         orientation=film.orientation,
-        themes=config.effects.themes,
+        may_grow=film.may_grow,
         in_4k=film.canvas is not None and is_4k(film.canvas),
     )
 

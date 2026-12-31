@@ -1,6 +1,6 @@
 """A film with effects off is the film the app made before it had any.
 
-The year of the fixture library goes through the user's `generate` with `effects.enabled: false`.
+The year of the fixture library goes through the user's `generate` with effects off.
 Its shots and its frames are held against `film_without_effects.json` and `.png`, which were
 recorded on the version before the first effect. Every change to an effect has to leave this film
 alone. A change that makes every film different on purpose records it again and shows both files:
@@ -97,7 +97,7 @@ def test_a_film_with_effects_off_is_the_film_from_before_there_were_any(
 ):
     # WHY a named style: "auto" draws one by lot for every render.
     chosen = {
-        "IMMICH_MEMORIES_EFFECTS__ENABLED": "false",
+        "IMMICH_MEMORIES_EFFECTS__LEVEL": "off",
         "IMMICH_MEMORIES_TITLE_SCREENS__STYLE_MODE": "modern_warm",
         # WHY: a graphics chip letters the title its own way. Without one, every machine draws the
         # title the recording has.

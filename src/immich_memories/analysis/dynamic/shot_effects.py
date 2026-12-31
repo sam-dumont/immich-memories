@@ -34,7 +34,6 @@ class ShotEffect(Protocol):
 class ShotEffects:
     """Chooses among the offers of every kind."""
 
-    switch: str | None = None
     extra_pictures: tuple[str, ...] | None = None
 
     def __init__(self, kinds: Sequence[ShotEffect]) -> None:

@@ -20,6 +20,7 @@ from immich_memories.titles.font_chain import title_font
 from immich_memories.titles.line_breaking import fits, wrap_lines
 from immich_memories.titles.safe_zones import safe_text_width
 from immich_memories.titles.text_layout import (
+    READABLE_RATIO,
     TextStack,
     shrink_sizes,
     stack_text_blocks,
@@ -55,10 +56,6 @@ _OVERLAP_ATTEMPTS = 4
 # blocks sit where one did. Applied to both sizes: the config's ratios carry the
 # design's title-to-subtitle proportion, and this must not change it.
 _PAIR_SCALE = 0.65
-
-# Text smaller than this share of the frame's short side is hard to read on a phone: from
-# there down, a hyphenated name breaks at its hyphen rather than shrink the text further.
-_READABLE_RATIO = 0.07
 
 
 def _single_line(_text: str, _font_size: int) -> int:
@@ -455,7 +452,8 @@ class TitleTextRenderer:
         return count
 
     def _wrapped(self, text: str, font, font_size: int, max_width: float) -> list[str]:
-        readable = _READABLE_RATIO * min(self.config.width, self.config.height)
+        # From there down, a hyphenated name breaks at its hyphen rather than shrink further.
+        readable = READABLE_RATIO * min(self.config.width, self.config.height)
         return wrap_lines(text, font, max_width, split_names=font_size < readable)
 
     def _pil_fits(self, text: str, font_size: int) -> bool:

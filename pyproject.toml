@@ -469,7 +469,7 @@ ignore_missing_imports = true
 
 # The track readers ship no type information.
 [[tool.mypy.overrides]]
-module = ["defusedxml.*", "fitdecode", "tcxreader.*"]
+module = ["defusedxml.*", "fitdecode", "fitdecode.*", "tcxreader.*"]
 ignore_missing_imports = true
 
 # OpenCV has incomplete type stubs, especially for CUDA

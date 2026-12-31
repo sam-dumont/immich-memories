@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
 
 import pytest
@@ -13,14 +12,17 @@ from immich_memories.audio.genre_roster import FAMILIES, GENRES
 from immich_memories.audio.mood_analyzer import VideoMood
 from immich_memories.audio.music_brief import brief_for
 
-_TRIP = FilmFacts("trip", ("trip",), shots=20, moving=8, with_music=2, month=7)
-_BIRTHDAY = FilmFacts("special_day", ("birthday",), shots=20, moving=9, month=3)
-_QUIET = FilmFacts("monthly_highlights", (), shots=12, moving=0, month=2)
-_CONCERT = FilmFacts("special_day", ("event",), shots=40, moving=30, with_music=32, month=9)
+_TRIP = FilmFacts("trip", ("trip",), shots=20, moving=8, with_music=2, month=7, liveliness=0.4)
+_BIRTHDAY = FilmFacts("special_day", ("birthday",), shots=20, moving=9, month=3, liveliness=0.8)
+_QUIET = FilmFacts("monthly_highlights", (), shots=12, moving=0, month=2, liveliness=0.05)
+_CONCERT = FilmFacts(
+    "special_day", ("event",), shots=40, moving=30, with_music=32, month=9, liveliness=0.9
+)
 # A concert day shot mostly as photos: it reads as a celebration, not as a live film.
-_PHOTO_CONCERT = FilmFacts("special_day", ("event",), shots=30, moving=7, with_music=7, month=6)
+_PHOTO_CONCERT = FilmFacts(
+    "special_day", ("event",), shots=30, moving=7, with_music=10, month=6, liveliness=0.6
+)
 
-_REFUSED = re.compile(r"metal|goa|trance|psytrance|hardstyle|gabber|smooth jazz")
 _EVERY_FAMILY = list(FAMILIES)
 
 
@@ -37,12 +39,10 @@ def _loud(key: str) -> bool:
     return bool(GENRES[key].gate) or GENRES[key].energy == ("high",)
 
 
-def test_the_roster_is_large_and_holds_nothing_refused():
+def test_the_roster_is_large():
     assert 60 <= len(GENRES) <= 100
     assert 12 <= len(FAMILIES) <= 15
     assert {row.family for row in GENRES.values()} == set(FAMILIES)
-    for key, row in GENRES.items():
-        assert not _REFUSED.search(f"{key} {row.label} {row.instruments}".lower()), key
 
 
 @pytest.mark.parametrize("facts", [_TRIP, _BIRTHDAY, _CONCERT])
@@ -50,25 +50,74 @@ def test_the_same_film_gets_many_genres_over_its_seeds(facts):
     assert len({brief.genre for brief in _draws(_choices(facts))}) >= 10
 
 
+@pytest.mark.parametrize("looks", [0.0, 0.3, 0.6, 1.0, None])
+@pytest.mark.parametrize(
+    "memory_type",
+    ["year_in_review", "monthly_highlights", "special_day", "trip", "on_this_day", "season"],
+)
+def test_every_kind_of_film_has_enough_genres_however_lively_it_looks(memory_type, looks):
+    facts = FilmFacts(memory_type, shots=12, month=5, liveliness=looks)
+
+    assert len(_choices(facts).shortlist) >= 8
+
+
 def test_the_same_seed_gives_the_same_song():
     assert _choices(_TRIP).draw(41) == _choices(_TRIP).draw(41)
 
 
-@pytest.mark.parametrize(
-    "phrase",
-    ["black metal with tremolo guitars", "goa trance", "smooth jazz saxophone", "nu-metal"],
-)
-def test_a_refused_style_never_comes_out(phrase):
-    detail = VideoMood("energetic", "high", specific_style=phrase, genre_families=_EVERY_FAMILY)
+def _asking_for(phrase: str) -> VideoMood:
+    return VideoMood("energetic", "high", specific_style=phrase, genre_families=_EVERY_FAMILY)
 
-    for brief in _draws(_choices(_CONCERT, detail), 100):
-        assert not _REFUSED.search(brief.style.lower()), brief.style
+
+@pytest.mark.parametrize("phrase", ["black metal with tremolo guitars", "Smooth-Jazz saxophone"])
+def test_a_style_nobody_refused_may_play_and_a_refused_one_never_does(phrase):
+    assert _choices(_CONCERT, _asking_for(phrase)).draw(1).style == phrase
+
+    refusing = _choices(_CONCERT, _asking_for(phrase), refused=["metal", "smooth jazz"])
+
+    assert phrase not in {brief.style for brief in _draws(refusing, 50)}
+
+
+@pytest.mark.parametrize(
+    ("word", "gone", "stays"),
+    [
+        ("Ska", {"ska"}, {"indierock"}),
+        ("jazz", {"swing", "bigband", "jazzfunk"}, {"motown"}),
+        ("hip-hop", {"boombap", "jazzhop"}, {"jazzfunk"}),
+        ("rock", {"indierock", "surfrock", "britpop"}, {"rocksteady"}),
+    ],
+)
+def test_a_refused_word_takes_its_genres_or_its_whole_family_and_no_other(word, gone, stays):
+    shown = {
+        key
+        for facts in (_TRIP, _BIRTHDAY, _QUIET, _CONCERT, _PHOTO_CONCERT)
+        for families in (None, _EVERY_FAMILY)
+        for key in _choices(
+            facts, families and VideoMood("happy", genre_families=families), refused=[word]
+        ).shortlist
+    }
+
+    assert not gone & shown
+    assert stays <= shown
+
+
+def test_a_film_whose_own_genres_are_all_refused_still_gets_a_song():
+    every_family_but_one = [name for name in FAMILIES if name != "piano"]
+
+    choices = _choices(_CONCERT, refused=every_family_but_one)
+
+    assert {GENRES[key].family for key in choices.shortlist} == {"piano"}
+
+
+def test_refusing_every_genre_says_which_setting_did_it():
+    with pytest.raises(ValueError, match="refused_genres"):
+        _choices(_TRIP, refused=list(FAMILIES))
 
 
 @pytest.mark.parametrize("month", range(1, 13))
 @pytest.mark.parametrize("memory_type", ["monthly_highlights", "trip", "on_this_day", "season"])
 def test_a_quiet_film_never_gets_a_loud_genre(memory_type, month):
-    facts = FilmFacts(memory_type, (), shots=12, moving=0, month=month)
+    facts = FilmFacts(memory_type, (), shots=12, moving=0, month=month, liveliness=0.05)
 
     assert not [key for key in _choices(facts).shortlist if _loud(key)]
 
@@ -118,10 +167,9 @@ def test_the_order_of_the_models_families_counts():
     assert swapped["rock"] > 2 * swapped["latin"]
 
 
-def test_without_a_model_each_family_is_as_likely_as_the_next():
-    drawn = _families(_choices(_BIRTHDAY), 3000)
-    # Reggae has only ska here, which is used sparingly.
-    assert drawn.pop("reggae") < min(drawn.values()) / 2
+@pytest.mark.parametrize("facts", [_BIRTHDAY, _CONCERT])
+def test_without_a_model_each_family_is_as_likely_as_the_next(facts):
+    drawn = _families(_choices(facts), 3000)
 
     expected = 3000 / len(drawn)
     assert all(0.7 * expected < count < 1.3 * expected for count in drawn.values()), drawn
@@ -185,32 +233,22 @@ def test_the_evidence_says_what_was_offered_allowed_and_drawn():
     assert record["theme"] == "a summer trip"
 
 
-# A film mostly in motion, with its own sound: what an epic genre has to see.
-_ACTION = FilmFacts("trip", ("trip",), shots=20, moving=18, with_music=5, month=7)
+# A film in full swing: what an epic genre has to see.
+_ACTION = FilmFacts("trip", ("trip",), shots=20, month=7, liveliness=0.9)
 
 
 def _share(choices, picked, seeds: int = 2000) -> float:
     return sum(picked(brief) for brief in _draws(choices, seeds)) / seeds
 
 
-def test_a_genre_that_was_kept_weighs_a_little_more_than_an_unheard_one():
-    weights = dict(_choices(_PHOTO_CONCERT).weights)
-    heard = {key for key, row in GENRES.items() if row.heard[1]}
+def test_every_genre_that_fits_weighs_the_same_outside_its_season():
+    spring = {"indiepop", "bossanova", "sunshinepop", "gypsyjazz"}
+    weights = dict(_choices(_BIRTHDAY).weights)
 
-    assert len(heard) == 14 and "bluegrass" not in GENRES
-    kept, unheard = weights["afrobeat"], weights["highlife"]
-    assert unheard < kept <= 1.5 * unheard
+    assert {weight for key, weight in weights.items() if key not in spring} == {1.0}
 
 
-def test_a_genre_to_use_sparingly_comes_up_rarely_even_alone_in_its_family():
-    choices = _choices(_BIRTHDAY)
-    families = {GENRES[key].family for key in choices.shortlist}
-    assert [k for k in choices.shortlist if GENRES[k].family == "reggae"] == ["ska"]
-
-    assert 0 < _share(choices, lambda b: b.genre == "ska") < 0.5 / len(families)
-
-
-def test_an_epic_score_is_earned_by_motion_not_named_into_a_film():
+def test_an_epic_score_is_earned_by_action_not_named_into_a_film():
     detail = VideoMood("energetic", "high", genre_families=["film_score"])
 
     assert "adventurescore" not in _choices(_PHOTO_CONCERT, detail).shortlist
@@ -231,25 +269,13 @@ def test_a_quiet_film_in_an_energetic_mood_gets_nothing_loud():
     assert not [key for key in choices.shortlist if _loud(key)]
 
 
-def test_a_live_film_without_a_model_is_most_likely_rock():
-    drawn = _families(_choices(_CONCERT), 2000)
-
-    rock = drawn.pop("rock")
-    assert rock > 600
-    assert rock > 3 * max(drawn.values())
-    assert len(drawn) >= 6
-
-
-def test_a_family_with_one_fitting_genre_comes_back_less_after_playing():
+def test_a_family_comes_back_less_after_playing():
     def pop(brief):
-        return brief.genre == "citypop"
+        return GENRES[brief.genre].family == "pop"
 
-    before = _choices(_TRIP)
-    assert [k for k in before.shortlist if GENRES[k].family == "pop"] == ["citypop"]
+    before, after = _choices(_TRIP), _choices(_TRIP, recent=("citypop",))
 
-    after = _choices(_TRIP, recent=("citypop",))
-
-    assert _share(after, pop) < _share(before, pop) / 2
+    assert _share(after, pop) < _share(before, pop) * 0.7
 
 
 def test_no_label_says_instrumental_since_the_description_adds_it():

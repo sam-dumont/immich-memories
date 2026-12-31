@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 
 from immich_memories.processing.memory_budget import MemoryBudget
-from immich_memories.route_map.country import _most_cells, mapped_country
+from immich_memories.route_map.country import _most_cells, closest_look, mapped_country
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.journey import Moment, Ride
-from immich_memories.route_map.plane import Plane
+from immich_memories.route_map.plane import FINE_CELL_M, Plane
 from immich_memories.titles.map_look import BLUE
-from tests.route_map.scenes import winding
+from tests.route_map.scenes import course, winding
 from tests.route_map.test_sources import World, _store
 
 LINE = winding(12)
@@ -68,6 +68,32 @@ def test_a_host_that_does_not_answer_leaves_no_ground(country, host, caplog):
 def test_an_area_without_any_land_file_is_not_painted_as_water(country, caplog):
     assert country(World(lacks=("_Map.tif",))) is None
     assert "can't be had" in caplog.text
+
+
+def test_from_close_by_the_ground_has_as_many_cells_across_the_frame(tmp_path, monkeypatch):
+    # WHY: the three hosts are other people's; the store is the app's own around them.
+    monkeypatch.setattr(
+        "immich_memories.route_map.country.GroundStore", lambda where: _store(where, World())
+    )
+    closest = closest_look(PLANE)
+
+    def seen(km, *near):
+        on = course(km)
+        moment = Moment(0.0, on.length, 11.0, tilted=False)
+        found = mapped_country(
+            PLANE, on,
+            lambda style, height_at: Ride(on, moment, style, (1920, 1080), 30, height_at, *near),
+            tmp_path, BLUE,
+        )  # fmt: skip
+        assert found is not None
+        return found.ride.narrowest, found.terrain.grid.cell
+
+    usual, cell = seen(0.6)
+    near, finer = seen(0.6, closest)
+
+    assert cell == FINE_CELL_M
+    assert closest < near < usual
+    assert near / finer == pytest.approx(usual / cell, rel=0.01)
 
 
 def test_a_small_container_gets_a_coarser_ground():

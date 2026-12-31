@@ -21,11 +21,11 @@ from immich_memories.analysis.dynamic.cut import (
 from immich_memories.analysis.dynamic.rules import wall_clock
 from immich_memories.analysis.dynamic.walk_finder import MovingVideo
 from immich_memories.analysis.dynamic.walkers import who_walks
+from immich_memories.analysis.film.straight_cuts import shot_facts
 from immich_memories.analysis.places.names import shown_city
 from immich_memories.analysis.structure.group_material import plays_without_speech
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.processing.editorial_timing import read_editorial_timeline
-from immich_memories.processing.join_policy import ShotFacts, parse_taken_at
 from immich_memories.processing.timeline_preview import cards_before
 
 if TYPE_CHECKING:
@@ -44,7 +44,6 @@ def settled_cut(
     look_of: Callable[[Asset], ShotLook | None] = lambda _asset: None,
     described: Callable[[Asset], str] = lambda _asset: "",
     walks: WalkReadings | None = None,
-    group_seconds: float = 0.0,
     action_of: Callable[[ShotPart], Action | None] = lambda _part: None,
     photo_of: Callable[[Asset], OpenedPhoto | None] = lambda _asset: None,
 ) -> SettledCut:
@@ -55,7 +54,7 @@ def settled_cut(
     assets = {row.clip.asset.id: row.clip.asset for row in projected.candidates}
     shots = projected.plan.selections
     overlaps = join_overlaps(
-        [_facts(assets[shot.asset_id]) for shot in shots],
+        [shot_facts(assets[shot.asset_id]) for shot in shots],
         policy["transition"],
         policy["transition_duration"],
     )
@@ -79,7 +78,7 @@ def settled_cut(
                 slot=shot.slot if shot.slot and len(shot.slot) > 1 else (),
                 overlap_after=overlap,
                 taken_at=wall_clock(assets[shot.asset_id].local_taken_at),
-                place=_facts(assets[shot.asset_id]).place,
+                place=shot_facts(assets[shot.asset_id]).place,
                 card=cards.get(shot.asset_id),
                 facts=read_only(row),
             )
@@ -99,8 +98,6 @@ def settled_cut(
         ),
         walks=walks,
         allowed_seconds=timeline.shots_on_screen,
-        map_seconds=timeline.map_seconds,
-        group_seconds=group_seconds,
         action=cache(action),
         photo=lambda asset_id: (
             None if played[asset_id][1].render_mode == "motion" else photo_of(assets[asset_id])
@@ -176,11 +173,3 @@ def _clip(asset: Asset) -> AssemblyClip:
         longitude=exif.longitude if exif else None,
         location_name=(exif.place_name or shown_city(exif)) if exif else None,
     )
-
-
-def _facts(asset: Asset) -> ShotFacts:
-    exif = asset.exif_info
-    place = None
-    if exif is not None and exif.latitude is not None and exif.longitude is not None:
-        place = (exif.latitude, exif.longitude)
-    return ShotFacts(taken_at=parse_taken_at(asset.local_taken_at), place=place)

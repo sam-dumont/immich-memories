@@ -21,7 +21,6 @@ from tests.integration.features.cuts import story_of
 from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
-    HLG,
     PQ,
     STANDARD,
     assert_hdr,
@@ -45,8 +44,8 @@ from tests.integration.features.test_face_run_in_a_film import (
     _stands,
 )
 
-# Two HDR films of 90 s each kept a busy machine at it for over ten minutes.
-_SECONDS = 60
+# The shortest film whose shots leave time for a run.
+_SECONDS = 90
 # Frames a second of the film.
 _RATE = 30
 # How many frames away from where it is a run's start may have been read.
@@ -66,8 +65,9 @@ def library_in(
     transfer: str, root: Path, fake_immich: FakeImmichServer, *, last_is_plain: bool = False
 ) -> Iterator[FakeImmichServer]:
     """The same portraits before a window of two lights, every second with a gain map: the last of
-    a run too, unless it is to be plain. HLG videos make it an HLG film."""
-    videos = hlg_days(date(2024, 8, 21), 38) if transfer == HLG else ()
+    a run too, unless it is to be plain. The film takes its HDR from the videos,
+    which are the same but for that: both kinds of film have the same shots."""
+    videos = hlg_days(date(2024, 8, 21), 38)
     held = (*HELD_PICTURES, *_SMILING, *videos)
     with library_with_held(root / "immich", fake_immich, held) as server:
         for number, picture in enumerate(_SMILING):
@@ -76,7 +76,7 @@ def library_in(
             _put_a_window(number, path)
             if _has_gain_map(picture.asset_id) != last_is_plain:
                 _add_gain_map(path, _GAIN)
-        with server.serving(as_hlg(root, videos) if videos else {}):
+        with server.serving(as_hlg(root, videos, transfer)):
             yield server
 
 

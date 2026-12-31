@@ -29,16 +29,13 @@ _SMALL_KM = 10.0
 # Beside the distance: three figures are the most anybody reads.
 _OTHERS = 2
 # What an ordinary outing has. A figure stands out by how many times that it is, and says
-# nothing under a part of it.
+# nothing under a part of it. Where nobody can say what is ordinary, it is what it is.
 _USUAL_SPEED = {SportFamily.RIDE: 22.0, SportFamily.RUN: 10.0}
 _USUAL_TOP = {SportFamily.RIDE: 45.0, SportFamily.SKI: 45.0}
-_USUAL_CLIMB = {
-    SportFamily.RIDE: 0.010, SportFamily.RUN: 0.012, SportFamily.FOOT: 0.025, SportFamily.SKI: 0.05,
-}  # fmt: skip
+# Not downhill: a lift is no climb.
+_USUAL_CLIMB = {SportFamily.RIDE: 0.010, SportFamily.RUN: 0.012, SportFamily.FOOT: 0.025}
 _USUAL_HIGHEST_M, _USUAL_RUN_S, _USUAL_DOWN_M = 2_000.0, 5_400.0, 800.0
 _SAYS_NOTHING = 0.4
-# No faster than this at any time is a walk, whatever the file calls it.
-_WALKS_KMH = 8.0
 # A walk's heights are worth following when they change this much.
 _HILLY_M = 300.0
 
@@ -60,25 +57,11 @@ def totals_of(day: RouteDay, locale: str, surface: str | None = None) -> tuple[s
 
 
 def _figures(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
-    kind = _kind_of(day, line)
-    if kind in {SportFamily.MOTOR, SportFamily.OTHER}:
-        return
-    moving = moving_seconds(line, kind, day.timer)
-    if moving and day.length_by is not Source.DOUBTFUL and kind in _USUAL_SPEED:
-        kmh = day.metres / moving * 3.6
-        if kind is SportFamily.RUN:
-            # What a run is told by, whatever it was.
-            yield _Figure(math.inf, _pace(kmh))
-        else:
-            words = film_text("figure.average_speed", locale, speed=_speed(kmh, locale))
-            yield _Figure(kmh / _USUAL_SPEED[kind], words)
-    if moving and kind is SportFamily.RUN:
-        yield _Figure(moving / _USUAL_RUN_S, _time(moving, locale))
-    if kind in _USUAL_TOP and (top := top_speed(line)) is not None:
-        words = film_text("figure.top_speed", locale, speed=_speed(top * 3.6, locale))
-        yield _Figure(top * 3.6 / _USUAL_TOP[kind], words)
+    kind = day.sport
+    if day.length_by is not Source.DOUBTFUL:
+        yield from _speeds(day, line, locale)
     # To ten metres: neither a sensor nor a map knows it any better. On the flat that is nothing.
-    if climb := round(day.climb or 0.0, -1):
+    if kind in _USUAL_CLIMB and (climb := round(day.climb or 0.0, -1)):
         yield _Figure(climb / day.metres / _USUAL_CLIMB[kind], "+" + _height(climb, locale))
     if kind is SportFamily.SKI and (down := round(climb_of(line.turned_over()) or 0.0, -1)):
         yield _Figure(down / _USUAL_DOWN_M, "−" + _height(down, locale))
@@ -87,20 +70,31 @@ def _figures(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
         yield _Figure(high / _USUAL_HIGHEST_M, words)
 
 
-def _kind_of(day: RouteDay, line: Line) -> SportFamily:
-    """What the file says it was. Where it says nothing, only a walk can be told by its speed: a
-    slow car, a boat and a bicycle look the same."""
-    if day.sport is not SportFamily.OTHER:
-        return day.sport
-    top = top_speed(line)
-    return SportFamily.FOOT if top is not None and top * 3.6 < _WALKS_KMH else SportFamily.OTHER
+def _speeds(day: RouteDay, line: Line, locale: str) -> Iterator[_Figure]:
+    """How fast it was, and how long a run took: from the same positions as the length, and so
+    told only where that is."""
+    kind = day.sport
+    if moving := moving_seconds(line, kind, day.timer):
+        kmh = day.metres / moving * 3.6
+        if kind is SportFamily.RUN:
+            # What a run is told by, whatever it was.
+            yield _Figure(math.inf, _pace(kmh))
+            yield _Figure(moving / _USUAL_RUN_S, _time(moving, locale))
+        else:
+            words = film_text("figure.average_speed", locale, speed=_speed(kmh, locale))
+            yield _Figure(kmh / _USUAL_SPEED.get(kind, kmh), words)
+    on_foot = kind in {SportFamily.FOOT, SportFamily.RUN}
+    if not on_foot and (top := top_speed(line)) is not None:
+        words = film_text("figure.top_speed", locale, speed=_speed(top * 3.6, locale))
+        yield _Figure(top * 3.6 / _USUAL_TOP.get(kind, top * 3.6), words)
 
 
-def told_on_the_way(day: RouteDay, course: Course, locale: str) -> Callable[[float, float], str]:
+def told_on_the_way(
+    day: RouteDay, course: Course, locale: str
+) -> Callable[[float, float], str] | None:
     """The one figure that goes with the point, for the part of the way from metre to metre: how
-    fast it goes, how high it is, or how far it has come."""
-    line = Line.joined([piece.line for piece in day.pieces])
-    kind = _kind_of(day, line)
+    fast it goes, how high it is, or how far it has come. Without a length to trust, only how high."""
+    kind = day.sport
 
     def far(_: float, until: float) -> str:
         share = until / course.length if course.length else 0.0
@@ -115,21 +109,23 @@ def told_on_the_way(day: RouteDay, course: Course, locale: str) -> Callable[[flo
         metres = float(np.interp(until, course.along, course.altitudes))
         return _height(round(metres, -1), locale)
 
-    if kind in {SportFamily.RIDE, SportFamily.RUN, SportFamily.SKI}:
-        return fast
     if (
         kind is SportFamily.FOOT
         and course.altitudes is not None
         and np.ptp(course.altitudes) > _HILLY_M
     ):
         return high
-    return far
+    if day.length_by is Source.DOUBTFUL:
+        return None
+    return fast if kind in {SportFamily.RIDE, SportFamily.RUN, SportFamily.SKI} else far
 
 
-def trip_totals(metres: float, days: int, locale: str) -> tuple[str, ...]:
-    """What a trip comes to: how far, and in how many days."""
+def trip_totals(metres: float, days: int, climb: float | None, locale: str) -> tuple[str, ...]:
+    """What a trip comes to: how far, in how many days, and how much of it was up."""
     far = _unit(metres / 1000, "length-kilometer", "#,##0", locale)
-    return (far, film_text_n("trip.days", days, locale)) if days > 1 else (far,)
+    lasted = film_text_n("trip.days", days, locale) if days > 1 else None
+    up = round(climb or 0.0, -1)
+    return tuple(filter(None, (far, lasted, "+" + _height(up, locale) if up else None)))
 
 
 def told_of_a_trip(metres: float, locale: str) -> Callable[[float], str]:

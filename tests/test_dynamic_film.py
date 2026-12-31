@@ -13,7 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from immich_memories import generate_dynamic, generate_groups
-from immich_memories.analysis.dynamic import step
+from immich_memories.analysis.dynamic import cost, step
+from immich_memories.analysis.dynamic.cost import Level
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut, join_overlaps
 from immich_memories.analysis.dynamic.rules import LOOKS_BACK
 from immich_memories.analysis.dynamic.saved import (
@@ -76,7 +77,7 @@ from tests.test_group_material import vetted
 
 pytestmark = pytest.mark.usefixtures("effects_on")
 
-OFF = "IMMICH_MEMORIES_EFFECTS__ENABLED"
+LEVEL = "IMMICH_MEMORIES_EFFECTS__LEVEL"
 
 
 # --- making a film -------------------------------------------------------------------------
@@ -90,7 +91,7 @@ def _library(every=1):
     return pictures
 
 
-def _made(directory, every=1, product="monthly_highlights", transition=None):
+def _made(directory, every=1, product="monthly_highlights", transition=None, **kept):
     """A no-model film of the library: its attempt folder."""
     timing = build_editorial_timing_policy(
         config=Config(), target_seconds=60, memory_type=product, transition=transition
@@ -102,6 +103,7 @@ def _made(directory, every=1, product="monthly_highlights", transition=None):
         render_timing=timing,
         product=product,
         until=datetime(2024, 2, 29, 23, 59, tzinfo=UTC) + timedelta(days=24 * (every - 1)),
+        **kept,
     )
     [inputs] = directory.glob(f"artifacts/**/{RENDER_INPUTS_FILE}")
     return inputs.parent
@@ -116,14 +118,24 @@ def _cut_of(attempt):
 
 @pytest.fixture(scope="module")
 def today(tmp_path_factory):
-    """The film with effects off, on straight cuts as one with effects is."""
+    """The film with effects off."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setenv(OFF, "false")
+        patch.setenv(LEVEL, "off")
         # WHY: `_film` points the process at its own store; the module fixture puts it back.
         patch.setenv("IMMICH_MEMORIES_DATABASE_URL", "")
-        attempt = _made(tmp_path_factory.mktemp("today"), transition="cut")
+        attempt = _made(tmp_path_factory.mktemp("today"))
     assert not (attempt / DYNAMIC_PLAN_FILE).exists()
     return _cut_of(attempt)
+
+
+@pytest.fixture(scope="module")
+def straight(tmp_path_factory):
+    """The same film with effects on: its shots on straight cuts."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv(LEVEL, "auto")
+        # WHY: as above, for this one's own store.
+        patch.setenv("IMMICH_MEMORIES_DATABASE_URL", "")
+        return _cut_of(_made(tmp_path_factory.mktemp("straight")))
 
 
 def test_the_film_these_tests_make_is_full(today):
@@ -134,15 +146,38 @@ def test_the_film_these_tests_make_is_full(today):
     assert sum(seconds for _, seconds, _ in shots) > 0.9 * budget
 
 
-def test_effects_on_choose_the_same_shots_at_the_same_lengths(tmp_path, today):
+def test_effects_on_choose_the_same_shots_in_a_film_as_long(tmp_path, today, straight):
     attempt = _made(tmp_path)
 
-    assert _cut_of(attempt) == today
+    assert _cut_of(attempt) == straight
+    assert [row[0] for row in straight[1]] == [row[0] for row in today[1]]
+    # What two shots had in common in a fade is gone from both: the film is as long as it was.
+    long = [inputs["binding"]["timeline"]["target_duration"] for inputs, _ in (today, straight)]
+    assert long[0] == long[1]
+    assert all(cut[1] <= plain[1] for cut, plain in zip(straight[1], today[1], strict=True))
     assert today[0]["format"] == "editorial-render-inputs-v1"
     plan = read_dynamic_plan(attempt)
     # What the step makes of its own: joins between two shots, which take no time.
     assert {unit.kind for unit in plan.units} <= {"join"}
     assert plan.lengths == {}
+
+
+@pytest.mark.parametrize("every", [1, 4])
+@pytest.mark.parametrize("activity", ["playing", "sports", "eating-drinking"])
+@pytest.mark.parametrize("product", ["monthly_highlights", "special_day", "trip", "year_in_review"])
+def test_no_effect_drops_moves_or_swaps_a_shot(tmp_path, monkeypatch, product, activity, every):
+    """The cut without effects is in the film with them: complete and in its order, whatever the
+    film is about and however lively it is."""
+
+    def shots(name, level):
+        monkeypatch.setenv(LEVEL, level)
+        activities = {picture.id: activity for picture in _library(every)}
+        return _cut_of(_made(tmp_path / name, every, product, activities=activities))[1]
+
+    without, with_effects = shots("without", "off"), shots("with", "auto")
+
+    assert len(without) > 5
+    assert [row[0] for row in with_effects] == [row[0] for row in without]
 
 
 class Middle(Maker):
@@ -157,20 +192,20 @@ class Middle(Maker):
 
 
 def test_a_group_leaves_the_cut_whole_and_the_same_library_gives_the_same_plan(
-    tmp_path, monkeypatch, today
+    tmp_path, monkeypatch, straight
 ):
     maker = Middle()
     monkeypatch.setattr(step, "_MAKERS", (lambda _film: maker,))
 
     first, second = _made(tmp_path / "first"), _made(tmp_path / "second")
 
-    assert _cut_of(first) == _cut_of(second) == today
+    assert _cut_of(first) == _cut_of(second) == straight
     kept = [(attempt / DYNAMIC_PLAN_FILE).read_bytes() for attempt in (first, second)]
     assert kept[0] == kept[1]
     assert [unit.kind for unit in read_dynamic_plan(first).units] == ["group"]
     # The maker saw the cut the render plays, with everything selection wrote about it.
     cut = maker.cuts[0]
-    segments = today[0]["segments"]
+    segments = straight[0]["segments"]
     assert {s.asset_id: s.seconds for s in cut.shots} == {
         key: end - start for key, (start, end) in segments.items()
     }
@@ -233,7 +268,7 @@ def test_a_film_of_lively_shots_dives_or_swings_between_two_of_them(tmp_path, ti
     assert {unit.effect for unit in read_dynamic_plan(plan.parent).units} & {PUNCH, WHIP}
 
 
-def test_makers_are_built_for_the_film_from_its_run_folder(tmp_path, monkeypatch, today, caplog):
+def test_makers_are_built_for_the_film_from_its_run_folder(tmp_path, monkeypatch, straight, caplog):
     films = []
 
     def reads_an_earlier_step(film):
@@ -250,7 +285,7 @@ def test_makers_are_built_for_the_film_from_its_run_folder(tmp_path, monkeypatch
     attempt = _made(tmp_path)
 
     # The one whose file isn't there is skipped; the others and the cut don't notice.
-    assert _cut_of(attempt) == today
+    assert _cut_of(attempt) == straight
     assert [unit.kind for unit in read_dynamic_plan(attempt).units] == ["group"]
     assert len([r for r in caplog.records if "could not be prepared" in r.message]) == 1
     film = films[-1]
@@ -262,7 +297,7 @@ def test_makers_are_built_for_the_film_from_its_run_folder(tmp_path, monkeypatch
 
 
 @pytest.mark.parametrize("where", ["maker", "step", "cut"])
-def test_a_step_that_fails_costs_the_film_nothing(tmp_path, monkeypatch, today, where):
+def test_a_step_that_fails_costs_the_film_nothing(tmp_path, monkeypatch, straight, where):
     if where == "maker":
         monkeypatch.setattr(step, "_MAKERS", (lambda _film: Maker(RuntimeError("a bug")),))
     elif where == "step":
@@ -274,7 +309,7 @@ def test_a_step_that_fails_costs_the_film_nothing(tmp_path, monkeypatch, today, 
             "immich_memories.analysis.runtime.cut_effects.settled_cut", lambda *_args: fails()
         )
 
-    assert _cut_of(_made(tmp_path)) == today
+    assert _cut_of(_made(tmp_path)) == straight
 
 
 # --- rendering it --------------------------------------------------------------------------
@@ -492,19 +527,31 @@ def test_an_effect_this_version_cannot_draw_leaves_the_shots_as_they_are(cut, mo
     assert extra == 0
 
 
-@pytest.mark.parametrize("setting", ["enabled", "heavy", "combinations"])
-def test_what_was_switched_off_since_the_plan_was_made_is_left_out(cut, drawer, setting):
+@pytest.mark.parametrize(
+    ("level", "left"),
+    [
+        ("off", []),
+        ("light", ["chosen-9"]),
+        ("medium", ["chosen-5", "chosen-9"]),
+        ("auto", ["chosen-5", "chosen-9"]),
+    ],
+)
+def test_what_takes_more_than_the_level_set_since_is_left_out(
+    cut, drawer, monkeypatch, level, left
+):
     params, _ = cut
-    _planned(params, Maker(wall(5, 6), switch="heavy"), Maker(wall(9, 10), switch="combinations"))
+    monkeypatch.setitem(cost.LEVELS, "wall", (Level.LIGHT, Level.LIGHT))
+    monkeypatch.setitem(cost.LEVELS, "mosaic", (Level.MEDIUM, Level.HEAVY))
+    monkeypatch.setitem(generate_dynamic._DRAWERS, "mosaic", generate_dynamic._DRAWERS["wall"])
+    _planned(params, Maker(replace(wall(5, 6), effect="mosaic")), Maker(wall(9, 10)))
     assert len([clip for clip in _shown(params)[1] if clip.cells]) == 2
-    setattr(params.config.effects, setting, False)
+    params.config.effects.level = level
 
     clips, made, _ = _shown(params)
 
-    left = {"enabled": [], "heavy": ["chosen-9"], "combinations": ["chosen-5"]}[setting]
     assert [clip.asset_id for clip in made if clip.cells] == left
     assert _shots(made) == ALL
-    if setting == "enabled":
+    if level == "off":
         assert made is clips
 
 

@@ -68,7 +68,7 @@ def test_a_photo_that_fills_the_screen_keeps_its_light_and_colours(
     until = videos[1] if transfer == HLG else _PHOTO_DAY
     shown = [p for p in CARRIERS if _PHOTO_DAY <= p.day <= until]
     files = {p.asset_id: video if p.is_video else photo for p in shown if p.is_video or p.hdr}
-    env = {"IMMICH_MEMORIES_EFFECTS__ENABLED": "true"}
+    env = {"IMMICH_MEMORIES_EFFECTS__LEVEL": "auto"}
     env |= {} if transfer == STANDARD else HDR_OUTPUT
 
     where = (tmp_path, fake_immich, env | outbound_trap.env(), until)

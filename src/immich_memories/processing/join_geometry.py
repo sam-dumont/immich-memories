@@ -12,11 +12,26 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 
-__all__ = ["Box", "card_spot", "dive_centre", "on_the_frame", "opening_spot"]
+import cv2
+import numpy as np
+
+from immich_memories.processing.group_leans import furthest
+
+__all__ = [
+    "CARD_WIDTH",
+    "Box",
+    "card_spot",
+    "dive_centre",
+    "leaning_card",
+    "on_the_frame",
+    "opening_spot",
+]
 
 # (left, top, right, bottom), as shares.
 Box = tuple[float, float, float, float]
 
+# The small picture's width as a share of the frame's.
+CARD_WIDTH = 430 / 1080
 # A still moves a little while it shows, and a head is larger than its face.
 _MARGIN = 0.05
 # An opening keeps this far from a face, when some place does, and from the edge of a picture.
@@ -114,6 +129,39 @@ def card_spot(
     rng = random.Random(seed + 1)
     x, y = rng.choice([spot for spot in _CARD_SPOTS if covered(spot) <= least + _SLIVER])
     return (x + rng.uniform(-14, 14)) * by[0], (y + rng.uniform(-22, 22)) * by[1]
+
+
+def leaning_card(
+    faces: Sequence[Box],
+    picture: float,
+    frame: tuple[float, float],
+    at: tuple[float, float],
+    lean: float,
+) -> tuple[float, tuple[float, float]]:
+    """The degrees the small picture leans for this share (-1 to 1) of what it may, and its centre:
+    this one, or as near to it as all of it stays on the frame. It covers no more of a face than
+    when it stands straight."""
+    size = CARD_WIDTH * frame[0], CARD_WIDTH * frame[1]
+    taken = [
+        np.array([(b[0], b[1]), (b[2], b[1]), (b[2], b[3]), (b[0], b[3])], np.float32)
+        for b in _in_pixels(faces, picture, frame)
+    ]
+
+    def centre(tilt: float) -> tuple[float, float]:
+        reach = cv2.boxPoints(((0.0, 0.0), size, tilt)).max(axis=0)
+        x, y = (
+            min(max(place, float(half)), side - float(half))
+            for place, half, side in zip(at, reach, frame, strict=True)
+        )
+        return x, y
+
+    def covered(tilt: float) -> float:
+        card = cv2.boxPoints((centre(tilt), size, tilt))
+        return sum(cv2.intersectConvexConvex(card, face)[0] for face in taken)
+
+    most = max(_SLIVER, covered(0.0))
+    tilt = furthest(lean, lambda one: covered(one) <= most)
+    return tilt, centre(tilt)
 
 
 def dive_centre(

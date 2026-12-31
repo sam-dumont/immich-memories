@@ -21,7 +21,7 @@ from immich_memories.analysis.corpus.admission import (
 from immich_memories.analysis.corpus.admission_drops import admission_drops
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
-from immich_memories.analysis.film.photo_pace import GROUP_SECONDS, PHOTO_SECONDS
+from immich_memories.analysis.film.photo_pace import PHOTO_SECONDS
 from immich_memories.analysis.judgments.text_artifacts import TextPromptArtifacts
 from immich_memories.analysis.judgments.text_gateway import (
     SyncTextPromptRequester,
@@ -40,7 +40,6 @@ from immich_memories.analysis.reading.evidence_provenance import AttemptEvidence
 from immich_memories.analysis.reading.people_identities import adapt_editorial_people
 from immich_memories.analysis.runtime.backend import ProductionPostCardBackend
 from immich_memories.analysis.runtime.cut_effects import (
-    effects_of,
     projected_cut,
     settled_with_looks,
 )
@@ -310,7 +309,6 @@ def _projected_rendering(
                 ),
                 backend._context.artifact_dir,
                 result.plan.get(PHOTO_SECONDS),
-                result.plan.get(GROUP_SECONDS, 0.0),
             )
         count_extra_pictures(result.plan.get(GROUP_MATERIAL), dynamic)
     return projected
@@ -484,13 +482,6 @@ class RuntimeEditorialPlanner:
                     hdr_only=hdr_only,
                 )
                 backend.last_structure_result = None
-                backend.effects_of = functools.partial(
-                    effects_of,
-                    candidates=candidates,
-                    config=config,
-                    backend=backend,
-                    include_live_photos=include_live_photos,
-                )
                 plan = self._planner.plan_prepared(
                     candidates,
                     prepared=prepared,
@@ -528,7 +519,6 @@ class RuntimeEditorialPlanner:
             )
         finally:
             backend.allow_live_motion = previous_live_motion
-            backend.effects_of = None
 
     def _prepared_source(
         self,
@@ -760,6 +750,7 @@ def build_editorial_planner(
         document_ocr_text=document_ocr_port(client),
         face_boxes=(faces := ShotFaces(client)),
         known_faces=faces.known,
+        with_faces=faces.with_boxes,
         bodies=FilmBodies(
             body_model_path(config.triage.encoder_path),
             store,

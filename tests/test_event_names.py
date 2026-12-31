@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -28,6 +28,7 @@ from immich_memories.analysis.events.search import (
 from immich_memories.analysis.events.signs import SignPicture, length_stands, name_on_signs
 from immich_memories.analysis.events.sport import sport_shown
 from immich_memories.analysis.events.start_signs import places_on_start_signs
+from immich_memories.analysis.events.words import town_words
 from immich_memories.config.loader import Config
 from immich_memories.db import open_store
 from immich_memories.generate import GenerationParams
@@ -35,55 +36,117 @@ from immich_memories.generate_captions import prepare_location_captions
 from immich_memories.processing.assembly_config import AssemblyClip, TitleScreenSettings
 from immich_memories.timeperiod import DateRange
 from immich_memories.titles.film_title import resolve_film_title
+from immich_memories.tracks.events import EventShot
 
 DAY = date(2024, 5, 12)
 NOON = datetime(2024, 5, 12, 12)
 
 
-def _signs(*signs: str, proves: bool = True) -> list[SignPicture]:
+def _signs(*signs: str, shows: EventShot | None = EventShot.COURSE) -> list[SignPicture]:
     return [
-        SignPicture(f"p{i}", NOON + timedelta(minutes=20 * i), tuple(said.split("\n")), proves)
+        SignPicture(
+            f"p{i}", NOON + timedelta(minutes=20 * i), tuple(said.split("\n")), True, shows, True
+        )
         for i, said in enumerate(signs)
     ]
+
+
+def _sure(signs: list[SignPicture], towns: Iterable[str], people: Iterable[str] = ()) -> str | None:
+    read = name_on_signs(signs, towns, people)
+    return read.name if read and read.sure else None
 
 
 # --- signs --------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
-    ("sign", "name"),
+    ("town", "sign", "name"),
     [
-        ("OAKFORD\nTRAIL", "Oakford Trail"),
-        ("LA BRISTLE\nTRAIL 2024", "La Bristle Trail"),
-        ("20 KM\nDE OAKFORD", "20 km de Oakford"),
-        ("10.30 KM\nOAKFORD", "10,30 km Oakford"),
-        # Words nobody can account for: a sponsor, a slogan, a person on a bib.
-        ("OAKFORD TRAIL BANK OF ELSEWHERE", None),
-        ("LA JANE\nTRAIL", None),
-        ("MARATHON", None),
+        # Whatever was held, and in whatever language: no word of it is known beforehand.
+        ("Oakford", "OAKFORD\nTRAIL 2024", "Oakford Trail"),
+        ("Oakford", "20 KM\nDE OAKFORD\n2024", "20 km de Oakford"),
+        ("Oakford", "10.30 KM OAKFORD\n2024", "10,30 km Oakford"),
+        ("Oakford", "OAKFORD CHILLI COOK-OFF 2024", "Oakford Chilli Cook Off"),
+        ("Oakford", "2024 OAKFORD DOG SHOW", "Oakford Dog Show"),
+        ("Oakford", "OAKFORD LANTERN PARADE\n12 MAY 2024", "Oakford Lantern Parade"),
+        ("Oakford", "OAKFORDER WEINFEST\n12. MAI 2024", "Oakford Weinfest"),
+        ("Hódmező", "HÓDMEZŐ TÖKFESZTIVÁL 2024", "Hódmező Tokfesztival"),
+        ("Αλωνιά", "ΑΛΩΝΙΑ ΓΙΟΡΤΗ 2024", "Αλωνιά Γιορτη"),
+        # A sponsor, a slogan and an address stand on lines of their own.
+        ("Oakford", "BANK OF ELSEWHERE\nOAKFORD TRAIL 2024\nRUN FOR IT", "Oakford Trail"),
     ],
 )
-def test_a_name_is_read_only_when_every_word_is_accounted_for(sign, name):
-    read = name_on_signs(_signs(sign, sign, sign), {"Oakford"}, {"Jane Example"})
-
-    assert (read.name if read and read.sure else None) == name
+def test_a_town_a_word_and_the_year_name_an_event_of_any_kind(town, sign, name):
+    assert _sure(_signs(sign, sign, sign), {town}) == name
 
 
 @pytest.mark.parametrize(
-    ("sign", "name"),
-    [("BXL\nFESTIVAL", "BXL Festival"), ("BRUXELLES\nFESTIVAL", "Bruxelles Festival")],
+    "sign",
+    [
+        "OAKFORD\nTRAIL",  # a signpost: no year
+        "OAKFORD TRAIL 2019",  # last time's
+        "OAKFORD BAKERY\nSINCE 1924",
+        "MARATHON 2024",  # no town
+        "OAKFORD 2024",  # and no more than a town
+        "JANE OAKFORD 2024",  # a person of the library
+        "OAKFORD ROUTE 66 2024",
+        "OAKFORD TRAIL AND EVERY OTHER THING THAT IS ON THIS MONTH 2024",
+        "2024",
+        "",
+    ],
 )
-def test_a_town_under_another_of_its_names_is_written_as_on_the_sign(sign, name):
-    read = name_on_signs(_signs(sign, sign, sign), {"Brussels"})
+def test_other_signs_name_nothing(sign):
+    assert _sure(_signs(sign, sign, sign), {"Oakford"}, {"Jane Example"}) is None
 
-    assert read is not None
-    assert read.name == name
+
+def test_a_day_whose_pictures_show_no_event_has_no_name():
+    """A poster for a festival, passed three times on a walk through town."""
+    poster = ["OAKFORD FESTIVAL 2024"] * 3
+
+    assert name_on_signs(_signs(*poster, shows=None), {"Oakford"}) is None
+    # The name must be on a picture that shows the event.
+    elsewhere = _signs(*poster, shows=None) + [
+        replace(shot, asset_id=f"q{i}") for i, shot in enumerate(_signs("", "", ""))
+    ]
+    read = name_on_signs(elsewhere, {"Oakford"})
+    assert read is not None and not read.sure
+
+
+def test_without_any_caption_the_signs_speak_for_themselves():
+    signs = [
+        replace(shot, captioned=False) for shot in _signs(*["OAKFORD\nTRAIL 2024"] * 3, shows=None)
+    ]
+
+    assert _sure(signs, {"Oakford"}) == "Oakford Trail"
+    assert _sure([replace(shot, proves=False) for shot in signs], {"Oakford"}) is None
+
+
+@pytest.mark.parametrize(
+    ("town", "others"),
+    [
+        ("Brussels", {"bruxelles", "brussel"}),
+        ("Vienna", {"wien", "vienne"}),
+        ("Lisbon", {"lisboa", "lissabon"}),
+        ("Oakford", set()),
+    ],
+)
+def test_a_big_town_is_known_by_its_names_in_other_languages(town, others):
+    assert town_words({town}) >= {town.lower(), *others}
+
+
+def test_a_town_under_another_of_its_names_is_written_as_on_the_sign():
+    assert _sure(_signs(*["BRUXELLES\nFESTIVAL 2024"] * 3), {"Brussels"}) == "Bruxelles Festival"
+
+
+@pytest.mark.parametrize("towns", [("Oakford", "OAKFORD"), ("OAKFORD", "Oakford")])
+def test_the_first_of_two_spellings_of_a_town_is_written(towns):
+    assert _sure(_signs(*["oakford\ntrail 2024"] * 3), towns) == f"{towns[0]} Trail"
 
 
 @pytest.mark.parametrize("pictures", [1, 2])
 def test_a_banner_alone_never_names_an_event(pictures):
     """#1040, whose one exception is several pictures of one outing agreeing."""
-    read = name_on_signs(_signs(*["OAKFORD\nTRAIL"] * pictures), {"Oakford"})
+    read = name_on_signs(_signs(*["OAKFORD\nTRAIL 2024"] * pictures), {"Oakford"})
 
     assert read is not None
     assert not read.sure
@@ -97,25 +160,25 @@ _MAP = {"oakford": ("Oakford", True), "farhampton": ("Farhampton", False)}
 @pytest.mark.parametrize(
     ("sign", "places"),
     [
-        ("FARHAMPTON OAKFORD\nSTART", ("Farhampton", "Oakford")),
-        ("FARHAMPTON\nOAKFORD\nARRIVÉE", ("Farhampton", "Oakford")),
-        # No start or finish: a signpost.
-        ("FARHAMPTON\nOAKFORD", ()),
-        # One town and a start say no name; a word that is no place is a sponsor or a person.
-        ("OAKFORD\nSTART", ()),
-        ("BANKSY OAKFORD\nFINISH", ()),
+        ("FARHAMPTON OAKFORD", ("Farhampton", "Oakford")),
+        ("FARHAMPTON\nOAKFORD", ("Farhampton", "Oakford")),
+        # One town says no name; a word that is no place is a sponsor or a person.
+        ("OAKFORD", ()),
+        ("BANKSY OAKFORD", ()),
         # Nowhere near where the pictures were taken.
-        ("FARHAMPTON FARHAMPTON\nFINISH", ()),
-        # A departure board has times.
-        ("DEPART\n10:12 FARHAMPTON\n10:20 OAKFORD", ()),
+        ("FARHAMPTON FARHAMPTON", ()),
     ],
 )
 def test_places_on_a_start_or_finish_sign_are_read(sign, places):
-    assert places_on_start_signs(_signs(sign), _MAP.get).places == places
+    for shows in (EventShot.START, EventShot.FINISH):
+        assert places_on_start_signs(_signs(sign, shows=shows), _MAP.get).places == places
+    # No start or finish: a signpost, or a departure board.
+    for shows in (None, EventShot.COURSE):
+        assert places_on_start_signs(_signs(sign, shows=shows), _MAP.get).places == ()
 
 
 def test_a_persons_name_on_a_start_sign_is_no_place():
-    signs = _signs("FARHAMPTON OAKFORD\nSTART")
+    signs = _signs("FARHAMPTON OAKFORD", shows=EventShot.START)
 
     assert places_on_start_signs(signs, _MAP.get, {"Jane Farhampton"}).places == ()
 
@@ -136,8 +199,8 @@ def test_the_sport_is_what_several_pictures_clearly_show(captions, sport):
 
 
 def test_a_marathon_is_sure_only_with_its_length():
-    unsure = name_on_signs(_signs(*["OAKFORD\nMARATHON"] * 3), {"Oakford"})
-    half = name_on_signs(_signs(*["OAKFORD\nHALF MARATHON"] * 3), {"Oakford"})
+    unsure = name_on_signs(_signs(*["OAKFORD\nMARATHON 2024"] * 3), {"Oakford"})
+    half = name_on_signs(_signs(*["OAKFORD\nHALF MARATHON 2024"] * 3), {"Oakford"})
 
     assert unsure is not None and not unsure.sure
     assert half is not None and half.sure
@@ -160,7 +223,7 @@ def test_a_distance_in_a_name_is_a_claim(name, shown, stands):
 
 
 def test_a_distance_cut_off_at_the_edge_of_a_picture_is_no_second_name():
-    signs = _signs(*["20 KM\nDE OAKFORD"] * 3, "0 KM\nDE OAKFORD")
+    signs = _signs(*["20 KM\nDE OAKFORD\n2024"] * 3, "0 KM\nDE OAKFORD\n2024")
 
     read = name_on_signs(signs, {"Oakford"})
 

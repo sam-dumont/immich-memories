@@ -17,19 +17,28 @@ from statistics import median
 from immich_memories.photos.face_eyes import SeenEyes
 from immich_memories.processing.face_run import Face
 
-__all__ = ["FacePhoto", "MOST_FACES", "clear_faces", "face_series", "from_the_front", "plain_faces"]
+__all__ = [
+    "FacePhoto",
+    "MOST_FACES",
+    "clear_faces",
+    "face_series",
+    "plain_faces",
+    "readable_faces",
+    "shows_the_face",
+]
 
 # One in six days of a year. A longer life has as many, further apart.
 MOST_FACES = 61
 # So many equal parts of the period have a face each. One without is skipped when so many faces
 # are left and no two of them are further apart than this, in parts; else time doesn't pass evenly.
 _PARTS, _LEAST_WITH_A_GAP, _WIDEST_GAP = 12, 30, 2
-# From the front, nearly upright, not in the dark, not burnt out, and near enough to fill the
+# From the front, nearly upright, not burnt out, and near enough to fill the
 # screen: how far the nose may be from the middle, degrees, shares, and pixels between the eyes.
-_TURNED, _LEANS, _LIGHT, _BURNT, _APART = 0.3, 20.0, 1 / 3, 0.05, 70.0
+_TURNED, _LEANS, _BURNT, _APART = 0.3, 20.0, 0.05, 70.0
 # More of the screen than this isn't left to a photo that ends on it.
 _BARE = 0.2
-# Dark glasses are less dark than the person's own open eyes, and closed eyes are flatter.
+# Dark glasses are less dark than the person's own open eyes; closed eyes are flatter than those, and
+# a face in the dark is darker than theirs usually is, by the same share.
 _DARK, _OPEN = 0.8, 0.6
 
 
@@ -60,6 +69,17 @@ def clear_faces(faces: Sequence[FacePhoto]) -> list[FacePhoto]:
     return [face for face in faces if face in plain or face in without]
 
 
+def readable_faces(faces: Sequence[FacePhoto]) -> list[FacePhoto]:
+    """Those anybody would know, whichever way they look: neither burnt out nor in the dark beside
+    this person's other faces."""
+    return [face for face in faces if face.seen.burnt < _BURNT and _has_light(face, faces)]
+
+
+def _has_light(face: FacePhoto, others: Sequence[FacePhoto]) -> bool:
+    """What is too dark is said by those others: skin has no light of its own to go by."""
+    return not others or face.seen.light >= _OPEN * median(other.seen.light for other in others)
+
+
 def plain_faces(faces: Sequence[FacePhoto]) -> list[FacePhoto]:
     """Those whose eyes look open as they are. With a window in it an open eye may not, and then
     another face of the same days is the better picture."""
@@ -69,7 +89,7 @@ def plain_faces(faces: Sequence[FacePhoto]) -> list[FacePhoto]:
 def _with_open_eyes(
     faces: Sequence[FacePhoto], look: Callable[[SeenEyes], tuple[float, float]]
 ) -> list[FacePhoto]:
-    straight = [face for face in faces if from_the_front(face)]
+    straight = [face for face in faces if shows_the_face(face, faces)]
     if not straight:
         return []
     dark, opened = _own(straight, look)
@@ -80,14 +100,19 @@ def _with_open_eyes(
     ]
 
 
-def from_the_front(face: FacePhoto) -> bool:
-    """Whether the face can be shown at all; its eyes may look down."""
+def shows_the_face(face: FacePhoto, others: Sequence[FacePhoto]) -> bool:
+    """Whether the face can be shown at all, beside the others of this person; its eyes may look
+    down."""
+    front = [other for other in others if _from_the_front(other)]
+    return _from_the_front(face) and _has_light(face, front)
+
+
+def _from_the_front(face: FacePhoto) -> bool:
     seen = face.seen
     return (
         seen.settled
         and abs(seen.turned) < _TURNED
         and abs(seen.leans) < _LEANS
-        and seen.light > _LIGHT
         and seen.burnt < _BURNT
         and face.apart >= _APART
         and face.bare < _BARE

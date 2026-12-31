@@ -197,6 +197,8 @@ class StructurePlanningInput:
     # Set for the look beside a finished film (`StructurePlanningResult.look_beside`): the
     # pictures its effects have in mind, often none. None while a film is being selected.
     extra_pictures: tuple[str, ...] | None = None
+    # What else that look is for: the runs through time the film may have, and its subjects.
+    looks_for: frozenset[str] = frozenset()
 
     @property
     def bank_store(self) -> Store:
@@ -311,6 +313,9 @@ class StructurePlannerPorts:
     # Where their eyes are (`runtime.film_faces`), for a run of their face through time; None looks
     # for none.
     eyes: Eyes | None = None
+    # A picture with its face boxes and whose they are (`processing.shot_faces.ShotFaces`), to know
+    # where a group can show it; None plans groups without asking.
+    with_faces: Callable[[Asset], Asset] | None = None
 
 
 # Opens the readers an edit uses, for one source.
@@ -325,8 +330,8 @@ class StructurePlanningResult:
     summary: dict[str, Any]
     draft: RulesDraft | None = None
     # Finds what groups can be made of around this finished film. It takes the pictures the
-    # effects have in mind, and what opens the readers again: the film's own are closed by then.
-    look_beside: Callable[[tuple[str, ...], OpenPorts], GroupMaterial] | None = None
+    # effects have in mind, what else to look for, and what opens the readers again: the film's own are closed by then.
+    look_beside: Callable[[tuple[str, ...], frozenset[str], OpenPorts], GroupMaterial] | None = None
 
     def write(self, output: Path) -> None:
         """Keep the same private artifacts for product runs and sealed evaluations."""

@@ -15,16 +15,15 @@ better than an invented one.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+import numpy as np
+
 from immich_memories.tracks import rules
 from immich_memories.tracks.clocks import NEAR_M, PictureFix
-from immich_memories.tracks.files import Span
 from immich_memories.tracks.line import Line
-from immich_memories.tracks.outings import family_of
-from immich_memories.tracks.rules import SportFamily
 
 
 class EventShot(StrEnum):
@@ -37,48 +36,21 @@ class EventShot(StrEnum):
     COURSE = "course"
 
 
-class EventDistance(StrEnum):
-    """The distances people know by name."""
-
-    FIVE_KM = "5_km"
-    TEN_KM = "10_km"
-    TEN_MILES = "10_miles"
-    TWENTY_KM = "20_km"
-    HALF_MARATHON = "half_marathon"
-    MARATHON = "marathon"
-
-
-_METRES = {
-    EventDistance.FIVE_KM: 5_000.0,
-    EventDistance.TEN_KM: 10_000.0,
-    EventDistance.TEN_MILES: 16_093.4,
-    EventDistance.TWENTY_KM: 20_000.0,
-    EventDistance.HALF_MARATHON: 21_097.5,
-    EventDistance.MARATHON: 42_195.0,
-}
-
 # In this order: a runner with a medal at the finish shows the medal. A bare "bib" is a baby's.
 _SHOWS = {
     EventShot.MEDAL: r"\bmedals?\b",
     EventShot.FINISH: r"\bfinish(?:ing)?[\s-]+(?:lines?|arch|area|banner|gate)\b|\bfinishers?\b",
     EventShot.START_NUMBER: (
-        r"\b(?:race|racing|running|runner'?s?|start(?:ing)?|numbered|marathon)[\s-]+"
-        r"(?:bibs?|numbers?)\b|\bbibs?\s+(?:numbers?|with (?:a |the )?numbers?)\b|\bnumber bibs?\b"
+        r"\b(?:rac(?:e|ing)|start(?:ing)?|numbered)[\s-]+(?:bibs?|numbers?)\b"
+        r"|\bbibs?\s+(?:numbers?|with (?:a |the )?numbers?)\b|\bnumber bibs?\b"
     ),
     EventShot.START: r"\bstart(?:ing)?[\s-]+(?:lines?|arch|area|gate)\b",
     EventShot.COURSE: (
-        r"\b(?:half[\s-]+)?marathons?\b|\btriathlons?\b|\brac(?:es?|ers?)\b"
-        r"(?![\s-]+(?:cars?|horses?|games?|tracks?))"
+        r"\brac(?:es?|ers?)\b(?![\s-]+(?:cars?|horses?|games?|tracks?))"
+        r"|\b(?:festival|parade|carnival|concert|competition|contest|tournament)s?\b"
     ),
 }
 _PATTERNS = {shot: re.compile(pattern, re.IGNORECASE) for shot, pattern in _SHOWS.items()}
-# Said of a stadium and of a cycling circuit, but of a car's as well.
-_RACE_TRACK = re.compile(r"\brace[\s-]?tracks?\b", re.IGNORECASE)
-_OUTING = re.compile(
-    r"\b(?:runners?|joggers?|jogging|running(?!\s+(?:water|tap))|cyclists?|cycling|bicycles?"
-    r"|bik(?:es?|ers?|ing))\b",
-    re.IGNORECASE,
-)
 
 
 class EventEvidence(StrEnum):
@@ -90,9 +62,8 @@ class EventEvidence(StrEnum):
 
 @dataclass(frozen=True)
 class Event:
-    """An event the pictures show; `distance` is None when it has no well-known name."""
+    """An event the pictures show."""
 
-    distance: EventDistance | None
     evidence: EventEvidence
 
 
@@ -120,24 +91,20 @@ def event_shot(caption: str) -> EventShot | None:
     return next((shot for shot, said in _PATTERNS.items() if said.search(caption)), None)
 
 
-def is_long_enough(span: Span) -> bool:
-    """Whether it can be an event at all: a short ride past one is a spectator's."""
-    return span.metres >= rules.EVENT_M.get(family_of(span), float("inf"))
+def event_kind(caption: str) -> str | None:
+    """The caption's own word for an event, such as "race" or "festival"."""
+    said = _PATTERNS[EventShot.COURSE].search(caption)
+    return said.group().lower() if said else None
 
 
-def event_of(span: Span, line: Line, around: Around) -> Event | None:
+def event_of(line: Line, around: Around) -> Event | None:
     """The event, when enough of the pictures `around` the outing show one."""
-    if not is_long_enough(span):
-        return None
     solid = [fix for fix in around.fixes if _is_solid(fix, line, around)]
-    if _said(solid, around):
-        evidence = EventEvidence.CAPTIONS
-    elif _photographed(solid, line, around):
-        evidence = EventEvidence.PHOTOGRAPHERS
-    else:
-        return None
-    is_run = family_of(span) is SportFamily.RUN
-    return Event(_named(span.metres, _METRES.items()) if is_run else None, evidence)
+    if _said(solid, line, around):
+        return Event(EventEvidence.CAPTIONS)
+    if _photographed(solid, line, around):
+        return Event(EventEvidence.PHOTOGRAPHERS)
+    return None
 
 
 def _is_solid(fix: PictureFix, line: Line, around: Around) -> bool:
@@ -148,16 +115,26 @@ def _is_solid(fix: PictureFix, line: Line, around: Around) -> bool:
     return fix.camera is not None and fix.asset_id not in around.batched
 
 
-def _said(solid: Sequence[PictureFix], around: Around) -> bool:
-    # Next to a race track is no race; the person on the outing makes it one more sign.
-    on_track = any(fix.with_person for fix in solid)
-    said = [around.caption(fix) for fix in solid]
-    showing = sum(
-        1 for c in said if event_shot(c) is not None or (on_track and _RACE_TRACK.search(c))
+def _said(solid: Sequence[PictureFix], line: Line, around: Around) -> bool:
+    showing = [fix for fix in solid if event_shot(around.caption(fix)) is not None]
+    return (
+        len(showing) >= rules.EVENT_PICTURES
+        and (
+            len(showing) >= rules.EVENT_PICTURES_ALONE
+            or len(showing) >= rules.EVENT_SHARE * len(around.fixes)
+        )
+        and _took_part(showing, line)
     )
-    return showing >= rules.EVENT_PICTURES and (
-        showing >= rules.EVENT_PICTURES_ALONE or showing >= rules.EVENT_SHARE * len(around.fixes)
-    )
+
+
+def _took_part(showing: Sequence[PictureFix], line: Line) -> bool:
+    """The film's person is in one of them, or they lie along the way: who only watched has them
+    all from one spot."""
+    if any(fix.with_person for fix in showing):
+        return True
+    along = line.along()
+    done = np.interp([fix.taken for fix in showing], line.times, along)
+    return float(np.ptp(done)) >= rules.EVENT_ALONG_SHARE * float(along[-1])
 
 
 def _photographed(solid: Sequence[PictureFix], line: Line, around: Around) -> bool:
@@ -176,15 +153,5 @@ def _photographed(solid: Sequence[PictureFix], line: Line, around: Around) -> bo
 
 
 def _is_of_the_outing(fix: PictureFix, around: Around) -> bool:
-    """Not just of that day: the person is in it, or its caption speaks of running or riding."""
-    caption = around.caption(fix)
-    return fix.with_person or bool(_OUTING.search(caption)) or event_shot(caption) is not None
-
-
-def _named(metres: float, distances: Iterable[tuple[EventDistance, float]]) -> EventDistance | None:
-    """The longest known distance the recording covers, when it isn't much longer than that."""
-    covered = [(m, name) for name, m in distances if m * (1 - rules.EVENT_SHORT_BY) <= metres]
-    if not covered:
-        return None
-    longest, name = max(covered)
-    return name if metres <= longest * (1 + rules.EVENT_LONG_BY) else None
+    """Not just of that day: the person is in it, or its caption speaks of an event."""
+    return fix.with_person or event_shot(around.caption(fix)) is not None

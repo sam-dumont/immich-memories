@@ -8,7 +8,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from immich_memories.tracks.events import Event, EventDistance, EventEvidence, EventShot
+from immich_memories.tracks.events import Event, EventEvidence, EventShot
 from immich_memories.tracks.files import Listing, TrackFile
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.line import Line
@@ -44,6 +44,13 @@ def load_film_routes(folder: Path, library: TrackLibrary) -> FilmRoutes:
     return FilmRoutes(role, tuple(rebuilt)) if rebuilt else FilmRoutes()
 
 
+def _sport(name: str) -> SportFamily:
+    try:
+        return SportFamily(name)
+    except ValueError:
+        return SportFamily.OTHER
+
+
 def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]) -> RouteDay:
     """What `day_record` wrote, on the lines of it that are still there."""
     when = date.fromisoformat(day["day"])
@@ -53,7 +60,8 @@ def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]
     return RouteDay(
         day=when,
         pieces=tuple(RoutePiece(when, line, part) for line, part in lines),
-        sport=SportFamily(day["sport"]),
+        # A cut of before may name a way to move that is told in the general way now.
+        sport=_sport(day["sport"]),
         metres=day["metres"],
         climb=day["climb"] if whole else None,
         length_by=Source(day["length_by"]) if whole else Source.DOUBTFUL,
@@ -74,8 +82,8 @@ def day_from_record(day: dict[str, Any], lines: Sequence[tuple[Line, TrackPart]]
 
 
 def _event_from_json(saved: dict[str, Any]) -> Event:
-    distance = saved["distance"]
-    return Event(EventDistance(distance) if distance else None, EventEvidence(saved["evidence"]))
+    # Cuts of before also hold the name of a distance.
+    return Event(EventEvidence(saved["evidence"]))
 
 
 def _picture_from_json(saved: dict[str, Any]) -> RoutePicture:

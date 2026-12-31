@@ -83,7 +83,6 @@ class CutBrief(BaseModel):
     duration: int | None = None
     include_photos: bool | None = None
     include_live_photos: bool | None = None
-    themes: bool | None = None
     photo_duration: float | None = None
     accept_any_provenance: bool = False
     # One film of a period that is not over yet. Per request: the page never saves it.
@@ -122,8 +121,6 @@ class CutBrief(BaseModel):
             flags.append(
                 "--include-live-photos" if self.include_live_photos else "--no-live-photos"
             )
-        if self.themes is not None:
-            flags.append("--themes" if self.themes else "--no-themes")
         return flags
 
     def argv(self, *, executable: str, config: Path | None, output: Path) -> list[str]:

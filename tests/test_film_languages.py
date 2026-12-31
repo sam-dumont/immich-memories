@@ -92,6 +92,8 @@ def test_no_template_asks_for_a_value_the_code_does_not_give(locale: str) -> Non
         "permission",
         "permissions",
         "detail",
+        # The kind of group, map or join a film went without.
+        "effect",
         "attempts",
         "free_gb",
         "min_gb",

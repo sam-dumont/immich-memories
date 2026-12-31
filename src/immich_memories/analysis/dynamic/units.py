@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from typing import Any
@@ -110,9 +111,6 @@ class Unit:
     * `passage`: something with a length of its own between two shots that follow each other. It
       shows no picture of its own, so it has none; `beside` names the shot before it and the one
       after it, None for the title or the ending. `needs` has one row, for no pictures.
-
-    `switch` names the setting (`effects.<switch>`) that turns the unit off, None for one only
-    `effects.enabled` does.
     """
 
     kind: str
@@ -126,7 +124,6 @@ class Unit:
     at: str | None = None
     anchor: str | None = None
     beside: tuple[str | None, ...] = ()
-    switch: str | None = None
     options: Mapping[str, Any] = field(default_factory=dict)
 
     @property
@@ -159,21 +156,19 @@ class Passage:
 
 @dataclass(frozen=True, slots=True)
 class DynamicPlan:
-    """A cut's units, the seconds of the photos around them that changed, its seed, the beat
-    everything was counted with before any music existed, and the machine its effects were
-    chosen for (`cost.Machine`). Another one still draws all of it. The units lie over the cut
+    """A cut's units, the seconds of the photos around them that changed, its seed, and the
+    beat everything was counted with before any music existed. Any machine draws all of it. The units lie over the cut
     with its `passages` in place (`passages.arranged`)."""
 
     units: tuple[Unit, ...]
     seed: int
     beat_seconds: float
     lengths: Mapping[str, float] = field(default_factory=dict)
-    machine: str | None = None
     passages: tuple[Passage, ...] = ()
     # What a photo of this cut gets, when that isn't the setting's.
     photo_seconds: float | None = None
-    # What selection left free for its groups.
-    group_seconds: float = 0.0
+    # How much longer than it was allowed the film may get; plans from before this don't say.
+    may_grow: float = math.inf
 
 
 def _digest(record: Mapping[str, Any]) -> str:
@@ -191,13 +186,12 @@ def plan_record(plan: DynamicPlan) -> dict[str, Any]:
         "beat_seconds": plan.beat_seconds,
         "units": [_unit_record(unit) for unit in plan.units],
         "lengths": dict(plan.lengths),
-        "machine": plan.machine,
         "passages": [list(passage.shots) for passage in plan.passages],
     }
     if plan.photo_seconds is not None:
         record["photo_seconds"] = plan.photo_seconds
-    if plan.group_seconds:
-        record["group_seconds"] = plan.group_seconds
+    if math.isfinite(plan.may_grow):
+        record["may_grow"] = plan.may_grow
     return record | {"sha256": _digest(record)}
 
 
@@ -245,10 +239,9 @@ def plan_from(record: Any) -> DynamicPlan:
             seed=int(record["seed"]),
             beat_seconds=float(record["beat_seconds"]),
             lengths={key: float(value) for key, value in record.get("lengths", {}).items()},
-            machine=record.get("machine"),
             passages=tuple(Passage(tuple(shots)) for shots in record.get("passages", ())),
             photo_seconds=record.get("photo_seconds"),
-            group_seconds=float(record.get("group_seconds", 0.0)),
+            may_grow=float(record.get("may_grow", math.inf)),
         )
     except (AttributeError, KeyError, TypeError) as error:
         raise ValueError("The dynamic plan is incomplete") from error
@@ -291,6 +284,5 @@ def _unit_from(row: Mapping[str, Any]) -> Unit:
         at=row.get("at"),
         anchor=row.get("anchor"),
         beside=tuple(row.get("beside", ())),
-        switch=row.get("switch"),
         options=row.get("options", {}),
     )

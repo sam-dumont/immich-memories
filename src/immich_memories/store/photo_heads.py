@@ -74,6 +74,8 @@ def seen_record(seen: Seen) -> dict[str, Any]:
         "heads": None if heads is None else [[*head.box, head.area] for head in heads],
         "outline": seen.outline,
         "surroundings": seen.surroundings,
+        "whole_heads": seen.whole_heads,
+        "thing": seen.thing,
     }
 
 
@@ -81,6 +83,7 @@ def seen_from(record: Mapping[str, Any]) -> Seen:
     """What `seen_record` wrote. Raises `KeyError`, `TypeError` or `ValueError` on anything else."""
     heads = record["heads"]
     outline = record["outline"]
+    thing = record.get("thing")
     across, down = (tuple(map(float, side)) for side in record["surroundings"])
     return Seen(
         None
@@ -91,6 +94,9 @@ def seen_from(record: Mapping[str, Any]) -> Seen:
         ),
         None if outline is None else Outline(*map(_box, outline)),
         Surroundings(across, down),
+        # What an app before 1.3 told says nothing of these two.
+        tuple(map(_box, record.get("whole_heads", ()))),
+        None if thing is None else _box(thing),
     )
 
 

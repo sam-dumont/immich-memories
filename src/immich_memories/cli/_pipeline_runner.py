@@ -37,7 +37,6 @@ from immich_memories.cli.attempt_phase_reporter import AttemptPhaseReporter
 from immich_memories.cli.declined_period import end_run_without_a_film, nothing_worth_a_film_message
 from immich_memories.cli.empty_cut import stop_for_empty_cut
 from immich_memories.cli.film_length import copy_checks, sized_film
-from immich_memories.cli.generate_resolution import with_themes_choice
 from immich_memories.cli.lost_shots import warn_of_lost_shots
 from immich_memories.cli.runs_album import AlbumRequest, album_after_generate
 from immich_memories.cli.source_progress import SourceProgressReporter
@@ -50,11 +49,12 @@ from immich_memories.operational_warnings import worded_for
 from immich_memories.operations.film_storyboard import storyboard_of, title_extras_of
 from immich_memories.operations.phase_heartbeat import stops_its_heartbeats
 from immich_memories.operations.run_index import run_id_for_attempt
+from immich_memories.processing.join_policy import film_mode, mode_without_effects
+from immich_memories.processing.screen_fill import film_scale_mode
 from immich_memories.progress_text import stage_text
-from immich_memories.route_map.facts import asking_nobody, map_lengths
+from immich_memories.route_map.facts import asking_nobody
 from immich_memories.timeperiod import DateRange
 from immich_memories.tracking.timed import timed
-from immich_memories.tracks.film import outing_for_maps
 from immich_memories.update_check import log_daily_update_notice
 
 logger = logging.getLogger(__name__)
@@ -307,7 +307,7 @@ def run_pipeline_and_generate(
     duration: float | None,
     duration_source: str | None = None,
     preset_duration: float | None = None,
-    transition: str,
+    transition: str | None,
     music: str | None,
     music_volume: float = 1.0,
     no_music: bool = False,
@@ -324,7 +324,6 @@ def run_pipeline_and_generate(
     title_override: str | None = None,
     subtitle_override: str | None = None,
     llm_title: bool | None = None,
-    themes: bool | None = None,
     memory_type: str | None,
     person_names: list[str],
     date_range: DateRange,
@@ -350,7 +349,6 @@ def run_pipeline_and_generate(
     from immich_memories.tracking.report_context import record_assets
 
     record_assets([*assets, *(photo_assets or [])])
-    memory_preset_params = with_themes_choice(config, themes, memory_preset_params)
     log_daily_update_notice(config)
     from immich_memories.analysis.runtime.composition import build_smart_pipeline
     from immich_memories.analysis.runtime.smart_pipeline import PipelineConfig
@@ -391,7 +389,6 @@ def run_pipeline_and_generate(
         sys.exit(1)
 
     config = asking_nobody(config, privacy_mode=privacy_mode)
-    outing = outing_for_maps((*clips, *source_photos), config, privacy_mode=privacy_mode)
     duration_decision, stand_ins = sized_film(
         duration,
         requested_source=duration_source,
@@ -404,7 +401,6 @@ def run_pipeline_and_generate(
         windows=date_ranges,
         accept_any_provenance=accept_any_provenance,
         checks=partial(copy_checks, client, config),
-        maps=map_lengths(outing, config),
     )
     duration = duration_decision.seconds
     print_info(duration_decision.sentence())
@@ -448,7 +444,7 @@ def run_pipeline_and_generate(
         date_range=date_range,
         memory_preset_params=memory_preset_params,
         duration=duration,
-        transition=transition,
+        transition=mode_without_effects(transition, config),
     )
     _runner_logger.info(
         "Selection timeline: %.1fs content + %.1fs titles - %.1fs transition overlap = %.1fs target",
@@ -469,7 +465,6 @@ def run_pipeline_and_generate(
         date_ranges=date_ranges,
         duration=duration,
         duration_source=duration_decision.source,
-        map_seconds=duration_decision.map_seconds,
         transition=transition,
         title_override=title_override,
         person_names=person_names,
@@ -581,7 +576,7 @@ def run_pipeline_and_generate(
         clip_segments=clip_segments,
         planning_titles=planning_titles,
         memory_type=memory_type,
-        transition=transition,
+        transition=film_mode(transition, config),
         config=config,
     )
 
@@ -691,12 +686,12 @@ def run_pipeline_and_generate(
         output_path=output_path,
         config=config,
         client=client,
-        transition=transition,
+        transition=film_mode(transition, config),
         transition_duration=config.defaults.transition_duration,
         output_resolution=output_resolution,
         output_orientation=output_orientation,
         output_canvas=output_canvas,
-        scale_mode=scale_mode,
+        scale_mode=film_scale_mode(scale_mode, config),
         output_format=output_format,
         add_date_overlay=add_date_overlay,
         add_place_overlay=add_place_overlay,
@@ -728,7 +723,6 @@ def run_pipeline_and_generate(
         include_photos=False,
         photo_assets=None,
         target_duration_seconds=duration,
-        map_seconds=duration_decision.map_seconds,
         timeline_plan=timeline_plan,
         editorial_render_timing=timing_binding,
         editorial_duration_realization=duration_realization,

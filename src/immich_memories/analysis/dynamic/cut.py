@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -107,12 +108,10 @@ class SettledCut:
     # How long one fade is where somebody chose `smart`: how the shots join is then read from the
     # shots, and nothing is drawn. None in any other film.
     smart_fade: float | None = None
-    # Seconds of shots the film was allowed. What the cut left unused is there for passages.
+    # Seconds of shots the film was allowed. What the cut left unused is there for its effects.
     allowed_seconds: float = 0.0
-    # What of that was given to the map of a route, on top of the pictures' time.
-    map_seconds: float = 0.0
-    # And to its groups: selection left it free for them, so nothing else uses it.
-    group_seconds: float = 0.0
+    # How much longer than that its effects may make it: nothing when somebody asked for a length.
+    may_grow: float = math.inf
     seed: int = 0
     beat_seconds: float = 0.0
     # Shots and extra pictures the makers before this one already used.
@@ -157,7 +156,7 @@ class SettledCut:
     @property
     def unused_seconds(self) -> float:
         """What selection was allowed and found no pictures for."""
-        return max(0.0, self.allowed_seconds - self.group_seconds - self.seconds)
+        return max(0.0, self.allowed_seconds - self.seconds)
 
     def with_its_fades(self) -> SettledCut:
         """The cut with the fades its shots have where they stand now, in a film that reads them

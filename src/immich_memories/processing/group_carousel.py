@@ -15,6 +15,7 @@ from itertools import pairwise
 
 from immich_memories.processing.group_curves import FRAME, Move, between, curve
 from immich_memories.processing.group_grids import SQUARE, UPRIGHT, WIDE, frame_of
+from immich_memories.processing.group_leans import own_lean
 from immich_memories.processing.group_scene import (
     Crop,
     Ground,
@@ -50,13 +51,12 @@ _ROOM_FOR_SHADOW = 120.0
 
 @dataclass(frozen=True, slots=True)
 class _Card:
-    """A card's place in the pictures, the part of it that shows, and how it moves differently:
-    it follows this much later, and leans this much at the edge. `size` is its own, and `along`
-    how far its middle is from the first card's on a wide or square film."""
+    """A card's place in the pictures, the part of it that shows, and how much it leans at
+    the edge. `size` is its own, and `along` how far its middle is from the first card's on a wide
+    or square film."""
 
     index: int
     crop: Crop
-    late: float
     lean: float
     size: tuple[float, float] = (_WIDTH, _HEIGHT)
     along: float | None = None
@@ -100,10 +100,11 @@ class _Carousel:
             return Moment((), alone=1.0, photo=photo)
         near = min(1.0, self.forward.at(t))
         last = len(self.cards) - 1
-        middle = max(0.0, min(last, self._along(t)))
+        along = self._along(t)
+        middle = max(0.0, min(last, along))
         poses = []
         for place in sorted(range(last + 1), key=lambda n: -abs(n - middle)):
-            off = place - self._along(t - self.cards[place].late)
+            off = place - along
             if self._shows(place, off, near):
                 opens = place == last and near > 0
                 poses.append(self._opening(near, photo) if opens else self._card(place, off, near))
@@ -181,15 +182,14 @@ def carousel(
         Move(beat - rng.uniform(13, 17) * FRAME, beat + rng.uniform(3, 7) * FRAME, curve(rng, 0.03))
         for beat in (*moments.beats[1:], moments.photo_at)
     )
-    late = [rng.uniform(0, 2.2) * FRAME for _ in order]
-    lean = [rng.choice((-1, 1)) * rng.uniform(1.2, 3.0) for _ in order]
+    lean = [rng.choice((-1, 1)) * own_lean(rng, look["tilt"]) for _ in order]
     opens = moments.alone_at
     return _Carousel(
         canvas,
         tuple(
-            _Card(n, crops[n], after, leans, sizes[n], along)
-            for n, after, leans, along in zip(
-                order, late, lean, _side_by_side(canvas, [sizes[n] for n in order]), strict=True
+            _Card(n, crops[n], leans, sizes[n], along)
+            for n, leans, along in zip(
+                order, lean, _side_by_side(canvas, [sizes[n] for n in order]), strict=True
             )
         ),
         steps,

@@ -23,38 +23,51 @@ PARTY = StyleGate(party=True)
 NOTHING = StyleGate()
 
 
-def _film(shots=20, moving=0, music=0, crowded=0) -> FilmFacts:
-    return FilmFacts(shots=shots, moving=moving, with_music=music, crowded=crowded)
+def _film(looks=None, music=0, crowded=0) -> FilmFacts:
+    return FilmFacts(shots=20, with_music=music, crowded=crowded, liveliness=looks)
 
 
 # A quiet month, a party, a ski day, and an energetic film low in both.
 def test_a_quiet_month_earns_nothing_even_if_its_mood_were_energetic():
-    assert style_gate_for(_film(moving=1), "calm") == NOTHING
-    assert style_gate_for(_film(moving=1), "energetic") == NOTHING
+    assert style_gate_for(_film(0.1), "calm") == NOTHING
+    assert style_gate_for(_film(0.1), "energetic") == NOTHING
 
 
 def test_a_party_earns_funk_only():
-    gate = style_gate_for(_film(moving=8, crowded=9), "energetic")
+    gate = style_gate_for(_film(0.5, crowded=9), "energetic")
 
     assert gate == StyleGate(action=False, party=True)
 
 
 def test_music_in_the_shots_own_sound_also_makes_a_party():
-    assert style_gate_for(_film(moving=8, music=6), "energetic").party
+    assert style_gate_for(_film(0.5, music=6), "energetic").party
 
 
 def test_a_ski_day_earns_post_rock_and_drum_and_bass_only():
-    gate = style_gate_for(_film(moving=17), "energetic")
+    gate = style_gate_for(_film(0.9), "energetic")
 
     assert gate == StyleGate(action=True, party=False)
 
 
-def test_an_energetic_film_low_in_motion_and_company_earns_nothing():
-    assert style_gate_for(_film(moving=9, crowded=2, music=1), "energetic") == NOTHING
+def test_an_energetic_film_between_still_and_lively_without_company_earns_nothing():
+    assert style_gate_for(_film(0.5, crowded=2, music=1), "energetic") == NOTHING
+
+
+def test_a_crowd_that_only_stands_still_is_no_party():
+    assert style_gate_for(_film(0.1, crowded=18), "energetic") == NOTHING
+
+
+def test_a_film_nobody_could_read_earns_a_party_by_its_company_and_no_action():
+    assert style_gate_for(_film(crowded=9), "energetic") == PARTY
+    assert style_gate_for(_film(), "energetic") == NOTHING
+
+
+def test_the_moods_of_the_energetic_folder_earn_the_same():
+    assert style_gate_for(_film(0.9), "exciting") == ACTION
 
 
 def test_a_lively_film_that_is_not_energetic_earns_nothing():
-    assert style_gate_for(_film(moving=19, crowded=15), "happy") == NOTHING
+    assert style_gate_for(_film(1.0, crowded=15), "happy") == NOTHING
 
 
 def test_a_film_with_no_shots_earns_nothing():
@@ -97,6 +110,28 @@ def test_a_gated_style_never_survives_a_readers_genre_yield_either():
         )
         assert style == "lofi"
     assert pick_style("energetic", genres=["funk"], gate=PARTY) == "funk"
+
+
+def test_a_refused_style_leaves_every_mood_and_the_reader_cannot_bring_it_back():
+    from immich_memories.audio.mood_analyzer import VideoMood
+
+    gate = StyleGate(refused=("Piano", "lofi", "polka"))
+    detail = VideoMood("calm", genre_suggestions=["piano"], specific_style="slow polka band")
+
+    for mood in MOOD_STYLE_TESTS:
+        for seed in range(20):
+            made = build_ace_caption_structured(
+                mood, mood_detail=detail, rng=random.Random(seed), gate=gate
+            )
+            assert made.style_key not in ("piano", "lofi")
+            assert "polka" not in made.caption
+
+
+def test_refusing_every_style_says_which_setting_did_it():
+    every = tuple(style for table in MOOD_STYLE_TESTS.values() for style in table)
+
+    with pytest.raises(ValueError, match="refused_genres"):
+        pick_style("calm", gate=StyleGate(refused=every))
 
 
 def test_an_explicit_style_is_still_used_as_asked():
@@ -189,3 +224,15 @@ def test_the_isolated_acestep_worker_gets_the_gate_back_whole_after_json(tmp_pat
     sent["output_dir"] = str(tmp_path)
 
     assert request_from_payload(json.loads(json.dumps(sent))).style_gate == ACTION
+
+
+def test_a_refused_style_of_the_library_never_plays_and_another_mood_is_nearer_than_silence(
+    tmp_path,
+):
+    library = _library(tmp_path)
+
+    assert _picks(library, "nostalgic", StyleGate(refused=("post-rock",))) == {
+        "lofi_nostalgic.opus"
+    }
+    (library / "nostalgic" / "lofi_nostalgic.opus").unlink()
+    assert _picks(library, "nostalgic", StyleGate(refused=("post-rock",))) == {"calm_one.opus"}

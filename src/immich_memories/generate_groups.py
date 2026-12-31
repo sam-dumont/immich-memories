@@ -15,16 +15,15 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 import cv2
 import numpy as np
 
-from immich_memories.analysis.dynamic.group_times import COMES, SHOWN
-from immich_memories.analysis.dynamic.many_pictures import SPARE
+from immich_memories.analysis.dynamic.group_places import shown_rows
+from immich_memories.analysis.dynamic.group_times import COMES
 from immich_memories.analysis.facts.framing_target import PictureFaces, picture_faces
 from immich_memories.generate_beat_redraws import slot_canvas, stills_at_film_rate
 from immich_memories.photos.ken_burns_moves import film_subject
@@ -38,43 +37,26 @@ from immich_memories.photos.photo_pipeline import (
 )
 from immich_memories.processing.drawn_file import CannotDraw
 from immich_memories.processing.encoding_plan import HdrTransfer
-from immich_memories.processing.group_carousel import carousel
-from immich_memories.processing.group_cloud import cloud
 from immich_memories.processing.group_frames import GroupPainter, blurred_canvas, group_frames
-from immich_memories.processing.group_grids import (
-    CAROUSEL,
-    CELLS,
-    CLOUD,
-    INSET,
-    LARGE,
-    MOSAIC,
-    ONE_PERSON,
-    STILLS,
-    UPRIGHT,
-    WALL,
-    frame_of,
-    most_shown,
+from immich_memories.processing.group_grids import ONE_PERSON, frame_of
+from immich_memories.processing.group_layouts import (
+    WHOLE_SCREEN,
+    counted_size,
+    decoded_box,
+    lay_out,
 )
-from immich_memories.processing.group_in_turn import quick_stills
-from immich_memories.processing.group_inset import inset_run
-from immich_memories.processing.group_large import large_and_small
-from immich_memories.processing.group_mosaic import mosaic
-from immich_memories.processing.group_person import one_person
 from immich_memories.processing.group_photo import moving
 from immich_memories.processing.group_scene import (
-    MOST_ENLARGED,
-    FacesCut,
     Ground,
     GroupMoments,
     MainPicture,
+    NoPlace,
     Place,
     Scene,
     ScenePicture,
     enlarged,
     full_screen,
 )
-from immich_memories.processing.group_wall import wall
-from immich_memories.processing.join_policy import parse_taken_at
 from immich_memories.processing.picture_mix import OrdinaryRgb
 
 if TYPE_CHECKING:
@@ -89,28 +71,10 @@ __all__ = ["draw_group"]
 
 logger = logging.getLogger(__name__)
 
-_LAYOUTS: dict[str, Callable[..., Scene]] = {
-    WALL: wall,
-    MOSAIC: mosaic,
-    CAROUSEL: carousel,
-    CLOUD: cloud,
-    LARGE: large_and_small,
-    ONE_PERSON: one_person,
-    STILLS: quick_stills,
-    INSET: inset_run,
-}
-# These show every picture on the whole screen, from the first one on.
-_WHOLE_SCREEN = frozenset({ONE_PERSON, STILLS})
-# These have places in even rows, of a shape the plan chose for its pictures.
-_IN_GRIDS = frozenset({WALL, MOSAIC})
-# The layouts count in the pixels of a screen whose short side is this long.
-_COUNTED_SIDE = 1080
 # A picture is kept this much larger than its place: it is seen from nearer while a wall draws back.
 _SPARE = 2.2
 # On the whole screen it is only ever seen a little nearer.
 _SPARE_WHOLE = 1.1
-# A still is decoded at one and a half times the screen: this much of that is a little over it.
-_LESS_WHOLE = 0.75
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,7 +93,13 @@ class Loaded:
     @property
     def to_place(self) -> ScenePicture:
         faces = self.faces
-        return ScenePicture(self.aspect, faces.faces, frozenset(faces.subject_ids), self.asset_id)
+        return ScenePicture(
+            self.aspect,
+            faces.faces,
+            frozenset(faces.subject_ids),
+            self.asset_id,
+            thing=faces.thing,
+        )
 
 
 def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio) -> AssemblyClip:
@@ -140,13 +110,9 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     getter = GroupPictures.for_unit(studio, clips)
     canvas, fps = getter.canvas, getter.fps
     frames = math.floor(asked.seconds * fps + 1e-6)
-    frame, cells = frame_of(canvas), asked.unit.options.get(CELLS, UPRIGHT)
-    asked = _with_a_place(asked, kind, frame, cells)
-    pictures = getter.load(asked, whole_screen=kind in _WHOLE_SCREEN)
-    short = min(canvas)
-    unit = short / _COUNTED_SIDE
-    width, height = (float(_COUNTED_SIDE) if side == short else side / unit for side in canvas)
-    counted = (width, height)
+    asked = _with_a_place(asked, frame_of(canvas))
+    pictures = getter.load(asked)
+    counted, unit = counted_size(canvas)
     photo = moving(
         full_screen(0, pictures[0].asset_id, pictures[0].to_place, counted),
         pictures[0].to_place,
@@ -160,21 +126,19 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         asked.enters[0] or 0.0,
     )
     try:
-        scene = _LAYOUTS[kind](
-            counted,
-            [replace(row.to_place, pixels=row.still.pixels.shape[1] / unit) for row in pictures],
+        scene = lay_out(
+            kind,
+            canvas,
+            [replace(row.to_place, pixels=row.still.pixels.shape[1]) for row in pictures],
             moments,
             dict(asked.unit.options),
             photo,
-            **({"cells": cells} if kind in _IN_GRIDS else {}),
         )
-    except FacesCut as error:
+    except NoPlace as error:
         if 0 in error.indices:
-            raise
-        cut = [pictures[n].asset_id for n in error.indices]
-        raise _without(cut, "has faces that fit in no place") from error
+            raise CannotDraw(f"The group's own photo {error.why}") from error
+        raise _without([pictures[n].asset_id for n in error.indices], error.why) from error
     scene = enlarged(scene, unit)
-    _check_sizes(scene.places, pictures)
 
     like = pictures[0].still
     transfer = getter.transfer
@@ -183,7 +147,7 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
         scene,
         canvas,
         transfer,
-        spare=_SPARE_WHOLE if kind in _WHOLE_SCREEN else _SPARE,
+        spare=_SPARE_WHOLE if kind in WHOLE_SCREEN else _SPARE,
         first_too=kind == ONE_PERSON,
     )
     del pictures
@@ -214,39 +178,17 @@ def draw_group(asked: UnitToDraw, clips: Sequence[AssemblyClip], studio: Studio)
     )
 
 
-def _with_a_place(
-    asked: UnitToDraw, kind: str, frame: str = UPRIGHT, cells: str = UPRIGHT
-) -> UnitToDraw:
-    """The group with its photo first, then by date as many others as there are places. The spare
-    ones come after the rest, so they only take the places of lost pictures.
-
-    When a picture comes in goes with its place in the group (`COMES`), not with the picture: a
-    spare one that stands in for a lost one takes its beat.
-    """
-    rows = asked.unit.pictures
-    # Spare ones never make it larger than planned.
-    planned_for = len(asked.unit.options.get(COMES) or rows[1:]) + 1
-    count = most_shown(kind, min(planned_for, len(rows)), frame, cells)
-    main = [n for n, row in enumerate(rows) if row.options.get(SHOWN)]
-    if count is None or len(main) != 1:
+def _with_a_place(asked: UnitToDraw, frame: str) -> UnitToDraw:
+    """The group with the pictures it shows. When one comes in goes with its place in the group
+    (`COMES`), not with the picture: a spare one that stands in for a lost one takes its beat."""
+    shown = shown_rows(asked.unit, frame)
+    if shown is None:
         raise CannotDraw("The group misses its photo, or too many of the others")
-    others = [n for n in range(len(rows)) if n not in main]
-    # The film's own photos first: whichever others are lost, they have no other place in it.
-    planned = sorted(
-        (n for n in others if not rows[n].options.get(SPARE)),
-        key=lambda n: rows[n].role != "chosen",
-    )
-    spare = [n for n in others if rows[n].options.get(SPARE)]
-    shown = sorted(
-        (planned + spare)[: count - 1],
-        key=lambda n: (parse_taken_at(rows[n].taken_at) or datetime.min).replace(tzinfo=None),
-    )
-    entries = _entries(asked, len(shown))
-    kept = [*main, *shown]
+    rows, entries = asked.unit.pictures, _entries(asked, len(shown) - 1)
     return replace(
         asked,
-        unit=replace(asked.unit, pictures=tuple(rows[n] for n in kept)),
-        enters=(asked.enters[main[0]], *entries),
+        unit=replace(asked.unit, pictures=tuple(rows[n] for n in shown)),
+        enters=(asked.enters[shown[0]], *entries),
     )
 
 
@@ -350,17 +292,11 @@ class GroupPictures:
     def asset(self, asset_id: str, *, extra: bool) -> Asset:
         return self._studio.pictures[asset_id].asset if extra else self._photos[asset_id]
 
-    def load(self, asked: UnitToDraw, *, whole_screen: bool) -> list[Loaded]:
+    def load(self, asked: UnitToDraw) -> list[Loaded]:
         """Every picture, the group's photo first and large, or `SourceMissing` for the extra ones
-        that can't be shown. All of them are large when each has the `whole_screen`."""
+        that can't be shown. All of them are large when each has the whole screen."""
         rows = asked.unit.pictures
-        # A place gets about its share of the screen, and shows a part of its picture.
-        small = round(2 * math.sqrt(2 * self._canvas[0] * self._canvas[1] / len(rows)))
-        box = (small, small)
-        if whole_screen:
-            # Only the group's photo has a move of its own that needs more than the screen's size.
-            width, height = prepared_box("crop", self._canvas, has_faces=True)
-            box = (round(width * _LESS_WHOLE), round(height * _LESS_WHOLE))
+        box = decoded_box(asked.unit.effect or "", self._canvas, len(rows))
         found = [
             self.one(
                 row.asset_id,
@@ -386,7 +322,8 @@ class GroupPictures:
         try:
             asset, path = self._extra(asset_id) if extra else self._photo(asset_id)
             subjects = memory_subjects(self._params)
-            faces = picture_faces(with_face_boxes(asset, self._params.client), subjects)
+            there = with_face_boxes(asset, self._params.client)
+            faces = picture_faces(self._params.heads.with_thing(there, self._params), subjects)
             box = box or prepared_box("crop", self._canvas, has_faces=bool(faces.faces))
             still = self._still(path, box)
         except (KeyError, OSError, RuntimeError, ValueError):
@@ -437,16 +374,6 @@ def _without(asset_ids: Sequence[str], why: str) -> SourceMissing:
 
     logger.info("A group has to do without %d of its pictures: each %s", len(asset_ids), why)
     return SourceMissing(*asset_ids, why=why)
-
-
-def _check_sizes(places: Sequence[Place], pictures: Sequence[Loaded]) -> None:
-    small = [
-        loaded.asset_id
-        for loaded, place in list(zip(pictures, places, strict=True))[1:]
-        if place.width / place.crop.width > MOST_ENLARGED * loaded.still.pixels.shape[1]
-    ]
-    if small:
-        raise _without(small, "is too small for its place")
 
 
 def _shrunk(loaded: Loaded, place: Place, spare: float) -> np.ndarray:

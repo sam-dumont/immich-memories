@@ -16,6 +16,7 @@ import threading
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import date
 from functools import cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -28,8 +29,9 @@ import yaml
 
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.features.cli_harness import CliResult, UserHome
-from tests.integration.features.film_slice import FilmSlice, _film, home_on
+from tests.integration.features.film_slice import LENGTH_IS_THE_APPS, FilmSlice, _film, home_on
 from tests.integration.features.hdr_films import film_format, frames_of, light_of, lightness
+from tests.integration.features.hlg_days import hlg_days
 from tests.integration.features.real_editor import SERVED
 from tests.integration.features.recordings import race_pictures
 from tests.integration.native_sharing.recording_proxy import _DROPPED
@@ -75,9 +77,12 @@ for _known in (_producers._PICTURES, _producers._STILL_OF_CLIP):
 @cache
 def _uuids() -> dict[str, str]:
     """An id for each picture and clip, in the order of their names: a film breaks ties by it."""
+    from tests.integration.features.runner_films import RUNNERS
     from tests.integration.features.test_face_run_in_a_film import _SMILING
 
-    pictures = (*SERVED.values(), *race_pictures(), *_SMILING)
+    # The videos that give a film its HDR have the same names in every library that has them.
+    videos = hlg_days(date(2024, 8, 21), 38)
+    pictures = (*SERVED.values(), *race_pictures(), *_SMILING, *videos, *RUNNERS)
     names = {name for one in pictures for name in (one.asset_id, one.live_video_id) if name}
     names |= {f"{picture.asset_id}-motion" for picture in pictures}
     return {name: str(UUID(int=n + 1)) for n, name in enumerate(sorted(names))}
@@ -194,9 +199,15 @@ def made_with_a_worker(
     """`generate <args>` with effects on, in a home of its own whose films a worker draws."""
     home = home_on(root / "home", server, dict(env))
     config = yaml.safe_load(home.config_path.read_text())
-    home.write_config(config | {"effects": {"enabled": True}})
+    home.write_config(config | {"effects": {"level": "auto"}})
     with _with_a_worker(home, root / "worker", before, None):
-        result, film = _film(home, ("generate", *args, "--no-music"), KNOWS_UUIDS, root / "drawn")
+        # Its length is one the app might have chosen, as `make_film`'s.
+        result, film = _film(
+            home,
+            ("generate", *args, "--no-music"),
+            LENGTH_IS_THE_APPS + KNOWS_UUIDS,
+            root / "drawn",
+        )
     assert not (root / "drawn").exists(), "the app drew the film itself"
     return result, film
 

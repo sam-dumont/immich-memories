@@ -305,6 +305,9 @@ msgstr "{count} of {planned} shots are missing from this film: Immich stopped an
 msgid "warning.shots_lessened"
 msgstr "{count} of {planned} shots play as a still or without a part: Immich stopped answering while they were being downloaded and did not come back in time"
 
+msgid "warning.effect_left_out"
+msgstr "The film's {effect} effect is left out: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Optional music failed: {detail}"
 

@@ -15,8 +15,8 @@ from tests.integration.features.recordings import (
     GROUND_FROM_HERE,
     race_files,
 )
-from tests.integration.features.route_films import _DAY, recorded_by_the_owner
-from tests.integration.features.route_maps_in_hdr import _ONLY_A_MAP, _originals, _pictures
+from tests.integration.features.route_films import _DAY, ONLY_A_MAP, recorded_by_the_owner
+from tests.integration.features.route_maps_in_hdr import _originals, _pictures
 from tests.integration.features.worker_films import (
     KNOWS_UUIDS,
     assert_same_picture,
@@ -51,8 +51,8 @@ def assert_route_alike(
     ):
         made = make_film(
             tmp_path / "film", server, *_DAY, "--duration", "120",
-            effects=CAPTIONED + _BY_UUID + KNOWS_UUIDS + GROUND_FROM_HERE + _ONLY_A_MAP
-            + CHOSEN_FOR.format(machine="GPU"),
+            effects=CAPTIONED + _BY_UUID + KNOWS_UUIDS + GROUND_FROM_HERE + ONLY_A_MAP
+            + CHOSEN_FOR.format(level="HEAVY"),
             env=tiles | HDR_OUTPUT, prepare=recorded_by_the_owner(race_files()),
         )  # fmt: skip
         there = by_a_worker(made, before=GROUND_FROM_HERE, env=tiles)

@@ -15,11 +15,6 @@ from immich_memories.triage.activity import is_lively
 
 __all__ = ["ShotLook", "look_of"]
 
-# Darker than this, a fast move shows nothing.
-_LIT = 85.0
-# Less sharp than this, a picture gives nothing to look at while it opens.
-_SHARP = 60.0
-
 
 @dataclass(frozen=True, slots=True)
 class ShotLook:
@@ -27,17 +22,7 @@ class ShotLook:
 
     aspect: float
     faces: tuple[Box, ...] | None = None
-    sharpness: float = 0.0
-    brightness: float = 255.0
     lively: bool = False
-
-    @property
-    def lit(self) -> bool:
-        return self.brightness > _LIT
-
-    @property
-    def sharp(self) -> bool:
-        return self.sharpness > _SHARP
 
 
 def look_of(
@@ -51,7 +36,5 @@ def look_of(
     return ShotLook(
         float(str(facts["width"])) / float(str(facts["height"])),
         faces,
-        float(str(facts["sharpness"])),
-        float(str(facts["brightness"])),
         is_lively(heads),
     )

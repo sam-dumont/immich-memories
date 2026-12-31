@@ -15,7 +15,8 @@ from immich_memories.processing.memory_budget import MemoryBudget, memory_budget
 from immich_memories.route_map.course import Course
 from immich_memories.route_map.failures import GROUND_FAILED, failed_lately, remember_failure
 from immich_memories.route_map.journey import HeightAt, Ride
-from immich_memories.route_map.plane import Box, Floats32, Grid, Plane
+from immich_memories.route_map.pace import CLOSEST_M
+from immich_memories.route_map.plane import FINE_CELL_M, Box, Floats32, Grid, Plane
 from immich_memories.route_map.roads import CREDIT as ROADS_CREDIT
 from immich_memories.route_map.sources import (
     CREDIT,
@@ -23,6 +24,7 @@ from immich_memories.route_map.sources import (
     HostFailed,
     NoGround,
     coarse_heights,
+    picture_metres,
     surface_of,
 )
 from immich_memories.route_map.terrain import (
@@ -40,7 +42,14 @@ from immich_memories.titles.map_look import Look
 from immich_memories.titles.map_tiles import PICTURE_CREDIT
 from immich_memories.tracks.line import Floats
 
-__all__ = ["Country", "MakeRide", "ground_for_all", "mapped_country", "on_plain_paper"]
+__all__ = [
+    "Country",
+    "MakeRide",
+    "closest_look",
+    "ground_for_all",
+    "mapped_country",
+    "on_plain_paper",
+]
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +58,7 @@ logger = logging.getLogger(__name__)
 _AROUND_M, _ROUGH_CELL_M, _ROUGH_CELLS = 40_000.0, 200.0, 1_200
 # Metres a cell covers, and the most cells one map holds. Each takes this many bytes at most,
 # and all of them may have a quarter of the machine's memory; without knowing that, a small part.
-_FINEST_CELL_M, _COARSEST_CELL_M, _STREETS_CELL_M = 3.0, 13.0, 8.0
+_COARSEST_CELL_M, _STREETS_CELL_M = 13.0, 8.0
 _MOST_CELLS, _UNKNOWN_CELLS = 16_000_000, 4_000_000
 _BYTES_A_CELL, _SHARE_OF_MEMORY = 45, 4
 _LOOKED_AT = 10
@@ -108,7 +117,9 @@ def _looked_up(
         visible_ground(tall, rough, style, pose, tilted=ride.moment.tilted)
         for pose in ride.poses[:: max(1, ride.frames // _LOOKED_AT)]
     ]
-    grid = _grid_of(seen, course, rough, style.edge)
+    # Closer than usual the cells are finer, so that a frame shows as many of them.
+    finest = FINE_CELL_M * min(1.0, round(ride.narrowest / CLOSEST_M, 6))
+    grid = _grid_of(seen, course, rough, style.edge, finest)
     return grid, surface_of(store, plane, grid, seen), style, tone
 
 
@@ -152,8 +163,8 @@ def mapped_country(
 
 
 def on_plain_paper(course: Course, make: MakeRide, look: Look) -> Country:
-    """The look's own paper, flat and empty, for a ride whose ground nobody has. It asks nothing
-    and credits nobody."""
+    """The look's own paper, flat and empty, for a ride whose ground nobody may be asked for or
+    nobody has. It asks nothing and credits nobody."""
     grid = _roughly_around(course)
     flat = np.zeros((grid.rows, grid.columns), np.float32)
     style = style_for(Tone(0.0, 0.0), look)
@@ -196,7 +207,13 @@ def _along(grid: Grid, heights: Floats32, course: Course) -> Floats32:
     return heights[cv2.dilate(near, np.ones((reach, reach), np.uint8)) > 0]
 
 
-def _grid_of(seen: list[Spots], course: Course, rough: Grid, fades: float) -> Grid:
+def closest_look(plane: Plane) -> float:
+    """The least metres a frame's width may cover here: the ground is then as sharp as in any map,
+    each of its cells a pixel of the finest picture there is."""
+    return CLOSEST_M * picture_metres(plane) / FINE_CELL_M
+
+
+def _grid_of(seen: list[Spots], course: Course, rough: Grid, fades: float, finest: float) -> Grid:
     """The cells that cover what the cameras see, and the way, with the edge where the ground
     fades out of sight."""
     x = np.concatenate([course.x, *(spots.x for spots in seen)])
@@ -213,7 +230,7 @@ def _grid_of(seen: list[Spots], course: Course, rough: Grid, fades: float) -> Gr
     metres = (box[2] - box[0]) * (box[3] - box[1])
     # As fine as most of what the cameras see needs, and no finer.
     needs = float(np.median(np.concatenate([spots.covers for spots in seen]))) * 0.6
-    cell = min(max(needs, _FINEST_CELL_M), _COARSEST_CELL_M)
+    cell = min(max(needs, finest), _COARSEST_CELL_M)
     return Grid.over(box, max(cell, math.sqrt(metres / _most_cells(memory_budget()))))
 
 

@@ -37,7 +37,6 @@ class PicturesShown:
         thumbnail_hash: Callable[[str], str | None],
         scene_print: Callable[[str], Any] | None,
     ) -> None:
-        self._scenes: dict[str, np.ndarray] = {}
         self._hash, self._print = thumbnail_hash, scene_print or (lambda _asset_id: None)
         self._readings: dict[str, _Reading] = {}
         self._bits: list[int] = []
@@ -117,16 +116,3 @@ class PicturesShown:
     def print_of(self, asset_id: str) -> np.ndarray | None:
         """Its scene print, at length one; None when it has none or can't be read."""
         return self._read(asset_id).print if self.readable(asset_id) else None
-
-    def scene_of(self, asset_id: str) -> str:
-        """The first picture asked about that shows the same kind of scene, itself when it is the
-        first; "" without a scene print."""
-        vector = self.print_of(asset_id)
-        if vector is None:
-            return ""
-        alike = {name: float(vector @ first) for name, first in self._scenes.items()}
-        nearest = max(alike, key=lambda name: alike[name], default="")
-        if nearest and alike[nearest] >= SAME_SCENE_SIMILARITY:
-            return nearest
-        self._scenes[asset_id] = vector
-        return asset_id

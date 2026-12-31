@@ -30,7 +30,7 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 @pytest.mark.feature("tracks.route-map")
 @pytest.mark.parametrize(
     ("round_trip", "shown", "within"),
-    [(True, 14, 1.0), (False, 13, 1.0), (False, 14, 0.5)],
+    [(True, 25, 1.0), (False, 24, 1.0), (False, 25, 0.5)],
     ids=["round trip, two photos at the finish", "one photo there", "none after half-way"],
 )
 def test_the_line_is_as_long_as_its_figure_however_the_photos_end(make, round_trip, shown, within):

@@ -53,22 +53,20 @@ def make(tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundT
 
 
 @pytest.mark.feature("tracks.route-map")
-def test_a_film_has_its_map_on_paper_when_the_ground_does_not_come_and_none_unasked(make):
-    bare, _, _ = make({}, name="bare", again=False, tiles=False)
+def test_a_film_whose_ground_may_not_be_asked_for_or_does_not_come_has_its_map_on_paper(make):
     off, _, _ = make(race_files(), name="off", again=False, tiles=False, ground=False)
     refused, _, _ = make(race_files(), name="refused", again=False, ground=False)
 
-    # Nobody was asked, and the film is the one it is without a recording.
-    assert not maps_of(off) and "route map" not in off.result.output
-    assert shots_of(off) == shots_of(refused) == shots_of(bare)
-    assert off.seconds == pytest.approx(bare.seconds, abs=0.1)
-    # A map was planned here, and is drawn as it is on its ground, only without it.
+    # Whoever turned the ground off is told nothing, whoever wanted it why there is none.
+    assert "plain paper" not in off.result.output
     assert "plain paper" in refused.result.output
-    [unit] = maps_of(refused)
-    assert_a_whole_map(refused, unit)
-    stands = refused.starts_at(unit) + refused.seconds_of(unit) - 1.8
-    assert (np.abs(frame_of(refused, stands) - BLUE.paper).max(axis=2) < 14).mean() > 0.8
-    draws_what_it_says(refused, stands, 270)
+    for film in (off, refused):
+        [unit] = maps_of(film)
+        assert_a_whole_map(film, unit)
+        still = frame_of(film, film.starts_at(unit) + film.seconds_of(unit) - 1.8)
+        assert (np.abs(still - BLUE.paper).max(axis=2) < 14).mean() > 0.8
+        draws_what_it_says(film, film.starts_at(unit) + film.seconds_of(unit) - 1.8, 270)
+    assert shots_of(off) == shots_of(refused)
 
 
 @pytest.fixture

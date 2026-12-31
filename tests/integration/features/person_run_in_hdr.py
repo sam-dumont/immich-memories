@@ -18,8 +18,6 @@ from tests.integration.features.film_slice import FilmSlice
 from tests.integration.features.group_films import _span
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
-    HLG,
-    PQ,
     assert_hdr,
     frame_at,
 )
@@ -41,7 +39,7 @@ step._MAKERS = ()
 """
 # Two more, starred, so that the film shows them on their own: one with a gain map, one without.
 # The second one's day is one on which both that photo and a run have their place in the film.
-_SECOND_DAY = {PQ: "2025-09-13", HLG: "2025-11-20"}
+_SECOND_DAY = "2025-11-20"
 # How far the figure may be from its own colour, of 1024 codes.
 _SAME = 8
 
@@ -50,11 +48,12 @@ _SAME = 8
 def library_in(
     transfer: str, root: Path, fake_immich: FakeImmichServer
 ) -> Iterator[FakeImmichServer]:
-    """The same photos, every other one with a gain map. HLG videos make it an HLG film."""
-    videos = hlg_days(date(2025, 1, 11), 40) if transfer == HLG else ()
+    """The same photos, every other one with a gain map. The videos give the film its HDR,
+    and are the same but for that."""
+    videos = hlg_days(date(2025, 1, 11), 40)
     alone = tuple(
         replace(_taken(n), asset_id=f"alone-{n}", taken_at=day + "T16:00:00.000Z", is_favorite=True)
-        for n, day in ((22, "2025-05-11"), (27, _SECOND_DAY[transfer]))
+        for n, day in ((22, "2025-05-11"), (27, _SECOND_DAY))
     )
     held = (*HELD_PICTURES, *_STANDING, *alone, *videos)
     with library_with_held(root / "immich", fake_immich, held) as server:
@@ -63,7 +62,7 @@ def library_in(
             _draw(int(picture.asset_id.split("-")[1]), path)
             if _has_gain_map(picture.asset_id):
                 _add_gain_map(path)
-        with server.serving(as_hlg(root, videos) if videos else {}):
+        with server.serving(as_hlg(root, videos, transfer)):
             yield server
 
 
@@ -75,7 +74,8 @@ def assert_everybody_has_their_own_colour(
     tmp_path: Path, server: FakeImmichServer, outbound_trap: OutboundTrap, transfer: str
 ) -> None:
     film, plain = (
-        _made(tmp_path / name, server, outbound_trap, *effects, **HDR_OUTPUT)
+        # The videos fill a film of a minute, and leave no time for a run.
+        _made(tmp_path / name, server, outbound_trap, *effects, seconds=75, **HDR_OUTPUT)
         for name, effects in (("film", (_MODEL,)), ("plain", (_MODEL, _NOTHING)))
     )
 

@@ -12,9 +12,12 @@ import pytest
 
 from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
+from immich_memories.analysis.dynamic.group_choice import Layout
+from immich_memories.analysis.dynamic.many_pictures import group_unit
+from immich_memories.analysis.dynamic.rules import LOOKS_BACK
 from immich_memories.analysis.dynamic.saved import keep_dynamic_plan
 from immich_memories.analysis.dynamic.step import DynamicStep
-from immich_memories.analysis.dynamic.units import Need
+from immich_memories.analysis.dynamic.units import BEFORE, Need, Picture
 from immich_memories.analysis.structure.group_material import (
     ExtraPicture,
     FacesInTime,
@@ -22,10 +25,26 @@ from immich_memories.analysis.structure.group_material import (
     PersonRun,
 )
 from immich_memories.api.immich import ImmichAPIError, ImmichNotFoundError
+from immich_memories.cli.lost_shots import print_lost_shots
 from immich_memories.db import open_store
+from immich_memories.generate_dynamic import SourceMissing, with_dynamic_units
 from immich_memories.generate_extra_pictures import picture_files
+from immich_memories.generate_film_effects import DrawnEffects, FilmEffects, plan_of
+from immich_memories.generate_lost_shots import what_a_film_lacks
+from immich_memories.processing.assembly_config import AssemblyClip
+from immich_memories.processing.group_grids import KINDS, MOSAIC, UPRIGHT, WIDE
 from immich_memories.store import owner_decisions
-from tests.test_dynamic_film import _shots, _shown, cut, drawn_files_play, wall  # noqa: F401
+from tests.test_dynamic_film import (  # noqa: F401
+    Stills,
+    _clips,
+    _planned,
+    _settings,
+    _shots,
+    _shown,
+    cut,
+    drawn_files_play,
+    wall,
+)
 from tests.test_dynamic_fit import day
 from tests.test_dynamic_plan import Maker
 from tests.test_editorial_source_route import photo
@@ -244,3 +263,102 @@ def test_a_group_with_no_layout_for_what_is_left_plays_its_shots(film, drawn):
     # The photos take the group's time over: the film lasts as long as its song expects.
     assert extra > 0
     assert not [clip for clip in made if clip.cells]
+
+
+def _mosaic_of(film, count: int, monkeypatch):
+    """A film whose one group is a mosaic of so many extra pictures, on a wide screen."""
+    keys = [f"extra-{n}" for n in range(count)]
+    offered = tuple(
+        ExtraPicture(
+            key, day(8.5 + n / 100), "", 9, "chosen-9", "period", "", False, 1.0, "portrait"
+        )
+        for n, key in enumerate(keys)
+    )
+    client = Immich(
+        **{key: photo(key, at=row.taken) for key, row in zip(keys, offered, strict=True)}
+    )
+    look = {"seed": 3, "way": 1, "lean": 0.3}
+    layout = Layout(MOSAIC, WIDE, UPRIGHT)
+    main = Picture(keys[-1], "extra", taken_at=offered[-1].taken.isoformat())
+    unit = group_unit(MOSAIC, main, offered[:-1], look, layout=layout)
+    unit = replace(unit, at=BEFORE, anchor="chosen-9", options=unit.options | {LOOKS_BACK: True})
+    plan_file = film.editorial_attempt_dir / "plan.private.json"
+    plan = json.loads(plan_file.read_text())
+    plan["group_material"] = GroupMaterial(extras=offered).as_record()
+    plan_file.write_text(json.dumps(plan))
+    _planned(film, Maker(unit), allowed=70.0)
+    monkeypatch.setattr(generate_dynamic, "_canvas", lambda _params: (1920, 1080))
+    return replace(film, client=client), keys
+
+
+@pytest.fixture
+def groups_drawn(monkeypatch):
+    """Every group that was drawn: its kind and its pictures, and those that can't be read."""
+    drawn, unreadable = [], set()
+
+    def draws(asked, _clips, _studio):
+        if bad := unreadable & set(asked.unit.extra):
+            raise SourceMissing(*bad, why="can't be read")
+        drawn.append((asked.unit.effect, set(asked.unit.extra)))
+        return AssemblyClip(Path("group.mp4"), asked.seconds, is_photo=True)
+
+    monkeypatch.setattr(generate_dynamic, "_DRAWERS", dict.fromkeys(KINDS, draws))
+    return drawn, unreadable
+
+
+@pytest.mark.parametrize("how", ["gone from Immich", "not to be read"])
+def test_a_group_too_small_after_a_loss_is_another_group_of_the_others(
+    film, monkeypatch, groups_drawn, caplog, how
+):
+    film, keys = _mosaic_of(film, 8, monkeypatch)
+    drawn, unreadable = groups_drawn
+    if how == "gone from Immich":
+        film.client.assets[keys[2]] = ImmichNotFoundError("gone", status_code=404)
+    else:
+        unreadable.add(keys[2])
+
+    _, made, _ = _shown(film)
+
+    [(kind, shown)] = drawn
+    assert kind != MOSAIC
+    assert len(shown) >= 5
+    assert shown <= {*keys} - {keys[2]}
+    assert "group.mp4" in {clip.path.name for clip in made}
+    assert "left out:" not in caplog.text
+
+
+def test_what_a_film_went_without_is_in_its_record_with_the_true_reason(
+    film, monkeypatch, groups_drawn, capsys
+):
+    film, keys = _mosaic_of(film, 8, monkeypatch)
+    groups_drawn[1].update(keys[:6])
+    settings = _settings()
+
+    with_dynamic_units(film, _clips(film), settings, film.editorial_attempt_dir / "run", Stills())
+
+    [said] = [row for row in settings.drawn_effects.left_out if row.startswith("warn.")]
+    assert what_a_film_lacks(["something else", said]) == [said]
+    print_lost_shots([said])
+    printed = " ".join(capsys.readouterr().out.split())
+    assert "mosaic effect is left out: One of its pictures can't be read" in printed
+
+
+def test_a_render_worker_plays_what_it_was_sent_or_less(film, monkeypatch, groups_drawn):
+    """The app that sent the plan reads what came of it by its place there: no new group."""
+    film, keys = _mosaic_of(film, 8, monkeypatch)
+    groups_drawn[1].add(keys[2])
+    sent = FilmEffects(plan_of(film), pictures=frozenset(keys))
+    settings = _settings()
+
+    made, _ = with_dynamic_units(
+        replace(film, film_effects=sent),
+        _clips(film),
+        settings,
+        film.editorial_attempt_dir / "run",
+        Stills(),
+    )
+
+    assert groups_drawn[0] == []
+    assert _shots(made) == [*film.clip_segments]
+    told = settings.drawn_effects.record(sent.plan)
+    assert DrawnEffects.told(told, sent.plan, ()).left_out

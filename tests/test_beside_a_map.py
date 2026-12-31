@@ -25,7 +25,7 @@ from immich_memories.route_map.names import ROUTE_TILTED
 _SHOTS = 45
 _MAPS_BEFORE = (0, 9, 18, 27, 36)
 # A picture every join may go into and out of.
-_ANY = ShotLook(16 / 9, ((0.42, 0.2, 0.58, 0.42),), sharpness=200.0, brightness=120.0, lively=True)
+_ANY = ShotLook(16 / 9, ((0.42, 0.2, 0.58, 0.42),), lively=True)
 
 
 class _Maps:
@@ -69,7 +69,6 @@ def _outing() -> SettledCut:
         beat_seconds=0.6,
         material=GroupMaterial(photos, extras, one_event=True, ties=ties),
         allowed_seconds=4 * _SHOTS + 35,
-        map_seconds=35,
         look=lambda _asset_id: _ANY,
     )
 

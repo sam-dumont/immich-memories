@@ -310,6 +310,9 @@ msgstr "{count} av {planned} tagningar saknas i den här filmen: Immich slutade 
 msgid "warning.shots_lessened"
 msgstr "{count} av {planned} tagningar visas som stillbild eller utan en del: Immich slutade svara medan de hämtades och kom inte tillbaka i tid"
 
+msgid "warning.effect_left_out"
+msgstr "Filmens effekt {effect} har utelämnats: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Valfri musik misslyckades: {detail}"
 

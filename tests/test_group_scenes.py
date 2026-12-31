@@ -221,3 +221,20 @@ def test_a_face_past_the_pictures_edge_counts_only_inside_it():
     crop = crop_to(ScenePicture(0.75, (face,)), 0.55)
     assert crop is not None
     assert crop.x == pytest.approx(crop.width / 2)
+
+
+@pytest.mark.parametrize(("left", "right"), [(0.0, 0.3), (0.6, 0.95)], ids=["left", "right"])
+def test_a_picture_without_faces_shows_what_it_was_taken_of(left, right):
+    thing = FaceBox(left, 0.2, right, 0.8, named=False)
+
+    crop = crop_to(ScenePicture(1.5, thing=thing), 0.75)
+
+    assert crop is not None
+    assert crop.within(thing).x1 >= 0 and crop.x - crop.width / 2 <= left
+    assert crop.x + crop.width / 2 >= right
+
+
+def test_a_picture_nobody_can_tell_the_subject_of_shows_its_middle():
+    crop = crop_to(ScenePicture(1.5), 0.75)
+
+    assert crop is not None and (crop.x, crop.y) == (0.5, 0.5)

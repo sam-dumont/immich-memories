@@ -9,6 +9,7 @@ from datetime import datetime
 from immich_memories.route_map.totals import told_of_a_trip, trip_totals
 from immich_memories.titles.map_way import MapWay, Place, Told
 from immich_memories.tracks.line import Line, metres_between
+from immich_memories.tracks.outings import added
 from immich_memories.tracks.routes import FilmRoutes, Role, Source
 
 
@@ -29,14 +30,15 @@ class TripWay:
         return self.routes.role is Role.CENTRE
 
     def told(self, locale: str) -> Told:
-        """How far it went and in how many days, a day of rest included; nothing where a
-        length is in doubt."""
+        """How far it went, in how many days, a day of rest included, and how much of it was up;
+        nothing where a length is in doubt, and no climb where one day's is."""
         if any(day.length_by is Source.DOUBTFUL for day in self.routes.days):
             return Told()
         metres = sum(day.metres for day in self.routes.days)
+        climb = added(*(day.climb for day in self.routes.days))
         dates = [date for day in self.routes.days for date in (day.day, *day.days)]
         days = (max(dates) - min(dates)).days + 1
-        return Told(told_of_a_trip(metres, locale), trip_totals(metres, days, locale))
+        return Told(told_of_a_trip(metres, locale), trip_totals(metres, days, climb, locale))
 
     def between(
         self,

@@ -48,6 +48,8 @@ class FaceBox:
     likely_area: float | None = None
     # On the main person, where it is known: the box around them and what they ride or hold.
     outline: tuple[float, float, float, float] | None = None
+    # Where the hair, hat or helmet above it ends, where that is known.
+    crown: float | None = None
 
     @property
     def area(self) -> float:
@@ -170,4 +172,5 @@ def face_box(face: Any, person: Any = None) -> FaceBox | None:
         person_id=person.id if named and person is not None else None,
         likely_area=getattr(face, "likely_area", None),
         outline=getattr(face, "outline", None),
+        crown=getattr(face, "crown", None),
     )

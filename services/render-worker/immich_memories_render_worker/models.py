@@ -251,7 +251,7 @@ class PlaceTexts(Contract):
 
 
 class EffectsSettings(EffectsConfig, Contract):
-    """The app's own switches: a saved film leaves out what was switched off since."""
+    """The app's own setting: a saved film leaves out what takes more than the level set since."""
 
 
 class FilmEffectsPart(Contract):

@@ -310,6 +310,9 @@ msgstr "Faltam {count} de {planned} planos neste filme: o Immich deixou de respo
 msgid "warning.shots_lessened"
 msgstr "{count} de {planned} planos aparecem como imagem fixa ou sem uma parte: o Immich deixou de responder durante a transferência e não voltou a tempo"
 
+msgid "warning.effect_left_out"
+msgstr "O efeito {effect} do filme foi deixado de fora: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "A música opcional falhou: {detail}"
 

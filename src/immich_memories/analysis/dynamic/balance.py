@@ -3,9 +3,13 @@
 Only photos on their own change length, and only between the shortest and the longest the app
 ever holds one. A Live Photo that plays without speech may end a little earlier, never later. A
 video, a shared screen and a shot with an effect of its own keep their length. The film stays
-between `LEAST_SHARE` of its cut and `MOST_EXTRA_SHARE` past it.
-A passage is first paid from the seconds the cut was allowed and didn't use, on top of that share,
-and the groups from the seconds selection left free for them (`group_seconds`).
+between `LEAST_SHARE` of its cut and `MOST_EXTRA_SHARE` past it, or what one group needs when that
+is more and no more than `MOST_EXTRA_WITH_MAP`: a short film has room for one and doesn't fill up. For its
+passages a film may get as much longer, and a short one `MOST_SECONDS_FOR_A_MAP` more when that is
+enough for one map.
+Effects show more pictures, so the film pays for them first and its photos only for what is
+missing. A film somebody asked a length for doesn't grow (`SettledCut.may_grow`): it has the
+seconds its cut was allowed and didn't use, and its photos.
 """
 
 from __future__ import annotations
@@ -20,7 +24,13 @@ from immich_memories.analysis.clips.budget import (
     NOMINAL_STILL_SECONDS,
 )
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
-from immich_memories.analysis.dynamic.timing import LEAST_SHARE, MOST_EXTRA_SHARE, ROUNDING
+from immich_memories.analysis.dynamic.timing import (
+    LEAST_SHARE,
+    MOST_EXTRA_SHARE,
+    MOST_EXTRA_WITH_MAP,
+    MOST_SECONDS_FOR_A_MAP,
+    ROUNDING,
+)
 
 __all__ = ["Ask", "Room", "balanced"]
 
@@ -37,8 +47,8 @@ class Ask:
     """The film time one unit asks for past what its shots free; negative when it leaves some.
 
     `most` is the same at the longest the unit may get. It stands on the shots from `start` up
-    to `end`, or between two shots when they are the same. A `passage` may use the seconds the cut
-    left unused.
+    to `end`, or between two shots when they are the same. `least` is the same at the shortest
+    it may be, and `whole_map` is what the map of a whole route takes at its shortest.
     """
 
     seconds: float
@@ -46,6 +56,8 @@ class Ask:
     start: int
     end: int
     passage: bool = False
+    least: float = 0.0
+    whole_map: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -63,14 +75,22 @@ class Room:
     @property
     def most_extra(self) -> float:
         """The seconds the film may run past its cut."""
-        free = self.cut.group_seconds + self.unused_taken
-        return self.cut.seconds * MOST_EXTRA_SHARE + free
+        groups = (ask.least for ask in self.asked.values() if not ask.passage)
+        for_one = (least for least in groups if least <= self.cut.seconds * MOST_EXTRA_WITH_MAP)
+        most = max(self.cut.seconds * MOST_EXTRA_SHARE, *for_one, 0.0)
+        # What goes past that is there for the passages alone.
+        most += min(max(0.0, self._most_with_a_map - most), self._passages_want)
+        return min(most, self.cut.unused_seconds + self.cut.may_grow)
 
     @property
-    def unused_taken(self) -> float:
-        """What the passages take of the seconds the cut was allowed and didn't use."""
-        wanted = sum(max(0.0, ask.seconds) for ask in self.asked.values() if ask.passage)
-        return min(self.cut.unused_seconds, wanted)
+    def _most_with_a_map(self) -> float:
+        share = self.cut.seconds * MOST_EXTRA_WITH_MAP
+        whole_map = max((ask.whole_map for ask in self.asked.values()), default=0.0)
+        return max(share, min(share + MOST_SECONDS_FOR_A_MAP, whole_map))
+
+    @property
+    def _passages_want(self) -> float:
+        return sum(max(0.0, ask.seconds) for ask in self.asked.values() if ask.passage)
 
     def can_change(self, shot: CutShot) -> bool:
         still = not shot.moving or shot.can_stand
@@ -132,24 +152,21 @@ class Room:
 def balanced(room: Room, lasts: float | None = None) -> dict[str, float]:
     """The new length of every photo that changes, by asset id.
 
-    Seconds the cut never used pay for the passages, and what one unit leaves pays for another.
-    A unit that needs more takes it from the photos nearest to it, then further out; what is
-    still missing makes the film longer. Time nobody needs goes to the shortest photos of the
+    What one unit leaves pays for another, and then the film gets longer. A unit that needs more
+    than it may takes it from the photos nearest to it, then further out. Time nobody needs goes to the shortest photos of the
     whole film, so none drags beside the others. So does what the film is shorter than `lasts`,
     the seconds past its cut it was planned to run.
     """
     spare = sum(-ask.seconds for ask in room.asked.values() if ask.seconds < 0)
-    unused = room.unused_taken
+    grows = room.most_extra
     changes: dict[str, float] = {}
     for ask in room.asked.values():
-        wanted = ask.seconds
-        if ask.passage:
-            wanted -= (found := min(max(0.0, wanted), unused))
-            unused -= found
-        if wanted > 0:
-            paid = min(wanted, spare)
+        if ask.seconds > 0:
+            paid = min(ask.seconds, spare)
             spare -= paid
-            _take(room, ask, wanted - paid, changes)
+            longer = min(ask.seconds - paid, grows)
+            grows -= longer
+            _take(room, ask, ask.seconds - paid - longer, changes)
     _hand_out(room, spare, changes)
     if lasts is not None:
         runs = sum(ask.seconds for ask in room.asked.values()) + sum(changes.values())

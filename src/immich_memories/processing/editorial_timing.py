@@ -6,13 +6,14 @@ import hashlib
 import json
 import math
 from collections.abc import Mapping
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.processing.assembly_config import TitleScreenSettings
-from immich_memories.processing.join_policy import film_mode
+from immich_memories.processing.join_policy import film_mode, mode_without_effects
 from immich_memories.processing.timeline_budget import (
+    SettledShot,
     TimelinePlan,
     finalize_selected_timeline,
     plan_timeline,
@@ -47,8 +48,8 @@ def _validate_title_options(title: object) -> None:
         return
     if not isinstance(title, dict) or set(title) != set(_TITLE_FIELDS):
         raise ValueError("Editorial timing title fields changed")
-    for field in ("title_duration", "ending_duration", "month_divider_duration"):
-        value = title[field]
+    for name in ("title_duration", "ending_duration", "month_divider_duration"):
+        value = title[name]
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
@@ -66,15 +67,15 @@ class EditorialTimingPolicy:
     transition: str
     transition_duration: float
     map_seconds: float = 0.0
-    # What selection leaves free of the film for its groups. Never saved: the film is as long.
-    kept_free: float = 0.0
+    # How the same film would join its shots without effects, where that differs. Never saved:
+    # shots are chosen as if there were none (`for_selection`).
+    transition_without_effects: str | None = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         for value in (
             self.target_seconds,
             self.transition_duration,
             self.map_seconds,
-            self.kept_free,
         ):
             if isinstance(value, bool) or not math.isfinite(value) or value < 0:
                 raise ValueError("Editorial timing must be finite and nonnegative")
@@ -90,13 +91,21 @@ class EditorialTimingPolicy:
 
     def as_dict(self) -> dict:
         value = _without_empty_maps({**asdict(self), "version": _VERSION})
-        del value["kept_free"]
+        del value["transition_without_effects"]
         return value
+
+    def for_selection(self) -> EditorialTimingPolicy:
+        """The timing its shots are chosen with: that of the same film without effects."""
+        return replace(
+            self,
+            transition=self.transition_without_effects or self.transition,
+            transition_without_effects=None,
+        )
 
     def selection_budget(self, assets: Mapping, *, expected_clip_duration: float = 4.0) -> float:
         """Fund story slots before picking; selected dates refine the divider reserve later."""
         options = json.loads(self.title_settings_json)
-        budget = plan_timeline(
+        return plan_timeline(
             list(assets.values()),
             TitleScreenSettings(**options) if options is not None else None,
             self.target_seconds,
@@ -105,7 +114,6 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         ).content_budget
-        return max(0.0, budget - self.kept_free)
 
     def resolve(
         self, carriers: list[dict], assets: Mapping, screen_seconds: float | None = None
@@ -118,7 +126,7 @@ class EditorialTimingPolicy:
         ids = [row["asset_id"] for row in carriers]
         if len(ids) != len(set(ids)) or any(key not in assets for key in ids):
             raise ValueError("Editorial timing escaped selected source metadata")
-        selected = [assets[key] for key in ids]
+        selected = [SettledShot(assets[row["asset_id"]], row["seconds"]) for row in carriers]
         options = json.loads(self.title_settings_json)
         titles = TitleScreenSettings(**options) if options is not None else None
         preliminary = plan_timeline(
@@ -143,11 +151,7 @@ class EditorialTimingPolicy:
             transition_mode=self.transition,
             transition_duration=self.transition_duration,
         )
-        return replace(
-            timeline,
-            content_budget=max(0.0, timeline.content_budget - self.kept_free),
-            map_seconds=self.map_seconds,
-        )
+        return replace(timeline, map_seconds=self.map_seconds)
 
 
 def _without_empty_maps(value: dict) -> dict:
@@ -193,7 +197,7 @@ def build_editorial_timing_policy(
     """Shared CLI, UI and matrix adapter for the ordinary production title policy."""
     from immich_memories.generate import GenerationParams
 
-    return timing_policy_for_params(
+    policy = timing_policy_for_params(
         GenerationParams(
             clips=[],
             output_path=Path(),
@@ -213,6 +217,10 @@ def build_editorial_timing_policy(
             ),
         )
     )
+    plain = mode_without_effects(transition, config)
+    if plain == policy.transition:
+        return policy
+    return replace(policy, transition_without_effects=plain)
 
 
 def _content_budget(timeline: TimelinePlan) -> float:
@@ -224,9 +232,6 @@ def _content_budget(timeline: TimelinePlan) -> float:
 def bind_editorial_timeline(
     policy: EditorialTimingPolicy, timeline: TimelinePlan, source_ids: list[str]
 ) -> dict:
-    if policy.kept_free:
-        # The film has that time all the same, for its groups instead of its shots.
-        timeline = replace(timeline, content_budget=_content_budget(timeline))
     timeline_dict = _without_empty_maps(asdict(timeline))
     # WHY: this dict round-trips through JSON on disk (render inputs), which has no
     # tuple type. Normalize divider_month_keys to lists here too, so an in-memory

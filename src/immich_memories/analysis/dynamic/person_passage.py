@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 
 from immich_memories.analysis.dynamic.cut import SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
+from immich_memories.analysis.dynamic.group_places import without_a_place
 from immich_memories.analysis.dynamic.group_times import COMES, OPENS, SHOWN, group_times
 from immich_memories.analysis.dynamic.rules import TIME_PASSES
 from immich_memories.analysis.dynamic.units import AFTER, BEFORE, GROUP, Need, Picture, Unit
@@ -60,6 +61,8 @@ def person_passage(
         if abs(times[number] - starts[before]) > around:
             continue
         unit = _placed(cut, person_unit(run), before)
+        if without_a_place(unit, cut):
+            continue
         if fit_units(cut, (), cut.beat_seconds, proposed=(unit,)).effects:
             return PersonPassage(number, before, unit, starts[before] - times[number])
     return None

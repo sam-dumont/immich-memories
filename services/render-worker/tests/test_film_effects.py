@@ -131,7 +131,7 @@ def film(tmp_path, *units, passages=(), worker=True):
     config.immich.url = "http://immich.invalid"
     config.immich.api_key = "test-scoped-key"
     config.title_screens.enabled = False
-    config.effects.enabled = True
+    config.effects.level = "auto"
     if worker:
         config.render.worker_base_url = "http://render.invalid"
         remember_abilities(config.render, NEW)
@@ -282,7 +282,10 @@ def test_an_effect_the_worker_could_not_draw_is_said_and_the_rest_stands(tmp_pat
 @pytest.mark.parametrize("lost", ["an effect", "a picture"])
 def test_photos_that_take_over_lost_time_are_expected_so(tmp_path, monkeypatch, drawn, lost):
     """The photos around a loss play longer, up to the length the film was planned to have."""
-    params = film(tmp_path / "there", wall(2, 3), faces(9))
+    # The film pays for its groups before its photos do. Beside a wall of two photos the run's loss
+    # changes nothing for them: that wall alone takes all the film may run longer.
+    beside = (2, 3) if lost == "an effect" else (2, 3, 4, 5)
+    params = film(tmp_path / "there", wall(*beside), faces(9))
     if lost == "an effect":
         drawn.breaks.add(SHOTS[2])
     else:
@@ -693,7 +696,7 @@ def test_the_app_gets_the_film_with_its_effects_from_the_worker(tmp_path, drawn,
     # The first wall is one clip for its three shots; the other gave way to its own.
     assert played == [key for key in SHOTS if key not in SHOTS[3:5]]
     assert received.clips_selected == COUNT
-    assert "Render worker: the film's wall effect is left out" in caplog.text
+    assert "Render worker: The film's wall effect is left out" in caplog.text
 
 
 def test_a_worker_without_effects_makes_the_plain_film_and_the_log_says_so(tmp_path, drawn, caplog):

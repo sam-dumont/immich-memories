@@ -10,7 +10,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from immich_memories.analysis.dynamic.cost import Machine
+from immich_memories.analysis.dynamic.cost import Level
+from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 from immich_memories.titles.map_look import ON_PAPER
 from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
@@ -25,13 +26,21 @@ from tests.integration.features.hdr_films import (
     STANDARD,
     assert_hdr,
     assert_standard,
-    colour_of,
     flat_hlg_video,
     frame_at,
     frames_of,
 )
-from tests.integration.features.recordings import race_files
-from tests.integration.features.route_films import RACE, maps_of, race_films
+from tests.integration.features.real_editor import SERVED
+from tests.integration.features.recordings import journey_files, race_files
+from tests.integration.features.route_films import (
+    MONTH,
+    ONLY_A_MAP,
+    RACE,
+    TRIP,
+    RaceFilm,
+    maps_of,
+    race_films,
+)
 from tests.integration.features.trip_maps_in_hdr import (
     _GRAPHICS_WHITE,
     _SAME_MAP,
@@ -44,30 +53,26 @@ _WHOLE = 1280, 720
 # How far apart the two may look (CIELAB): in a blue as dark as the line, a step of 255 is nothing.
 _SAME_LINE = 3
 # The two maps, and the machine each is chosen for.
-_DRAWN_ON = {ROUTE_TILTED: Machine.GPU, ROUTE_ABOVE: Machine.CPU}
-# Ten of the race's photos, from before the start to the medal: with fewer the film has no map.
-_SOME = tuple(RACE[round(number * (len(RACE) - 1) / 9)] for number in range(10))
-# The map is its one effect. Another costs a busy machine minutes, and has films of its own.
-_ONLY_A_MAP = """
-from immich_memories.analysis.dynamic import step
-step._MAKERS = (step.route_passages,)
-"""
+_DRAWN_ON = {ROUTE_TILTED: Level.HEAVY, ROUTE_ABOVE: Level.MEDIUM}
+# Some of the race's photos, from before the start to the medal: with ten the film has no time for
+# a map.
+_SOME = tuple(RACE[round(number * (len(RACE) - 1) / 13)] for number in range(14))
 _CLIP = next(p for p in LIBRARY if p.is_video and p.width > p.height)
 
 
-def _pictures(transfer: str) -> tuple[Picture, ...]:
+def _pictures(transfer: str, race: tuple[Picture, ...] = _SOME) -> tuple[Picture, ...]:
     """Photos of the race; for an HLG film most of them are videos, for the film takes the HDR of
     most of its shots."""
     if transfer == PQ:
-        return _SOME
+        return race
     return tuple(
         picture
-        if picture in {_SOME[0], _SOME[-1]}
+        if picture in {race[0], race[-1]}
         else replace(
             picture, kind="video", filename=f"RACE_{number:04}.mp4", source_id=_CLIP.asset_id,
             seconds=_CLIP.seconds, width=_CLIP.width, height=_CLIP.height,
         )
-        for number, picture in enumerate(_SOME)
+        for number, picture in enumerate(race)
     )  # fmt: skip
 
 
@@ -78,18 +83,24 @@ def _originals(root: Path, pictures: tuple[Picture, ...], transfer: str) -> dict
         return {picture.asset_id: grey for picture in pictures if picture.is_video}
     files = {}
     for picture in pictures:
+        if picture.is_video or not picture.source.is_file():
+            continue
         files[picture.asset_id] = path = root / f"{picture.asset_id}.jpg"
         shutil.copy(picture.source, path)
         _add_gain_map(path)
     return files
 
 
-def _beside(film: FilmSlice, transfer: str, keys: tuple[str, ...]) -> list[tuple[int, int, int]]:
-    """The colours of these shots, each in its middle."""
+def _beside(film: FilmSlice, transfer: str, keys: tuple[str, ...]) -> list[np.ndarray]:
+    """The mean colour of these shots, each in the middle of its time.
+
+    A photo drifts while it stands, and beside a map it stands for less time. The mean of its whole
+    frame hardly moves with that: by 3 codes, where a wrong transfer moves it by 90."""
     assert_hdr(film.film, transfer)
     order = [row["asset_id"] for row in film.cut["carriers"]]
     shots = story_of(film.home, str(film.cut["__run_id__"]))
-    return [colour_of(frame_at(film.film, shots[order.index(key)].middle)) for key in keys]
+    middles = [shots[order.index(key)].middle for key in keys]
+    return [frame_at(film.film, middle).reshape(-1, 3).mean(axis=0) for middle in middles]
 
 
 def _middle_of_the_line(frame: np.ndarray) -> np.ndarray:
@@ -113,15 +124,12 @@ def assert_a_route_map_is_as_bright_as_in_a_standard_film(
     outbound_trap: OutboundTrap,
     transfer: str,
     effect: str,
-    ground: bool = True,
 ) -> None:
-    """`ground` False has the public hosts refuse, and so the map on plain paper."""
     make = race_films(tmp_path, fake_immich, outbound_trap)
     pictures = _pictures(transfer)
-    asked = {"again": False, "pictures": pictures, "effects": _ONLY_A_MAP}
-    asked |= {"originals": _originals(tmp_path, pictures, transfer), "machine": _DRAWN_ON[effect]}
-    asked |= {"ground": ground}
-    bare, _, _ = make(race_files(), name="bare", env=HDR_OUTPUT, tiles=False, **asked)
+    asked = {"again": False, "pictures": pictures, "effects": ONLY_A_MAP}
+    asked |= {"originals": _originals(tmp_path, pictures, transfer), "level": _DRAWN_ON[effect]}
+    bare, _, _ = make({}, name="bare", env=HDR_OUTPUT, **asked)
 
     made, _, _ = make(race_files(), name=f"{effect}-hdr", env=HDR_OUTPUT, **asked)
     standard, _, _ = make(race_files(), name=f"{effect}-standard", **asked)
@@ -130,14 +138,67 @@ def assert_a_route_map_is_as_bright_as_in_a_standard_film(
     assert [unit.effect for film in (made, standard) for unit in maps_of(film)] == [effect] * 2
     _assert_as_bright(made, standard, transfer)
 
-    [ours] = maps_of(made)
-    here, alone = (_beside(film, transfer, ours.beside) for film in (made, bare))
-    print(transfer, effect, "beside the map", here, "without it", alone)
+    _assert_the_shots_beside_it_are_as_without(made, bare, transfer)
+
+
+def assert_the_maps_of_a_month_are_as_bright_as_in_a_standard_one(
+    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap, transfer: str
+) -> None:
+    """A month with one outing that stood out, on the ground from outside."""
+    # A day stands out of a month with all of its photos, not with ten.
+    race = _pictures(transfer, tuple(RACE))
+    make = race_films(tmp_path, fake_immich, outbound_trap)
+    _assert_a_longer_film_as_bright(
+        make, tmp_path, transfer, race_files(), race, about=MONTH, seconds=130
+    )
+
+
+def assert_the_maps_of_a_journey_are_as_bright_as_in_a_standard_one(
+    tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap, transfer: str
+) -> None:
+    """A journey recorded day by day, on plain paper."""
+    make = race_films(tmp_path, fake_immich, outbound_trap)
+    _assert_a_longer_film_as_bright(
+        make, tmp_path, transfer, journey_files(), (), about=TRIP, seconds=100, tiles=False
+    )
+
+
+def _assert_a_longer_film_as_bright(
+    make: RaceFilm, root: Path, transfer: str, files: dict[str, bytes], more: tuple[Picture, ...],
+    **asked: object,
+) -> None:  # fmt: skip
+    originals = _originals(root, (*SERVED.values(), *more), transfer)
+    asked |= {"again": False, "pictures": more, "effects": ONLY_A_MAP}
+    asked |= {"originals": originals, "level": Level.HEAVY}
+    bare, _, _ = make({}, name="bare", env=HDR_OUTPUT, **asked)
+    made, _, _ = make(files, name="hdr", env=HDR_OUTPUT, **asked)
+    standard, _, _ = make(files, name="standard", **asked)
+    assert_hdr(made.film, transfer)
+    assert_standard(standard.film)
+    _assert_as_bright(made, standard, transfer)
+    _assert_the_shots_beside_it_are_as_without(made, bare, transfer)
+
+
+def _assert_the_shots_beside_it_are_as_without(
+    made: FilmSlice, bare: FilmSlice, transfer: str
+) -> None:
+    there = {row["asset_id"] for row in bare.cut["carriers"]}
+    keys = tuple(key for unit in maps_of(made) for key in unit.beside if key in there)
+    assert keys
+    here, alone = (_beside(film, transfer, keys) for film in (made, bare))
+    print(transfer, "beside the maps", here, "without them", alone)
     assert np.abs(np.subtract(here, alone)).max() <= _SAME_SHOT
 
 
 def _assert_as_bright(made: FilmSlice, standard: FilmSlice, transfer: str) -> None:
-    [ours], [theirs] = maps_of(made), maps_of(standard)
+    assert maps_of(made)
+    for ours, theirs in zip(maps_of(made), maps_of(standard), strict=True):
+        _assert_one_as_bright(made, ours, standard, theirs, transfer)
+
+
+def _assert_one_as_bright(
+    made: FilmSlice, ours: Unit, standard: FilmSlice, theirs: Unit, transfer: str
+) -> None:
     # The marker rides, then all of the route stands still with its figures.
     lines = []
     for left in (6.0, 1.8):

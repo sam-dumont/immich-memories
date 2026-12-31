@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from collections import Counter, defaultdict
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, time
 from typing import Protocol
 
@@ -20,8 +20,9 @@ from immich_memories.analysis.structure.face_series import (
     MOST_FACES,
     FacePhoto,
     face_series,
-    from_the_front,
     plain_faces,
+    readable_faces,
+    shows_the_face,
 )
 from immich_memories.analysis.structure.person_search import all_along, the_person
 from immich_memories.api.models import Asset
@@ -96,7 +97,7 @@ class FaceSearch:
         if not self.eyes.ready():
             return []
         read = self._read(self._parts(person, since, until), person)
-        last = self._last(person)
+        last = self._last(person, read)
         if last is None:
             logger.info("No run of faces: no photo of the film shows the person's face clearly")
             return []
@@ -106,6 +107,21 @@ class FaceSearch:
             return []
         logger.info("A run of %d faces, from %d that were read", len(run), len(read))
         return run
+
+    def clear(self, person: str, since: datetime, until: datetime) -> dict[str, Box]:
+        """Where their face is on every photo, the film's own too, that shows it with light
+        enough beside their other faces, and nobody else."""
+        if not self.eyes.ready():
+            return {}
+        alone = replace(self, photos=[photo for photo in self.photos if _alone(photo)])
+        read = alone._read(alone._parts(person, since, until), person)
+        read += [face for shot in self.shots if _alone(shot) and (face := self._face(shot, person))]
+        by_id = {asset.id: asset for asset in (*self.photos, *self.shots)}
+        places = {
+            face.asset_id: self.eyes.face(by_id[face.asset_id], person)
+            for face in readable_faces(read)
+        }
+        return {key: box for key, box in places.items() if box is not None}
 
     def _shown(
         self, read: Sequence[FacePhoto], last: FacePhoto, since: datetime, until: datetime
@@ -124,12 +140,12 @@ class FaceSearch:
             read = [face for face in read if allowed.get(face.asset_id, True)]
         return []
 
-    def _last(self, person: str) -> FacePhoto | None:
+    def _last(self, person: str, read: Sequence[FacePhoto]) -> FacePhoto | None:
         """The film's last photo with the face from the front. They may look down at a cake: there
         is time to see it."""
         for shot in reversed(self.shots):
             face = self._face(shot, person)
-            if face is not None and from_the_front(face):
+            if face is not None and shows_the_face(face, read):
                 return face
         return None
 
@@ -196,6 +212,10 @@ class FaceSearch:
             _apart(seen, (width, height)),
             bare_share((seen.left, seen.right), (width, height), self.canvas),
         )
+
+
+def _alone(asset: Asset) -> bool:
+    return len(asset.people) == 1 and not asset.faces
 
 
 def _apart(seen: SeenEyes, size: tuple[int, int]) -> float:

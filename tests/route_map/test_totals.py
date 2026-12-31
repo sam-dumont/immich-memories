@@ -65,11 +65,15 @@ def travelled(sport, kmh, *, hours=2.0, hill=0.0, base=200.0, climb=None, jump=F
             travelled(SportFamily.SKI, [10, 50], hill=900, climb=900),
             ("60 km", "−900 m", "50 km/h top speed"),
         ),
-        # Something else did the work.
-        (travelled(SportFamily.MOTOR, [80], climb=500), ("160 km",)),
-        # Nobody said what it was, and it was too fast to be a walk: that could be anything.
-        (travelled(SportFamily.OTHER, [20], climb=500), ("40 km",)),
-        (travelled(SportFamily.OTHER, [4], hours=5, climb=600), ("20 km", "+600 m")),
+        # Anything else, and what nobody said: what is true of all of them, and never a climb.
+        (
+            travelled(SportFamily.OTHER, [80], climb=500),
+            ("160 km", "80 km/h on average", "80 km/h top speed"),
+        ),
+        (
+            travelled(SportFamily.OTHER, [4], hours=5, climb=600),
+            ("20 km", "4 km/h on average", "4 km/h top speed"),
+        ),
     ],
 )
 def test_each_kind_of_travel_has_its_own_figures(day, said):
@@ -117,13 +121,16 @@ def test_what_goes_with_the_point_suits_the_travel():
     )
     assert told(course.length / 2 - 100, course.length / 2) == "2,800 m"
 
-    _, told = going_of(travelled(SportFamily.MOTOR, [80]))
+    _, told = going_of(travelled(SportFamily.OTHER, [80]))
     assert told(9_000, 12_000) == "12 km"
 
 
 def test_a_trip_is_told_by_its_length_and_its_days():
-    assert trip_totals(163_400, 4, "fr") == ("163 km", "4 jours")
-    assert trip_totals(163_400, 1, "fr") == ("163 km",)
+    assert trip_totals(163_400, 4, None, "fr") == ("163 km", "4 jours")
+    assert trip_totals(163_400, 1, None, "fr") == ("163 km",)
+    assert trip_totals(163_400, 4, 2_346.0, "en") == ("163 km", "4 days", "+2,350 m")
+    # On the flat it says nothing.
+    assert trip_totals(163_400, 4, 3.0, "en") == ("163 km", "4 days")
     assert told_of_a_trip(163_400, "en")(0.5) == "82 km"
 
 
@@ -160,6 +167,23 @@ def test_what_is_in_doubt_is_not_told():
     # A climb that rounds to none says nothing either.
     for climb in (None, 0, 4):
         assert "+" not in " ".join(totals_of(replace(DAY, climb=climb), "fr"))
+
+
+@pytest.mark.parametrize(
+    ("day", "said"),
+    [
+        (travelled(SportFamily.OTHER, [80]), ()),
+        (travelled(SportFamily.RUN, [12]), ()),
+        (travelled(SportFamily.RIDE, [12, 66], climb=1_400), ("+1,400 m",)),
+        (travelled(SportFamily.SKI, [10, 50], hill=900, climb=900), ("−900 m",)),
+    ],
+)
+def test_without_a_length_to_trust_no_speed_is_told_but_what_the_heights_say_is(day, said):
+    """The speeds and the length come from the same positions."""
+    doubtful = replace(day, length_by=Source.DOUBTFUL)
+
+    assert totals_of(doubtful, "en") == said
+    assert going_of(doubtful)[1] is None
 
 
 @pytest.mark.parametrize(

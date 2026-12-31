@@ -74,8 +74,8 @@ _SHOTS = [_photo(day, f"shot-{day}") for day in (20, 180, 300, 355, 363)]
 
 _CHOSEN = (
     "0050 0111 0121 0202 0240 0351 0371 0471 0502 0591 0651 0700 0742 0791 0851 0952 0961 1071 "
-    "1100 1140 1221 1252 1352 1380 1440 1520 1580 1662 1700 1731 1802 1851 1910 2010 2031 2090 "
-    "2150 2210 2292 2331 2391 2450 2561 2570 2652 2701 2770 2832 2892 2930 3012 3072 3121 3170 "
+    "1100 1140 1221 1281 1352 1380 1440 1520 1580 1662 1700 1731 1802 1851 1910 1971 2031 2090 "
+    "2150 2250 2292 2331 2391 2450 2561 2592 2652 2701 2770 2850 2892 2941 3012 3072 3121 3192 "
     "3252 3312 3351 3421 3521 3531 shot-363"
 )
 
@@ -201,3 +201,38 @@ def test_a_life_so_far_and_a_year_to_a_birthday_have_a_run_and_nothing_else_does
     assert who(_case(people=("Kit", "Robin"))) is None
     # A parent is on every photo as well: the film is still about who was asked for.
     assert who(_case(birthday="03-01", person="a-parent")) == "a-parent"
+
+
+def _clear(eyes, photos, shots=_SHOTS):
+    search = FaceSearch(shots, photos, (1920, 1080), eyes, lambda _asset: True)
+    return search.clear("kit", _SINCE_LOCAL, _UNTIL_LOCAL)
+
+
+def test_a_wall_of_faces_takes_every_one_whichever_way_it_looks():
+    photos = [_photo(day) for day in range(10, 350, 20)]
+    looks = {
+        photos[1].id: replace(_CLEAR, turned=0.8, settled=False),
+        photos[2].id: replace(_CLEAR, dark=0.1, open=0.1, with_lights=(0.1, 0.1)),
+        photos[3].id: replace(_CLEAR, burnt=0.4),
+    }
+    found = _clear(_Eyes(looks), photos)
+    assert found.keys() == {row.id for row in (*photos, *_SHOTS)} - {photos[3].id}
+    assert set(found.values()) == {(0.3, 0.2, 0.7, 0.6)}
+
+
+@pytest.mark.parametrize("usual", [0.2, 0.35, 0.7])
+def test_a_face_in_the_dark_stays_out_beside_that_person_s_others(usual):
+    """The same share of what is usual for them, whether their skin is dark or light."""
+    photos = [_photo(day) for day in range(10, 350, 20)]
+    seen = {row.id: replace(_CLEAR, light=usual) for row in (*photos, *_SHOTS)}
+    seen[photos[5].id] = replace(_CLEAR, light=usual * 0.4)
+    assert {row.id for row in photos} - _clear(_Eyes(seen), photos).keys() == {photos[5].id}
+
+
+def test_a_wall_of_faces_shows_nobody_beside_them():
+    together = _photo(50, "together", people=(_KIT, _PARENT))
+    assert "together" not in _clear(_Eyes(), [_photo(40), together])
+
+
+def test_without_a_detector_there_are_no_faces():
+    assert _clear(_Eyes(there=False), [_photo(40)]) == {}

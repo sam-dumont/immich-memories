@@ -1,15 +1,15 @@
 """The event a day's signs name, when several pictures agree on one clean name.
 
-A name is clean when every word on that stretch of sign is accounted for: one event word
-("trail"), the town, and small words. Anything left over may be a sponsor or half a slogan, so
-the reading is dropped. A distance in place of the event word ("15 km of Oakford") counts when the
-number is read whole.
+No list says which words an event's name is made of. Four things do, whatever was held and in
+whatever language: the name stands with the year of the day, as no shop's or trail's does; it
+holds the town and one more word; several of the household's own pictures carry it, at different
+moments of one outing; and by their captions those pictures show an event (a start number, a
+finish, a race, a festival), the name being on one that does. Where nothing is captioned, a sign
+with the year speaks for itself. Two different names, or one that too few pictures carry, are a
+question for the owner. A day that shows no event has no name at all.
 
 Text on a sign names the thing it is written on, not the day (#1040), and that rule stands: a
-banner alone never names an event. It is enough to ask about one: a search may prove it, and if
-none does it is a question for the owner. The one exception to #1040 is several of the household's
-own pictures, at different moments of one outing, carrying the same clean name; two different
-clean names are a question again.
+banner alone never names an event.
 
 Only pictures that place the household there count: taken by a camera it uses, or showing one of
 its people. A friend's forwarded picture shows where the friend was.
@@ -17,29 +17,33 @@ its people. A friend's forwarded picture shows where the friend was.
 
 from __future__ import annotations
 
+import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from functools import lru_cache
 from itertools import chain
 
+from babel.dates import get_month_names
+
 from immich_memories.analysis.events.words import (
-    ARTICLES,
-    COURSE_WORDS,
-    EVENT_WORDS,
     HALF,
-    QUALIFIERS,
+    LANGUAGES,
     SMALL_WORDS,
     YEAR,
     is_number,
     is_town,
+    plain,
     town_words,
     words_of,
 )
+from immich_memories.tracks.events import EventShot
 
 # A page, a screenshot or a bill, not a sign.
 _WORDS_ON_A_SIGN = 40
-_LINES_IN_A_NAME = 3
+_LINES_ON_A_SIGN = 3
+_LINES_IN_A_NAME = 2
 _WORDS_IN_A_NAME = 7
 _PICTURES = 3
 _MOMENTS = 2
@@ -48,12 +52,22 @@ _ONE_MOMENT = timedelta(minutes=10)
 
 @dataclass(frozen=True)
 class SignPicture:
-    """One picture's signs: its lines from top to bottom, and whether it proves being there."""
+    """One picture's signs: its lines from top to bottom, and whether it proves being there. Then
+    what its caption says of an event, and whether it has one."""
 
     asset_id: str
     taken: datetime
     lines: tuple[str, ...]
     proves: bool = True
+    shows: EventShot | None = None
+    captioned: bool = False
+
+    @property
+    def is_of_an_event(self) -> bool:
+        if self.captioned:
+            return self.shows is not None
+        year = str(self.taken.year)
+        return self.proves and is_a_sign(self.lines) and any(year in line for line in self.lines)
 
 
 @dataclass(frozen=True)
@@ -79,12 +93,15 @@ def name_on_signs(
 ) -> SignName | None:
     """The name most of these pictures' signs carry, sure only when enough of them agree, or
     None. `people` are never part of one."""
-    town_names = set(towns)
+    pictures = tuple(pictures)
+    if not any(picture.is_of_an_event for picture in pictures):
+        return None
+    town_names = tuple(dict.fromkeys(towns))
     shown = town_words(town_names)
-    persons = town_words(set(people))
+    persons = town_words(people)
     signs = _whole_numbers(
         [
-            (picture, [words_of(line) for line in picture.lines])
+            (picture, [words_of(_undated(line)) for line in picture.lines])
             for picture in pictures
             if picture.proves and is_a_sign(picture.lines)
         ]
@@ -94,15 +111,24 @@ def name_on_signs(
         return None
     ranked = sorted(found, key=lambda key: (-len(found[key]), -len(key), sorted(key)))
     best = _fullest(ranked, found)
-    seen = sorted(found[best].values(), key=lambda p: (p.taken, p.asset_id))
     rivals = [key for key in ranked if not (key <= best or key >= best)]
-    agreed = len(seen) >= _PICTURES and _moments(seen) >= _MOMENTS and not rivals
+    agreed = not rivals and shows_an_event(pictures) and _agree(found[best].values())
     said = (word for _picture, lines in signs for line in lines for word in line)
     names = tuple(
         _written(min(orders[key], key=lambda r: (-orders[key][r], r)), town_names)
         for key in (best, *rivals[:2])
     )
     return SignName(names[0], agreed and length_stands(best, said), names)
+
+
+def _agree(carrying: Iterable[SignPicture]) -> bool:
+    """Whether the pictures that carry a name are enough, and one of them shows the event."""
+    seen = sorted(carrying, key=lambda p: (p.taken, p.asset_id))
+    return (
+        len(seen) >= _PICTURES
+        and _moments(seen) >= _MOMENTS
+        and any(picture.is_of_an_event for picture in seen)
+    )
 
 
 _Named = dict[frozenset[str], dict[str, SignPicture]]
@@ -117,7 +143,7 @@ def _clean_names(
     found: _Named = defaultdict(dict)
     orders: dict[frozenset[str], Counter[Reading]] = defaultdict(Counter)
     for picture, lines in signs:
-        for reading in {r for r in stretches(lines) if _is_clean(r, towns, people)}:
+        for reading in _names_on(lines, str(picture.taken.year), towns, people):
             key = _key(reading, towns)
             found[key][picture.asset_id] = picture
             orders[key][reading] += 1
@@ -134,19 +160,17 @@ def _fullest(ranked: Sequence[frozenset[str]], found: _Named) -> frozenset[str]:
 
 
 def words_by_picture(pictures: Iterable[SignPicture]) -> dict[str, frozenset[str]]:
-    """The words on each proving picture's signs; a distance is one word, "20 km". A page of
-    text says "start" for many reasons, so only a sign's counts."""
+    """The words on each proving picture's signs; a distance is one word, "20 km"."""
     signs = _whole_numbers(
-        [(p, [words_of(line) for line in p.lines]) for p in pictures if p.proves]
+        [
+            (p, [words_of(line) for line in p.lines])
+            for p in pictures
+            if p.proves and is_a_sign(p.lines)
+        ]
     )
     return {
         picture.asset_id: frozenset(
-            {
-                word
-                for line in lines
-                for word in line
-                if word not in COURSE_WORDS or is_a_sign(picture.lines)
-            }
+            set(chain.from_iterable(lines))
             | {
                 f"{number} km"
                 for line in lines
@@ -175,43 +199,68 @@ def _whole_numbers(
 def stretches(lines: Sequence[Reading]) -> Iterable[Reading]:
     """Every run of one to three lines, one below the other, as one reading."""
     for start in range(len(lines)):
-        for count in range(1, _LINES_IN_A_NAME + 1):
+        for count in range(1, _LINES_ON_A_SIGN + 1):
             if start + count <= len(lines):
                 words = tuple(chain.from_iterable(lines[start : start + count]))
                 yield tuple(w for w in words if not YEAR.fullmatch(w))
 
 
+def shows_an_event(pictures: Iterable[SignPicture]) -> bool:
+    """Whether enough of the household's pictures show one."""
+    return sum(picture.is_of_an_event for picture in pictures) >= _PICTURES
+
+
+def _names_on(
+    lines: Sequence[Reading], year: str, towns: frozenset[str], people: frozenset[str]
+) -> set[Reading]:
+    """What a sign says with this year: the line that holds a town and one more word, or two such
+    lines together where none does, with the year on them or right beside."""
+    for count in range(1, _LINES_IN_A_NAME + 1):
+        found = set()
+        for start in range(len(lines) - count + 1):
+            beside = lines[max(0, start - 1) : start + count + 1]
+            reading = tuple(w for line in lines[start : start + count] for w in line if w != year)
+            if any(year in line for line in beside) and _is_clean(reading, towns, people):
+                found.add(reading)
+        if found:
+            return found
+    return set()
+
+
 def _is_clean(reading: Reading, towns: frozenset[str], people: frozenset[str]) -> bool:
+    """A town and at least one more word or a distance; no person, and no other number."""
     if not 2 <= len(reading) <= _WORDS_IN_A_NAME or len(set(reading)) < len(reading):
         return False
-    if reading[-1] in SMALL_WORDS or (reading[0] in SMALL_WORDS - ARTICLES):
+    if reading[-1] in SMALL_WORDS or "?" in reading:
         return False
-    if any(is_number(word) for word in reading):
-        return _is_a_distance_and_town(reading, towns)
-    if sum(word in EVENT_WORDS for word in reading) != 1:
+    if any(
+        is_number(word) and after != "km"
+        for word, after in zip(reading, (*reading[1:], ""), strict=True)
+    ):
         return False
-    rest = [w for w in reading if w not in EVENT_WORDS | QUALIFIERS | SMALL_WORDS]
-    if rest and all(is_town(word, towns) for word in rest):
-        return True
-    return len(rest) == 1 and rest[0] not in people and _is_article_name_event(reading)
+    said = [word for word in reading if word not in SMALL_WORDS and not is_number(word)]
+    rest = [word for word in said if not is_town(word, towns)]
+    return 0 < len(rest) < len(said) and not people & set(rest)
 
 
-def _is_a_distance_and_town(reading: Reading, towns: frozenset[str]) -> bool:
-    """ "15 km of Oakford": the one number on the sign, before anything else, and a town."""
-    if sum(is_number(word) for word in reading) > 1:
-        return False
-    if not is_number(reading[0]) or reading[1] != "km":
-        return False
-    rest = [word for word in reading[2:] if word not in SMALL_WORDS]
-    return len(rest) == 1 and is_town(rest[0], towns)
+@lru_cache(maxsize=1)
+def _dates() -> re.Pattern[str]:
+    """A day and a month without their year, in every language signs are read in."""
+    months = {
+        plain(name).rstrip(".")
+        for language in LANGUAGES
+        for width in ("wide", "abbreviated")
+        for name in get_month_names(width, locale=language).values()
+    }
+    month = "(?:" + "|".join(sorted(map(re.escape, months), key=len, reverse=True)) + ")"
+    day = r"\d{1,2}(?:st|nd|rd|th|er|e)?"
+    return re.compile(
+        rf"\b{day}\W*{month}\b|\b{month}\W*{day}\b|\b\d{{1,2}}[./-]\d{{1,2}}(?=[./-](?:20)?\d\d\b)"
+    )
 
 
-def _is_article_name_event(reading: Reading) -> bool:
-    """ "La Something Trail": an article, one name and the event word, and nothing else."""
-    if len(reading) != 3:
-        return False
-    article, name, event = reading
-    return article in ARTICLES and event in EVENT_WORDS and len(name) > 3 and name.isalpha()
+def _undated(line: str) -> str:
+    return _dates().sub(" ", plain(line))
 
 
 def _key(reading: Reading, towns: frozenset[str]) -> frozenset[str]:
@@ -243,9 +292,13 @@ def length_stands(name: Iterable[str], shown: Iterable[str]) -> bool:
     return half != full and half == bool(set(words) & HALF)
 
 
-def _written(reading: Reading, towns: set[str]) -> str:
-    """The name in capitals and small letters, its towns spelled as the map spells them."""
-    spelled = {w: part for name in towns for part in name.split() for w in words_of(part)}
+def _written(reading: Reading, towns: Sequence[str]) -> str:
+    """The name in capitals and small letters, its towns spelled as the map spells them; the
+    first of two towns that spell a word differently."""
+    spelled: dict[str, str] = {}
+    for part in (part for name in towns for part in name.split()):
+        for word in words_of(part):
+            spelled.setdefault(word, part)
     known = town_words(towns)
     written = []
     for place, word in enumerate(reading):

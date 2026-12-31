@@ -116,8 +116,15 @@ def test_the_recordings_of_a_journey_lead_its_film(journey_home: UserHome):
 
     counts = json.loads(report.stdout)["tracks"]
     assert (counts["role"], counts["used"] >= 3) == ("centre", True)
-    saved = list(journey_home.root.rglob("tracks.private.json"))
-    assert len(saved) == 1 and "latitude" not in saved[0].read_text()
+    [saved] = journey_home.root.rglob("tracks.private.json")
+    days = json.loads(saved.read_text())["days"]
+    # Of positions it keeps those of the towns on the way, and no other.
+    assert all(
+        set(town) == {"latitude", "longitude", "asset_ids"}
+        for d in days
+        for town in d.pop("places")
+    )
+    assert not re.search(r"latitude|longitude|\blat\b|\blon\b", json.dumps(days))
     assert "private-" not in report.stdout
 
 

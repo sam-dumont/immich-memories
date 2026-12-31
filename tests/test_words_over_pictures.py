@@ -104,3 +104,78 @@ def test_letters_get_lighter_only_with_what_lies_behind_them(transfer, tmp_path,
     assert letters([240.0]) == pytest.approx(600, rel=0.03)
     assert letters([20.0, 240.0, 20.0]) == pytest.approx(600, rel=0.03)
     assert letters([900.0]) == pytest.approx(1000, rel=0.03)
+
+
+def _lines(title: str, size: tuple[int, int]) -> tuple[list[int], int]:
+    """How tall each line of a film's opening title stands, and how wide they are."""
+    words = standing_words(
+        title, None, PRESET_STYLES["soft_romantic"], size, transfer=HdrTransfer.NONE
+    )
+    plate = words._plate
+    ink = (plate[..., 3] > 128) & (plate[..., :3].min(-1) > 200)
+    edges = np.flatnonzero(np.diff(np.concatenate([[False], ink.any(axis=1), [False]]).astype(int)))
+    return [int(end - start) for start, end in edges.reshape(-1, 2)], int(
+        np.ptp(np.flatnonzero(ink.any(axis=0)))
+    )
+
+
+def test_a_long_title_breaks_into_lines_that_can_be_read_on_a_phone() -> None:
+    """On one line it stood in letters of 40 pixels, a third of the year card after it."""
+    lines, wide = _lines("Maximilienne · Van februari 2024 tot december 2026", (1080, 1920))
+
+    assert 2 <= len(lines) <= 4
+    # A capital is seven tenths of its letters' size, and readable starts at 7% of the width.
+    assert min(lines) >= 0.7 * 0.07 * 1080
+    assert wide <= 1080 * (1 - 2 * 0.16)
+
+
+@pytest.mark.parametrize(
+    ("title", "size"),
+    [("Lisbon", (1080, 1920)), ("Camille · Summer of 2025", (1920, 1080))],
+)
+def test_a_title_that_is_large_enough_on_one_line_stays_on_it(title, size) -> None:
+    assert len(_lines(title, size)[0]) == 1
+
+
+def test_a_name_and_a_date_break_between_the_two() -> None:
+    renderer = TitleRenderer(
+        PRESET_STYLES["soft_romantic"], RenderSettings(1080, 1920), heaviest=True
+    )
+    title = "Camille · De février 2024 à décembre 2026"
+
+    lines, font = renderer._in_lines(title, renderer._get_font(268))
+
+    assert lines.split("\n")[0] == "Camille"
+    assert font.size >= 0.07 * 1080
+
+
+@pytest.mark.parametrize("size", [(1080, 1920), (1920, 1080)])
+def test_a_title_too_long_for_three_lines_gets_more_of_them_and_stays_readable(size) -> None:
+    title = (
+        "Maximilienne-Alexandrine van den Bossche-Vandermeulen de Terwagne"
+        " · Van februari 2024 tot en met december 2026"
+    )
+    renderer = TitleRenderer(PRESET_STYLES["soft_romantic"], RenderSettings(*size), heaviest=True)
+
+    lines, font = renderer._in_lines(title, renderer._get_font(int(size[1] * 0.14)))
+
+    assert 3 < len(lines.split("\n")) <= 6
+    # 19 upright and 23 wide on one line. The longest name is all that holds it down now.
+    assert font.size >= 55
+
+
+@pytest.mark.parametrize("size", [(1080, 1920), (1920, 1080)])
+@pytest.mark.parametrize("subtitle", [None, "", "Three summers by the sea"])
+def test_a_title_in_lines_stands_in_the_middle_or_above_its_subtitle(size, subtitle) -> None:
+    renderer = TitleRenderer(PRESET_STYLES["soft_romantic"], RenderSettings(*size), heaviest=True)
+    frame = renderer.render_frame(
+        "Camille · De février 2024 à décembre 2026",
+        subtitle,
+        frame_number=600,
+        transparent_background=True,
+    )
+    rows = np.flatnonzero((np.asarray(frame)[..., 3] > 128).any(axis=1)) / size[1]
+
+    # A capital's room above is not the same as a comma's below: the middle is about there.
+    assert rows[0] > 0.08 and rows[-1] < 0.92
+    assert rows[0] + rows[-1] == pytest.approx(1, abs=0.06) or subtitle

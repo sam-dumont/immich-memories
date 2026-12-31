@@ -396,36 +396,18 @@ def test_a_face_at_the_photo_s_own_edge_pulls_the_small_zoom_towards_it():
     assert _worst_cut(framing, *FACES[0]) <= 0.01
 
 
-def test_a_photo_with_too_few_pixels_stays_whole():
-    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=(900, 1200))
+@pytest.mark.parametrize("canvas", [(1280, 720), (1920, 1080), (3840, 2160), UPRIGHT])
+@pytest.mark.parametrize("picture", [(320, 240), (683, 1024), (1600, 1200)])
+@pytest.mark.parametrize("faces", [[], [_face(0.4, 0.3, 0.6, 0.5)], [_face(0.0, 0.0, 1.0, 1.0)]])
+def test_a_photo_is_cropped_the_same_however_few_its_pixels(faces, picture, canvas):
+    """Bands beside a small photo don't make it any sharper."""
+    few = _framing(*faces, picture=picture, canvas=canvas)
+    many = _framing(*faces, picture=(picture[0] * 8, picture[1] * 8), canvas=canvas)
 
-    assert framing.window is None and not framing.fills and framing.short_of_pixels
-    assert framing.params.zoom_end == pytest.approx(1.05)
-
-
-@pytest.mark.parametrize(("high", "shown"), [(4032, 0.75), (3024, 0.8), (2268, None)])
-def test_a_photo_is_enlarged_by_a_quarter_at_most(high, shown):
-    """In an upright 4K film a photo with fewer pixels keeps wider bands, and one with far too few
-    stays whole."""
-    canvas, size = (2160, 3840), (high * 3 // 4, high)
-    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=size, canvas=canvas)
-
-    assert framing.fills is (shown == 0.75) and framing.short_of_pixels is (shown is None)
-    if shown is None:
-        assert framing.window is None
-    else:
-        closest = max(framing.params.zoom_start, framing.params.zoom_end)
-        assert framing.window.width == pytest.approx(shown, abs=0.01)
-        assert canvas[0] * closest <= framing.window.width * size[0] * 1.25 + 2
-
-
-@pytest.mark.parametrize("key", [f"still-{n}" for n in range(12)])
-def test_a_crop_whose_move_would_enlarge_it_too_much_keeps_its_place_and_moves_less(key):
-    size = (2700, 3600)
-    framing = _framing(_face(0.4, 0.3, 0.6, 0.5), picture=size, canvas=(2160, 3840), key=key)
-
-    closest = max(framing.params.zoom_start, framing.params.zoom_end)
-    assert framing.fills and 1 < closest <= size[0] * framing.window.width * 1.25 / 2160 + 1e-3
+    assert few.fills is many.fills
+    assert (few.window.width, few.window.height) == pytest.approx(
+        (many.window.width, many.window.height), abs=0.01
+    )
 
 
 def test_a_short_shot_travels_less_at_about_the_same_speed():
@@ -555,7 +537,7 @@ def test_a_recoloured_photo_recolours_its_background_too():
 
 def _config(*, effects=True, worker=False, **defaults) -> Config:
     config = Config(defaults=DefaultsConfig(**defaults))
-    config.effects.enabled = effects
+    config.effects.level = "auto" if effects else "off"
     if worker:
         with_worker(config)
     return config
@@ -797,17 +779,6 @@ def test_a_look_somebody_chose_knows_no_opening(look):
     assert _with_opening(ARCH, look=look) == _with_opening(None, look=look)
 
 
-def test_an_opening_on_a_photo_with_few_pixels_leaves_it_as_it_was():
-    def framed(opening):
-        return still_framing(
-            "an-arch", PictureFaces((), frozenset(), opening=opening), FilmSubject.PERSON,
-            (900, 1200), UPRIGHT, FILLED, fps=30, duration=4.0,
-        )  # fmt: skip
-
-    assert not framed(None).fills
-    assert framed(ARCH) == framed(None)
-
-
 def test_what_there_is_to_see_beside_an_opening_does_not_move_the_crop():
     aside = Surroundings((0.9, 0.0, 0.0, 0.1), (1.0,))
 
@@ -819,3 +790,72 @@ def test_what_there_is_to_see_beside_an_opening_does_not_move_the_crop():
         )
 
     assert framed(aside) == framed(Surroundings())
+
+
+WIDE_SCREEN = (1920, 1080)
+WIDE_PHOTO = (4032, 3024)
+
+
+def _of_a(thing, *, picture, canvas, seconds=4.0):
+    shown = FaceBox(*thing, named=False, outline=thing)
+    size = prepared_size(picture, FILLED, canvas, has_faces=False)
+    faces = PictureFaces((), frozenset(), thing=shown)
+    return still_framing(
+        "a-thing", faces, FilmSubject.OTHER, size, canvas, FILLED, fps=30, duration=seconds
+    )
+
+
+@pytest.mark.parametrize(
+    ("thing", "picture", "canvas"),
+    [
+        ((0.05, 0.4, 0.4, 0.8), WIDE_PHOTO, UPRIGHT),
+        ((0.65, 0.4, 0.98, 0.8), WIDE_PHOTO, UPRIGHT),
+        ((0.2, 0.05, 0.8, 0.4), PHONE, WIDE_SCREEN),
+        ((0.2, 0.62, 0.8, 0.95), PHONE, WIDE_SCREEN),
+    ],
+    ids=["left", "right", "top", "bottom"],
+)
+def test_a_photo_of_a_thing_fills_the_screen_around_it(thing, picture, canvas):
+    framing = _of_a(thing, picture=picture, canvas=canvas)
+
+    assert framing.fills
+    assert _worst_cut(framing, FaceBox(*thing, named=False)) <= 0.01
+
+
+@pytest.mark.parametrize(
+    ("thing", "picture", "canvas"),
+    [
+        ((0.05, 0.3, 0.95, 0.7), WIDE_PHOTO, UPRIGHT),
+        ((0.3, 0.05, 0.7, 0.95), PHONE, WIDE_SCREEN),
+    ],
+    ids=["a long one on an upright film", "a tall one on a wide film"],
+)
+def test_a_thing_that_does_not_fit_the_screen_stays_whole(thing, picture, canvas):
+    framing = _of_a(thing, picture=picture, canvas=canvas)
+
+    assert not framing.fills
+    assert _worst_cut(framing, FaceBox(*thing, named=False)) <= 0.06
+
+
+def test_a_photo_of_nothing_in_particular_fills_the_screen():
+    size = prepared_size(WIDE_PHOTO, FILLED, UPRIGHT, has_faces=False)
+
+    framing = still_framing(
+        "a-view", PictureFaces((), frozenset()), FilmSubject.OTHER, size, UPRIGHT, FILLED,
+        fps=30, duration=4.0,
+    )  # fmt: skip
+
+    assert framing.fills
+
+
+def test_the_crop_leaves_the_hat_on():
+    """On a wide film the screen is as high as the head with the hat, and not much more."""
+    bare = _face(0.35, 0.45, 0.65, 0.68, "child")
+    hat = replace(bare, crown=0.26)
+    whole = replace(hat, y1=0.26)
+
+    kept, unknown = (
+        _framing(face, canvas=WIDE_SCREEN, picture=(4032, 4032)) for face in (hat, bare)
+    )
+
+    assert _worst_cut(kept, whole) <= 0.01 < _worst_cut(unknown, whole)

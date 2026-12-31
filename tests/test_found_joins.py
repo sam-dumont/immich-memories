@@ -51,12 +51,12 @@ def _between(first, make=through_an_opening, *marks, **more):
 
 
 def _units(monkeypatch, found, cut=None, seed=3):
-    monkeypatch.setattr(module, "_FINDERS", (lambda _film: lambda _cut: found,))
+    monkeypatch.setattr(module, "_FINDERS", {"found": lambda _film: lambda _cut: found})
     return DynamicStep(seed, (found_joins(FILM),)).plan(cut or _cut()).units
 
 
 def test_a_version_without_a_finder_has_nothing_to_make(monkeypatch):
-    monkeypatch.setattr(module, "_FINDERS", (lambda _film: None,))
+    monkeypatch.setattr(module, "_FINDERS", {"found": lambda _film: None})
 
     assert found_joins(FILM) is None
 
@@ -73,7 +73,6 @@ def test_what_every_finder_says_can_be_drawn(monkeypatch):
     units = _units(monkeypatch, found, replace(cut, shots=tuple(shots)))
 
     assert [unit.effect for unit in units] == [OPENING, CROSSING]
-    assert {unit.switch for unit in units} == {"combinations"}
     places = (ShotView(FittedPicture(1.0, 1.0), 0.0),) * 2
     for unit in units:
         options = {**unit.options, "places": places}

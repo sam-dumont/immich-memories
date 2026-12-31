@@ -31,7 +31,7 @@ def _params(tmp_path, *units, **effects):
         tmp_path,
     )
     config = Config()
-    config.effects.enabled = True
+    config.effects.level = "auto"
     for name, value in effects.items():
         setattr(config.effects, name, value)
     return GenerationParams(
@@ -56,5 +56,5 @@ def test_an_outline_that_cannot_be_read_leaves_the_photo_as_it_was(tmp_path, out
 
 def test_another_join_or_effects_switched_off_leave_the_photo_as_it_was(tmp_path):
     assert ready_for_its_joins(_params(tmp_path, _join(ARCH, COLOUR))).openings == {}
-    off = _params(tmp_path, _join(ARCH), enabled=False)
+    off = _params(tmp_path, _join(ARCH), level="off")
     assert ready_for_its_joins(off).openings == {}

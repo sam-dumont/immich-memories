@@ -23,7 +23,7 @@ class DayTravel:
 
     @property
     def moves_on(self) -> bool:
-        return apart(self.origin, self.finish) > rules.MOVES_ON_M
+        return apart(self.origin, self.finish) > rules.TRAVELS_SHARE * self.metres
 
 
 def journey_days(days: Iterable[DayTravel], trip_days: int) -> frozenset[date]:
@@ -66,8 +66,8 @@ def _is_next(before: DayTravel, after: DayTravel) -> bool:
 
 
 def _carries_on(before: DayTravel, after: DayTravel) -> bool:
-    missed = min(rules.CARRIES_ON_SHARE * before.metres, rules.CARRIES_ON_MOST_M)
-    return apart(before.finish, after.origin) <= max(rules.CARRIES_ON_M, missed)
+    """From where the last one ended, or within the part a watch that stopped early missed."""
+    return apart(before.finish, after.origin) <= rules.TRAVELS_SHARE * before.metres
 
 
 def _trimmed(run: list[DayTravel]) -> list[DayTravel]:

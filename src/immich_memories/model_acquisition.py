@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from immich_memories.analysis.dynamic.cost import allowed
 from immich_memories.config.loader import Config
 from immich_memories.config.models.free_text import WORDNET_MIRROR_URL, WORDNET_URL
 from immich_memories.config.models.llm import DEFAULT_LOCAL_MODEL
@@ -26,6 +27,7 @@ from immich_memories.pinned_models import (
     WORDNET,
     PinnedModel,
 )
+from immich_memories.processing.group_grids import ONE_PERSON
 
 
 @dataclass(frozen=True)
@@ -134,7 +136,8 @@ def acquisition_plan(
 
 
 def _for_effects(config: Config) -> list[ModelAcquisition]:
-    if not config.effects.enabled:
+    # Only for the run of one person, which a film of light effects has none of.
+    if not allowed(config.effects, ONE_PERSON):
         return []
     return [
         ModelAcquisition(

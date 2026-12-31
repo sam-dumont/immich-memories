@@ -51,6 +51,19 @@ def _reader(store, finder, preview=None) -> FilmFaces:
     return faces
 
 
+def test_a_film_that_asks_twice_says_once_that_it_has_no_detector(store, monkeypatch, caplog):
+    # WHY: the detector comes with the app; here its file can't be opened.
+    def broken():
+        raise OSError("no such file")
+
+    monkeypatch.setattr("immich_memories.photos.face_eyes.EyeFinder", broken)
+    faces = _reader(store, None)
+
+    # The run of faces asks, and so does the wall of a face.
+    assert not faces.ready() and not faces.ready()
+    assert caplog.text.count("No run of faces") == 1
+
+
 def test_a_face_is_read_once_and_known_to_the_next_film(store):
     finder = _Finder()
     assert [_reader(store, finder).eyes(_KIT, _FACE) for _film in range(2)] == [_SEEN, _SEEN]

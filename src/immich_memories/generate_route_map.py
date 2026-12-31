@@ -2,7 +2,7 @@
 
 The plan names a day and moments of it, never a place, and what is worth telling between them. The
 way is read again from the kept track files, so a recording the owner deleted since is on no later
-render either. Where its real ground can't be had, it is on plain paper.
+render either. Where its real ground may not be asked for or can't be had, it is on plain paper.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from immich_memories.processing.encoding_plan import intermediate_encoding_plan
 from immich_memories.processing.ffmpeg_prober import FILM_WITHOUT_VIDEO_FPS
 from immich_memories.route_map.country import (
     MakeRide,
+    closest_look,
     ground_for_all,
     mapped_country,
     on_plain_paper,
@@ -150,7 +151,7 @@ def _journey(
     )
 
     def ride(style: Style, height_at: HeightAt) -> Ride:
-        return Ride(course, moment, style, size, fps, height_at)
+        return Ride(course, moment, style, size, fps, height_at, closest_look(plane))
 
     return plane, course, ride
 

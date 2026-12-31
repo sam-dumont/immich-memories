@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import replace
 
 import pytest
@@ -133,13 +134,23 @@ def test_a_passage_ends_the_fade_it_replaces():
 
 def test_the_seconds_a_film_did_not_use_pay_for_a_passage_before_its_photos_do():
     cut = cut_of(10, allowed=60.0)
-    film = fit(cut, *(passage(f"p{n}", f"p{n + 1}", 8, 10) for n in (1, 4, 7)))
+    film = fit(cut, passage("p3", "p4", 8, 10))
 
-    assert [row.seconds for row in film.effects] == pytest.approx([6.0, 6.0, 6.0])
-    assert film.extra == pytest.approx(18.0)
+    assert film.extra == pytest.approx(6.0)
     # Nobody's photo got shorter for a map.
     assert not film.lengths
-    assert total(cut, film) == pytest.approx(58.0)
+    assert total(cut, film) == pytest.approx(46.0)
+
+
+@pytest.mark.parametrize("allowed", [40.0, 60.0, 90.0])
+def test_a_film_with_maps_is_at_most_a_sixth_longer_however_much_it_left_free(allowed):
+    cut = cut_of(10, allowed=allowed)
+    film = fit(cut, *(passage(f"p{n}", f"p{n + 1}", 8, 10) for n in (1, 4, 7)))
+
+    assert film.effects
+    assert total(cut, film) <= 1.16 * cut.seconds + 0.1
+    # What it can't pay for is a map less, never a shot.
+    assert shown(film) == [shot.asset_id for shot in cut.shots]
 
 
 def test_a_full_film_pays_with_its_photos_and_the_few_percent_it_may_grow():
@@ -147,8 +158,37 @@ def test_a_full_film_pays_with_its_photos_and_the_few_percent_it_may_grow():
     film = fit(cut, *(passage(f"p{n}", f"p{n + 1}", 8, 10) for n in (1, 4, 7)))
 
     assert film.lengths
-    assert film.extra <= 0.08 * cut.seconds + 1e-6
+    assert film.extra <= 0.16 * cut.seconds + 1e-6
     assert len(film.effects) < 3
+
+
+@pytest.mark.parametrize("seed", range(200))
+def test_no_mix_of_groups_shared_screens_and_passages_makes_a_film_more_than_a_sixth_longer(seed):
+    rng = random.Random(seed)
+    count = rng.randrange(12, 40)
+    changed = {f"p{n}": {"moving": True} for n in rng.sample(range(count), count // 4)}
+    first = rng.randrange(count - 1)
+    pair = (f"p{first}", f"p{first + 1}")
+    changed |= {key: changed.get(key, {}) | {"slot": pair} for key in pair}
+    cut = cut_of(count, rng.choice((3.5, 3.8, 4.0)), **changed)
+    # Up to 8% of the cut found no pictures.
+    allowed = cut.seconds * rng.uniform(1.0, 1.08)
+    cut = replace(cut, allowed_seconds=allowed)
+    spots = rng.sample(range(count - 1), 6)
+    groups = [
+        group(f"p{n}", f"p{n + 1}", extra=[f"x{n}"], least=rng.uniform(8, 30), comfortable=40)
+        for n in spots[:3]
+    ]
+    maps = [passage(f"p{n}", f"p{n + 1}", 21, 23.4) for n in spots[3:]]
+
+    alone = fit(cut, *groups)
+    film = fit(cut, *rng.sample([*groups, *maps], 6))
+
+    # Counted from what is on screen, not asked of the code.
+    needs = [row.least - cut.freed_seconds(row.shots) for row in alone.effects]
+    for_one = max((need for need in needs if need <= cut.seconds * 0.16), default=0.0)
+    assert total(cut, alone) <= cut.seconds + max(cut.seconds * 0.08, for_one) + 0.1
+    assert total(cut, film) <= cut.seconds * 1.16 + 0.1
 
 
 def test_unused_seconds_are_for_passages_only():

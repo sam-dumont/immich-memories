@@ -43,9 +43,7 @@ slot (shots side by side) fades into it instead, since the slot opens on its own
 dip overlaps nothing, so it
 leaves the film's length alone; a fade overlaps its two clips by its length. Between two clips,
 `smart` cuts inside one moment (10 minutes and 2 km, the same rule selection groups moments by),
-fades between moments and fades twice as long when the day changes. A [themed
-moment](../make/photos-and-live-photos.md#themed-moments) counts as one moment: the film fades into it and
-out of it, and cuts inside. The sound follows the picture:
+fades between moments and fades twice as long when the day changes. The sound follows the picture:
 it crossfades over a fade and dips with a dip. [How shots join](../make/titles-maps-music.md#how-shots-join)
 lists the other styles.
 
@@ -426,26 +424,12 @@ A video without sound of its own plays on the other recordings, like a photo.
 `--music song` turns this off for a film, and `--no-original-audio` does too.
 Where a recording has a clear beat, the cuts land on it.
 
-The mood comes from facts and text, never pictures. Without a reader, or when its call fails, the film's
-own facts pick it:
-
-| The film | Starting mood |
-|---|---|
-| A year in review | inspiring |
-| A holiday, a special day, or a birthday among its main stories | happy |
-| A trip, or a trip among its main stories | happy |
-| A visit or an event among its main stories | playful |
-| A season | happy in summer, playful in spring, tender in autumn and winter |
-| A person or group of people | playful |
-| On this day | tender |
-| Anything else (a month, an album) | playful |
-
-From there the shots move it. When more than a third of the shots move (videos, Live Photos that
-play), the mood goes one step livelier. It goes another step when a fifth carry music in their own
-sound or 30 % show three or more people. The steps run calm, peaceful, tender, playful,
-happy, exciting, energetic. An ordinary month of still photos with no music and no group gets
-`calm`. A celebration or a trip in still photos steps down, but never below playful. The run's
-"Music mood:" note names the facts it used.
+Without a reader, or when its call fails, the film's own pictures pick the mood. How lively they look is
+read from the previews on your machine, the same reading that sets
+[how long a photo stays](../make/photos-and-live-photos.md#how-long-a-photo-stays), and averaged over the film's
+shots. From still to full swing the moods are calm, peaceful, tender, playful, happy, exciting and energetic.
+A birthday, a holiday or a trip starts halfway up, so it is never calm. A film whose pictures couldn't be read
+gets playful. The run's "Music mood:" note says what it used.
 
 With a reader configured, `mood_for_cut` sends the same facts and the saved cut's text (story labels,
 captions of kept pictures) and gets back a mood, an energy, a tempo and up to five genres. The prompt
@@ -462,7 +446,7 @@ dramatic use energetic; romantic uses tender; sad, melancholic and mysterious us
 style is sampled with weight (kept + 1) / (rated + 2), and left out of a mood when it was kept in
 fewer than four takes out of ten. Electronic sits below that floor in both tables that list it,
 so it never plays unless you ask for it. The three loudest styles have to be earned by the film:
-drum and bass and post-rock play only for an energetic film mostly in motion (a ski day, a match),
+drum and bass and post-rock play only for an energetic film with pictures in full swing (a ski day, a match),
 funk only for an energetic film full of people (a party), and post-rock stays free under nostalgic.
 The same rule holds for the bundled library. A reader's genre (piano, lo-fi, funk, post-rock, downtempo,
 neo-soul, city pop) is followed when the mood's list allows that style; any other genre is ignored

@@ -106,7 +106,7 @@ def test_without_an_answer_there_is_no_name_and_one_line_says_so(
     assert len(said) == 1 and not any(w in caplog.text for w in ("private", "Hillfoot"))
 
 
-def test_a_film_of_several_days_asks_for_no_place(tracks, tmp_path):  # noqa: F811
+def test_a_film_of_several_days_asks_for_each_name_once(tracks, tmp_path):  # noqa: F811
     walks = [out(18, day=day, at_km=18 * (day - 1)) for day in (1, 2, 3)]
     for number, walk in enumerate(walks):
         keep(tracks, str(number), walk)
@@ -117,7 +117,8 @@ def test_a_film_of_several_days_asks_for_no_place(tracks, tmp_path):  # noqa: F8
 
     say(taken, tmp_path / "cut", kind="trip", span=days(3), client=towns)
 
-    assert not towns.asked
+    assert towns.asked == ["Hillfoot"]
+    assert [len(day.places) for day in load_film_routes(tmp_path / "cut", tracks).days] == [1] * 3
 
 
 def test_a_cut_from_before_places_were_kept_still_has_its_route(tracks, tmp_path):  # noqa: F811

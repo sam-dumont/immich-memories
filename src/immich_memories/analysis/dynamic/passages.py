@@ -14,12 +14,14 @@ import random
 from collections.abc import Collection, Iterator, Sequence
 from dataclasses import replace
 from datetime import datetime
+from functools import partial
 from itertools import chain
 
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
 from immich_memories.analysis.dynamic.group_choice import Layout, layouts, shape_of_film
 from immich_memories.analysis.dynamic.group_looks import Looks
+from immich_memories.analysis.dynamic.group_places import with_places
 from immich_memories.analysis.dynamic.many_pictures import (
     APART,
     AROUND,
@@ -34,11 +36,12 @@ from immich_memories.analysis.structure.group_material import (
     SCENERY,
     ExtraPicture,
     FilmPhoto,
+    GroupMaterial,
     Theme,
 )
 from immich_memories.processing.group_grids import CAROUSEL, CLOUD, MOSAIC, WALL
 
-__all__ = ["PASSAGE_KINDS", "arranged", "in_place", "themed_passages"]
+__all__ = ["PASSAGE_KINDS", "arranged", "group_again", "in_place", "themed_passages"]
 
 logger = logging.getLogger(__name__)
 
@@ -127,10 +130,14 @@ def _cards(shots: Sequence[CutShot], members: Sequence[str]) -> dict[str, str]:
 
 
 def themed_passages(
-    cut: SettledCut, orientation: str | None, kinds: Sequence[str] = PASSAGE_KINDS
+    cut: SettledCut,
+    orientation: str | None,
+    kinds: Sequence[str] = PASSAGE_KINDS,
+    kept: Sequence[Unit] = (),
 ) -> tuple[tuple[Passage, ...], tuple[Unit, ...]]:
-    """The passages this film has time for, each with its group of one of these kinds. Its
-    seed says which theme comes first: the stronger one is, the more often."""
+    """The passages this film has time for beside the units it already has (`kept`), each with its
+    group of one of these kinds. Its seed says which theme comes first: the stronger one is, the
+    more often."""
     frame = shape_of_film(orientation)
     if frame is None:
         return (), ()
@@ -140,16 +147,20 @@ def themed_passages(
     themes = sorted(
         cut.material.themes, key=lambda one: dice.random() ** (1 / one.strength), reverse=True
     )
-    passages, units, stand = _placed(cut, themes, frame, kinds)
+    passages, units, stand = _placed(cut, themes, frame, kinds, kept)
     # Of those the film has room for, the one with pictures for the fewest kinds of group chooses
     # its kind first.
     choosing = sorted(stand, key=lambda one: len(_ways(kinds, frame, len(one.extras))))
-    again = _placed(cut, choosing, frame, kinds)
+    again = _placed(cut, choosing, frame, kinds, kept)
     return again[:2] if len(again[0]) == len(passages) else (passages, units)
 
 
 def _placed(
-    cut: SettledCut, themes: Sequence[Theme], frame: str, kinds: Sequence[str]
+    cut: SettledCut,
+    themes: Sequence[Theme],
+    frame: str,
+    kinds: Sequence[str],
+    kept: Sequence[Unit],
 ) -> tuple[tuple[Passage, ...], tuple[Unit, ...], list[Theme]]:
     """The passages and groups there is room for when the themes choose in this order, and which
     themes those are."""
@@ -157,20 +168,18 @@ def _placed(
     looks, kinds = Looks(cut.seed), list(kinds)
     for number, theme in enumerate(themes):
         for place in _tries(theme):
-            passage = Passage(place.shots)
-            try:
-                there = arranged(film, (passage,))
-            except ValueError as error:
-                logger.debug("A theme can't stand here: %s", error)
+            if not cut.taken.isdisjoint(place.shots):
                 continue
-            if not _apart(there):
+            passage = Passage(place.shots)
+            there = _in_order(film, passage)
+            if there is None:
                 continue
             newer = _after_its_card(film, there, passage, place)
             beside = _beside(there, passage)
             # A kind the group before or after it doesn't have, while there is another one left.
             other = sorted(kinds, key=lambda kind: family(kind) in beside)
             groups = _groups(there, passage, newer, frame, other, looks, number)
-            unit = next((one for one in groups if _fits(there, units, one)), None)
+            unit = next((one for one in groups if _fits(there, (*kept, *units), one)), None)
             if unit is not None:
                 # What another theme shows must not look like a picture of this one.
                 left = there.material.without(unit.extra)
@@ -182,6 +191,20 @@ def _placed(
                 kinds.sort(key=unit.effect.__eq__)
                 break
     return film.passages, units, stand
+
+
+def _in_order(film: SettledCut, passage: Passage) -> SettledCut | None:
+    """The film with this passage, where its shots follow each other already and it is far enough
+    from the others. The film keeps its order for no theme."""
+    order = [shot.asset_id for shot in film.shots]
+    if in_place(order, passage) != order:
+        return None
+    try:
+        there = arranged(film, (passage,))
+    except ValueError as error:
+        logger.debug("A theme can't stand here: %s", error)
+        return None
+    return there if _apart(there) else None
 
 
 def _beside(cut: SettledCut, passage: Passage) -> set[str]:
@@ -257,24 +280,39 @@ def _groups(
         key=lambda photo: (photo.starred, -photo.position),
     )
     for main in (None, *own):
-        for count, layout in _ways(kinds, frame, len(extras) + (main is not None)):
-            look = looks.look(layout.kind, number, layout.lean)
-            unit = _group(extras, main, count, layout, look)
+        for _, layout in _ways(kinds, frame, len(extras) + (main is not None)):
+            look = looks.look(layout.kind, number, leans=layout.leans)
+            unit = with_places(partial(_group, main=main, layout=layout, look=look), extras, cut)
             if unit is not None:
                 unit = replace(unit, options={**unit.options, LOOKS_BACK: since})
                 yield stored_unit(unit if main else replace(unit, at=BEFORE, anchor=last))
 
 
 def _until(cut: SettledCut, theme: Theme, until: datetime | None) -> list[ExtraPicture]:
-    """The theme's extra pictures from before the film's shot it ends on, with one of scenery."""
+    """The theme's extra pictures of the stories its shots tell, from after the shot before them
+    and before the one it ends on, with one of scenery."""
+    if until is None:
+        return []
+    ties = cut.material.ties
+    told = {tie for key in theme.shots for tie in ties.get(key, ())}
+    since = _since(cut, theme)
     known = {extra.asset_id: extra for extra in cut.material.for_themes}
     extras = [
         known[key]
         for key in theme.extras
-        if key in known and until and known[key].taken.replace(tzinfo=None) <= until
+        if key in known
+        and since <= known[key].taken.replace(tzinfo=None) <= until
+        and told.intersection(ties.get(key, ()))
     ]
     empty = [extra for extra in extras if extra.who == SCENERY][1:]
     return [extra for extra in extras if extra not in empty]
+
+
+def _since(cut: SettledCut, theme: Theme) -> datetime:
+    """When the shot before this theme was taken: a film that runs by date shows nothing older."""
+    opens = next(n for n, shot in enumerate(cut.shots) if shot.asset_id in theme.shots)
+    before = cut.shots[opens - 1].own_date if opens and not cut.material.one_event else None
+    return before or datetime.min
 
 
 def _ways(kinds: Sequence[str], frame: str, room: int) -> list[tuple[int, Layout]]:
@@ -294,10 +332,41 @@ def _ways(kinds: Sequence[str], frame: str, room: int) -> list[tuple[int, Layout
     return list(chain.from_iterable(ways))
 
 
+def group_again(
+    unit: Unit, gone: Collection[str], material: GroupMaterial, frame: str, seed: int
+) -> Iterator[Unit]:
+    """Other groups in the place of one that lost these pictures, of those it has left: its own kind
+    first. None for one that took in several of the film's photos: they play by themselves."""
+    if unit.effect not in PASSAGE_KINDS or len(unit.chosen) > 1:
+        return
+    left = {row.asset_id for row in unit.pictures} - set(gone)
+    extras = [extra for extra in material.for_themes if extra.asset_id in left]
+    main = next((photo for photo in material.photos if photo.asset_id in unit.chosen), None)
+    kinds = sorted(PASSAGE_KINDS, key=lambda kind: kind != unit.effect)
+    looks = Looks(seed)
+    for number, (_, layout) in enumerate(_ways(kinds, frame, len(extras) + len(unit.chosen))):
+        made = _group(extras, main, layout, looks.look(layout.kind, number, leans=layout.leans))
+        if made is not None:
+            since = {key: unit.options[key] for key in (LOOKS_BACK,) if key in unit.options}
+            yield stored_unit(
+                replace(
+                    made,
+                    at=unit.at,
+                    anchor=unit.anchor,
+                    options={**made.options, **since},
+                )
+            )
+
+
 def _group(
-    extras: Sequence[ExtraPicture], main: FilmPhoto | None, count: int, layout: Layout, look: dict
+    extras: Sequence[ExtraPicture], main: FilmPhoto | None, layout: Layout, look: dict
 ) -> Unit | None:
-    """One group in this layout, around a photo of the film or around its latest extra."""
+    """One group in this layout, around a photo of the film or around its latest extra, with as
+    many of them as it has places for; None when they are too few."""
+    room = len(extras) + (main is not None)
+    count = next((n for n in layout.counts if n <= room), None)
+    if count is None:
+        return None
     shown = _of_shape(extras, layout.wants)
     added = count - (main is not None)
     closes = main or max(shown[:added], key=lambda extra: extra.taken)

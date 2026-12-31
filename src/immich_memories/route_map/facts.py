@@ -11,7 +11,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from immich_memories.route_map.names import GROUND_FOLDER
-from immich_memories.route_map.pace import MAP_SECONDS, SHORTEST_SECONDS
 from immich_memories.route_map.roads import roads_around
 from immich_memories.route_map.stretches import Surfaces
 from immich_memories.route_map.town import Town, town_around
@@ -20,9 +19,8 @@ from immich_memories.tracks.rules import SportFamily
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
-    from immich_memories.tracks.film import Outing
 
-__all__ = ["asking_nobody", "ground_folder", "map_lengths", "surfaces_along", "town_of"]
+__all__ = ["asking_nobody", "ground_folder", "surfaces_along", "town_of"]
 
 
 def ground_folder(config: Config) -> Path:
@@ -44,16 +42,6 @@ def town_of(lines: Sequence[Line], config: Config) -> Town:
 def _server(config: Config) -> str:
     network = config.network
     return network.overpass_url.strip() if network.map_tiles else ""
-
-
-def map_lengths(outing: Outing | None, config: Config) -> tuple[float, ...]:
-    """The seconds of the maps an outing would like, in the order they matter: all of it first,
-    then one for each thing worth telling on the way. None without an outing, or where nobody may
-    be asked for the ground of a map."""
-    if outing is None or not config.network.map_tiles:
-        return ()
-    facts = surfaces_along(outing.lines, outing.sport, config).worth_telling()
-    return (MAP_SECONDS, *(SHORTEST_SECONDS for _ in facts))
 
 
 def asking_nobody(config: Config, *, privacy_mode: bool = True) -> Config:

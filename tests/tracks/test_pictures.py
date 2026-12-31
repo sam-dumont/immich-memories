@@ -34,7 +34,7 @@ def placed(fixes: list[Fix], pictures, captions=None, *, event=True):
         Pictures(pictures),
         captions or {},
         event=event,
-        foreign=lambda fix: fix.camera != PHONE,
+        own=lambda fix: fix.camera == PHONE,
     )
     return {picture.asset_id: picture for picture in found}
 
@@ -183,6 +183,34 @@ def test_the_person_comes_first_then_what_only_an_event_has():
         "street",
     ]
     assert found[1].shows is EventShot.START
+
+
+@pytest.mark.parametrize(("moved", "known"), [(0.0, True), (3.0, False)])
+def test_a_picture_of_a_break_stands_where_the_recording_stopped(tmp_path, moved, known):
+    """Stopped for lunch and started again there, in a file of its own. A recording that goes on
+    somewhere else doesn't say where the picture was taken."""
+    tracks = TrackLibrary(tmp_path / "tracks")
+    tracks.ensure_folder()
+    morning = out(12, kmh=10)
+    afternoon = out(12, kmh=10, at_km=12 + moved, hour=2)
+    keep(tracks, "morning", morning, "running")
+    keep(tracks, "afternoon", afternoon, "running")
+    lunch = one(morning, 1, name="lunch", late=20 * 60)
+
+    routes, _ = match_tracks(
+        tracks, film([*photos(morning, 20), *photos(afternoon, 20, name="later"), lunch])
+    )
+
+    places = [
+        day.place_of(picture)
+        for day in routes.days
+        for picture in (*day.pictures, *day.others)
+        if picture.asset_id == lunch.asset_id
+    ]
+    if known:
+        assert places == [pytest.approx((morning[-1].lat, morning[-1].lon), abs=1e-3)]
+    else:
+        assert not any(places)
 
 
 def test_a_picture_knows_its_place_on_the_drawn_route(tmp_path):

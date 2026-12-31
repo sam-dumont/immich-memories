@@ -95,15 +95,16 @@ def pictures_on(
     captions: Mapping[str, str],
     *,
     event: bool,
-    foreign: Callable[[PictureFix], bool],
+    own: Callable[[PictureFix], bool],
 ) -> tuple[RoutePicture, ...]:
     """The pictures tied to the route, in its order; an event with the hours around it."""
     near = pictures.during(line.start, line.end, margin=rules.EVENT_AROUND_S if event else 0.0)
-    own = [fix for fix in near if not foreign(fix)]
-    # A photographer's export time can be hours late; its place still says where it was.
+    timed = [fix for fix in near if own(fix)]
+    # An export's time can be hours late, and so can that of a picture that names no camera; its
+    # place still says where it was.
     late = rules.OFFICIAL_AROUND_S if event else 0.0
-    theirs = [fix for fix in pictures.during(line.start, line.end, margin=late) if foreign(fix)]
-    shows = {fix.asset_id: event_shot(captions.get(fix.asset_id, "")) for fix in (*own, *theirs)}
+    theirs = [fix for fix in pictures.during(line.start, line.end, margin=late) if not own(fix)]
+    shows = {fix.asset_id: event_shot(captions.get(fix.asset_id, "")) for fix in (*timed, *theirs)}
     route = _Route(line)
     found = [
         RoutePicture(
@@ -118,7 +119,7 @@ def pictures_on(
             with_person=fix.with_person,
         )
         for fix, (confidence, placed_by, when, at) in chain(
-            _own(line, own), _theirs(route, theirs, shows)
+            _own(line, timed), _theirs(route, theirs, shows)
         )
     ]
     return tuple(sorted(found, key=lambda p: (p.at, p.taken, p.asset_id)))

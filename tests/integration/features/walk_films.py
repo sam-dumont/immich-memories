@@ -24,7 +24,7 @@ from tests.e2e.fake_immich import FakeImmichServer, _add_gain_map
 from tests.e2e.fake_library import HELD_PICTURES, HOME, LIBRARY, Picture
 from tests.features.cli_harness import OutboundTrap
 from tests.integration.features.cuts import story_of
-from tests.integration.features.film_slice import FilmSlice, make_film
+from tests.integration.features.film_slice import FilmSlice, make_film, with_ready
 from tests.integration.features.hdr_films import (
     HDR_OUTPUT,
     STANDARD,
@@ -48,12 +48,15 @@ _BRICK, _SNOW = (170, 120, 90), (200, 205, 215)
 _CAPTION = "A child walks along a wall"
 # WHY: the outline model and the face detector are downloads no test machine has. These find the
 # figure by its colour, on the pictures the app reads from the videos.
-_MODELS = """
+_MODELS = (
+    with_ready(CARRY_ON)
+    + """
 from immich_memories.analysis.runtime import walk_eyes as _walk_eyes
 from tests.walking_figures import FindsTheFigure as _FindsTheFigure
 
 _walk_eyes.WalkEyes.open = classmethod(lambda _cls, _model: _FindsTheFigure())
 """
+)
 # WHY: the fixture tier describes nothing. The bank answers as it does for a library a caption
 # model has read.
 _CAPTIONS = f"""
@@ -80,7 +83,7 @@ _annotations.AssetAnnotationFactRepository.facts_for = _described
 _NOBODY_LOOKS = """
 from immich_memories.analysis.dynamic import found_joins as _found_joins
 
-_found_joins._FINDERS = ()
+_found_joins._FINDERS = {}
 """
 
 

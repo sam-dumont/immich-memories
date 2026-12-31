@@ -8,6 +8,7 @@ is chosen: in every mood's table, for generated music and for the bundled librar
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 # Style -> what the film must be. "action": an energetic film, most of it in motion (sports,
@@ -33,12 +34,29 @@ def canonical_style(name: str) -> str:
     return _ALIASES.get(lowered, lowered)
 
 
+def spoken(name: str) -> str:
+    """A genre's name as it is compared: "Hip-Hop" and "hip_hop" are both "hip hop"."""
+    return re.sub(r"[-_\s]+", " ", name.lower()).strip()
+
+
 @dataclass(frozen=True)
 class StyleGate:
     """What a film earns. The default earns nothing, so a caller without facts gets the calm pool."""
 
     action: bool = False
     party: bool = False
+    # Genres this owner never wants (`audio.refused_genres`).
+    refused: tuple[str, ...] = ()
+
+    def refuses(self, *names: str) -> bool:
+        """Whether one of these names holds a refused genre, as whole words."""
+        said = [spoken(name) for name in names]
+        return any(
+            re.search(rf"\b{re.escape(word)}\b", name)
+            for word in map(spoken, self.refused)
+            if word
+            for name in said
+        )
 
     def allows(self, style: str, mood: str | None = None) -> bool:
         """Whether this film may have the style in this mood's row.
@@ -46,6 +64,8 @@ class StyleGate:
         Ungated styles are always allowed, and so is a gated one in a row it is free under
         (`FREE_UNDER`: post-rock for a nostalgic film).
         """
+        if self.refuses(style) or style in map(canonical_style, self.refused):
+            return False
         need = GATED_STYLES.get(style)
         if need is None or mood in FREE_UNDER.get(style, ()):
             return True

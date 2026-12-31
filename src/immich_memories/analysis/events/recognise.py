@@ -29,8 +29,6 @@ from immich_memories.analysis.events.signs import (
     words_by_picture,
 )
 from immich_memories.analysis.events.words import (
-    COURSE_WORDS,
-    EVENT_WORDS,
     SMALL_WORDS,
     YEAR,
     is_town,
@@ -77,14 +75,8 @@ class Group:
 
     @property
     def evidence(self) -> int:
-        """How many pictures show an event word: the outings most worth a search come first."""
-        return sum(bool(event_words(words)) for words in words_by_picture(self.signs).values())
-
-
-def event_words(words: Iterable[str]) -> frozenset[str]:
-    """The words of a sign that say an event: its kind, its start or finish, or a distance."""
-    said = EVENT_WORDS | COURSE_WORDS
-    return frozenset(word for word in words if word in said or word.endswith(" km"))
+        """How many pictures show an event: the outings most worth a search come first."""
+        return sum(picture.is_of_an_event for picture in self.signs)
 
 
 def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | None) -> Event:
@@ -118,14 +110,10 @@ def recognise(store: Store, group: Group, known: Event | None, lookup: Lookup | 
 
 
 def _asked(outing: Outing, seen: Counter[str]) -> Outing:
-    """The outing with its signs' event words and distances. Beside them only its towns, its sport
-    and the places on a start sign are ever sent."""
-    said = tuple(w for w, _n in seen.most_common() if _is_event_word(w, seen))
-    return replace(outing, signs=said[:_WORDS_ASKED])
-
-
-def _is_event_word(word: str, seen: Counter[str]) -> bool:
-    return word in EVENT_WORDS or (word.endswith(" km") and seen[word] >= _ON_PICTURES)
+    """The outing with the distances on its signs. Beside them only its towns, its sport, the
+    kind of event its pictures show and the places on a start sign are ever sent."""
+    said = [w for w, n in seen.most_common() if w.endswith(" km") and n >= _ON_PICTURES]
+    return replace(outing, signs=(*outing.signs, *said)[:_WORDS_ASKED])
 
 
 def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str]) -> Event:
@@ -154,10 +142,12 @@ def _searched(before: Event, outing: Outing, lookup: Lookup, seen: Counter[str])
     )
     if finding.name is None or finding.page is None:
         return asked
-    towns = town_words(set(outing.towns))
+    towns = town_words(outing.towns)
     on_signs = before.choices if before.source == "signs" else ()
     said_there = (
-        any(_says(finding.name, name, towns) for name in on_signs) if on_signs else outing.signs
+        any(_says(finding.name, name, towns) for name in on_signs)
+        if on_signs
+        else any(seen[word] for word in _besides(towns, words_of(finding.name)) if len(word) > 3)
     )
     if said_there and length_stands(words_of(finding.name), seen):
         return replace(
@@ -187,7 +177,7 @@ def _besides(towns: frozenset[str], words: Iterable[str]) -> list[str]:
 
 def _known_event(store: Store, group: Group, seen: Counter[str]) -> str | None:
     """The name of an event known from another time, whose words these signs carry too."""
-    towns = town_words(set(group.towns))
+    towns = town_words(group.towns)
     for event in named_events(store):
         if event.name is None or not _comes_back(event, group):
             continue
@@ -223,7 +213,7 @@ def tidy(name: str, towns: Sequence[str]) -> str:
     """A looked-up name without the year and the town a site puts after a dash, and with a distance in km."""
     name = re.sub(r"(?<=\d) ?kilom[eè]t(?:re|er)s?\b", " km", name, flags=re.IGNORECASE)
     parts = [part.strip() for part in name.replace(" – ", " - ").split(" - ")]
-    shown = town_words(set(towns))
+    shown = town_words(towns)
     while len(parts) > 1 and all(
         is_town(w, shown) or YEAR.fullmatch(w) for w in words_of(parts[-1])
     ):

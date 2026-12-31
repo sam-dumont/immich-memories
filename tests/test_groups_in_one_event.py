@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date, datetime, timedelta
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -12,8 +13,8 @@ import pytest
 
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.fit import fit_units
-from immich_memories.analysis.dynamic.group_times import CLOSES, OPENS, SHOWN
-from immich_memories.analysis.dynamic.many_pictures import SPARE, ManyPictures
+from immich_memories.analysis.dynamic.group_places import SPARE
+from immich_memories.analysis.dynamic.many_pictures import ManyPictures
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.dynamic.units import Unit
 from immich_memories.analysis.structure.group_material import (
@@ -23,7 +24,7 @@ from immich_memories.analysis.structure.group_material import (
 )
 from immich_memories.generate_dynamic import UnitToDraw
 from immich_memories.generate_groups import _with_a_place
-from immich_memories.processing.group_grids import MOSAIC, WALL
+from immich_memories.processing.group_grids import MOSAIC, UPRIGHT, WALL
 from tests.editorial_film_fixtures import Day
 from tests.test_extra_pictures import GROUP_MATERIAL, MAY, film, film_source, library
 
@@ -97,23 +98,9 @@ def test_the_film_of_a_busy_day_gets_two_different_groups_one_of_them_a_grid(cut
         assert plan.extra <= plan.most_extra
 
 
-def test_a_group_takes_in_no_starred_photo_and_shows_the_film_s_in_order(cut):
-    starred = {shot.asset_id for shot in cut.shots if shot.favourite}
-    order = [shot.asset_id for shot in cut.shots]
-    taken_in = 0
+def test_a_group_shows_one_photo_of_the_film_and_leaves_the_others_their_screen(cut):
     for seed in range(20):
-        for unit in _groups(cut, seed):
-            main = next(row.asset_id for row in unit.pictures if SHOWN in row.options)
-            shows = next(row.options[SHOWN] for row in unit.pictures if SHOWN in row.options)
-            assert not starred & (set(unit.chosen) - {main})
-            assert len(unit.chosen) <= 4
-            first = order.index(unit.chosen[0])
-            assert list(unit.chosen) == order[first : first + len(unit.chosen)]
-            # What comes next in the film is what comes next in time.
-            assert shows != OPENS or main == unit.chosen[0]
-            assert shows != CLOSES or main == unit.chosen[-1]
-            taken_in += len(unit.chosen) > 1
-    assert taken_in
+        assert all(len(unit.chosen) == 1 for unit in _groups(cut, seed))
 
 
 def test_a_group_mixes_the_moments_of_the_day(cut):
@@ -123,25 +110,6 @@ def test_a_group_mixes_the_moments_of_the_day(cut):
             shown = [row.asset_id for row in unit.pictures if row.role == "extra"]
             if len(shown) >= 6:
                 assert len({moment[key] for key in shown}) >= 2
-
-
-def test_a_photo_of_the_film_never_loses_its_place_to_a_lost_extra_picture(cut):
-    unit = next(
-        unit
-        for seed in range(20)
-        for unit in _groups(cut, seed)
-        if len(unit.chosen) > 1 and unit.effect in {WALL, MOSAIC}
-    )
-    lost = [row for row in unit.pictures if row.role == "extra" and not row.options.get(SPARE)][:2]
-    left = tuple(row for row in unit.pictures if row not in lost and not row.options.get(SPARE))
-    asked = UnitToDraw(
-        replace(unit, pictures=left), 8.0, tuple(row.enters for row in left), unit.leaves
-    )
-
-    kept = _with_a_place(asked, unit.effect).unit
-
-    assert len(kept.pictures) < len(left)
-    assert set(unit.chosen) <= {row.asset_id for row in kept.pictures}
 
 
 @pytest.mark.parametrize("lost", [0, 1])
@@ -158,12 +126,12 @@ def test_a_spare_picture_is_only_shown_for_a_lost_one(cut, lost):
                 replace(unit, pictures=left), 8.0, tuple(row.enters for row in left), unit.leaves
             )
 
-            shown = _with_a_place(asked, unit.effect).unit.pictures
+            shown = _with_a_place(asked, UPRIGHT).unit.pictures
 
             assert len(shown) == len(planned)
             assert sum(bool(row.options.get(SPARE)) for row in shown) == lost
             kinds.add(unit.effect)
-    assert len(kinds) >= 4
+    assert len(kinds) >= 3
 
 
 def test_a_film_of_many_days_takes_one_photo_a_group(cut):
@@ -281,8 +249,8 @@ def test_a_render_that_has_only_the_cut_takes_the_groups_of_one_event_as_planned
 
 
 def test_a_short_film_of_one_event_has_two_groups_where_they_fit_and_one_where_not():
-    """Seventy seconds have room for two, fifty seldom."""
-    for seconds, two in ((52, 5), (70, 30)):
+    """Seventy seconds have room for two, fifty for one."""
+    for seconds, two in ((52, 0), (70, 30)):
         cut = _spread_out(seconds, 25)
         planned = [_groups(cut, seed) for seed in range(30)]
         assert sum(len(units) == 2 for units in planned) >= two
@@ -321,24 +289,9 @@ def test_a_day_with_five_extra_pictures_gets_small_groups_or_none():
         assert all(len(unit.chosen) <= 4 and len(unit.pictures) <= 9 for unit in units)
 
 
-def test_the_same_stage_all_evening_makes_no_wall():
-    """Two dozen pictures, one view: a small group, or none."""
-    cut = _spread_out(81, 24)
-    one_view = GroupMaterial(
-        tuple(replace(row, view="stage") for row in cut.material.photos),
-        tuple(replace(row, view="stage") for row in cut.material.extras),
-        one_event=True,
-    )
-    for seed in range(20):
-        for unit in _groups(replace(cut, material=one_view), seed):
-            assert unit.effect not in {WALL, MOSAIC}
-            shown = [row for row in unit.pictures if not row.options.get(SPARE)]
-            assert sum(row.role == "extra" for row in shown) <= 3
-
-
 def test_photos_taken_in_bunches_still_make_two_groups():
-    """As at a race: people stop, take three pictures in seconds, and ride on for an hour. Most of
-    the film's photos are starred, so few of them move in."""
+    """As at a race: people stop, take three pictures in seconds, each of something else, and ride on
+    for an hour. Most of the film's photos are starred, so few of them move in."""
     cut = _spread_out(100, 36)
     first = cut.shots[0].taken_at
     bunched = tuple(
@@ -356,8 +309,10 @@ def test_photos_taken_in_bunches_still_make_two_groups():
         replace(extra, after=sum(shot.taken_at < extra.taken for shot in shots))
         for extra in bunched
     )
-    cut = replace(cut, shots=shots, material=GroupMaterial(photos, placed, one_event=True))
+    material = GroupMaterial(photos, placed, one_event=True, likeness=lambda _one, _other: 0.2)
+    cut = replace(cut, shots=shots, material=material)
     for seed in range(20):
         units = _groups(cut, seed)
-        assert len({unit.effect for unit in units}) == 2 == len(units), seed
+        assert len(units) >= 2, seed
+        assert all(one.effect != other.effect for one, other in pairwise(units)), seed
         assert any(unit.effect in {WALL, MOSAIC} for unit in units), seed

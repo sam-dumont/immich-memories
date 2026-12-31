@@ -1,5 +1,5 @@
 """What each kind of group asks for on a film of each shape: how many pictures it is planned with,
-how much it leans, and which of the film's photos and extra pictures it suits.
+whether it leans, and which of the film's photos and extra pictures it suits.
 
 On an upright film every grid has upright places. On a wide or square one a wall or a mosaic comes
 in two: with wide places and with upright ones, and the pictures there are decide.
@@ -50,10 +50,8 @@ _IN_GRIDS = (WALL, MOSAIC)
 _LEAST = {WALL: 12, MOSAIC: 8}
 _LEAST_BESIDE_A_WIDE_ONE = 9
 
-# How much each kind leans, in degrees; the others stand straight, or lean by themselves.
-_LEANS = {MOSAIC: (6.0, 11.0), CLOUD: (2.5, 5.5), INSET: (2.5, 5.5), LARGE: (2.5, 5.5)}
-# A mosaic covers all of a wide or square screen: the more it leans, the more of it is off screen.
-_LEAN_OF_A_COVERING_MOSAIC = (2.5, 5.5)
+# These stand straight: a wall is an even grid, and a still has the whole screen.
+_STRAIGHT = frozenset({WALL, STILLS})
 
 # These open on their photo, or show every picture on the whole screen: they want the film's shape.
 _LIKE_THE_FILM = {
@@ -84,10 +82,8 @@ class Layout:
         return tuple(row.pictures for row in reversed(rows) if row.pictures >= least)
 
     @property
-    def lean(self) -> tuple[float, float] | None:
-        if self.kind == MOSAIC and self.frame != UPRIGHT:
-            return _LEAN_OF_A_COVERING_MOSAIC
-        return _LEANS.get(self.kind)
+    def leans(self) -> bool:
+        return self.kind not in _STRAIGHT
 
     @property
     def options(self) -> dict[str, str]:

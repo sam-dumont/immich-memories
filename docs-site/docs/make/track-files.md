@@ -10,8 +10,8 @@ GPX, TCX or FIT files, in a folder on its own data volume, and also reads the fo
 distance and duration.
 
 Every film looks for its own recordings by itself: you never pick a file.
-[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. A film
-about one day out also [shows the way on a map](#the-route-in-a-film), and a trip shows it
+[What a film does with them](#what-a-film-does-with-them) says how, and what it writes down. The
+outings it keeps are [shown on a map](#the-route-in-a-film), and a trip also shows its way
 [on the maps it has anyway](#the-maps-of-a-trip).
 
 ## Add files
@@ -126,8 +126,8 @@ trip, a recording near the trip's places counts too. When a camera was on the wr
 places of its pictures give the difference.
 
 A break doesn't split an outing: recordings of the same sport count as one when the next starts
-within 2 hours and 500 metres of where the last one stopped. An outing over midnight belongs to both
-days.
+within 2 hours and 500 metres of where the last one stopped. A photo taken during the break counts as
+taken there. An outing over midnight belongs to both days.
 
 Then the app decides what the recordings are to this film:
 
@@ -135,19 +135,28 @@ Then the app decides what the recordings are to this film:
 |---|---|
 | A journey: a hike or a ride from place to place, on at least 3 days that follow each other (2 when that is the whole trip) | Every day of the journey |
 | A stay of up to 3 days around an event, such as a race | The event |
-| Any other trip | At most one outing per 4 days, and 3 in all: events, then the longest and most photographed ones |
-| A day, a month, a year | An event, or an outing that was exceptionally long for you: at most one in a month, three in a year, at least 60 days apart |
+| One day or one event | The outing that stood out most that day, whatever it was |
+| Any other film: another trip, a month, a year | Every event, then the outing that stood out most in each third of the film, when it stood out enough |
 
-None is a normal answer. A commute, a loop you do every week, a stroll, a drive and a long walk
-nobody photographed are left out. Two people who recorded the same outing count once.
+Four things make an outing stand out, and each counts as much as the others: how long it was for you,
+how much of the film's pictures are from it, how much of its day it took, and how new its route is. There
+is no distance to reach and no list of sports: a long walk can stand out for one person where a long
+ride is ordinary for another. So a commute, a loop you do every week and a long walk nobody
+photographed are left out by themselves, and none is a normal answer. Two people who recorded the same
+outing count once.
 
-"Long for you" compares an outing with all others of its sport in the folders. A file doesn't say
-whose it is, so a household that shares the folders is measured together.
+"Long for you" compares an outing with all others in the folders that went about as fast. A file doesn't
+say whose it is, so a household that shares the folders is measured together.
 
-**An event needs evidence.** Many training runs measure exactly 10 km, so the distance only gives a
-name to an event the pictures show: at least 10 captions about numbers, start or finish lines or
-medals, or at least 10 pictures of the outing by somebody else's camera, 6 of them tied to the route
-by time or place, with the film's person recognised. A camera is somebody else's when your library has pictures by it on fewer than 20 days.
+**The kind of outing comes from the file**, whatever it is: a FIT file names the sport, a GPX or TCX
+file has a word for it. The app sorts it with walks, runs, rides or downhill skiing, by how one moves:
+a hand cycle, skates and a horse go with the rides, a snowboard with the skis. Everything else, such as a
+boat, a motorcycle or a train, and a file that says nothing or can't be right, is told in a general way.
+
+**An event needs evidence.** Many training runs measure exactly 10 km, so the distance proves nothing.
+What counts is at least 10 captions about numbers, start or finish lines,
+medals, a race or a festival, with the film's person in one of them or spread over half of the way, or at least 10 pictures of the outing by somebody else's camera, 6 of them tied to the route
+by time or place, with the film's person recognised. A camera is somebody else's when it took pictures on fewer than one in fifty of your library's other days around the film, counted from the first day it shows up, so a new phone is yours from the start. Before there is a later day to go by, it is somebody else's only when one of your usual cameras was used beside it that day. A picture that names no camera counts for neither side.
 The person is the one the film is about, or the library's owner as set on the People page.
 
 Captions exist once the pictures were [prepared](./cli/prepare.md). Without them only the second way
@@ -161,7 +170,7 @@ one received in a chat, stays off the route. It is in the film like any other.
 The run prints one line, and its [report](./cli/report.md) has the same counts:
 
 ```text
-Track files: 4 from this period, 1 matched to the film (left out: 2 few pictures on it, 1 short)
+Track files: 4 from this period, 1 matched to the film (left out: 2 few pictures on it, 1 ordinary outing)
 ```
 
 `tracks.private.json`, in the folder of the cut, remembers the files and minutes used and which
@@ -171,22 +180,41 @@ film meant for people who shouldn't see that, use privacy mode: it draws no rout
 
 ## The route in a film
 
-A film about one outing, a race day or a long ride, shows its whole route between two of its photos.
-The marker rides from the start of the day to its finish while the camera pulls back, and the whole
+An outing the film keeps, such as a race day or a long ride, shows its whole route between two of the
+film's photos of it. The marker rides from the start of the day to its finish while the camera pulls back, and the whole
 route stands still for a few seconds with the day's figures. Then the next photo opens from the place
 on it where it was taken. The film keeps its photos and their order, and ends on the last one.
 
-This happens in a film of a special day, or of an album whose pictures come from one or two days in
-a row. The map stands late in the film, just before the first photo taken in the last 600 metres. A
-film without one has it before the last photo of the outing. A photo the app can't place for sure has no map beside it.
+It doesn't matter what kind of film it is. What gets a map is what
+[the table above](#what-a-film-does-with-them) keeps: the race itself in a film of that day, up to three outings that
+stood out in a month or a year besides the events, the best outings of a holiday, every day of a journey. Each day has its own
+map, with the way and the figures of that day. A commute or your usual ride never has one.
 
-The map takes 11 seconds on top of the film's length: three minutes in all at most, and no more than
-a quarter of the film. [One in between](#the-surface-of-the-way) takes 8.5 more. A film whose length you set gets it only in time its photos left free.
+The route fills its side of the map, a short circuit too. Only one so small that the satellite picture would
+blur stays smaller.
 
-The map needs `effects.enabled` and [`network.map_tiles`](#the-ground-under-it), which are both off by
-default. A [render worker](../better/gpu-render.md#effects) draws it too: the app sends it the line of that
-day, for that film only. On a machine without a graphics
-chip, or with `effects.heavy: false`, the map is seen from straight above. In privacy mode there is
+The map stands late in the outing, just before the first photo taken in the last 600 metres. Without
+such a photo it stands before the outing's last one. It needs two shots of the outing that follow each
+other in the film, both at a place the app is sure of, with no title card between them. An outing
+without them has no map.
+
+A map takes 13 seconds or a little more, and [maps in between](#the-surface-of-the-way), which only a film
+about one event has, take 8.5 each. The film pays for them without dropping a photo or video:
+
+- When the app chose the film's length, the film gets longer, by at most 16% with everything in it and
+  never past ten minutes. A short film may run up to 3 seconds past that 16% when it is enough for one map.
+- What is still missing comes from the photos on their own, each up to half a second shorter.
+- With `--duration` or `--short-form` the film stays as long as you asked, so only the photos pay, and a short
+  film often has no map.
+- The maps are never more than a quarter of the film.
+- When that isn't enough, there is a map less, or none. The event comes first, then the most unusual outing.
+- The maps are placed before the [groups of pictures](./photos-and-live-photos.md#groups-of-pictures),
+  which get the time that is left: a group can be shorter in a film with a map, or missing.
+
+The map is an [effect](../reference/config-reference.md#effects), and effects are off by default. Without
+[`network.map_tiles`](#the-ground-under-it) it is drawn on plain paper. A [render worker](../better/gpu-render.md#effects) draws it too: the app sends it the lines of those
+days, for that film only. The tilted map is
+heavy: at a lower `effects.level`, or with `auto` and no graphics chip, it is seen from straight above. In privacy mode there is
 none.
 
 ### The maps of a trip
@@ -196,12 +224,13 @@ A trip film opens on a map and flies from place to place
 the way you really took, as a line that grows while the camera travels:
 
 - **The opening** shows everything that was recorded. On a journey from place to place the camera
-  comes to rest on all of it. On a holiday with a few outings it rests on the first place, as always.
+  comes to rest on all of it, with the days, the distance and the climb of the whole trip. The climb is left out when
+  one of the days doesn't have a sure one. On a holiday with a few outings it rests on the first place, as always.
 - **A move** shows the way between the last photo of one place and the first of the next. It stays
   as it was when the recording isn't the move itself, such as a walk before you took the train.
 
 Where nothing was recorded the line is open. The maps last as long as before, and a trip without a
-recording looks the same as ever. The line needs `effects.enabled` and `network.map_tiles`, and
+recording looks the same as ever. The line needs effects and `network.map_tiles` on, and
 `title_screens.animated_background`: still map views have no line. A film
 in privacy mode has none. No new host is asked for anything: the line is drawn on your server, or on
 your [render worker](../better/gpu-render.md#effects), which gets it for that film only.
@@ -216,16 +245,16 @@ still, the map says up to three: the distance, and the two that say the most abo
 | Ride | speed | average speed, top speed, climb |
 | Run | pace | pace per kilometre, time, climb |
 | Walk or hike | height, or distance on flat ground | climb, highest point |
-| Ski | speed | top speed, climb, descent |
-| Anything else | distance | nothing |
+| Ski or snowboard | speed | top speed, descent |
+| Anything else | distance | average speed, top speed |
 
-What kind of outing it was comes from the file. If the file doesn't say, only a walk is recognised,
-by its speed.
+What kind of outing it was comes from the file. If the file doesn't say, a slow one is a walk and any
+other is told as "anything else".
 
 The device's own totals go first. Without them the app measures the distance twice, in two ways, and
 shows it in whole kilometres when they agree. A figure in doubt is left out, so a recording with
-holes or without heights shows fewer of them. A walk never shows a time: a slow climb looks like a
-stop.
+holes or without heights shows fewer of them: without a sure distance there is no speed either. A walk
+never shows a time: a slow climb looks like a stop.
 
 ### The towns and villages on it
 
@@ -235,14 +264,14 @@ your own Immich server for the spot, by name, while it makes the film, and keeps
 it. Nothing else is asked.
 
 A place has no name on the map when Immich doesn't know it or doesn't answer, when two places share
-the name and the photos don't settle which one it is, when it lies outside the picture or its edge cuts it off, or when
+the name and the photos don't settle which one it is, when it lies outside the picture, or when
 there is no room for it. A name never covers the line, another name or the figures.
 
 ### The ground under it
 
-A film only has the map of a route with `network.map_tiles` on. Without it the film plays as it
-would without a recording, and nothing leaves your server. For the ground the app fetches the parts
-of four public data sets that the camera sees:
+With `network.map_tiles` off, the route is drawn on plain paper: the same line, marker, names and
+figures, without hills, woods or water. Nothing leaves your server. With it on, the app fetches the
+parts of four public data sets that the camera sees:
 
 | Host | What it has |
 |---|---|
@@ -255,14 +284,13 @@ The requests name whole map tiles, so they tell the area of the route and never 
 ride can take more than 100 MB the first time. The tiles stay in the `route-ground` folder of the
 app's cache, which holds 1 GB at most and drops the oldest first. The ground of all of a film's maps
 is fetched before the first one is drawn, in a minute at most. Without the satellite picture the ground
-is only softer. If anything else is missing, all of the film's route maps are drawn on plain paper: the same line,
-marker, names and figures, without hills, woods or water. The log says so. After a host failed, it isn't
-asked again for an hour.
+is only softer. If anything else is missing, all of the film's route maps are drawn on plain paper,
+and the log says so. After a host failed, it isn't asked again for an hour.
 
 ### The surface of the way
 
 The map can mark the part of the route that was on an unusual surface, and tell how long it was:
-"31 km of cobbles" beside the climb. Where much of it lies between two photos, a film with time left
+"31 km of cobbles" beside the climb. Where much of it lies between two photos, a film about one event with time left
 gets another map there. It goes along with the marker, stands still for two and a half seconds, and
 tells only that: "13 km of cobbles". The same surface gets one such map in a film. OpenStreetMap knows the surface of many roads and paths. The
 app reads it through a server that speaks Overpass, OpenStreetMap's query language, and that you
@@ -279,9 +307,8 @@ It is off until you name a server. The public ones are shared by everybody, and 
 their own. The wiki explains
 [how to install one](https://wiki.openstreetmap.org/wiki/Overpass_API/Installation).
 
-The app asks about one route per film, the longest outing its pictures are from: once for the surface
-of its roads, and once more when the map is close enough to print the streets, parks and railways of a
-town. A request names the squares of a tenth of a degree the route passes,
+The app asks about the longest outing the film's pictures are from, and about each route it shows on a map:
+once for the surface of its roads, and once more when the map is close enough to print the streets, parks and railways of a town. A request names the squares of a tenth of a degree the route passes,
 about 11 km from south to north. The server also sees your internet address and the time. It never
 gets the route, its times, your photos or names. The answers stay in the `route-ground` folder, so the
 server isn't asked the same thing twice. If it fails or needs more than 30 seconds, the map goes
@@ -334,9 +361,9 @@ route**, so that a film doesn't read your files again. A [store backup](../run/m
 therefore contains your routes, front door included: keep it as private as the files. Deleting a
 file removes all of this from the store.
 
-To tell your cameras from somebody else's, the app asks your Immich server which days a camera was
-used on. Nobody else gets your files or positions. A film that shows the map of a route asks public hosts for
-[the map tiles of that area](#the-ground-under-it). If you name a server for
+To tell your cameras from somebody else's, the app asks your Immich server for up to 1,000 pictures
+before the film and 1,000 after it, and looks at the days and cameras on them. Nobody else gets your files or positions. With `network.map_tiles` on, a film that shows the map of a route
+asks public hosts for [the map tiles of that area](#the-ground-under-it). If you name a server for
 [the surface of the way](#the-surface-of-the-way), that one learns the area too.
 
 Logs and [diagnostic reports](./cli/report.md) contain no file names and no positions. The page and

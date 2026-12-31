@@ -19,7 +19,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
-from itertools import pairwise, starmap
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from immich_memories.analysis.corpus.moment_grouping import (
@@ -76,6 +76,11 @@ def film_mode(asked: str | None, config: Config) -> str:
     return str(defaults.transition)
 
 
+def mode_without_effects(asked: str | None, config: Config) -> str:
+    """How the same film joins its shots with effects off: its shots are chosen for that one."""
+    return str(config.defaults.transition) if asked is None else asked
+
+
 def edge_frames(kind: str, fade_frames: int) -> int:
     """Frames a join takes from the end of the shot before it, and the start of the one after."""
     return _EDGE_LENGTHS.get(kind, 0) * fade_frames
@@ -123,7 +128,8 @@ class ShotFacts:
 
     `day` is the day on the picture's own clock; a shot known only to the day has
     no `taken_at`, and can still tell a new day from the same one. `shared` marks a
-    shared slot, several shots on one canvas (#2468).
+    shared slot, several shots on one canvas (#2468). `seconds` is how long it plays, where
+    the cut has settled that.
     """
 
     taken_at: datetime | None = None
@@ -131,6 +137,7 @@ class ShotFacts:
     card: str | None = None
     day: date | None = None
     shared: bool = False
+    seconds: float | None = None
 
     def __post_init__(self) -> None:
         if self.day is None and self.taken_at is not None:
@@ -201,11 +208,17 @@ def in_capture_order(shots: Sequence[ShotFacts]) -> list[ShotFacts]:
     return dated + [shot for shot in shots if shot.day is None]
 
 
-def smart_join_lengths(shots: Sequence[ShotFacts]) -> list[float]:
-    """Transition lengths `smart` overlaps at each join of these shots, in capture order."""
+def smart_join_lengths(shots: Sequence[ShotFacts], fade_seconds: float) -> list[float]:
+    """Transition lengths `smart` overlaps at each join of these shots, in capture order.
+
+    Between two shots of a settled length, it is the join they have room for: the film's own.
+    """
     dated = [shot for shot in in_capture_order(shots) if shot.day is not None]
-    lengths = [
-        float(_OVERLAP_LENGTHS.get(kind, 0)) for kind in starmap(smart_join, pairwise(dated))
-    ]
+    lengths = []
+    for before, after in pairwise(dated):
+        kind = smart_join(before, after)
+        if before.seconds is not None and after.seconds is not None:
+            kind = fitting_join(kind, before.seconds, after.seconds, fade_seconds)
+        lengths.append(float(_OVERLAP_LENGTHS.get(kind, 0)))
     # A shot with no date joins with a fade wherever it lands.
     return lengths + [1.0] * (len(shots) - len(dated))

@@ -16,8 +16,11 @@ from immich_memories.tracks.clocks import PictureFix
 from immich_memories.tracks.files import Span
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import match_tracks
-from immich_memories.tracks.outings import History, Special, outings_in
-from immich_memories.tracks.saved_routes import load_film_routes
+from immich_memories.tracks.outings import Special, outings_in
+from immich_memories.tracks.routes import day_record
+from immich_memories.tracks.rules import SportFamily
+from immich_memories.tracks.saved_routes import day_from_record, load_film_routes
+from immich_memories.tracks.standing_out import History
 from tests.tracks.outings import PHONE, days, film, keep, loop, out, photos
 from tests.tracks.synthetic import LAT, LON, START, Fix, fit, gpx, north, ride
 
@@ -71,13 +74,12 @@ def test_a_recording_outside_the_period_is_not_counted(tracks):
     assert (tally.files, tally.found) == (1, 0)
 
 
-def test_a_drive_is_no_route_whatever_it_is_called(tracks):
-    keep(tracks, "car", out(60, kmh=50), "driving")
-    keep(tracks, "motorway", out(200, kmh=110, hour=4), "cycling")
+def test_a_drive_the_watch_took_for_a_ride_is_no_ride(tracks):
+    keep(tracks, "motorway", out(200, kmh=110), "cycling")
 
-    _, tally = match_tracks(tracks, film(photos(out(60, kmh=50), 40), trip=True))
+    routes, _ = match_tracks(tracks, film(photos(out(200, kmh=110), 40)))
 
-    assert tally.not_used == {"motorised": 2}
+    assert [day.sport for day in routes.days] == [SportFamily.OTHER]
 
 
 @pytest.mark.parametrize("late", [2 * 3600.0, -5.5 * 3600, 47 * 60.0])
@@ -229,7 +231,6 @@ def test_a_night_out_belongs_to_both_days_it_touches(tracks, wanted):
     routes, _ = match_tracks(tracks, film(before + after, window=days(3)))
     (day,) = routes.days
     assert [each.day for each in day.days] == [1, 2]
-    assert [each.day for each in routes.special_days] == [1, 2]
 
 
 def test_a_day_is_the_one_on_the_pictures_clock(tracks):
@@ -252,6 +253,17 @@ def test_a_move_between_two_pictures_is_cut_from_the_line(tracks):
 
     assert move.metres == pytest.approx(5_000, rel=0.02)
     assert routes.between(START - timedelta(hours=2), START - timedelta(hours=1)) == ()
+
+
+def test_a_saved_way_to_move_nobody_knows_any_more_is_told_in_the_general_way(tracks, tmp_path):
+    walk = out(25)
+    keep(tracks, "day", walk)
+    routes, _ = match_tracks(tracks, film(photos(walk, 30)))
+    record = day_record(routes.days[0]) | {"sport": "motor"}
+
+    again = day_from_record(record, [(piece.line, piece.part) for piece in routes.pieces])
+
+    assert again.sport is SportFamily.OTHER
 
 
 def test_saved_routes_hold_no_position_and_read_back_the_same(tracks, tmp_path):

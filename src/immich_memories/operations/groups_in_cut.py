@@ -6,7 +6,7 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-from immich_memories.analysis.dynamic.many_pictures import SPARE
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.saved import read_dynamic_plan
 from immich_memories.analysis.dynamic.units import GROUP, DynamicPlan, Unit
 

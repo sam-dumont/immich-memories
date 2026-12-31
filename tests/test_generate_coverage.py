@@ -152,7 +152,7 @@ class TestExtractClips:
         params = GenerationParams(
             clips=[clip],
             output_path=tmp_path / "out.mp4",
-            config=Config(effects={"enabled": effects}),
+            config=Config(effects={"level": "auto" if effects else "off"}),
             client=MagicMock(),
             clip_segments={"clip-1": (2.0, 7.0)},
         )
@@ -229,7 +229,7 @@ class TestExtractClips:
         params = GenerationParams(
             clips=[clip],
             output_path=tmp_path / "out.mp4",
-            config=Config(effects={"enabled": effects}),
+            config=Config(effects={"level": "auto" if effects else "off"}),
             client=MagicMock(),
             clip_segments={"clip-1": (2.0, 7.0)},
         )

@@ -310,6 +310,9 @@ msgstr "In deze film ontbreken {count} van de {planned} shots: Immich reageerde 
 msgid "warning.shots_lessened"
 msgstr "{count} van de {planned} shots spelen als foto of zonder een deel: Immich reageerde niet meer tijdens het downloaden en kwam niet op tijd terug"
 
+msgid "warning.effect_left_out"
+msgstr "Het effect {effect} van de film is weggelaten: {detail}"
+
 msgid "warning.optional_music_failed"
 msgstr "Optionele muziek mislukt: {detail}"
 

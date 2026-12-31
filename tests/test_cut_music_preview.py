@@ -16,7 +16,7 @@ def test_the_preview_is_generated_from_the_cut_s_own_timeline_and_mood(cut, tmp_
     asked: dict = {}
     progress = []
 
-    async def mood_for_cut(config, attempt_dir, asset_ids):
+    async def mood_for_cut(config, attempt_dir, asset_ids, *, facts):
         assert [(v, stage_text(s), p, d) for v, s, p, d in progress] == [
             (0, "Reading the cut for music", 0.0, "")
         ]

@@ -12,13 +12,24 @@ ACE Music V1 Flash gets a brief for each film (see [below](#what-flash-is-asked-
 
 ## What Flash is asked for
 
-The brief is a genre, its instruments, a tempo range, a key, an energy curve and a one-line theme, made from the film's facts. The genre comes from a roster of 94 in 15 families: rock, pop, folk, country, latin, funk and disco, soul, hip hop beats, electronic, jazz, film score, piano, ambient, world and reggae. No metal, no goa or trance, no smooth jazz, whoever asks.
+The brief is a genre, its instruments, a tempo range, a key, an energy curve and a one-line theme, made from the film's facts. The genre comes from a roster of 94 in 15 families: rock, pop, folk, country, latin, funk and disco, soul, hip hop beats, electronic, jazz, film score, piano, ambient, world and reggae. A genre you never want goes in [`audio.refused_genres`](#genres-you-never-want).
 
 The film's energy and what it has earned (below) say which genres it may have. With a [text model](../how-it-chooses/what-a-model-adds.md), it names the families that suit what happens in the film, best match first, and the kind of film is left out of it. Without a model the kind of film narrows the genres instead, and a film where at least half the shots carry music in their own sound (a concert, a dance) is offered the live genres.
 
-A family is drawn first, then a genre inside it, so a large family does not come up more for its size. Each family the model named comes up three times less often than the one before it. Without a model the families are equal, except for such a film with its own music, which leans clearly towards rock (about one time in three). A family and a genre your last 8 films played both come up less. Inside a family, genres that did well in listening tests weigh more. 15 roster genres have been listened to for this, one take each, and 14 were kept, so that nudge is small; the others are unheard. Ska is kept rare. The draw is random: two films alike can sound different, and so can a remake of the same cut. A style the model describes in its own words ("mariachi with trumpets") wins over the draw.
+A family is drawn first, then a genre inside it, so a large family does not come up more for its size. Each family the model named comes up three times less often than the one before it. Without a model the families are equal. A family and a genre your last 8 films played both come up less. Inside a family every genre that fits weighs the same, with a few that suit the season a little more. The draw is random: two films alike can sound different, and so can a remake of the same cut. A style the model describes in its own words ("mariachi with trumpets") wins over the draw.
 
-The loudest genres have to be earned by an energetic film. Stadium rock, drum and bass, post-rock and the adventure score need it mostly in motion, funk and disco need it full of people, and punk, hard rock or carnival soca accept either.
+The loudest genres have to be earned by an energetic film. Stadium rock, drum and bass, post-rock and the adventure score need pictures in full swing, funk and disco need company (music or groups of three or more in 30 % of the shots), and punk, hard rock or carnival soca accept either.
+
+### Genres you never want
+
+No genre is refused by default. List the ones you don't want to hear, in your own words:
+
+```yaml
+audio:
+  refused_genres: [metal, smooth jazz, ska]
+```
+
+A word refuses every genre with it in the name: `jazz` also takes out jazz funk and gypsy jazz. The name of a family takes out the whole family. It holds for generated music, for a style the text model describes and for bundled tracks that have a style. If you refuse everything that fits a film, it gets one of the others. The song you pick yourself always plays.
 
 Flash reads the brief as one description of the whole song. The energy curve is kept with the run and is not part of that description, and the brief plans no order of sections.
 

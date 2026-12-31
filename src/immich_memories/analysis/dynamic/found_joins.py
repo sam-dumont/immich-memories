@@ -15,7 +15,7 @@ between two shots that cut straight into each other and last long enough.
 from __future__ import annotations
 
 import random
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from itertools import pairwise
 
 from immich_memories.analysis.dynamic.context import FilmContext
@@ -30,8 +30,9 @@ from immich_memories.analysis.dynamic.finds import (
     two_scenes,
 )
 from immich_memories.analysis.dynamic.opening_finder import goes_through
-from immich_memories.analysis.dynamic.shared_joins import may_join, starts_of
+from immich_memories.analysis.dynamic.shared_joins import CUTS_A_JOIN, cuts_of, may_join
 from immich_memories.analysis.dynamic.units import JOIN, Picture, Unit
+from immich_memories.analysis.dynamic.unready import is_ready
 from immich_memories.analysis.dynamic.walk_finder import walks_on
 from immich_memories.processing.drawn_joins import (
     CARRY_ON,
@@ -51,17 +52,13 @@ __all__ = [
     "through_an_opening",
 ]
 
-# Seconds of film between two of them.
-_APART = 18.0
-
-# What looks for them.
-_FINDERS: tuple[FinderBuilder, ...] = (walks_on, goes_through)
+# What looks for each of them; one that isn't ready is not asked.
+_FINDERS: Mapping[str, FinderBuilder] = {CARRY_ON: walks_on, OPENING: goes_through}
 
 
 class FoundJoins:
     """Puts what the finders found on the film's cuts."""
 
-    switch: str | None = "combinations"
     extra_pictures: tuple[str, ...] | None = None
 
     def __init__(self, finders: Sequence[Finder]) -> None:
@@ -76,9 +73,9 @@ class FoundJoins:
             # The film opens on its first shot before anything is done to it.
             if index and may_join(cut, before, after) and two_scenes(before, after)
         }
-        starts = starts_of(cut)
+        cuts = cuts_of(cut)
         found = [join for finder in self._finders for join in finder(cut)]
-        used: dict[str, float] = {}
+        used: dict[str, int] = {}
         taken: set[int] = set()
         # Each sort of join is as good as its best one, and gives the one that shows most time.
         best = {join.kind: join.worth for join in sorted(found, key=lambda one: one.worth)}
@@ -89,10 +86,10 @@ class FoundJoins:
             index = places.get((join.before, join.after))
             if index is None or join.kind in used or not _lasts(cut, index, join):
                 continue
-            near = any(abs(starts[index] - at) < _APART for at in used.values())
+            near = any(abs(cuts[index] - at) < CUTS_A_JOIN for at in used.values())
             if near or {index - 1, index, index + 1} & taken:
                 continue
-            used[join.kind] = starts[index]
+            used[join.kind] = cuts[index]
             taken |= {index, index + 1}
             seed = random.Random(f"{cut.seed}|found|{join.kind}").randrange(2**31)
             yield Unit(
@@ -123,5 +120,6 @@ def _lasts(cut: SettledCut, index: int, join: FoundJoin) -> bool:
 
 
 def found_joins(film: FilmContext) -> FoundJoins | None:
-    finders = [finder for build in _FINDERS if (finder := build(film)) is not None]
+    asked = [build for effect, build in _FINDERS.items() if is_ready(effect)]
+    finders = [finder for build in asked if (finder := build(film)) is not None]
     return FoundJoins(finders) if finders else None

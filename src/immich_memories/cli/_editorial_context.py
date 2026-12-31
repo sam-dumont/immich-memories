@@ -100,7 +100,7 @@ def build_editorial_context(
     date_ranges: tuple[DateRange, ...] | list[DateRange] | None,
     duration: float,
     duration_source: str = DURATION_FROM_DURATION_FLAG,
-    transition: str,
+    transition: str | None,
     title_override: str | None,
     person_names: list[str],
     accept_any_provenance: bool,
@@ -108,7 +108,6 @@ def build_editorial_context(
     owner_excluded_asset_ids: tuple[str, ...] = (),
     forwarded_stand_ins: tuple[str, ...] = (),
     film_screen: FilmScreen | None = None,
-    map_seconds: float = 0.0,
 ) -> EditorialRunContext:
     """Bind the run's identity, scope and timing before any source is touched."""
     from immich_memories.processing.editorial_timing import build_editorial_timing_policy
@@ -154,7 +153,6 @@ def build_editorial_context(
             memory_preset_params=resolved.preset_params,
             transition=transition,
             transition_duration=config.defaults.transition_duration,
-            map_seconds=map_seconds,
         ),
         artifact_dir=config.cache.cache_path / "editorial-runs" / key,
         audience=level_of(config.defaults.sharing),
@@ -189,7 +187,8 @@ def film_screen_for(
     turns: bool = False,
     subjects: tuple[str, ...] = (),
 ) -> FilmScreen:
-    """The canvas and look the render will use, so selection decides the shared slots.
+    """The canvas the render will use, so selection decides the shared slots: with the look the
+    film has without effects, which never change what is chosen (`screen_fill.film_scale_mode`).
 
     With ``turns`` (the orientation left automatic), selection turns the canvas the way the
     cut's pictures fill more of it, a tie keeping the configured orientation, and the run

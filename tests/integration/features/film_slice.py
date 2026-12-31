@@ -88,6 +88,9 @@ _generate_dynamic._DRAWERS = {
 # Frames are compared small: enough to tell two pictures apart, and an encoder changes little of
 # it. The film has frames of its own rate, so a moment may be read one frame early or late.
 _FPS = 25
+# To find a unit in its film, all frames of both: read at less than their own rate, each leaves out
+# others, and in a fast move one frame is far from the next.
+_EVERY = 30
 _SIZE = (32, 18)
 # A frame is the drawing's own when this share of it is no further off, out of 255, in any
 # channel. The rest is room for a caption.
@@ -220,6 +223,16 @@ class FilmSlice:
         starts = self.starts_at(unit)
         return [starts + at for at in self._drawing(unit)["enters"] if at is not None]
 
+    def begins(self, asset_id: str) -> float:
+        """The second of the film a shot begins at, as the run's own record has it."""
+        record = json.loads((self.film.parent / "run_metadata.json").read_text())
+        return float(record["shot_times"][asset_id][0])
+
+    def lasts(self, asset_id: str) -> float:
+        """How many seconds of the film a shot has, from the same record."""
+        record = json.loads((self.film.parent / "run_metadata.json").read_text())
+        return float(record["shot_times"][asset_id][1])
+
     def drawn(self, unit: Unit) -> bool:
         """Whether the render drew a unit at all."""
         return self._drawing(unit) is not None
@@ -287,11 +300,11 @@ class FilmSlice:
         join = min(_JOIN, seconds / 3)
         begins = join if from_beat is None else from_beat * beat
         ends = seconds - join if to_beat is None else to_beat * beat
-        first, last = round(begins * _FPS), round(ends * _FPS)
-        wanted = _frames(self.drawings / drawing["file"])[first:last]
+        first, last = round(begins * _EVERY), round(ends * _EVERY)
+        wanted = _frames(self.drawings / drawing["file"], _EVERY)[first:last]
         assert len(wanted), f"no frame of {unit.key} from beat {from_beat} to {to_beat}"
-        at = _place_of(wanted, _frames(self.film))
-        return None if at is None else (at - first) / _FPS
+        at = _place_of(wanted, _frames(self.film, _EVERY))
+        return None if at is None else (at - first) / _EVERY
 
     def again(self) -> FilmSlice:
         """The saved film rendered once more, as its owner does with `runs render`."""
@@ -303,6 +316,28 @@ class FilmSlice:
         return replace(self, result=result, film=film, drawings=folder)
 
 
+def with_ready(*parts: str) -> str:
+    """The child's code for a film that uses what no film does yet (`analysis.dynamic.unready`)."""
+    # WHY: what finds and draws these is kept working for the day they are ready.
+    return f"""
+from immich_memories.analysis.dynamic import unready
+
+unready.NOT_READY -= {set(parts)!r}
+"""
+
+
+# WHY: how much of the library fits is the app's to say, and a film of a year of this one would be
+# long. So a test says how long its film is, as if the app had: one whose effects may make it longer.
+LENGTH_IS_THE_APPS = """
+import importlib as _importlib
+
+from immich_memories.planning.auto_duration import DURATION_FROM_MATERIAL as _BY_THE_APP
+
+_generate = _importlib.import_module("immich_memories.cli.generate")
+_generate.duration_source_of = lambda **_asked: _BY_THE_APP
+"""
+
+
 def make_film(
     root: Path,
     server: FakeImmichServer,
@@ -311,15 +346,19 @@ def make_film(
     music: Path | None = None,
     env: dict[str, str] | None = None,
     prepare: Callable[[UserHome], None] | None = None,
+    strict: bool = False,
 ) -> FilmSlice:
     """`generate <args>` with effects on and this server's library, in a home of its own under
     `root`, with this song under it or none. `prepare` puts into that home what the film needs
-    first."""
+    first. A `--duration` among `args` is one the app might have chosen, unless it is `strict`:
+    then somebody asked for it."""
+    if not strict:
+        effects = LENGTH_IS_THE_APPS + effects
     sound = ("--no-music",) if music is None else ("--music", str(music))
     home = home_on(root / "home", server, env or {})
     # In the config file, so a test can still turn them off there or in the environment.
     config = yaml.safe_load(home.config_path.read_text())
-    home.write_config(config | {"effects": {"enabled": True}})
+    home.write_config(config | {"effects": {"level": "auto"}})
     if prepare is not None:
         prepare(home)
     folder = root / "drawings"
@@ -455,19 +494,19 @@ def marks_shown(film: Path, asset_ids: Iterable[str]) -> list[list[float]]:
     return shown
 
 
-def _frames(path: Path) -> np.ndarray:
-    """A film's frames, small and in colour, `_FPS` a second.
+def _frames(path: Path, rate: int = _FPS) -> np.ndarray:
+    """A film's frames, small and in colour, `rate` a second.
 
     A test asks for those of one film many times, and decoding it takes seconds."""
     found = path.stat()
-    return _decoded(path, found.st_mtime_ns, found.st_size)
+    return _decoded(path, found.st_mtime_ns, found.st_size, rate)
 
 
-@lru_cache(maxsize=4)
-def _decoded(path: Path, _written: int, _size: int) -> np.ndarray:
+@lru_cache(maxsize=8)
+def _decoded(path: Path, _written: int, _size: int, rate: int) -> np.ndarray:
     width, height = _SIZE
     raw = subprocess.run(  # noqa: S603 -- fixed ffmpeg argv
-        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={_FPS},scale={width}:{height}"]
+        ["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={rate},scale={width}:{height}"]
         + ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True,
         check=True,

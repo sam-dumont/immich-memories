@@ -1,4 +1,4 @@
-"""Themed moments in finished films: a shot that leaves its place by date, and the films without.
+"""Themed moments in finished films: shots of one subject that follow each other, with a group.
 
 Each film is a whole `generate` on the fixture library. Its captions are the test's own: on a
 few days apart every picture says the same thing, and nothing else is said twice.
@@ -6,14 +6,14 @@ few days apart every picture says the same thing, and nothing else is said twice
 
 from __future__ import annotations
 
-from collections import Counter
 from collections.abc import Iterator
 from itertools import combinations, pairwise
 from pathlib import Path
 
+import numpy as np
 import pytest
 
-from immich_memories.analysis.dynamic.many_pictures import SPARE
+from immich_memories.analysis.dynamic.group_places import SPARE
 from immich_memories.analysis.dynamic.passages import in_place
 from tests.e2e.fake_immich import FakeImmichServer
 from tests.e2e.fake_library import LIBRARY
@@ -25,15 +25,14 @@ from tests.integration.features.film_slice import (
     _FPS,
     COLOURS,
     FilmSlice,
-    _frames,
     click_track,
-    colour_share,
 )
 from tests.integration.features.theme_films import (
     _CAPTIONS,
     _FADES,
     Film,
     _by_date,
+    _group_of,
     _seconds_in_order,
     films_of_a_month,
 )
@@ -55,36 +54,22 @@ def film(
 
 @pytest.mark.feature("photos.themes")
 @pytest.mark.parametrize("orientation", ["portrait", "landscape", "square"])
-def test_the_shots_of_a_subject_play_together_and_the_dates_go_on(film: Film, orientation: str):
+def test_shots_of_a_subject_that_follow_each_other_are_a_moment(film: Film, orientation: str):
     made = film() if orientation == "portrait" else film("--orientation", orientation)
     assert made.plan.passages, made.result.explain()
     passage = made.plan.passages[0]
     lake = {key for key, said in _CAPTIONS.items() if "lake" in said}
-    [group] = [unit for unit in made.plan.units if set(unit.extra) & lake and unit.kind == "group"][
-        :1
-    ]
+    group = next(
+        unit for unit in made.plan.units if set(unit.extra) & lake and unit.kind == "group"
+    )
 
     assert set(passage.shots) <= lake
     assert len({_CAPTIONS[key] for key in group.extra}) == 1
-    # Most of them left their place by date: something from a later day now plays before them.
-    # A still can be recognised in the film if no other has its colour; a video keeps its own
-    # pictures.
-    order = _by_date(made)
-    seen = Counter(COLOURS[key] for key in order if key in COLOURS)
-    alone = [key for key in order if key in COLOURS and seen[COLOURS[key]] == 1]
-    last = order.index(passage.shots[-1])
-    pairs = [
-        (shot, key)
-        for shot in passage.shots[:-1]
-        for key in order[order.index(shot) + 1 : last]
-        if {shot, key} <= set(alone) and key not in passage.shots
-    ]
-    assert pairs, "nothing left its place by date"
-    moved, stayed = pairs[0]
-    assert _plays_at(made, moved) > _plays_at(made, stayed)
+    # The film keeps the order it was chosen in, and plays in it.
+    assert in_place(_by_date(made), passage) == _by_date(made)
+    _plays_in_the_order_planned(made)
     assert made.shows(group)
     assert "themed moments are left out" not in made.result.stdout + made.result.stderr
-    _plays_in_the_order_planned(made)
 
 
 @pytest.mark.feature("photos.themes")
@@ -137,14 +122,13 @@ def _in_groups(made: FilmSlice) -> set[str]:
 
 @pytest.mark.feature("photos.themes")
 def test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song(film: Film, tmp_path: Path):
-    """`smart` joins what stands side by side: once the shots of a theme have moved, that is
-    other shots than before. The film fades into the moment and out of it, not inside."""
+    """The film fades into the moment and out of it, not inside."""
     song = tmp_path / "song.wav"
     clicks = click_track(song, bpm=96, seconds=150)
     made = film(*_FADES, music=song)
     assert made.plan.passages, made.result.explain()
     passage = made.plan.passages[0]
-    [group] = [unit for unit in made.plan.units if unit.anchor in passage.shots]
+    group = _group_of(made, passage)
 
     _plays_in_the_order_planned(made)
     assert made.shows(group)
@@ -152,12 +136,14 @@ def test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song(film: Fil
     first, last = (order.index(passage.shots[n]) for n in (0, -1))
     assert first > 0
     into, out = (order[n : n + 2] for n in (first - 1, last))
-    inside = [pair for pair in pairwise(passage.shots[:-1]) if set(pair) <= COLOURS.keys()]
+    # Beside the group's own photo the film shows the group, not the photo.
+    alone = COLOURS.keys() - set(group.chosen)
+    inside = [pair for pair in pairwise(passage.shots[:-1]) if set(pair) <= alone]
     assert inside
     # Colours repeat by date: the moment's own changes come in the seconds before its group.
     since = made.starts_at(group) - 15
     assert max(_frames_mixed(made, *pair, later_than=since) for pair in inside) <= 1
-    around = [pair for pair in (into, out) if len(pair) == 2 and set(pair) <= COLOURS.keys()]
+    around = [pair for pair in (into, out) if len(pair) == 2 and set(pair) <= alone]
     assert around
     mixed = [_frames_mixed(made, *pair, later_than=since) for pair in around]
     assert min(mixed) >= _FPS // 3, around
@@ -172,18 +158,14 @@ def test_a_film_that_fades_has_its_themed_moment_in_time_with_its_song(film: Fil
 
 
 def _frames_mixed(made: FilmSlice, before: str, after: str, *, later_than: float) -> int:
-    """For how many frames around their join neither of two stills is on screen as it is."""
-    around = made.around_cut(before, after, later_than=later_than)
-    return sum(max(colour_share(f, before), colour_share(f, after)) < 0.3 for f in around)
+    """For how many frames around their join the film looks like neither of two stills.
+
+    Measured against the frames a second before and after: between two greens, a name of a colour
+    says nothing."""
+    around = made.around_cut(before, after, later_than=later_than).astype(np.float32)
+    apart = [np.abs(around - around[end]).mean(axis=(1, 2, 3)) for end in (0, -1)]
+    return int((np.minimum(*apart) > 6).sum())
 
 
 def _plays_in_the_order_planned(made: FilmSlice) -> None:
     assert len(_seconds_in_order(made)) >= 5
-
-
-def _plays_at(made: FilmSlice, asset_id: str) -> float:
-    """The first second of the film this still has most of the screen."""
-    for number, frame in enumerate(_frames(made.film)):
-        if colour_share(frame, asset_id) > 0.5:
-            return number / _FPS
-    raise AssertionError(f"the film never shows {asset_id}")

@@ -31,6 +31,14 @@ def _places(picture: np.ndarray, seen: SeenEyes) -> np.ndarray:
     return np.array([seen.left, seen.right]) * picture.shape[1::-1]
 
 
+def _middle(box: tuple[float, float, float, float], picture: np.ndarray) -> tuple[slice, slice]:
+    rows, columns = picture.shape[:2]
+    left, top, right, bottom = box
+    return slice(int(top * rows), int(bottom * rows)), slice(
+        int(left * columns), int(right * columns)
+    )
+
+
 def _drawn(eyes: tuple[tuple[int, int], tuple[int, int]], picture: np.ndarray) -> np.ndarray:
     """The picture with a dark round pupil on a white eye at these places."""
     drawn = picture.copy()
@@ -57,6 +65,52 @@ def test_the_middle_of_the_pupil_is_found_and_not_only_the_eye(finder: EyeFinder
     assert seen is not None
     assert _places(drawn, seen) == pytest.approx(np.array(eyes), abs=0.05 * seen.apart)
     assert seen.dark > 0.7
+
+
+@pytest.mark.parametrize(
+    ("skin", "shine"), [(200, 250), (120, 210), (45, 160)], ids=["light", "medium", "dark"]
+)
+def test_the_pupil_is_found_on_skin_of_any_tone_and_not_a_lid_that_shines(
+    finder: EyeFinder, skin: int, shine: int
+):
+    """A lid with a shine around it has sharper edges than a pupil on dark skin. It is as light as
+    the skin, and that is what tells them apart."""
+    picture = _picture("cast-0701-remy-in-the-grass.jpg")
+    picture = cv2.resize(picture, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+    box = _box(picture)
+    eyes = np.round(FaceDetector().faces(picture)[0].eyes).astype(int).tolist()
+    toned = np.clip(picture * (skin / picture[_middle(box, picture)].mean()), 0, 255)
+    drawn = toned.astype(np.uint8)
+    for x, y in eyes:
+        cv2.ellipse(drawn, (x, y), (20, 18), 0, 0, 360, (skin,) * 3, -1, cv2.LINE_AA)
+        cv2.circle(drawn, (x, y + 2), 6, (12, 12, 12), -1, cv2.LINE_AA)
+        cv2.circle(drawn, (x, y - 11), 7, (shine,) * 3, 2, cv2.LINE_AA)
+
+    seen = finder.eyes(drawn, box)
+
+    assert seen is not None
+    places = np.array(eyes) + (0, 2)
+    assert _places(drawn, seen) == pytest.approx(places, abs=0.05 * seen.apart)
+
+
+def test_one_wild_reading_of_the_detector_leaves_the_eyes_settled():
+    """The detector misses more often on dark skin; the middle of its readings stays the same."""
+
+    class OneWildReading(EyeFinder):
+        reads = 0
+
+        def _read(self, *args, **kwargs):
+            self.reads += 1
+            points = super()._read(*args, **kwargs)
+            assert points is not None
+            return points + 0.5 * np.ptp(points[:2, 0]) if self.reads == 5 else points
+
+    picture = _picture("cast-0711-kit-and-the-lollipop.jpg")
+    plain, wild = (one.eyes(picture, _box(picture)) for one in (EyeFinder(), OneWildReading()))
+
+    assert plain is not None and wild is not None
+    assert plain.settled and wild.settled
+    assert _places(picture, wild) == pytest.approx(_places(picture, plain), abs=0.03 * plain.apart)
 
 
 def test_the_same_face_turned_mirrored_and_larger_has_its_eyes_at_the_same_places(

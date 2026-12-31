@@ -36,7 +36,7 @@ def worker(monkeypatch):
 
 def _config(**effects) -> Config:
     return Config(
-        effects={"enabled": True} | effects,
+        effects={"level": "auto"} | effects,
         render={"worker_base_url": "https://worker.example.com", "worker_token": "t" * 32},
     )
 
@@ -79,6 +79,6 @@ def test_a_worker_that_does_not_answer_counts_as_a_plain_processor(
 
 
 def test_nobody_is_asked_for_a_film_without_effects_or_without_a_worker(worker):
-    assert not draws_effects(_config(enabled=False))
-    assert draws_effects(Config(effects={"enabled": True}))
+    assert not draws_effects(_config(level="off"))
+    assert draws_effects(Config(effects={"level": "auto"}))
     assert worker.asked == 0

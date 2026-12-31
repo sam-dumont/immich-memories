@@ -44,6 +44,14 @@ class AudioConfig(BaseModel):
             "from it by mood before the bundled tracks; a mood it lacks plays bundled ones"
         ),
     )
+    refused_genres: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Genres your films never play, in your own words: `metal`, `smooth jazz`, `funk`. "
+            "A word refuses every genre with it in the name, and a family's name (`hip hop`) the "
+            "whole family. Empty refuses nothing. The music you chose yourself still plays"
+        ),
+    )
     max_regenerations: int = Field(
         default=2,
         ge=0,

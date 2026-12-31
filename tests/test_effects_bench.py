@@ -15,11 +15,10 @@ from scripts.effects_bench import Bench, measured, table, too_much
 from immich_memories import generate_dynamic
 from immich_memories.analysis.dynamic import cost
 from immich_memories.analysis.dynamic.cost import (
-    CHEAP_MEMORY_MB,
-    COSTS,
-    Cost,
-    Machine,
-    runs_on,
+    LEVELS,
+    LIGHT_MEMORY_MB,
+    Level,
+    level_of,
 )
 from immich_memories.processing.group_grids import KINDS, ONE_PERSON
 from immich_memories.route_map.pace import MAP_SECONDS
@@ -30,16 +29,15 @@ REPOSITORY = Path(effects_bench.__file__).resolve().parents[1]
 def test_every_effect_says_what_it_costs_and_can_be_measured():
     effects = set(generate_dynamic._DRAWERS) | generate_dynamic._JOINS
 
-    assert set(COSTS) == effects
+    assert set(LEVELS) == effects
     assert set(effects_bench.SAMPLES) == effects
 
 
 @pytest.mark.parametrize("kind", [kind for kind in KINDS if kind != ONE_PERSON])
 def test_a_processor_draws_a_group_in_full_hd_and_leaves_it_out_in_4k(kind):
     # Measured in every shape of film, each of them takes more than a plain photo in a wide HDR one.
-    assert runs_on(kind, Machine.CPU)
-    assert not runs_on(kind, Machine.CPU, in_4k=True)
-    assert runs_on(kind, Machine.GPU, in_4k=True)
+    assert level_of(kind) is Level.MEDIUM
+    assert level_of(kind, in_4k=True) is Level.HEAVY
 
 
 def test_the_bench_measures_films_of_every_shape(tmp_path):
@@ -100,32 +98,36 @@ def test_the_film_of_a_join_can_be_made(tmp_path, effect):
 def _row(**changes):
     row = {"effect": "wall", "pictures": 6, "size": "1080p", "hdr": False, "codec": "h264"}
     within = {"cpu_per_second": 2.0, "clock_per_second": 1.0}
-    return row | within | {"memory_mb": CHEAP_MEMORY_MB} | changes
+    return row | within | {"memory_mb": LIGHT_MEMORY_MB} | changes
+
+
+_LIGHT, _MEDIUM = (Level.LIGHT, Level.LIGHT), (Level.MEDIUM, Level.HEAVY)
+_HEAVY = (Level.HEAVY, Level.HEAVY)
 
 
 @pytest.mark.parametrize(
     ("declared", "changes", "marked"),
     [
-        (Cost.CHEAP, {}, False),
-        (Cost.CHEAP, {"cpu_per_second": 2.1}, True),
-        (Cost.CHEAP, {"memory_mb": CHEAP_MEMORY_MB + 1, "hdr": True}, True),
+        (_LIGHT, {}, False),
+        (_LIGHT, {"cpu_per_second": 2.1}, True),
+        (_LIGHT, {"memory_mb": LIGHT_MEMORY_MB + 1, "hdr": True}, True),
         # The memory is for full HD, and a heavy effect promises nothing.
-        (Cost.CHEAP, {"memory_mb": 3000, "size": "4k"}, False),
-        (Cost.CHEAP, {"cpu_per_second": 2.1, "size": "4k"}, True),
-        (Cost.HEAVY, {"cpu_per_second": 99.0}, False),
-        (Cost.HEAVY_IN_4K, {"cpu_per_second": 3.9}, False),
-        (Cost.HEAVY_IN_4K, {"cpu_per_second": 4.1}, True),
-        (Cost.HEAVY_IN_4K, {"cpu_per_second": 99.0, "size": "4k"}, False),
+        (_LIGHT, {"memory_mb": 3000, "size": "4k"}, False),
+        (_LIGHT, {"cpu_per_second": 2.1, "size": "4k-portrait"}, True),
+        (_HEAVY, {"cpu_per_second": 99.0}, False),
+        (_MEDIUM, {"cpu_per_second": 3.9}, False),
+        (_MEDIUM, {"cpu_per_second": 4.1}, True),
+        (_MEDIUM, {"cpu_per_second": 99.0, "size": "4k"}, False),
     ],
 )
-def test_a_cheap_effect_that_takes_more_than_a_plain_photo_is_marked(
+def test_an_effect_that_takes_more_than_its_level_says_is_marked(
     monkeypatch, declared, changes, marked
 ):
-    monkeypatch.setattr(cost, "COSTS", {"wall": declared})
+    monkeypatch.setattr(cost, "LEVELS", {"wall": declared})
     row, photo = _row(**changes), _row(effect=effects_bench.PLAIN)
 
     assert too_much(row, photo) is marked
-    assert ("TOO MUCH" in table([row | {"too_much": too_much(row, photo)}])) is marked
+    assert ("MORE THAN" in table([row | {"too_much": too_much(row, photo)}])) is marked
 
 
 def test_a_drawing_is_measured_by_the_film_it_makes(tmp_path, monkeypatch):

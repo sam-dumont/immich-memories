@@ -10,8 +10,10 @@ from immich_memories.tracks.rules import SportFamily
 
 __all__ = ["moving_clock", "moving_seconds", "top_speed"]
 
-# Slower than this, in metres a second, is standing. A walk has none: a slow climb looks like it.
-_STANDING = {SportFamily.RIDE: 0.8, SportFamily.RUN: 0.6}
+# Slower than this, in metres a second, is standing.
+_STANDING = 0.6
+# A slow climb on foot looks like standing, and a lift like going.
+_CANT_BE_TOLD = {SportFamily.FOOT, SportFamily.SKI}
 # Whether somebody moves is read from where they are this many seconds later.
 _WINDOW_S = 20
 _CALM_S = 5.0
@@ -25,8 +27,7 @@ _TIMER_OVER, _TIMER_UNDER = 1.01, 0.9
 
 def moving_seconds(line: Line, sport: SportFamily, timer: float | None = None) -> float | None:
     """The seconds on the way without the stops, by the device's `timer` when it fits."""
-    slow = _STANDING.get(sport)
-    if slow is None:
+    if sport in _CANT_BE_TOLD:
         return None
     moved = float(moving_clock(line, sport)[1][-1])
     if timer and _TIMER_UNDER * moved < timer <= _TIMER_OVER * line.seconds:
@@ -52,17 +53,16 @@ def top_speed(line: Line) -> float | None:
 
 def moving_clock(line: Line, sport: SportFamily) -> tuple[Floats, Floats]:
     """Moments of a line, and the seconds on the move up to each: those of all windows that get
-    anywhere. Where standing looks like going (`_STANDING`), every second counts."""
+    anywhere. Where nobody can tell (`_CANT_BE_TOLD`), every second counts."""
     whole = np.array([line.start, line.end])
-    slow = _STANDING.get(sport)
-    if slow is None:
+    if sport in _CANT_BE_TOLD:
         return whole, whole - line.start
     times, latitudes, longitudes = calm_line(line, _CALM_S)
     at = np.arange(0, len(latitudes), int(_WINDOW_S / _CALM_S))
     apart = metres_between(
         latitudes[at[:-1]], longitudes[at[:-1]], latitudes[at[1:]], longitudes[at[1:]]
     )
-    moves = np.atleast_1d(apart) / _WINDOW_S >= slow
+    moves = np.atleast_1d(apart) / _WINDOW_S >= _STANDING
     if not len(moves):
         return whole, np.zeros(2)
     so_far = np.concatenate(([0.0], np.cumsum(moves * float(_WINDOW_S))))

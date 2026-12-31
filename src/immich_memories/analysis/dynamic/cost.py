@@ -1,20 +1,21 @@
-"""Which effects a film may use for what they cost, asked before it is planned.
+"""Which effects a film may use, asked before it is planned.
 
-The `tier` setting decides when the user chose one: `basic` keeps to cheap effects on any
-machine, `gpu` and `full` allow all of them on any machine. With `auto`, the machine that renders
-decides. That is not what `auto` resolves to: it says gpu because an inference service answers,
-and the film may still be drawn by the processor of a small NAS.
+Each effect has a level, by what it takes to find its pictures and to draw it, and a film has a
+ceiling (`effects.level`). With `auto` the ceiling is what the machine does well: the `tier`
+setting says so when the user chose one, else the machine that renders does. That is not what
+`tier: auto` resolves to: it says gpu because an inference service answers, and the film may still
+be drawn by the processor of a small NAS. A level somebody chose counts on any machine.
 
 A film's beats, its photos' lengths and its song are fitted to the planned effects, so an effect
-that is too much for the machine is never planned: dropping it at the render would leave a song
-made for another film. `COSTS` is the one place where an effect says what it costs, and
-`make effects-bench` measures whether that is true.
+that is too much is never planned: dropping it at the render would leave a song made for another
+film. `LEVELS` is the one place where an effect says what it takes, and `make effects-bench`
+measures whether that is true.
 """
 
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping
-from enum import StrEnum
+from enum import IntEnum
 from typing import TYPE_CHECKING
 
 from immich_memories.processing.drawn_joins import (
@@ -28,92 +29,72 @@ from immich_memories.processing.drawn_joins import (
 )
 from immich_memories.processing.face_run import FACE_RUN
 from immich_memories.processing.group_grids import KINDS, ONE_PERSON
-from immich_memories.processing.render_worker_abilities import worker_abilities
+from immich_memories.processing.render_worker_abilities import draws_effects, worker_abilities
 from immich_memories.processing.speed_ramp import SPEED_RAMP
 from immich_memories.route_map.names import ROUTE_ABOVE, ROUTE_TILTED
 
 if TYPE_CHECKING:
     from immich_memories.config.loader import Config
+    from immich_memories.config.models.effects import EffectsConfig
 
 __all__ = [
-    "CHEAP_MEMORY_MB",
-    "COSTS",
-    "Cost",
-    "Machine",
-    "allowance",
+    "LEVELS",
+    "LIGHT_MEMORY_MB",
+    "Level",
+    "allowed",
+    "ceiling",
     "draws_slowly",
+    "has_graphics_chip",
     "is_4k",
-    "is_heavy",
-    "rendering_machine",
-    "runs_on",
+    "level_of",
 ]
 
-# The most memory a cheap effect may take at full HD, FFmpeg's included: the app holds some of a
+# The most memory a light effect may take at full HD, FFmpeg's included: the app holds some of a
 # small NAS's 4 GB itself.
-CHEAP_MEMORY_MB = 1500
+LIGHT_MEMORY_MB = 1500
 _LARGEST_HD_SIDE = 2560
 
 
-class Cost(StrEnum):
-    """What drawing an effect asks of a machine."""
+class Level(IntEnum):
+    """What an effect takes, and the most a film may have. Each one holds those before it."""
 
-    # On processors alone, a second of it takes no more of them than a second of a plain photo of
-    # the film does, whatever the machine; and no more memory than above.
-    CHEAP = "cheap"
-    # Meant for a graphics chip that works on the frames themselves. It still draws without one,
-    # slowly: `tier: gpu` may ask for it anywhere.
-    HEAVY = "heavy"
-    # Up to twice a photo's work each time it is drawn at full HD, which a film has little of;
-    # heavy in 4K, where reading and writing that many frames is too much by itself.
-    # A group stays under twice only when it is drawn once: drawn twice, it takes up to 3.3 times.
-    HEAVY_IN_4K = "heavy in 4K"
-
-
-class Machine(StrEnum):
-    """Where a film is rendered, or what its effects are to be chosen for."""
-
-    GPU = "gpu"
-    # Also one with Intel's or AMD's built-in graphics: they encode, and may draw titles, but the
-    # film's frames are worked on by the processor (`gpu_backend`).
-    CPU = "cpu"
-    # A render worker from before effects: a film rendered there has none. Another one is what it
-    # says it is, one of the two above.
-    WORKER = "worker"
+    NONE = 0
+    # Nothing but the pictures and what every install knows of them, and on processors alone no
+    # more work than the same seconds of a plain photo.
+    LIGHT = 1
+    # Up to twice that, or a small model of the app's own that has to look at many pictures first.
+    MEDIUM = 2
+    # More than that. The processor draws it on any machine, so `auto` takes a graphics chip only as
+    # a sign of a fast one.
+    HEAVY = 3
 
 
-# Every effect this version can draw or play, by name.
-COSTS: Mapping[str, Cost] = {
-    WHIP: Cost.CHEAP,
-    PUNCH: Cost.CHEAP,
-    COLOUR: Cost.CHEAP,
-    INSET: Cost.CHEAP,
-    # In a wide HDR film each of them takes more than a photo does.
-    **dict.fromkeys(KINDS, Cost.HEAVY_IN_4K),
-    ONE_PERSON: Cost.CHEAP,
-    FACE_RUN: Cost.CHEAP,
-    OPENING: Cost.HEAVY,
-    CROSSING: Cost.CHEAP,
-    CARRY_ON: Cost.CHEAP,
+# Every effect this version can draw or play, by name: its level at full HD and in 4K, where
+# reading and writing that many frames is too much for a processor by itself.
+LEVELS: Mapping[str, tuple[Level, Level]] = {
+    WHIP: (Level.LIGHT, Level.LIGHT),
+    PUNCH: (Level.LIGHT, Level.LIGHT),
+    COLOUR: (Level.LIGHT, Level.LIGHT),
+    INSET: (Level.LIGHT, Level.LIGHT),
+    CROSSING: (Level.LIGHT, Level.LIGHT),
+    ROUTE_ABOVE: (Level.LIGHT, Level.LIGHT),
+    **dict.fromkeys(KINDS, (Level.MEDIUM, Level.HEAVY)),
+    SPEED_RAMP: (Level.MEDIUM, Level.HEAVY),
+    # Looks for eyes on up to 450 photos.
+    FACE_RUN: (Level.MEDIUM, Level.MEDIUM),
+    # Looks for the person's outline on up to 300.
+    ONE_PERSON: (Level.MEDIUM, Level.MEDIUM),
+    CARRY_ON: (Level.MEDIUM, Level.MEDIUM),
+    OPENING: (Level.HEAVY, Level.HEAVY),
     # Marched over the heights once for every frame.
-    ROUTE_TILTED: Cost.HEAVY,
-    ROUTE_ABOVE: Cost.CHEAP,
-    SPEED_RAMP: Cost.HEAVY_IN_4K,
+    ROUTE_TILTED: (Level.HEAVY, Level.HEAVY),
 }
 
 
-def is_heavy(effect: str | None, *, in_4k: bool = False) -> bool:
-    """Whether an effect is declared heavy for a film of this size. Every effect the app ships
-    declares its cost (`tests/test_effects_bench.py`)."""
-    cost = COSTS.get(effect or "", Cost.CHEAP)
-    return cost is Cost.HEAVY or (in_4k and cost is Cost.HEAVY_IN_4K)
-
-
-def runs_on(effect: str | None, machine: Machine, *, in_4k: bool = False) -> bool:
-    """Whether a film made for this machine may use this effect, or a shot at another length
-    (None)."""
-    if machine is Machine.WORKER:
-        return False
-    return machine is Machine.GPU or not is_heavy(effect, in_4k=in_4k)
+def level_of(effect: str | None, *, in_4k: bool = False) -> Level:
+    """What an effect takes in a film of this size; a shot at another length (None) is light.
+    Every effect the app ships has a level (`tests/test_effects_bench.py`)."""
+    return LEVELS.get(effect or "", (Level.LIGHT, Level.LIGHT))[in_4k]
 
 
 def is_4k(canvas: tuple[int, int]) -> bool:
@@ -121,39 +102,45 @@ def is_4k(canvas: tuple[int, int]) -> bool:
     return max(canvas) > _LARGEST_HD_SIDE
 
 
-def rendering_machine(config: Config) -> Machine:
-    """The machine these settings render on, read from what the render itself goes by."""
+def has_graphics_chip(config: Config) -> bool:
+    """Whether a graphics chip works on the film's frames where these settings render it. Intel's
+    and AMD's built-in ones only encode, and may draw titles: the frames are the processor's."""
     from immich_memories.processing.gpu_frame_graph import gpu_backend
     from immich_memories.processing.hardware import detect_hardware_acceleration
 
     if config.render.enabled:
-        worker = worker_abilities(config.render)
-        if not worker.effects:
-            return Machine.WORKER
-        return Machine.GPU if worker.on_gpu else Machine.CPU
+        return worker_abilities(config.render).on_gpu
     if not config.hardware.enabled:
-        return Machine.CPU
-    found = detect_hardware_acceleration(config.hardware.backend)
-    return Machine.CPU if gpu_backend(found) is None else Machine.GPU
+        return False
+    return gpu_backend(detect_hardware_acceleration(config.hardware.backend)) is not None
 
 
-def allowance(config: Config) -> Machine:
-    """The machine this film's effects are chosen for: the chosen tier's, else the one that
-    renders. `effects.heavy: false` leaves the cheap ones anywhere, and adds none."""
-    machine = rendering_machine(config)
-    if machine is Machine.WORKER:
-        return machine
+def ceiling(config: Config) -> Level:
+    """The most this film's effects may take: the level somebody chose, else what the chosen tier
+    or the machine that renders does well."""
+    if not draws_effects(config):
+        return Level.NONE
+    if config.effects.level != "auto":
+        return Level[config.effects.level.upper()]
     if config.chosen_tier is not None:
-        machine = Machine.CPU if config.chosen_tier == "basic" else Machine.GPU
-    return machine if config.effects.heavy else Machine.CPU
+        return Level.MEDIUM if config.chosen_tier == "basic" else Level.HEAVY
+    return Level.HEAVY if has_graphics_chip(config) else Level.MEDIUM
+
+
+def allowed(effects: EffectsConfig, effect: str | None, *, in_4k: bool = False) -> bool:
+    """Whether the setting alone allows an effect, whatever the machine: a saved film keeps its
+    effects when it is rendered on another one."""
+    if effects.level in ("off", "auto"):
+        return effects.enabled
+    return level_of(effect, in_4k=in_4k) <= Level[effects.level.upper()]
 
 
 def draws_slowly(
     config: Config, canvas: tuple[int, int], effects: Collection[str | None] | None = None
 ) -> bool:
-    """Whether one of these effects (any the app has, without them) is heavy in a film of this
-    size and this machine has only its processor for it."""
+    """Whether one of these effects (any the film may have, without them) is heavy at this size
+    and this machine has only its processor for it."""
+    asked = LEVELS if effects is None else effects
     in_4k = is_4k(canvas)
-    asked = COSTS if effects is None else effects
-    heavy = any(is_heavy(effect, in_4k=in_4k) for effect in asked)
-    return heavy and rendering_machine(config) is Machine.CPU
+    heavy = any(level_of(effect, in_4k=in_4k) is Level.HEAVY for effect in asked)
+    return heavy and not has_graphics_chip(config)

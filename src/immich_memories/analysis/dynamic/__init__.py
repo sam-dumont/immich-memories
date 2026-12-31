@@ -9,7 +9,7 @@ __all__ = [
     "finds",
     "fit",
     "group_looks",
-    "group_reserve",
+    "group_places",
     "group_times",
     "looks",
     "many_pictures",

@@ -7,7 +7,7 @@ picture with a name says where its area begins, never where the place is.
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -20,7 +20,6 @@ from immich_memories.tracks.routes import RouteDay, RoutePlace
 
 if TYPE_CHECKING:
     from immich_memories.api.models import Asset, Place
-    from immich_memories.api.sync_client import SyncImmichClient
 
 __all__ = ["with_places"]
 
@@ -29,7 +28,9 @@ logger = logging.getLogger(__name__)
 _Spot = tuple[float, float]
 
 
-def with_places(day: RouteDay, assets: Iterable[Asset], client: SyncImmichClient) -> RouteDay:
+def with_places(
+    day: RouteDay, assets: Iterable[Asset], places_called: Callable[[str], Sequence[Place]]
+) -> RouteDay:
     """The day with the places its pictures name, each asked for once. None at all when Immich
     doesn't answer: a map without a name is better than one with a wrong one."""
     on_the_day = {picture.asset_id for picture in (*day.pictures, *day.others)}
@@ -43,7 +44,7 @@ def with_places(day: RouteDay, assets: Iterable[Asset], client: SyncImmichClient
     places = []
     try:
         for name, taken in sorted(named.items()):
-            called = [place for place in client.search_places(name) if place.name == name]
+            called = [place for place in places_called(name) if place.name == name]
             if (place := _the_one(called, list(taken.values()))) is not None:
                 places.append(RoutePlace(place.latitude, place.longitude, tuple(sorted(taken))))
     except (ImmichAPIError, httpx.HTTPError, OSError) as error:

@@ -408,16 +408,26 @@ def _plan_structure(
     if not finished or not run.carriers:
         return result
 
-    def look_beside(offered: tuple[str, ...], open_ports: OpenPorts) -> GroupMaterial:
+    def look_beside(
+        offered: tuple[str, ...], looks_for: frozenset[str], open_ports: OpenPorts
+    ) -> GroupMaterial:
         screen = source.film_screen
         if screen is not None:
             # The film may have turned with its pictures since.
             sides = sorted(screen.canvas, reverse=result.plan.get("orientation") != "portrait")
             screen = replace(screen, canvas=(sides[0], sides[1]))
-        asked = replace(source, extra_pictures=offered, film_screen=screen)
+        asked = replace(source, extra_pictures=offered, looks_for=looks_for, film_screen=screen)
         # What reads a picture's missing facts belongs to this film, and holds nothing open.
         opened = replace(open_ports(asked), prepare_candidates=ports.prepare_candidates)
-        return group_material(run.carriers, asked, opened, material, wall, library)
+        return group_material(
+            run.carriers,
+            asked,
+            opened,
+            material,
+            wall,
+            library,
+            outcome.selection.story_of(wall.moment_of_asset),
+        )
 
     return replace(result, look_beside=look_beside)
 

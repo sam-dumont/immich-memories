@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from immich_memories.route_map.ink import Pixels
-from immich_memories.route_map.plane import Floats32, Grid
+from immich_memories.route_map.plane import Floats32, Grid, finer_than_usual
 from immich_memories.route_map.satellite import Structure, into_paper
 from immich_memories.titles.map_colours import PLAINS_LAND, Land
 from immich_memories.titles.map_look import Look
@@ -39,7 +39,8 @@ _CLASSES: Mapping[str, tuple[int, ...]] = {
     "water": WATER_CLASSES,
     "wet": (90,),
 }
-# How far each kind runs into its neighbours, in cells.
+# How far each kind runs into its neighbours, in cells. In finer ones as far as in those: the land
+# cover knows places of ten metres, and its corners would show.
 _SOFT = {"water": 1.0, "tree": 1.9}
 _SOFT_OTHERS = 3.0
 # Painting takes about 130 bytes for a cell of the band it is at.
@@ -203,8 +204,8 @@ class Terrain:
         shadow = _cast(heights, grid.cell, style.sun)
         picture = np.empty((*heights.shape, 3), np.uint8)
         for rows in _bands(grid):
-            colours = _painted(rows, surface, heights, style, tone)
-            water = _share_of(rows, surface.land, "water", 1.2)
+            colours = _painted(rows, surface, heights, style, tone, finer_than_usual(grid.cell))
+            water = _share_of(rows, surface.land, "water", 1.2 * finer_than_usual(grid.cell))
             high = np.maximum(
                 np.clip(_share_of(rows, surface.land, "snow", _SNOW_M / grid.cell) * 2, 0, 1),
                 _steep(rows, heights, grid.cell * style.taller),
@@ -256,10 +257,10 @@ def _wider(rows: slice, whole: int, sigma: float) -> tuple[slice, slice]:
 
 
 def _painted(
-    rows: slice, surface: Surface, heights: Floats32, style: Style, tone: Tone
+    rows: slice, surface: Surface, heights: Floats32, style: Style, tone: Tone, finer: float
 ) -> Floats32:
     """The colours of the land in these rows, without light. RGB."""
-    around, own = _wider(rows, len(heights), _SOFT_OTHERS)
+    around, own = _wider(rows, len(heights), _SOFT_OTHERS * finer)
     land = surface.land[around]
     high_up = (heights[around] / np.float32(style.taller) - tone.low) / max(
         tone.high - tone.low, 60.0
@@ -272,7 +273,9 @@ def _painted(
         if not there.any():
             continue
         share = np.asarray(
-            cv2.GaussianBlur(there.astype(np.float32), (0, 0), _SOFT.get(kind, _SOFT_OTHERS))
+            cv2.GaussianBlur(
+                there.astype(np.float32), (0, 0), _SOFT.get(kind, _SOFT_OTHERS) * finer
+            )
             + 1e-6,
             np.float32,
         )

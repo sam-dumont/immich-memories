@@ -21,7 +21,7 @@ from tests.features.cli_harness import OutboundTrap, film_facts
 from tests.integration.features.film_probe import loudness
 from tests.integration.features.film_slice import FilmSlice, make_film
 from tests.integration.features.runner_films import (
-    NO_JOINS,
+    ONLY_RAMPS,
     RATE,
     RUNS,
     YEAR,
@@ -64,7 +64,9 @@ def _speeds(film: FilmSlice) -> dict[str, np.ndarray]:
     # Along the bottom edge: elsewhere a picture can hold a few specks of its colour.
     filled = band[:, -6:].all(axis=1).sum(axis=1).astype(float)
     shown = np.flatnonzero((filled > 2) & (filled < 470))
-    stretches = np.split(shown, np.flatnonzero(np.diff(shown) > 3) + 1)
+    # Each video begins its band anew, also one that follows another right away.
+    anew = (np.diff(shown) > 3) | (np.diff(filled[shown]) < -10)
+    stretches = np.split(shown, np.flatnonzero(anew) + 1)
     over = 6
     playing = [
         (filled[row][over:-3] - filled[row][: -over - 3]) / over
@@ -113,7 +115,7 @@ def test_a_runner_is_shown_fast_and_then_slowly_on_a_plain_processor(
     own, song = _tone(tmp_path / "own.wav", 220, 5), _tone(tmp_path / "song.wav", _SONG_HZ, 90)
     with library_with_runners(tmp_path / "library", fake_immich, RUNS, own) as library:
         film = make_film(
-            tmp_path / "film", library, *YEAR, "--duration", "60", effects=NO_JOINS, music=song,
+            tmp_path / "film", library, *YEAR, "--duration", "60", effects=ONLY_RAMPS, music=song,
             env=outbound_trap.env() | _NO_CHIP,
         )  # fmt: skip
 
@@ -142,7 +144,7 @@ def test_the_song_takes_over_during_a_ramp_in_a_clip_with_music_of_its_own(
     own, song = _singing(tmp_path / "own.wav"), _tone(tmp_path / "song.wav", _SONG_HZ, 90)
     with library_with_runners(tmp_path / "library", fake_immich, RUNS, own) as library:
         film = make_film(
-            tmp_path / "film", library, *YEAR, "--duration", "60", effects=NO_JOINS, music=song,
+            tmp_path / "film", library, *YEAR, "--duration", "60", effects=ONLY_RAMPS, music=song,
             env=outbound_trap.env(),
         )  # fmt: skip
 
@@ -158,7 +160,7 @@ def test_where_nobody_gets_about_no_video_changes_speed(
 ):
     with library_with_runners(tmp_path / "library", fake_immich, 0.3) as library:
         film = make_film(
-            tmp_path / "film", library, *YEAR, "--duration", "60", effects=NO_JOINS,
+            tmp_path / "film", library, *YEAR, "--duration", "60", effects=ONLY_RAMPS,
             env=outbound_trap.env(),
         )  # fmt: skip
 
@@ -172,7 +174,7 @@ def test_a_machine_without_the_face_detector_still_makes_the_film_and_says_so_on
 ):
     with library_with_runners(tmp_path / "library", fake_immich, RUNS) as library:
         film = make_film(
-            tmp_path / "film", library, *YEAR, "--duration", "60", effects=NO_JOINS + _BLIND,
+            tmp_path / "film", library, *YEAR, "--duration", "60", effects=ONLY_RAMPS + _BLIND,
             env=outbound_trap.env(),
         )  # fmt: skip
 

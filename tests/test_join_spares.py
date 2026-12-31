@@ -51,7 +51,7 @@ from tests.conftest import make_clip
 from tests.render_workers import with_worker
 
 SIZE = (320, 180)
-OPTIONS = {"seed": 7, "side": 1, "tilt": 3.0, "faces": [], "picture": 16 / 9, "following": 16 / 9}
+OPTIONS = {"seed": 7, "side": 1, "lean": 0.3, "faces": [], "picture": 16 / 9, "following": 16 / 9}
 
 
 def _clips(*seconds, effect=WHIP, **changes):
@@ -233,7 +233,8 @@ def test_a_film_with_effects_cuts_straight_unless_someone_chose(
     asked, written, effects, worker, mode
 ):
     config = Config(
-        defaults={"transition": written} if written else {}, effects={"enabled": effects}
+        defaults={"transition": written} if written else {},
+        effects={"level": "auto" if effects else "off"},
     )
     if worker:
         with_worker(config)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -39,7 +41,7 @@ every_place = many_pictures._places
 def _places(cut):
     places = [
         place for place in every_place(cut)
-        if place.shots[0] and {where}
+        if place.shot and {where}
     ]
     return [max(places, key=lambda place: len(place.extras))]
 
@@ -49,16 +51,33 @@ many_pictures._times = lambda cut: [_places(cut)[0].start]
 """
 
 
-_AFTER_A_CARD = _STANDS.format(where="cut.shots[place.shots[0]].card")
+_AFTER_A_CARD = _STANDS.format(where="cut.shots[place.shot].card")
 
 
 _AFTER_A_PHOTO_WITH_ANOTHER = _STANDS.format(
-    where="cut.shots[place.shots[0] - 1].facts.get('moment_alternatives')"
-    " and not cut.shots[place.shots[0] - 1].slot and not cut.shots[place.shots[0] - 1].moving"
+    where="cut.shots[place.shot - 1].facts.get('moment_alternatives')"
+    " and not cut.shots[place.shot - 1].slot and not cut.shots[place.shot - 1].moving"
 )
 
 
-_AFTER_A_VIDEO = _STANDS.format(where="cut.shots[place.shots[0] - 1].moving")
+# Every group around a photo with another still of its own moment, which can take its place.
+_AROUND_PHOTOS_WITH_ANOTHER = """
+every_place = many_pictures._places
+
+
+def _places(cut):
+    def others(place):
+        shot = cut.shots[place.shot]
+        return () if shot.slot else shot.facts.get("moment_alternatives") or ()
+
+    return [p for p in every_place(cut) if any("clip" not in key for key in others(p))]
+
+
+many_pictures._places = _places
+"""
+
+
+_AFTER_A_VIDEO = _STANDS.format(where="cut.shots[place.shot - 1].moving")
 
 
 # WHY: walls and clouds look back, and the seed might draw kinds that don't.
@@ -170,6 +189,27 @@ def _beside(made: FilmSlice, unit: Unit) -> dict[str, dict]:
     at = [n for n, row in enumerate(rows) if row["asset_id"] in unit.chosen]
     near = {"before": min(at) - 1, "after": max(at) + 1}
     return {side: rows[n] for side, n in near.items() if 0 <= n < len(rows)}
+
+
+@pytest.mark.feature("photos.groups")
+def test_a_group_whose_own_photo_was_replaced_gives_way_to_plain_shots(
+    tmp_path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
+):
+    long_one = (*_FILM, "--duration", "120", "--orientation", "portrait")
+    with slice_library(tmp_path, fake_immich) as server:
+        made = make_film(
+            tmp_path, server, *long_one,
+            effects=_ONLY.format(kind="mosaic") + _AROUND_PHOTOS_WITH_ANOTHER,
+            env=outbound_trap.env(),
+        )  # fmt: skip
+        (unit,) = _groups(made)
+        own = [row for row in made.cut["carriers"] if row["asset_id"] in unit.chosen]
+        old, new = next(_replaceable(made, own))
+
+        edited = _edited(made, {old: new})
+
+    # Looked for as the first film drew it: this one drew none.
+    assert not replace(edited, drawings=made.drawings).shows(unit)
 
 
 @pytest.mark.feature("photos.groups")

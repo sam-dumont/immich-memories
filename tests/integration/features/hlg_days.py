@@ -11,7 +11,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 from tests.e2e.fake_library import HELD_PICTURES, HOME, LIBRARY, Picture
-from tests.integration.features.hdr_films import hlg_video
+from tests.integration.features.hdr_films import HLG, hlg_video
 
 
 def hlg_days(first: date, apart: int, count: int = 8) -> tuple[Picture, ...]:
@@ -42,8 +42,8 @@ def hlg_days(first: date, apart: int, count: int = 8) -> tuple[Picture, ...]:
     )
 
 
-def as_hlg(root: Path, videos: tuple[Picture, ...]) -> dict[str, Path]:
-    """The original of each of these videos."""
-    path = root / "hlg.mp4"
-    hlg_video(path)
+def as_hlg(root: Path, videos: tuple[Picture, ...], transfer: str = HLG) -> dict[str, Path]:
+    """The original of each of these videos, in HLG or in PQ."""
+    path = root / "hdr.mp4"
+    hlg_video(path, transfer)
     return {video.asset_id: path for video in videos}

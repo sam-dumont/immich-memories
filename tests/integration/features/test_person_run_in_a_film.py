@@ -29,7 +29,7 @@ pytestmark = [
 
 _ASKED = (
     *("--memory-type", "year_in_review", "--year", "2025", "--include-photos"),
-    *("--duration", "60", "--orientation", "portrait"),
+    *("--orientation", "portrait"),
 )
 _WIDTH, _HEIGHT = 1500, 2000
 # WHY: the fixture library has few photos of anybody, and few groups in a minute of film. Which
@@ -148,10 +148,16 @@ def library(
 
 
 def _made(
-    root: Path, library: FakeImmichServer, trap: OutboundTrap, *effects: str, **env: str
+    root: Path,
+    library: FakeImmichServer,
+    trap: OutboundTrap,
+    *effects: str,
+    seconds: int = 60,
+    **env: str,
 ) -> FilmSlice:
     child = "".join((_SMALL_LIBRARY, *effects))
-    return make_film(root, library, *_ASKED, effects=child, env=trap.env() | env)
+    asked = (*_ASKED, "--duration", str(seconds))
+    return make_film(root, library, *asked, effects=child, env=trap.env() | env)
 
 
 def _runs(film: FilmSlice) -> list:

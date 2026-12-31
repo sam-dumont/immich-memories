@@ -28,9 +28,9 @@ from tests.integration.features.film_slice import (
 )
 from tests.integration.features.theme_films import (
     _DESCRIBED,
-    _LAKE_DAYS,
     Film,
     _by_date,
+    _group_of,
     _library_says,
     _seconds_in_order,
     films_of_a_month,
@@ -38,10 +38,11 @@ from tests.integration.features.theme_films import (
 
 pytestmark = pytest.mark.fake_immich_only("films a fake Immich of its own")
 
-# Two months the library has nothing of: a subject on three days of April, and once more a few
-# days into May.
-_LAKE_IN_APRIL_AND_MAY = ("04-12", "04-18", "04-25", "05-04")
-_OTHER_DAYS = ("04-04", "04-08", "04-15", "04-22", "04-28", "05-01", "05-07", "05-10")
+# Two months the library has nothing of: a subject on three outings of April that follow each other.
+# The days its pictures are copied from.
+_OUTDOORS = ("2025-07-12", "2025-07-16", "2025-07-21", "2025-07-28")
+_LAKE_IN_APRIL = ("04-12", "04-15", "04-18")
+_OTHER_DAYS = ("04-04", "04-08", "04-22", "04-25", "04-28", "05-01", "05-04", "05-07", "05-10")
 _SPRING = tuple(
     replace(
         source,
@@ -58,9 +59,9 @@ _SPRING = tuple(
     )
     for at_the_lake in (True, False)
     for (time, day), source in zip(
-        # Three outings a day at the lake, two with more than one picture, copied from days outdoors:
-        # those taken together land on different days.
-        product(("0900", "0925", "1100", "1125", "1600"), _LAKE_IN_APRIL_AND_MAY)
+        # Four outings a day at the lake, each with more pictures than the film shows, copied from
+        # days outdoors: those taken together land on different days.
+        product(("0900", "1100", "1300", "1600", "0925", "1125", "1325", "1625"), _LAKE_IN_APRIL)
         if at_the_lake
         else product([f"{hour:02d}00" for hour in range(9, 17, 2)], _OTHER_DAYS),
         [
@@ -68,18 +69,18 @@ _SPRING = tuple(
             for picture in LIBRARY
             if not picture.is_video
             and picture.width >= 960
-            and (picture.local_at[:10] in _LAKE_DAYS) == at_the_lake
+            and (picture.local_at[:10] in _OUTDOORS) == at_the_lake
         ],
         strict=False,
     )
 )
 _TWO_MONTHS = (
     "--start", "2025-04-01", "--end", "2025-05-12",
-    "--duration", "90", "--include-photos", "--orientation", "portrait",
+    "--duration", "75", "--include-photos", "--orientation", "portrait",
 )  # fmt: skip
 _IN_TWO_MONTHS = {
     picture.asset_id: "a kayak on a lake beside a jetty"
-    if picture.local_at[5:10] in _LAKE_IN_APRIL_AND_MAY
+    if picture.local_at[5:10] in _LAKE_IN_APRIL
     else f"scene {n}"
     for n, picture in enumerate((*LIBRARY, *_SPRING))
 }
@@ -96,8 +97,8 @@ def film(
 
 
 @pytest.mark.feature("photos.themes")
-def test_strictly_by_date_every_shot_keeps_its_place(film: Film):
-    made = film("--no-themes")
+def test_a_film_goes_by_date_while_themes_are_not_ready(film: Film):
+    made = film(themes=False)
 
     assert not made.plan.passages
     # The other effects stay.
@@ -116,7 +117,6 @@ def test_a_library_nobody_described_is_filmed_by_date_and_says_so(film: Film):
 def test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after(
     tmp_path: Path, fake_immich: FakeImmichServer, outbound_trap: OutboundTrap
 ):
-    """The moment stands just after May's card, with shots of April in it."""
     with slice_library(tmp_path, fake_immich, more=_SPRING) as server:
         made = make_film(
             tmp_path, server, *_TWO_MONTHS,
@@ -124,10 +124,8 @@ def test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after(
         )  # fmt: skip
     assert made.plan.passages, _by_date(made)
     [passage] = made.plan.passages
-    order = in_place(_by_date(made), passage) or []
-    may = [key for key in order if key.startswith("spring-05")]
-    assert passage.shots[-1] in may[:3], (order, passage)
-    assert passage.shots[0].startswith("spring-04")
+    order = _by_date(made)
+    assert in_place(order, passage) == order
     after = order[order.index(passage.shots[-1]) + 1]
 
     seconds = _seconds_in_order(made)
@@ -136,7 +134,7 @@ def test_no_day_is_written_during_a_themed_moment_and_it_comes_back_after(
     assert not [key for key in inside if _writes_a_day(made.film, seconds[key])]
     assert _writes_a_day(made.film, seconds[after])
     # Its group says no day either: the film shows the drawing with nothing on it.
-    [group] = [unit for unit in made.plan.units if unit.anchor in passage.shots]
+    group = _group_of(made, passage)
     assert made.shows(group)
     stands = made.starts_at(group) + 0.6 * _seconds_of(made, group)
     band = "iw/2:ih/8:iw/2:7*ih/8"

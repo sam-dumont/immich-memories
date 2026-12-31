@@ -13,4 +13,5 @@ __all__ = [
     "material",
     "photo_pace",
     "product_brief",
+    "straight_cuts",
 ]

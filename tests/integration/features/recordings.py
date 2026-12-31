@@ -52,12 +52,32 @@ _RACE_PLACE = next(p.place for p in LIBRARY if p.day == RACE_DAY and p.place is 
 _RACE_START = datetime(2025, 7, 19, 7, tzinfo=UTC)
 _RACE_MINUTES = 120
 RACE_METRES = 21_150.0
-# What the photographers caught, and the minute of the race it was at.
+# What the photographers caught, and the minute of the race it was at: enough for a film of a
+# minute and more, for a shorter one has no time for a map.
 _CAUGHT = (
     (-12.0, "a runner tying their shoes"),
     (0.0, "a runner at the start line"),
     (9.0, "a runner with a race number on the shirt"),
-    *((20.0 + 10 * number, "a runner on the road") for number in range(9)),
+    (15.0, "a runner on a bridge over the river"),
+    (20.0, "a runner on the road between two fields"),
+    (25.0, "a runner passing a church"),
+    (30.0, "a runner at a table with cups of water"),
+    (35.0, "a runner in a group of runners"),
+    (40.0, "a runner on a forest path"),
+    (45.0, "a runner waving at the camera"),
+    (50.0, "a runner beside a row of trees"),
+    (55.0, "a runner in a village street"),
+    (60.0, "a runner under a banner"),
+    (65.0, "a runner next to a brass band"),
+    (70.0, "a runner on a gravel track"),
+    (75.0, "a runner passing a windmill"),
+    (80.0, "a runner with a raised thumb"),
+    (85.0, "a runner on a climb"),
+    (90.0, "a runner beside a canal"),
+    (95.0, "a runner drinking from a cup"),
+    (100.0, "a runner in front of people who clap"),
+    (105.0, "a runner on a market square"),
+    (110.0, "a runner on the last straight"),
     (120.0, "a runner crossing the finish line"),
     (126.0, "a runner holding a medal"),
 )
@@ -83,9 +103,9 @@ _country.GroundStore = lambda folder: _ground(folder, _hosts)
 # and one test measures both.
 CHOSEN_FOR = """
 from immich_memories.analysis.dynamic import step as _step
-from immich_memories.analysis.dynamic.cost import Machine as _Machine
+from immich_memories.analysis.dynamic.cost import Level as _Level
 
-_step.allowance = lambda _config: _Machine[{machine!r}]
+_step.ceiling = lambda _config: _Level[{level!r}]
 """
 # The one the runner liked best, from before the start: a shot of the film, which stays one.
 _STARRED = 0
@@ -158,6 +178,20 @@ def race_pictures(*, round_trip: bool = False, within: float = 1.0) -> tuple[Pic
     return tuple(pictures)
 
 
+def commute_files() -> dict[str, bytes]:
+    """The same ride of 22 km every weekday of the month, over and over."""
+    files = {}
+    for day in range(1, 31):
+        start = datetime(2025, 7, day, 5, tzinfo=UTC)
+        if start.weekday() < 5:
+            fixes = [
+                Fix(start + timedelta(minutes=n), _RACE_PLACE.latitude + n * 0.0033, 0.0)
+                for n in range(61)
+            ]
+            files[f"private-commute-{day}.gpx"] = gpx(fixes, sport="cycling")
+    return files
+
+
 def highlight_files() -> dict[str, bytes]:
     """Recordings of two days of the holiday, past the places photographed on them."""
     return {
@@ -205,10 +239,10 @@ def _photographed() -> dict[date, list[Fix]]:
 
 
 def _joined_up(stops: list[Fix]) -> list[Fix]:
-    """A position every minute from stop to stop."""
+    """A position every 20 seconds from stop to stop: any further apart, and the way has holes."""
     fixes = [stops[0]]
     for last, stop in pairwise(stops):
-        steps = max(1, round((stop.time - last.time).total_seconds() / 60))
+        steps = max(1, round((stop.time - last.time).total_seconds() / 20))
         for step in range(1, steps + 1):
             share = step / steps
             fixes.append(

@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+from datetime import date, timedelta
+
 import pytest
 
 from immich_memories.tracks.cameras import HouseholdCameras
 from immich_memories.tracks.clocks import PictureFix
-from immich_memories.tracks.events import EventDistance, EventEvidence, EventShot, event_shot
+from immich_memories.tracks.events import EventEvidence, EventShot, event_shot
 from immich_memories.tracks.library import TrackLibrary
 from immich_memories.tracks.matching import match_tracks
 from immich_memories.tracks.outings import Special
 from immich_memories.tracks.routes import Role
-from tests.tracks.outings import OFFICIAL, days, film, keep, loop, out, photos
+from tests.tracks.outings import OFFICIAL, days, film, keep, loop, out, photos, taken_by
+from tests.tracks.synthetic import Fix
 
 NUMBERS = "A person wearing a race bib runs down a street."
 PARK = "People walk in a park."
+FILMED = date(2024, 6, 1)
 
 
 @pytest.fixture
@@ -39,26 +43,17 @@ def event_in(tracks, fixes, pictures, captions=None, *, sport="running"):
 
 
 @pytest.mark.parametrize(
-    ("km", "distance"),
-    [
-        (5.05, EventDistance.FIVE_KM),
-        (10.2, EventDistance.TEN_KM),
-        (16.4, EventDistance.TEN_MILES),
-        (20.4, EventDistance.TWENTY_KM),
-        (21.05, EventDistance.HALF_MARATHON),
-        (21.6, EventDistance.HALF_MARATHON),
-        (42.9, EventDistance.MARATHON),
-        (13.0, None),
-        (50.0, None),
-    ],
-)
-def test_the_pictures_show_an_event_and_the_distance_names_it(tracks, km, distance):
-    run = out(km, kmh=10)
-    taken = photos(run, 12)
+    ("sport", "km", "kmh"),
+    [("running", 5, 10), ("Handcycle", 60, 20), ("wheelchair_push_run", 10, 7), ("swimming", 2, 3),
+     ("NordicSki", 40, 14), ("dragon_boat", 3, 9), ("", 15, 6)],
+)  # fmt: skip
+def test_the_pictures_show_an_event_however_somebody_takes_part(tracks, sport, km, kmh):
+    way = out(km, kmh=kmh)
+    taken = photos(way, 12)
 
-    event, _ = event_in(tracks, run, taken, described(taken, NUMBERS))
+    event, _ = event_in(tracks, way, taken, described(taken, NUMBERS), sport=sport)
 
-    assert (event.distance, event.evidence) == (distance, EventEvidence.CAPTIONS)
+    assert event.evidence is EventEvidence.CAPTIONS
 
 
 @pytest.mark.parametrize(
@@ -82,20 +77,25 @@ def test_a_baby_in_a_bib_is_no_event(tracks):
     assert event_in(tracks, run, taken, said)[0] is None
 
 
-def test_a_short_ride_past_an_event_is_a_spectators(tracks):
-    ride = out(9, kmh=15)
-    taken = photos(ride, 40)
+@pytest.mark.parametrize(("person", "is_event"), [(False, False), (True, True)])
+def test_pictures_of_an_event_from_one_spot_are_a_spectators(tracks, person, is_event):
+    """A ride there, an hour beside the course, and home. With the film's person in one of them it
+    is theirs."""
+    there = out(9, kmh=15)
+    stood = [
+        Fix(there[-1].time + timedelta(minutes=m), there[-1].lat, there[-1].lon)
+        for m in range(1, 60)
+    ]
+    home = [
+        Fix(stood[-1].time + timedelta(minutes=2 * n), f.lat, f.lon)
+        for n, f in enumerate(there[-20::-20], 1)
+    ]
+    seen = photos(stood, 40, person=person)
 
-    assert event_in(tracks, ride, taken, described(taken, NUMBERS), sport="cycling")[0] is None
-
-
-def test_a_ride_has_no_distance_name(tracks):
-    ride = out(42.4, kmh=25)
-    taken = photos(ride, 12)
-
-    event, _ = event_in(tracks, ride, taken, described(taken, NUMBERS), sport="cycling")
-
-    assert event is not None and event.distance is None
+    ride = [*there, *stood, *home]
+    assert (
+        event_in(tracks, ride, seen, described(seen, NUMBERS), sport="cycling")[0] is not None
+    ) is is_event
 
 
 def test_pictures_nobody_described_leave_it_unknown(tracks):
@@ -118,25 +118,15 @@ def test_a_photographers_pictures_and_the_person_are_enough_without_captions(tra
 
     event, _ = event_in(tracks, run, official)
 
-    assert (event.distance, event.evidence) == (
-        EventDistance.HALF_MARATHON,
-        EventEvidence.PHOTOGRAPHERS,
-    )
+    assert event.evidence is EventEvidence.PHOTOGRAPHERS
 
 
-def test_official_pictures_without_a_camera_name_count_by_their_place(tracks):
-    """Exported with one time for all of them, hours of running in a single minute."""
+def test_pictures_that_name_no_camera_are_no_photographers(tracks):
+    """A family's own pictures lose their camera's name in many an export."""
     run = out(21.1, kmh=10)
-    by_place = photos(run, 12, camera=None, person=True)
-    batch = [
-        type(fix)(fix.asset_id, run[-1].time.timestamp() + 1800, 0, fix.position, None, True)
-        for fix in by_place
-    ]
-    keep_clock = photos(run, 1, name="mine")
+    nameless = photos(run, 12, camera=None, person=True)
 
-    event, _ = event_in(tracks, run, [*batch, *keep_clock])
-
-    assert event is not None and event.evidence is EventEvidence.PHOTOGRAPHERS
+    assert event_in(tracks, run, [*nameless, *photos(run, 1, name="mine")])[0] is None
 
 
 @pytest.mark.parametrize("official", [9, 0])
@@ -149,10 +139,13 @@ def test_fewer_than_ten_are_not(tracks, official):
 
 @pytest.mark.parametrize(("tied", "is_event"), [(6, True), (5, False)])
 def test_some_of_the_ten_have_to_be_tied_to_the_outing_by_time_or_place(tracks, tied, is_event):
-    """Organisers hand out pictures with no camera, no place and the time of the export."""
+    """Organisers hand out pictures with no place and the time of the export."""
     run = out(21.1, kmh=10)
     solid = photos(run, tied, camera=OFFICIAL, person=True)
-    loose = photos(run, 10 - tied, name="loose", camera=None, placed=False, person=True)
+    loose = [
+        PictureFix(f"loose-{n}", run[40].time.timestamp() + n, 0, None, OFFICIAL, True)
+        for n in range(11)
+    ]
 
     event, _ = event_in(tracks, run, solid + loose)
 
@@ -168,16 +161,6 @@ def test_a_batch_exported_in_one_minute_is_not_tied_by_its_time(tracks):
     ]
 
     assert event_in(tracks, run, batch + photos(run, 1))[0] is None
-
-
-@pytest.mark.parametrize(("person", "is_event"), [(True, True), (False, False)])
-def test_a_race_track_is_a_sign_only_with_the_person_on_the_outing(tracks, person, is_event):
-    ride = out(80, kmh=30)
-    seen = photos(ride, 11, name="track")
-    own = photos(ride, 1, name="own", person=person)
-    said = described(seen, "Cyclists ride around a race track.") | described(own)
-
-    assert (event_in(tracks, ride, seen + own, said, sport="cycling")[0] is not None) is is_event
 
 
 def test_a_friends_album_without_the_person_is_no_event(tracks):
@@ -206,34 +189,68 @@ def test_pictures_received_in_a_chat_prove_nothing(tracks):
     )
 
     assert event is None
-    assert tally.not_used == {"ordinary_outing": 1}
 
 
-def test_a_camera_is_the_households_by_days_and_asked_once():
+def _around(*used):
+    """The cameras of a film with this library around it."""
     asked = []
 
-    def days_used(camera, enough):
-        asked.append(camera)
-        return {"ours": enough, "theirs": 1}[camera]
+    def more():
+        asked.append(True)
+        return [picture for cameras in used for picture in taken_by(cameras)]
 
-    cameras = HouseholdCameras(days_used)
+    return HouseholdCameras((), more), asked
 
-    assert [cameras.is_foreign(c) for c in ("ours", "theirs", None, "theirs")] == [
-        False,
-        True,
-        True,
-        True,
-    ]
-    assert asked == ["ours", "theirs"]
+
+@pytest.mark.parametrize(
+    ("library", "own"),
+    [
+        # Ten years of pictures, a second camera now and then, and one of somebody at one party.
+        ({"phone": 1000, "large": 40, "guest": 1}, {"phone", "large"}),
+        # Three weeks of pictures, the last three days by a new phone.
+        ({"phone": 21, "new phone": 3}, {"phone", "new phone"}),
+        ({"phone": 4}, {"phone"}),
+    ],
+    ids=["ten years", "a new phone", "four days"],
+)
+def test_a_camera_is_judged_by_its_share_of_this_librarys_days(library, own):
+    cameras, asked = _around(library)
+
+    names = {*library, "photographer"}
+
+    assert {name for name in names if cameras.is_own(name, FILMED)} == own
+    assert {name for name in names if cameras.is_foreign(name, FILMED)} == names - own
+    # However many cameras: the library is asked once.
+    assert asked == [True]
+
+
+def test_the_day_itself_says_nothing_about_whose_camera_it_is():
+    """In a library of three days, a photographer's morning is a third of them."""
+    cameras, _ = _around({"phone": 3, "photographer": 1})
+
+    assert cameras.is_foreign("photographer", date(2020, 1, 1))
+    assert not cameras.is_foreign("phone", date(2020, 1, 1))
+
+
+def test_a_picture_that_names_no_camera_is_nobodys_evidence():
+    cameras, _ = _around({"phone": 90})
+
+    assert not cameras.is_foreign(None, FILMED) and not cameras.is_own(None, FILMED)
+
+
+def test_where_there_is_no_other_day_nobody_is_a_photographer():
+    cameras, _ = _around({})
+
+    assert not cameras.is_foreign("any", FILMED)
 
 
 def test_when_the_library_cant_say_nobody_is_a_photographer(caplog):
-    def broken(camera, enough):
+    def broken():
         raise OSError("http://private-host")
 
-    cameras = HouseholdCameras(broken)
+    cameras = HouseholdCameras((), broken)
 
-    assert not cameras.is_foreign("any") and not cameras.is_foreign("other")
+    assert not cameras.is_foreign("any", FILMED) and not cameras.is_foreign("other", FILMED)
     assert "OSError" in caplog.text and "private-host" not in caplog.text
 
 
@@ -290,9 +307,9 @@ def test_a_second_event_is_never_left_out_for_want_of_room(tracks):
     [
         ("A smiling person with a medal around their neck at the finish line", EventShot.MEDAL),
         ("Runners cross under a finish arch", EventShot.FINISH),
-        ("A person with a runner's number on their shirt", EventShot.START_NUMBER),
+        ("A swimmer with a start number on their arm", EventShot.START_NUMBER),
         ("People gathered at the starting line", EventShot.START),
-        ("A marathon runs through a city", EventShot.COURSE),
+        ("A dragon boat race on a lake", EventShot.COURSE),
         ("A baby wearing a bib eats", None),
         ("A child finishing a puzzle of a race car", None),
         ("People walk in a park", None),

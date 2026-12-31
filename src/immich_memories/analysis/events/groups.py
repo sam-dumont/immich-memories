@@ -4,9 +4,8 @@ pace of a day out, with the pictures that can't say where or when they were take
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable
 from datetime import timedelta
-from itertools import chain
 from typing import TYPE_CHECKING
 
 from immich_memories.analysis.corpus.moment_grouping import (
@@ -42,29 +41,28 @@ def outings_in(
 
 def around_their_signs(
     outings: Iterable[tuple[Asset, ...]],
-    words_of: Callable[[tuple[Asset, ...]], Mapping[str, frozenset[str]]],
+    showing: Callable[[tuple[Asset, ...]], set[str]],
 ) -> list[tuple[Asset, ...]]:
-    """The outings as their signs draw them. `words_of` gives each picture's event words.
+    """The outings as an event draws them. `showing` gives the pictures that show one.
 
-    Two of one day that share an event's words are one: a race with two quiet hours in the middle
+    Two of one day that both do are one: a race with two quiet hours in the middle
     is still one race. And an event ends where, past its last sign, somebody stopped taking
     pictures for an hour and went elsewhere: the match after the race is an outing of its own.
     """
-    merged: list[tuple[list[Asset], set[str], set[str]]] = []
+    merged: list[tuple[list[Asset], set[str]]] = []
     for outing in outings:
-        read = words_of(outing)
-        words, showing = set(chain.from_iterable(read.values())), {i for i in read if read[i]}
-        for assets, known, shown_by in merged:
-            if words & known and assets[0].local_taken_at.date() == outing[0].local_taken_at.date():
+        shown = showing(outing)
+        for assets, shown_by in merged:
+            same_day = assets[0].local_taken_at.date() == outing[0].local_taken_at.date()
+            if shown and shown_by and same_day:
                 assets.extend(outing)
-                known |= words
-                shown_by |= showing
+                shown_by |= shown
                 break
         else:
-            merged.append((list(outing), words, showing))
+            merged.append((list(outing), shown))
     return [
         part
-        for assets, _words, shown_by in merged
+        for assets, shown_by in merged
         for part in _parts(sorted(assets, key=lambda a: (a.local_taken_at, a.id)), shown_by)
     ]
 

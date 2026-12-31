@@ -64,27 +64,24 @@ does not turn on Full selection by itself.
 
 ## What each effect needs {#effects-by-machine}
 
-Effects are the drawn parts of a film: today,
-[groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures) and
-[joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures).
-They are off until you turn them on with `effects.enabled: true`.
-Some are light enough for a processor, others would need a graphics chip. The tier decides
-which ones a film may use:
+Effects are the drawn parts of a film: joins, groups of pictures, speed ramps and route maps.
+They are off until you set [`effects.level`](../reference/config-reference.md#effects): `auto` goes by
+your machine, `light`, `medium` and `heavy` are yours to choose.
 
-- **Basic** uses the ones a processor can draw.
-- **GPU** and **Full** may use all of them.
-- **Auto** goes by the machine that renders the film.
-- With a [render worker](../better/gpu-render.md#effects), Auto goes by the worker. One from before
-  1.3.0 draws none, whatever the tier.
+| Effect | Needs | Full HD | 4K | Below that level |
+|---|---|---|---|---|
+| [Joins made of the two pictures](../make/titles-maps-music.md#joins-made-of-the-two-pictures) | Nothing | light | light | |
+| [Route map](../make/track-files.md#the-route-in-a-film), seen from above | A recorded route | light | light | |
+| [Route map](../make/track-files.md#the-route-in-a-film), tilted | A recorded route | heavy | heavy | The map from above |
+| [Groups of pictures](../make/photos-and-live-photos.md#groups-of-pictures) | Memory, see below | medium | heavy | Its photo plays on its own |
+| One person through time | An outline model, 38 MB | medium | medium | Another group, or none |
+| Faces through time | The face detector that comes with the app | medium | medium | No run |
+| [Speed ramps](../make/titles-maps-music.md#speed-ramps) | The same face detector | medium | heavy | The video at its own speed |
 
-| Effect | Small NAS, processor only | Mac or PC with a graphics chip | Render worker |
-|---|---|---|---|
-| Groups of pictures, every kind | Yes in full HD; in 4K only "one person through time" and "faces through time" | Yes | With a graphics chip as in the second column, without one as in the first |
-| Joins made of the two pictures | Yes | Yes | Yes |
-
-In 4K without a graphics chip, the photos of the other groups play as ordinary shots, and the film has
-no [themed moments](../make/photos-and-live-photos.md#themed-moments). With `tier: gpu` it has them
-anyway, and takes much longer to render.
+`auto` takes everything with a graphics chip, and stops at medium without one. If you chose a tier
+yourself, **Basic** stops at medium, and **GPU** and **Full** take everything. With a
+[render worker](../better/gpu-render.md#effects), its graphics chip counts instead of the app's. One from
+before 1.3.0 draws none.
 
 This is the processor time for one second of film, in seconds, for a group drawn once. The film
 usually draws a group twice, once to know its length and once on the beat of the song, so in a film
@@ -92,20 +89,26 @@ it costs double.
 
 | | 1080p | 1080p HDR | 4K | 4K HDR |
 |---|---|---|---|---|
-| A photo | 1.2 | 1.6 | 2.8 to 2.9 | 3.9 to 4.0 |
-| A wall, 12 or 20 pictures | 1.2 to 1.3 | 2.0 to 2.1 | 6.1 to 6.7 | 8.3 to 8.5 |
-| A mosaic, 9 or 12 pictures | 1.0 | 1.7 to 1.8 | 3.6 to 3.9 | 5.4 to 5.8 |
-| Memory for a photo | 720 MB | 910 MB | 1.3 GB | 2.3 GB |
-| Memory for a wall or a mosaic | up to 950 MB | up to 1.2 GB | up to 2.7 GB | up to 4 GB |
+| A photo | 1.4 | 1.8 | 3.5 | 5.1 |
+| A wall of 12 pictures | 1.8 | 4.9 | 7.8 | 21 |
+| A mosaic of 12 pictures | 1.3 | 4.0 | 4.8 | 16 |
+| The other groups, 12 pictures | 1.1 to 2.2 | 2.9 to 6.9 | 3.7 to 12 | 9 to 27 |
+| A join, for the second it lasts | 1.7 to 3.7 | 3.0 to 7.1 | 5.9 to 14 | 12 to 30 |
+| A route map from above | 0.8 | 4.0 | 3.1 | 15 |
+| A tilted route map | 4.1 | 7.3 | 15 | 27 |
+| Memory for a photo | 830 MB | 830 MB | 1.3 GB | 1.9 GB |
+| Memory for a group | up to 1.6 GB | up to 2.6 GB | up to 2.3 GB | up to 4.3 GB |
+| Memory for a join | up to 1.7 GB | up to 2.2 GB | up to 3.9 GB | up to 5.2 GB |
 
-The other kinds of groups are not in this table yet. Basic makes films up to 1080p, so a plain NAS never draws one at 4K.
+Basic makes films up to 1080p, so a plain NAS never draws one at 4K.
 
 A film only gets groups when there is memory to draw them beside the rest of the app: about 2.6 GB in
 all at 1080p, and 5.3 GB at 4K. With less, its photos play on their own.
 
-These numbers come from a Mac with its graphics chip left out. **They are not a small NAS:** its
-processor can be several times slower, for the photos as well as for the groups. Which effects Basic
-may use is provisional until they are measured on one. Run `make effects-bench` in a clone of the
+These numbers come from an M2 Pro Mac with its graphics chip left out. With the chip the drawing takes as
+long: it only helps to encode. **They are not a small NAS:** its
+processor can be several times slower, for the photos as well as for the groups. Which effects are
+light or medium is provisional until they are measured on one. Run `make effects-bench` in a clone of the
 repository to measure your own machine.
 
 ## Change services later

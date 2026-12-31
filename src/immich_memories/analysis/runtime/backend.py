@@ -15,12 +15,11 @@ from operator import itemgetter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from immich_memories.analysis.clips.budget import RESIDUAL_MIN, still_floor
+from immich_memories.analysis.clips.budget import RESIDUAL_MIN
 from immich_memories.analysis.clips.motion_facts import production_motion_resolver
 from immich_memories.analysis.corpus.collages import preview_collage_check
 from immich_memories.analysis.corpus.trace import Trace
 from immich_memories.analysis.dynamic.context import FilmContext
-from immich_memories.analysis.dynamic.group_reserve import seconds_for_groups
 from immich_memories.analysis.dynamic.looks import ShotLook, look_of
 from immich_memories.analysis.dynamic.step import DynamicStep
 from immich_memories.analysis.film.contract import (
@@ -28,8 +27,13 @@ from immich_memories.analysis.film.contract import (
     StructurePlanningInput,
     StructurePlanningResult,
 )
-from immich_memories.analysis.film.photo_pace import GROUP_SECONDS, PHOTO_SECONDS, quicker_photos
+from immich_memories.analysis.film.photo_pace import PHOTO_SECONDS, quicker_photos
 from immich_memories.analysis.film.product_brief import build_editorial_brief
+from immich_memories.analysis.film.straight_cuts import (
+    seconds_on_screen,
+    shot_facts,
+    without_fades,
+)
 from immich_memories.analysis.judgments.text_failures import ReaderUnreachable, reader_unreachable
 from immich_memories.analysis.judgments.text_judge import StructureTextJudge
 from immich_memories.analysis.polish.layer import (
@@ -74,6 +78,11 @@ from immich_memories.analysis.structure.planning_input import capture_structure_
 from immich_memories.api.models import Asset, VideoClipInfo
 from immich_memories.cache.embedding_cache import HeadFactStore
 from immich_memories.config.tiers import nas_draft_config
+from immich_memories.planning.auto_duration import DURATION_FROM_MATERIAL, DURATION_FROM_PRESET
+from immich_memories.processing.editorial_timing import (
+    EditorialTimingPolicy,
+    bind_editorial_timeline,
+)
 from immich_memories.processing.join_geometry import Box
 from immich_memories.security import write_secret_file
 from immich_memories.store.episode_readings import BankedEpisodeReading
@@ -84,7 +93,6 @@ if TYPE_CHECKING:
     from immich_memories.analysis.clips.shot_actions import ShotActions
     from immich_memories.analysis.clips.walk_readings import WalkReadings
     from immich_memories.analysis.dynamic.opening_finder import OpenedPhoto
-    from immich_memories.analysis.dynamic.units import DynamicPlan
     from immich_memories.analysis.runtime.composition import EditorialRunContext
     from immich_memories.analysis.runtime.source_route import EditorialSourcePlan
     from immich_memories.analysis.structure.face_search import Eyes
@@ -123,6 +131,7 @@ class ProductionPostCardBackend:
         known_faces: Callable[[Asset], tuple[Box, ...] | None] = lambda _asset: None,
         bodies: Bodies | None = None,
         eyes: Eyes | None = None,
+        with_faces: Callable[[Asset], Asset] | None = None,
     ) -> None:
         self._prepare_refinement = prepare_refinement
         self._printed_near = printed_near
@@ -137,6 +146,8 @@ class ProductionPostCardBackend:
         self._bodies = bodies
         # Where their eyes are, for a run of their face through time.
         self._eyes = eyes
+        # A picture with its faces on it, to know where a group can show it.
+        self._with_faces = with_faces
         # What the last film's pictures were captioned with.
         self._annotations: Mapping[str, Any] = {}
         self._episode_demand = episode_demand
@@ -152,10 +163,6 @@ class ProductionPostCardBackend:
         self.last_structure_result: StructurePlanningResult | None = None
         self.last_companion_assets: dict[str, Asset] = {}
         self.allow_live_motion: bool | None = None
-        # The effects a cut would get, and its seconds; None where nobody can plan them.
-        self.effects_of: (
-            Callable[[StructurePlanningResult], tuple[DynamicPlan, float] | None] | None
-        ) = None
         # One measurement engine per run: planning and the render projection
         # must re-derive the same Live stitch material (#1012).
         self._clock_offsets_provider = None
@@ -201,7 +208,7 @@ class ProductionPostCardBackend:
         resources = ExitStack()
         try:
             try:
-                result = self._paced(source, resources)
+                result = self._settled(source, resources)
             except ReaderUnreachable as exc:
                 if rules:
                     raise
@@ -210,7 +217,7 @@ class ProductionPostCardBackend:
                 trace.warnings.append(warning)
                 logger.warning(warning)
                 source, rules = _on_rules(source), True
-                result = self._paced(source, resources)
+                result = self._settled(source, resources)
         finally:
             try:
                 resources.close()
@@ -232,42 +239,30 @@ class ProductionPostCardBackend:
         _warn_of_people_condition_exclusion(result, trace)
         return self._adopt(result, source.artifact_dir, allowed_ids)
 
-    def _paced(self, source: StructurePlanningInput, resources: ExitStack):
-        """The cut; for a lively film planned once more, with shorter photos and room for more.
+    def _settled(self, source: StructurePlanningInput, resources: ExitStack):
+        """The cut a film without effects has: those only ever add to it.
 
-        How lively a film is shows only in the shots it chose, so the first cut is made with the
-        owner's own photo time. A calm film, and any film without effects, keeps that cut. The
-        groups of the first cut get their time before the photos of the second one are chosen.
+        Where such a film fades and this one cuts, its shots play at the lengths that leave it as
+        long (`film.straight_cuts`). How lively they are says how far its photos may be shortened
+        for what is added.
         """
-        result = self._planned(source, resources)
+        film = source.render_timing
+        if film is None:
+            return self._planned(source, resources)
+        chosen = replace(source, render_timing=film.for_selection())
+        result = self._planned(chosen, resources)
+        if result.plan.get("render_timing") and film.transition_without_effects:
+            _cut_straight(result.plan, source, film)
         config = source.config
-        if not config.effects.enabled:
-            return result
-        seconds = quicker_photos(
-            [row["asset_id"] for row in result.plan["carriers"]],
-            config.photos.duration,
-            lambda shots: liveliness_of(config, HeadFactStore(self._store), shots),
-        )
-        if seconds is None:
-            return result
-        photos = config.photos.model_copy(update={"duration": seconds})
-        faster = replace(source, config=config.model_copy(update={"photos": photos}))
-        free = self._seconds_for_groups(result, seconds)
-        if free and faster.render_timing is not None:
-            faster = replace(faster, render_timing=replace(faster.render_timing, kept_free=free))
-        result = self._planned(faster, resources)
-        result.plan[PHOTO_SECONDS] = seconds
-        if free:
-            result.plan[GROUP_SECONDS] = free
+        if config.effects.enabled:
+            seconds = quicker_photos(
+                [row["asset_id"] for row in result.plan["carriers"]],
+                config.photos.duration,
+                lambda shots: liveliness_of(config, HeadFactStore(self._store), shots),
+            )
+            if seconds is not None:
+                result.plan[PHOTO_SECONDS] = seconds
         return result
-
-    def _seconds_for_groups(self, result: StructurePlanningResult, photo_seconds: float) -> float:
-        """What the groups of this cut need besides, once its photos are this short."""
-        found = self.effects_of(result) if self.effects_of is not None else None
-        if found is None:
-            return 0.0
-        plan, seconds = found
-        return round(seconds_for_groups(plan, seconds, still_floor(photo_seconds)), 2)
 
     def _planned(self, source: StructurePlanningInput, resources: ExitStack):
         """One structure plan of `source`, through the NAS draft when refinement is on."""
@@ -301,6 +296,8 @@ class ProductionPostCardBackend:
             run.people,
             result.plan.get("orientation"),
             canvas=run.film_screen.canvas if run.film_screen else None,
+            automatic_length=run.duration_source in {DURATION_FROM_MATERIAL, DURATION_FROM_PRESET},
+            target_seconds=run.target_seconds,
         )
         step = self._ports.dynamic_step(self._config, film)
         in_mind = None if step is None else step.extra_pictures
@@ -309,8 +306,12 @@ class ProductionPostCardBackend:
         with ExitStack() as resources:
             found = result.look_beside(
                 in_mind,
+                step.looks_for,
                 lambda asked: replace(
-                    self._effects(asked, resources), bodies=self._bodies, eyes=self._eyes
+                    self._effects(asked, resources),
+                    bodies=self._bodies,
+                    eyes=self._eyes,
+                    with_faces=self._with_faces,
                 ),
             )
         result.plan[GROUP_MATERIAL] = found.as_record()
@@ -755,6 +756,32 @@ class ProductionPostCardBackend:
         result.write(artifact_dir)
         self.last_structure_result = result
         return plan
+
+
+def _cut_straight(
+    plan: dict[str, Any], source: StructurePlanningInput, film: EditorialTimingPolicy
+) -> None:
+    """The settled plan with its shots at the lengths they have when they cut straight."""
+    without = film.for_selection()
+    shots = without_fades(
+        plan["carriers"],
+        {row["asset_id"]: shot_facts(source.assets[row["asset_id"]]) for row in plan["carriers"]},
+        without.transition,
+        film.transition_duration,
+    )
+    seconds = seconds_on_screen(shots)
+    timeline = film.resolve(shots, source.assets, seconds)
+    plan["carriers"] = shots
+    plan["render_timing"] = bind_editorial_timeline(
+        film, timeline, [shot["asset_id"] for shot in shots]
+    )
+    plan["content_cap_seconds"] = timeline.content_budget
+    if plan.get("duration_realization"):
+        plan["duration_realization"] |= {
+            "content_budget_seconds": timeline.content_budget,
+            "selected_content_seconds": round(seconds, 6),
+            "shortfall_seconds": round(max(0.0, timeline.content_budget - seconds), 6),
+        }
 
 
 def _period_bounds(period: str) -> tuple[date, date]:

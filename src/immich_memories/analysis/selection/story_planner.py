@@ -88,6 +88,21 @@ class StorySelection:
     # The same leftovers of the glimpse stories, offered only to keep a promised partition's voice.
     glimpse_pool: list[str] = field(default_factory=list)
 
+    def story_of(self, moment_of_asset: Mapping[str, str]) -> dict[str, str]:
+        """The story each picture of the period is in, by asset id."""
+        moments = {one.key: one.moments for one in self.story.episodes}
+        by_moment = {
+            moment: story["key"]
+            for story in self.story.stories
+            for episode in story["episodes"]
+            for moment in moments.get(episode, ())
+        }
+        return {
+            asset: by_moment[moment]
+            for asset, moment in moment_of_asset.items()
+            if moment in by_moment
+        }
+
     def leave_out(self, silenced: Mapping[str, Mapping[str, Any]], reason: str) -> None:
         """Log the partitions a later pass left without a shot, as the draft logs its own."""
         rows = [

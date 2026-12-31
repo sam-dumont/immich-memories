@@ -39,6 +39,7 @@ from immich_memories.processing.card_joins import (
     OutOfCard,
     OutOfTitle,
 )
+from immich_memories.processing.group_leans import LEAN
 from immich_memories.processing.join_canvas import JOIN_RATE, Canvas
 from immich_memories.processing.join_carry_on import CARRY_ON_SPAN, CarryOn
 from immich_memories.processing.join_crossing import Crossing
@@ -56,7 +57,7 @@ from immich_memories.processing.join_flights import (
     Landing,
     TakeOff,
 )
-from immich_memories.processing.join_geometry import card_spot, opening_spot
+from immich_memories.processing.join_geometry import card_spot, leaning_card, opening_spot
 from immich_memories.processing.join_outlines import Opening
 from immich_memories.processing.picture_mix import Ordinary, ordinary_values
 
@@ -207,4 +208,6 @@ def _options_here(join: DrawnJoin, canvas: Canvas) -> dict[str, Any]:
     )
     if at is None:
         raise ValueError("The faces leave no room for this join")
+    if join.effect == INSET:
+        options["tilt"], at = leaning_card(*where[:3], at, options.get(LEAN, 0.0))
     return options | {"at": at}

@@ -9,11 +9,14 @@ from immich_memories.analysis.facts.framing_target import Surroundings
 from immich_memories.db.tables import photo_heads
 from immich_memories.photos.found_heads import Head, Seen
 from immich_memories.photos.main_outline import Outline
-from immich_memories.store.photo_heads import PhotoHeads
+from immich_memories.store.photo_heads import PhotoHeads, seen_from, seen_record
 
 LEFT = Head((0.1, 0.25, 0.2, 0.5), 0.0125)
 SEEN = Seen((LEFT,))
 WHOLE = Seen((LEFT,), Outline(LEFT.box, (0.05, 0.2, 0.4, 1.0)), Surroundings((0.25, 0.75), (1.0,)))
+
+THING = Seen((), thing=(0.2, 0.3, 0.6, 0.9))
+HAT = Seen((LEFT,), whole_heads=((0.1, 0.15, 0.2, 0.5),))
 
 
 def _rows(store) -> int:
@@ -21,7 +24,11 @@ def _rows(store) -> int:
         return connection.execute(sa.select(sa.func.count()).select_from(photo_heads)).scalar_one()
 
 
-@pytest.mark.parametrize("seen", [SEEN, WHOLE, Seen()], ids=["a head", "an outline", "nobody"])
+@pytest.mark.parametrize(
+    "seen",
+    [SEEN, WHOLE, Seen(), THING, HAT],
+    ids=["a head", "an outline", "nobody", "a thing", "a hat"],
+)
 def test_what_was_found_is_known_exactly_the_next_time(store, seen):
     PhotoHeads(store).keep("finder", "photo", "picture", seen)
 
@@ -59,3 +66,13 @@ def test_a_store_that_fails_costs_only_the_saving(store):
     PhotoHeads(store).keep("finder", "photo", "picture", SEEN)
 
     assert PhotoHeads(store).found("finder", ["photo"]) == {}
+
+
+def test_what_an_older_app_told_is_read_without_what_it_did_not_know():
+    told = {
+        name: value
+        for name, value in seen_record(HAT).items()
+        if name not in {"whole_heads", "thing"}
+    }
+
+    assert seen_from(told) == Seen((LEFT,))

@@ -46,14 +46,14 @@ def gpu_capabilities(backend: HardwareBackend = "auto") -> dict:
 
 def _effects_machine(backend: HardwareBackend) -> str:
     """Whether a graphics chip works on the film's frames here, or the processor."""
-    from immich_memories.analysis.dynamic.cost import rendering_machine
+    from immich_memories.analysis.dynamic.cost import has_graphics_chip
     from immich_memories.config import Config
 
     config = Config()
     config.render = RenderWorkerConfig()
     config.hardware.enabled = True
     config.hardware.backend = backend
-    return str(rendering_machine(config))
+    return "gpu" if has_graphics_chip(config) else "cpu"
 
 
 def _wanted_encoder(request, capabilities: dict) -> str | None:

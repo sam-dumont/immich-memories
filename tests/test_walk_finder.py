@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from immich_memories.analysis.clips.walk_readings import WalkReadings
+from immich_memories.analysis.dynamic import unready
 from immich_memories.analysis.dynamic.context import FilmContext
 from immich_memories.analysis.dynamic.cut import CutShot, SettledCut
 from immich_memories.analysis.dynamic.found_joins import found_joins
@@ -43,6 +44,12 @@ LOOKS = dict.fromkeys(
     "winter-back": "yBQeKA==",
     "winter": "yBQeKA==",
 }
+
+
+@pytest.fixture(autouse=True)
+def ready(monkeypatch):
+    """No film uses this join yet; what finds it has to keep working."""
+    monkeypatch.setattr(unready, "NOT_READY", unready.NOT_READY - {CARRY_ON})
 
 
 @pytest.fixture(scope="module")
