@@ -24,7 +24,7 @@ from sqlalchemy.engine import Connection
 
 from immich_memories.db.engine import SQLITE_BEGIN
 from immich_memories.db.metadata import SCHEMA
-from immich_memories.db.newer_store import refuse_newer
+from immich_memories.db.newer_store import compatibility_table, is_newer, refuse_newer
 from immich_memories.db.tables import metadata
 from immich_memories.locked_file import file_lock
 
@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 
 FOUNDATION_REVISION = "0001_foundation"
 VERSION_TABLE = "alembic_version"
+# The last revision of 1.2. Every migration after it only adds, so 1.2 can keep using the store.
+# One that does more sets `oldest_compatible = revision` in its file, and older versions refuse.
+_ONLY_ADDITIONS_SINCE = "0020_run_shot_times"
 MIGRATIONS_DIR = Path(__file__).parent / "migrations"
 # First key of the two-key advisory lock; the second is the schema's hash, so two stores in
 # one PostgreSQL database migrate independently.
@@ -60,6 +63,24 @@ def heads() -> tuple[str, ...]:
 def known_revisions() -> frozenset[str]:
     """Every revision of the packaged history."""
     return frozenset(script.revision for script in script_directory().walk_revisions())
+
+
+def oldest_compatible_revision() -> str:
+    """The oldest head a version can have and still use a store this version upgraded."""
+    raised = (
+        getattr(script.module, "oldest_compatible", None)
+        for script in script_directory().walk_revisions()
+    )
+    return next((revision for revision in raised if revision), _ONLY_ADDITIONS_SINCE)
+
+
+def _record_oldest_compatible(connection: Connection, schema: str | None) -> None:
+    table, oldest = compatibility_table(schema), oldest_compatible_revision()
+    table.create(connection, checkfirst=True)
+    if connection.execute(sa.select(table.c.oldest_revision)).scalars().all() != [oldest]:
+        connection.execute(sa.delete(table))
+        connection.execute(sa.insert(table).values(oldest_revision=oldest))
+    connection.commit()
 
 
 def revision_lineage(revision: str) -> tuple[str, ...]:
@@ -183,13 +204,13 @@ def _locked_connection(store: Store) -> Iterator[Connection]:
 def _migrate(
     store: Store,
     run: Callable[[Config], None],
-    prepare: Callable[[tuple[str, ...]], None] | None = None,
+    prepare: Callable[[tuple[str, ...]], bool] | None = None,
 ) -> tuple[str, ...]:
     with _locked_connection(store) as connection:
         before = _current(connection, store.schema)
         connection.commit()
-        if prepare is not None:
-            prepare(before)
+        if prepare is not None and not prepare(before):
+            return ()
         run(alembic_config(connection, store.schema))
         connection.commit()
         after = _current(connection, store.schema)
@@ -205,15 +226,25 @@ def upgrade(
 
     `before_upgrade(store)` runs under the lock when the store already has a revision and
     this app has newer ones. What it raises stops the upgrade with nothing changed. A store a
-    newer version upgraded raises `StoreFromNewerVersion` and stays as it is too.
+    newer version upgraded is left as it is too: used that way when that version says it can be,
+    else it raises `StoreFromNewerVersion`.
     """
 
-    def prepare(current: tuple[str, ...]) -> None:
+    def prepare(current: tuple[str, ...]) -> bool:
         refuse_newer(store, current)
+        if is_newer(current):
+            return False
         if before_upgrade is not None and current and set(current) != set(heads()):
             before_upgrade(store)
+        return True
 
-    return _migrate(store, lambda config: command.upgrade(config, "heads"), prepare)
+    def run(config: Config) -> None:
+        # First, so that an upgrade that stops half-way never leaves an older version a promise
+        # that isn't kept.
+        _record_oldest_compatible(config.attributes["connection"], config.attributes["schema"])
+        command.upgrade(config, "heads")
+
+    return _migrate(store, run, prepare)
 
 
 def downgrade(store: Store, target: str) -> None:

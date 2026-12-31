@@ -53,6 +53,12 @@ CHECK_EVERY = timedelta(days=1)
 # The app's own tags: v1.0.0 and v1.0.0-rc.N. Asset releases and `nightly` do not match.
 _APP_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?$")
 
+# The image tag in `.env`, as docker-compose.yml passes it on; unset with an older Compose file.
+IMAGE_TAG_ENV = "IMAGE_TAG"
+BETA_TAG = "beta"
+# Tags that already point at the release a check offers.
+_ROLLING_TAGS = frozenset({"latest", BETA_TAG})
+
 InstallMethod = Literal["docker", "kubernetes", "pip", "unknown"]
 
 
@@ -68,6 +74,8 @@ class UpdateStatus(BaseModel):
     latest: str | None = None
     notes_url: str | None = None
     command: str | None = None
+    # The line `.env` needs before `command`, where the install names a fixed version.
+    set_in_env: str | None = None
     install_method: InstallMethod = "unknown"
     docs_url: str = DOCS_URL
     reason: str | None = None
@@ -120,14 +128,15 @@ def fetch_release_tags(client: httpx.Client) -> list[str]:
     ]
 
 
-def newest_offered(tags: list[str], running: Version) -> str | None:
+def newest_offered(tags: list[str], running: Version, *, beta: bool = False) -> str | None:
     """The highest tag newer than `running` that its channel is offered, or None.
 
     A stable install is offered stable releases. A release candidate is offered newer
-    candidates and stable releases. A nightly (a dev build) is offered the next stable
-    release, never a candidate.
+    candidates and stable releases, and so is an install that follows the `beta` image, also
+    while that is a stable release. A nightly (a dev build) is offered the next stable release,
+    never a candidate.
     """
-    stable_only = running.is_devrelease or not running.is_prerelease
+    stable_only = not beta and (running.is_devrelease or not running.is_prerelease)
     offered = [
         (version, tag)
         for tag in tags
@@ -182,6 +191,14 @@ def update_command(
     return None
 
 
+def env_line(method: str, tag: str, running: Version, image_tag: str | None) -> str | None:
+    """What to set in `.env` before `update_command`, or None when pulling is enough."""
+    if method != "docker" or image_tag in _ROLLING_TAGS:
+        return None
+    candidate = running.is_prerelease and not running.is_devrelease
+    return f"IMMICH_MEMORIES_VERSION={BETA_TAG if candidate else tag.removeprefix('v')}"
+
+
 def _pip_extras(platform: str, machine: str) -> tuple[str, str]:
     """The extras (and extra requirement) that install on this host."""
     if platform != "darwin":
@@ -202,7 +219,8 @@ def _status_for(tags: list[str], running: str, method: InstallMethod) -> UpdateS
             install_method=method,
             reason="could not read the running version",
         )
-    tag = newest_offered(tags, current)
+    image_tag = os.environ.get(IMAGE_TAG_ENV)
+    tag = newest_offered(tags, current, beta=image_tag == BETA_TAG)
     if tag is None:
         return UpdateStatus(status="current", running=running, install_method=method)
     return UpdateStatus(
@@ -211,6 +229,7 @@ def _status_for(tags: list[str], running: str, method: InstallMethod) -> UpdateS
         latest=tag.removeprefix("v"),
         notes_url=f"{NOTES_URL}/{tag}",
         command=update_command(method, tag),
+        set_in_env=env_line(method, tag, current, image_tag),
         install_method=method,
     )
 

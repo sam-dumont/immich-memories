@@ -9,8 +9,8 @@ import InstallationFiles from '@site/src/components/InstallationFiles';
 
 Read the [release notes](https://github.com/sam-dumont/immich-memories/releases) (or the short
 list of what each release added: [1.2](../../whats-new/release-1-2.md), [1.1](../../whats-new/release-1-1.md)),
-back up the store, then upgrade. Keep the backup for rollback: a newer release can migrate the
-store to a revision older code will refuse.
+back up the store, then upgrade. You can go back from 1.3 to 1.2.1 or later without that backup, but
+not from every release: [Rollback](#rollback).
 
 ## Finding out a release is out
 
@@ -21,14 +21,15 @@ this copy was installed:
 
 | Install | Command |
 |---|---|
-| Docker Compose | `docker compose pull && docker compose up -d`, after setting `IMMICH_MEMORIES_VERSION` to the new version in `.env` ([Docker](#docker)) |
+| Docker Compose, a version in `.env` | the `IMMICH_MEMORIES_VERSION=X.Y.Z` line to set first, then `docker compose pull && docker compose up -d` ([Docker](#docker)) |
+| Docker Compose, `beta` or `latest` in `.env` | `docker compose pull && docker compose up -d` |
 | Kubernetes | the new image tag, `ghcr.io/sam-dumont/immich-memories:X.Y.Z` ([Kubernetes](#kubernetes-and-terraform)) |
 | uv / pip | the `uv tool install` line with the new version ([uv / pip](#uv--pip)) |
 | anything else | a link to this page |
 
 Releases are offered by channel: stable installs get stable releases, a release candidate gets
-newer candidates and stable releases, and a nightly gets the next stable release. To try a
-candidate, run it [beside your normal install](../beta.md).
+newer candidates and stable releases, and a nightly gets the next stable release. To get the
+candidates, [switch to the beta](../beta.md).
 
 To hear about it without asking, set `updates.check_daily: true` in Settings (or under `updates:`
 in `config.yaml`). That checks at most once a day, shows a banner you can dismiss, and writes one
@@ -36,6 +37,11 @@ line to the run log. It is off by default because it is a call to GitHub; the
 [request](../reference/privacy-egress.md#update-check) carries nothing about your install.
 
 ## From 1.2 to 1.3.0
+
+### You can go back to 1.2.1
+
+Set the version back and start the app: 1.2.1 and later 1.2 releases open a store 1.3 upgraded, with nothing to
+restore. 1.2.0 refuses it. [Try the beta](../beta.md#go-back) says what happens to films and settings.
 
 ### Update the app and a render worker together
 
@@ -105,7 +111,7 @@ The first time a new version opens a store from an older one, it copies it, as
 the store file, a PostgreSQL one (`.dump`) into `~/.immich-memories/backups`. The app keeps the last two
 of these copies and never removes a backup you made yourself. If you try release candidates or
 nightlies, it also keeps the copy from before the first one, until the final version upgrades the
-store: that is your way back.
+store. You need it only for a version that [can't open the store as it is](#rollback).
 
 If the copy fails on SQLite, for example on a full disk, the log has a warning and the upgrade goes on.
 It runs in a transaction, so a failed upgrade changes nothing. On PostgreSQL the same holds for a final
@@ -1376,16 +1382,20 @@ selection stay off, startup logs a warning naming the fields it found (never the
 `preflight` reports **Reader configured but disabled**. Add `enabled: true` under `advanced.llm`.
 See [enabling a reader](../config-file.md#enabling-a-reader).
 
-The store upgrades its schema when opened. Keep a backup and its manifest from before an update;
-if you roll back the app, restore the matching backup rather than downgrading a live schema.
+The store upgrades its schema when opened. Keep a backup and its manifest from before an update. Going
+back to an older app never downgrades that schema: the older app uses the store as it is, or refuses it
+([Rollback](#rollback)).
 Keep the app, inference image and render worker on matching version tags.
 
 ## Rollback
 
-Restore the backup taken before upgrading if the newer release migrated the store. Until you do, the
-older version leaves the store as it is and names the backup it can use, if it finds one. What the
-app recorded after that backup is lost. A film cut the newer version made can't be rendered by the
-older one if it holds something new; the message says so.
+From 1.3 to 1.2.1 or later, change the version and start the app, as in [Try the beta](../beta.md#go-back).
+You keep everything, and a later upgrade picks up where you left off.
+
+An older version that can't use the store says `was upgraded by a newer version of Immich Memories` and leaves it as
+it is. 1.2.0 and everything before it do that with a store from any later release. On 1.2.0, move to 1.2.1.
+For an older one, restore the backup from before the upgrade: the message names it, if it finds one. What the
+app recorded after that backup is lost.
 
 Stop the app before restoring. [Container restore](./storage-backups.md#restore)
 uses a one-off process, not `exec` in the running app.
@@ -1411,7 +1421,7 @@ uv tool install --force --python 3.13 "immich-memories[all]==X.Y.Z"
 ```
 
 Kubernetes/Terraform: restore the old image tag and apply, then restore the old store backup with
-that release. Schema downgrades can drop tables and rows; the backup is the rollback.
+that release. Never run a schema downgrade: it can drop tables and rows.
 
 ## Inspecting the store before an upgrade
 

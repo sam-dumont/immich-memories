@@ -12,12 +12,12 @@ from immich_memories.cli import main
 from immich_memories.db import StoreLocation, close_stores, open_store
 from immich_memories.db.backup import BackupError, backup_store, restore_store
 from immich_memories.db.migrate import VERSION_TABLE
-from immich_memories.db.newer_store import StoreFromNewerVersion
+from immich_memories.db.newer_store import StoreFromNewerVersion, compatibility_table
 from immich_memories.db.store import unmigrated_store
 
 
 def _upgraded_by_a_newer_version(location: StoreLocation) -> None:
-    """The tables and the revision a later release adds; this one has neither."""
+    """The tables and the revision a later release adds, one that this version can't work with."""
     store = unmigrated_store(location)
     later = sa.table(VERSION_TABLE, sa.column("version_num"), schema=store.schema)
     unknown = sa.Table(
@@ -26,6 +26,9 @@ def _upgraded_by_a_newer_version(location: StoreLocation) -> None:
     with store.begin() as connection:
         unknown.create(connection)
         connection.execute(sa.update(later).values(version_num="9999_later"))
+        connection.execute(
+            sa.update(compatibility_table(store.schema)).values(oldest_revision="9999_later")
+        )
     store.engine.dispose()
 
 

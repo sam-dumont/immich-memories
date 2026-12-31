@@ -65,6 +65,23 @@ def sort_version_tags(tags: list[str]) -> list[str]:
     return sorted((tag for tag in tags if _VERSION_TAG.match(tag)), key=_version_key, reverse=True)
 
 
+def moving_tags(version: str, tags: list[str]) -> dict[str, bool]:
+    """Whether publishing `version` moves `latest` and `beta`: never back to an older one.
+
+    `latest` (the images and GitHub's mark) is the highest final. `beta` is the highest version of
+    all, a candidate or the final that ends its series, whichever branch it came from. So a 1.2
+    patch leaves `beta` on a 1.3 candidate, and `latest` on 1.3.0 once that is out.
+    """
+    tag = f"v{version}"
+    key = _version_key(tag)
+    others = [other for other in tags if _VERSION_TAG.match(other)]
+    finals = [other for other in others if not _is_candidate(other)]
+    return {
+        "moves_latest": not _is_candidate(tag) and all(_version_key(t) <= key for t in finals),
+        "moves_beta": all(_version_key(t) <= key for t in others),
+    }
+
+
 def _is_candidate(tag: str) -> bool:
     return "-rc." in tag
 
@@ -342,7 +359,8 @@ def main() -> int:
         # A fresh or remote-less checkout still has its local tags to reason about.
         pass
     line, branch_lines = line_of(), release_lines()
-    tags = up_to_line(sort_version_tags(_git("tag", "--list", "v*").splitlines()), line)
+    every_tag = _git("tag", "--list", "v*").splitlines()
+    tags = up_to_line(sort_version_tags(every_tag), line)
 
     def released(tag: str) -> bool:
         return _release_exists(tag, repo)
@@ -379,6 +397,10 @@ def main() -> int:
         print(f"::error::No release: {decision.note}", file=sys.stderr)
         return 1
     outputs = format_outputs(decision)
+    if decision.should_release:
+        # Against every line's tags, not only those this branch continues.
+        moves = moving_tags(decision.next_version, every_tag)
+        outputs |= {name: str(moved).lower() for name, moved in moves.items()}
     destination = os.environ.get("GITHUB_OUTPUT")
     if destination:
         with open(destination, "a", encoding="utf-8") as stream:

@@ -33,6 +33,8 @@ def register_version_command(main: click.Group) -> None:
             click.echo("You're up to date.")
             return
         click.echo(f"{status.latest} is out. Release notes: {status.notes_url}")
+        if status.set_in_env:
+            click.echo(f"First set this in .env: {status.set_in_env}")
         if status.command:
             click.echo(f"Update: {status.command}")
         else:

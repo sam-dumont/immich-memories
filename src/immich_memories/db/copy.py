@@ -12,7 +12,8 @@ from dataclasses import dataclass
 import sqlalchemy as sa
 from sqlalchemy.engine import Connection
 
-from immich_memories.db.inventory import digests, row_counts, store_tables
+from immich_memories.db.inventory import digests, recorded_revisions, row_counts, store_tables
+from immich_memories.db.newer_store import StoreFromNewerVersion, is_newer
 from immich_memories.db.store import Store
 
 _BATCH = 5000
@@ -34,8 +35,11 @@ def copy_store(source: Store, target: Store, *, force: bool = False) -> CopyRepo
     """Copy `source` into `target`, then compare every table.
 
     A target holding any row is refused unless `force`, which empties it first. Both stores
-    must already be open (and so migrated to head).
+    must already be open (and so migrated to head). A store a newer version upgraded is refused on
+    either side: it has tables this version doesn't know, and they would be left behind.
     """
+    for store in (source, target):
+        _refuse_unknown_tables(store)
     with target.connect() as connection:
         held = {name: count for name, count in row_counts(connection).items() if count}
     if held and not force:
@@ -53,6 +57,17 @@ def copy_store(source: Store, target: Store, *, force: bool = False) -> CopyRepo
         theirs, ours = digests(before), digests(after)
     mismatched = tuple(name for name in theirs if theirs[name] != ours.get(name))
     return CopyReport(copied=copied, mismatched=mismatched)
+
+
+def _refuse_unknown_tables(store: Store) -> None:
+    with store.connect() as connection:
+        newer = is_newer(recorded_revisions(connection, store.schema))
+    if newer:
+        raise StoreFromNewerVersion(
+            f"The store at {store.location} was upgraded by a newer version of Immich Memories, "
+            "which keeps more in it than this version can copy. Nothing was changed. Use that "
+            "newer version for `store copy`."
+        )
 
 
 def _copy_table(reader: Connection, writer: Connection, table: sa.Table) -> int:

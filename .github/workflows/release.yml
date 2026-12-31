@@ -102,6 +102,10 @@ jobs:
       release_type: ${{ steps.analyze.outputs.release_type || steps.nightly.outputs.release_type }}
       prerelease: ${{ steps.analyze.outputs.prerelease || steps.nightly.outputs.prerelease }}
       previous_tag: ${{ steps.analyze.outputs.previous_tag || steps.nightly.outputs.previous_tag }}
+      # Whether this version is the newest final, and the newest of all (scripts/release_analyze.py).
+      # Only a stable or rc release sets them; empty moves nothing.
+      moves_latest: ${{ steps.analyze.outputs.moves_latest }}
+      moves_beta: ${{ steps.analyze.outputs.moves_beta }}
       # The tag the images and the setup files pin: the version, or a nightly's dated tag.
       image_tag: ${{ steps.nightly.outputs.image_tag || steps.analyze.outputs.next_version }}
     steps:
@@ -506,7 +510,7 @@ jobs:
             deployment-assets/*
           draft: false
           prerelease: ${{ needs.analyze.outputs.prerelease == 'true' }}
-          make_latest: ${{ needs.analyze.outputs.prerelease == 'true' && 'false' || 'true' }}
+          make_latest: ${{ needs.analyze.outputs.moves_latest == 'true' && 'true' || 'false' }}
 
       # The only tag a nightly moves; version tags are the stable and rc channels'.
       # The app token, for the same reason as above.
@@ -804,12 +808,13 @@ jobs:
           IMAGE: ghcr.io/sam-dumont/immich-memories/inference
           VERSION: ${{ needs.analyze.outputs.next_version }}
           INFERENCE_ONLY: ${{ inputs.inference_only }}
-          PRERELEASE: ${{ needs.analyze.outputs.prerelease }}
+          MOVES_LATEST: ${{ needs.analyze.outputs.moves_latest }}
+          MOVES_BETA: ${{ needs.analyze.outputs.moves_beta }}
           CHANNEL: ${{ inputs.channel }}
           TAG: ${{ needs.analyze.outputs.image_tag }}
         run: |
           # A dispatch build has no version to claim, so it is tagged by commit
-          # and never moves `latest`. Only a final release does that.
+          # and moves no other tag.
           if [ "$INFERENCE_ONLY" = "true" ]; then
             base="sha-${GITHUB_SHA:0:12}"
             cpu_tags="-t $IMAGE:$base"
@@ -818,12 +823,17 @@ jobs:
             # A nightly moves only its rolling tag and today's date tag.
             cpu_tags="-t $IMAGE:nightly -t $IMAGE:$TAG"
             cuda_tags="-t $IMAGE:nightly-cuda -t $IMAGE:$TAG-cuda"
-          elif [ "$PRERELEASE" = "true" ]; then
+          else
             cpu_tags="-t $IMAGE:$VERSION"
             cuda_tags="-t $IMAGE:$VERSION-cuda"
-          else
-            cpu_tags="-t $IMAGE:$VERSION -t $IMAGE:latest"
-            cuda_tags="-t $IMAGE:$VERSION-cuda -t $IMAGE:latest-cuda"
+            if [ "$MOVES_LATEST" = "true" ]; then
+              cpu_tags="$cpu_tags -t $IMAGE:latest"
+              cuda_tags="$cuda_tags -t $IMAGE:latest-cuda"
+            fi
+            if [ "$MOVES_BETA" = "true" ]; then
+              cpu_tags="$cpu_tags -t $IMAGE:beta"
+              cuda_tags="$cuda_tags -t $IMAGE:beta-cuda"
+            fi
           fi
           cpu=$(find /tmp/digests -path '*-cpu-*' -type f -exec basename {} \; | sed "s|^|$IMAGE@sha256:|" | tr '\n' ' ')
           cuda=$(find /tmp/digests -path '*-cuda-*' -type f -exec basename {} \; | sed "s|^|$IMAGE@sha256:|" | tr '\n' ' ')
@@ -928,26 +938,27 @@ jobs:
         env:
           IMAGE: ghcr.io/sam-dumont/immich-memories
           VERSION: ${{ needs.analyze.outputs.next_version }}
-          PRERELEASE: ${{ needs.analyze.outputs.prerelease }}
+          MOVES_LATEST: ${{ needs.analyze.outputs.moves_latest }}
+          MOVES_BETA: ${{ needs.analyze.outputs.moves_beta }}
           APP_ONLY: ${{ inputs.app_only }}
           CHANNEL: ${{ inputs.channel }}
           TAG: ${{ needs.analyze.outputs.image_tag }}
         run: |
-          # Standalone builds and candidates never move the last final's tag.
-          latest=(-t "$IMAGE:latest")
+          # The rolling tags this version is new enough for; a standalone build moves none.
+          rolling=()
           if [ "${APP_ONLY:-false}" = "true" ]; then
             VERSION="sha-${GITHUB_SHA:0:12}"
-            latest=()
           elif [ "${CHANNEL:-stable}" = "nightly" ]; then
             # A nightly moves only its rolling tag and today's date tag.
             VERSION="$TAG"
-            latest=(-t "$IMAGE:nightly")
-          elif [ "$PRERELEASE" = "true" ]; then
-            latest=()
+            rolling=(-t "$IMAGE:nightly")
+          else
+            if [ "$MOVES_LATEST" = "true" ]; then rolling+=(-t "$IMAGE:latest"); fi
+            if [ "$MOVES_BETA" = "true" ]; then rolling+=(-t "$IMAGE:beta"); fi
           fi
           docker buildx imagetools create --metadata-file "$RUNNER_TEMP/app-manifest.json" \
             -t "$IMAGE:$VERSION" \
-            "${latest[@]}" \
+            "${rolling[@]}" \
             $(printf "$IMAGE@sha256:%s " *)
 
       - name: Read app manifest digest
